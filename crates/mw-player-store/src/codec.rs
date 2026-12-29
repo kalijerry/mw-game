@@ -75,17 +75,19 @@ pub(crate) fn encode(
     state: &PlayerState,
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
-    let version = if !state.stats.is_empty() || !state.advancements.is_empty() {
-        7
-    } else if !state.progress.is_default() {
-        6
-    } else if !armor_wire::both_empty(&state.survival, &state.creative) {
-        5
-    } else if !grid_wire::both_empty(&state.survival, &state.creative) {
-        4
-    } else {
-        3
-    };
+    let version =
+        if state.journal_rev.is_some() || !state.stats.is_empty() || !state.advancements.is_empty()
+        {
+            7
+        } else if !state.progress.is_default() {
+            6
+        } else if !armor_wire::both_empty(&state.survival, &state.creative) {
+            5
+        } else if !grid_wire::both_empty(&state.survival, &state.creative) {
+            4
+        } else {
+            3
+        };
     let mut out = Writer::new();
     out.str("MWPL")
         .u32(version)
@@ -131,7 +133,9 @@ pub(crate) fn encode(
         out.u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
     }
     if version >= 7 {
-        out.bytes(&state.stats).bytes(&state.advancements);
+        out.u64(state.journal_rev.unwrap_or(state.revision))
+            .bytes(&state.stats)
+            .bytes(&state.advancements);
     }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
@@ -194,6 +198,7 @@ pub(crate) fn decode(
         progress: PlayerProgress::default(),
         stats: Vec::new(),
         advancements: Vec::new(),
+        journal_rev: None,
     };
     let mut state = state;
     state.dimension = if version >= 2 {
@@ -227,6 +232,10 @@ pub(crate) fn decode(
         };
     }
     if version >= 7 {
+        let jr = r.u64()?;
+        if jr == 0 || jr > state.revision {
+            return Err("玩家日志修订无效".into());
+        }
         let stats = r.bytes()?;
         if stats.len() > MAX_STATS {
             return Err("玩家统计账本超限".into());
@@ -235,6 +244,7 @@ pub(crate) fn decode(
         if advancements.len() > MAX_ADVANCEMENTS {
             return Err("玩家进度账本超限".into());
         }
+        state.journal_rev = (jr != state.revision).then_some(jr);
         state.stats = stats.to_owned();
         state.advancements = advancements.to_owned();
     }

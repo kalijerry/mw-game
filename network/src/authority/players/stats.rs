@@ -1,4 +1,7 @@
 //! 玩家统计与进度里程碑账本的存取与脏标记辅助。
+//!
+//! 统计与进度脏写仅递增 `ledger_rev`（计入分片修订以防 `shards.rs` 同修订异文），
+//! 绝不改动 `extra_rev` / `stable_rev`，保障交接日志崩溃重放修订严格一致。
 
 use super::{Carry, Players};
 use mw_packs::quests::{AdvProgress, PlayerStats};
@@ -21,7 +24,14 @@ impl Players {
             .unwrap_or_default()
     }
 
-    /// 可写修改玩家统计账本，并按需递增分片修订以触发安全边界落盘。
+    /// 返回指定玩家历练发奖事务的当前修订号。
+    pub(in crate::authority) fn advancement_reward_rev(&self, player: PlayerId) -> u64 {
+        self.carry
+            .get(&player.0)
+            .map_or(0, |c| c.advancements.reward_rev)
+    }
+
+    /// 可写修改玩家统计账本，并按需递增 `ledger_rev` 以触发安全边界落盘。
     pub(in crate::authority) fn with_stats_mut<R>(
         &mut self,
         player: PlayerId,
@@ -31,12 +41,12 @@ impl Players {
         let c = self.carry.get_mut(&player.0)?;
         let out = f(&mut c.stats);
         if mark_dirty {
-            c.extra_rev = c.extra_rev.saturating_add(1);
+            c.ledger_rev = c.ledger_rev.saturating_add(1);
         }
         Some(out)
     }
 
-    /// 可写修改玩家进度里程碑账本；传入 `mark_dirty` 为真时递增分片修订。
+    /// 可写修改玩家进度里程碑账本；传入 `mark_dirty` 为真时仅递增 `ledger_rev`。
     pub(in crate::authority) fn with_advancements_mut<R>(
         &mut self,
         player: PlayerId,
@@ -46,12 +56,28 @@ impl Players {
         let c = self.carry.get_mut(&player.0)?;
         let out = f(&mut c.advancements);
         if mark_dirty {
-            c.extra_rev = c.extra_rev.saturating_add(1);
+            c.ledger_rev = c.ledger_rev.saturating_add(1);
         }
         Some(out)
     }
 
-    /// 记录一次游戏时间增量（纯游戏毫秒，零墙钟）；每累计 10 秒标记一次分片脏写。
+    /// 应用已入账或正在重放的历练发奖事务结果（幂等写入 `rewarded` 与 `reward_rev`）。
+    pub(in crate::authority) fn apply_advancement_reward(
+        &mut self,
+        player: PlayerId,
+        post_rev: u64,
+        ids: &[String],
+    ) {
+        if let Some(c) = self.carry.get_mut(&player.0) {
+            for id in ids {
+                c.advancements.mark_rewarded(id);
+            }
+            c.advancements.reward_rev = c.advancements.reward_rev.max(post_rev);
+            c.ledger_rev = c.ledger_rev.saturating_add(1);
+        }
+    }
+
+    /// 记录一次游戏时间增量（纯游戏毫秒，零墙钟）；每累计 10 秒递增 `ledger_rev`。
     pub(in crate::authority) fn add_play_time(&mut self, player: PlayerId, world_ms: u64) {
         let Some(c) = self.carry.get_mut(&player.0) else {
             return;
@@ -61,7 +87,7 @@ impl Players {
             if delta > 0 {
                 c.stats.add_play_time_ms(delta);
                 if world_ms.saturating_sub(c.last_play_flushed_ms) >= 10_000 {
-                    c.extra_rev = c.extra_rev.saturating_add(1);
+                    c.ledger_rev = c.ledger_rev.saturating_add(1);
                     c.last_play_flushed_ms = world_ms;
                 }
             }
@@ -71,10 +97,10 @@ impl Players {
         c.last_play_ms = Some(world_ms);
     }
 
-    /// 显式标记玩家统计/进度已变更（供测试及事务提交后调用）。
+    /// 显式标记玩家统计/进度已变更（仅递增 `ledger_rev`，不动 `stable_rev`）。
     pub(in crate::authority) fn mark_stats_dirty(&mut self, player: PlayerId) {
         if let Some(c) = self.carry.get_mut(&player.0) {
-            c.extra_rev = c.extra_rev.saturating_add(1);
+            c.ledger_rev = c.ledger_rev.saturating_add(1);
         }
     }
 }

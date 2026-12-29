@@ -9,19 +9,20 @@ const WIRE_VERSION: u32 = 1;
 
 impl PlayerStats {
     /// 编码为带魔数与版本号的紧凑字节；全空返回空切片以保持旧分片兼容。
-    pub fn encode_bytes(&self) -> Vec<u8> {
+    /// 序列化失败或超过 [`MAX_STATS_BYTES`] 时返回错误，严禁静默覆盖为空字节。
+    pub fn encode_bytes(&self) -> Result<Vec<u8>, String> {
         if self.is_empty() {
-            return Vec::new();
+            return Ok(Vec::new());
         }
-        let body = serde_json::to_vec(self).unwrap_or_default();
+        let body = serde_json::to_vec(self).map_err(|e| format!("玩家统计序列化失败：{e}"))?;
         if body.len() + 8 > MAX_STATS_BYTES {
-            return Vec::new();
+            return Err("玩家统计编码字节超过上限".into());
         }
         let mut out = Vec::with_capacity(body.len() + 8);
         out.extend_from_slice(WIRE_MAGIC);
         out.extend_from_slice(&WIRE_VERSION.to_le_bytes());
         out.extend_from_slice(&body);
-        out
+        Ok(out)
     }
 
     /// 解码并严格校验字节长度、魔数、版本、键名与表项上限。

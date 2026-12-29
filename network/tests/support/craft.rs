@@ -75,6 +75,7 @@ pub fn seed_player(
         progress: mw_items::PlayerProgress::default(),
         stats: Vec::new(),
         advancements: Vec::new(),
+        journal_rev: None,
     };
     tweak(&items, &mut state);
     let mut world = DirStore::open(dir, blocks)?;

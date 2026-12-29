@@ -218,6 +218,8 @@ fn redo(
             super::supply::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::quest::DOMAIN {
             super::quest::redo(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::quest::advancements::REWARD_DOMAIN {
+            super::quest::advancements::redo(st, PlayerId(rec.player), &d.stage, d.post_rev)?;
         } else if d.name == super::mainline::ledger::DOMAIN {
             super::mainline::ledger::redo(st, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {

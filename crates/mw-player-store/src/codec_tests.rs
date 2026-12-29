@@ -32,6 +32,7 @@ fn state() -> PlayerState {
         progress: mw_items::PlayerProgress::default(),
         stats: Vec::new(),
         advancements: Vec::new(),
+        journal_rev: None,
     }
 }
 
@@ -200,9 +201,17 @@ fn stats_and_advancements_shard_v7_round_trips_and_bounds_sizes() {
 
     s.stats = b"MWST\x01\x00\x00\x00{}".to_vec();
     s.advancements = b"MWAV\x01\x00\x00\x00{}".to_vec();
+    s.journal_rev = Some(1);
     let v7 = encode(&reg, 1, &s).unwrap();
     assert_eq!(u32::from_le_bytes(v7[8..12].try_into().unwrap()), 7);
     assert_eq!(decode(&reg, 1, &v7).unwrap(), s);
+
+    s.journal_rev = Some(99);
+    let mut bad_jr = s.clone();
+    bad_jr.revision = 2;
+    let raw_bad = encode(&reg, 1, &bad_jr).unwrap();
+    assert!(decode(&reg, 1, &raw_bad).is_err());
+    s.journal_rev = None;
 
     s.stats = vec![0u8; 512 * 1024 + 1];
     assert!(encode(&reg, 1, &s).is_err());

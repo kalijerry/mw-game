@@ -134,7 +134,9 @@ pub struct PlayerStats {
 pub(crate) fn valid_stat_key(key: &str) -> bool {
     !key.is_empty()
         && key.len() <= MAX_STAT_KEY_LEN
-        && !key.chars().any(|c| c.is_control() || c.is_whitespace())
+        && !key
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '"' || c == '\\')
 }
 
 fn sanitize_key(raw: &str) -> Option<String> {

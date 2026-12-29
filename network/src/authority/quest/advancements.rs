@@ -1,15 +1,75 @@
 //! 权威端进度里程碑与玩家行为统计接线：事件记账、原子历练发奖与联机全服播报。
 //!
-//! 所有计数仅在权威端事务成功后提交；历练奖励与交接日志绑定，日志失败不提交、不标已领。
+//! 所有计数仅在权威端事务成功后提交；历练奖励 `Op::AwardXp` 与 `rewarded` 集合增量
+//! 写入同一条交接日志记录（[`REWARD_DOMAIN`]），崩溃重放严格幂等、不重复发历练值。
 
 use crate::authority::handoff::Ledger as Receipts;
+use crate::authority::handoff_hook::Part;
 use crate::authority::state::AuthorityState;
+use anyhow::{ensure, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_player::Op;
 use mw_mod_vitals::DamageSource;
-use mw_packs::quests::{AdvEvent, AdvFrame, AdvProgress, MoveKind, PlayerStats};
+use mw_packs::quests::{AdvEvent, AdvFrame, AdvProgress, MoveKind, PlayerStats, MAX_ADV_KEY_LEN};
 use mw_runtime::action::Stage;
 use mw_session::{Digest, OpId, PlayerId};
+
+/// 交接日志域名：记录每名玩家已发放历练奖励的里程碑增量与 `reward_rev`。
+pub(in crate::authority) const REWARD_DOMAIN: &str = "advancement_rewards";
+const MAX_REWARD_BATCH: usize = 1024;
+
+/// 崩溃重放查询当前玩家发奖事务修订号。
+pub(in crate::authority) fn current_rev(st: &AuthorityState, player: PlayerId) -> u64 {
+    st.players.advancement_reward_rev(player)
+}
+
+/// 崩溃重放恢复 `rewarded` 集合与 `reward_rev`。
+pub(in crate::authority) fn redo(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    stage: &[u8],
+    post_rev: u64,
+) -> Result<()> {
+    let (rev, ids) = decode_reward_stage(stage)?;
+    ensure!(rev == post_rev, "{REWARD_DOMAIN} stage revision mismatch");
+    st.players.apply_advancement_reward(player, rev, &ids);
+    Ok(())
+}
+
+fn encode_reward_stage(post_rev: u64, ids: &[String]) -> Vec<u8> {
+    let mut out = post_rev.to_le_bytes().to_vec();
+    out.extend_from_slice(&(ids.len() as u32).to_le_bytes());
+    for id in ids {
+        let bytes = id.as_bytes();
+        out.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        out.extend_from_slice(bytes);
+    }
+    out
+}
+
+fn decode_reward_stage(stage: &[u8]) -> Result<(u64, Vec<String>)> {
+    ensure!(stage.len() >= 12, "{REWARD_DOMAIN} stage too short");
+    let rev = u64::from_le_bytes(stage[..8].try_into()?);
+    let count = u32::from_le_bytes(stage[8..12].try_into()?) as usize;
+    ensure!(count <= MAX_REWARD_BATCH, "{REWARD_DOMAIN} batch too large");
+    let mut cur = &stage[12..];
+    let mut ids = Vec::with_capacity(count);
+    for _ in 0..count {
+        ensure!(cur.len() >= 4, "{REWARD_DOMAIN} truncated entry length");
+        let len = u32::from_le_bytes(cur[..4].try_into()?) as usize;
+        ensure!(
+            len <= MAX_ADV_KEY_LEN && cur.len() >= 4 + len,
+            "{REWARD_DOMAIN} bad entry"
+        );
+        let id = std::str::from_utf8(&cur[4..4 + len])
+            .context("decode advancement reward id")?
+            .to_owned();
+        ids.push(id);
+        cur = &cur[4 + len..];
+    }
+    ensure!(cur.is_empty(), "{REWARD_DOMAIN} trailing bytes");
+    Ok((rev, ids))
+}
 
 /// 对外暴露当前玩家的 `(里程碑进度, 行为统计)` 只读快照。
 pub(in crate::authority) fn snapshot(
@@ -49,40 +109,41 @@ pub(in crate::authority) fn settle(st: &mut AuthorityState, player: PlayerId) {
         let total_xp = pending
             .iter()
             .fold(0u64, |acc, (_, xp)| acc.saturating_add(*xp));
-        if total_xp > 0 {
-            let planned = st
-                .players
-                .plan_all(player, vec![Op::AwardXp { amount: total_xp }]);
-            match planned {
-                Ok(stage) if !Stage::is_empty(&stage) => {
-                    let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
-                    let now = st.world.now_ms();
-                    let seq = st.players.stable_rev(player).saturating_add(1);
-                    let who = (player, OpId(seq), now, Digest(0));
-                    match st.log_parts(Receipts::Server, who, Handoff::None, parts, &[]) {
-                        Ok(_) => {
+        let ids: Vec<String> = pending.iter().map(|(id, _)| id.clone()).collect();
+        let pre_rev = st.players.advancement_reward_rev(player);
+        let post_rev = pre_rev.saturating_add(1);
+        let planned = if total_xp > 0 {
+            st.players
+                .plan_all(player, vec![Op::AwardXp { amount: total_xp }])
+        } else {
+            Ok(mw_mod_player::PlayerStage::default())
+        };
+        match planned {
+            Ok(stage) => {
+                let mut parts: Vec<Part> = st.player_part(player, &stage).into_iter().collect();
+                parts.push(Part {
+                    name: REWARD_DOMAIN.to_owned(),
+                    pre: pre_rev,
+                    post: post_rev,
+                    stage: encode_reward_stage(post_rev, &ids),
+                });
+                let now = st.world.now_ms();
+                let seq = st.players.stable_rev(player).saturating_add(1);
+                let who = (player, OpId(seq), now, Digest(0));
+                match st.log_parts(Receipts::Server, who, Handoff::None, parts, &[]) {
+                    Ok(_) => {
+                        if !Stage::is_empty(&stage) {
                             st.players.commit_player(player, stage, now);
-                            st.players.with_advancements_mut(player, true, |p| {
-                                for (id, _) in &pending {
-                                    p.mark_rewarded(id);
-                                }
-                            });
                         }
-                        Err(e) => {
-                            eprintln!("mw-network: advancement xp reward skipped: {e:#}");
-                        }
+                        st.players.apply_advancement_reward(player, post_rev, &ids);
+                    }
+                    Err(e) => {
+                        eprintln!("mw-network: advancement xp reward skipped: {e:#}");
                     }
                 }
-                Ok(_) => {
-                    st.players.with_advancements_mut(player, true, |p| {
-                        for (id, _) in &pending {
-                            p.mark_rewarded(id);
-                        }
-                    });
-                }
-                Err(e) => {
-                    eprintln!("mw-network: advancement xp plan failed: {e:#}");
-                }
+            }
+            Err(e) => {
+                eprintln!("mw-network: advancement xp plan failed: {e:#}");
             }
         }
     }

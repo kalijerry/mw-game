@@ -56,17 +56,24 @@ fn advancement_progress_respects_parents_rewards_and_idempotent_announcements() 
 fn advancement_codec_round_trips_and_rejects_malformed_input() {
     let tree = default_advancements();
     let mut prog = AdvProgress::default();
-    assert!(prog.encode_bytes().is_empty());
+    assert!(prog.encode_bytes().unwrap().is_empty());
     assert_eq!(AdvProgress::decode_bytes(&[]).unwrap(), prog);
     prog.record(&tree, AdvEvent::Broke("log"), 1000);
     prog.mark_rewarded("base:first_log");
-    let raw = prog.encode_bytes();
+    prog.reward_rev = 1;
+    let raw = prog.encode_bytes().unwrap();
     assert_eq!(AdvProgress::decode_bytes(&raw).unwrap(), prog);
     assert!(AdvProgress::decode_bytes(b"BAD!").is_err());
     assert!(AdvProgress::decode_bytes(&vec![0u8; MAX_ADV_BYTES + 1]).is_err());
     let mut bad_ver = raw.clone();
     bad_ver[4] = 99;
     assert!(AdvProgress::decode_bytes(&bad_ver).is_err());
+    // 超限非空账本必须返回 Err，严禁静默编码为空字节。
+    let mut huge = AdvProgress::default();
+    for i in 0..3000u64 {
+        huge.counts.insert(format!("base:{i:0>100}"), i);
+    }
+    assert!(huge.encode_bytes().is_err());
 }
 
 #[test]
@@ -89,6 +96,11 @@ fn player_stats_saturates_normalizes_and_formats() {
     st.add_block_used("wooden_hoe", 3);
     st.add_mob_killed("base:wanderer", 2);
     st.add_mob_killed_by("wanderer", 1);
+    // 含引号或反斜杠的键名被忽略，防止 JSON 转义膨胀。
+    st.add_block_mined("bad\"key", 1);
+    st.add_block_mined("bad\\key", 1);
+    assert!(!st.blocks.contains_key("bad\"key"));
+    assert!(!st.blocks.contains_key("bad\\key"));
 
     assert_eq!(st.blocks["log"].mined, 4);
     assert_eq!(st.mobs["wanderer"].killed, 2);
@@ -97,7 +109,7 @@ fn player_stats_saturates_normalizes_and_formats() {
     assert_eq!(format_distance_mm(12_340), "12.34 m");
     assert_eq!(format_distance_mm(1_250_000), "1.25 km");
 
-    let raw = st.encode_bytes();
+    let raw = st.encode_bytes().unwrap();
     assert_eq!(PlayerStats::decode_bytes(&raw).unwrap(), st);
     assert!(PlayerStats::decode_bytes(b"NOPE0000").is_err());
     assert!(PlayerStats::decode_bytes(&vec![0u8; MAX_STATS_BYTES + 1]).is_err());

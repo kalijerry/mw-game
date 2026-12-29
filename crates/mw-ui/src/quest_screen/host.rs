@@ -11,8 +11,8 @@ impl Ui {
     pub fn set_quests(&mut self, snapshot: &Snapshot) -> Vec<String> {
         let lang = super::text::lang(&self.settings.locale).to_owned();
         if let Some(adv) = &snapshot.advancements {
-            let had_any = !self.adv_progress.is_empty();
-            if had_any || !adv.unlocked.is_empty() {
+            // 首份快照只建立基线，避免重进存档/重连时把历史已解锁进度重弹一遍。
+            if self.adv_loaded {
                 for node in self.adv_tree.nodes() {
                     if adv.is_unlocked(&node.id) && !self.adv_progress.is_unlocked(&node.id) {
                         self.pending_adv_toasts.push(node.clone());
@@ -20,6 +20,7 @@ impl Ui {
                 }
             }
             self.adv_progress = adv.clone();
+            self.adv_loaded = true;
         }
         if let Some(stats) = &snapshot.stats {
             self.player_stats = stats.clone();
@@ -78,6 +79,7 @@ impl Ui {
     pub fn clear_quests(&mut self) {
         self.quests = None;
         self.adv_progress = mw_quest::AdvProgress::default();
+        self.adv_loaded = false;
         self.player_stats = mw_quest::PlayerStats::default();
         self.pending_adv_toasts.clear();
         if matches!(self.screen, Screen::Quests) {

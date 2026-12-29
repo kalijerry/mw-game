@@ -41,6 +41,18 @@ fn pause_menu_opens_advancements_and_stats_and_queues_toasts() {
     stats.add_block_placed("torch", 8);
     stats.add_mob_killed("wanderer", 2);
 
+    let base_snap = Snapshot {
+        revision: 1,
+        player: 1,
+        book: Some(Layer::default()),
+        progress: Progress::default(),
+        can_edit: false,
+        advancements: Some(AdvProgress::default()),
+        stats: Some(PlayerStats::default()),
+    };
+    ui.set_quests(&base_snap);
+    assert!(ui.take_advancement_toasts().is_empty());
+
     let snap = Snapshot {
         revision: 1,
         player: 1,

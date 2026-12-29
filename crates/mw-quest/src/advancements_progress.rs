@@ -105,6 +105,8 @@ pub struct AdvProgress {
     pub rewarded: BTreeSet<String>,
     /// 已向聊天栏播报过的节点集合（幂等防刷屏）。
     pub announced: BTreeSet<String>,
+    /// 历练发奖事务的单调修订号（供崩溃重放幂等核对）。
+    pub reward_rev: u64,
 }
 
 impl AdvProgress {
@@ -114,6 +116,7 @@ impl AdvProgress {
             && self.unlocked.is_empty()
             && self.rewarded.is_empty()
             && self.announced.is_empty()
+            && self.reward_rev == 0
     }
 
     /// 节点是否已解锁。
@@ -194,19 +197,20 @@ impl AdvProgress {
     }
 
     /// 编码为带魔数与版本号的紧凑字节；为空时返回空切片以兼容旧分片。
-    pub fn encode_bytes(&self) -> Vec<u8> {
+    /// 序列化失败或超过 [`MAX_ADV_BYTES`] 时返回错误，严禁静默覆盖为空字节。
+    pub fn encode_bytes(&self) -> Result<Vec<u8>, String> {
         if self.is_empty() {
-            return Vec::new();
+            return Ok(Vec::new());
         }
-        let body = serde_json::to_vec(self).unwrap_or_default();
+        let body = serde_json::to_vec(self).map_err(|e| format!("里程碑进度序列化失败：{e}"))?;
         if body.len() + 8 > MAX_ADV_BYTES {
-            return Vec::new();
+            return Err("里程碑进度编码字节超过上限".into());
         }
         let mut out = Vec::with_capacity(body.len() + 8);
         out.extend_from_slice(WIRE_MAGIC);
         out.extend_from_slice(&WIRE_VERSION.to_le_bytes());
         out.extend_from_slice(&body);
-        out
+        Ok(out)
     }
 
     /// 解码并严格校验字节长度、魔数、版本、键名与条目数上限。

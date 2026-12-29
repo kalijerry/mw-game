@@ -101,6 +101,7 @@ pub struct Ui {
     /// 纯底座进度里程碑树与单玩家进度/统计快照（零玩法包可用）。
     pub(crate) adv_tree: mw_quest::AdvTree,
     pub(crate) adv_progress: mw_quest::AdvProgress,
+    pub(crate) adv_loaded: bool,
     pub(crate) player_stats: mw_quest::PlayerStats,
     pub(crate) pending_adv_toasts: Vec<mw_quest::AdvNode>,
 }
@@ -181,6 +182,7 @@ impl Ui {
             nearby_stock: Default::default(),
             adv_tree: mw_quest::default_advancements(),
             adv_progress: mw_quest::AdvProgress::default(),
+            adv_loaded: false,
             player_stats: mw_quest::PlayerStats::default(),
             pending_adv_toasts: Vec::new(),
         }

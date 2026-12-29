@@ -81,6 +81,7 @@ pub fn seed_player(
         progress: mw_items::PlayerProgress::default(),
         stats: Vec::new(),
         advancements: Vec::new(),
+        journal_rev: None,
     };
     if let Some(free) = fill_except {
         for slot in 0..state.survival.inv.len() {
