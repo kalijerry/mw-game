@@ -72,9 +72,12 @@ fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Resu
     }
     let n = op.n.min(available(view, stage, op)?);
     if n == 0 {
-        return Err(Reject::NoSpace {
-            key: ResKey::plain(op.item.clone()),
-            short: op.n,
+        return Err(match op.kind {
+            Kind::Take | Kind::Withdraw => Reject::Missing,
+            _ => Reject::NoSpace {
+                key: ResKey::plain(op.item.clone()),
+                short: op.n,
+            },
         });
     }
     Ok(Plan {
