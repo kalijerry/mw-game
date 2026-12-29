@@ -19,6 +19,7 @@
 mod blocks;
 mod compare;
 mod extra_blocks;
+mod note_block;
 mod piece;
 mod sensor;
 mod sheet;
@@ -35,7 +36,9 @@ mod site_vibration;
 mod tone;
 mod tripwire;
 
-pub use blocks::{register_blocks, register_piston_blocks, Pieces};
+pub use blocks::{
+    register_actuator_blocks, register_blocks, register_note_block, register_piston_blocks, Pieces,
+};
 pub use compare::{container_level, crafter_level, reading_level, CompareReading};
 pub use extra_blocks::{
     register_extra_signal_blocks, PlateKind, COPPER_BULB_TIERS, IRON_DOORS, IRON_TRAPDOORS,
@@ -43,9 +46,13 @@ pub use extra_blocks::{
 };
 pub use mw_signal::{
     line_blocked_by_wool, offset_cell_checked, piston_face_from_block_name,
-    plan_sticky_piston_push, sensor_accepts, within_vibration_radius, Cell, Change, PistonAction,
-    StickyKind, VibrationEvent, VibrationKind, FACES, MAX_RESONANCE_HOPS,
+    plan_sticky_piston_push, sensor_accepts, within_vibration_radius, Cell, Change, NotePitch,
+    PistonAction, StickyKind, VibrationEvent, VibrationKind, FACES, MAX_RESONANCE_HOPS,
     MAX_VIBRATION_EVENTS_PER_STEP, VIBRATION_RADIUS,
+};
+pub use note_block::{
+    head_voice_for_block, instrument_for_block, note_pitch_color, resolve_note_voice, HeadVoice,
+    NoteBank, NoteEvent, NoteInstrument, NoteVoice, NOTE_DOMAIN,
 };
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
 pub use sensor::{Senses, Sensor, MOB_RADIUS, PLAYER_RADIUS, PULSE_STEPS};

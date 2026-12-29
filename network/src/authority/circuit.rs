@@ -6,6 +6,7 @@
 pub(in crate::authority) mod extra;
 #[cfg(test)]
 mod extra_tests;
+pub(in crate::authority) mod notes;
 pub(in crate::authority) mod pistons;
 mod sense;
 
@@ -35,6 +36,8 @@ pub(super) struct CircuitHost {
     pub(in crate::authority) pistons: pistons::PistonHost,
     /// 上一拍各在线实体脚下格，用于脚步振动边沿检测。
     prev_feet: BTreeSet<Cell>,
+    /// 当前维度的音符盒音高表与近期演奏事件。
+    pub(in crate::authority) notes: notes::NoteHost,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -49,6 +52,7 @@ impl CircuitHost {
             None => Site::new(),
         };
         let pistons = pistons::PistonHost::open(store)?;
+        let notes = notes::NoteHost::open(store)?;
         Ok(Self {
             site,
             pieces: Pieces::new(names.iter().map(String::as_str)),
@@ -57,6 +61,7 @@ impl CircuitHost {
             chips: ChipLog::open(store)?,
             pistons,
             prev_feet: BTreeSet::new(),
+            notes,
         })
     }
 
@@ -67,6 +72,7 @@ impl CircuitHost {
         }
         self.chips.save(store)?;
         self.pistons.save(store)?;
+        self.notes.save(store)?;
         self.link.save(store)
     }
 
@@ -115,6 +121,21 @@ impl CircuitHost {
                 for e in events {
                     match e {
                         TerrainEvent::Edited { at, old, new } => {
+                            let old_note = matches!(
+                                self.pieces.get(old),
+                                Some(Piece::Receiver(i))
+                                    if mw_circuit::RECEIVERS.get(usize::from(i))
+                                        == Some(&mw_sandbox::signal_names::NOTE_BLOCK)
+                            );
+                            let new_note = matches!(
+                                self.pieces.get(new),
+                                Some(Piece::Receiver(i))
+                                    if mw_circuit::RECEIVERS.get(usize::from(i))
+                                        == Some(&mw_sandbox::signal_names::NOTE_BLOCK)
+                            );
+                            if old_note && !new_note {
+                                self.notes.remove([at.x, at.y, at.z]);
+                            }
                             let (old, new) = (self.pieces.get(old), self.pieces.get(new));
                             if old.is_some() || new.is_some() {
                                 self.site.edit([at.x, at.y, at.z], new);
@@ -192,14 +213,15 @@ impl AuthorityState {
             .filter(|c| c.old == 0 && c.new > 0)
             .map(|c| c.cell)
             .collect();
-        let piston_signals = out.signals;
+        let receiver_signals = out.signals;
         let writes = out.writes;
         if !lit.is_empty() {
             self.ignite_by_signal(&lit, mw_mod_blast::SIGNAL_FUSE_MS)?;
         }
-        if !piston_signals.is_empty() {
-            self.step_pistons(&piston_signals)?;
-            self.handle_extra_signals(&piston_signals)?;
+        if !receiver_signals.is_empty() {
+            self.step_note_blocks(&receiver_signals)?;
+            self.step_pistons(&receiver_signals)?;
+            self.handle_extra_signals(&receiver_signals)?;
         }
         if writes.is_empty() {
             return Ok(());
