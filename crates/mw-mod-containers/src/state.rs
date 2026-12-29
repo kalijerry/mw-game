@@ -203,17 +203,12 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
             }
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);
-                // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
-                let word = old.as_ref().map_or(0, Chest::cap_word);
-                let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
-                chest.burn = old.as_ref().and_then(|o| o.burn.clone());
-                chest.memory = old.as_ref().and_then(|o| o.memory.clone());
-                for (i, s) in slots.iter().enumerate() {
-                    let Some((key, count)) = s else { continue };
-                    let kept = state.stack_of(key, *count);
-                    chest.slots[i] = kept.or_else(|| old.as_ref()?.slots.get(i).copied()?);
-                }
-                state.chests.insert(pos, chest);
+                let memory = old.as_ref().and_then(|o| o.memory.clone());
+                restore_image(state, pos, old, slots, memory);
+            }
+            Write::Reprogram(slots, memory) => {
+                let old = state.chests.remove(&pos);
+                restore_image(state, pos, old, slots, memory);
             }
         }
         let rev = state.revs.entry(pos).or_insert(0);
@@ -254,4 +249,24 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
             *rev = rev.saturating_add(1);
         }
     }
+}
+
+fn restore_image(
+    state: &mut Containers,
+    pos: [Coord; 3],
+    old: Option<Chest>,
+    slots: Vec<crate::Slot>,
+    memory: Option<Box<crate::Memory>>,
+) {
+    // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
+    let word = old.as_ref().map_or(0, Chest::cap_word);
+    let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
+    chest.burn = old.as_ref().and_then(|o| o.burn.clone());
+    chest.memory = memory;
+    for (i, s) in slots.iter().enumerate() {
+        let Some((key, count)) = s else { continue };
+        let kept = state.stack_of(key, *count);
+        chest.slots[i] = kept.or_else(|| old.as_ref()?.slots.get(i).copied()?);
+    }
+    state.chests.insert(pos, chest);
 }
