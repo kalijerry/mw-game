@@ -2,32 +2,39 @@
 // 只改颜色和法线，不改深度，方块的轮廓仍是平的。
 @group(1) @binding(2) var surfaces: texture_2d_array<f32>; // 粗糙度、金属、发光（开方）、高度，高度 0 表示没有材质图
 @group(1) @binding(3) var details: texture_2d_array<f32>;  // 法线 xy、透光（高 4 位）、渗水（1 位）和像素级别（低 3 位）、缝隙遮蔽
-// 第二页，见 surface.wgsl 的 tile_color。
+// 第二页和第三页，见 surface.wgsl 的 tile_color。
 @group(1) @binding(5) var surfaces_more: texture_2d_array<f32>;
 @group(1) @binding(6) var details_more: texture_2d_array<f32>;
+@group(1) @binding(8) var surfaces_third: texture_2d_array<f32>;
+@group(1) @binding(9) var details_third: texture_2d_array<f32>;
 
 fn tile_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
     if tile >= ATLAS { return textureSampleGrad(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), x * ATLAS_STEP, y * ATLAS_STEP); }
+    if tile >= PAGE * 2u { return textureSampleGrad(tiles_third, tile_sampler, uv, tile - PAGE * 2u, x, y); }
     if tile >= PAGE { return textureSampleGrad(tiles_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(tiles, tile_sampler, uv, tile, x, y);
 }
 fn surface_grad(uv: vec2<f32>, at: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
     let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureSampleGrad(surfaces_third, tile_sampler, uv, tile - PAGE * 2u, x, y); }
     if tile >= PAGE { return textureSampleGrad(surfaces_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(surfaces, tile_sampler, uv, tile, x, y);
 }
 fn detail_grad(uv: vec2<f32>, at: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
     let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureSampleGrad(details_third, tile_sampler, uv, tile - PAGE * 2u, x, y); }
     if tile >= PAGE { return textureSampleGrad(details_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(details, tile_sampler, uv, tile, x, y);
 }
 fn surface_load(p: vec2<i32>, at: u32, level: i32) -> vec4<f32> {
     let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureLoad(surfaces_third, p, tile - PAGE * 2u, level); }
     if tile >= PAGE { return textureLoad(surfaces_more, p, tile - PAGE, level); }
     return textureLoad(surfaces, p, tile, level);
 }
 fn detail_load(p: vec2<i32>, at: u32, level: i32) -> vec4<f32> {
     let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureLoad(details_third, p, tile - PAGE * 2u, level); }
     if tile >= PAGE { return textureLoad(details_more, p, tile - PAGE, level); }
     return textureLoad(details, p, tile, level);
 }
