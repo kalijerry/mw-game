@@ -122,6 +122,7 @@ fn source_tag(source: DamageSource) -> &'static str {
         DamageSource::Lava => "lava",
         DamageSource::Fire => "fire",
         DamageSource::Starvation => "starve",
+        DamageSource::Freeze => "freeze",
         DamageSource::Void => "void",
         DamageSource::Explosion => "blast",
         DamageSource::Turret | DamageSource::Command | DamageSource::Other => "other",

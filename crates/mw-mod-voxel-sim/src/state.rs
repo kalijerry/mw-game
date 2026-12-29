@@ -24,6 +24,8 @@ pub struct PhysicsState {
     pub(crate) flood: Flood,
     pub(crate) leaves: LeafQueue,
     pub(crate) rev: u64,
+    pub(crate) fire_disabled: bool,
+    pub(crate) rod_pulses: mw_world::RodPulses,
 }
 
 impl PhysicsState {

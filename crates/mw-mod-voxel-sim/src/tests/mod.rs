@@ -12,6 +12,7 @@ mod notice;
 mod parity;
 mod schedule;
 mod sim_freeze;
+mod weather_sim;
 
 use crate::cells::bp;
 use crate::{PhysicsRead, Pos, Proposed};

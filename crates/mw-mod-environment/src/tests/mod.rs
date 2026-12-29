@@ -235,3 +235,37 @@ fn system_command_commits_and_snapshots() {
 fn manifest_names_the_domain() {
     assert_eq!(MANIFEST.domains, &[ENVIRONMENT_ID]);
 }
+
+#[test]
+fn hazard_queries_follow_weather_and_fire_gate() {
+    use mw_world::{BlockDef, Chunk, ChunkPos, Registry, World, LIGHTNING_ROD_BLOCK};
+    let mut s = fresh();
+    assert!(!s.is_thundering());
+    assert!(!s.is_precipitating());
+    assert!(s.do_fire_tick());
+    s.set_do_fire_tick(false);
+    assert!(!s.do_fire_tick());
+
+    run(&mut s, Op::SetWeather("base:thunder".into())).unwrap();
+    assert!(s.is_thundering());
+    assert!(s.is_precipitating());
+
+    let mut reg = Registry::new();
+    let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let rod = reg
+        .register(BlockDef::solid(LIGHTNING_ROD_BLOCK, 2))
+        .unwrap();
+    let c0 = ChunkPos::new(0, 0, 0);
+    let mut world = World::new();
+    world.insert_chunk(c0, Chunk::default());
+    for x in 0..16 {
+        for z in 0..16 {
+            world.set_block(mw_world::BlockPos::new(x, 0, z), stone);
+        }
+    }
+    world.set_block(mw_world::BlockPos::new(3, 1, 3), rod);
+    let strikes = s.thunder_strikes_between(&world, &reg, 0, 1_000, &[c0], 1);
+    assert_eq!(strikes.len(), 1);
+    assert_eq!(strikes[0].rod, Some(mw_world::BlockPos::new(3, 1, 3)));
+    assert_eq!(strikes[0].signal_strength, 15);
+}
