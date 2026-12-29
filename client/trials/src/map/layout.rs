@@ -30,6 +30,16 @@ const SMALL_GRID: (i32, i32, i32, i32) = (7, 320, -320, -800);
 /// 坐标本来就错开、原地不动的场景。
 const FIXED: &[&str] = &["nuclear"];
 
+/// 带重来台的场景和台面那一格（相对场景原点，y 相对地面）。踩上去整区重搭。
+const RESETS: &[(&str, [i32; 3])] = &[(
+    "naval",
+    [
+        crate::naval::RESET_PAD[0],
+        crate::naval::PIER,
+        crate::naval::RESET_PAD[1],
+    ],
+)];
+
 /// 大地图上的一区。
 #[derive(Clone, Copy)]
 pub(super) struct Station {
@@ -73,4 +83,18 @@ pub(super) fn stations() -> impl Iterator<Item = Station> {
             offset,
         }
     })
+}
+
+impl Station {
+    /// 重来台上站人时脚下那个点；没有重来台的场景没有。
+    pub(super) fn reset_pad(&self) -> Option<[f64; 3]> {
+        let (_, [x, y, z]) = RESETS.iter().find(|(id, _)| *id == self.trial.id)?;
+        let [dx, dz] = self.offset;
+        let ground = mw_worldgen::FLAT_SURFACE as f64 + 1.0;
+        Some([
+            f64::from(x + dx) + 0.5,
+            f64::from(*y) + ground,
+            f64::from(z + dz) + 0.5,
+        ])
+    }
 }
