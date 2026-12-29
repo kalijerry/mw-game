@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod exec;
+pub mod orchestrator;
 mod save;
 mod site;
 
