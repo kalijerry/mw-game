@@ -153,10 +153,11 @@ impl AuthorityState {
         let boxes = self.chests.snap(&[]);
         let drops = DropsSnap::new(None, 0);
         let mut vitals = VitalsState::new(self.life.vitals.state.config().clone());
-        let rec = *self
+        let rec = self
             .life
             .vitals
             .rec(player.0)
+            .cloned()
             .ok_or_else(|| anyhow!("vitals missing"))?;
         vitals.insert(player.0, rec, 0);
         let diet = self.life.diets.view(player.0, creative);

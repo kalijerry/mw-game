@@ -240,8 +240,9 @@ fn player_op(
 
 fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerCommandReceipt> {
     let player = who.0;
-    let rec = *st.life.vitals.rec(player.0).context("vitals missing")?;
+    let rec = st.life.vitals.rec(player.0).context("vitals missing")?;
     ensure!(!rec.is_dead(), "player already dead");
+    let old_hp = rec.health();
     let intent = VitalsIntent {
         player: player.0,
         expect_rev: None,
@@ -259,7 +260,7 @@ fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerComma
     mw_mod_vitals::commit(&mut after, stage.clone(), now);
     let healed = after
         .rec(player.0)
-        .map_or(0, |r| r.health().saturating_sub(rec.health()));
+        .map_or(0, |r| r.health().saturating_sub(old_hp));
     // 本来就是满的：没有变化，不写日志。
     let receipt = reply(&Done::Applied(Cheat::Heal(Some(healed))));
     if healed > 0 && !stage.is_empty() {

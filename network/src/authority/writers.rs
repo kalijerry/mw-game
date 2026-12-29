@@ -48,6 +48,8 @@ pub(super) const CARTS: u64 = u64::MAX - 19;
 pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
 /// 门网络命令。
 pub(super) const GATES: u64 = u64::MAX - 21;
+/// 纯底座生物生态战利品掉落。
+pub(super) const ECOLOGY: u64 = u64::MAX - 22;
 /// 铜质自动分拣傀儡取放物品、氧化凝固与互动。
 pub(super) const COPPER_GOLEM: u64 = u64::MAX - 23;
 
@@ -78,6 +80,7 @@ mod tests {
             super::CARTS,
             super::PORTAL_DROPS,
             super::GATES,
+            super::ECOLOGY,
             super::COPPER_GOLEM,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();

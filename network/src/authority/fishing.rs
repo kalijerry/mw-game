@@ -18,6 +18,7 @@ use mw_worldgen::dimension::{derive_seed, DimensionId};
 use std::collections::BTreeMap;
 
 mod used;
+pub(super) use super::hand_use::post::PostUse;
 pub(super) use used::Used;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +145,12 @@ pub(super) fn hook(
         return Ok(Some(used));
     }
     if let Some(used) = super::hand_use::campfire::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::hand_use::brewing::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::hand_use::cauldron::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
     let creative = st.creative(player);

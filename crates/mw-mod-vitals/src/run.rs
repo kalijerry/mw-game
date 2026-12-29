@@ -64,6 +64,72 @@ pub(crate) fn run(
             }
             relic_done = true;
         }
+        Op::ApplyEffect {
+            kind,
+            amplifier,
+            duration_ms,
+        } => {
+            if v.is_dead() {
+                return Err(Reject::Invalid("玩家已死亡"));
+            }
+            let before = v.health();
+            v.apply_effect(kind, amplifier, duration_ms);
+            let after = v.health();
+            if after > before {
+                out.healed = out.healed.saturating_add(after - before);
+            } else if after < before {
+                out.hits.push(mw_vitals::Hit {
+                    source: mw_vitals::DamageSource::Magic,
+                    amount: before - after,
+                    died: v.is_dead(),
+                });
+            }
+        }
+        Op::ClearEffects => v.clear_effects(),
+        Op::ClearNegativeEffects => {
+            v.clear_negative_effects();
+        }
+        Op::RemoveEffect { kind } => {
+            v.remove_effect(kind);
+        }
+        Op::TickEffects { elapsed_ms } => {
+            let fx_tick = v.effects_mut().tick(elapsed_ms);
+            if !v.is_dead() {
+                out.healed = out.healed.saturating_add(v.heal(fx_tick.heal));
+                if !v.invulnerable() {
+                    let floor_env = u32::from(!cfg.env_can_kill);
+                    for (cause, amount, floor) in [
+                        (mw_vitals::DamageSource::Poison, fx_tick.poison_damage, 1),
+                        (mw_vitals::DamageSource::Wither, fx_tick.wither_damage, 0),
+                        (
+                            mw_vitals::DamageSource::Freeze,
+                            fx_tick.frost_damage,
+                            floor_env,
+                        ),
+                    ] {
+                        if amount == 0 || v.is_dead() {
+                            continue;
+                        }
+                        let mut snap = v.snapshot();
+                        let left = snap
+                            .health
+                            .saturating_sub(amount)
+                            .max(floor.min(snap.health));
+                        let taken = snap.health - left;
+                        if taken > 0 {
+                            snap.health = left;
+                            snap.dead = left == 0;
+                            v = mw_vitals::Vitals::from_snapshot(cfg.clone(), &snap);
+                            out.hits.push(mw_vitals::Hit {
+                                source: cause,
+                                amount: taken,
+                                died: snap.dead,
+                            });
+                        }
+                    }
+                }
+            }
+        }
     }
     let mut death_seq = rec.death_seq;
     if let Some(hit) = out.hits.iter().find(|h| h.died) {

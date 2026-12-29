@@ -46,7 +46,7 @@ impl LifeDomains {
 
     /// 本机玩家的体征记录。
     pub fn rec(&self) -> VitalsRec {
-        self.vitals.rec(LOCAL_PLAYER).copied().unwrap_or_default()
+        self.vitals.rec(LOCAL_PLAYER).cloned().unwrap_or_default()
     }
 
     /// 本机玩家的饮食状态。
@@ -110,6 +110,15 @@ impl LifeDomains {
         if snap != rec.snap {
             self.vitals
                 .insert(LOCAL_PLAYER, VitalsRec { snap, ..rec }, now_ms);
+        }
+    }
+
+    /// 使用服务端下发的 `effect` 行刷新本地展示用状态效果列表。
+    pub fn replace_remote_effects(&mut self, effects: mw_vitals::StatusEffects, now_ms: u64) {
+        let mut rec = self.rec();
+        if rec.snap.effects != effects {
+            rec.snap.effects = effects;
+            self.vitals.insert(LOCAL_PLAYER, rec, now_ms);
         }
     }
 

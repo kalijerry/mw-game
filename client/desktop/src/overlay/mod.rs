@@ -32,6 +32,7 @@ pub mod dial;
 mod dial_draw;
 mod dimension;
 mod edition_victory;
+mod effect_hud;
 mod exec;
 mod exec_boxlist;
 mod exec_edit;

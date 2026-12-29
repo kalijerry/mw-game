@@ -48,6 +48,7 @@ pub(in crate::authority) fn register_tail_blocks(reg: &mut Registry) -> Result<(
     mw_circuit::register_observer_blocks(reg)?;
     mw_sandbox::cartography::register_cartography_blocks(reg)?;
     mw_circuit::register_extra_signal_blocks(reg)?;
+    mw_sandbox::brewing::register_brewing_blocks(reg)?;
     mw_sandbox::copper_golem::register_copper_golem_blocks(reg)?;
     Ok(())
 }

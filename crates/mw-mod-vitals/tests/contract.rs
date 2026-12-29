@@ -91,7 +91,7 @@ fn tick_is_independent_of_how_time_is_split() {
         for op in plan {
             run(&mut st, &intent(1, *op)).unwrap();
         }
-        *st.rec(1).unwrap()
+        st.rec(1).unwrap().clone()
     };
     let (a, b, c) = (finish(&whole), finish(&fine), finish(&ragged));
     assert_eq!(a, b);
@@ -104,7 +104,7 @@ fn tick_is_independent_of_how_time_is_split() {
         for &d in parts {
             run(&mut st, &intent(1, tick(d, LAND))).unwrap();
         }
-        *st.rec(1).unwrap()
+        st.rec(1).unwrap().clone()
     };
     let (a, b) = (heal(&[9_020]), heal(&[20, 3_000, 6_000]));
     assert_eq!(a.snap, b.snap);
