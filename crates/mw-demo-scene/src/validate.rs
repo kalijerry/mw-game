@@ -36,14 +36,28 @@ pub(crate) fn validate_scene(scene: &DemoScene) -> Result<(), SceneError> {
         }
         Ok(())
     };
+    let mut block_positions = BTreeSet::new();
     for b in &scene.initial_blocks {
         check_pos(b.pos)?;
+        if !block_positions.insert(b.pos) {
+            return Err(SceneError::InvalidScene(format!(
+                "initial_blocks 存在重复坐标：{:?}",
+                b.pos
+            )));
+        }
     }
     for i in &scene.initial_items {
         check_pos(i.pos)?;
     }
+    let mut order_positions = BTreeSet::new();
     for o in &scene.initial_orders {
         check_pos(o.pos)?;
+        if !order_positions.insert(o.pos) {
+            return Err(SceneError::InvalidScene(format!(
+                "initial_orders 存在重复坐标：{:?}",
+                o.pos
+            )));
+        }
     }
     let mut seen = BTreeSet::new();
     for step in &scene.steps {

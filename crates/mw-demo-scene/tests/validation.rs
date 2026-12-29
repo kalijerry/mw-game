@@ -1,8 +1,9 @@
 //! 演示场景静态校验、动态动作与错误路径测试。
 
 use mw_demo_scene::{
-    BlockPlacement, CameraHint, DemoScene, DemoStep, ItemSlot, RecipeRef, SceneAction, SceneBounds,
-    SceneError, SceneRules, SceneRunner, MAX_SCENE_CHUNKS, SCENE_FORMAT_VERSION,
+    BlockPlacement, CameraHint, DemoScene, DemoStep, ItemPlacement, ItemSlot, OrderSpec, RecipeRef,
+    SceneAction, SceneBounds, SceneError, SceneRules, SceneRunner, MAX_SCENE_CHUNKS,
+    SCENE_FORMAT_VERSION,
 };
 
 fn base_scene() -> DemoScene {
@@ -108,6 +109,53 @@ fn rejects_invalid_scene_definitions() {
         bad_cam.validate(),
         Err(SceneError::InvalidStep(_))
     ));
+
+    let mut dup_block = base_scene();
+    dup_block.initial_blocks.push(BlockPlacement {
+        pos: [1, 1, 1],
+        block: "base:cable".into(),
+    });
+    dup_block.initial_blocks.push(BlockPlacement {
+        pos: [1, 1, 1],
+        block: "base:crusher".into(),
+    });
+    assert!(matches!(
+        dup_block.validate(),
+        Err(SceneError::InvalidScene(_))
+    ));
+
+    let mut dup_order = base_scene();
+    dup_order.initial_orders.push(OrderSpec {
+        pos: [2, 1, 1],
+        recipe: RecipeRef::Key("crush_copper_ore".into()),
+        batches: 1,
+        mode: 0,
+    });
+    dup_order.initial_orders.push(OrderSpec {
+        pos: [2, 1, 1],
+        recipe: RecipeRef::Output("copper_dust".into()),
+        batches: 2,
+        mode: 0,
+    });
+    assert!(matches!(
+        dup_order.validate(),
+        Err(SceneError::InvalidScene(_))
+    ));
+
+    let mut multi_items = base_scene();
+    multi_items.initial_items.push(ItemPlacement {
+        pos: [2, 1, 1],
+        slot: ItemSlot::Input,
+        item: "copper_ore".into(),
+        count: 2,
+    });
+    multi_items.initial_items.push(ItemPlacement {
+        pos: [2, 1, 1],
+        slot: ItemSlot::Input,
+        item: "iron_ore".into(),
+        count: 2,
+    });
+    assert!(multi_items.validate().is_ok());
 }
 
 #[test]
