@@ -19,7 +19,9 @@ use mw_autoplay::batch::json::seed_to_json;
 use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
-use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
+use mw_autoplay::goals_factory::{
+    needs_factory_vault_order, needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS,
+};
 use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_autoplay::goals_side::SIDE_GOALS;
 use mw_autoplay::goals_sky::sky_goals;
@@ -176,15 +178,19 @@ fn run_attempt(
         if stuck.is_none() && (opts.light || opts.sky) && g.name == LIGHT_ORDER_GOAL {
             if let Err(e) = bot.run_first_order() {
                 let c = bot.cell();
-                stuck = Some(e);
-                stuck_pos = Some([c.x, c.y, c.z]);
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
+            }
+        }
+        if stuck.is_none() && opts.factory && needs_factory_vault_order(g.era, g.name) {
+            if let Err(e) = bot.run_factory_first_order() {
+                let c = bot.cell();
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
             }
         }
         if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {
             if let Err(e) = bot.run_factory_ignition() {
                 let c = bot.cell();
-                stuck = Some(e);
-                stuck_pos = Some([c.x, c.y, c.z]);
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
             }
         }
         let leg_wall = leg_clock.elapsed().as_secs_f64();

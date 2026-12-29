@@ -1,6 +1,10 @@
 //! 轻量版最后一步：摆一条最小的库网线，写一张工艺卡，下第一张自动合成订单。
 //! 做法和玩家一样：卡在制卡终端写、插进装配机，单子在终端下；做没做成只看任务书。
 
+mod factory;
+
+pub use factory::{FACTORY_ORDER_QUEST, FACTORY_ORDER_SIGNAL};
+
 use crate::bot::{Bot, Stuck};
 use mw_net::{Carried, DraftNames, GearOp, VaultOp};
 use mw_world::BlockPos;
@@ -17,12 +21,12 @@ const BEFORE_ORDER: [&str; 4] = [
 ];
 
 /// 下单做的东西和件数：两块木板合四根木棍，料最好备。
-const PRODUCT: (&str, u64) = ("stick", 4);
+pub(super) const PRODUCT: (&str, u64) = ("stick", 4);
 /// 订单下出去后最多等的游戏秒数。
-const ORDER_PATIENCE: u32 = 120;
+pub(super) const ORDER_PATIENCE: u32 = 120;
 
 /// 沿 +X 一排的盘架、两段细线和合成终端；制卡终端和装配机挂在细线上面。
-fn layout(origin: BlockPos) -> [(&'static str, BlockPos); 6] {
+pub(super) fn layout(origin: BlockPos) -> [(&'static str, BlockPos); 6] {
     let at = |x, y| origin.offset([x, y, 0]);
     [
         ("vault_rack", at(0, 0)),
@@ -38,11 +42,33 @@ impl Bot {
     /// 备齐、摆好、下单，直到任务书记下订单做完。
     pub fn run_first_order(&mut self) -> Result<(), Stuck> {
         self.expect_done(&BEFORE_ORDER)?;
+        let line = self.prepare_and_place_vault_line()?;
+        self.submit_order(line)?;
+        for _ in 0..ORDER_PATIENCE {
+            self.wait(1.0);
+            if self.quest_rounds(&[ORDER_QUEST])?[0] > 0 {
+                return Ok(());
+            }
+        }
+        Err(format!("订单下了 {ORDER_PATIENCE} 秒任务书还没记完成"))
+    }
+
+    /// 备齐盘、木板和空白卡，并在身边摆好 6 格库网线。
+    pub(super) fn prepare_and_place_vault_line(
+        &mut self,
+    ) -> Result<[(&'static str, BlockPos); 6], Stuck> {
         for (item, n) in [("vault_disk_1", 1), ("plank", 2), ("vault_rcard_blank", 1)] {
             self.get(item, n)?;
             self.keep(item, n);
         }
-        let line = self.lay_vault_line()?;
+        self.lay_vault_line()
+    }
+
+    /// 插盘、投料、写卡、装卡并提交 `stick ×4` 自动合成订单，返回合成终端坐标。
+    pub(super) fn submit_order(
+        &mut self,
+        line: [(&'static str, BlockPos); 6],
+    ) -> Result<BlockPos, Stuck> {
         let [rack, _, _, term, card_term, assembler] = line.map(|(_, at)| at);
         // 库网要几拍才认出刚摆下的方块。
         self.wait(2.0);
@@ -76,13 +102,7 @@ impl Bot {
             qty: PRODUCT.1,
         };
         self.vault_order(term, start)?;
-        for _ in 0..ORDER_PATIENCE {
-            self.wait(1.0);
-            if self.quest_rounds(&[ORDER_QUEST])?[0] > 0 {
-                return Ok(());
-            }
-        }
-        Err(format!("订单下了 {ORDER_PATIENCE} 秒任务书还没记完成"))
+        Ok(term)
     }
 
     /// 持有条件是服务端按拍子看背包记的，一拍只能往后解锁一层，所以等一会儿再下结论。
