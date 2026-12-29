@@ -37,3 +37,4 @@ desk.instrument.recovery = Last Death
 desk.instrument.map_title = Map #{id} 1:{scale}
 desk.instrument.locked = Locked
 desk.instrument.dynamic = Live
+ui.source.filled_map = Right-click an empty map to draw, or zoom, clone, or lock at a cartography table.
