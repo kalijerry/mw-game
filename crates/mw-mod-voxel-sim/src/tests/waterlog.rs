@@ -18,6 +18,7 @@ fn setup_world() -> (Host, BlockId, BlockId) {
             solid: false,
             opaque: false,
             needs_support: true,
+            stacks: false,
             emission: 14,
             shape: lantern_shape,
             ..BlockDef::solid("base:lantern", 21)

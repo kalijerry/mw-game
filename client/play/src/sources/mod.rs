@@ -170,6 +170,9 @@ fn themes(b: &mut Book<'_>) {
             "轻量版世界里合成" => b.add(item, Way::Interact, &[], "light_craft"),
             "空岛版在工作台合成" => b.add(item, Way::Interact, &[], "sky_craft"),
             h if h.ends_with("氧化而成") => b.add(item, Way::Interact, &[], "oxidize"),
+            "遗迹战利品或底座后续配方" => b.add(item, Way::Structure, &[], "arms_mace"),
+            "风灵核心掉落或底座后续配方" => b.add(item, Way::Mob, &[], "arms_wind"),
+            "高阶守卫掉落或遗迹战利品" => b.add(item, Way::Mob, &[], "arms_totem"),
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             h if h.starts_with("在炼药台") => b.add(item, Way::Interact, &[], "brewing"),
             "使用空桶从产奶家畜处获取" => {
