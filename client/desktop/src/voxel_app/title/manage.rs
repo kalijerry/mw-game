@@ -103,9 +103,16 @@ impl TitleScene {
                 })
             }
             TitleAction::ExportWorld { slug } => {
-                storage::world_location(&slug).and_then(|(parent, dir)| {
-                    let export_root = parent.join("exports");
-                    let stamp = storage::unique_backup_stamp(&dir, "export");
+                storage::world_location(&slug).and_then(|(parent, _dir)| {
+                    let export_root = parent.join(if slug == "exports" {
+                        "world-exports"
+                    } else {
+                        "exports"
+                    });
+                    let mut stamp = storage::unix_now();
+                    while export_root.join(format!("{slug}-export-{stamp}")).exists() {
+                        stamp = stamp.saturating_add(1);
+                    }
                     mw_save::export::export_world(&parent, &slug, &export_root, stamp)
                         .map(|path| {
                             let name = path

@@ -113,7 +113,7 @@ impl GuiSkin {
         if let Some(hit) = suffix_spec.and_then(|s| self.loaded_element(s, false)) {
             return Some(hit);
         }
-        // 4. 默认包基础贴图（暗色基线）：仅在 Dark/Raw 下激活；Light/Classic/Glass 无专属变体时
+        // 4. 默认包基础贴图（暗色基线）：仅在 Dark/Raw 下激活；Light/Classic/Glass/HighContrast 无专属变体时
         //    安全回退至 S02–S04 几何绘制，防止浅色文字与暗色面板对比度反转。
         if matches!(look, Look::Dark | Look::Raw) {
             return base_spec.and_then(|s| self.loaded_element(s, false));
