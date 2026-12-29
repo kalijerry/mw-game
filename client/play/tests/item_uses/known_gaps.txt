@@ -8,7 +8,6 @@ nickel_plated_plate
 payload_fairing
 plot_door_relink
 proven_bay
-realm_map
 realm_trophy_1
 realm_trophy_2
 realm_trophy_3
