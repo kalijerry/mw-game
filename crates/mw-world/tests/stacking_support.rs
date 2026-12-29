@@ -1,6 +1,6 @@
 //! 叠长植物：下面是同种方块也算有支撑，其余需要支撑的方块不受影响。
 use mw_world::support::holds;
-use mw_world::{BlockDef, BlockRegistry, Registry};
+use mw_world::{BlockDef, Registry};
 
 fn plant(name: &str, stacks: bool) -> BlockDef {
     let mut def = BlockDef::solid(name, 0);
