@@ -2,6 +2,8 @@
 //! 规则都在共享包里，这里只做联机一侧的核对与提交。
 
 pub(super) mod assay;
+pub(super) mod brewing;
+mod brewing_save;
 pub(super) mod bucket;
 pub(super) mod campfire;
 pub(super) mod campfire_cook;
@@ -11,6 +13,9 @@ pub(super) mod camping;
 mod camping_tests;
 pub(super) mod cartography;
 pub(super) mod casting;
+pub(super) mod cauldron;
+mod cauldron_drip;
+mod cauldron_save;
 pub(super) mod drawer;
 pub(super) mod fishing_save;
 pub(super) mod gate_book;
@@ -18,6 +23,7 @@ pub(super) mod gate_book;
 mod gate_book_tests;
 pub(super) mod grindstone;
 pub(super) mod omni;
+pub(super) mod post;
 pub(super) mod realm_map;
 #[cfg(test)]
 mod realm_map_tests;

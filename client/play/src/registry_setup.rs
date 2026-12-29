@@ -6,6 +6,9 @@ use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
+mod physics;
+pub use physics::{build_physics_with, physics_registry};
+
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let (cfg, _, _) =
@@ -199,6 +202,7 @@ pub(crate) fn build_noting(
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
     crate::chests_kinds::register_tail_blocks(&mut registry)?;
     mw_circuit::register_extra_signal_blocks(&mut registry)?;
+    mw_sandbox::brewing::register_brewing_blocks(&mut registry)?;
     mw_sandbox::camping::register_camping_tail(&mut registry)?;
     mw_sandbox::jukebox::register_jukebox_block(&mut registry)?;
     mw_sandbox::deposit::register_placed_ores(&mut registry)?;
@@ -219,47 +223,6 @@ pub(crate) fn build_noting(
         palette
     };
     Ok((registry, palette, terrain_end, custom_blocks))
-}
-
-/// 按装配计划生成单机与独服共用的冻结物理注册表（底座默认材质 + 计划内包声明）。
-pub fn physics_registry(
-    plan: &mw_runtime::PackPlan,
-) -> Result<mw_physics::PhysicsRegistry, String> {
-    mw_packs::builtin()
-        .build_physics_registry(plan)
-        .map_err(|e| e.to_string())
-}
-
-/// 按装配计划与额外挂载的 [`GameplayPack`] 生成冻结物理注册表。
-pub fn build_physics_with(
-    plan: &mw_runtime::PackPlan,
-    packs: &[Box<dyn GameplayPack>],
-) -> Result<mw_physics::PhysicsRegistry, String> {
-    let mut builder = mw_physics::PhysicsRegistryBuilder::with_defaults();
-    let builtin = mw_packs::builtin();
-    for manifest in &plan.ordered {
-        let deps = manifest.deps.iter().map(|d| d.id.to_owned());
-        builder.with_pack_deps(manifest.id, deps);
-        if let Some(entry) = builtin.get(manifest.id) {
-            mw_packs::apply_pack_physics(&mut builder, manifest.id, entry.content.physics())
-                .map_err(|e| e.to_string())?;
-        }
-    }
-    for pack in packs {
-        let source_pack = if let Some(manifest) = pack.manifest() {
-            let deps = manifest.deps.iter().map(|d| d.id.to_owned());
-            builder.with_pack_deps(manifest.id, deps);
-            if builtin.get(manifest.id).is_some() && plan.contains(manifest.id) {
-                continue;
-            }
-            manifest.id
-        } else {
-            pack.id()
-        };
-        mw_packs::apply_pack_physics(&mut builder, source_pack, pack.physics())
-            .map_err(|e| e.to_string())?;
-    }
-    builder.freeze().map_err(|e| e.to_string())
 }
 
 /// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。

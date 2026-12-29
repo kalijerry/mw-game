@@ -1,5 +1,6 @@
 //! 右键被接手后的结果：只回话，或带着要提交的改动。
 
+use super::PostUse;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::exec_act::Planned;
 use crate::authority::exec_act_commit;
@@ -11,6 +12,8 @@ use mw_session::{Digest, OpId, PlayerId};
 pub(in crate::authority) enum Used {
     Quiet(CommandReceipt),
     Commit(Box<Planned>),
+    /// 提交成功后才更新伴生工作站状态与聊天提示。
+    CommitThen(Box<Planned>, Box<PostUse>),
     /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
     Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
     /// 提交成功后才更新内存态的篝火效果（避免校验/提交失败时刷物品或丢火色）。
@@ -23,7 +26,9 @@ pub(in crate::authority) enum Used {
 impl Used {
     pub(in crate::authority) fn terrain(&self) -> Option<&mw_mod_terrain::TerrainStage> {
         match self {
-            Used::Commit(p) | Used::Campfire(p, _) => Some(&p.outcome.stages.terrain),
+            Used::Commit(p) | Used::CommitThen(p, _) | Used::Campfire(p, _) => {
+                Some(&p.outcome.stages.terrain)
+            }
             Used::Move(m) => Some(&m.0.outcome.stages.terrain),
             Used::Quiet(_) => None,
         }
@@ -40,6 +45,11 @@ impl Used {
         let res = match self {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => exec_act_commit::commit(st, who, cmd, *p),
+            Used::CommitThen(p, post) => {
+                let receipt = exec_act_commit::commit(st, who, cmd, *p)?;
+                post.apply(st);
+                Ok(receipt)
+            }
             Used::Move(m) => exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
             Used::Campfire(p, effect) => {
                 let receipt = exec_act_commit::commit(st, who, cmd, *p)?;

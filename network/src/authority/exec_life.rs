@@ -45,6 +45,24 @@ pub(super) fn run_life_cmd(
             return settle(st, who, now, Err(anyhow!("straw bed exploded")));
         }
     }
+    if let AuthorityCommand::Eat { slot } = *cmd {
+        let is_milk = st
+            .players
+            .state
+            .core(player.0)
+            .and_then(|c| c.inv.inv.get(usize::from(slot)))
+            .is_some_and(|s| {
+                mw_sandbox::brewing_recipes::is_milk_bucket(&st.players.registry().get(s.item).key)
+            });
+        if is_milk {
+            let done = st.drink_milk_bucket(player, slot).map(|()| CommandReceipt {
+                chunk: mw_world::ChunkPos::new(0, 0, 0),
+                revision: st.life.vitals.stable_rev(player.0),
+                placements: 0,
+            });
+            return settle(st, who, now, done);
+        }
+    }
     let splash = match *cmd {
         AuthorityCommand::Eat { slot } => st.splash_in(player, slot),
         _ => None,

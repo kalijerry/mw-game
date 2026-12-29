@@ -94,14 +94,6 @@
    "category": "material",
    "max_stack": 64,
    "color": 2765369
-  },
-  {
-   "key": "water_bottle",
-   "name": "水瓶",
-   "icon": "potion_bottle",
-   "category": "other",
-   "max_stack": 1,
-   "color": 5870566
   }
  ],
  "recipes": [
@@ -130,7 +122,6 @@
   "nautilus_shell": "钓鱼",
   "leather": "钓鱼",
   "bowl": "钓鱼",
-  "ink_sac": "钓鱼",
-  "water_bottle": "钓鱼"
+  "ink_sac": "钓鱼"
  }
 }

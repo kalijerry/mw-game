@@ -106,6 +106,10 @@ pub(in crate::authority) struct Interactions {
     pub(in crate::authority) sculpt: crate::authority::sculpt::SculptHost,
     pub(in crate::authority) angling: crate::authority::fishing::Angling,
     pub(in crate::authority) relink: crate::authority::hand_use::realm_relink::RelinkHost,
+    pub(in crate::authority) brewing: crate::authority::hand_use::brewing::BrewingHost,
+    pub(in crate::authority) cauldrons: crate::authority::hand_use::cauldron::CauldronHost,
+    pub(in crate::authority) potion_clouds:
+        crate::authority::life_tick::potion_cloud::PotionCloudHost,
     pub(in crate::authority) cartography: crate::authority::hand_use::cartography::CartographyHost,
 }
 
@@ -172,6 +176,9 @@ impl Interactions {
             angling: crate::authority::fishing::Angling::open(seed, default_preset, store)?,
             relink: realm_relink::RelinkHost::open(store)?,
             cartography: cartography::CartographyHost::open(store)?,
+            brewing: crate::authority::hand_use::brewing::BrewingHost::open(store)?,
+            cauldrons: crate::authority::hand_use::cauldron::CauldronHost::open(store)?,
+            potion_clouds: Default::default(),
         })
     }
 }

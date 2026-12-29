@@ -32,9 +32,25 @@ pub(super) fn parse_remote_hurt(line: &str) -> Option<RemoteHurt<'_>> {
     })
 }
 
+/// 解析 `effect <code> <amplifier> <remaining_ms>`。
+pub(super) fn parse_remote_effect(line: &str) -> Option<mw_vitals::ActiveEffect> {
+    let mut it = line.split_whitespace();
+    if it.next()? != "effect" {
+        return None;
+    }
+    let code = it.next()?.parse::<u8>().ok()?;
+    let kind = mw_vitals::StatusKind::from_code(code)?;
+    let amplifier = it.next()?.parse::<u8>().ok()?;
+    let remaining_ms = it.next()?.parse::<u64>().ok()?;
+    if it.next().is_some() {
+        return None;
+    }
+    (remaining_ms > 0).then(|| mw_vitals::ActiveEffect::new(kind, amplifier, remaining_ms, 0))
+}
+
 impl VoxelGame {
-    /// 服务端下发的体征、饮食与可选受击同步行：
-    /// 首行 `生命 氧气毫秒`，第二行饮食记录，后续可选 `hurt ...` 行。
+    /// 服务端下发的体征、饮食、状态效果与可选受击同步行：
+    /// 首行 `生命 氧气毫秒`，第二行饮食记录，后续可选 `hurt ...` / `effect ...` 行。
     pub fn apply_remote_status(&mut self, text: &str) {
         if text.trim().is_empty() {
             return;
@@ -43,12 +59,17 @@ impl VoxelGame {
         let vitals = lines.next().unwrap_or("");
         let mut diet = "";
         let mut hurts = Vec::new();
+        let mut effects = mw_vitals::StatusEffects::new();
         let mut notes = Vec::new();
         for line in lines {
             if let Some(parsed) = parse_remote_hurt(line) {
                 hurts.push(parsed);
+            } else if let Some(eff) = parse_remote_effect(line) {
+                effects.insert_raw(eff);
             } else if let Some(parsed) = parse_remote_note(line) {
                 notes.push(parsed);
+            } else if line.starts_with("shield ") {
+                continue;
             } else if diet.is_empty() && !line.trim().is_empty() && !line.starts_with("note ") {
                 diet = line;
             }
@@ -57,6 +78,7 @@ impl VoxelGame {
         let before = self.vitals_view().health;
         self.life.dom.restore_vitals(vitals, now);
         self.life.dom.restore_diet(diet);
+        self.life.dom.replace_remote_effects(effects, now);
         let after = self.vitals_view().health;
         if !self.fx.vitals_synced {
             self.fx.vitals_synced = true;

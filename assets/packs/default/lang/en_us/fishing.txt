@@ -7,4 +7,3 @@ item.nautilus_shell = Nautilus shell
 item.leather = Leather
 item.bowl = Wooden bowl
 item.ink_sac = Ink sac
-item.water_bottle = Water bottle

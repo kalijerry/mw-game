@@ -46,7 +46,7 @@ pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, VoxelGame};
 pub use crate::hotbar_presets::{HotbarPresets, PresetSlot, MAX_PRESET_FILE_BYTES, PRESET_COUNT};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
-pub use crate::life::{Death, VitalsView};
+pub use crate::life::{Death, StatusEffectHud, VitalsView};
 pub use crate::load_tickets::LOCAL_TICKET_OWNER;
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;

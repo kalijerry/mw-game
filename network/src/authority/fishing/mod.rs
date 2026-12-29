@@ -7,6 +7,7 @@ mod tests;
 #[cfg(test)]
 mod tests_flow;
 mod used;
+pub(super) use super::hand_use::post::PostUse;
 pub(super) use used::Used;
 
 use super::state::AuthorityState;
@@ -250,6 +251,12 @@ pub(super) fn hook(
         return Ok(Some(used));
     }
     if let Some(used) = super::hand_use::campfire::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::hand_use::brewing::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::hand_use::cauldron::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
     if let Some(used) = super::hand_use::camping::plan_use(st, views, player, pos)? {

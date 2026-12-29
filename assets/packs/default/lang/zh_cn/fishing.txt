@@ -7,4 +7,3 @@ item.nautilus_shell = 鹦鹉螺壳
 item.leather = 皮革
 item.bowl = 木碗
 item.ink_sac = 墨囊
-item.water_bottle = 水瓶

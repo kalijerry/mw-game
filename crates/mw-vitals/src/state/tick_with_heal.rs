@@ -24,6 +24,7 @@ impl Vitals {
             return (hits, 0);
         }
         let cfg = self.cfg.clone();
+        let fx_tick = self.effects.tick(u64::from(dt_ms));
         self.invuln_ms = self.invuln_ms.saturating_sub(dt_ms);
         self.since_hurt_ms = self.since_hurt_ms.saturating_add(dt_ms);
 
@@ -43,7 +44,12 @@ impl Vitals {
             cfg.lava_interval_ms,
             true,
         );
-        let fire = |d: u32| d - d * env.fire_resist.min(100) / 100;
+        let fx_fire_resist = if self.effects.fire_damage_multiplier() == 0.0 {
+            100
+        } else {
+            env.fire_resist.min(100)
+        };
+        let fire = |d: u32| d - d * fx_fire_resist / 100;
         self.repeat_hit(&mut hits, DamageSource::Lava, fire(cfg.lava_damage), n);
         // 着火：熔岩在烧时不重复算。
         let burning = self.burning() && !env.in_lava;
@@ -55,9 +61,10 @@ impl Vitals {
             false,
         );
         self.repeat_hit(&mut hits, DamageSource::Fire, fire(cfg.burn_damage), n);
-        // 氧气：头在水里才消耗，耗尽后每个间隔受一次伤；出水后快速恢复。
+        // 氧气：头在水里且无水下呼吸/潮涌能量时消耗，耗尽后每个间隔受一次伤；出水后快速恢复。
         let max_air = env.effective_max_air(&cfg);
-        if env.head_in_water {
+        let head_submerged = env.head_in_water && !self.effects.water_breathing();
+        if head_submerged {
             self.air_ms = self.air_ms.min(max_air).saturating_sub(dt_ms);
         } else {
             self.air_ms = self
@@ -65,7 +72,7 @@ impl Vitals {
                 .saturating_add(dt_ms.saturating_mul(cfg.air_refill))
                 .min(max_air);
         }
-        let drowning = env.head_in_water && self.air_ms == 0;
+        let drowning = head_submerged && self.air_ms == 0;
         let n = due(
             &mut self.drown_ms,
             drowning,
@@ -145,17 +152,58 @@ impl Vitals {
             cfg.freeze_damage.saturating_mul(mul),
             n,
         );
+        // 状态效果周期性结算：再生先回血，随后中毒/凋蚀/霜冻扣血。
+        let mut healed = self.heal(fx_tick.heal);
+        if !self.invulnerable {
+            let env_floor = u32::from(!cfg.env_can_kill);
+            self.apply_effect_damage(&mut hits, DamageSource::Poison, fx_tick.poison_damage, 1);
+            self.apply_effect_damage(&mut hits, DamageSource::Wither, fx_tick.wither_damage, 0);
+            if !immune && fx_tick.frost_damage > 0 {
+                let frost_dmg = fx_tick.frost_damage.saturating_mul(mul);
+                self.apply_effect_damage(&mut hits, DamageSource::Freeze, frost_dmg, env_floor);
+            }
+        }
         // 自然回复：受伤后过一阵才开始；满饱食且有饱和度走快速间隔。
-        let mut healed = 0;
-        let eligible = env.regen && !self.dead && self.health < cfg.max_health;
+        let max_hp = self.effective_max_health();
+        let eligible = env.regen && !self.dead && self.health < max_hp;
         if eligible && self.since_hurt_ms >= cfg.regen_delay_ms {
             let interval = env.regen_interval(&cfg);
             let points = due(&mut self.regen_ms, true, dt_ms, interval, false);
-            healed = self.heal(points.min(u64::from(cfg.max_health)) as u32);
+            healed = healed.saturating_add(self.heal(points.min(u64::from(max_hp)) as u32));
         } else {
             self.regen_ms = 0;
         }
         (hits, healed)
+    }
+
+    /// 结算周期状态效果伤害（不受常规受击无敌期吞噬，保留指定最低生命下限）。
+    fn apply_effect_damage(
+        &mut self,
+        hits: &mut Vec<Hit>,
+        source: DamageSource,
+        amount: u32,
+        floor: u32,
+    ) {
+        if self.dead || self.invulnerable || amount == 0 {
+            return;
+        }
+        let left = self
+            .health
+            .saturating_sub(amount)
+            .max(floor.min(self.health));
+        let taken = self.health - left;
+        if taken == 0 {
+            return;
+        }
+        self.health = left;
+        self.since_hurt_ms = 0;
+        self.regen_ms = 0;
+        self.dead = left == 0;
+        hits.push(Hit {
+            source,
+            amount: taken,
+            died: self.dead,
+        });
     }
 
     /// 存档文本：`生命 氧气毫秒`。

@@ -4,7 +4,7 @@ use crate::{VitalsConfig, VitalsRec};
 use mw_vitals::Vitals;
 
 /// 旧文件解析结果。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Legacy {
     /// 体征记录。读不懂或生命为 0 时给满生命，不会读档即死；死亡序号从 0 起。
     pub rec: VitalsRec,

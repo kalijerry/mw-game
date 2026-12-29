@@ -1,9 +1,9 @@
 //! 动态状态的完整快照，供领域包编码与还原；不含 [`crate::VitalsConfig`]。
 
-use crate::{Vitals, VitalsConfig};
+use crate::{StatusEffects, Vitals, VitalsConfig};
 
-/// [`Vitals`] 的全部动态字段（生命、氧气与各计时器）。数值都以点或毫秒计。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// [`Vitals`] 的全部动态字段（生命、氧气、各计时器与生效中的状态效果）。数值都以点或毫秒计。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
     pub health: u32,
     pub air_ms: u32,
@@ -23,6 +23,8 @@ pub struct Snapshot {
     pub freeze_tick_ms: u32,
     pub dead: bool,
     pub invulnerable: bool,
+    /// 生效中的定时状态效果（空时编码与旧版本完全一致）。
+    pub effects: StatusEffects,
 }
 
 impl Vitals {
@@ -45,6 +47,7 @@ impl Vitals {
             freeze_tick_ms: self.freeze_tick_ms,
             dead: self.dead,
             invulnerable: self.invulnerable,
+            effects: self.effects.clone(),
         }
     }
 
@@ -65,6 +68,7 @@ impl Vitals {
         v.starve_ms = s.starve_ms;
         v.freeze_ms = s.freeze_ms.min(v.cfg.freeze_full_ms);
         v.freeze_tick_ms = s.freeze_tick_ms;
+        v.effects = s.effects.clone();
         v.dead = v.health == 0;
         v.invulnerable = s.invulnerable;
         v
