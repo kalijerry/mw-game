@@ -1,6 +1,7 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
 use crate::cruise::CruiseConfig;
+use crate::glide::AeroGlideConfig;
 pub use crate::swim::LiquidFeel;
 use crate::swim::DEFAULT_LAVA;
 use crate::voxel::Surface;
@@ -60,6 +61,10 @@ pub struct PlayerConfig {
     pub mine_scale: f32,
     /// 滑翔时的（下落，水平）速度，格每秒；宿主每帧按手持物品写入，`None` 为不滑翔。
     pub glide: Option<(f32, f32)>,
+    /// 是否装备且未破损的气动滑翔翼（胸甲槽），宿主每帧写入。
+    pub aero_glide: bool,
+    /// 气动滑翔翼的俯仰升力、失速与撞墙伤害参数。
+    pub glide_cfg: AeroGlideConfig,
     /// 缓降时的最大下落速度，格每秒，水平照常操控；`None` 为不缓降。
     pub slow_fall: Option<f32>,
     // 水平速度与加速度
@@ -157,6 +162,8 @@ impl Default for PlayerConfig {
             gear_scale: 1.0,
             mine_scale: 1.0,
             glide: None,
+            aero_glide: false,
+            glide_cfg: AeroGlideConfig::default(),
             slow_fall: None,
             walk_speed: 4.3,
             sprint_speed: 5.6,
