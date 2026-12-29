@@ -91,6 +91,11 @@ pub(super) enum SimRequest {
         ticket: [u8; 32],
         reply: oneshot::Sender<Result<Vec<(String, u32)>>>,
     },
+    DropsQuery {
+        ticket: [u8; 32],
+        ask: super::drops_query::DropAsk,
+        reply: oneshot::Sender<Result<super::drops_query::DropFrame>>,
+    },
     FactoryQuery {
         ticket: [u8; 32],
         pos: [Coord; 3],
