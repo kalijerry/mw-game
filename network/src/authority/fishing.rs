@@ -1,7 +1,7 @@
 //! 服务端的钓鱼：记着每个玩家抛出去的线，咬钩时私下提醒，提竿时发渔获。
 //! 时间规则在 `mw_sandbox::fishing`，与单机同一份。线随安全边界存档，重连与重启后恢复。
 
-use super::command::{AuthorityCommand, CommandReceipt};
+use super::command::CommandReceipt;
 use super::exec_act::Planned;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -12,10 +12,13 @@ use mw_coord::{coord, Coord};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::fishing::{Line, CATCH_ITEM, ROD_ITEM};
-use mw_session::{Digest, OpId, PlayerId};
+use mw_session::PlayerId;
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use mw_worldgen::dimension::{derive_seed, DimensionId};
 use std::collections::BTreeMap;
+
+mod used;
+pub(super) use used::Used;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::authority) struct Cast {
@@ -71,43 +74,6 @@ impl Angling {
         let roll = mw_worldgen::hash::hash3(self.seed, 0xF15, player.0 as i64, now as i64, 0);
         let line = Line::new(roll, now);
         self.casts.insert(player.0, Cast { line, told: false });
-    }
-}
-
-/// 被这里接手的右键：只回个话，或要提交一份改动。
-pub(super) enum Used {
-    Quiet(CommandReceipt),
-    Commit(Box<Planned>),
-    /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
-    Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
-    /// 铜箱/雕像交互：地形、扣蜂蜡与铜傀儡域同日志提交。
-    Copper(Box<(Planned, super::copper_golem::interact::CopperGolemEffect)>),
-}
-
-impl Used {
-    pub(super) fn terrain(&self) -> Option<&mw_mod_terrain::TerrainStage> {
-        match self {
-            Used::Quiet(_) => None,
-            Used::Commit(p) => Some(&p.outcome.stages.terrain),
-            Used::Move(m) => Some(&m.0.outcome.stages.terrain),
-            Used::Copper(c) => Some(&c.0.outcome.stages.terrain),
-        }
-    }
-
-    pub(super) fn finish(
-        self,
-        st: &mut AuthorityState,
-        who: (PlayerId, OpId, u64, Digest),
-        cmd: &AuthorityCommand,
-    ) -> Result<CommandReceipt> {
-        match self {
-            Used::Quiet(receipt) => Ok(receipt),
-            Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
-            Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
-            Used::Copper(c) => {
-                super::copper_golem::journal::commit_block_use(st, who, cmd, c.0, c.1)
-            }
-        }
     }
 }
 
