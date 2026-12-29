@@ -116,3 +116,61 @@ async fn a_server_without_the_rule_breaks_one_cell() -> Result<()> {
     assert_eq!(left, (2..16).collect::<Vec<_>>());
     Ok(())
 }
+
+async fn dig_drops(tile_drops: bool) -> Result<(Vec<u8>, usize)> {
+    use mw_network::authority::CommandPerm;
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut grants = AuthorityGrants::new();
+    grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, HERE)?;
+    grants.grant_commands(PlayerId(7), [CommandPerm::Creative]);
+    let auth = AuthorityService::open(AuthorityConfig::new(&dir, grants))?;
+    auth.set_chain_rules(ChainRules {
+        limit: 8,
+        ..ChainRules::ON
+    })?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Tcp, &id)
+        .await?
+        .with_authority(auth);
+    let client = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
+    let task = tokio::spawn(server.run());
+    let flag = if tile_drops { "true" } else { "false" };
+    client
+        .submit_server_command(Mode::Tcp, OpId(1), &format!("/gamerule doTileDrops {flag}"))
+        .await?;
+    let cmd = AuthorityCommand::BreakChain {
+        pos: [1, 1, 0],
+        face: 2,
+        expect_chunk_rev: 0,
+    };
+    client.submit_command(Mode::Tcp, OpId(2), &cmd).await?;
+    let (_, _, view) = client
+        .fetch_scene(Mode::Tcp, OpId(10), HERE, None, &blocks, None)
+        .await?;
+    let left = (1..16u8)
+        .filter(|&x| view.scene().chunk.get(LocalPos::new(x, 1, 0)) == DIRT)
+        .collect();
+    let drop_total = view.drops().map(|d| d.count as usize).sum();
+    task.abort();
+    Ok((left, drop_total))
+}
+
+#[tokio::test]
+async fn do_tile_drops_false_suppresses_chain_mine_drops() -> Result<()> {
+    let (left_on, drops_on) = dig_drops(true).await?;
+    assert_eq!(left_on, (9..16).collect::<Vec<_>>());
+    assert!(
+        drops_on >= 8,
+        "expected chain drops when enabled, got {drops_on}"
+    );
+
+    let (left_off, drops_off) = dig_drops(false).await?;
+    assert_eq!(left_off, (9..16).collect::<Vec<_>>());
+    assert_eq!(
+        drops_off, 0,
+        "doTileDrops=false must suppress chain drops too"
+    );
+    Ok(())
+}
