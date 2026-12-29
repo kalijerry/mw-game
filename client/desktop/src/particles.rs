@@ -128,6 +128,29 @@ impl ParticleHost {
                 }
                 FxEvent::ActorHit { at } => self.sys.emit_hit_sparks(*at),
                 FxEvent::ActorDeath { at } => self.sys.emit_death_smoke(*at),
+                FxEvent::NotePlay { at, color, .. } => {
+                    self.sys.push(Particle {
+                        pos: [at[0], at[1] + 0.72, at[2]],
+                        prev_pos: [at[0], at[1] + 0.72, at[2]],
+                        vel: [0.0, 1.35, 0.0],
+                        age: 0.0,
+                        max_life: 0.65,
+                        size: 0.14,
+                        end_size: 0.04,
+                        color: [color[0], color[1], color[2], 1.0],
+                        source: mw_scene::voxel::particles::ParticleSource::Sprite(
+                            mw_scene::voxel::particles::ParticleSprite::Spark,
+                        ),
+                        gravity: -0.05,
+                        drag: 1.5,
+                        collide: false,
+                        block_light: 15,
+                        sky_light: 15,
+                        spin: 0.0,
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        flat: false,
+                    });
+                }
                 FxEvent::Naval(cue) => {
                     use mw_play::NavalFxKind as K;
                     let s = if cue.heavy { 1.45 } else { 0.95 };
@@ -210,5 +233,21 @@ mod tests {
         host.ingest_and_step(&game, &[break_ev], 1.0 / 60.0);
         assert_eq!(host.active_count(), 0);
         assert!(host.scratch.is_empty());
+    }
+
+    #[test]
+    fn note_play_event_spawns_pitch_colored_particle() {
+        let game = crate::test_game::blank(&Default::default());
+        let mut host = ParticleHost::default();
+        let note_ev = FxEvent::NotePlay {
+            at: [2.5, 5.5, 2.5],
+            voice: "harp".into(),
+            pitch: 12,
+            color: [0.2, 0.8, 0.4],
+        };
+        host.ingest_and_step(&game, &[note_ev], 1.0 / 60.0);
+        assert_eq!(host.active_count(), 1);
+        let p = &host.scratch[0];
+        assert_eq!([p.color[0], p.color[1], p.color[2]], [0.2, 0.8, 0.4]);
     }
 }

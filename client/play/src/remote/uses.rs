@@ -91,6 +91,7 @@ impl VoxelGame {
             }
         } else if self.registry.def(id).is_some_and(|d| {
             mw_mod_blocks::interactive(&d.name)
+                || mw_sandbox::signal_names::is_note_block(&d.name)
                 || mw_circuit::Piece::parse(&d.name)
                     .and_then(mw_circuit::activate)
                     .is_some()

@@ -9,21 +9,24 @@ use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLBlendFactor, MTLBlendOperation, MTLCompareFunction, MTLDepthStencilDescriptor,
     MTLDepthStencilState, MTLDevice, MTLPixelFormat, MTLRenderCommandEncoder,
-    MTLRenderPipelineDescriptor, MTLRenderPipelineState, MTLTriangleFillMode, MTLVertexDescriptor,
-    MTLVertexFormat, MTLVertexStepFunction,
+    MTLRenderPipelineDescriptor, MTLRenderPipelineState, MTLTexture, MTLTriangleFillMode,
+    MTLVertexDescriptor,
 };
 
+use super::dynamic_ring::DynamicRing;
+use super::mesh::{bind_attached_fragment_resources, ATTACHED_BINDINGS};
 use super::parts::PartsLayer;
 use super::spaces::SpacesLayer;
 use super::turned::TurnedLayer;
 use crate::device::MetalDevice;
-use crate::mesh_convert::WorldVoxelVertex;
 use crate::origin::{Coord, RenderOrigin};
 use crate::scene::build_mrt_pipeline;
-use crate::shader::{compile_library, BindingSlot, CompiledLibrary, ResourceMapEntry};
+use crate::shader::{compile_library, CompiledLibrary};
+use crate::shadow::DynamicShadowBatch;
 use crate::tiles::TileArray;
+use crate::world_voxel::world_vertex_descriptor;
 
-const ATTACHED_WGSL: &str = include_str!("../shaders/attached.wgsl");
+pub(super) const ATTACHED_WGSL: &str = include_str!("../shaders/attached.wgsl");
 
 pub(crate) struct AttachedPass {
     opaque_pso: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
@@ -31,57 +34,23 @@ pub(crate) struct AttachedPass {
     depth_opaque: Retained<ProtocolObject<dyn MTLDepthStencilState>>,
     depth_trans: Retained<ProtocolObject<dyn MTLDepthStencilState>>,
     spaces: SpacesLayer,
+    dynamic: DynamicRing,
+    unseen_count: usize,
     parts: PartsLayer,
     turned: TurnedLayer,
 }
 
 impl AttachedPass {
     pub(crate) fn new(device: &MetalDevice) -> Result<Self, String> {
-        let bindings = [
-            ResourceMapEntry {
-                group: 0,
-                binding: 0,
-                slot: BindingSlot::Buffer(0),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 1,
-                slot: BindingSlot::Texture(0),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 2,
-                slot: BindingSlot::Sampler(0),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 3,
-                slot: BindingSlot::Buffer(2),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 4,
-                slot: BindingSlot::Texture(1),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 5,
-                slot: BindingSlot::Texture(2),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 6,
-                slot: BindingSlot::Texture(3),
-            },
-        ];
-        let lib = compile_library(&device.raw, ATTACHED_WGSL, &bindings)?;
-        let vd = world_vd();
+        let lib = compile_library(&device.raw, ATTACHED_WGSL, &ATTACHED_BINDINGS)?;
+        let vd = world_vertex_descriptor();
         let opaque_pso =
             build_mrt_pipeline(device, &lib, "vs_space", "fs_attached_opaque", Some(&vd))?;
         let trans_pso = build_trans_pso(device, &lib, "vs_space", "fs_attached_translucent", &vd)?;
 
         let depth_opaque = make_depth(&device.raw, MTLCompareFunction::Less, true)?;
         let depth_trans = make_depth(&device.raw, MTLCompareFunction::Less, false)?;
+        let dynamic = DynamicRing::new(device, &lib)?;
         let parts = PartsLayer::new(device, &lib)?;
         let turned = TurnedLayer::new(device, &lib)?;
         Ok(Self {
@@ -90,6 +59,8 @@ impl AttachedPass {
             depth_opaque,
             depth_trans,
             spaces: SpacesLayer::default(),
+            dynamic,
+            unseen_count: 0,
             parts,
             turned,
         })
@@ -121,18 +92,24 @@ impl AttachedPass {
     pub(crate) fn space_count(&self) -> usize {
         self.spaces.space_count()
     }
-    pub(crate) fn set_dynamic_meshes(
+    pub(crate) fn set_dynamic_meshes(&mut self, meshes: &[ChunkMesh]) {
+        self.dynamic.set_staged(meshes);
+    }
+    pub(crate) fn prepare_dynamic(
         &mut self,
         dev: &ProtocolObject<dyn MTLDevice>,
-        meshes: &[ChunkMesh],
-    ) {
-        self.spaces.set_dynamic(dev, meshes);
+        origin: RenderOrigin,
+    ) -> Result<(), String> {
+        self.dynamic.prepare(dev, origin)
+    }
+    pub(crate) fn dynamic_shadow(&self) -> Option<DynamicShadowBatch<'_>> {
+        self.dynamic.shadow_batch()
     }
     pub(crate) fn set_unseen_meshes(&mut self, meshes: &[ChunkMesh]) {
-        self.spaces.set_unseen_count(meshes.len());
+        self.unseen_count = meshes.len();
     }
     pub(crate) fn dynamic_mesh_count(&self) -> usize {
-        self.spaces.dynamic_count()
+        self.dynamic.staged_count() + self.unseen_count
     }
     pub(crate) fn has_part_shapes(&self) -> bool {
         self.parts.has_shapes()
@@ -155,16 +132,20 @@ impl AttachedPass {
     }
 
     pub(crate) fn clear_residuals(&mut self) {
-        self.spaces.clear_dynamic();
+        self.dynamic.clear();
+        self.unseen_count = 0;
         self.parts.clear_frame();
         self.turned.clear();
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode(
         &self,
         device: &ProtocolObject<dyn MTLDevice>,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         tiles: &TileArray,
+        shadow_tex: &ProtocolObject<dyn MTLTexture>,
+        hand_lamp_world: [f64; 4],
         origin: RenderOrigin,
         wireframe: bool,
     ) {
@@ -173,47 +154,27 @@ impl AttachedPass {
         } else {
             MTLTriangleFillMode::Fill
         });
-        self.spaces.encode(
+        if !self.spaces.is_empty() || self.dynamic.has_draw() || self.parts.has_draw() {
+            bind_attached_fragment_resources(encoder, tiles, shadow_tex, origin, hand_lamp_world);
+        }
+        self.spaces
+            .encode_layer(encoder, &self.opaque_pso, &self.depth_opaque, origin, false);
+        self.dynamic.encode(encoder, &self.depth_opaque);
+        self.spaces
+            .encode_layer(encoder, &self.trans_pso, &self.depth_trans, origin, true);
+        self.parts.encode(
+            device,
             encoder,
             tiles,
-            &self.opaque_pso,
-            &self.trans_pso,
+            shadow_tex,
+            hand_lamp_world,
             &self.depth_opaque,
-            &self.depth_trans,
             origin,
         );
-        self.parts
-            .encode(device, encoder, tiles, &self.depth_opaque, origin);
         encoder.setTriangleFillMode(MTLTriangleFillMode::Fill);
         self.turned
             .encode(device, encoder, &self.depth_opaque, origin);
     }
-}
-
-fn world_vd() -> Retained<MTLVertexDescriptor> {
-    let vd = MTLVertexDescriptor::new();
-    // SAFETY: 属性索引 0..8 与缓冲槽 1 精确匹配 64 字节 `WorldVoxelVertex`。
-    unsafe {
-        for (idx, fmt, offset) in [
-            (0, MTLVertexFormat::Float3, 0),
-            (1, MTLVertexFormat::Float3, 12),
-            (2, MTLVertexFormat::Float2, 24),
-            (3, MTLVertexFormat::UInt, 32),
-            (4, MTLVertexFormat::Float, 36),
-            (5, MTLVertexFormat::Float2, 40),
-            (6, MTLVertexFormat::Float3, 48),
-            (7, MTLVertexFormat::UInt, 60),
-        ] {
-            let a = vd.attributes().objectAtIndexedSubscript(idx);
-            a.setFormat(fmt);
-            a.setOffset(offset);
-            a.setBufferIndex(1);
-        }
-        let l = vd.layouts().objectAtIndexedSubscript(1);
-        l.setStride(std::mem::size_of::<WorldVoxelVertex>());
-        l.setStepFunction(MTLVertexStepFunction::PerVertex);
-    }
-    vd
 }
 
 fn build_trans_pso(

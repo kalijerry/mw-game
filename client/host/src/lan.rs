@@ -157,7 +157,8 @@ impl LocalHost {
         let Some(mut lan) = self.lan.take() else {
             return;
         };
-        // 先收回放开的指令、作废凭证，收尾期间发来的操作也不受理。
+        // 先收回放开的指令、清空临时邀请码并作废凭证，收尾期间发来的操作也不受理。
+        self.invites.revoke_all();
         self.grants.set_session_cheats(false);
         self.guests.close();
         lan.stop.trigger();

@@ -10,9 +10,12 @@ mod bytes;
 mod collect;
 mod drops;
 mod env;
+mod extrude;
+mod fluid;
 mod keyed;
 mod loc;
 mod merge;
+mod motion_state;
 mod physics;
 mod ring_accel;
 mod shape;
@@ -25,6 +28,10 @@ pub use env::{
     DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID, VEHICLE_LEAVE_ABOVE,
 };
 pub use loc::{space_frame_id, DropLocation, DEFAULT_DIM, DEFAULT_FRAME};
+pub use motion_state::{
+    DropMerged, DropMotionState, FLAG_BOUNCED, FLAG_IN_FLUID, FLAG_MERGED, FLAG_ON_GROUND,
+    FLAG_SLEEPING,
+};
 pub use mw_physics::{FrameSample, MaterialDef, MaterialId, MaterialPairOverride};
 pub use physics::{Field, RADIUS};
 pub use shape::CellBox;

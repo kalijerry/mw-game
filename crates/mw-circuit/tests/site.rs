@@ -102,6 +102,7 @@ fn names_round_trip_and_every_state_drops_an_item() {
     }
     let mut reg = mw_world::Registry::new();
     register_blocks(&mut reg).unwrap();
+    mw_circuit::register_observer_blocks(&mut reg).unwrap();
     let table = Pieces::of_registry(&reg);
     for p in Piece::all().filter(|p| !matches!(p, Piece::Door { .. } | Piece::Receiver(_))) {
         let id = table

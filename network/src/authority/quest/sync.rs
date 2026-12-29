@@ -87,6 +87,7 @@ pub(in crate::authority) fn answer(
     }
     let team = super::team_key(st, player);
     let can_edit = super::can_edit(st, player);
+    let (advancements, stats) = super::advancements::snapshot(st, player);
     let host = &st.story.quest;
     Ok(Snapshot {
         revision: host.revision,
@@ -94,6 +95,8 @@ pub(in crate::authority) fn answer(
         book: (have != host.revision).then(|| host.book.to_layer()),
         progress: host.ledger.team(team),
         can_edit,
+        advancements: Some(advancements),
+        stats: Some(stats),
     })
 }
 

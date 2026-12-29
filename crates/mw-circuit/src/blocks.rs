@@ -14,9 +14,15 @@ const INDICATOR_LIGHT: u8 = 5;
 pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     for piece in Piece::all() {
         let name = piece.name();
-        let turned =
-            matches!(piece, Piece::Gate(_, _, front) | Piece::Chip { front, .. } if front > 0);
-        let foreign = matches!(piece, Piece::Door { .. } | Piece::Receiver(_));
+        let turned = matches!(
+            piece,
+            Piece::Gate(_, _, front) | Piece::Chip { front, .. } | Piece::Observer { front, .. }
+            if front > 0
+        );
+        let foreign = matches!(
+            piece,
+            Piece::Door { .. } | Piece::Receiver(_) | Piece::Observer { .. }
+        );
         if turned || foreign || reg.lookup(&name).is_some() {
             continue;
         }
@@ -70,6 +76,30 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
+/// 单独在方块表末尾登记六向侦测器（常态与脉冲外观各 6 个朝向变体，各自占独立 4 槽贴图），避免扰动既有方块编号。
+///
+/// `StateKind::Facing6` 0 号变体侦测 `-Z`（`north`，面 5），从 `+Z`（`south`/`front`，面 4）输出脉冲；
+/// 额外为面 5 分配第 4 槽，避免与 `east`/`west` 共用 `side` 槽导致背面贴图失效。
+pub fn register_observer_blocks(reg: &mut Registry) -> Result<(), String> {
+    for on in [false, true] {
+        let name = Piece::Observer { on, front: 0 }.name();
+        if reg.lookup(&name).is_some() {
+            continue;
+        }
+        let mut slots = reg.texture_slots();
+        let mut textures = slots.solid(&name, TextureLayout::Faced)?.textures;
+        textures[5] = slots
+            .solid(&format!("{name}_north"), TextureLayout::Cube)?
+            .textures[0];
+        let mut def = BlockDef::solid(&name, textures[0]);
+        def.textures = textures;
+        def.break_ms = 900;
+        def.usable = false;
+        reg.register_stateful(def, StateKind::Facing6)?;
+    }
+    Ok(())
+}
+
 /// 没有资源包时的外形，也是服务端用的点选范围。单位 1/32 格。
 fn outline(piece: Piece) -> Aabb {
     match piece {
@@ -117,6 +147,32 @@ pub fn register_piston_blocks(reg: &mut Registry) -> Result<(), String> {
         reg.register(def)?;
     }
     Ok(())
+}
+
+/// 登记音符盒方块；追加在末尾且跳过已登记项，不扰动旧编号。
+pub fn register_note_block(reg: &mut Registry) -> Result<(), String> {
+    use mw_sandbox::signal_names::NOTE_BLOCK;
+    use mw_world::{HarvestReq, ToolKind};
+    if reg.lookup(NOTE_BLOCK).is_some() {
+        return Ok(());
+    }
+    let mut def = reg.texture_slots().solid(NOTE_BLOCK, TextureLayout::Cube)?;
+    def.solid = true;
+    def.opaque = true;
+    def.usable = true;
+    def.break_ms = 800;
+    def.harvest = Some(HarvestReq {
+        kind: ToolKind::Axe,
+        min_tier: 0,
+    });
+    reg.register(def)?;
+    Ok(())
+}
+
+/// 依次登记活塞族方块与音符盒方块；追加在末尾且跳过已登记项，不扰动旧编号。
+pub fn register_actuator_blocks(reg: &mut Registry) -> Result<(), String> {
+    register_piston_blocks(reg)?;
+    register_note_block(reg)
 }
 
 /// 一张方块表里的电路方块，按编号直接查。

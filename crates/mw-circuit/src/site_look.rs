@@ -29,6 +29,10 @@ impl Site {
                 set: self.chips.has(cell),
                 front,
             },
+            Piece::Observer { front, .. } => Piece::Observer {
+                on: self.observers.is_pulsing(cell),
+                front,
+            },
             other => other,
         })
     }

@@ -143,19 +143,47 @@ fn module_signals(before: &[String], after: &[String]) -> Vec<String> {
 
 /// 命令成功后调用。
 pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, watch: Watch) {
+    use mw_packs::quests::AdvEvent;
     match watch {
         Watch::None => {}
-        Watch::Broke(block) => record(st, player, Event::Broke(bare(&block))),
-        Watch::Placed(block) => record(st, player, Event::Placed(bare(&block))),
+        Watch::Broke(block) => {
+            let key = bare(&block).to_owned();
+            st.players
+                .with_stats_mut(player, true, |s| s.add_block_mined(&key, 1));
+            super::advancements::record_event(st, player, AdvEvent::Broke(&key));
+            record(st, player, Event::Broke(&key));
+        }
+        Watch::Placed(block) => {
+            let key = bare(&block).to_owned();
+            st.players
+                .with_stats_mut(player, true, |s| s.add_block_placed(&key, 1));
+            super::advancements::record_event(st, player, AdvEvent::Placed(&key));
+            record(st, player, Event::Placed(&key));
+        }
         Watch::Used(key, cells) => {
             if appeared(st, &key, &cells) {
+                st.players
+                    .with_stats_mut(player, true, |s| s.add_block_placed(&key, 1));
+                super::advancements::record_event(st, player, AdvEvent::Placed(&key));
                 record(st, player, Event::Placed(&key));
+            } else {
+                st.players
+                    .with_stats_mut(player, true, |s| s.add_block_used(&key, 1));
+                super::advancements::record_event(st, player, AdvEvent::Used(&key));
             }
         }
         Watch::Crafted(had) => {
             for (key, now) in inventory(st, player) {
                 let made = now.saturating_sub(had.get(&key).copied().unwrap_or(0));
                 if made > 0 {
+                    st.players.with_stats_mut(player, true, |s| {
+                        s.add_block_crafted(&key, u64::from(made))
+                    });
+                    super::advancements::record_event(
+                        st,
+                        player,
+                        AdvEvent::Crafted(&key, u64::from(made)),
+                    );
                     record(st, player, Event::Crafted(&key, made));
                 }
             }
@@ -183,7 +211,11 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
         }
         Watch::Attacked(id, kind) => {
             if st.wildlife.actor_record(id).is_none() {
-                record(st, player, Event::Killed(bare(&kind)));
+                let key = bare(&kind).to_owned();
+                st.players
+                    .with_stats_mut(player, true, |s| s.add_mob_killed(&key, 1));
+                super::advancements::record_event(st, player, AdvEvent::Killed(&key));
+                record(st, player, Event::Killed(&key));
             }
         }
     }

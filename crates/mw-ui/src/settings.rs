@@ -133,6 +133,9 @@ pub struct Settings {
     pub show_fps: bool,
     /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
     pub look_panel: bool,
+    /// 实时朝向虚影预览：手持带朝向或状态方块时显示落格轮廓与正面指示箭头。
+    #[serde(default = "default_true")]
+    pub build_ghost_preview: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
     /// 小地图下方信息栏的项。
@@ -145,6 +148,9 @@ pub struct Settings {
     /// 隐私模式（直播/录屏）：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
     #[serde(default)]
     pub privacy_mode: bool,
+    /// 是否在多人 HUD 显示同维玩家方位指示条（仍受服务端 `locatorBar` 规则与隐私模式约束）。
+    #[serde(default = "default_true")]
+    pub show_locator_bar: bool,
     /// 死亡点历史：新死亡发生时保留旧死亡点（已转为普通路标）；关闭时只留最近 3 个。
     #[serde(default)]
     pub keep_death_history: bool,
@@ -222,11 +228,13 @@ impl Default for Settings {
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
+            build_ghost_preview: true,
             map_marks: MapMarks::default(),
             map_info: MapInfo::default(),
             light_grid: LightGrid::default(),
             minimap: Minimap::default(),
             privacy_mode: false,
+            show_locator_bar: true,
             keep_death_history: false,
             scene_hints: SceneHintMode::default(),
             advanced_tips: false,

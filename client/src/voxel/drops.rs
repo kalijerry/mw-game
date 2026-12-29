@@ -11,9 +11,11 @@ use crate::voxel::held::{self, GearKind};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vertex::{ChunkVertex, NORMALS};
 mod gear;
+mod types;
 use crate::voxel::CHUNK;
 pub(super) use gear::push_quads;
 use std::collections::BTreeMap;
+pub use types::*;
 
 /// What a drop looks like. Tiles are resident texture-array slots.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
