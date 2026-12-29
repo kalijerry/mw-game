@@ -21,6 +21,8 @@ pub enum Field {
     Volume,
     /// 音乐音量。
     AudioMusic,
+    /// 配乐曲间静音间隔（秒）。
+    MusicGap,
     /// 环境音音量。
     AudioAmbient,
     /// 方块音效音量。
@@ -33,6 +35,8 @@ pub enum Field {
     AudioUi,
     /// 失焦静音。
     MuteUnfocused,
+    /// 无障碍实时音效字幕。
+    Subtitles,
     /// 空间音效模式。
     SpatialAudio,
     /// 垂直同步。
@@ -56,6 +60,8 @@ pub enum Field {
     /// 最高档光影的景深。
     DepthBlur,
     GlobalLight,
+    /// 天际融合雾效。
+    ImprovedFog,
     /// 渲染比例。
     RenderScale,
     /// 时域超分开关。
@@ -144,12 +150,14 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::GuiScale, "settings.field.gui_scale"),
     (Field::Volume, "settings.field.volume"),
     (Field::AudioMusic, "settings.field.audio_music"),
+    (Field::MusicGap, "settings.field.music_gap"),
     (Field::AudioAmbient, "settings.field.audio_ambient"),
     (Field::AudioBlocks, "settings.field.audio_blocks"),
     (Field::AudioMovement, "settings.field.audio_movement"),
     (Field::AudioCreatures, "settings.field.audio_creatures"),
     (Field::AudioUi, "settings.field.audio_ui"),
     (Field::MuteUnfocused, "settings.field.mute_unfocused"),
+    (Field::Subtitles, "settings.field.subtitles"),
     (Field::SpatialAudio, "settings.field.spatial_audio"),
     (Field::Vsync, "settings.field.vsync"),
     (Field::Shaders, "settings.field.shaders"),
@@ -161,6 +169,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::Particles, "settings.field.particles"),
     (Field::Glow, "settings.field.glow"),
     (Field::GlobalLight, "settings.field.global_light"),
+    (Field::ImprovedFog, "settings.field.improved_fog"),
     (Field::DepthBlur, "settings.field.depth_blur"),
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),
