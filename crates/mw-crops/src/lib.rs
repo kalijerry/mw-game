@@ -4,6 +4,7 @@
 //! Advance to an input change with the old values before applying new ones.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+mod atlas;
 pub mod bio_cls_comb_later;
 pub mod bio_cls_crop_later;
 pub mod bio_cls_machine_later;
@@ -28,6 +29,7 @@ mod table;
 mod traits;
 mod wild;
 
+pub use atlas::*;
 pub use cross::*;
 pub use greenhouse::*;
 pub use plant::*;

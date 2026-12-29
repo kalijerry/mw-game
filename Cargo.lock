@@ -1535,6 +1535,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-core",
+ "mw-geartrain",
  "mw-industry",
  "mw-items",
  "mw-logistics",

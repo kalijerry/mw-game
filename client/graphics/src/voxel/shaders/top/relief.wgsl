@@ -110,6 +110,7 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
     var cell = vec2<i32>(floor(start));
     let turn = select(vec2(-1), vec2(1), go >= vec2(0.));
     let pace = 1. / max(abs(go), vec2(1e-5));
+    let corner = 1e-4 * min(pace.x, pace.y);
     // 走到下一条竖线、横线时的深度。
     var next = (select(start - floor(start), floor(start) + 1. - start, go >= vec2(0.))) * pace;
     var z = 0.;
@@ -126,11 +127,11 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
         let leave = min(next.x, next.y);
         if leave >= floor_at { z = floor_at; landed = true; break; }
         z = leave;
-        // 正好穿过格角时两轴一起走，擦过的格子没有宽度，不该撞墙或挡光。
-        let crossed = next <= next.yx;
+        // 正好或误差内穿过格角时两轴一起走，擦过的格子没有宽度，不该撞墙或挡光；撞角法线取对称对角方向。
+        let crossed = next <= next.yx + corner;
         cell += select(vec2(0), turn, crossed);
         next += select(vec2(0.), pace, crossed);
-        wall = select(vec2(0., -f32(turn.y)), vec2(-f32(turn.x), 0.), crossed.x);
+        wall = select(vec2(0.), -vec2<f32>(turn), crossed);
     }
     // 走不完就当落在这一格的底上，不画悬空的侧壁。
     if !landed { wall = vec2(0.); }
@@ -152,12 +153,13 @@ fn relief_sun(base: Relief, l: vec3<f32>, tile: u32, shrink: f32) -> f32 {
     var cell = vec2<i32>(floor(start));
     let turn = select(vec2(-1), vec2(1), go >= vec2(0.));
     let pace = 1. / max(abs(go), vec2(1e-5));
+    let corner = 1e-4 * min(pace.x, pace.y);
     var next = (select(start - floor(start), floor(start) + 1. - start, go >= vec2(0.))) * pace;
     for (var k = 0; k < RELIEF_SUN_STEPS; k++) {
         let risen = min(next.x, next.y);
         let z = base.deep - risen;
         if z <= 0. { return 1.; }
-        let crossed = next <= next.yx;
+        let crossed = next <= next.yx + corner;
         cell += select(vec2(0), turn, crossed);
         next += select(vec2(0.), pace, crossed);
         if z > hollow(cell, tile, side, level) * shrink + 1e-4 { return 0.; }

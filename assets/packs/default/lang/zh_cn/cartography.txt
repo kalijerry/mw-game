@@ -37,3 +37,4 @@ desk.instrument.recovery = 追溯死亡
 desk.instrument.map_title = 地图 #{id} 1:{scale}
 desk.instrument.locked = 已锁定
 desk.instrument.dynamic = 动态更新
+ui.source.filled_map = 手持空白地图右键绘制生成，或由制图台放大、复制、锁定得到。

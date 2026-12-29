@@ -3,10 +3,35 @@
 //! discard the layout that makes a local cable edit possible.
 
 use super::drive::Part;
+use super::{CableKind, CableMap, TIER_CAPACITY};
 use crate::Factory;
 use mw_power::Power;
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeSet;
+
+impl CableMap {
+    /// Registers `base:cable` (tier 0) and `base:cable_t0` to `base:cable_t7` for
+    /// every name the registry knows. Returns how many blocks were registered.
+    pub fn register_tiers(&mut self, reg: &dyn mw_world::BlockRegistry) -> usize {
+        let mut n = 0;
+        let names = std::iter::once(("base:cable".to_string(), 0u8))
+            .chain((0..=7u8).map(|t| (format!("base:cable_t{t}"), t)));
+        for (name, tier) in names {
+            if let Some(id) = reg.lookup(&name) {
+                let capacity = TIER_CAPACITY[usize::from(tier)];
+                self.register(
+                    id,
+                    CableKind {
+                        rated_tier: tier,
+                        capacity,
+                    },
+                );
+                n += 1;
+            }
+        }
+        n
+    }
+}
 
 impl Factory {
     /// Whether `block` can take part in mechanical drive: a drive part, a machine,

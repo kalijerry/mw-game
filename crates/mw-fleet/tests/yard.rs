@@ -125,11 +125,13 @@ fn refuses_what_it_cannot_carry() {
     assert_eq!(y.launch(core, Heading::North), Err(Stop::Holds(chest)));
     y.set(chest, AIR);
     assert_eq!(y.count(), count);
-    // 连着一大片木板地面，太大。
+    // 连着 64×64×32 = 131_072 格木板（加上车身超过 MOST）。
     let planks = y.id("base:planks");
-    for x in 0..80 {
-        for z in 0..60 {
-            y.set(BlockPos::new(x - 30, core.y + 3, z - 30), planks);
+    for dy in 0..32 {
+        for x in -32..32 {
+            for z in -32..32 {
+                y.set(BlockPos::new(x, core.y + 3 + dy, z), planks);
+            }
         }
     }
     y.set(core.offset([0, 1, 0]), planks);
@@ -172,11 +174,8 @@ fn save_and_load_keep_everything() {
     let mut store = common::Shelf::default();
     let mut ledger = Default::default();
     y.spaces.save(&mut store, &mut ledger, &y.registry).unwrap();
-    let (pose, cells) = (
-        y.fleet.pose(key).unwrap(),
-        y.spaces.get(key).unwrap().cells(),
-    );
-
+    let pose = y.fleet.pose(key).unwrap();
+    let cells = y.spaces.get(key).unwrap().cells();
     let (spaces, _, missing) = Spaces::load(&mut store, &y.registry).unwrap();
     assert!(missing.is_empty());
     y.spaces = spaces;

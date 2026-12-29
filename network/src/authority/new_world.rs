@@ -132,7 +132,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::campfire::register_campfire_blocks(&mut blocks)?;
     mw_sandbox::casting_bed::register_casting_blocks(&mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Structures, &mut blocks)?;
-    packs.ensure_blocks(plan, &mut blocks)?;
+    packs.register_blocks(plan, &mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Tail, &mut blocks)?;
     if plan.contains("machine") {
         mw_voyage::blocks::register_blocks(&mut blocks)?;

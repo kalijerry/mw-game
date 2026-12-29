@@ -105,7 +105,7 @@ impl VoxelGame {
             Mode::Adventure => DomainMode::Adventure,
             Mode::Spectator => DomainMode::Spectator,
         };
-        *core.inv_mut(core.mode) = inv.clone();
+        core.inv = inv.clone();
         core.progress = self.player_progress();
         // 联机时按服务端的编号和种子算，候选与它结算时一致。
         let (player, seed) = match self.remote_enchant() {

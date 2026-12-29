@@ -137,8 +137,6 @@ impl VoxelUi {
         let (bookmarks, bookmark_notice) = storage::load_bookmarks(&settings.bookmarks);
         let mut ui = GameUi::with_catalog(settings, game.shared_catalog());
         ui.ui.set_bookmarks(bookmarks);
-        let kit = game.bindings().creative_kit(ui.items(), game.registry());
-        ui.set_other_inventory(kit);
         let mut startup_notices: Vec<String> = Vec::new();
         if let Some(note) = bookmark_notice {
             crate::diag::log(mw_telemetry::Level::Warn, "voxel_ui", &note);

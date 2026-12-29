@@ -4,12 +4,11 @@
 
 use crate::content::ContentError;
 use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef, ToolDef};
-use mw_machine::Part;
-use mw_machine::{ConverterBlock, Factory};
+use mw_machine::{ConverterBlock, Factory, GearAxis, GearPart, GearSide, Part};
 use mw_power::convert::{Converter, LoadClass};
 use mw_power::cooling::Cooler;
 use mw_power::inverter::Inverter;
-use mw_world::BlockId;
+use mw_world::{BlockId, BlockRegistry};
 
 #[derive(Default)]
 pub(crate) struct LineParts {
@@ -20,6 +19,7 @@ pub(crate) struct LineParts {
     /// Each drive shaft block with the axis it lies along.
     shafts: Vec<(BlockId, u8)>,
     gearboxes: Vec<BlockId>,
+    gears: Vec<(BlockId, GearPart)>,
     converters: Vec<(BlockId, ConverterBlock)>,
     motors: Vec<(BlockId, u32, u8)>,
     baths: Vec<(BlockId, bool)>,
@@ -62,6 +62,45 @@ impl LineParts {
             self.gearboxes.push(block(name)?);
         }
         Ok(())
+    }
+
+    /// 登记 `mw-machine` 提供的 21 个齿轮传动方块；只装旧方块的宿主里缺失则跳过。
+    pub(crate) fn geartrain(&mut self, blocks: &dyn BlockRegistry) {
+        let mut push_axial = |stem: &str, make: fn(GearAxis) -> GearPart| {
+            for (suffix, axis) in [("", GearAxis::Y), (":x", GearAxis::X), (":z", GearAxis::Z)] {
+                if let Some(id) = blocks.lookup(&format!("base:{stem}{suffix}")) {
+                    self.gears.push((id, make(axis)));
+                }
+            }
+        };
+        push_axial("gear_shaft", GearPart::Shaft);
+        push_axial("gear_small", GearPart::Small);
+        push_axial("gear_large", GearPart::Large);
+        let nx = GearSide::new(GearAxis::X, false);
+        let px = GearSide::new(GearAxis::X, true);
+        let ny = GearSide::new(GearAxis::Y, false);
+        let py = GearSide::new(GearAxis::Y, true);
+        let nz = GearSide::new(GearAxis::Z, false);
+        let pz = GearSide::new(GearAxis::Z, true);
+        let corners = [
+            ("base:gear_corner", px, py),
+            ("base:gear_corner_nx_ny", nx, ny),
+            ("base:gear_corner_nx_py", nx, py),
+            ("base:gear_corner_nx_nz", nx, nz),
+            ("base:gear_corner_nx_pz", nx, pz),
+            ("base:gear_corner_px_ny", px, ny),
+            ("base:gear_corner_px_nz", px, nz),
+            ("base:gear_corner_px_pz", px, pz),
+            ("base:gear_corner_ny_nz", ny, nz),
+            ("base:gear_corner_ny_pz", ny, pz),
+            ("base:gear_corner_py_nz", py, nz),
+            ("base:gear_corner_py_pz", py, pz),
+        ];
+        for (name, a, b) in corners {
+            if let Some(id) = blocks.lookup(name) {
+                self.gears.push((id, GearPart::Corner(a, b)));
+            }
+        }
     }
 
     /// Note a converter cabinet or harmonic filter from the data file.
@@ -196,6 +235,9 @@ impl LineParts {
         }
         for &b in &self.gearboxes {
             factory.cables.register_gearbox(b);
+        }
+        for &(b, part) in &self.gears {
+            factory.cables.register_gear_part(b, part);
         }
         for &(b, kind) in &self.converters {
             factory.cables.register_converter(b, kind);
