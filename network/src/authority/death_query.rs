@@ -158,6 +158,7 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
     if let Some(shield) = st.combat_shield_status(player, st.world.now_ms()) {
         let _ = write!(out, "\n{shield}");
     }
+    out.push_str(&super::circuit::notes::status_lines(st, player));
     out
 }
 

@@ -200,6 +200,9 @@ pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
             FxEvent::Naval(cue) => {
                 format!("naval_{} heavy={} @{:?}", cue.kind.tag(), cue.heavy, cue.at)
             }
+            FxEvent::NotePlay {
+                voice, pitch, at, ..
+            } => format!("note_play {voice} pitch={pitch} @{at:?}"),
             FxEvent::DigProgress { .. }
             | FxEvent::UnderwaterBubble { .. }
             | FxEvent::EatingCrumb { .. }

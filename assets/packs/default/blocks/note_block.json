@@ -1,0 +1,8 @@
+{
+  "base:note_block": {
+    "faces": {
+      "all": "planks"
+    },
+    "model": "faces"
+  }
+}
