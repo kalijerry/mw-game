@@ -20,6 +20,11 @@ const PHASES: [&[(&str, u32)]; 2] = [
         ("conveyor", 256),
     ],
 ];
+/// 每一期各分项的编号（对应 `data/contracts/eras.json` 的 `era_steam`），送样通过后整批免检。
+const PHASE_LOTS: [&[&str]; 2] = [
+    &["lining", "steel_pipes", "boiler_parts"],
+    &["engines", "shafting", "brass_pipes"],
+];
 const CRATE: &str = "era_power_crate";
 const CRATES: u32 = 4;
 const PLAN: &str = "era_plan_electric";
@@ -71,6 +76,7 @@ impl Bot {
         }
         self.order_at(&desk, "contract_take:era_steam")?;
         for (at, lot) in PHASES.iter().enumerate() {
+            self.sample_phase(&desk, at)?;
             for &(item, n) in *lot {
                 self.deliver(&desk, item, n)?;
             }
@@ -130,6 +136,28 @@ impl Bot {
         self.configure(desk.home, &format!("{}{key}", mw_play::SITE_SPEC))
     }
 
+    /// 这一期的分项先送样：每样留一件上检测台，通过后整批免检。
+    fn sample_phase(&mut self, desk: &Rig, phase: usize) -> Result<(), Stuck> {
+        self.face(desk.home)?;
+        for &lot in PHASE_LOTS[phase] {
+            let key = format!("{}contract_sample:{lot}", mw_play::SITE_SPEC);
+            self.configure(desk.home, &key)?;
+        }
+        Ok(())
+    }
+
+    /// 取货前保证背包有足够空位；不足时先存箱子，避免因背包满而反复被拒。
+    fn ensure_room(&mut self, need: usize) -> Result<(), Stuck> {
+        if self.room() >= need {
+            return Ok(());
+        }
+        // 超平坦世界没有树，手里和附近都没有箱子时先发一只箱子。
+        if self.have("chest") == 0 && self.stashes.is_empty() && self.room() > 0 {
+            self.give("chest", 1)?;
+        }
+        self.stow()
+    }
+
     /// 交 `n` 件 `item`：进货格满了就添煤等检测台消化。
     fn deliver(&mut self, desk: &Rig, item: &str, n: u32) -> Result<(), Stuck> {
         let mut left = n;
@@ -166,7 +194,11 @@ impl Bot {
     fn await_output(&mut self, rig: &Rig, item: &str, n: u32) -> Result<(), Stuck> {
         let mut waited = 0.0;
         let mut got = 0;
+        let want_slots = (n as usize).min(4);
         loop {
+            if self.room() < want_slots {
+                self.ensure_room(want_slots)?;
+            }
             self.face(rig.home)?;
             got += self.take_named(rig.home, item, n - got);
             if got >= n {
@@ -179,7 +211,10 @@ impl Bot {
             self.wait(60.0);
             waited += 60.0;
             if waited % 600.0 == 0.0 {
-                self.note_station(format!("等 {item} 已 {waited:.0} 秒"));
+                self.note_station(format!(
+                    "等 {item} 已 {waited:.0} 秒（空 {} 格）",
+                    self.room()
+                ));
             }
         }
     }
@@ -212,5 +247,21 @@ impl Bot {
             crate::diary::clock(self.diary.all.total())
         );
         self.diary.note(line);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn phase_lots_match_phases_and_are_non_empty() {
+        assert_eq!(PHASE_LOTS.len(), PHASES.len());
+        for lots in PHASE_LOTS {
+            assert!(!lots.is_empty());
+            for lot in lots {
+                assert!(!lot.is_empty());
+            }
+        }
     }
 }
