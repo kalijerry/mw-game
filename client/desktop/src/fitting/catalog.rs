@@ -12,10 +12,23 @@ pub(super) struct Catalog {
     pub root: Option<PathBuf>,
     pub warnings: Vec<String>,
     pub sources: HashMap<String, Value>,
+    pub packs: HashMap<String, super::model_pack::PackInfo>,
     pub tiles: HashMap<&'static str, Vec<Option<Image>>>,
 }
 
 impl Catalog {
+    pub fn tiles_for(&self, id: &str, style: Style) -> Vec<Option<Image>> {
+        let mut base = self.tiles[style.key()].clone();
+        if let Some(pack) = self.packs.get(id) {
+            for (slot, img) in base.iter_mut().zip(TILE_NAMES) {
+                if let Some(custom) = pack.tiles.get(img) {
+                    *slot = Some(custom.clone());
+                }
+            }
+        }
+        base
+    }
+
     pub fn read(layers: &[PathBuf], root: Option<PathBuf>) -> Result<Self, String> {
         let base = layers.first().ok_or("找不到材质包目录")?;
         let mut book = FigureBook::default();
@@ -45,11 +58,16 @@ impl Catalog {
         if !problems.is_empty() {
             return Err(problems.join("\n"));
         }
-        let warnings = root.as_ref().map_or_else(Vec::new, |dir| {
+        let mut warnings = root.as_ref().map_or_else(Vec::new, |dir| {
             super::personal::load(dir, &mut book, |key, model| {
                 sources.insert(key, model);
             })
         });
+        let (packs, pack_warnings) = root.as_ref().map_or_else(
+            || (HashMap::new(), Vec::new()),
+            |dir| super::model_pack::load_dir(dir, &mut book),
+        );
+        warnings.extend(pack_warnings);
         let size = voxel_pack::chosen_size();
         let default = voxel_pack::default_dir().filter(|d| !layers.contains(d));
         let tile = |path: &str| -> Result<Option<Image>, String> {
@@ -96,6 +114,7 @@ impl Catalog {
             root,
             warnings,
             sources,
+            packs,
         })
     }
 }

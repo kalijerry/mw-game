@@ -2151,6 +2151,7 @@ version = "0.2.0"
 dependencies = [
  "egui",
  "egui-winit",
+ "flate2",
  "gilrs",
  "glam 0.29.3",
  "mw-audio",
@@ -2345,6 +2346,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-far-terrain"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-hamlet",
+ "mw-landmark",
+ "mw-scene",
+ "mw-sites",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-fauna"
 version = "0.2.0"
 dependencies = [
@@ -2402,6 +2417,13 @@ dependencies = [
  "mw-coord",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-geartrain"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2663,6 +2685,7 @@ name = "mw-machine"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-geartrain",
  "mw-items",
  "mw-logistics",
  "mw-millrace",
@@ -3674,13 +3697,13 @@ dependencies = [
  "mw-crew",
  "mw-diet",
  "mw-factory-host",
+ "mw-far-terrain",
  "mw-fleet",
  "mw-fluidfield",
  "mw-forge-ring",
  "mw-gear",
  "mw-gun-deck",
  "mw-gunnery",
- "mw-hamlet",
  "mw-items",
  "mw-landmark",
  "mw-logistics",

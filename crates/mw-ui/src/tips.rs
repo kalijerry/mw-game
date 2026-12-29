@@ -28,6 +28,7 @@ pub(crate) fn category_text(c: Category) -> String {
         Category::Block => "ui.tips.cat.block",
         Category::Material => "ui.tips.cat.material",
         Category::Other => "ui.tips.cat.other",
+        Category::SpawnEgg => "ui.tips.cat.spawn_egg",
     };
     crate::i18n::tr(key)
 }

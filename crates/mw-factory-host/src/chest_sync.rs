@@ -12,71 +12,22 @@
 //! 带附加数据的物品物品管取不了：它在句柄里以占位物品出现，写回时原样保留。工厂的搬运不经交接日志，
 //! 崩溃重放时由 [重算](../../../docs/design/foundation/tick-input-log.md) 再次发生，所以写回不改容器域修订。
 
+mod source;
+pub use source::{ChestSource, SourceSlot, WriteBack};
+
 use mw_logistics::client::Shared;
 use mw_logistics::store::{Chest, Lane};
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
 use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
-use std::sync::Arc;
-use std::sync::RwLockReadGuard;
+use std::sync::{Arc, RwLock, RwLockReadGuard, Weak};
 
 /// 占位物品编号：服务端箱子里物品管取不了的格子（带附加数据的物品）。
 const FOREIGN: u32 = mw_logistics::store::SEALED;
 
-/// 服务端箱子一格的内容。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SourceSlot {
-    /// 普通物品：物品编号与件数。
-    Plain(u32, u32),
-    /// 带附加数据的物品，物品管不碰。
-    Foreign,
-}
-
-/// 服务端箱子的存取接口，由宿主（服务端）实现。
-pub trait ChestSource {
-    /// 该坐标箱子的全部格子；没有这个箱子为 `None`。
-    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>>;
-
-    /// 该坐标容器的每格容量覆盖值（抽屉柜）；普通箱子为 `None`，按物品堆叠上限。
-    /// 宿主在 [`ChestSource::write`] 里也应按它判断放不下的部分。
-    fn slot_cap(&self, _pos: [Coord; 3]) -> Option<u32> {
-        None
-    }
-
-    /// 抽屉柜的收货顺序，见 [`mw_logistics::store::ItemStore::rank`]。
-    fn rank(&self, _pos: [Coord; 3]) -> i8 {
-        0
-    }
-
-    /// 换算抽屉的大件到小件对照；其他容器为 `None`。
-    fn conversion(&self, _pos: [Coord; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
-        None
-    }
-
-    /// 合成器这类每格只收指定物品的容器的规则；别的容器为 `None`。
-    fn lanes(&self, _pos: [Coord; 3]) -> Option<Vec<Lane>> {
-        None
-    }
-
-    /// 写回变化的格子：`(格号, 新内容)`，`None` 为清空；箱子不存在则按 `len` 格新建。
-    /// 放不下的部分（超过物品单格上限或越界）作为 `(物品编号, 件数)` 返回。
-    fn write(
-        &mut self,
-        pos: [Coord; 3],
-        len: usize,
-        changes: &[(usize, Option<(u32, u32)>)],
-    ) -> Vec<(u32, u32)>;
-}
-
-/// 一次写回的结果。
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct WriteBack {
-    /// 是否改过服务端箱子（宿主据此标记容器域待存档）。
-    pub touched: bool,
-    /// 放不下的货物：位置、物品编号、件数，宿主应落成掉落物。
-    pub overflow: Vec<(BlockPos, u32, u32)>,
-}
+/// 已刷新箱子的句柄身份与基线槽位。
+type Entry = (Weak<RwLock<Chest>>, Vec<Option<Stack>>);
 
 /// 记着刷新时每个箱子的内容，写回时据此找出变化。
 ///
@@ -85,7 +36,9 @@ pub struct WriteBack {
 /// 不报告就逐个核对全部箱子，结果相同。
 #[derive(Debug, Default)]
 pub struct ChestSync {
-    loaded: BTreeMap<BlockPos, Vec<Option<Stack>>>,
+    loaded: BTreeMap<BlockPos, Entry>,
+    /// 上次由本同步器原样写回的服务端变化序号；未再被外部改动时跳过重复清空与刷新。
+    written: BTreeMap<BlockPos, u64>,
     /// 至少完整核对过一轮。
     started: bool,
     /// 本轮只看 `pending`，宿主已报告服务端的变化。
@@ -94,6 +47,8 @@ pub struct ChestSync {
     unsure: bool,
     /// 还要核对的箱子，可能重复。
     pending: Vec<BlockPos>,
+    /// 写回变化缓冲，跨箱复用避免反复分配。
+    changes: Vec<(usize, Option<(u32, u32)>)>,
 }
 
 fn arr(pos: BlockPos) -> [Coord; 3] {
@@ -125,6 +80,7 @@ fn replace(handle: &Shared<Chest>, chest: Chest) {
 impl ChestSync {
     /// 每轮最先调用，刷新之前可以多次：服务端自上次调用以来变过的箱子。`None` 表示不知道，本轮逐个核对。
     pub fn note_source(&mut self, changed: Option<Vec<[Coord; 3]>>) {
+        self.written.clear();
         self.unsure |= changed.is_none();
         self.narrow = self.started && !self.unsure;
         let changed = changed.unwrap_or_default().into_iter();
@@ -132,14 +88,38 @@ impl ChestSync {
             .extend(changed.map(|[x, y, z]| BlockPos::new(x, y, z)));
     }
 
+    /// 同 [`Self::note_source`]，带变化序号：与 [`ChestSource::write_stamped`] 记录一致的箱子
+    /// 表明此后未被服务端改动，可直接跳过重复核对。
+    pub fn note_source_stamped(&mut self, changed: Option<Vec<([Coord; 3], u64)>>) {
+        if changed.is_none() {
+            self.written.clear();
+        }
+        self.unsure |= changed.is_none();
+        self.narrow = self.started && !self.unsure;
+        for ([x, y, z], seq) in changed.unwrap_or_default() {
+            let pos = BlockPos::new(x, y, z);
+            if self.written.get(&pos) == Some(&seq) {
+                continue;
+            }
+            self.written.remove(&pos);
+            self.pending.push(pos);
+        }
+    }
+
     /// 本步要核对的箱子，按坐标升序。变了大半时直接全看，比逐个查找便宜，结果相同。
     fn due(&mut self, cache: &Containers) -> Vec<(BlockPos, Shared<Chest>)> {
         self.pending.extend(cache.take_changed());
-        if !self.narrow || self.pending.len() > cache.cached_count() / 2 {
+        if !self.narrow {
             return cache.cached_chests();
+        }
+        if self.pending.is_empty() {
+            return Vec::new();
         }
         self.pending.sort_unstable();
         self.pending.dedup();
+        if self.pending.len() > cache.cached_count() / 2 {
+            return cache.cached_chests();
+        }
         let due = self.pending.iter();
         due.filter_map(|&p| Some((p, cache.cached_chest(p)?.clone())))
             .collect()
@@ -149,7 +129,8 @@ impl ChestSync {
     /// 免得物品管一侧的拆箱再掉一遍，服务端那边拆箱时已经掉过了。
     pub fn clear_removed(&mut self, cache: &Containers, source: &dyn ChestSource) {
         for (pos, handle) in self.due(cache) {
-            if source.slots(arr(pos)).is_none() && self.loaded.remove(&pos).is_some() {
+            if !source.has_chest(arr(pos)) && self.loaded.remove(&pos).is_some() {
+                self.written.remove(&pos);
                 let empty = {
                     let c = read(&handle);
                     Chest::new(c.slots().len(), c.stack_limit())
@@ -204,7 +185,9 @@ impl ChestSync {
                 };
                 chest.set_slot(i, Some(stack));
             }
-            self.loaded.insert(pos, stacks(&chest));
+            self.loaded
+                .insert(pos, (Arc::downgrade(&handle), stacks(&chest)));
+            self.written.remove(&pos);
             replace(&handle, chest);
         }
         self.started = true;
@@ -214,31 +197,66 @@ impl ChestSync {
     /// 推进后：把相对刷新时有变化的格子写回服务端。占位格子不可改，改了也原样保留。
     pub fn write_back(&mut self, cache: &Containers, source: &mut dyn ChestSource) -> WriteBack {
         let mut out = WriteBack::default();
-        let touched = cache.take_changed();
-        self.pending.extend(&touched);
         let due = self.due(cache);
-        // 工厂碰过的箱子下一轮还要刷新：占位格子要还原，服务端也可能没有照单全收。
-        self.pending = touched;
+        self.pending.clear();
+        let mut changes = std::mem::take(&mut self.changes);
         for (pos, handle) in due {
-            let now = stacks(&read(&handle));
-            let base = self.loaded.get(&pos);
-            let mut changes = Vec::new();
-            for (i, slot) in now.iter().enumerate() {
-                let before = base.and_then(|b| b.get(i)).copied().flatten();
-                if *slot == before || before.is_some_and(|s| s.item == FOREIGN) {
-                    continue;
+            changes.clear();
+            let mut has_foreign = false;
+            let now_len;
+            let entry = self.loaded.get_mut(&pos);
+            let same_handle = entry
+                .as_ref()
+                .is_some_and(|(w, _)| std::ptr::eq(w.as_ptr(), Arc::as_ptr(&handle)));
+            let same_len = {
+                let held = read(&handle);
+                let now = held.slots();
+                now_len = now.len();
+                let b = entry.as_ref().map(|(_, s)| s.as_slice());
+                for (i, slot) in now.iter().enumerate() {
+                    let before = b.and_then(|s| s.get(i)).copied().flatten();
+                    if before.is_some_and(|s| s.item == FOREIGN) {
+                        has_foreign = true;
+                        continue;
+                    }
+                    if *slot != before {
+                        changes.push((i, slot.map(|s| (s.item, s.count))));
+                    }
                 }
-                changes.push((i, slot.map(|s| (s.item, s.count))));
-            }
+                b.is_some_and(|s| s.len() == now_len)
+            };
             if changes.is_empty() {
+                if has_foreign || !same_len || !same_handle {
+                    self.written.remove(&pos);
+                    self.pending.push(pos);
+                }
                 continue;
             }
-            for (item, count) in source.write(arr(pos), now.len(), &changes) {
+            let (overflow, seq) = source.write_stamped(arr(pos), now_len, &changes);
+            let clean = overflow.is_empty() && !has_foreign && same_len && same_handle;
+            for (item, count) in overflow {
                 out.overflow.push((pos, item, count));
             }
             out.touched = true;
-            self.loaded.insert(pos, now);
+            match (same_len, entry) {
+                (true, Some((_, slots))) => {
+                    for &(i, val) in &changes {
+                        slots[i] = val.map(|(item, count)| Stack { item, count });
+                    }
+                }
+                _ => {
+                    let snap = stacks(&read(&handle));
+                    self.loaded.insert(pos, (Arc::downgrade(&handle), snap));
+                }
+            }
+            if let (true, Some(seq)) = (clean, seq) {
+                self.written.insert(pos, seq);
+            } else {
+                self.written.remove(&pos);
+                self.pending.push(pos);
+            }
         }
+        self.changes = changes;
         out
     }
 }

@@ -5,7 +5,7 @@ use super::*;
 fn slot_of(st: &AuthorityState, item: &str) -> u16 {
     let id = st.players.registry().id(item).unwrap();
     let core = st.players.core(ME).unwrap();
-    let inv = &core.inv(mw_mod_player::Mode::Survival).inv;
+    let inv = &core.active().inv;
     let at = inv
         .slots()
         .iter()

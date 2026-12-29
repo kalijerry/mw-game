@@ -82,6 +82,7 @@ impl Cast {
                 let (style, outfit) = self.choice.worn(book, person.id);
                 let mut draw = game.figure_draw(person, pose, style);
                 draw.outfit = outfit;
+                self.choice.apply_pack_tiles(game, &mut draw);
                 draw
             })
             .collect();

@@ -21,6 +21,7 @@ mod changes;
 mod chest;
 mod convert;
 pub mod crafter;
+pub mod dispenser;
 pub mod disposal;
 pub mod dock;
 mod domain;

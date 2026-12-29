@@ -66,6 +66,8 @@ pub mod quests;
 mod quiet;
 #[cfg(feature = "blocks")]
 pub mod rack;
+#[cfg(feature = "machine")]
+pub mod realm_trophy;
 mod registry;
 pub mod server;
 mod site_page;
@@ -272,3 +274,5 @@ pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]
 pub use sites::RESEARCH_BOARD_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};
+/// 生物召唤卵清单与物品登记（单机与独立服务端共用）。
+pub mod spawn_eggs;

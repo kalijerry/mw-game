@@ -1,0 +1,2 @@
+desk.trial.sign_home = 回传送大厅
+desk.trial.sign_again = 重来：{name}

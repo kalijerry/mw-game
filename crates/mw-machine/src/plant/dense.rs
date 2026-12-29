@@ -218,6 +218,33 @@ impl Dense {
         state
     }
 
+    pub(super) fn capture_raw(
+        &self,
+        id: usize,
+        machine: &Machine,
+    ) -> crate::persist_snap::RawMachine {
+        if self.synced(id) || id >= self.limit {
+            return machine.capture_raw();
+        }
+        let row = &self.rows[id];
+        let mut input = machine.input.clone();
+        let mut output = machine.output.clone();
+        let mut batches = machine.batches.clone();
+        row.project(
+            self.last,
+            machine.next_seq,
+            machine.order.as_ref().expect("verified order"),
+            &mut batches,
+            &mut input,
+            &mut output,
+        );
+        let mut state = machine.save_raw(&input, &output, batches);
+        state.next_seq = row.next_seq;
+        state.energy_used = row.energy_used;
+        state.order.as_mut().expect("verified order").1 = row.remaining_batches;
+        state
+    }
+
     pub(super) fn publish(&self, id: usize, cells: &[Cell]) {
         let flags = self.published.get_or_init(|| {
             (0..self.rows.len().div_ceil(BLOCK))

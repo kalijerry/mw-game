@@ -3,15 +3,16 @@
 //! 客户端每帧重发全部没确认的步子，这里按编号跳过已采纳的，其余一步一步查限速和碰撞。
 //! 某一步不能走时停在它前面，校正号加一：带旧校正号的路都是从错的地方走出来的，一律不看，
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
-use super::motion::{body_height, clear_with_height, posture, Budget};
-use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
-use super::{stats::RejectReason, stuck};
+use super::motion::Budget;
+use super::stats::RejectReason;
+use super::{aboard, chunk, physics, Entry, PlayerPath, PlayerPose, Presence};
 use crate::authority::state::AuthorityState;
 use crate::dimension::DimScope;
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
 use mw_wire::{MotionMode, MotionState, MoveMeta, PathStep};
 
+mod judge;
 mod transfer;
 
 /// 客户端有挖放还没结果时，走不过去的一步最多等多久才判为走错，毫秒。
@@ -40,6 +41,7 @@ pub(super) struct Walk {
     pub(super) why: Option<mw_wire::Pull>,
     pub(super) fall: super::fall::Fall,
     pub(super) cushion: mw_omni::Cushion,
+    pub(super) glide: super::glide::GlideAuthority,
 }
 
 impl Walk {
@@ -53,6 +55,7 @@ impl Walk {
         self.turn = self.turn.map(|t| t.wrapping_add(1));
         self.waiting = None;
         self.why = None;
+        self.glide.reset();
     }
 }
 
@@ -120,6 +123,7 @@ impl AuthorityState {
                 held: self.held_news(id, &players),
                 armor: self.armor_news(id, &players),
                 dig: self.dig_news(id, ticket, &players),
+                locator: self.locator_news(id, &players),
                 players,
             },
             out_meta,
@@ -171,14 +175,13 @@ impl AuthorityState {
             };
             p.walk.settled = step.sequence;
             p.walk.waiting = None;
-            let from = p.pose.feet;
-            let corrected = accepted.pose.aboard.is_none() && accepted.pose.feet != step.pose.feet;
+            let accepted_feet = accepted.pose.feet;
+            let corrected = accepted.pose.aboard.is_none() && accepted_feet != step.pose.feet;
             if corrected {
                 // 从服务端的离环点重走余下的路，丢弃仍以旧环角为起点的在途步子。
                 p.walk.turn_away();
             }
-            self.adopt(id, accepted, at);
-            self.note_fall(id, ticket, from, step.pose.lift);
+            self.adopt_with_impacts(id, ticket, accepted, step.pose.lift, at);
             moved = true;
             if corrected {
                 break;
@@ -225,74 +228,5 @@ impl AuthorityState {
         } else {
             first
         }
-    }
-
-    /// 从已采纳的位置和运动模式出发，按本步到达时刻及权威身份核对目标与运动声明。
-    pub(super) fn judge(
-        &self,
-        id: PlayerId,
-        ticket: &[u8; 32],
-        (p, mode): (&Entry, MotionMode),
-        proposed: PlayerPose,
-        (ms, creative): (u64, bool),
-        claimed: Option<&MotionState>,
-    ) -> std::result::Result<Accepted, RejectReason> {
-        if !super::motion::in_world(proposed.feet) {
-            return Err(RejectReason::Other);
-        }
-        if p.pose.aboard.is_some() || proposed.aboard.is_some() {
-            return self.judge_aboard(ticket, (p, mode), proposed, (ms, creative), claimed);
-        }
-        let (from, to) = (p.pose.feet, proposed.feet);
-        // 换姿态的这一段按两头里矮的核对，落点另按新姿态查：起身不能起在放不下的地方。
-        let tall = body_height(&proposed);
-        let height = body_height(&p.pose).min(tall);
-        let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
-        let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
-        let sample = physics::sample_frame(self, None, ms);
-        let passive = super::frame_drift::overworld_passive(p, &sample, from, mode, dt);
-        let spectator = self.spectator(id);
-        let (horiz_cap, creative) = self.run_limits(id, creative || spectator);
-        let try_lift = || {
-            // 升降台穿层：不沿途查碰撞，只核对两端与落点。
-            let hop = lift::lift_hop(self, from, to, proposed.lift)
-                && clear_with_height(self, ticket, to, to, tall);
-            hop.then(|| Accepted {
-                pose: proposed,
-                budget: p.budget.restart(ms),
-                rel_vel: [0.0; 3],
-                mode: MotionMode::Active,
-            })
-        };
-        if physics::verify_declared_motion(claimed, false, false, creative).is_err() {
-            return try_lift().ok_or(RejectReason::Speed);
-        }
-        let Some(budget) =
-            physics::consume_with_passive_capped(&p.budget, ms, way, passive, creative, horiz_cap)
-        else {
-            return try_lift().ok_or(RejectReason::Speed);
-        };
-        if spectator {
-            let auth_ok = self.grants.authorize(ticket, chunk(from)).is_some()
-                && self.grants.authorize(ticket, chunk(to)).is_some();
-            if !auth_ok {
-                return Err(RejectReason::Collision);
-            }
-        } else if !(clear_with_height(self, ticket, from, to, height)
-            || stuck::gets_out(self, ticket, from, to, height)
-            // 被埋住的人原地不动什么也没要，不算撞墙。
-            || (from == to && tall <= height))
-            || (tall > height && !clear_with_height(self, ticket, to, to, tall))
-            || !aboard::beside(self, ticket, from, to, ms, posture(&proposed))
-        {
-            return try_lift().ok_or(RejectReason::Collision);
-        }
-        let (mode, rel_vel) = physics::infer_motion(false, false, way, passive, dt);
-        Ok(Accepted {
-            pose: proposed,
-            budget: budget.shrink_carry(way, dt, horiz_cap),
-            rel_vel,
-            mode,
-        })
     }
 }

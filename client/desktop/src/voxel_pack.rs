@@ -202,6 +202,7 @@ fn read_models(keep: impl FnOnce(pack_load::PackStack, Templates, &str)) -> (Mod
                 let _ = load_wardrobe(&layer, &mut models.figures, &mut warnings);
             }
             crate::fitting::load_personal(&mut models.figures, &mut warnings);
+            crate::fitting::load_model_packs(&mut models, &mut warnings);
             Ok((models, warnings))
         });
     match built {

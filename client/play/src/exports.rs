@@ -12,6 +12,7 @@ pub use crate::area_tool::is_area_builder;
 pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
+pub use crate::build_qol::{BuildAssist, GhostPreview, RangePreview};
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 pub use crate::combat_hud::{CombatHudView, CombatVictorySummary, EliteTargetView, TrialHudPhase};
 pub use crate::combat_motion::{
@@ -27,6 +28,7 @@ pub use crate::dimension_travel::{
 pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
+pub use crate::drop_smooth::{DropCoverage, DropFeedEvent, DropFeedFrame, DropFeedItem};
 pub use crate::dropped::Dropped;
 pub use crate::expedition_hud::{
     ExpeditionHudState, ExpeditionOrderItem, ExpeditionOrderSnapshot, ExpeditionPowerPriority,
@@ -41,6 +43,7 @@ pub use crate::furnaces::{
 };
 pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, VoxelGame};
+pub use crate::hotbar_presets::{HotbarPresets, PresetSlot, MAX_PRESET_FILE_BYTES, PRESET_COUNT};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
 pub use crate::load_tickets::LOCAL_TICKET_OWNER;
@@ -94,6 +97,7 @@ pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
 };
+pub use mw_sculpt::MirrorAxis;
 pub use mw_space_walk::Footing;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};

@@ -1,7 +1,6 @@
-//! 远端掉落物元数据、防复活版本水位与随舱局部渲染查询。
+//! 远端掉落物元数据、防复活版本水位与区块降级吸收。
 
 use crate::remote_life::{chunk, RemoteLife};
-use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_world::{ChunkPos, Coord};
 
@@ -44,28 +43,6 @@ pub(crate) struct RemoteDropEntry {
     pub(crate) drop: ItemDrop,
 }
 
-impl VoxelGame {
-    /// 载具和大环上的掉落物跟着走：按格子坐标和结构此刻的姿态，重算它们在主世界的位置。
-    ///
-    /// 服务端隔一阵才发一次，大环一秒能走上百格；照发来时的位置画，东西会来回跳，捡也捡不着。
-    pub(crate) fn carry_remote_drops(&mut self) {
-        let Some(life) = &self.remote_life else {
-            return;
-        };
-        let aboard = life.drop_meta.iter().filter_map(|(&id, e)| {
-            let at = e.local_pos_mm.map(|v| v as f32 / 1000.0);
-            Some((id, self.deck_point(e.space_id?, at)?))
-        });
-        let moved: Vec<_> = aboard.collect();
-        let life = self.remote_life.as_mut().expect("上面刚看过");
-        for (id, at) in moved {
-            if let Some((_, _, drop)) = life.drops.get_mut(&id) {
-                drop.pos = at.to_array();
-            }
-        }
-    }
-}
-
 pub(crate) fn replace_chunk_drops(
     state: &mut RemoteLife,
     pos: ChunkPos,
@@ -74,10 +51,13 @@ pub(crate) fn replace_chunk_drops(
     drops: impl IntoIterator<Item = RemoteDrop>,
     watch: Option<([Coord; 3], u32)>,
 ) -> Vec<(u64, u32)> {
+    let active = state.drop_feed_active;
+    let coverage = state.drop_tracker.coverage;
+    let covered = |c: ChunkPos| active && coverage.is_none_or(|cov| cov.contains_chunk(c));
     let mut old = Vec::new();
     let mut removed = Vec::new();
     state.drops.retain(|&id, (p, _, pile)| {
-        if *p != pos {
+        if *p != pos || covered(*p) {
             return true;
         }
         if watch.is_some_and(|(at, range)| {
@@ -92,7 +72,9 @@ pub(crate) fn replace_chunk_drops(
     let mut seen = std::collections::BTreeSet::new();
     for d in drops {
         let ver = d.version.max(revision);
-        if chunk(d.pos_mm) != pos
+        let d_chunk = chunk(d.pos_mm);
+        if d_chunk != pos
+            || covered(d_chunk)
             || state.drop_high_water.get(&d.id).is_some_and(|&hw| hw > ver)
             || state.drops.get(&d.id).is_some_and(|(_, r, _)| *r >= ver)
         {
@@ -100,7 +82,8 @@ pub(crate) fn replace_chunk_drops(
         }
         let key = d.item.strip_prefix("base:").unwrap_or(&d.item);
         let item = items.id(key).map_or(u32::MAX, |id| id.0);
-        let drop = ItemDrop {
+        let rendered = state.drop_tracker.absorb_chunk_drop(d_chunk, ver, item, &d);
+        let auth_drop = ItemDrop {
             id: d.id,
             pos: d.pos_mm.map(|n| n as f64 / 1000.),
             vel: [0.; 3],
@@ -111,7 +94,7 @@ pub(crate) fn replace_chunk_drops(
         };
         seen.insert(d.id);
         state.drop_high_water.insert(d.id, ver);
-        state.drops.insert(d.id, (pos, ver, drop));
+        state.drops.insert(d.id, (pos, ver, rendered));
         state.drop_meta.insert(
             d.id,
             RemoteDropEntry {
@@ -122,12 +105,13 @@ pub(crate) fn replace_chunk_drops(
                 space_id: d.space_id,
                 frame: d.frame,
                 local_pos_mm: d.local_pos_mm,
-                drop,
+                drop: auth_drop,
             },
         );
     }
     for id in removed {
         if !seen.contains(&id) {
+            state.drop_tracker.tracks.remove(&id);
             state
                 .drop_high_water
                 .entry(id)

@@ -92,6 +92,13 @@ impl Overlay {
             }
             return Press::Used(None);
         }
+        if self.social_open() {
+            if k == Key::Escape && !repeat {
+                self.close_social();
+                self.swallow = true;
+            }
+            return Press::Used(None);
+        }
         if self.realm_relink.is_open() {
             if k == Key::Escape && !repeat {
                 self.close_realm_relink();
@@ -151,8 +158,8 @@ impl Overlay {
             return Press::Pass;
         }
         match k {
-            Key::KeyT => self.chat.open(""),
-            Key::Slash | Key::NumpadDivide => self.chat.open("/"),
+            Key::KeyT => self.chat.open_with_draft(""),
+            Key::Slash | Key::NumpadDivide => self.chat.open_with_draft("/"),
             Key::KeyM => self.map.open_at_player(),
             Key::KeyB => self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtPlayer),
             Key::KeyU => self.open_waypoint_list(),
@@ -170,7 +177,7 @@ impl Overlay {
             Key::F5 => self.view = self.view.next(),
             Key::F6 => self.probe_panel = !self.probe_panel,
             Key::Tab if self.net.is_some() => self.show_players = true,
-            _ if text == Some("/") => self.chat.open("/"),
+            _ if text == Some("/") => self.chat.open_with_draft("/"),
             _ => return Press::Pass,
         }
         Press::Used(None)
@@ -269,7 +276,7 @@ mod tests {
             o.key(Key::Tab, None, false, true),
             Press::Used(None)
         ));
-        assert_eq!(o.chat.line.text(), "/time");
+        assert_eq!(o.chat.line.text(), "/teammsg");
         assert!(matches!(
             o.key_with_shift(Key::Tab, None, false, true, true),
             Press::Used(None)

@@ -26,6 +26,7 @@ APPS = {
         "mw-pack-index",
         "egui",
         "egui-winit",
+        "flate2",
         "gilrs",
         "glam",
         "mw-audio",
@@ -74,6 +75,9 @@ APPS = {
         "mw-world",
         "serde_json",
         "winit",
+    }),
+    "mw-far-terrain": ("client/far-terrain", {
+        "glam", "mw-hamlet", "mw-landmark", "mw-scene", "mw-sites", "mw-stream", "mw-world", "mw-worldgen",
     }),
     "mw-graphics": ("client/graphics", {
         "mw-pack-index",
@@ -251,7 +255,7 @@ for _name in ("mw-network", "mw-packs", "mw-sculpt", "mw-trials"):
     TEST_ONLY[_name] = TEST_ONLY.get(_name, set()) | {"mw-core"}
 
 CLIENT_RUNTIME = {
-    "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-desktop",
+    "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-desktop", "mw-far-terrain",
     "mw-graphics", "mw-horizon", "mw-inspector", "mw-lab-neural", "mw-lab-occlusion", "mw-metal",
     "mw-lab-reconstruction", "mw-local-host", "mw-net", "mw-net-glue", "mw-play", "mw-radiance",
     "mw-showcase", "mw-landmark", "mw-space-mesh", "mw-stream", "mw-trials", "mw-uipaint",

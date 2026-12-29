@@ -184,4 +184,12 @@ impl Plant {
         }
         self.machine(id).capture()
     }
+
+    pub(crate) fn raw_machine_state(&self, id: usize) -> crate::persist_snap::RawMachine {
+        if let Some(dense) = &self.parallel.dense {
+            let machine = read_lock(&self.parallel.cells[id]);
+            return dense.capture_raw(id, &machine);
+        }
+        self.machine(id).capture_raw()
+    }
 }

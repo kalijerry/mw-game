@@ -11,15 +11,19 @@ pub mod catalog;
 pub mod codec;
 mod error;
 mod hooks;
+pub mod loot_filter;
 pub mod modifiers;
 mod modifiers_combat;
 pub mod ops;
 mod ops_disenchant;
+pub mod reforge;
+mod reforge_pool;
 pub mod resonance;
 pub mod rng;
 pub mod runtime;
 mod runtime_combat;
 pub mod runtime_effects;
+pub mod salvage;
 pub mod synergy;
 pub mod types;
 
@@ -32,6 +36,10 @@ pub use catalog::{
     base_xp_value, curse_count, find_enchant, is_curse, regular_count, EnchantDef, CATALOG,
 };
 pub use codec::{decode_ench, encode_ench};
+pub use loot_filter::{
+    classify_loot, partition_loot, FilterRule, LootCandidate, LootCategory, LootFilterPolicy,
+    LootPartition, Rarity, SortAction,
+};
 pub use modifiers::{
     apply_external_bonuses, fortune_bonus_count, is_enchant_active, summarize_armor,
     summarize_tool, summarize_weapon, unbreaking_skips_wear, ArmorEnchantMod, EnchantView,
@@ -42,6 +50,11 @@ pub use ops::{
     cost_reroll, cost_transfer, cost_upgrade, effective_capacity, plan_cleanse, plan_extract,
     plan_imprint, plan_inscribe, plan_transfer, plan_upgrade, refund_cleanse, used_capacity,
     validate_state, CleansePlan, ExtractPlan, ImprintPlan, InscribePlan, TransferPlan, UpgradePlan,
+};
+pub use reforge::{
+    execute_reforge, max_level_chance_permille, preview_reforge_pool, reforge_cost, ReforgeError,
+    ReforgePoolEntry, ReforgePreview, ReforgeRequest, ReforgeResult, BASE_POOL_WEIGHT,
+    MAX_LOCKED_ENTRIES, PREFERRED_LINEAGE_WEIGHT, REFORGE_PITY_THRESHOLD,
 };
 pub use resonance::{
     catalyst_info, normalize_block_base, scan_resonance, CatalystStat, ResonanceSummary, COUNT_CAP,
@@ -60,6 +73,11 @@ pub use runtime_effects::{
     stride_offsets, sweep_damage_permille, thorn_shock_pulse_damage, vein_chain_bfs,
     ward_damage_after, weapon_damage_with_enchants, xp_mend_repair, WardKind, BASE_SWEEP_PERMILLE,
     MEND_WEAR_PER_XP, WARD_MAX_PERMILLE, WARD_PER_LEVEL_PERMILLE,
+};
+pub use salvage::{
+    plan_batch_salvage, salvaged_essence_per_unit, salvaged_material_per_unit,
+    salvaged_xp_per_unit, MaterialYield, SalvageSpec, SalvageSummary,
+    MAX_SALVAGE_MATERIAL_PERMILLE, SALVAGE_MATERIAL_RATE_PERMILLE,
 };
 pub use synergy::{
     active_synergies, active_synergies_across, has_synergy, SynergyDef, SynergyId, SYNERGIES,

@@ -7,17 +7,17 @@ const SMOOTH_GRAZE = 0.16;      // 视线贴着面时横移不再加长，免得
 
 fn is_smooth(tile: u32, side: f32) -> bool { return side >= SMOOTH_FROM || level_mark(tile) == FINE_LEVEL; }
 
-// `p` 处凹下去多少格，四个像素之间连成斜面。
-fn hollow_smooth(p: vec2<f32>, tile: u32, level: i32) -> f32 {
-    if tile >= PAGE * 2u { return (1. - textureSampleLevel(surfaces_third, smooth_sampler, p, tile - PAGE * 2u, f32(level)).a) * RELIEF_DEPTH; }
-    if tile >= PAGE { return (1. - textureSampleLevel(surfaces_more, smooth_sampler, p, tile - PAGE, f32(level)).a) * RELIEF_DEPTH; }
-    return (1. - textureSampleLevel(surfaces, smooth_sampler, p, tile, f32(level)).a) * RELIEF_DEPTH;
+// `p` 处凹下去多少格，四个像素之间连成斜面，小数级由采样器在相邻两级间平滑过渡。
+fn hollow_smooth(p: vec2<f32>, tile: u32, level: f32) -> f32 {
+    if tile >= PAGE * 2u { return (1. - textureSampleLevel(surfaces_third, smooth_sampler, p, tile - PAGE * 2u, level).a) * RELIEF_DEPTH; }
+    if tile >= PAGE { return (1. - textureSampleLevel(surfaces_more, smooth_sampler, p, tile - PAGE, level).a) * RELIEF_DEPTH; }
+    return (1. - textureSampleLevel(surfaces, smooth_sampler, p, tile, level).a) * RELIEF_DEPTH;
 }
 
-// 一个点有 `wide` 格宽时该看哪一级，不比画上去的那级 `finest` 更细。
-fn level_for(wide: f32, finest: i32) -> i32 {
-    let most = i32(textureNumLevels(surfaces)) - 1;
-    return clamp(i32(round(log2(max(wide * f32(textureDimensions(surfaces).x), 1.)))), finest, most);
+// 一个点有 `wide` 格宽时该看哪一级（保留小数以消除跨层跳变），不比画上去的那级 `finest` 更细。
+fn level_for(wide: f32, finest: i32) -> f32 {
+    let most = f32(textureNumLevels(surfaces) - 1u);
+    return clamp(log2(max(wide * f32(textureDimensions(surfaces).x), 1.)), f32(finest), most);
 }
 
 // 同 `sink`，没有直立的侧壁。`wide` 是一个像素盖住几格方块。
@@ -26,9 +26,9 @@ fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -
     let most = RELIEF_DEPTH * shrink;
     let lean = length(go);
     let travel = lean * most;
-    // 步数不够时看粗一级。整条视线用同一级高度，免得在细棱上忽深忽浅。
+    // 步数不够时看粗一级。整条视线用同一连续层级，步距和退量都随层级平滑变化。
     let level = level_for(max(wide, travel / SMOOTH_STEPS), drawn_level(tile));
-    let texel = 1. / f32(textureDimensions(surfaces, level).x);
+    let texel = exp2(level) / f32(textureDimensions(surfaces).x);
     // 只在末尾截短最后一步，视角稍变时前面的采样点就不会跟着取整而移动。
     let steps = clamp(travel / texel, 6., SMOOTH_STEPS);
     let pace = most / steps;

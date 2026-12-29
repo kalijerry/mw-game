@@ -164,6 +164,25 @@ impl Ui {
         matches!(self.screen, Screen::Casting(_))
     }
 
+    /// 打开制图台专用窗口。
+    pub fn open_cartography(&mut self, view: crate::cartography_screen::CartographyView) {
+        self.dock.window.close();
+        let page = crate::cartography_screen::CartographyScreen::new(self.size, view);
+        self.screen = Screen::Cartography(Box::new(page));
+    }
+
+    /// 刷新已打开的制图台视图。
+    pub fn set_cartography_view(&mut self, view: crate::cartography_screen::CartographyView) {
+        if let Screen::Cartography(page) = &mut self.screen {
+            page.set_view(view);
+        }
+    }
+
+    /// 制图台窗口是否处于打开状态。
+    pub fn cartography_open(&self) -> bool {
+        matches!(self.screen, Screen::Cartography(_))
+    }
+
     /// 打开只读的储罐页：`rows` 自上而下，`total` 是合计一行。
     pub fn open_tank(&mut self, title: String, rows: Vec<TankRow>, total: String) {
         let mut screen = TankScreen::new(self.size, title, rows, total);

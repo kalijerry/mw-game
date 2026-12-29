@@ -85,3 +85,84 @@ fn upload_remove_clear_wiring_invalidates_shadow_cache() {
     assert!(cache.update(true, false, eye, sun, vp).0);
     assert_eq!(cache.redraws(), 4);
 }
+
+#[test]
+fn translucent_quads_sort_water_first_and_each_axis_back_to_front() {
+    use mw_scene::voxel::vertex::{flags, ChunkVertex};
+    let quad_v = |pos: [f32; 3], normal: u8, tile: u16, f: u8| ChunkVertex {
+        pos,
+        normal,
+        u: 0,
+        v: 0,
+        tile,
+        block_light: 0,
+        sky_light: 0,
+        ao: 0,
+        flags: f,
+    };
+    let part = MeshPart {
+        vertices: vec![
+            // 0: NegX at x=3 (nearer from -X)
+            quad_v([3., 0., 0.], 1, 2, 0),
+            quad_v([3., 0., 1.], 1, 2, 0),
+            quad_v([3., 1., 1.], 1, 2, 0),
+            quad_v([3., 1., 0.], 1, 2, 0),
+            // 1: NegX at x=7 (farther from -X)
+            quad_v([7., 0., 0.], 1, 2, 0),
+            quad_v([7., 0., 1.], 1, 2, 0),
+            quad_v([7., 1., 1.], 1, 2, 0),
+            quad_v([7., 1., 0.], 1, 2, 0),
+            // 2: PosX at x=8 (nearer from +X)
+            quad_v([8., 0., 0.], 0, 2, 0),
+            quad_v([8., 0., 1.], 0, 2, 0),
+            quad_v([8., 1., 1.], 0, 2, 0),
+            quad_v([8., 1., 0.], 0, 2, 0),
+            // 3: PosX at x=2 (farther from +X)
+            quad_v([2., 0., 0.], 0, 2, 0),
+            quad_v([2., 0., 1.], 0, 2, 0),
+            quad_v([2., 1., 1.], 0, 2, 0),
+            quad_v([2., 1., 0.], 0, 2, 0),
+            // 4: PosZ at z=9
+            quad_v([0., 0., 9.], 4, 2, 0),
+            quad_v([1., 0., 9.], 4, 2, 0),
+            quad_v([1., 1., 9.], 4, 2, 0),
+            quad_v([0., 1., 9.], 4, 2, 0),
+            // 5: PosZ at z=4
+            quad_v([0., 0., 4.], 4, 2, 0),
+            quad_v([1., 0., 4.], 4, 2, 0),
+            quad_v([1., 1., 4.], 4, 2, 0),
+            quad_v([0., 1., 4.], 4, 2, 0),
+            // 6: Water at tile=1
+            quad_v([0., 1., 0.], 2, 1, flags::LIQUID),
+            quad_v([1., 1., 0.], 2, 1, flags::LIQUID),
+            quad_v([1., 1., 1.], 2, 1, flags::LIQUID),
+            quad_v([0., 1., 1.], 2, 1, flags::LIQUID),
+        ],
+        indices: (0..7u32)
+            .flat_map(|q| [0, 1, 2, 0, 2, 3].map(|i| q * 4 + i))
+            .collect(),
+    };
+    let layers = LayerTable::default();
+    let liquids = Liquids::default();
+    let mut faces: Vec<[u32; 4]> = quads(&part).collect();
+    sort_translucent_quads(&mut faces, &part, &liquids, &layers);
+    let got: Vec<(u16, u8, i32)> = faces
+        .iter()
+        .map(|q| {
+            let v = &part.vertices[q[0] as usize];
+            (v.tile, v.normal, v.pos[(v.normal / 2) as usize] as i32)
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (1, 2, 1),
+            (2, 0, 2),
+            (2, 0, 8),
+            (2, 1, 7),
+            (2, 1, 3),
+            (2, 4, 4),
+            (2, 4, 9),
+        ]
+    );
+}

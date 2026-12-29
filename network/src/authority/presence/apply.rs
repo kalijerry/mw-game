@@ -112,6 +112,7 @@ impl AuthorityState {
                 held: self.held_news(id, &players),
                 armor: self.armor_news(id, &players),
                 dig: self.dig_news(id, ticket, &players),
+                locator: self.locator_news(id, &players),
                 why: self.presence.0[&id].walk.why,
                 players,
             },
@@ -166,6 +167,7 @@ impl AuthorityState {
                 told: Default::default(),
                 told_armor: Default::default(),
                 told_dig: Default::default(),
+                told_locator: Default::default(),
                 dig: None,
                 walk: Default::default(),
                 rel_vel,
@@ -230,70 +232,15 @@ impl AuthorityState {
         p.last_ms = now;
         match accepted {
             Ok(step) => {
-                let from = self.presence.0[&id].pose.feet;
-                self.adopt(id, step, ms);
-                // 单点上报和逐步上报走的是同一段路，落差要接着算。
-                self.note_fall(id, ticket, from, proposed.lift);
+                self.adopt_with_impacts(id, ticket, step, proposed.lift, ms);
                 self.settle_in(id, now);
             }
             Err(reason) => self.presence.2.record(reason),
         }
         Ok(())
     }
-
-    fn restore_legacy_ring(
-        &mut self,
-        id: mw_session::PlayerId,
-        ms: u64,
-    ) -> Option<(PlayerPose, [f32; 3], MotionMode, u64)> {
-        if !self.decks.saved_players.is_empty() {
-            return None;
-        }
-        let chosen = self
-            .decks
-            .legacy
-            .players
-            .iter()
-            .find_map(|(&key, legacy)| {
-                let deck = self.decks.at(key.0, ms)?;
-                let local = deck
-                    .placed
-                    .grid
-                    .unwind(legacy.player.carried.pos.to_array());
-                let aboard = crate::authority::Aboard {
-                    space: key.0,
-                    feet: local.map(|v| v as f32),
-                    yaw: legacy.player.carried.look.yaw,
-                    pitch: legacy.player.carried.look.pitch,
-                };
-                super::aboard::held_check(self, &deck, &aboard)
-                    .then(|| (key, deck.placed.point_out(local), aboard))
-            })?;
-        let (key, feet, aboard) = chosen;
-        let legacy = self.decks.legacy.players.remove(&key)?;
-        if let Some(notice) = legacy.notice {
-            self.decks.legacy.notices.retain(|n| n != &notice);
-            self.decks.tell(id, notice);
-        }
-        let pose = PlayerPose {
-            feet,
-            yaw: legacy.player.carried.look.yaw,
-            pitch: legacy.player.carried.look.pitch,
-            aboard: Some(aboard),
-            lift: None,
-            crouching: legacy.player.crouching,
-            prone: false,
-            swinging: false,
-            hand: Default::default(),
-        };
-        Some((
-            pose,
-            legacy.player.carried.vel.to_array(),
-            MotionMode::Passive,
-            0,
-        ))
-    }
 }
 
+mod legacy;
 #[cfg(test)]
 mod tests;

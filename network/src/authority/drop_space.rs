@@ -50,13 +50,15 @@ impl Field for SpaceCellField {
     }
 
     fn wet(&self, cell: [Coord; 3]) -> bool {
-        let id = self.at(cell);
-        let water = |name: &str| name == "base:water" || name.ends_with(":water");
-        self.table.name(id).is_some_and(water) || self.table.submerged_in(id).is_some()
+        super::drop_field::fluid::is_wet(&self.table, self.at(cell))
     }
 
-    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
-        [0.0; 2]
+    fn flow(&self, cell: [Coord; 3]) -> [f32; 2] {
+        super::drop_field::fluid::cell_flow(&SnapshotView(&self.cells), &self.table, cell)
+    }
+
+    fn fluid_surface_y(&self, cell: [Coord; 3]) -> Option<f64> {
+        super::drop_field::fluid::cell_surface_y(&SnapshotView(&self.cells), &self.table, cell)
     }
 }
 

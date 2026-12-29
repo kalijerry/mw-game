@@ -85,6 +85,7 @@ impl Body {
     pub fn stop_crawling(&mut self) {
         self.crawl = false;
         self.prone = false;
+        self.stop_gliding();
     }
 
     /// 按输入和周围空间换姿态。`in_water` 指身体泡在可以疾跑游泳的液体里，
@@ -104,7 +105,7 @@ impl Body {
         let now = self.posture();
         // 放平游泳要没顶才开始，开始以后浮到水面也保持。
         let flat = in_water && i.sprint && i.forward > 0.1 && (head_under || self.prone);
-        let want = if self.crawl || flat {
+        let want = if self.crawl || flat || self.gliding {
             Posture::Prone
         } else if i.sneak {
             Posture::Crouching

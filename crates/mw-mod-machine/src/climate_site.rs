@@ -47,6 +47,7 @@ impl ClimateSite {
 
     pub(crate) fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
         let mut stale = BTreeSet::new();
+        let mut all = false;
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, .. } => {
@@ -61,16 +62,28 @@ impl ClimateSite {
                     let Some(chunk) = world.chunk(at) else {
                         continue;
                     };
-                    for (p, _) in chunk.iter() {
-                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
+                    if chunk.present().any(|id| factory.machines.is_machine(id)) {
+                        for (p, id) in chunk.iter() {
+                            if factory.machines.is_machine(id) {
+                                let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
+                                if watches(factory, pos) {
+                                    self.rooms.insert(pos);
+                                }
+                            }
+                        }
+                    }
+                    for pos in factory.machines.body_cells_in(at) {
                         if watches(factory, pos) {
                             self.rooms.insert(pos);
                         }
                     }
-                    stale.extend(self.rooms.iter().copied());
+                    all = true;
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
             }
+        }
+        if all {
+            stale.extend(self.rooms.iter().copied());
         }
         for room in stale {
             let Some(id) = factory.machines.machine_at(room) else {

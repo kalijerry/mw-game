@@ -1,0 +1,12 @@
+{
+  "base:firefly_shrub": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "light": {
+      "color": "#ddff66",
+      "level": 6
+    },
+    "texture": "spore_bulb"
+  }
+}

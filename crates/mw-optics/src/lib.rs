@@ -16,7 +16,10 @@
 use mw_coord::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod route;
 mod trace;
+
+pub use route::{route_profile, OpticalRouteProfile};
 
 /// 一个格子的位置：东西、上下、南北。
 pub type Cell = [Coord; 3];

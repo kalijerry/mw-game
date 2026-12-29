@@ -4,7 +4,7 @@
 use super::theme_bridge::{mono_font, paint_hud_skin, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
-use mw_hudlayout::{Layer, Shift, Stage};
+use mw_hudlayout::Layer;
 use mw_ui::i18n::tr;
 use mw_ui::skin::Look;
 use mw_ui::NoticeLevel;
@@ -86,8 +86,8 @@ pub struct HudInfo<'a> {
     pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
-    /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
+    pub instruments: super::instruments::InstrumentView,
 }
 
 impl HudInfo<'_> {
@@ -130,26 +130,6 @@ pub(super) fn label_pal(
     rect
 }
 
-fn draw_prompt_chip(
-    p: &Painter,
-    stage: &mut Stage,
-    pal: &HudPalette,
-    skin: Option<&mw_uipaint::GuiSkin>,
-    screen: Rect,
-    hint: &str,
-) {
-    let pad = super::goal::LABEL_PAD;
-    let color = pal.text_secondary;
-    let g = p.layout_no_wrap(hint.to_owned(), FontId::proportional(12.0), color);
-    let sz = g.size() + pad * 2.0;
-    let min = Pos2::new(screen.right() - 12.0 - sz.x, screen.bottom() - 12.0 - sz.y);
-    let want = super::stage::to_layout(Rect::from_min_size(min, sz));
-    let placed =
-        super::stage::from_layout(stage.place("prompt_hint", Layer::Info, want, Shift::Up));
-    paint_hud_skin(p, placed, pal, skin, "panel_hud", pal.r1, None);
-    p.galley(placed.min + pad, g, color);
-}
-
 impl Overlay {
     pub fn draw(&self, ctx: &egui::Context, info: &HudInfo) {
         let pal = HudPalette::for_look(info.look);
@@ -174,8 +154,7 @@ impl Overlay {
         super::stage::reserve_touch(&mut stage, &info.touch_rects);
         if self.shown {
             let mut y = 12.;
-            let show_mini = self.minimap && !self.window_open && !self.limits.no_minimap;
-            if show_mini {
+            if self.minimap && !self.window_open && !self.limits.no_minimap {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {
@@ -214,7 +193,14 @@ impl Overlay {
             self.draw_status(&p, &mut stage, &pal, info);
             self.draw_speed_dial(&p, &mut stage, &pal);
             if let Some(hint) = info.prompt_hint.as_deref() {
-                draw_prompt_chip(&p, &mut stage, &pal, info.skin.as_deref(), screen, hint);
+                super::hud_style::draw_prompt_chip(
+                    &p,
+                    &mut stage,
+                    &pal,
+                    info.skin.as_deref(),
+                    screen,
+                    hint,
+                );
             }
             self.draw_subtitles(&p, &mut stage, &pal, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
@@ -255,7 +241,10 @@ impl Overlay {
             self.draw_magic_warp_banner(ctx, &mut stage, info);
             self.draw_bio_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
+            super::instruments::draw_instruments(&p, &mut stage, &pal, screen, info);
+            self.draw_locator_bar(&p, &pal, hotbar, info);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
+            self.draw_advancement_toasts(&p, &mut stage, &pal, info.reduced_motion);
         }
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);

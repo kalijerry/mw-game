@@ -1,6 +1,6 @@
 //! 区域建造器的移动、铺线与机器配置复制，都落在宿主的真实世界上。
 
-use super::area_run::region_of;
+use super::area_run::{cells_of, region_of};
 use crate::host::{
     AreaHost, AreaOp, AreaReport, AreaRun, Cell, MachineSettings, RouteCell, RouteReport,
     RouteShape, ROUTE_CELL_CAP,
@@ -31,7 +31,7 @@ impl GearSystem {
     /// 把选区平移 `offset`：先记下方块，原处清除，再在新处放置；各占一条撤销记录。
     ///
     /// 预算必须够一次做完整个选区；原处清除中途缺空间或能量时不再放置，已清除的部分可撤销。
-    /// 复制记录不受影响。
+    /// 含受保护容器或机器的选区直接拒绝，避免复制或丢失内容。复制记录不受影响。
     pub fn area_move(
         &mut self,
         id: u32,
@@ -43,10 +43,18 @@ impl GearSystem {
         let a = &self.later.area;
         let b = a.builders.get(&id).ok_or("指定建造器不存在")?;
         let from = region_of(a, corners)?;
+        if !from.fits(b.tier) {
+            return Err("区域超过该型号的边长上限".into());
+        }
         let mv = plan_move(from, offset, b.energy_per_block());
         let total = from.volume();
         if b.rate() * budget_ms / 1000 < total {
             return Err("预算不够一次移动整个选区".into());
+        }
+        if cells_of(&from)
+            .any(|c| host.block(c).is_some_and(|v| v != 0) && host.protected_kind(c).is_some())
+        {
+            return Err("选区含受保护的容器或机器，无法整片移动".into());
         }
         let run = |op, c: Option<[Cell; 2]>| AreaRun {
             id,

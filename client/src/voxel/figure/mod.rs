@@ -11,6 +11,7 @@ mod mesh;
 pub mod pack;
 mod style;
 pub mod wardrobe;
+mod wings;
 
 pub use armor::ArmorTiles;
 pub use drape::{DrapeBudget, DrapeStats, Dresser};
@@ -67,6 +68,10 @@ pub struct Person {
     pub off: Option<DropShape>,
     /// 四槽穿戴盔甲（头盔、胸甲、护腿、靴子）的驻留贴图槽。
     pub armor: ArmorTiles,
+    /// 气动滑翔翼翼展贴图槽（穿戴在胸甲槽时非空）。
+    pub wing_tile: Option<u16>,
+    /// 是否正在气动滑翔（翼展展开姿态）。
+    pub gliding: bool,
 }
 
 impl Person {
@@ -92,6 +97,8 @@ impl Person {
             held: None,
             off: None,
             armor: [None; 4],
+            wing_tile: None,
+            gliding: false,
         }
     }
 }

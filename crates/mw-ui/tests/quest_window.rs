@@ -33,6 +33,8 @@ fn snapshot(layer: Layer, progress: Progress) -> Snapshot {
         book: Some(layer),
         progress,
         can_edit: false,
+        advancements: None,
+        stats: None,
     }
 }
 

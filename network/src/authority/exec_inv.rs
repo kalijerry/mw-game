@@ -10,6 +10,10 @@ use mw_runtime::action::Stage;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::ChunkPos;
 
+pub(in crate::authority) mod pick;
+#[cfg(test)]
+mod unified_tests;
+
 /// 已通过票据与会话准入的背包命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_inv(
     st: &mut AuthorityState,

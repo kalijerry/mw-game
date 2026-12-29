@@ -122,6 +122,7 @@ fn lava_veil_draws_when_head_in_lava() {
         expedition: None,
         magic: None,
         bio: None,
+        instruments: Default::default(),
     };
     let count = |info: &super::hud::HudInfo| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| o.draw(ui.ctx(), info));

@@ -75,6 +75,7 @@ impl Headless {
             session,
             pending: BTreeMap::new(),
             chest: None,
+            chest_replies: Vec::new(),
             machine: None,
             replaced: Vec::new(),
             machine_failed: Default::default(),

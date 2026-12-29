@@ -2,6 +2,7 @@ mod bookmarks;
 mod first_run;
 mod folder;
 mod fonts;
+mod hotbar_presets;
 mod locale;
 mod outfit;
 mod roots;
@@ -10,6 +11,7 @@ mod worlds;
 
 pub use bookmarks::{load_bookmarks, save_bookmarks};
 pub use folder::{open_folder, open_save_folder};
+pub use hotbar_presets::{load_hotbar_presets, save_hotbar_presets};
 pub use locale::{apply_locale, sync_locale};
 pub(crate) use outfit::{load_outfit, save_outfit};
 pub use settings::save_settings;

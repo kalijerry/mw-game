@@ -33,6 +33,13 @@ impl Play {
             crate::agent::record_event(self.game.global_time_ms(), "death", format!("{death:?}"));
             self.hurt.reset();
             self.vui.ui.close_windows();
+            let pos = [
+                death.at.x.floor() as mw_world::Coord,
+                death.at.y.floor() as mw_world::Coord,
+                death.at.z.floor() as mw_world::Coord,
+            ];
+            let dim = self.game.active_dimension().as_str().to_owned();
+            self.game.set_last_death(dim, pos);
             self.overlay.on_death(death);
             self.sync_cursor();
         }

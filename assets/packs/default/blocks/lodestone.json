@@ -1,0 +1,10 @@
+{
+  "base:lodestone": {
+    "faces": {
+      "down": "iron_block",
+      "side": "deco_aged_cobble",
+      "up": "iron_block"
+    },
+    "model": "faces"
+  }
+}
