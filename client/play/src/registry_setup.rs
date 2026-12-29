@@ -145,12 +145,7 @@ pub(crate) fn build_noting(
     let mut registry = Registry::new();
     let palette = Palette::register(&mut registry)?;
     let terrain_end = registry.len() as u32;
-    #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
-    let mut registered_factory = false;
-    #[cfg(feature = "factory")]
-    if enable_factory {
-        registered_factory = true;
-    }
+    let registered_factory = cfg!(feature = "factory") && enable_factory;
     #[cfg(feature = "factory")]
     let plan = factory_plan(enable_factory, enable_vault);
     #[cfg(feature = "factory")]
@@ -162,19 +157,10 @@ pub(crate) fn build_noting(
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Foundation, &mut registry)?;
     #[cfg(feature = "factory")]
     let foundation_end = registry.len() as u32;
-    #[cfg(not(feature = "factory"))]
-    let _ = enable_factory;
     if !registered_factory {
         mw_sandbox::blocks::register_basic_blocks(&mut registry)?;
     }
-    #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
-    let mut registered_vault = false;
-    #[cfg(feature = "vault")]
-    if enable_vault {
-        registered_vault = true;
-    }
-    #[cfg(not(feature = "vault"))]
-    let _ = enable_vault;
+    let registered_vault = cfg!(feature = "vault") && enable_vault;
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
     mw_sandbox::bed::register_bed_block(&mut registry)?;
     mw_sandbox::charge::register_charge_blocks(&mut registry)?;
@@ -212,6 +198,7 @@ pub(crate) fn build_noting(
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
     mw_sandbox::omni::register_omni_block(&mut registry)?;
+    mw_circuit::register_piston_blocks(&mut registry)?;
     mw_sandbox::camping::register_camping_tail(&mut registry)?;
     mw_sandbox::deposit::register_placed_ores(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {

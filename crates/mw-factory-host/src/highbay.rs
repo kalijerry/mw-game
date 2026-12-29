@@ -11,7 +11,7 @@ use crate::camera_power::CameraLoads;
 use crate::{item_color, CartMark, FactoryState, Industry};
 
 /// 操作台、堆垛机和货架方块，不带 `base:`。
-const DESK: &str = "warehouse_desk_t4";
+pub(crate) const DESK: &str = "warehouse_desk_t4";
 const CRANE: &str = "stacker_crane_t4";
 const RACK: &str = "high_rack_t4";
 /// 用电登记的序号从这里起，与探头、站点、港口错开。

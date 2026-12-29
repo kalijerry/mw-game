@@ -136,6 +136,14 @@ impl ProcessSite {
         self.by_block.contains_key(&block)
     }
 
+    /// [`PROCESS_SPECS`] 里全部已登记的工艺结构控制器方块（供电走蓝图能量口，不直接接控制器）。
+    pub fn controller_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        PROCESS_SPECS
+            .iter()
+            .filter_map(|s| blocks.lookup(s.controller_block))
+            .collect()
+    }
+
     /// 取走拆除控制器时无法放回耗材口的残留耗材。
     pub fn take_dropped(&mut self) -> Vec<Dropped> {
         let mut state = self.shared.write().unwrap_or_else(|e| e.into_inner());

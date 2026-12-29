@@ -247,7 +247,11 @@ impl DispenserState {
 }
 
 mod note_pitch;
+mod sticky;
 pub use note_pitch::NotePitch;
+pub use sticky::{plan_sticky_piston_push, StickyKind};
 
+#[cfg(test)]
+mod sticky_tests;
 #[cfg(test)]
 mod tests;

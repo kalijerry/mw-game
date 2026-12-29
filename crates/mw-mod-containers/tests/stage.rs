@@ -105,4 +105,22 @@ fn a_moved_furnace_keeps_its_fire_and_swaps_lose_nothing() {
     stage.put(a, Write::Remove);
     let there = stage.shifted(|p| p.map(|v| v + 1));
     assert_eq!(there.write([2, 3, 4]), Some(&Write::Remove));
+
+    // 搬家同时搬移容器锁与弃置记录，互换不丢失。
+    let mut access_a = mw_mod_containers::Access::placed(7);
+    assert!(access_a.install(7, true));
+    let mut setup = ContainersStage::default();
+    setup.set_access(a, Some(access_a.clone()));
+    let mut disp = mw_mod_containers::disposal::Disposal::default();
+    disp.append(10, plain("stone"), 2).unwrap();
+    setup.set_disposal(b, disp.clone());
+    commit(&mut c, setup, 10);
+
+    let mut swap = ContainersStage::default();
+    swap.relocate([(a, b), (b, a)]);
+    commit(&mut c, swap, 20);
+    assert_eq!(c.locks.get(b).map(|x| x.owner()), Some(7));
+    assert!(c.locks.get(a).is_none());
+    assert_eq!(c.disposals.get(a), Some(&disp));
+    assert!(c.disposals.get(b).is_none());
 }

@@ -95,6 +95,13 @@ impl Containers {
             || self.tanks.is_tank_block(block)
     }
 
+    /// 这个方块是不是物品管能接上的箱体端点（与 `ChestAccess::is_chest_block` 同口径：不含吸物箱，含联柜器）。
+    pub fn is_item_endpoint_block(&self, block: BlockId) -> bool {
+        let is_chest =
+            self.kinds.iter().any(|k| k.0 == block) || self.drawers.iter().any(|k| k.0 == block);
+        (is_chest && Some(block) != self.vacuum) || self.hub == Some(block)
+    }
+
     /// 这一格是不是箱子方块。
     pub fn is_chest(&self, world: &World, pos: BlockPos) -> bool {
         self.slots_of(world, pos).is_some()
