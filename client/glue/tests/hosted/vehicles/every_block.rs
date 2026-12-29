@@ -8,7 +8,7 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, Body, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 载具方块数的上限。
-const MOST: usize = 4096;
+const MOST: usize = 131_072;
 /// 核心放在哪，相对出生点：手够得着，车身和支架都不碰到人。
 pub(super) const CORE: [i32; 3] = [3, 1, -4];
 /// 要试的方块放在哪，相对核心。

@@ -1,7 +1,7 @@
 //! 无核心下落体：把失去支撑或越出附着空间的方块簇搬进独立空间，交给物理刚体按惯性与重力运动。
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, State};
-use crate::gather::{Stop, MOST};
+use crate::gather::Stop;
 use crate::heading::{rest, Heading};
 use crate::launch::bounds;
 use mw_motion::{Pose, Quat};
@@ -12,6 +12,9 @@ use std::collections::BTreeMap;
 
 /// 同时存在的无核心下落体上限（不计普通载具残骸），超过时返回 [`Stop::Busy`] 由宿主延后重试。
 pub const LOOSE_MOST: usize = 128;
+
+/// 一团塌下来的方块最多多少格。比能开走的载具小得多：塌方成团下落只管小团。
+pub const LOOSE_CELLS: usize = 4096;
 
 /// `Pose::turn` 四元数长度平方的最小合法值，与 `mw-vehicle` 一致。
 const MIN_QUAT_NORM_SQ: f64 = 1e-6;
@@ -112,7 +115,7 @@ impl Fleet {
     ///
     /// 供太空站、旋转大环或移动载具越界交接使用：方块已从原附着空间移出，无需查询或改动主世界。
     /// `cells` 使用相对 `pose` 的局部格子坐标；刚体归入 [`Self::wrecks`]，复用 [`LOOSE_MOST`]、
-    /// [`MOST`] 上限及完整合法性校验。
+    /// [`LOOSE_CELLS`] 上限及完整合法性校验。
     ///
     /// # Errors
     ///
@@ -184,7 +187,7 @@ impl Fleet {
     }
 }
 
-/// 校验并去重输入方块簇：同坐标异块返回 [`Stop::OutOfRange`]，超过 [`MOST`] 返回 [`Stop::TooMany`]。
+/// 校验并去重输入方块簇：同坐标异块返回 [`Stop::OutOfRange`]，超过 [`LOOSE_CELLS`] 返回 [`Stop::TooMany`]。
 fn collect_unique(cells: &[(BlockPos, BlockId)]) -> Result<BTreeMap<BlockPos, BlockId>, Stop> {
     let mut unique: BTreeMap<BlockPos, BlockId> = BTreeMap::new();
     for &(p, block) in cells {
@@ -194,7 +197,7 @@ fn collect_unique(cells: &[(BlockPos, BlockId)]) -> Result<BTreeMap<BlockPos, Bl
             }
             continue;
         }
-        if unique.len() >= MOST {
+        if unique.len() >= LOOSE_CELLS {
             return Err(Stop::TooMany);
         }
         unique.insert(p, block);

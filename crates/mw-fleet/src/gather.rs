@@ -7,8 +7,8 @@ use mw_world::{BlockAccess, BlockId, BlockPos};
 use std::collections::BTreeSet;
 use std::fmt;
 
-/// 一辆载具最多多少格。
-pub const MOST: usize = 4096;
+/// 一辆载具最多多少格。十万格的大船要装得下，再留些余量。
+pub const MOST: usize = 131_072;
 
 /// 天然方块连成一片超过这么多格就是地面，不超过的算玩家搭上去的。
 const PATCH: usize = 256;

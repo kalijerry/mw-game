@@ -2,7 +2,7 @@
 mod common;
 
 use common::{Yard, FLOOR};
-use mw_fleet::{RingDeck, SpaceKey, Spaces, Stop, UniformGravity, LOOSE_MOST, MOST};
+use mw_fleet::{RingDeck, SpaceKey, Spaces, Stop, UniformGravity, LOOSE_CELLS, LOOSE_MOST};
 use mw_motion::{Pose, Quat};
 use mw_physics::{MaterialDef, MaterialId};
 use mw_world::{
@@ -223,7 +223,7 @@ fn respects_loose_most_validation_and_save_round_trip() {
         y.fleet.loose(&mut y.world, &mut y.spaces, &y.catalog, &[]),
         Err(Stop::Empty)
     );
-    let too_many: Vec<_> = (0..=MOST as i32)
+    let too_many: Vec<_> = (0..=LOOSE_CELLS as i32)
         .map(|i| (BlockPos::new(coord(i), coord(FLOOR + 10), 0), sand))
         .collect();
     assert_eq!(
