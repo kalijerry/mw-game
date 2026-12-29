@@ -8,8 +8,10 @@ use std::collections::BTreeMap;
 
 mod contract;
 mod dense;
+mod era7;
 pub(crate) use contract::contract_ways;
 pub(crate) use dense::dense_ways;
+pub(crate) use era7::era7_ways;
 
 /// 平均要花多久才找到并挖下一块这种方块，秒。只用来比较做法，按地形里的稀疏程度粗估。
 fn dig_secs(name: &str) -> f64 {
