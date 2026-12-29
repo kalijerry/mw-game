@@ -64,6 +64,7 @@ impl RemoteLink {
                     }
                     QuickReply::Open if data.is_none() => self.factory(pos, USE, "use", 1),
                     QuickReply::Open => {}
+                    QuickReply::Container { .. } => {}
                 }
             }
         }

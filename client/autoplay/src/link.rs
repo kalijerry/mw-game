@@ -210,6 +210,7 @@ impl Link {
                 self.net.factory(pos, USE, "use", 1);
             }
             QuickReply::Open => {}
+            QuickReply::Container { .. } => {}
         }
         Ok(())
     }
