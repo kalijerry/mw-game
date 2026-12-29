@@ -15,7 +15,7 @@ pub fn lock_slots(name: &str) -> Option<usize> {
         return Some(crate::dock::DOCK_SLOTS);
     }
     Some(match name.strip_prefix("base:")? {
-        "chest" => 27,
+        "chest" | "trapped_chest" => 27,
         "crafter" => 10,
         "dispenser" | "dispenser:east" | "dispenser:south" | "dispenser:west" | "dispenser:up"
         | "dispenser:down" | "dropper" | "dropper:east" | "dropper:south" | "dropper:west"

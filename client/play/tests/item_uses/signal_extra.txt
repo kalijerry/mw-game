@@ -1,2 +1,0 @@
-# 扩展信号：铁门放下时换成下半扇门方块，物品名与方块名不同。
-iron_door crates/mw-sandbox/src/signal_names.rs

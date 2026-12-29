@@ -3,8 +3,10 @@
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-pub(crate) const CHEST_KINDS: [(&str, usize); 27] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 28] = [
     ("base:chest", CHEST_SLOTS),
+    // 信号电路的陷阱箱，存取和普通箱子一样。
+    ("base:trapped_chest", CHEST_SLOTS),
     // 漏斗的五个朝向。
     ("base:hopper", 5),
     ("base:hopper_east", 5),

@@ -19,5 +19,5 @@
 | husbandry:field_grow_fish_raw | 滨水培植 | husbandry:field_pod、husbandry:field_archive_shore | 交付 fish_raw ×32 | 经验 40 |
 | husbandry:field_grow_raw_meat | 小兽培植 | husbandry:field_pod、husbandry:field_archive_beast | 交付 raw_meat ×64 | 经验 40 |
 | husbandry:field_grow_bone_shard | 游荡怪培植 | husbandry:field_pod、husbandry:field_creature_archive | 交付 bone_shard ×32 | 经验 40 |
-| husbandry:field_bone_meal | 骨片磨粉 | husbandry:field_grow_bone_shard | 持有 bone_meal ×32 | sawdust ×8 |
+| husbandry:field_bone_meal | 骨片磨粉 | husbandry:field_grow_bone_shard | 持有 骨粉 ×32 | sawdust ×8 |
 | husbandry:field_pod_row | 六舱并排 | husbandry:field_grow_feather、husbandry:field_grow_hide、husbandry:field_grow_bone、husbandry:field_grow_fish_raw、husbandry:field_grow_raw_meat、husbandry:field_grow_bone_shard | 放置 sim_pod_t4 ×6 | control_board_t1 ×2 |

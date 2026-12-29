@@ -9,7 +9,7 @@
 | light:x_dew | 晨露品系（可选） | light:b_start、light:b_frost | 持有 comb_dew ×8；持有 royal_jelly ×32 | mutagen ×1 |
 | light:i_build | 工业蜂场成形 | light:b_yard、light:first_order | 放置 apiary_industrial_t3 ×1 | 铁锭 ×16 |
 | light:x_nectarine | 蜜露品系（可选） | light:x_cultured、light:b_start | 持有 comb_nectarine ×8；持有 honey ×32 | pollen_cluster ×2 |
-| light:x_humus | 沃土品系（可选） | light:x_cultured、light:b_compost | 持有 comb_humus ×8；持有 bone_meal ×32 | beeswax ×4 |
+| light:x_humus | 沃土品系（可选） | light:x_cultured、light:b_compost | 持有 comb_humus ×8；持有 骨粉 ×32 | beeswax ×4 |
 | light:x_stone | 岩心品系 | light:x_cultured、light:b_deep | 持有 comb_stone ×8；持有 砾石 ×32 | pollen_cluster ×2 |
 | light:x_arid | 旱地品系（可选） | light:x_cultured、light:b_bone | 持有 comb_arid ×8；放置 玻璃 ×16 | 火把 ×16 |
 | light:x_flax | 亚麻品系（可选） | light:x_cultured、light:b_silk | 持有 comb_flax ×8；放置 绿色信号线 ×16 | mutagen ×1 |
