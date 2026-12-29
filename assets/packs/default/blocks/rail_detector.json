@@ -1,7 +1,7 @@
 {
   "base:rail_detector": {
     "faces": {
-      "all": "lamp_green"
+      "all": "signal_lamp_on"
     },
     "model": "faces",
     "parts": {
@@ -38,7 +38,7 @@
         },
         {
           "faces": {
-            "all": "lamp_green"
+            "all": "signal_lamp_on"
           },
           "from": [5, 1, 5],
           "to": [11, 2, 11]

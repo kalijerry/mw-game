@@ -84,7 +84,14 @@ pub(super) fn decode(
     let mut out = BTreeMap::new();
     for _ in 0..count {
         let id = u64::from_le_bytes(take(&mut cur, 8)?.try_into().unwrap());
-        let locked = take(&mut cur, 1)?[0] != 0;
+        if out.contains_key(&id) {
+            return Err(format!("重复的矿车编号 {id}"));
+        }
+        let locked = match take(&mut cur, 1)?[0] {
+            0 => false,
+            1 => true,
+            other => return Err(format!("非法锁定标记 {other}")),
+        };
         let fuel_ms = u64::from_le_bytes(take(&mut cur, 8)?.try_into().unwrap());
         let fuse_ms = match take(&mut cur, 1)?[0] {
             0 => None,
@@ -111,6 +118,12 @@ pub(super) fn decode(
                         let Some(item_id) = items.id(key) else {
                             return Err(format!("未知物品键：{key}"));
                         };
+                        let max_stack = items.max_stack(item_id);
+                        if cnt == 0 || cnt > max_stack {
+                            return Err(format!(
+                                "物品 {key} 数量 {cnt} 超出有效范围 1..={max_stack}"
+                            ));
+                        }
                         let _ = chest.set_slot(i, Some(ItemStack::new(item_id, cnt)));
                     }
                     other => return Err(format!("非法槽位标记 {other}")),

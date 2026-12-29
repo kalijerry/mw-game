@@ -39,6 +39,10 @@ fn legacy_registry() -> Registry {
         WANDERER,
         mw_transport::BOAT_KIND,
         mw_transport::CART_KIND,
+        mw_transport::CART_CHEST_KIND,
+        mw_transport::CART_FURNACE_KIND,
+        mw_transport::CART_HOPPER_KIND,
+        mw_transport::CART_TNT_KIND,
         mw_crew::DRONE_KIND,
         mw_crew::TRUCK_KIND,
         mw_transport::MOUNT_KIND,
@@ -158,8 +162,8 @@ fn ticks_match_the_raw_engines_for_any_step_size() {
     assert_eq!(fine.env.env().to_bytes(), legacy_env(&[1000], false));
     assert_eq!(fine.actors.clock_ms(), 1000);
     // 旧实现：直接在台账上整数推进。
-    // 种类号按名称次序：载具、工程单位、坐骑、底座主线双实体和村民都在游走者之前。
-    let kind = mw_runtime::Handle(8);
+    // 种类号按名称次序：载具（含 4 种功能矿车）、工程单位、坐骑、底座主线双实体和村民都在游走者之前。
+    let kind = mw_runtime::Handle(12);
     let specs = std::collections::BTreeMap::from([(kind, WANDERER_SPEC)]);
     let mut book = mw_runtime::ActorBook::new();
     for i in 0..3 {

@@ -1,7 +1,7 @@
 {
   "base:rail_activator": {
     "faces": {
-      "all": "carpet_red"
+      "all": "tnt_top"
     },
     "model": "faces",
     "parts": {
@@ -38,7 +38,7 @@
         },
         {
           "faces": {
-            "all": "carpet_red"
+            "all": "tnt_top"
           },
           "from": [5, 1, 5],
           "to": [11, 2, 11]

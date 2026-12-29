@@ -8,6 +8,8 @@ mod rail_auto;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_reclaim;
+#[cfg(test)]
 mod tests_train;
 mod train;
 mod unload;

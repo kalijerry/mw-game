@@ -233,7 +233,11 @@ impl BaseChunkLoaders {
             let owner = u64::from_le_bytes(bytes[cur..cur + 8].try_into()?);
             ensure!(owner != 0, "loader owner must be nonzero");
             cur += 8;
-            let active = bytes[cur] != 0;
+            let active = match bytes[cur] {
+                0 => false,
+                1 => true,
+                other => return Err(anyhow!("bad base loader active flag {other}")),
+            };
             cur += 1;
             let raw_tid = u64::from_le_bytes(bytes[cur..cur + 8].try_into()?);
             cur += 8;

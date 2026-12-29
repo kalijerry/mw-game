@@ -47,7 +47,10 @@ impl Default for PortalTicketConfig {
 impl PortalTicketConfig {
     /// 是否启用了维度门限时加载票。
     pub(in crate::authority) fn enabled(self) -> bool {
-        self.ttl_ms > 0 && self.max_world_chunks > 0 && self.radius_h <= MAX_TICKET_RADIUS
+        self.ttl_ms > 0
+            && self.max_world_chunks > 0
+            && self.radius_h <= MAX_TICKET_RADIUS
+            && self.radius_v <= MAX_TICKET_RADIUS
     }
 }
 

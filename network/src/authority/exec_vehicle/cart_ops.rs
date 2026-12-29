@@ -9,7 +9,6 @@ use crate::authority::death_scatter::{table_index, DROP_CAP, PILE};
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use crate::authority::wildlife::carts::refuel_furnace_cart;
-use crate::authority::writers;
 use anyhow::{bail, ensure, Context, Result};
 use mw_coord::Coord;
 use mw_items::ItemStack;
@@ -187,28 +186,46 @@ fn withdraw(
     Ok(())
 }
 
-/// 收回容器矿车前检查并散落车内物品；掉落上限不足或无法映射物品时拒绝收回，绝不吞物。
-pub(super) fn scatter_cart_contents(
-    st: &mut AuthorityState,
+/// 收回容器矿车前纯只读预校验并构造单条多行散落载荷；掉落上限不足或无法映射时拒绝，绝不改状态。
+pub(super) fn plan_cart_scatter(
+    st: &AuthorityState,
     id: u64,
     pos_mm: [Coord; 3],
-) -> Result<()> {
+) -> Result<Option<Vec<u8>>> {
     let Some(chest) = st.wildlife.carts.get(id).and_then(|r| r.container.clone()) else {
-        return Ok(());
+        return Ok(None);
     };
     let stacks: Vec<ItemStack> = chest.slots().iter().flatten().copied().collect();
     if stacks.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let items = st.chests.items().clone();
-    let mut planned = Vec::with_capacity(stacks.len());
+    let cell = pos_mm.map(|v| v.div_euclid(1_000));
+    let mut spawn_mm = [0 as Coord; 3];
+    for i in 0..3 {
+        spawn_mm[i] = cell[i]
+            .checked_mul(1_000)
+            .and_then(|v| v.checked_add(500))
+            .context("cart scatter coordinate overflow")?;
+    }
+    let mut lines = Vec::new();
     let mut need_piles = 0usize;
     for s in stacks {
         ensure!(s.data.is_none(), "cart holds items with extra data");
         let key = ResKey::plain(items.get(s.item).key.clone());
         let item_idx = table_index(st, &key).context("cart item cannot scatter without table")?;
-        need_piles += s.count.div_ceil(PILE) as usize;
-        planned.push((item_idx, s.count));
+        let mut left = s.count;
+        while left > 0 {
+            let chunk = left.min(PILE);
+            need_piles = need_piles
+                .checked_add(1)
+                .context("cart scatter pile count overflow")?;
+            lines.push(format!(
+                "spawn {} {} {} 0 0 0 {item_idx} {chunk} 0",
+                spawn_mm[0], spawn_mm[1], spawn_mm[2]
+            ));
+            left -= chunk;
+        }
     }
     let cur_drops = st
         .world
@@ -216,12 +233,10 @@ pub(super) fn scatter_cart_contents(
         .map(|(_, d)| d.drop_count)
         .context("drops domain unavailable")?;
     ensure!(
-        cur_drops + need_piles <= DROP_CAP,
+        cur_drops
+            .checked_add(need_piles)
+            .is_some_and(|total| total <= DROP_CAP),
         "cart not empty and drop cap reached"
     );
-    let cell = pos_mm.map(|v| v.div_euclid(1_000));
-    for (item_idx, count) in planned {
-        st.land_scatter(writers::CARTS, cell, (item_idx, count))?;
-    }
-    Ok(())
+    Ok(Some(lines.join("\n").into_bytes()))
 }

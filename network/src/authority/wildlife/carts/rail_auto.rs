@@ -199,8 +199,14 @@ impl AuthorityState {
             .map(|(&cell, &comp)| {
                 let levels: [u8; 6] = std::array::from_fn(|f| {
                     let d = PORT_FACES[f];
-                    let n = [cell[0] + d[0], cell[1] + d[1], cell[2] + d[2]];
-                    if is_cmp(n) {
+                    let (Some(x), Some(y), Some(z)) = (
+                        cell[0].checked_add(d[0]),
+                        cell[1].checked_add(d[1]),
+                        cell[2].checked_add(d[2]),
+                    ) else {
+                        return MAX_SIGNAL_LEVEL;
+                    };
+                    if is_cmp([x, y, z]) {
                         comp
                     } else {
                         MAX_SIGNAL_LEVEL

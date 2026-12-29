@@ -178,8 +178,54 @@ fn apply(
         }
         _ => {
             ensure!(!taken, "vehicle is taken");
-            cart_ops::scatter_cart_contents(st, id, at)?;
-            change_item(st, who, item, true, &receipt)?;
+            let scatter = cart_ops::plan_cart_scatter(st, id, at)?;
+            let player_stage = stage_item(st, player, item, true)?;
+            let mut parts = Vec::new();
+            if let Some(stage) = player_stage.as_ref() {
+                parts.extend(st.player_part(player, stage));
+            }
+            let drops_cmd = match scatter {
+                Some(payload) => {
+                    let rev = st
+                        .world
+                        .revision(mw_mod_drops::DROPS_ID)
+                        .context("drops domain unavailable")?;
+                    let op_no = rev + 1;
+                    parts.push(st.world_part(
+                        mw_mod_drops::DROPS_ID,
+                        (super::writers::CARTS, op_no),
+                        &payload,
+                    ));
+                    Some((rev, op_no, payload))
+                }
+                None => None,
+            };
+            let logged = if parts.is_empty() {
+                st.empty_logged()
+            } else {
+                st.log_parts(
+                    Ledger::Command,
+                    who,
+                    Handoff::None,
+                    parts,
+                    &receipt.encode(),
+                )?
+            };
+            if let Some((expected_revision, op_no, payload)) = drops_cmd {
+                if let Err(e) = st.world.submit(mw_runtime::RawCmd {
+                    target: mw_mod_drops::DROPS_ID.into(),
+                    player: super::writers::CARTS,
+                    op: op_no,
+                    expected_revision,
+                    payload,
+                }) {
+                    st.void_logged(logged, who.0, who.1, now);
+                    return Err(anyhow::anyhow!("cart scatter failed: {e:?}"));
+                }
+            }
+            if let Some(stage) = player_stage {
+                st.players.commit_stage(stage, st.world.now_ms());
+            }
             st.wildlife.carts.remove(id);
             st.wildlife.set_rider(player.0, None);
             st.wildlife.despawn(id);

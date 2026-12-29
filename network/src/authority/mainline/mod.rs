@@ -12,6 +12,8 @@ mod locator;
 mod pedestal;
 mod portal;
 mod portal_drops;
+#[cfg(test)]
+mod portal_drops_tests;
 pub(in crate::authority) mod sync;
 
 pub(in crate::authority) use ledger::MainlineHost;
