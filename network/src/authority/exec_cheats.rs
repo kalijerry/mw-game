@@ -96,9 +96,10 @@ pub(super) fn run(
             Ok(reply(&Done::Applied(Cheat::Cheats(Some(on)))))
         }
         Cheat::KeepInventory(want) => {
-            let rules = &mut st.server.srv_world;
-            rules.keep_inventory = want.or(rules.keep_inventory);
-            let now = Some(rules.keeps_inventory());
+            if let Some(on) = want {
+                super::srv_cmd::gamerule::set_keep_inventory(st, player, on)?;
+            }
+            let now = Some(st.server.srv_world.keeps_inventory());
             Ok(reply(&Done::Applied(Cheat::KeepInventory(now))))
         }
         Cheat::Vehicle(kind) => {

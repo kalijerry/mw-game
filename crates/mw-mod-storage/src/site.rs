@@ -4,7 +4,7 @@ use crate::parts::{Part, Parts};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{rated_power, ChargeMode, Energy};
 use mw_structure::Formed;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 储能在电网里的优先序号，与储能柜一致。
@@ -55,6 +55,11 @@ impl StorageSite {
     /// 当前入网的阵列数。
     pub fn count(&self) -> usize {
         self.rows.len()
+    }
+
+    /// 储能阵列的全部能量口方块（接电缆）。
+    pub fn energy_port_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        Parts::new(blocks).port_blocks()
     }
 
     /// 这座阵列收不收燃料发电机的电；不是入网的阵列为 `None`。

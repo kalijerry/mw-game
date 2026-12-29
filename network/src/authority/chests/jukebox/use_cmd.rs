@@ -1,6 +1,6 @@
 //! 玩家右键唱片机的权威裁决：弹出当前唱片、插入手持唱片，或开启正上方箱体联动播放列表。
 
-use super::{chest_above_state, commit_jukebox, slot_image};
+use super::{chest_above_state, commit_jukebox, slot_image, AboveChest};
 use crate::authority::state::AuthorityState;
 use anyhow::{ensure, Context, Result};
 use mw_coord::Coord;
@@ -80,12 +80,7 @@ pub(in crate::authority) fn apply(
                 pos,
                 Write::Image(vec![Some((ResKey::plain(key.clone()), 1))]),
             );
-            let above_next = {
-                let names = st.block_names_near()?;
-                chest_above_state(st, &names, pos)
-                    .map_or(0, |(_, s)| peek_next_track(&s, None, 0, &items))
-            };
-            next_records.insert(pos, JukeboxState::play_direct(track, game_now, above_next));
+            next_records.insert(pos, JukeboxState::play_direct(track, game_now, 0));
             (
                 Op::Take {
                     key: ResKey::plain(key),
@@ -96,12 +91,16 @@ pub(in crate::authority) fn apply(
         } else {
             let pulled = {
                 let names = st.block_names_near()?;
-                chest_above_state(st, &names, pos).and_then(|(above, mut slots)| {
-                    let (slot, track) = pick_next_disc_slot(&slots, None, &items)?;
-                    let stack = slots[slot].take()?;
-                    let next = peek_next_track(&slots, Some(slot), track, &items);
-                    Some((above, slots, slot, stack, track, next))
-                })
+                match chest_above_state(st, &names, pos) {
+                    AboveChest::Present(above, mut slots) => {
+                        pick_next_disc_slot(&slots, None, &items).and_then(|(slot, track)| {
+                            let stack = slots[slot].take()?;
+                            let next = peek_next_track(&slots, Some(slot), track, &items);
+                            Some((above, slots, slot, stack, track, next))
+                        })
+                    }
+                    AboveChest::Unloaded | AboveChest::Missing => None,
+                }
             };
             let Some((above, slots, slot, stack, track, next)) = pulled else {
                 st.online

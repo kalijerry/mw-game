@@ -123,6 +123,12 @@
     "tier": 1,
     "speed_pct": 200,
     "max_durability": 60
+   },
+   "weapon": {
+    "kind": "pickaxe",
+    "base_damage": 2,
+    "attack_cooldown_ms": 833,
+    "reach_mm": 3000
    }
   },
   {
@@ -136,6 +142,12 @@
     "tier": 2,
     "speed_pct": 350,
     "max_durability": 140
+   },
+   "weapon": {
+    "kind": "pickaxe",
+    "base_damage": 3,
+    "attack_cooldown_ms": 833,
+    "reach_mm": 3000
    }
   },
   {
@@ -149,6 +161,12 @@
     "tier": 3,
     "speed_pct": 550,
     "max_durability": 280
+   },
+   "weapon": {
+    "kind": "pickaxe",
+    "base_damage": 4,
+    "attack_cooldown_ms": 833,
+    "reach_mm": 3000
    }
   },
   {

@@ -19,6 +19,8 @@ pub struct Vitals {
     pub(crate) suffocate_ms: u32,
     pub(crate) void_ms: u32,
     pub(crate) starve_ms: u32,
+    pub(crate) freeze_ms: u32,
+    pub(crate) freeze_tick_ms: u32,
     pub(crate) dead: bool,
     pub(crate) invulnerable: bool,
 }
@@ -45,6 +47,8 @@ impl Vitals {
             suffocate_ms: cfg.suffocate_interval_ms,
             void_ms: cfg.void_interval_ms,
             starve_ms: 0,
+            freeze_ms: 0,
+            freeze_tick_ms: 0,
             dead: false,
             invulnerable: false,
             cfg,
@@ -72,6 +76,31 @@ impl Vitals {
         self.burning_ms > 0
     }
 
+    /// 累计冻伤毫秒数（`0..=cfg.freeze_full_ms`）。
+    pub fn freeze_ms(&self) -> u32 {
+        self.freeze_ms
+    }
+
+    /// 冻伤计量槽千分比（`0..=1000`），供界面显示霜冻遮罩与抖动强度。
+    pub fn freeze_permille(&self) -> u32 {
+        if self.cfg.freeze_full_ms == 0 {
+            return 0;
+        }
+        (u64::from(self.freeze_ms) * 1_000 / u64::from(self.cfg.freeze_full_ms)).min(1_000) as u32
+    }
+
+    /// 当前是否带有未消退的冻伤积累。
+    pub fn is_freezing(&self) -> bool {
+        self.freeze_ms > 0
+    }
+
+    /// 点燃实体并立即按火焰倍率解冻（`ms` 为燃烧持续毫秒数）。
+    pub fn ignite(&mut self, ms: u32) {
+        if !self.invulnerable && !self.dead {
+            self.burning_ms = self.burning_ms.max(ms);
+        }
+    }
+
     pub fn is_dead(&self) -> bool {
         self.dead
     }
@@ -85,6 +114,8 @@ impl Vitals {
         self.invulnerable = on;
         if on {
             self.burning_ms = 0;
+            self.freeze_ms = 0;
+            self.freeze_tick_ms = 0;
         }
     }
 

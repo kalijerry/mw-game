@@ -23,6 +23,7 @@ mod lamps;
 #[cfg(feature = "factory")]
 mod lines;
 mod looks;
+mod pistons;
 #[cfg(feature = "factory")]
 mod rockets;
 mod rotors;
@@ -97,6 +98,7 @@ pub(crate) struct RigStands {
     held_ms: Option<u64>,
     moving: spectacles::Moving,
     lamps: lamps::Lamps,
+    pistons: pistons::PistonAnims,
     #[cfg(feature = "factory")]
     lines: Option<lines::Lines>,
     #[cfg(feature = "factory")]
@@ -273,10 +275,11 @@ impl VoxelGame {
             .rigs
             .note(self.dim.streamer.world(), &kinds, events);
         self.dim.rigs.kinds = Some(kinds);
-        self.dim
-            .rigs
-            .lamps
+        let now = self.picture_ms();
+        let r = &mut self.dim.rigs;
+        r.lamps
             .note(&*self.registry, self.dim.streamer.world(), events);
+        r.pistons.note(&*self.registry, events, now);
         #[cfg(feature = "factory")]
         self.find_lines(events);
     }

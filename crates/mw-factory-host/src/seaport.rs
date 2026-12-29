@@ -11,7 +11,7 @@ use crate::camera_power::CameraLoads;
 use crate::{FactoryState, Industry};
 
 /// 调度台方块，不带 `base:`。
-const DESK: &str = "dock_office_t4";
+pub(crate) const DESK: &str = "dock_office_t4";
 /// 岸桥方块，不带 `base:`。
 const CRANE: &str = "quay_crane_t4";
 /// 用电登记的序号从这里起，与探头、站点错开。

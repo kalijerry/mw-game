@@ -6,7 +6,14 @@
    "category": "tool",
    "max_stack": 1,
    "color": 10516544,
-   "durability": 60
+   "durability": 60,
+   "weapon": {
+    "kind": "sword",
+    "base_damage": 4,
+    "attack_cooldown_ms": 625,
+    "reach_mm": 3000,
+    "sweep": true
+   }
   },
   {
    "key": "stone_sword",
@@ -14,7 +21,14 @@
    "category": "tool",
    "max_stack": 1,
    "color": 9539988,
-   "durability": 100
+   "durability": 100,
+   "weapon": {
+    "kind": "sword",
+    "base_damage": 5,
+    "attack_cooldown_ms": 625,
+    "reach_mm": 3000,
+    "sweep": true
+   }
   },
   {
    "key": "copper_sword",
@@ -22,7 +36,14 @@
    "category": "tool",
    "max_stack": 1,
    "color": 14850658,
-   "durability": 140
+   "durability": 140,
+   "weapon": {
+    "kind": "sword",
+    "base_damage": 6,
+    "attack_cooldown_ms": 625,
+    "reach_mm": 3000,
+    "sweep": true
+   }
   },
   {
    "key": "iron_sword",
@@ -30,7 +51,14 @@
    "category": "tool",
    "max_stack": 1,
    "color": 12895428,
-   "durability": 250
+   "durability": 250,
+   "weapon": {
+    "kind": "sword",
+    "base_damage": 7,
+    "attack_cooldown_ms": 625,
+    "reach_mm": 3000,
+    "sweep": true
+   }
   }
  ],
  "recipes": [

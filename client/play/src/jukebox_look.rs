@@ -130,4 +130,35 @@ mod tests {
             lines[1].text
         );
     }
+
+    #[test]
+    fn music_now_ms_uses_remote_clock_when_connected() {
+        let mut game = VoxelGame::open_remote(
+            &Models::default(),
+            Arc::new(Pending),
+            Vec3::ZERO,
+            StreamConfig {
+                threads: 1,
+                radius_h: 1,
+                radius_v: 1,
+                ..Default::default()
+            },
+            PackConfig::default(),
+        )
+        .unwrap();
+        game.apply_remote_decks(&crate::RemoteDecks {
+            now_ms: 12_345,
+            received: std::time::Instant::now(),
+            rings: Vec::new(),
+            forges: Vec::new(),
+            towers: Vec::new(),
+        })
+        .unwrap();
+        assert_eq!(game.global_time_ms(), 0);
+        assert!(
+            game.music_now_ms() >= 12_345,
+            "music_now_ms should follow remote clock, got {}",
+            game.music_now_ms()
+        );
+    }
 }

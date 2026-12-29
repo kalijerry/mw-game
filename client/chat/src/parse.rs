@@ -230,6 +230,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
                 .ok_or_else(bad),
             _ => Err(bad()),
         },
+        "gamerule" => crate::gamerule::parse_gamerule(&args, bad),
         "map" => no_args(Command::Map),
         "minimap" => match args.as_slice() {
             [] => Ok(Command::Minimap(None)),

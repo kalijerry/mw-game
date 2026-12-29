@@ -14,6 +14,16 @@ impl VoxelGame {
         self.dim.simulation.now_ms()
     }
 
+    /// 唱片机与空间音乐用的游戏时钟（毫秒）：联机/远端模式优先取服务端时钟，
+    /// 与 `deck_vehicle_now_ms` 一致，避免 `remote_step` 下本地模拟钟停在 0。
+    pub fn music_now_ms(&self) -> u64 {
+        if self.remote_life.is_some() {
+            self.remote_space_ms()
+        } else {
+            self.dim.simulation.now_ms()
+        }
+    }
+
     /// 当前活动维度。单维度存档恒为主维度。
     pub fn active_dimension(&self) -> &DimensionId {
         self.dims.active()

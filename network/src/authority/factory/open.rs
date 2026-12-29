@@ -134,6 +134,7 @@ impl FactoryHost {
             vault: None,
             furnaces: Default::default(),
             changes: Vec::new(),
+            playing_jukeboxes: Default::default(),
         };
         if let Some(block) = registry.lookup("base:furnace") {
             host.furnaces

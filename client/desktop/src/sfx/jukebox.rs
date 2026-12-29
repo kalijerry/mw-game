@@ -20,6 +20,7 @@ pub struct JukeboxSound {
 
 impl JukeboxSound {
     /// 当前是否正在播放唱片机音乐。
+    #[cfg(test)]
     pub fn active(&self) -> bool {
         self.current.is_some()
     }

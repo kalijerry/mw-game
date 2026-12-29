@@ -17,6 +17,10 @@ pub struct Snapshot {
     pub suffocate_ms: u32,
     pub void_ms: u32,
     pub starve_ms: u32,
+    /// 累计冻伤计量槽（整数毫秒）。
+    pub freeze_ms: u32,
+    /// 满冻伤后触发伤害的间隔计时（整数毫秒）。
+    pub freeze_tick_ms: u32,
     pub dead: bool,
     pub invulnerable: bool,
 }
@@ -37,6 +41,8 @@ impl Vitals {
             suffocate_ms: self.suffocate_ms,
             void_ms: self.void_ms,
             starve_ms: self.starve_ms,
+            freeze_ms: self.freeze_ms,
+            freeze_tick_ms: self.freeze_tick_ms,
             dead: self.dead,
             invulnerable: self.invulnerable,
         }
@@ -57,6 +63,8 @@ impl Vitals {
         v.suffocate_ms = s.suffocate_ms;
         v.void_ms = s.void_ms;
         v.starve_ms = s.starve_ms;
+        v.freeze_ms = s.freeze_ms.min(v.cfg.freeze_full_ms);
+        v.freeze_tick_ms = s.freeze_tick_ms;
         v.dead = v.health == 0;
         v.invulnerable = s.invulnerable;
         v

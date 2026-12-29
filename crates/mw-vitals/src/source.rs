@@ -25,6 +25,8 @@ pub enum DamageSource {
     Command,
     /// 饱食归零引发的饥饿扣血，受 `starve_floor` 保护。
     Starvation,
+    /// 细雪或严寒导致的冻伤。
+    Freeze,
     /// 其他。
     Other,
 }
@@ -34,7 +36,13 @@ impl DamageSource {
     pub fn is_environmental(self) -> bool {
         matches!(
             self,
-            Self::Fall | Self::Lava | Self::Fire | Self::Drowning | Self::Suffocation | Self::Void
+            Self::Fall
+                | Self::Lava
+                | Self::Fire
+                | Self::Drowning
+                | Self::Suffocation
+                | Self::Void
+                | Self::Freeze
         )
     }
 
@@ -53,6 +61,7 @@ impl DamageSource {
                 | Self::Void
                 | Self::Command
                 | Self::Starvation
+                | Self::Freeze
         )
     }
 
@@ -71,6 +80,7 @@ impl DamageSource {
             Self::Turret => 9,
             Self::Command => 10,
             Self::Starvation => 11,
+            Self::Freeze => 12,
         }
     }
 
@@ -89,6 +99,7 @@ impl DamageSource {
             9 => Self::Turret,
             10 => Self::Command,
             11 => Self::Starvation,
+            12 => Self::Freeze,
             _ => return None,
         })
     }
@@ -107,6 +118,7 @@ impl DamageSource {
             Self::Turret => "被炮台击倒了",
             Self::Command => "被命令终结了",
             Self::Starvation => "饿死了",
+            Self::Freeze => "冻死了",
             Self::Other => "死了",
         }
     }

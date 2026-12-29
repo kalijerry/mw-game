@@ -1,11 +1,11 @@
 //! 唱片机每刻推进：自动启动漏斗投盘、上方箱体联动无缝轮播与播完归还原槽（严格守恒）。
 
-use super::{chest_above_state, commit_jukebox, slot_image};
+use super::{chest_above_state, commit_jukebox, slot_image, AboveChest};
 use crate::authority::state::AuthorityState;
 use crate::authority::writers::JUKEBOX as JUKEBOX_WRITER;
 use anyhow::Result;
 use mw_coord::Coord;
-use mw_items::{ItemRegistry, ItemStack};
+use mw_items::ItemRegistry;
 use mw_mod_containers::jukebox::{
     disc_signal, peek_next_track, pick_next_disc_slot, return_disc_slot, JukeboxState,
     JUKEBOX_BLOCK, JUKEBOX_SLOTS,
@@ -14,13 +14,11 @@ use mw_mod_containers::{ContainersStage, Write};
 use mw_session::PlayerId;
 use std::collections::{BTreeMap, BTreeSet};
 
-type Above = Option<([Coord; 3], Vec<Option<ItemStack>>)>;
-
-fn advance_due(
+pub(super) fn advance_due(
     pos: [Coord; 3],
-    stack: ItemStack,
+    stack: mw_items::ItemStack,
     st: JukeboxState,
-    above: Above,
+    above: AboveChest,
     now: u64,
     items: &ItemRegistry,
     chest_stage: &mut ContainersStage,
@@ -29,17 +27,22 @@ fn advance_due(
         return JukeboxState {
             playing: false,
             finished: true,
-            ..st
-        };
-    }
-    let Some((chest_pos, mut slots)) = above else {
-        return JukeboxState {
-            playing: false,
-            finished: true,
-            playlist: false,
             next_track: 0,
             ..st
         };
+    }
+    let (chest_pos, mut slots) = match above {
+        AboveChest::Unloaded => return st,
+        AboveChest::Missing => {
+            return JukeboxState {
+                playing: false,
+                finished: true,
+                playlist: false,
+                next_track: 0,
+                ..st
+            };
+        }
+        AboveChest::Present(chest_pos, slots) => (chest_pos, slots),
     };
     let Some(ret_slot) = return_disc_slot(&slots, usize::from(st.source_slot)) else {
         return JukeboxState {
@@ -104,33 +107,38 @@ impl AuthorityState {
             match (disc, prev) {
                 (Some(stack), Some(st)) if st.is_due(now) => {
                     let next = advance_due(pos, stack, st, above, now, &items, &mut chest_stage);
-                    next_records.insert(pos, next);
-                    changed_meta = true;
+                    if next != st {
+                        next_records.insert(pos, next);
+                        changed_meta = true;
+                    }
                 }
                 (Some(stack), None) => {
                     if let Some(track) = disc_signal(&items.get(stack.item).key) {
-                        let next = above
-                            .as_ref()
-                            .map_or(0, |(_, s)| peek_next_track(s, None, 0, &items));
-                        next_records.insert(pos, JukeboxState::play_direct(track, now, next));
+                        next_records.insert(pos, JukeboxState::play_direct(track, now, 0));
                         changed_meta = true;
                     }
                 }
                 (Some(stack), Some(st)) if !st.playing && !st.finished => {
                     if let Some(track) = disc_signal(&items.get(stack.item).key) {
-                        let next = above
-                            .as_ref()
-                            .map_or(0, |(_, s)| peek_next_track(s, None, 0, &items));
-                        next_records.insert(pos, JukeboxState::play_direct(track, now, next));
+                        next_records.insert(pos, JukeboxState::play_direct(track, now, 0));
                         changed_meta = true;
                     }
                 }
                 (Some(_), Some(st)) if st.playing => {
-                    let preview = above.as_ref().map_or(0, |(_, s)| {
-                        let after = st.playlist.then_some(usize::from(st.source_slot));
-                        let fb = if st.playlist { st.track } else { 0 };
-                        peek_next_track(s, after, fb, &items)
-                    });
+                    let preview = if !st.playlist {
+                        0
+                    } else {
+                        match above {
+                            AboveChest::Unloaded => st.next_track,
+                            AboveChest::Missing => 0,
+                            AboveChest::Present(_, ref s) => peek_next_track(
+                                s,
+                                Some(usize::from(st.source_slot)),
+                                st.track,
+                                &items,
+                            ),
+                        }
+                    };
                     if preview != st.next_track {
                         next_records.insert(
                             pos,
@@ -148,11 +156,13 @@ impl AuthorityState {
                 }
                 (None, prev_opt) => {
                     let manual = prev_opt.is_some_and(|s| s.manual_stop);
-                    let preview = above
-                        .as_ref()
-                        .map_or(0, |(_, s)| peek_next_track(s, None, 0, &items));
+                    let preview = match above {
+                        AboveChest::Unloaded => prev_opt.map_or(0, |s| s.next_track),
+                        AboveChest::Missing => 0,
+                        AboveChest::Present(_, ref s) => peek_next_track(s, None, 0, &items),
+                    };
                     if !manual {
-                        if let Some((chest_pos, mut slots)) = above {
+                        if let AboveChest::Present(chest_pos, mut slots) = above {
                             if let Some((slot, track)) = pick_next_disc_slot(&slots, None, &items) {
                                 let taken = slots[slot].take().unwrap();
                                 let next = peek_next_track(&slots, Some(slot), track, &items);

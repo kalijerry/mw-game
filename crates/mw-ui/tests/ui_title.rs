@@ -50,6 +50,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
 }
@@ -96,6 +97,7 @@ fn the_create_page_hands_over_the_typed_seed() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
 }
@@ -117,6 +119,7 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }],
         "再次打开时上次输入已清空"
     );
@@ -153,6 +156,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
     t.event(&UiEvent::Key(Key::Escape));
@@ -166,6 +170,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
 }
@@ -198,6 +203,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
             flat: false,
             packs: PackSelection::sandbox_only(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
 
@@ -212,6 +218,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
 }
@@ -238,6 +245,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
             flat: false,
             packs: PackSelection::sandbox_only(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
         }]
     );
 }

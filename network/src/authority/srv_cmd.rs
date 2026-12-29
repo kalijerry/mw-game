@@ -14,6 +14,9 @@ use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 pub(super) mod extra;
+pub(super) mod gamerule;
+#[cfg(test)]
+mod gamerule_tests;
 pub(super) mod hold;
 pub(super) mod quests;
 mod receipt;
@@ -141,6 +144,13 @@ pub enum ServerCommand {
     Locate(mw_cheats::LocateTarget),
     /// 查询或设置服务端世界难度。
     Difficulty(Option<mw_cheats::Difficulty>),
+    /// 查询或修改持久化游戏规则。
+    Gamerule {
+        /// 规范规则名（来自 `mw_cheats::RULE_SPECS`）。
+        rule: &'static str,
+        /// `None` 为查询，`Some` 为新取值。
+        value: Option<mw_cheats::RuleValue>,
+    },
 }
 
 impl ServerCommand {
@@ -197,6 +207,7 @@ impl ServerCommand {
             "shell" => extra::parse_shell(&parts[1..]),
             "locate" => parse_locate(&parts[1..]),
             "difficulty" => parse_difficulty(&parts[1..]),
+            "gamerule" => gamerule::parse(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -210,8 +221,12 @@ impl ServerCommand {
             Self::For { cmd, .. } => cmd.required_perm(),
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
             Self::Cheat(_) | Self::Tick(_) | Self::Quests(_) => CommandPerm::Player,
-            Self::Locate(_) | Self::Difficulty(None) => CommandPerm::Player,
-            Self::Summon(_) | Self::Difficulty(Some(_)) => CommandPerm::Creative,
+            Self::Locate(_) | Self::Difficulty(None) | Self::Gamerule { value: None, .. } => {
+                CommandPerm::Player
+            }
+            Self::Summon(_) | Self::Difficulty(Some(_)) | Self::Gamerule { value: Some(_), .. } => {
+                CommandPerm::Creative
+            }
             Self::Shell(_) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,

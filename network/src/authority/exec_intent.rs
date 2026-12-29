@@ -22,6 +22,10 @@ pub(super) fn run_intent(
     {
         return super::farm::basket::run(st, ticket, who, cmd, now);
     }
+    if matches!(cmd, AuthorityCommand::Intent { system, .. } if system == super::hand_use::realm_relink::SYSTEM)
+    {
+        return super::hand_use::realm_relink::run_intent(st, ticket, who, cmd, now);
+    }
     let (player, op, digest) = who;
     match apply(st, ticket, player, cmd, now) {
         Ok(()) => {

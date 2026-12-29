@@ -180,3 +180,58 @@ fn right_click_insert_and_eject_conserve_disc_and_clear_signal() {
     settle_circuit(&mut st);
     assert_eq!(st.circuit.level([2, 1, 3]), 0);
 }
+
+#[test]
+fn unloaded_above_chunk_defers_playlist_and_coord_max_does_not_overflow() {
+    let (mut st, jb, up, items) = world_with_jukebox("base:chest");
+    let d1 = ItemStack::new(items.id(DISCS[0].key).unwrap(), 1);
+    let mut chest_stage = ContainersStage::default();
+    let d2 = ItemStack::new(items.id(DISCS[1].key).unwrap(), 1);
+    let active = JukeboxState::play_from_chest(1, 0, up, 0, 2);
+    let kept = step::advance_due(
+        jb,
+        d1,
+        active,
+        AboveChest::Unloaded,
+        30_000,
+        &items,
+        &mut chest_stage,
+    );
+    assert_eq!(kept, active);
+    assert!(mw_runtime::action::Stage::is_empty(&chest_stage));
+    let stopped = step::advance_due(
+        jb,
+        d2,
+        active,
+        AboveChest::Missing,
+        30_000,
+        &items,
+        &mut chest_stage,
+    );
+    assert!(!stopped.playing);
+    assert!(!stopped.playlist);
+    assert!(stopped.finished);
+
+    // Coord::MAX 边界不发生整数溢出，按无上方箱体处理。
+    let names = st.block_names_near().unwrap();
+    assert!(matches!(
+        chest_above_state(&st, &names, [2, Coord::MAX, 2]),
+        AboveChest::Missing
+    ));
+    drop(names);
+    let mut top_chest = Chest::new(27, items.clone());
+    top_chest.set_slot(0, Some(d1));
+    st.chests.containers.insert(up, top_chest);
+    st.chests
+        .containers
+        .insert(jb, Chest::new(1, items.clone()));
+    let player = PlayerId(1);
+    st.admit_player(player, None, Default::default(), 0);
+    st.players.give(player, DISCS[4].key, 1, 0).unwrap();
+    apply(&mut st, player, "use", "2 1 2", 10).unwrap();
+    assert_eq!(st.chests.jukebox.records[&jb].track, 5);
+    assert_eq!(
+        st.chests.jukebox.records[&jb].next_track, 0,
+        "直插模式不预告箱内下一首"
+    );
+}

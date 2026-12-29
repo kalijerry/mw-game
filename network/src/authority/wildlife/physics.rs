@@ -22,6 +22,7 @@ use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, Coord, 
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+mod hazards;
 mod step_physics;
 
 /// 物理状态的存储域名，与单机宿主一致。

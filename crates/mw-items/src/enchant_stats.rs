@@ -8,7 +8,7 @@ use crate::item::{ItemRegistry, ItemStack};
 use crate::player::PlayerInv;
 use mw_enchant::{
     active_synergies_across, has_synergy, is_enchant_active, summarize_armor, summarize_tool,
-    ArmorEnchantMod, EnchantData, SynergyId, ToolEnchantMod,
+    summarize_weapon, ArmorEnchantMod, EnchantData, SynergyId, ToolEnchantMod, WeaponEnchantMod,
 };
 
 /// 装备的当前剩余耐久千分比（非耐久物品返回 `1000`）。
@@ -68,6 +68,22 @@ pub struct CombinedArmorEnchant {
     pub breath_bonus_permille: u16,
     /// 激活中的 `aqua_breath` 最高等级（0 表示未启用）。
     pub aqua_breath_level: u8,
+    /// 深潜疾游最高等级（0..=3）。
+    pub deep_strider_level: u8,
+    /// 是否激活 `aqua_dig`（潮涌速掘）。
+    pub aqua_dig: bool,
+    /// 魂径疾行最高等级（0..=3）。
+    pub soul_runner_level: u8,
+    /// 静步潜行最高等级（0..=3）。
+    pub swift_sneak_level: u8,
+    /// 烈焰专项防护总等级（取已穿戴最大值，0..=4）。
+    pub fire_ward_level: u8,
+    /// 爆震专项防护总等级（取已穿戴最大值，0..=4）。
+    pub blast_ward_level: u8,
+    /// 弹幕专项防护总等级（取已穿戴最大值，0..=4）。
+    pub projectile_ward_level: u8,
+    /// 任意在身护甲是否携带激活中的 `mending_xp`。
+    pub mending_xp: bool,
     /// 护甲侧最大磁吸半径（格）。
     pub magnet_radius: u8,
     /// 各护甲槽位当前的 `unbreaking` 等级。
@@ -103,6 +119,27 @@ pub fn tool_enchant_state(
         summarize_tool(&data)
     } else {
         ToolEnchantMod::default()
+    };
+    (summary, has_unstable, active, Some(data))
+}
+
+/// 读取武器堆叠的铭刻效果及激活状态。
+///
+/// 返回 `(汇总效果, 是否携带易散铭印, 当前是否激活, 原始词条数据)`。
+pub fn weapon_enchant_state(
+    reg: &ItemRegistry,
+    stack: ItemStack,
+    was_suspended: bool,
+) -> (WeaponEnchantMod, bool, bool, Option<EnchantData>) {
+    let Ok(Some(data)) = reg.enchant_data(stack) else {
+        return (WeaponEnchantMod::default(), false, false, None);
+    };
+    let has_unstable = data.contains("curse_unstable");
+    let active = is_enchant_active(durability_permille(reg, stack), was_suspended, has_unstable);
+    let summary = if active {
+        summarize_weapon(&data)
+    } else {
+        WeaponEnchantMod::default()
     };
     (summary, has_unstable, active, Some(data))
 }
@@ -181,6 +218,14 @@ impl PlayerInv {
             if let Some(lv) = data.level_of("aqua_breath") {
                 out.aqua_breath_level = out.aqua_breath_level.max(lv);
             }
+            out.deep_strider_level = out.deep_strider_level.max(m.deep_strider_level);
+            out.aqua_dig |= m.aqua_dig;
+            out.soul_runner_level = out.soul_runner_level.max(m.soul_runner_level);
+            out.swift_sneak_level = out.swift_sneak_level.max(m.swift_sneak_level);
+            out.fire_ward_level = out.fire_ward_level.max(m.fire_ward_level);
+            out.blast_ward_level = out.blast_ward_level.max(m.blast_ward_level);
+            out.projectile_ward_level = out.projectile_ward_level.max(m.projectile_ward_level);
+            out.mending_xp |= m.mending_xp;
             out.magnet_radius = out.magnet_radius.max(m.magnet_radius);
             out.unbreaking_levels[slot] = data.level_of("unbreaking").unwrap_or(0);
             active_entries.push(data.entries);

@@ -101,9 +101,6 @@ pub(super) fn link_fences(registry: &mut Registry) -> Result<(), String> {
 
 #[cfg(feature = "vault")]
 const VAULT_GROUP: u8 = 3;
-/// 上面全部连接组的掩码。
-#[cfg(feature = "factory")]
-pub(super) const ALL_GROUPS: u32 = 0b11_1111_1111;
 
 /// 库网线只接得上控制核和占通道的设备，规则在 [`mw_vault_host::role_of`]；
 /// 箱子、机器这些要经外接口一类的设备才进网，线不朝它们伸臂。
@@ -148,29 +145,23 @@ pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
     link_vault_devices(registry)
 }
 
-/// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
+/// 传动轴、电缆、物品管和流体管只朝各自实际接得上的方块伸臂；取舍跟着各宿主的登记走。
 #[cfg(feature = "factory")]
 pub fn link_machines(
     registry: &mut Registry,
-    ranges: &[std::ops::Range<u32>],
+    _ranges: &[std::ops::Range<u32>],
 ) -> Result<(), String> {
-    for id in ranges.iter().flat_map(|r| r.clone()) {
-        let id = mw_world::BlockId(id);
-        let is_machine = match registry.def(id) {
-            Some(d) => match &d.shape {
-                Shape::Parts(p) => p.arms().is_none(),
-                _ => d.solid,
-            },
-            None => false,
-        };
-        if is_machine {
-            registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
-        }
-    }
     apply_arm_rules(registry)
 }
 
-/// 传动轴只朝接得了动力的方块伸臂；电缆和管道不朝明显接不了的伸臂。取舍跟着工厂的接线登记走。
+#[cfg(feature = "factory")]
+fn has_arms(registry: &Registry, id: mw_world::BlockId) -> bool {
+    matches!(
+        registry.def(id).map(|d| &d.shape),
+        Some(Shape::Parts(p)) if p.arms().is_some()
+    )
+}
+
 #[cfg(feature = "factory")]
 fn apply_arm_rules(registry: &mut Registry) -> Result<(), String> {
     // 没开工厂线的方块表里没有传动轴。
@@ -181,17 +172,66 @@ fn apply_arm_rules(registry: &mut Registry) -> Result<(), String> {
     for id in rules.drive {
         registry.update(id, |def| def.link_groups |= 1 << mw_world::STRAIGHT_GROUP)?;
     }
-    for id in rules.no_cable {
-        registry.update(id, |def| def.link_groups &= !CABLE_BIT)?;
+    for (ids, bit) in [
+        (rules.cable, CABLE_BIT),
+        (rules.item_pipe, ITEM_PIPE_BIT),
+        (rules.fluid_pipe, FLUID_PIPE_BIT),
+    ] {
+        for id in ids {
+            if !has_arms(registry, id) {
+                registry.update(id, |def| def.link_groups |= bit)?;
+            }
+        }
     }
-    for id in rules.no_pipe {
-        registry.update(id, |def| def.link_groups &= !PIPE_BITS)?;
+    link_pack_power_sites(registry)
+}
+
+/// 经 `SiteHost` 的 `watch_power` / `watch_generation` 贴电缆接电的玩法包站点。
+#[cfg(feature = "factory")]
+fn link_pack_power_sites(registry: &mut Registry) -> Result<(), String> {
+    let is_cabled = |target: &str| {
+        matches!(
+            target,
+            mw_packs::LAB_ID
+                | mw_packs::PLANTER_ID
+                | mw_packs::DISTILL_ID
+                | mw_packs::FURNACE_ID
+                | mw_packs::ARM_ID
+                | mw_packs::GENERATOR_ID
+                | mw_packs::LATTICE_ID
+        ) || {
+            #[cfg(feature = "husbandry")]
+            {
+                target == mw_packs::APIARY_SITES_ID
+            }
+            #[cfg(not(feature = "husbandry"))]
+            {
+                false
+            }
+        }
+    };
+    for site in mw_packs::pack_sites().sites {
+        if !is_cabled(site.target) {
+            continue;
+        }
+        let Some(first) = registry.lookup(site.block) else {
+            continue;
+        };
+        let turns = registry.state(first).map_or(1, |s| s.kind.variants());
+        for i in 0..u32::from(turns) {
+            let id = mw_world::BlockId(first.0 + i);
+            if !has_arms(registry, id) {
+                registry.update(id, |def| def.link_groups |= CABLE_BIT)?;
+            }
+        }
     }
     Ok(())
 }
 
-/// 电缆的连接组位，和物品管、流体管的连接组位。
+/// 电缆、物品管、流体管的连接组位。
 #[cfg(feature = "factory")]
-const CABLE_BIT: u32 = 1;
+const CABLE_BIT: u32 = 1 << 0;
 #[cfg(feature = "factory")]
-const PIPE_BITS: u32 = 0b110;
+const ITEM_PIPE_BIT: u32 = 1 << 1;
+#[cfg(feature = "factory")]
+const FLUID_PIPE_BIT: u32 = 1 << 2;

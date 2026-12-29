@@ -38,7 +38,7 @@ impl Sfx {
         let jukeboxes = game.active_jukeboxes();
         self.jukebox.update(
             eye,
-            game.global_time_ms(),
+            game.music_now_ms(),
             &self.mixer,
             &mut self.backend,
             &jukeboxes,

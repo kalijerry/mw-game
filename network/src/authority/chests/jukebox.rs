@@ -118,21 +118,39 @@ pub(super) fn slot_image(
         .collect()
 }
 
+/// 唱片机正上方格子的查询结果：区分未加载区块与已加载非箱体，避免未加载时误断播放列表。
+pub(super) enum AboveChest {
+    /// 上方区块未加载：暂缓结算并保留当前状态。
+    Unloaded,
+    /// 上方区块已加载（或已达 `Coord::MAX` 边界），但不存在可访问的播放列表箱体。
+    Missing,
+    /// 上方存在可访问的播放列表箱体。
+    Present([Coord; 3], Vec<Option<ItemStack>>),
+}
+
 pub(super) fn chest_above_state<'a>(
     st: &AuthorityState,
     names: &dyn Fn([Coord; 3]) -> Option<&'a str>,
     pos: [Coord; 3],
-) -> Option<([Coord; 3], Vec<Option<ItemStack>>)> {
-    let above = [pos[0], pos[1] + 1, pos[2]];
-    let block = names(above)?;
+) -> AboveChest {
+    let Some(y) = pos[1].checked_add(1) else {
+        return AboveChest::Missing;
+    };
+    let above = [pos[0], y, pos[2]];
+    let Some(block) = names(above) else {
+        return AboveChest::Unloaded;
+    };
     if !is_playlist_chest(block) {
-        return None;
+        return AboveChest::Missing;
     }
     let owner = st.chests.containers.locks.get(pos).map_or(0, |a| a.owner());
     if !st.chests.containers.locks.allows(above, owner) {
-        return None;
+        return AboveChest::Missing;
     }
-    Some((above, st.chests.containers.get(above)?.slots().to_vec()))
+    match st.chests.containers.get(above) {
+        Some(chest) => AboveChest::Present(above, chest.slots().to_vec()),
+        None => AboveChest::Missing,
+    }
 }
 
 pub(super) fn commit_jukebox(

@@ -18,6 +18,7 @@
 
 mod commit;
 mod domain;
+mod hazard;
 mod read;
 mod stage;
 mod state;
@@ -28,6 +29,7 @@ mod tests;
 
 pub use commit::commit;
 pub use domain::{EnvironmentDomain, Intent, Op};
+pub use mw_world::{LightningStrike, ThunderCtx};
 pub use read::EnvironmentRead;
 pub use stage::EnvironmentStage;
 pub use state::EnvironmentState;

@@ -211,6 +211,7 @@ pub(crate) fn build_noting(
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
     mw_sandbox::omni::register_omni_block(&mut registry)?;
+    mw_circuit::register_piston_blocks(&mut registry)?;
     mw_sandbox::jukebox::register_jukebox_block(&mut registry)?;
     mw_sandbox::deposit::register_placed_ores(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {

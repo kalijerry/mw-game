@@ -18,6 +18,12 @@
     "tier": 2,
     "speed_pct": 450,
     "max_durability": 220
+   },
+   "weapon": {
+    "kind": "pickaxe",
+    "base_damage": 4,
+    "attack_cooldown_ms": 833,
+    "reach_mm": 3000
    }
   },
   {
@@ -31,6 +37,13 @@
     "tier": 2,
     "speed_pct": 450,
     "max_durability": 220
+   },
+   "weapon": {
+    "kind": "axe",
+    "base_damage": 8,
+    "attack_cooldown_ms": 1100,
+    "reach_mm": 3000,
+    "shield_break": true
    }
   },
   {
@@ -52,7 +65,14 @@
    "category": "tool",
    "max_stack": 1,
    "color": 13536592,
-   "durability": 220
+   "durability": 220,
+   "weapon": {
+    "kind": "sword",
+    "base_damage": 6,
+    "attack_cooldown_ms": 625,
+    "reach_mm": 3000,
+    "sweep": true
+   }
   },
   {
    "key": "bronze_hoe",
