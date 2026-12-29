@@ -17,6 +17,9 @@ const WATER: Surroundings = Surroundings {
     starving: false,
     max_air_ms: 0,
     fire_resist: 0,
+    in_powder_snow: false,
+    freeze_immune: false,
+    cold_sensitivity: ColdSensitivity::Normal,
 };
 const LAND: Surroundings = Surroundings {
     regen_percent: 0,
@@ -30,6 +33,9 @@ const LAND: Surroundings = Surroundings {
     starving: false,
     max_air_ms: 0,
     fire_resist: 0,
+    in_powder_snow: false,
+    freeze_immune: false,
+    cold_sensitivity: ColdSensitivity::Normal,
 };
 
 #[test]

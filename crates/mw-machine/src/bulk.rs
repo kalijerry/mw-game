@@ -15,6 +15,32 @@ impl Machine {
         self.bulk
     }
 
+    /// 调整同时在制的工位数（至少 1）。已开工的批次不会被丢弃。
+    pub fn set_slots(&mut self, slots: usize) {
+        self.slots = slots.max(1);
+    }
+
+    /// 当前同时在制的工位数。
+    pub fn slots(&self) -> usize {
+        self.slots
+    }
+
+    /// 调整机器档位与供电端口档位（由工艺结构宿主按蓝图能力更新）。
+    pub fn set_tier(&mut self, tier: u8) {
+        self.tier = tier;
+        self.port.tier = tier;
+    }
+
+    /// 累计已开出的批序号（只增不减，供宿主追踪新开批次）。
+    pub fn next_seq(&self) -> u64 {
+        self.next_seq
+    }
+
+    /// 设置最多还能新开的批数（`None` 不限，`Some(n)` 由宿主按耗材余额核定；不入档）。
+    pub fn set_start_budget(&mut self, budget: Option<u64>) {
+        self.start_budget = budget;
+    }
+
     /// 这一批实际并几份：受上限、订单余量、进料和出料空位限制；调用方已确认至少一份能开工。
     pub(crate) fn bulk_runs(&self, order: &Order) -> u32 {
         let recipe = &order.recipe;

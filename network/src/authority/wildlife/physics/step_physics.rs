@@ -9,12 +9,15 @@ impl AuthorityState {
         let sim = self.sim_range();
         let blocks = self.physics_blocks()?;
         let weather = mw_world::environment::WeatherRegistry::new();
-        let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
+        let env_view = self.wildlife.environment().view(&weather);
+        let snowing = env_view.precipitation > 0;
+        let thundering = env_view.thunder;
         let outdoors = self.route.cur_dim.is_main();
         let gravity = self.cur_dim_gravity_accel();
         let seed = self.wildlife.env.seed();
         let skip_managed = self.dim.farm.is_some();
-        let steps = snow_steps(self.wildlife.physics.state.now_ms(), now);
+        let prev_ms = self.wildlife.physics.state.now_ms();
+        let steps = snow_steps(prev_ms, now);
         let proposed = {
             let (_, terrain) = self
                 .dim
@@ -69,6 +72,31 @@ impl AuthorityState {
                     .map(|(p, b)| ([p.x, p.y, p.z], b))
                     .collect();
                 proposed.sets.extend(fallen);
+                let active_list: Vec<ChunkPos> = match picked {
+                    Some(list) => list.to_vec(),
+                    None => terrain.chunks.keys().copied().collect(),
+                };
+                let all_list: Vec<ChunkPos> = if thundering {
+                    terrain.chunks.keys().copied().collect()
+                } else {
+                    Vec::new()
+                };
+                let hazards = hazards::collect_env_hazards(
+                    &mut host.state,
+                    &view,
+                    &blocks,
+                    mw_mod_voxel_sim::SimWindow {
+                        seed,
+                        from_ms: prev_ms,
+                        to_ms: now,
+                    },
+                    &active_list,
+                    &all_list,
+                    snowing,
+                    thundering,
+                    kind,
+                );
+                proposed.sets.extend(hazards);
             }
             proposed
         };

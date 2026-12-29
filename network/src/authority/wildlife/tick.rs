@@ -31,8 +31,15 @@ impl Wildlife {
             .clock_ms()
             .checked_add(dt)
             .context("actor clock exhausted")?;
+        let held_weather = (!self.weather_cycle).then(|| self.env.env().weather().to_owned());
         run_env(&mut self.env, EnvOp::Advance { until_ms: sim_ms })
             .map_err(|e| anyhow!("environment advance {e}"))?;
+        if let Some(weather) = held_weather {
+            if self.env.env().weather() != weather {
+                run_env(&mut self.env, EnvOp::SetWeather(weather))
+                    .map_err(|e| anyhow!("environment hold weather {e}"))?;
+            }
+        }
         self.refresh_environment();
         // 装载只用来停放和唤醒实体，没有实体的区块不用交：视距大时已装载的有好几万块。
         let homes: BTreeSet<_> = self.actors.book().chunks().collect();

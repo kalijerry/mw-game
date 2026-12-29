@@ -82,7 +82,9 @@ impl FactoryState {
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
         self.wire_structures(world, events);
-        self.thermal.take_dropped()
+        let mut out = self.thermal.take_dropped();
+        out.extend(self.process.take_dropped());
+        out
     }
 
     /// 同 [`Self::apply_structures`]，退出的货物留到下一次再取。
@@ -93,6 +95,10 @@ impl FactoryState {
         let formed = |pos| structures.formed_info(pos);
         let factory = &mut self.industry.shop.factory;
         self.thermal.apply_formed(factory, seen, events, formed);
+        let formed_ports = |pos| structures.formed_ports(pos, world);
+        let report = |pos| structures.report(pos).cloned();
+        self.process
+            .apply(factory, seen, events, formed, formed_ports, report);
         self.powerplants.apply(factory, seen, events, formed);
         self.powerplants.relink(factory);
         self.storage.apply(factory, seen, events, formed);
@@ -183,6 +189,7 @@ impl FactoryState {
         phase: &mut (dyn FnMut(&'static str) + Send),
     ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
+        self.process.relink(&mut self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
         self.resolvers.relink(&self.industry.shop.factory);
         self.catalyst_forges.relink(&self.industry.shop.factory);

@@ -28,6 +28,8 @@ pub struct PhysicsState {
     pub(crate) random: RandomTickState,
     pub(crate) composters: ComposterMap,
     pub(crate) rev: u64,
+    pub(crate) fire_disabled: bool,
+    pub(crate) rod_pulses: mw_world::RodPulses,
 }
 
 impl PhysicsState {

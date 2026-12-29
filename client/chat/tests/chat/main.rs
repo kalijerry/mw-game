@@ -113,7 +113,7 @@ fn every_spec_parses_to_something_or_a_usage_error() {
 
 #[test]
 fn completion_suggests_commands_and_options() {
-    assert_eq!(suggest("/gam"), vec!["/gamemode"]);
+    assert_eq!(suggest("/gam"), vec!["/gamemode", "/gamerule"]);
     assert!(suggest("/").len() >= SPECS.len());
     assert_eq!(suggest("/gamemode c"), vec!["/gamemode creative"]);
     assert_eq!(suggest("/time set ni"), vec!["/time set night"]);

@@ -26,10 +26,15 @@ impl MachineScreen {
         let tokens = out.look.tokens();
         let w = crate::widgets::grid_width(9);
         let h = rows.len() as f32 * ROW_HEIGHT + 6.0;
-        let card = Rect::new(self.origin.0, self.origin.1 - 2.0, w, h);
+        let top = if machine.spec().slots.is_empty() && machine.spec().gauges.is_empty() {
+            self.origin.1 - 2.0
+        } else {
+            self.origin.1 + (machine.spec().height - h - 4.0).max(0.0)
+        };
+        let card = Rect::new(self.origin.0, top, w, h);
         draw_console_card(out, card, None);
         for (i, row) in rows.iter().enumerate() {
-            let y = self.origin.1 + i as f32 * ROW_HEIGHT;
+            let y = top + 2.0 + i as f32 * ROW_HEIGHT;
             if i > 0 {
                 out.fill(
                     Rect::new(card.x + 6.0, y - 1.0, (card.w - 12.0).max(0.0), 1.0),

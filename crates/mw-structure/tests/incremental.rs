@@ -55,6 +55,7 @@ fn blueprint() -> Blueprint {
                         kind: PortKind::Power,
                         allowed: vec![port],
                         optional: true,
+                        index: 0,
                     },
                     _ => Slot::Shell {
                         allowed: vec![shell, trim],

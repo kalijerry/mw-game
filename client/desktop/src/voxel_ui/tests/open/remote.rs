@@ -27,6 +27,7 @@ pub(super) fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> Machine
         faces: 0,
         tanks: Vec::new(),
         page: Vec::new(),
+        process: None,
     }
 }
 

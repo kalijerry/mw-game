@@ -27,7 +27,10 @@ impl Play {
                 return;
             }
         }
-        if !(down && self.overlay.map.open) || self.overlay.wp_ui.is_open() {
+        if !(down && self.overlay.map.open)
+            || self.overlay.wp_ui.is_open()
+            || self.overlay.realm_relink.is_open()
+        {
             return;
         }
         let size = self.window.inner_size();
@@ -130,6 +133,31 @@ impl Play {
             self.push_notice(note);
         }
         self.forward_remote_claims();
+    }
+
+    /// 执行门路重连器窗口里的传送/返回/关闭操作。每帧调用。
+    pub(in crate::voxel_app) fn finish_realm_relink(&mut self) {
+        let acts = self.overlay.realm_relink.take_acts();
+        if acts.is_empty() {
+            return;
+        }
+        self.overlay.close_realm_relink();
+        self.sync_cursor();
+        let Some(session) = &self.net else {
+            return;
+        };
+        for act in acts {
+            let (verb, arg) = match act {
+                crate::overlay::realm_relink::Act::Go(n) => ("go", n.to_string()),
+                crate::overlay::realm_relink::Act::Return => ("return", String::new()),
+                crate::overlay::realm_relink::Act::Close => continue,
+            };
+            session.send(mw_net::SessionCmd::Intent {
+                system: "realm_relink".into(),
+                verb: verb.into(),
+                arg,
+            });
+        }
     }
 
     /// 地图开着时取一遍停靠点，并同步触屏载具驾驶模式。每帧调用。

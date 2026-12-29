@@ -32,11 +32,13 @@ pub mod environment;
 pub mod face;
 mod face_buf;
 pub mod finish;
+pub mod fire;
 mod flame_mesh;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
 pub mod fluid_sim;
+pub mod frost;
 pub mod glow;
 pub mod gravity;
 pub mod greedy;
@@ -85,6 +87,7 @@ pub mod state;
 mod state_info;
 pub mod support;
 mod textures;
+pub mod thunder;
 pub mod tilt;
 pub mod tint;
 pub mod tool;
@@ -108,12 +111,24 @@ pub use coords::{
 };
 pub use dwell::{DwellTracker, DEFAULT_DWELL_MS, DWELL_MAX_ENTRIES, DWELL_RADIUS};
 pub use finish::{BlockFinish, Cover, Joins, MeshDetail, Petals, Tall};
+pub use fire::{
+    fire_damage_for, fire_step, fire_steps, flammability, ignite_at, ignition_block, is_fire_name,
+    is_permanent_fire, is_soul_base, FireRuleGate, FireStepCtx, Flammability, IgniteSource,
+    DO_FIRE_TICK_RULE, FIRE_BLOCK, FIRE_BURN_MS, FIRE_DAMAGE_NORMAL, FIRE_DAMAGE_SOUL,
+    FIRE_STEP_MS, SOUL_BASE_BLOCKS, SOUL_FIRE_BLOCK,
+};
 pub use fluid::{
     drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,
     SOURCE_HEIGHT,
 };
 pub use fluid_def::{FluidClass, FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
+pub use frost::{
+    can_freeze_water, frost_step, frost_steps, ice_break_replacement, is_powder_snow,
+    pour_powder_snow, powder_snow_climb, powder_snow_collides, scoop_powder_snow, should_melt_ice,
+    FrostEnv, FROST_STEP_MS, ICE_BLOCK, ICE_MELT_LIGHT, POWDER_SNOW_BLOCK, POWDER_SNOW_BUCKET_ITEM,
+    WATER_BLOCK, WATER_FREEZE_MAX_LIGHT,
+};
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
 pub use hull::{hull_top_mm, Hull, HullCell};
@@ -146,12 +161,22 @@ pub use placement_code::{placed_variant, HAND_SNEAK, LOOK_NONE, LOOK_USE_ONLY};
 pub use precipitation::{Precipitation, PrecipitationAt, SNOW_LINE_Y};
 pub use selection::{hull_sight, outline_groups, selection_boxes, sight_boxes};
 pub use sim_range::SimRange;
-pub use snowfall::{snow_steps, snowfall, snowmelt, SNOW_LAYER, SNOW_STEP_MS};
+pub use snowfall::{
+    snow_layer_block, snow_layer_count, snow_layer_drop_count, snow_steps, snowfall, snowmelt,
+    snowmelt_with_light, stack_snow_block, unstack_snow_block, MAX_SNOW_LAYERS, SNOW_BLOCK,
+    SNOW_LAYER, SNOW_LAYER_NAMES, SNOW_MELT_LIGHT, SNOW_STEP_MS,
+};
 pub use state::{
     merge_slab, placement_index, stack_states, Aabb, Placement, Shape, StateInfo, StateKind, UNITS,
 };
 pub use support::{can_stand, Broke, Support};
 pub use textures::{TextureLayout, TextureSlots};
+pub use thunder::{
+    copper_deoxidize_name, find_nearest_rod, lightning_transform_for, resolve_lightning,
+    thunder_steps, thunder_strike, LightningStrike, LightningTransform, RodPulses, ThunderCtx,
+    LIGHTNING_COPPER_RADIUS, LIGHTNING_DAMAGE, LIGHTNING_ROD_BLOCK, LIGHTNING_ROD_PULSE_MS,
+    LIGHTNING_ROD_RADIUS, LIGHTNING_ROD_SIGNAL, LIGHTNING_STEP_MS,
+};
 pub use tilt::Tilt;
 pub use tint::TintField;
 pub use tool::*;

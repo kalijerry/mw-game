@@ -35,8 +35,9 @@ impl Ui {
                     items: data.items,
                     recipes: &scoped,
                 };
-                let stock = crate::card_stock::of(&self.screen, data, player);
-                s.draw(&scoped_data, &stock, out)
+                let stock =
+                    crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
+                s.draw_with_stock(&scoped_data, &stock.total, &stock.own, out)
             }
             Screen::Label(s) => s.draw(out),
             Screen::External => {}

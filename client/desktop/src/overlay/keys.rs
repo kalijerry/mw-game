@@ -92,6 +92,13 @@ impl Overlay {
             }
             return Press::Used(None);
         }
+        if self.realm_relink.is_open() {
+            if k == Key::Escape && !repeat {
+                self.close_realm_relink();
+                self.swallow = true;
+            }
+            return Press::Used(None);
+        }
         if self.wp_ui.is_open() {
             if self.wp_ui_typing() {
                 if k == Key::Escape && !repeat {

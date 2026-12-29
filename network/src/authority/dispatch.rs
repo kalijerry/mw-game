@@ -87,6 +87,10 @@ pub(super) enum SimRequest {
         pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::chest_query::ChestSnapshot>>,
     },
+    NearbyStockQuery {
+        ticket: [u8; 32],
+        reply: oneshot::Sender<Result<Vec<(String, u32)>>>,
+    },
     FactoryQuery {
         ticket: [u8; 32],
         pos: [Coord; 3],

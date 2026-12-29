@@ -34,6 +34,7 @@ mod stage;
 mod state;
 mod system;
 mod waiting;
+mod weather_sim;
 
 #[cfg(test)]
 mod tests;
@@ -60,6 +61,7 @@ pub use leaves::{
     LEAF_BUDGET, LEAF_DEFER_STEPS, LEAF_FIRST_DELAY_STEPS, LEAF_STAGGER_STEPS, MAX_LEAF_DIST,
 };
 pub use module::PhysicsModule;
+pub use mw_world::{FireStepCtx, FrostEnv, LightningStrike, ThunderCtx};
 pub use random_tick::{
     pick_step_chunks, sample_chunk_cells, RandomTickState, DEFAULT_RANDOM_TICK_SPEED,
     MAX_RANDOM_TICK_CHUNKS, MAX_RANDOM_TICK_SPEED, MAX_RANDOM_TICK_STEPS, RANDOM_TICK_STEP_MS,
@@ -67,6 +69,7 @@ pub use random_tick::{
 pub use stage::PhysicsStage;
 pub use state::{PhysicsState, MAX_LOOSE_DEFERS};
 pub use system::{PhysicsSnapshot, PhysicsSystem};
+pub use weather_sim::SimWindow;
 
 /// 物理域与系统的稳定标识，同 `mw_runtime::System::name`。
 pub const PHYSICS_ID: &str = "base:voxel_sim";

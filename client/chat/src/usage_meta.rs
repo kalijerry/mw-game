@@ -112,6 +112,13 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
         "keepinventory",
         &[p("state", "[on|off]", "chat.arg.keepinventory.state")],
     ),
+    su(
+        "gamerule",
+        &[
+            p("rule", "<rule>", "chat.arg.gamerule.rule"),
+            p("value", "[value]", "chat.arg.gamerule.value"),
+        ],
+    ),
     su("map", &[]),
     su(
         "minimap",
