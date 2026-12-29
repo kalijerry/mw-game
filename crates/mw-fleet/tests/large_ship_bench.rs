@@ -1,5 +1,5 @@
 //! 十万格大船基准：航行、整舱漫水、挖放及炮击的车队固定步耗时。
-//! 运行 `cargo run --release --locked -p mw-fleet --example large_ship`。
+//! 运行 `cargo test --release --locked -p mw-fleet --test large_ship_bench -- --ignored --nocapture`。
 //! 通过读档入口构造同一条船，便于在旧归集上限下测出可比的基线。
 
 use mw_armor::shell::{ShellImpact, ShellKind};
@@ -241,7 +241,9 @@ fn steps(label: &str, case: &mut Case, count: usize) {
     report(label, times);
 }
 
-fn main() {
+#[test]
+#[ignore = "用优化构建单独测量大船物理步和改格耗时"]
+fn sail_flood_edit_and_hit() {
     assert_eq!(
         HOLD,
         ((LENGTH - 2) * (WIDTH - 2 * WING) * (HEIGHT - 3)) as usize
