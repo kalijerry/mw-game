@@ -178,3 +178,13 @@ impl<'a> Cells<'a> {
             .collect()
     }
 }
+
+impl PhysicsRead for Cells<'_> {
+    fn block(&self, pos: Pos) -> Option<BlockId> {
+        Cells::block(self, bp(pos))
+    }
+
+    fn registry(&self) -> &dyn BlockRegistry {
+        Cells::reg(self)
+    }
+}

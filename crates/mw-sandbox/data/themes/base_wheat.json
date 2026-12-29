@@ -1,0 +1,62 @@
+{
+ "items": [
+  {
+   "key": "seed_wheat",
+   "name": "小麦种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11579472
+  },
+  {
+   "key": "produce_wheat",
+   "name": "小麦",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14467160
+  },
+  {
+   "key": "bread",
+   "name": "面包",
+   "category": "other",
+   "max_stack": 64,
+   "color": 13146700,
+   "food": {
+    "satiety": 5,
+    "groups": [
+     "grain"
+    ]
+   }
+  }
+ ],
+ "recipes": [
+  {
+   "id": "seed_wheat_from_wheat",
+   "station": "hand",
+   "shapeless": [
+    "produce_wheat"
+   ],
+   "output": {
+    "item": "seed_wheat",
+    "count": 2
+   }
+  },
+  {
+   "id": "bread",
+   "station": "workbench",
+   "shape": [
+    "WWW"
+   ],
+   "key": {
+    "W": "produce_wheat"
+   },
+   "output": {
+    "item": "bread",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {
+  "seed_wheat": "清理草丛与高草时获得",
+  "produce_wheat": "收获成熟小麦获得"
+ }
+}

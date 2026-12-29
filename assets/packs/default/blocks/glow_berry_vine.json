@@ -1,0 +1,8 @@
+{
+  "base:glow_berry_vine": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "leaf_vine"
+  }
+}

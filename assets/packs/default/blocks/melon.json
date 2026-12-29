@@ -1,0 +1,10 @@
+{
+  "base:melon": {
+    "model": "faces",
+    "faces": {
+      "up": "cactus_top",
+      "side": "cactus_side",
+      "down": "cactus_top"
+    }
+  }
+}

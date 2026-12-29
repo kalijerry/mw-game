@@ -62,6 +62,14 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "signal_extra"
     "connectors"
     "brewing"
+    "composter"
+    "bone"
+    "bone_meal"
+    "base_wheat"
+    "base_crops"
+    "base_saplings_core"
+    "base_saplings_extra"
+    "base_world_flora"
     "copper_golem"
 };
 
@@ -230,29 +238,51 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "signal_resonance_crystal",
         ]),
         "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
-        "copper_golem" => Some(&[
-            "gold_nugget",
-            "gold_ingot",
-            "gold_block",
-            "honeycomb",
-            "carved_pumpkin",
-            "copper_chest",
-            "copper_chest_exposed",
-            "copper_chest_weathered",
-            "copper_chest_oxidized",
-            "waxed_copper_chest",
-            "waxed_copper_chest_exposed",
-            "waxed_copper_chest_weathered",
-            "waxed_copper_chest_oxidized",
-            "copper_golem_statue",
-            "copper_golem_statue_exposed",
-            "copper_golem_statue_weathered",
-            "copper_golem_statue_oxidized",
-            "waxed_copper_golem_statue",
-            "waxed_copper_golem_statue_exposed",
-            "waxed_copper_golem_statue_weathered",
-            "waxed_copper_golem_statue_oxidized",
+        "composter" => Some(&["composter"]),
+        "bone" => Some(&["bone"]),
+        "bone_meal" => Some(&["bone_meal"]),
+        "base_wheat" => Some(&["seed_wheat", "produce_wheat", "bread"]),
+        "base_crops" => Some(&[
+            "seed_carrot",
+            "produce_carrot",
+            "seed_potato",
+            "produce_potato",
+            "seed_beet",
+            "produce_beet",
+            "seed_pumpkin",
+            "produce_pumpkin",
+            "seed_melon",
+            "produce_melon",
+            "seed_cane",
+            "produce_cane",
+            "seed_bamboo",
+            "produce_bamboo",
         ]),
+        "base_world_flora" => Some(&[
+            "kelp",
+            "moss_block",
+            "mycelium",
+            "trunk_fungus",
+            "melon",
+            "pumpkin",
+        ]),
+        "base_saplings_core" => Some(&[
+            "sapling_oak",
+            "sapling_birch",
+            "sapling_pine",
+            "sapling_steam",
+        ]),
+        "base_saplings_extra" => Some(&[
+            "sapling_resin",
+            "sapling_nut",
+            "sapling_citrus",
+            "sapling_maple",
+            "sapling_giant",
+            "sapling_fruit",
+            "sapling_frost",
+            "sapling_palm",
+        ]),
+        "copper_golem" => Some(crate::copper_golem::TOOL_GROUP),
         _ => None,
     }
 }
