@@ -6,7 +6,7 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 51] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 68] = [
     ("base:crafter", 10),
     ("base:jukebox", 1),
     ("base:dispenser", 9),
@@ -22,6 +22,23 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 51] = [
     ("base:dropper:up", 9),
     ("base:dropper:down", 9),
     ("base:chest", CHEST_SLOTS),
+    ("base:portable_box", CHEST_SLOTS),
+    ("base:portable_box_white", CHEST_SLOTS),
+    ("base:portable_box_orange", CHEST_SLOTS),
+    ("base:portable_box_magenta", CHEST_SLOTS),
+    ("base:portable_box_light_blue", CHEST_SLOTS),
+    ("base:portable_box_yellow", CHEST_SLOTS),
+    ("base:portable_box_lime", CHEST_SLOTS),
+    ("base:portable_box_pink", CHEST_SLOTS),
+    ("base:portable_box_gray", CHEST_SLOTS),
+    ("base:portable_box_light_gray", CHEST_SLOTS),
+    ("base:portable_box_cyan", CHEST_SLOTS),
+    ("base:portable_box_purple", CHEST_SLOTS),
+    ("base:portable_box_blue", CHEST_SLOTS),
+    ("base:portable_box_brown", CHEST_SLOTS),
+    ("base:portable_box_green", CHEST_SLOTS),
+    ("base:portable_box_red", CHEST_SLOTS),
+    ("base:portable_box_black", CHEST_SLOTS),
     ("base:trapped_chest", CHEST_SLOTS),
     ("base:copper_chest", CHEST_SLOTS),
     ("base:copper_chest_exposed", CHEST_SLOTS),
