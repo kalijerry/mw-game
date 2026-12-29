@@ -93,9 +93,18 @@ impl AuthorityState {
             }
             return Ok(());
         }
-        if !self.server.srv_world.gamerules.do_trader_spawning
-            || !self.wildlife.village.state.wandering.should_spawn(now_ms)
+        if !self.server.srv_world.gamerules.do_trader_spawning {
+            return Ok(());
+        }
+        // 新建世界首拍先登记首个到访延迟（1 个游戏日），避免开档瞬间在出生点贴脸生成。
         {
+            let w = &mut self.wildlife.village.state.wandering;
+            if w.active.is_none() && w.visit_index == 0 && w.next_spawn_ms == 0 {
+                w.next_spawn_ms = now_ms.saturating_add(DEFAULT_DAY_MS);
+                return Ok(());
+            }
+        }
+        if !self.wildlife.village.state.wandering.should_spawn(now_ms) {
             return Ok(());
         }
         let Some((_, feet)) = self.online_feet().into_iter().next() else {
