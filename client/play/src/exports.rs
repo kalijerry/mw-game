@@ -28,6 +28,7 @@ pub use crate::dimension_travel::{
 pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
+pub use crate::drop_smooth::{DropCoverage, DropFeedEvent, DropFeedFrame, DropFeedItem};
 pub use crate::dropped::Dropped;
 pub use crate::expedition_hud::{
     ExpeditionHudState, ExpeditionOrderItem, ExpeditionOrderSnapshot, ExpeditionPowerPriority,
