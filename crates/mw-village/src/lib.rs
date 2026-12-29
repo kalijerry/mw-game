@@ -12,6 +12,8 @@ mod offer;
 pub mod pricing;
 mod resident;
 mod state;
+pub mod village_styles;
+pub mod villager_life;
 mod walk;
 pub mod wandering;
 
