@@ -37,6 +37,7 @@ mod quick;
 pub(crate) mod redo;
 mod respawn;
 mod spawn;
+mod spawn_egg;
 mod tell;
 mod uses;
 mod village;

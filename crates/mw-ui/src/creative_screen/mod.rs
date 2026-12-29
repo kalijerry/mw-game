@@ -125,7 +125,8 @@ impl CreativeScreen {
                     let def = reg.get(i);
                     cat.is_none_or(|c| def.category == c)
                         && (fuzzy_match(&crate::i18n::item_def_name(def), &self.query)
-                            || fuzzy_match(&def.key, &self.query))
+                            || fuzzy_match(&def.key, &self.query)
+                            || def.aliases.iter().any(|a| fuzzy_match(a, &self.query)))
                 })
                 .collect()
         };
