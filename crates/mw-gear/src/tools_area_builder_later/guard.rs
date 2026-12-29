@@ -14,18 +14,10 @@ pub enum ProtectedKind {
 }
 
 /// 区域清理与替换的护箱开关。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ClearGuard {
     /// 是否允许拆除受保护的容器与机器；默认 `false`（跳过不拆）。
     pub allow_protected: bool,
-}
-
-impl Default for ClearGuard {
-    fn default() -> Self {
-        Self {
-            allow_protected: false,
-        }
-    }
 }
 
 /// 单格在区域清理或替换中的处置结论。
