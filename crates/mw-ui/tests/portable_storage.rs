@@ -116,6 +116,29 @@ fn bundle_scroll_selects_and_right_click_extracts_exact_stack() {
             .used_weight,
         26
     );
+
+    // 异常堆叠态收纳袋（count > 1）滚轮不改写，右键走常规拆分而非取出。
+    let stacked = ctx.inv.get(0).unwrap().with_count(2);
+    ctx.inv.set(0, Some(stacked));
+    assert!(panel.event(&UiEvent::Scroll(1), &r, &mut ctx).is_empty());
+    assert_eq!(ctx.inv.get(0).unwrap().count, 2);
+    panel.event(
+        &UiEvent::Press {
+            button: Button::Right,
+            shift: false,
+        },
+        &r,
+        &mut ctx,
+    );
+    panel.event(
+        &UiEvent::Release {
+            button: Button::Right,
+        },
+        &r,
+        &mut ctx,
+    );
+    assert_eq!(ctx.cur.0.unwrap().count, 1);
+    assert_eq!(ctx.inv.get(0).unwrap().count, 1);
 }
 
 #[test]

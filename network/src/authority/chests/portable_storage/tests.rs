@@ -14,7 +14,7 @@ use crate::authority::chests::portable_storage::res_key;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::TerrainModule;
 
-fn test_state() -> AuthorityState {
+pub(super) fn test_state() -> AuthorityState {
     let reg = reference().unwrap();
     let names = (0..reg.len())
         .map(|i| reg.def(BlockId(i as u32)).unwrap().name.clone())

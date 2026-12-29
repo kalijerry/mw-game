@@ -127,8 +127,8 @@ impl PortableBoxPayload {
         Ok(slots)
     }
 
-    /// 编码为版本 1 二进制载荷字节（校验防套娃、升序槽位与字节上限）。
-    pub fn encode(&self) -> Result<Vec<u8>, StorageError> {
+    /// 编码为版本 1 二进制载荷字节（仅校验结构与防套娃，不拦截 [`MAX_BYTES`]）。
+    fn encode_unbounded(&self) -> Result<Vec<u8>, StorageError> {
         let mut w = Writer::new();
         w.u32(self.slots.len() as u32);
         let mut prev: Option<u8> = None;
@@ -149,7 +149,12 @@ impl PortableBoxPayload {
             w.u8(entry.slot).str(&entry.key).u32(entry.count);
             write_data_map(&mut w, &entry.data)?;
         }
-        let bytes = w.finish();
+        Ok(w.finish())
+    }
+
+    /// 编码为版本 1 二进制载荷字节（校验防套娃、升序槽位与字节上限）。
+    pub fn encode(&self) -> Result<Vec<u8>, StorageError> {
+        let bytes = self.encode_unbounded()?;
         if bytes.len() > MAX_BYTES {
             return Err(StorageError::TooLarge(bytes.len()));
         }
@@ -238,7 +243,9 @@ impl BlockEntityPayload for PortableBoxPayload {
         if self.is_empty() {
             None
         } else {
-            self.encode().ok()
+            // 不吞掉编码错误：超 MAX_BYTES 交由 export_payload 显式报错，
+            // 非空箱校验失败也不回退成 None，防止被误判为空箱并抹除载荷。
+            Some(self.encode_unbounded().unwrap_or_default())
         }
     }
 

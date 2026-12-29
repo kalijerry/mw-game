@@ -14,27 +14,39 @@ const THUMB_COLS: usize = 8;
 /// 为收纳袋和便携折叠储物箱追加纯文本摘要行（供 `tips::stack_lines` 使用）。
 pub(crate) fn append_storage_lines(lines: &mut Vec<String>, reg: &ItemRegistry, stack: ItemStack) {
     if let Some(summary) = reg.bundle_summary(stack) {
-        lines.push(format!(
-            "容量：{}/{}",
-            summary.used_weight, summary.max_weight
+        lines.push(crate::i18n::tr_args(
+            "ui.storage.bundle_capacity",
+            &[
+                ("used", &summary.used_weight.to_string()),
+                ("max", &summary.max_weight.to_string()),
+            ],
         ));
         if let Some(&(item, count)) = summary.entries.get(summary.selected) {
             let name = crate::i18n::item_def_name(reg.get(item));
-            lines.push(format!("已选：{name} ×{count}"));
+            lines.push(crate::i18n::tr_args(
+                "ui.storage.bundle_selected",
+                &[("name", &name), ("count", &count.to_string())],
+            ));
         }
         return;
     }
     if let Some(summary) = reg.portable_box_summary(stack) {
-        lines.push(format!(
-            "槽位：{}/{}",
-            summary.filled_slots, summary.total_slots
+        lines.push(crate::i18n::tr_args(
+            "ui.storage.box_slots",
+            &[
+                ("used", &summary.filled_slots.to_string()),
+                ("max", &summary.total_slots.to_string()),
+            ],
         ));
         for (item, count) in summary.preview {
             let name = crate::i18n::item_def_name(reg.get(item));
             lines.push(format!("{name} ×{count}"));
         }
         if summary.hidden_kinds > 0 {
-            lines.push(format!("另有 {} 种物品", summary.hidden_kinds));
+            lines.push(crate::i18n::tr_args(
+                "ui.storage.box_more",
+                &[("count", &summary.hidden_kinds.to_string())],
+            ));
         }
     }
 }
@@ -55,10 +67,18 @@ pub(crate) fn append_storage_rows(
         rows.push(RichTipRow::CapacityBar {
             used: summary.used_weight,
             max: summary.max_weight,
-            label: format!("容量：{}/{}", summary.used_weight, summary.max_weight),
+            label: crate::i18n::tr_args(
+                "ui.storage.bundle_capacity",
+                &[
+                    ("used", &summary.used_weight.to_string()),
+                    ("max", &summary.max_weight.to_string()),
+                ],
+            ),
         });
         if summary.entries.is_empty() {
-            rows.push(RichTipRow::Footer("空收纳袋（右键放入物品）".into()));
+            rows.push(RichTipRow::Footer(crate::i18n::tr(
+                "ui.storage.bundle_empty",
+            )));
         } else {
             let items: Vec<(ItemId, Color, u32)> = summary
                 .entries
@@ -74,11 +94,16 @@ pub(crate) fn append_storage_rows(
                 rows.push(RichTipRow::IconLine {
                     icon: IconKind::Check,
                     color: tokens.accent_primary.fg,
-                    text: format!("选中：{name} ×{count}"),
+                    text: crate::i18n::tr_args(
+                        "ui.storage.bundle_selected_short",
+                        &[("name", &name), ("count", &count.to_string())],
+                    ),
                     mono: false,
                 });
             }
-            rows.push(RichTipRow::Footer("滚轮切换 · 右键取出选中".into()));
+            rows.push(RichTipRow::Footer(crate::i18n::tr(
+                "ui.storage.bundle_hint",
+            )));
         }
         return;
     }
@@ -91,10 +116,16 @@ pub(crate) fn append_storage_rows(
         rows.push(RichTipRow::CapacityBar {
             used: summary.filled_slots as u32,
             max: summary.total_slots as u32,
-            label: format!("槽位：{}/{}", summary.filled_slots, summary.total_slots),
+            label: crate::i18n::tr_args(
+                "ui.storage.box_slots",
+                &[
+                    ("used", &summary.filled_slots.to_string()),
+                    ("max", &summary.total_slots.to_string()),
+                ],
+            ),
         });
         if summary.preview.is_empty() {
-            rows.push(RichTipRow::Footer("空箱".into()));
+            rows.push(RichTipRow::Footer(crate::i18n::tr("ui.storage.box_empty")));
         } else {
             for (id, count) in summary.preview {
                 let name = crate::i18n::item_def_name(reg.get(id));
@@ -106,9 +137,9 @@ pub(crate) fn append_storage_rows(
                 });
             }
             if summary.hidden_kinds > 0 {
-                rows.push(RichTipRow::Footer(format!(
-                    "另有 {} 种物品",
-                    summary.hidden_kinds
+                rows.push(RichTipRow::Footer(crate::i18n::tr_args(
+                    "ui.storage.box_more",
+                    &[("count", &summary.hidden_kinds.to_string())],
                 )));
             }
         }

@@ -198,6 +198,53 @@ fn portable_box_round_trips_27_slots_and_forbids_nesting() {
     // 空箱不写载荷，保持可归并身份。
     let empty_box = r.with_portable_box_contents(box_stack, None).unwrap();
     assert!(empty_box.same_kind(&stack(&r, "portable_box_blue", 1)));
+
+    // 超 MAX_BYTES 非空箱必须由 export_payload 显式报错，绝不静默抹成 None（空箱）。
+    let mut big_data = std::collections::BTreeMap::new();
+    big_data.insert("blob".into(), vec![0x5a; mw_payload::MAX_BYTES + 16]);
+    let oversized = PortableBoxPayload {
+        slots: vec![PortableBoxSlot {
+            slot: 0,
+            key: "stone".into(),
+            count: 1,
+            data: big_data,
+        }],
+    };
+    assert!(matches!(
+        export_payload(&oversized, &r),
+        Err(PayloadError::TooLarge(_))
+    ));
+    // 非空校验失败同样不得静默变成 None（空箱）。
+    let dup_exported = export_payload(&duplicate, &r).unwrap().unwrap();
+    assert!(import_payload(&mut restored, &dup_exported, &r).is_err());
+}
+
+#[test]
+fn bundle_rejects_overweight_count_and_stacked_mutation() {
+    let r = reg();
+    // 编码总件数超过 64（最小单位权重 1）必须被解码拒绝。
+    let mut w = mw_payload::Writer::new();
+    w.u32(0).u32(2);
+    w.str("stone").u32(40).u32(0);
+    w.str("pearl").u32(25).u32(0);
+    assert_eq!(
+        BundleContents::decode(&w.finish()),
+        Err(StorageError::WeightExceeded)
+    );
+    // 异常堆叠态（count != 1）不得原地改写多份拷贝。
+    let stacked_bag = stack(&r, "bundle", 2);
+    assert_eq!(
+        r.bundle_insert(stacked_bag, stack(&r, "stone", 1)),
+        Err(StorageError::InvalidCount)
+    );
+    assert_eq!(
+        r.bundle_take_selected(stacked_bag),
+        Err(StorageError::InvalidCount)
+    );
+    assert_eq!(
+        r.bundle_scroll(stacked_bag, 1),
+        Err(StorageError::InvalidCount)
+    );
 }
 
 #[test]

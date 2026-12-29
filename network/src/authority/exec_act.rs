@@ -46,15 +46,16 @@ pub(super) fn run_act(
         ticket,
         (player, op, now, digest),
         cmd,
-    )? {
-        Some(receipt) => Ok(receipt),
-        None => check_and_commit(
+    ) {
+        Ok(Some(receipt)) => Ok(receipt),
+        Ok(None) => check_and_commit(
             st,
             ticket,
             (player, op, now, digest),
             (cmd, chain, sneak),
             &mut dug,
         ),
+        Err(e) => Err(e),
     };
     match done {
         Ok(receipt) => {

@@ -33,6 +33,8 @@ mod ops;
 mod place;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_place;
 
 pub(in crate::authority) fn res_key(reg: &ItemRegistry, stack: ItemStack) -> ResKey {
     let data = stack
@@ -43,7 +45,7 @@ pub(in crate::authority) fn res_key(reg: &ItemRegistry, stack: ItemStack) -> Res
     ResKey::new(reg.get(stack.item).key.clone(), data)
 }
 
-pub(super) fn block_name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
+pub(super) fn block_id_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<mw_world::BlockId> {
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let chunk_pos = ChunkPos::new(
         pos[0].div_euclid(coord(CHUNK_SIZE)),
@@ -55,7 +57,11 @@ pub(super) fn block_name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<Stri
         pos[1].rem_euclid(coord(CHUNK_SIZE)) as u8,
         pos[2].rem_euclid(coord(CHUNK_SIZE)) as u8,
     );
-    let id = snap.chunks.get(&chunk_pos)?.get(local);
+    Some(snap.chunks.get(&chunk_pos)?.get(local))
+}
+
+pub(super) fn block_name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
+    let id = block_id_at(st, pos)?;
     st.catalog.block_names.get(id.0 as usize).cloned()
 }
 

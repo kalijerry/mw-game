@@ -98,7 +98,7 @@ fn try_bundle_right_click(
     let Some(bag) = *slot else {
         return false;
     };
-    if !mw_items::storage::is_bundle_key(&reg.get(bag.item).key) {
+    if bag.count != 1 || !mw_items::storage::is_bundle_key(&reg.get(bag.item).key) {
         return false;
     }
     match cursor.0 {
@@ -142,7 +142,7 @@ pub(crate) fn scroll_bundle(
     let Some(bag) = inv.get(t.index) else {
         return false;
     };
-    if !mw_items::storage::is_bundle_key(&reg.get(bag.item).key) {
+    if bag.count != 1 || !mw_items::storage::is_bundle_key(&reg.get(bag.item).key) {
         return false;
     }
     let Ok(updated) = reg.bundle_scroll(bag, delta) else {

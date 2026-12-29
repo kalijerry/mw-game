@@ -44,6 +44,7 @@ impl BundleContents {
             return Err(StorageError::WeightExceeded);
         }
         let mut entries = Vec::with_capacity(len);
+        let mut total_count = 0u32;
         for _ in 0..len {
             let key = r.str()?;
             if key.is_empty() {
@@ -56,6 +57,10 @@ impl BundleContents {
             if count == 0 || count > BUNDLE_MAX_WEIGHT {
                 return Err(StorageError::InvalidCount);
             }
+            total_count = total_count
+                .checked_add(count)
+                .filter(|&n| n <= BUNDLE_MAX_WEIGHT)
+                .ok_or(StorageError::WeightExceeded)?;
             let data = read_data_map(&mut r)?;
             entries.push(BundleEntry { key, count, data });
         }
@@ -118,6 +123,9 @@ impl ItemRegistry {
         if !is_bundle_key(&self.get(bundle.item).key) {
             return Err(StorageError::InvalidKey);
         }
+        if bundle.count != 1 {
+            return Err(StorageError::InvalidCount);
+        }
         let mut contents = self.bundle_contents(bundle)?.unwrap_or_default();
         let (_, rest) = contents.insert_stack(self, incoming)?;
         let updated = self.with_bundle_contents(bundle, &contents)?;
@@ -132,6 +140,9 @@ impl ItemRegistry {
         if !is_bundle_key(&self.get(bundle.item).key) {
             return Err(StorageError::InvalidKey);
         }
+        if bundle.count != 1 {
+            return Err(StorageError::InvalidCount);
+        }
         let Some(mut contents) = self.bundle_contents(bundle)? else {
             return Ok((bundle, None));
         };
@@ -144,6 +155,9 @@ impl ItemRegistry {
     pub fn bundle_scroll(&self, bundle: ItemStack, delta: i32) -> Result<ItemStack, StorageError> {
         if !is_bundle_key(&self.get(bundle.item).key) {
             return Err(StorageError::InvalidKey);
+        }
+        if bundle.count != 1 {
+            return Err(StorageError::InvalidCount);
         }
         let Some(mut contents) = self.bundle_contents(bundle)? else {
             return Ok(bundle);

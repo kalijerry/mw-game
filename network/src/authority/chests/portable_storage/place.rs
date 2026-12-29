@@ -11,7 +11,9 @@ use mw_mod_player::{Mode, Op, PlayerStage};
 use mw_mod_terrain::TerrainStage;
 use mw_session::{Digest, OpId, PlayerId};
 
-use super::{block_name_at, check_edit, keyed_slots, res_key};
+use mw_world::AIR;
+
+use super::{block_id_at, check_edit, keyed_slots, res_key};
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::exec_act_commit::{chunk_of_cell, commit_stages};
 use crate::authority::recovery::{Refusal, RefuseRule};
@@ -45,16 +47,31 @@ pub(super) fn place_portable_box(
         return Ok(None);
     };
     let Some(target) = face_neighbor(clicked, face) else {
-        return Ok(None);
+        bail!(Refusal::of(RefuseRule::BadFacing));
     };
-    if block_name_at(st, target).is_some_and(|n| n != "base:air") {
-        return Ok(None);
-    }
     st.ensure_player(player, ticket, now)?;
     check_edit(st, ticket, player, target)?;
     let Some(block_id) = st.catalog.block_table.id(&block_name) else {
         bail!(Refusal::of(RefuseRule::NotPlaceable));
     };
+    // 禁止非空气格回退到不解包放置路径：与 mw-mod-terrain 同口径接管液体/可替换格，
+    // 其余已占用格直接明确拒绝，避免消耗带载荷便携箱后建成空容器。
+    let Some(cur) = block_id_at(st, target) else {
+        bail!(Refusal::of(RefuseRule::NotLoaded));
+    };
+    if cur == block_id {
+        bail!(Refusal::of(RefuseRule::SameBlock));
+    }
+    let table = &st.catalog.block_table;
+    let is_door = st
+        .catalog
+        .block_names
+        .get(cur.0 as usize)
+        .is_some_and(|n| n.starts_with("base:door_"));
+    let occupied = table.is_solid(cur) || (cur != AIR && !table.is_liquid(cur));
+    if occupied && (is_door || !table.is_replaceable(cur)) {
+        bail!(Refusal::of(RefuseRule::TargetOccupied));
+    }
     st.ensure_unoccupied(player, &[(target, block_id)])?;
     let unpacked = unpack_box_item(&reg, stack).map_err(|e| anyhow!("invalid box payload: {e}"))?;
     let creative = st

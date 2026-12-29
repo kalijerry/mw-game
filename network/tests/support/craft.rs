@@ -73,6 +73,7 @@ pub fn seed_player(
         dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::new(),
     };
     tweak(&items, &mut state);
     let mut world = DirStore::open(dir, blocks)?;
