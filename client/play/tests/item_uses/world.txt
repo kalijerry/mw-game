@@ -7,6 +7,9 @@ cover_readout client/play/src/sorter_api/cover.rs
 cover_signal client/play/src/sorter_api/cover.rs
 cover_switch client/play/src/sorter_api/cover.rs
 dispatch_disk client/play/src/survival/drop_of.rs
+firework_rocket_1 client/play/src/glide.rs
+firework_rocket_2 client/play/src/glide.rs
+firework_rocket_3 client/play/src/glide.rs
 flow_tool client/play/src/arrow_use.rs
 freq_pouch client/play/src/frequency.rs
 glider network/src/authority/presence/fall.rs
