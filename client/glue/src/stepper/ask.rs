@@ -23,6 +23,18 @@ impl Stepper {
         Ok(())
     }
 
+    /// 发一个界面里点出来的动作（如容器指令）。服务端拒绝时返回原因。
+    pub fn act(&mut self, action: mw_play::Action) -> Result<(), String> {
+        let aim = self.game.throw_aim();
+        let cmd = window_cmd(action, aim).ok_or("action is not a command")?;
+        let key = self.net.command(cmd).ok_or("command was not sent")?;
+        self.settle()?;
+        match self.net.outcomes.remove(&key) {
+            Some(Err(e)) => Err(format!("action refused: {e}")),
+            _ => Ok(()),
+        }
+    }
+
     /// 向服务端要一次箱子内容；那里没有容器时为 `None`。
     pub fn chest(&mut self, pos: BlockPos) -> Result<Option<Vec<u8>>, String> {
         let at = [pos.x, pos.y, pos.z];

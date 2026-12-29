@@ -75,6 +75,7 @@ pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
+pub use mw_actions::base::recipe_memory;
 pub use mw_actions::chain::ChainRules;
 pub use mw_actions::enchant::{
     catalyst_item, station_block, EnchantOp, EnchantOutcome, EnchantStation, ResonanceSummary,
@@ -84,6 +85,7 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{select_rule, HAND_SIEVE, SCRIPT_PREFIX};
 pub use mw_mod_containers::Access as LockWindow;
+pub use mw_mod_containers::Memory as CrafterMemory;
 #[cfg(feature = "husbandry")]
 pub use mw_pack_view::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};

@@ -28,6 +28,7 @@ mod output;
 pub(crate) mod pickup;
 pub(crate) mod player_ops;
 mod quick;
+pub mod recipe_memory;
 mod sort_box;
 mod stages;
 pub(crate) mod throw;

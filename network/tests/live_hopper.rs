@@ -3,7 +3,7 @@
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_items::ItemStack;
-use mw_mod_containers::{Burn, Chest};
+use mw_mod_containers::{Burn, Chest, Memory};
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_session::PlayerId;
@@ -139,7 +139,7 @@ async fn a_powered_hopper_moves_nothing() -> Result<()> {
     Ok(())
 }
 
-/// 旁边的拉杆接通着开服：合成器收到一次信号做一份，下面的漏斗把成品送进箱子。
+/// 旁边的拉杆接通着开服：记着配方、按信号做的合成器收到一次信号做一份，下面的漏斗把成品送进箱子。
 #[tokio::test]
 async fn powered_crafter_crafts_once_and_the_hopper_takes_it() -> Result<()> {
     const CRAFTER: [Coord; 3] = [4, 2, 0];
@@ -151,7 +151,15 @@ async fn powered_crafter_crafts_once_and_the_hopper_takes_it() -> Result<()> {
     let mut all = seeded();
     let mut slots = vec![None; 10];
     slots[0] = Some(ItemStack::new(reg.id("log").unwrap(), 3));
-    all.insert(CRAFTER, Chest::from_slots(slots, reg.clone()));
+    let mut cells: [Option<String>; 9] = Default::default();
+    cells[0] = Some("log".into());
+    let memory = Memory {
+        recipe: "plank_from_log".into(),
+        cells,
+        pulse: true,
+    };
+    let crafter = Chest::from_slots(slots, reg.clone()).with_memory(Some(memory));
+    all.insert(CRAFTER, crafter);
     all.insert(UNDER, Chest::from_slots(vec![None; 5], reg.clone()));
     all.insert(BOX, Chest::from_slots(vec![None; 27], reg.clone()));
     let blocks = make_save_placed(

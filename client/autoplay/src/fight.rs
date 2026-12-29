@@ -54,10 +54,14 @@ impl Bot {
             } else {
                 self.lava_deaths = 0;
             }
-            if self.lava_deaths >= 2 {
-                self.diary
-                    .note(format!("连续死于岩浆 {} 次，放弃遗物箱", self.lava_deaths));
-                self.graves.clear();
+            if !crate::night::grave::should_queue_grave(source, self.lava_deaths) {
+                if self.lava_deaths >= 2 {
+                    self.diary
+                        .note(format!("连续死于岩浆 {} 次，放弃遗物箱", self.lava_deaths));
+                    self.graves.clear();
+                } else {
+                    self.diary.note("死于岩浆，跳过本次遗物箱避免回跑再死");
+                }
             } else if let Some(at) = relic {
                 let dim = self.game.active_dimension_slug().to_owned();
                 self.graves.push((dim, at, 0));

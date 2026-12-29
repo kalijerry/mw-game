@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"potion_forage_long","resolution":{"width":16,"height":16},"elements":[{"uuid":"49920985-443c-53e0-8b26-c4afe7c7425a","name":"potion_forage_long","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["49920985-443c-53e0-8b26-c4afe7c7425a"],"groups":[],"textures":[{"uuid":"a3002239-d12b-5356-bb6a-b3e9311c0e2d","id":"0","name":"potion_forage_long.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdUlEQVR4nGNgoBAw4pKYlev6H5mfNnk3VrU4Ddhy5QGKAT46CljVMuF3IGEwkgxAD1S8BuBSjA2wYBN896cLpyvQoxPDBfhsn7AmHkMewwUT1sTj0o8VoLiAGL+juwLFAFzJFRkUhCxEUYfhhYKQhYTMoC4AABTfK8zRNHHBAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_forage_long",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "49920985-443c-53e0-8b26-c4afe7c7425a",
+			"name": "potion_forage_long",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"49920985-443c-53e0-8b26-c4afe7c7425a"
+	],
+	"textures": [
+		{
+			"uuid": "a3002239-d12b-5356-bb6a-b3e9311c0e2d",
+			"name": "potion_forage_long.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABA0lEQVR4nGNgoBAw4pLoCjD/j8wv23ASq1omXJoNDGQYwqPMGUA0CERaeKAYCAMs2ASnPfnDEJsVzCBpIcdwWOARw/X/lxnOPNnFQLQLHpw5C3fu9aOXGc5s3YUiRtAAGMiZ0MlACDBhE1QwMf4fZiEHZr9mvsJg4u0GFiPKAAUT4/+xbcVgtp1FJIPoXx0wG5chLNhMBdl+8MVaBnEFBjDmZ4R4/8xWIr0AAg/uv2JYveIOWLOfnDkDLsCCS0JfSRyMYZpba45iVceETXDViUdgGqbZPK4PpwuYcEn0TLrHsOnRSbhmHQ0nrOqwJg5YTIACE+QafIkJZ2ZCjzJcKZFiAACynVY4cgNWQQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

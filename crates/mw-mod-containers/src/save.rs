@@ -1,10 +1,12 @@
 //! `chests` 域 v4 字节编码，与客户端现行写法逐字节一致。
 //!
 //! 头为 `版本 u8、记录数 u32`，按坐标升序写记录：三个坐标（格式见 `mw-coord`）、格数 `u32`（1 至 1024）、
-//! 容量字 `u32`（见 [`Chest::cap_word`]，抽屉柜用），再按索引写各槽（见 `wire`）。
+//! 容量字 `u32`（见 [`Chest::cap_word`]，抽屉柜用），再按索引写各槽（见 `wire`）；
+//! 记着配方的合成器在容量字里带一个标记位，槽之后是那份配方。
 //! 旧版槽依赖历史物品表，由宿主迁移后再交给本模块，这里只读 v4。
 
-use crate::wire::{len, slot, Reader};
+use crate::convert::MEMORY_FLAG;
+use crate::wire::{len, memory, slot, Reader};
 use crate::{Chest, Containers, MAX_SLOTS};
 use mw_runtime::{put3, Coord};
 
@@ -34,9 +36,13 @@ impl Containers {
                 return Err(format!("chests {pos:?} 格数不合理"));
             }
             out.extend(len(chest.slots.len())?);
-            out.extend(chest.cap_word().to_le_bytes());
+            let flag = chest.memory().map_or(0, |_| MEMORY_FLAG);
+            out.extend((chest.cap_word() | flag).to_le_bytes());
             for (i, s) in chest.keyed().iter().enumerate() {
                 slot(&mut out, s).map_err(|e| format!("chests {pos:?} 槽 {i}：{e}"))?;
+            }
+            if let Some(m) = chest.memory() {
+                memory(&mut out, m).map_err(|e| format!("chests {pos:?}：{e}"))?;
             }
             records.push((*pos, out));
         }
@@ -64,7 +70,8 @@ impl Containers {
             if !(1..=MAX_SLOTS).contains(&n) || n as usize > r.0.len() / 2 {
                 return Err(format!("{pos:?} 格数不合理或数据被截断"));
             }
-            let mut chest = Chest::new(n as usize, out.items().clone()).with_cap_word(cap);
+            let word = cap & !MEMORY_FLAG;
+            let mut chest = Chest::new(n as usize, out.items().clone()).with_cap_word(word);
             for i in 0..n as usize {
                 let read = r.slot().map_err(|e| format!("{pos:?} 槽 {i}：{e}"))?;
                 let Some((key, count)) = read else { continue };
@@ -72,6 +79,9 @@ impl Containers {
                     .stack_of(&key, count)
                     .ok_or_else(|| format!("{pos:?} 槽 {i}：当前物品表没有 {}", key.item))?;
                 chest.slots[i] = Some(stack);
+            }
+            if cap & MEMORY_FLAG != 0 {
+                chest.memory = Some(Box::new(r.memory()?));
             }
             out.restore(pos, chest);
         }

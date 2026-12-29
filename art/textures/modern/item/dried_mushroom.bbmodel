@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"dried_mushroom","resolution":{"width":32,"height":32},"elements":[{"uuid":"1bd4e550-73be-502a-8e34-86c38a089513","name":"dried_mushroom","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["1bd4e550-73be-502a-8e34-86c38a089513"],"groups":[],"textures":[{"uuid":"27ea2045-1e3e-59c4-9186-2123d7d586b5","id":"0","name":"dried_mushroom.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACA0lEQVR4nO2Vv2sTYRjHP3dXIg6BU3BwMn+AYHZB0sFNJUMQcdCW6GZJloNOJV1cHKo4l0uioJQODoKDKSeuRXTo4GTAIT/amEuTNMldcu/rYNtAemp+0EXvO73v9+X5Pt/neX9BgAABAgT436HMEryVM9LvPn6LKnjpJ+tvGtNoqNMmL+SNLAprZ0LafVeELCMZ16fRmbgDVnZFF2rXAqKu2+fTTom9fUDSUDR1/un66y+T6E3UAevlclSo3c9AFGAwGHDn3gMSiRugoEtPWOnFxMKpGCjkjbgnPAuIHHF918WuVanV6r8IBV2imqnF25lxdcfagvcvjJgqsQAuXb6Oc9CgUtxmr7pLq91l57tv2Oozc+OvRsbqgCpZOxo7Bw1cp4UQkl6vh6ZKQnM+dUhSj5J3IzMb2MoZGQ73HKBS3KZe+kqr2UQIAcDFc/JkoIKuCdecyYD1yohIhdQoP/A8GrZ9PA+fBU2FpaXDAzmUj6UWEvGpDYg+pgL6KG/XbK7dfMiVq7cA0FTJ+TCUy5XhgRymMP/0Rsz9bqGQX46DFxvlez2HTqfNfr1Ku/njmL8Qhs3NtyeFFHRHhDJA2i+P7y2wsiu6p3aLftWXSyVcx/U1XdxVaHZ8lxCC+ee5jQ+jvG8HHpsF24+fERY+BfsakLB6CgYwknF92k8rQIB/Fz8BGM7Fy9M7WV0AAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "dried_mushroom",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "1bd4e550-73be-502a-8e34-86c38a089513",
+			"name": "dried_mushroom",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"1bd4e550-73be-502a-8e34-86c38a089513"
+	],
+	"textures": [
+		{
+			"uuid": "27ea2045-1e3e-59c4-9186-2123d7d586b5",
+			"name": "dried_mushroom.png",
+			"source": "data:image/png;base64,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",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

@@ -25,6 +25,8 @@ pub struct Chest {
     /// 换算抽屉。
     converting: bool,
     rank: i8,
+    /// 合成器记住的配方。
+    pub(crate) memory: Option<Box<crate::Memory>>,
     items: Arc<ItemRegistry>,
 }
 
@@ -37,6 +39,7 @@ impl Chest {
             slot_cap: None,
             converting: false,
             rank: 0,
+            memory: None,
             items,
         }
     }
@@ -50,6 +53,7 @@ impl Chest {
             slot_cap: None,
             converting: false,
             rank: 0,
+            memory: None,
             items,
         }
     }
@@ -62,6 +66,7 @@ impl Chest {
             slot_cap: None,
             converting: false,
             rank: 0,
+            memory: None,
             items,
         }
     }
@@ -87,6 +92,17 @@ impl Chest {
             0
         };
         self.slot_cap.unwrap_or(0) | crate::rank_bits(self.rank) | flag
+    }
+
+    /// 合成器记住的配方；别的容器为 `None`。
+    pub fn memory(&self) -> Option<&crate::Memory> {
+        self.memory.as_deref()
+    }
+
+    /// 记下或清掉配方。
+    pub fn with_memory(mut self, memory: Option<crate::Memory>) -> Self {
+        self.memory = memory.map(Box::new);
+        self
     }
 
     /// 抽屉柜的收货顺序：1 优先，0 普通，-1 溢出。

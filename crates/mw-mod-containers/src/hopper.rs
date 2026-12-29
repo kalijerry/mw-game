@@ -4,15 +4,16 @@
 //! 本周期刚到的那件要到下个周期才能再走，所以一件货一个周期最多走一格。
 //! 宿主经 [`HopperWorld`] 提供方块、槽位与归属，本模块不读地形、不记时间。
 
-use crate::crafter::{CRAFTER_BLOCK, CRAFTER_OUTPUT};
+use crate::crafter::CRAFTER_BLOCK;
 use crate::dock::dock;
+use crate::{crafter_gives, crafter_room, Memory};
 use crate::{fuel_burn_ms, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
 
 mod staged;
-pub use staged::{craft_stage, hopper_stage, hopper_stage_with_output};
+pub use staged::{craft_stage, hopper_stage, hopper_stage_with_output, running_crafters};
 
 /// 漏斗的格数。
 pub const HOPPER_SLOTS: usize = 5;
@@ -49,7 +50,7 @@ pub enum Port {
     Store,
     /// 熔炉：只从输出槽取；朝下送进原料槽，横着送进燃料槽。
     Furnace,
-    /// 自动合成器：只从成品格取；只补进已经摆了同种物品的合成格，先补最少的。
+    /// 自动合成器：按记住的配方补料（见 [`crate::crafter_room`]），取成品和放错的料。
     Crafter,
 }
 
@@ -77,6 +78,10 @@ pub trait HopperWorld {
     fn block_name(&self, pos: [Coord; 3]) -> Option<&str>;
     /// 该格容器的全部槽位；没有容器返回 `None`。
     fn slots(&mut self, pos: [Coord; 3]) -> Option<Vec<Option<ItemStack>>>;
+    /// 该格合成器记住的配方，默认没有。
+    fn memory(&self, _pos: [Coord; 3]) -> Option<Memory> {
+        None
+    }
     /// 写回槽位，长度与读到的相同。
     fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>);
     /// 放在 `hopper` 处的漏斗能否存取 `target` 处的容器（按容器锁判断）。
@@ -165,11 +170,19 @@ fn transfer(
     let (Some(mut a), Some(mut b)) = (world.slots(from), world.slots(to)) else {
         return false;
     };
+    // 漏斗出口对着合成器时只取它缺的料，免得一种料把漏斗塞满、别的进不来。
+    let feeds = spout(world.block_name(hopper).unwrap_or_default())
+        .map(|out| shift(hopper, out))
+        .filter(|&front| to == hopper && kind(world, front) == Some(Port::Crafter));
+    let wanted = feeds.and_then(|p| Some((world.memory(p), world.slots(p)?)));
+    let (source_memory, target_memory) = (world.memory(from), world.memory(to));
+    // (来源格, 目标格, 目标格现有件数)。进合成器时挑最缺的那种，其余按格的先后。
+    let mut best: Option<(usize, usize, u32)> = None;
     for i in 0..a.len() {
         let locked = match source {
             Port::Store => false,
             Port::Furnace => i != FURNACE_OUTPUT_SLOT as usize,
-            Port::Crafter => i != CRAFTER_OUTPUT,
+            Port::Crafter => !crafter_gives(source_memory.as_ref(), &a, i, items),
         };
         if locked {
             continue;
@@ -181,22 +194,37 @@ fn transfer(
         if target == Port::Furnace && down && world.fuel_only(&items.get(stack.item).key) {
             continue;
         }
-        let Some(j) = room(&b, target, down, &stack, items) else {
+        let short = wanted.as_ref().map(|(m, slots)| {
+            let held = b.iter().flatten().any(|s| s.same_kind(&stack));
+            crafter_room(m.as_ref(), slots, &stack, items).filter(|_| !held)
+        });
+        if short == Some(None) {
             continue;
+        }
+        let found = match target {
+            Port::Crafter => crafter_room(target_memory.as_ref(), &b, &stack, items),
+            _ => room(&b, target, down, &stack, items).map(|j| (j, 0)),
         };
-        let count = b[j].map_or(0, |s| s.count) + 1;
-        b[j] = Some(stack.with_count(count));
-        a[i] = (stack.count > 1).then(|| stack.with_count(stack.count - 1));
-        *fresh.entry((to, j)).or_default() += 1;
-        world.set_slots(from, a);
-        world.set_slots(to, b);
-        return true;
+        let Some((j, held)) = found else { continue };
+        let held = short.flatten().map_or(held, |s| s.1);
+        if best.is_none_or(|b| held < b.2) {
+            best = Some((i, j, held));
+        }
     }
-    false
+    let Some((i, j, _)) = best else { return false };
+    let Some(stack) = a[i] else { return false };
+    let count = b[j].map_or(0, |s| s.count) + 1;
+    b[j] = Some(stack.with_count(count));
+    a[i] = (stack.count > 1).then(|| stack.with_count(stack.count - 1));
+    *fresh.entry((to, j)).or_default() += 1;
+    world.set_slots(from, a);
+    world.set_slots(to, b);
+    true
 }
 
 /// `slots` 里能再收一件 `stack` 的格：先补同种，再用空格。`down` 只对熔炉有意义：
 /// 为真进原料槽，为假进燃料槽（不是燃料就没有格）。其他自动搬运件也按这条规则放。
+/// 合成器要看记住的配方，这里总是没有格，改用 [`crate::crafter_room`]。
 pub fn room(
     slots: &[Option<ItemStack>],
     kind: Port,
@@ -207,15 +235,7 @@ pub fn room(
     let fuel = FURNACE_FUEL_SLOT as usize;
     let range = match kind {
         Port::Store => 0..slots.len(),
-        Port::Crafter => {
-            let cap = items.max_stack(stack.item);
-            let grid = slots.iter().take(CRAFTER_OUTPUT).enumerate();
-            return grid
-                .filter_map(|(j, s)| Some((j, (*s)?)))
-                .filter(|(_, s)| s.same_kind(stack) && s.count < cap)
-                .min_by_key(|(j, s)| (s.count, *j))
-                .map(|(j, _)| j);
-        }
+        Port::Crafter => return None,
         Port::Furnace if down => 0..fuel.min(slots.len()),
         Port::Furnace => {
             fuel_burn_ms(&items.get(stack.item).key)?;

@@ -35,6 +35,10 @@ impl HopperWorld for PortWorld<'_> {
         Some(chest.slots().iter().map(|s| s.map(own)).collect())
     }
 
+    fn memory(&self, pos: [Coord; 3]) -> Option<mw_mod_containers::Memory> {
+        self.chests.get(pos)?.memory().cloned()
+    }
+
     fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         let theirs = std::sync::Arc::clone(self.chests.items());
         let back = |s: ItemStack| theirs.adopt(s, self.items);

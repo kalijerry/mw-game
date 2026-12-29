@@ -70,9 +70,13 @@ impl Bot {
                 false if plan.boosted => self.place_firmly(item, at),
                 false => self.place_from_south(item, at),
             });
-            if big && done.is_ok() {
+            if done.is_ok() && (big || is_big(item)) {
                 // 只记这一件占的格：还没摆的整件先记上，走路会绕开，站位就没了。
-                for c in self.footprint(item).into_iter().skip(1) {
+                let cells = match is_big(item) {
+                    true => self.link_cells(item, [0, 0, d[2].signum()]),
+                    false => self.footprint(item),
+                };
+                for c in cells.into_iter().skip(1) {
                     let p = at.offset(c);
                     self.mine.insert([p.x, p.y, p.z]);
                 }

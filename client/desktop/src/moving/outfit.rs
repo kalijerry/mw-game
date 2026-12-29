@@ -83,7 +83,16 @@ mod tests {
             preview: false,
         };
         assert_eq!(choice.worn(&book, 0).0, Style::Smith);
-        for id in ["ranger", "suit", "dawnwing", "redleaf", "smith"] {
+        for id in ["dawnwing", "redleaf", "seedbell", "skypost", "tidewick"] {
+            assert!(book.outfit(id).is_some(), "未载入预设 {id}");
+        }
+        // 从失效的选择起步，走完内置造型和整份衣橱后再回到默认造型。
+        let outfits = book.outfits().map(|(id, _)| id);
+        for id in ["ranger", "suit"]
+            .into_iter()
+            .chain(outfits)
+            .chain(["smith"])
+        {
             assert_eq!(choice.cycle(&book).0, id);
             let (style, item) = choice.worn(&book, 0);
             assert_eq!(item.is_some(), book.outfit(id).is_some());

@@ -36,3 +36,4 @@ pub use mw_motion::Pose;
 pub use point::WorldPoint;
 pub use scene::{Event, Hull, HullId, Medium, Terrain};
 pub use spec::{Ammo, Caliber, CaliberSpec, Round, ShellSpec, MAX_LIFE_STEPS, STEP_HZ};
+pub use step::trace_impact;

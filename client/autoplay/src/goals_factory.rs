@@ -18,6 +18,8 @@ const fn goal(
 
 /// 工业主线终局通关里程碑名。
 pub const FACTORY_ENDGAME_GOAL: &str = "终局通关";
+/// 工业主线时代 6 触发信息时代库网自动下单的里程碑名。
+pub const FACTORY_VAULT_ORDER_GOAL: &str = "库网下单";
 /// 工业主线时代 7 触发远外域远行调度的里程碑名。
 pub const FACTORY_FAR_VOYAGE_GOAL: &str = "钨板";
 /// 工业主线时代 7-8 涉及的终局配套工位。
@@ -28,6 +30,11 @@ pub const FACTORY_ERA7_STATIONS: &[&str] = &[
 ];
 /// 工业主线时代总数。
 pub const FACTORY_ERA_COUNT: usize = 8;
+
+/// 判断当前里程碑是否需要执行信息时代库网自动下单流程。
+pub fn needs_factory_vault_order(era: &str, goal_name: &str) -> bool {
+    era == "信息" && goal_name == FACTORY_VAULT_ORDER_GOAL
+}
 
 /// 判断当前里程碑是否需要先执行远外域远行调度。
 pub fn needs_far_voyage(era: &str, goal_name: &str) -> bool {
@@ -93,6 +100,7 @@ pub const FACTORY_GOALS: &[Goal] = &[
     // 时代 6：信息（四档库网与控制）
     goal("信息", "四档机壳", &[("casing_t4", 2)], 240),
     goal("信息", "四档控制板", &[("control_board_t4", 2)], 240),
+    goal("信息", FACTORY_VAULT_ORDER_GOAL, &[], 120),
     // 时代 7：智能（五档钨材与星际微粒）
     goal("智能", "钨板", &[("plate_tungsten", 4)], 300),
     goal(
@@ -187,6 +195,13 @@ mod tests {
 
     #[test]
     fn far_voyage_dispatch_and_endgame_rigs_align() {
+        assert!(needs_factory_vault_order("信息", FACTORY_VAULT_ORDER_GOAL));
+        assert!(!needs_factory_vault_order("电气", FACTORY_VAULT_ORDER_GOAL));
+        assert!(!needs_factory_vault_order("信息", "四档机壳"));
+        assert!(FACTORY_GOALS
+            .iter()
+            .any(|g| g.era == "信息" && g.name == FACTORY_VAULT_ORDER_GOAL));
+
         assert!(needs_far_voyage("智能", FACTORY_FAR_VOYAGE_GOAL));
         assert!(!needs_far_voyage("石器", "工作台"));
         assert!(!needs_far_voyage("超越", FACTORY_ENDGAME_GOAL));

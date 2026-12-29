@@ -854,8 +854,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "medal_warp_gate",
+          "type": "signal",
+          "key": "gate:ignited",
           "count": 1
         }
       ]

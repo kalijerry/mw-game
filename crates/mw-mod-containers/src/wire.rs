@@ -42,6 +42,15 @@ pub(crate) fn slot(out: &mut Vec<u8>, slot: &Slot) -> Result<(), String> {
     Ok(())
 }
 
+pub(crate) fn memory(out: &mut Vec<u8>, m: &crate::Memory) -> Result<(), String> {
+    text(out, &m.recipe, "配方标识")?;
+    out.push(u8::from(m.pulse));
+    for cell in &m.cells {
+        text(out, cell.as_deref().unwrap_or(""), "配方格")?;
+    }
+    Ok(())
+}
+
 pub(crate) struct Reader<'a>(pub &'a [u8]);
 
 impl<'a> Reader<'a> {
@@ -86,6 +95,24 @@ impl<'a> Reader<'a> {
             data.push((k.to_owned(), self.take(bytes)?.to_vec()));
         }
         Ok(Some((ResKey::new(key, data), count)))
+    }
+    pub fn memory(&mut self) -> Result<crate::Memory, String> {
+        let recipe = self.text()?.to_owned();
+        let pulse = match self.take(1)?[0] {
+            0 => false,
+            1 => true,
+            _ => return Err("配方记录的做法标记无效".into()),
+        };
+        let mut cells: [Option<String>; crate::GRID_CELLS] = Default::default();
+        for cell in &mut cells {
+            let key = self.text()?;
+            *cell = (!key.is_empty()).then(|| key.to_owned());
+        }
+        Ok(crate::Memory {
+            recipe,
+            cells,
+            pulse,
+        })
     }
     pub fn finish(self) -> Result<(), String> {
         if !self.0.is_empty() {

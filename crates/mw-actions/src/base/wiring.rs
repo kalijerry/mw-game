@@ -1,7 +1,8 @@
 //! `Wiring` 的实现：按操作与域分派到各操作模块。
 
+use crate::base::player_ops::player_part;
 use crate::base::{
-    apply, brk, chain_craft, fill_grid, inv, locks, output, pickup, throw, use_block,
+    apply, brk, chain_craft, fill_grid, inv, locks, output, pickup, recipe_memory, throw, use_block,
 };
 use crate::base::{BasePlans, BaseStages, BaseViews};
 use crate::enchant::DigTuning;
@@ -168,6 +169,12 @@ impl<'a> Wiring for BaseWiring<'a> {
                 } else {
                     locks::player(v, who, op.kind, plans)
                 }
+            }
+            (CONTAINERS, Action::Container { pos, op }) if recipe_memory::handles(op.kind) => {
+                recipe_memory::check(v, *pos, op, plans)
+            }
+            (PLAYER, Action::Container { op, .. }) if recipe_memory::handles(op.kind) => {
+                player_part(v, who, vec![], plans)
             }
             (CONTAINERS, Action::Container { pos, op }) => {
                 inv::check_boxes(v, who, *pos, op, plans)
