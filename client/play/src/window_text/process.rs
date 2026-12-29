@@ -158,7 +158,9 @@ mod tests {
     #[test]
     fn energy_port_text_tracks_formed_and_stall_state() {
         let ok = process_lines(&win(true, 0), &|k| k.to_owned());
-        assert!(ok.iter().any(|l| l.contains(&crate::i18n::tr("play.process.port.powered"))));
+        assert!(ok
+            .iter()
+            .any(|l| l.contains(&crate::i18n::tr("play.process.port.powered"))));
         let unlinked = process_lines(&win(true, 3), &|k| k.to_owned());
         assert!(unlinked
             .iter()
