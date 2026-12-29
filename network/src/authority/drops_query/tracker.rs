@@ -119,15 +119,14 @@ impl DropFeedTracker {
         decks: &Decks,
         now_ms: u64,
     ) -> Result<()> {
+        let next_entries = build_entries(snap, items, explicit_items, dim, decks, now_ms)?;
         self.synced = true;
         self.dim = dim.to_owned();
         self.now_ms = now_ms;
         self.prune_events(now_ms);
-
-        let next_entries = build_entries(snap, items, explicit_items, dim, decks, now_ms)?;
         let prev_active = self.active_moving;
         let next_active = next_entries.values().any(|e| e.flags & FLAG_SLEEPING == 0);
-        let events_added = ingest_events(self, snap, items, explicit_items, decks, now_ms)?;
+        let events_added = ingest_events(self, snap, items, explicit_items, dim, decks, now_ms)?;
 
         let mut spawned = false;
         let mut removed_any = false;

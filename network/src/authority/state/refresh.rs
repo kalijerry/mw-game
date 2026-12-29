@@ -93,7 +93,10 @@ where
 
     if dirty.is_empty() {
         if let Some(plan) = drop_plan {
-            plan.apply_sleep_notes(st)?;
+            if st.catalog.drops_enabled {
+                sync_drop_feed(st)?;
+            }
+            plan.apply_sleep_notes(st);
         }
         st.published_beams = beams;
         st.last_terrain_rev = cur_terrain;
@@ -160,6 +163,10 @@ where
         staged.push((pos, Arc::new(encoded)));
     }
 
+    if drop_plan.is_some() && st.catalog.drops_enabled {
+        sync_drop_feed(st)?;
+    }
+
     // 短写锁整体替换已编码好的发布对象。
     let count = staged.len();
     let mut added = Vec::new();
@@ -189,7 +196,7 @@ where
         st.publish_dirty.clear();
     }
     if let Some(plan) = drop_plan {
-        plan.commit(st, &dirty)?;
+        plan.commit(st, &dirty);
     }
     st.encoded_chunks += count as u64;
     Ok(count)

@@ -79,6 +79,7 @@ pub(super) fn ingest_events(
     snap: &DropsSnapshot,
     items: &NameTable,
     explicit_items: bool,
+    dim: &str,
     decks: &Decks,
     now_ms: u64,
 ) -> Result<bool> {
@@ -128,16 +129,14 @@ pub(super) fn ingest_events(
                 }
             }
             Pending::M(e) => {
-                let space_id = snap
-                    .locs
-                    .get(&e.survivor_id)
-                    .and_then(|loc| loc.space)
-                    .or_else(|| {
-                        tracker
-                            .entries
-                            .get(&e.survivor_id)
-                            .and_then(|p| p.space.as_ref().map(|s| s.space_id))
-                    });
+                let space_id = match snap.locs.get(&e.survivor_id) {
+                    Some(loc) if loc.space.is_some() && loc.dim != dim => continue,
+                    Some(loc) => loc.space,
+                    None => tracker
+                        .entries
+                        .get(&e.survivor_id)
+                        .and_then(|p| p.space.as_ref().map(|s| s.space_id)),
+                };
                 let Some(pos_mm) = resolve_event_pos(decks, space_id, e.pos, now_ms) else {
                     continue;
                 };

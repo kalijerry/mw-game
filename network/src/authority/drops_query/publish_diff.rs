@@ -26,12 +26,8 @@ impl DropRefreshPlan {
         self.grouped.get(pos).cloned().unwrap_or_default()
     }
 
-    /// 仅对实际编入 `dirty` 的区块更新 `published_drops` 与 `published_sleeping`，再同步 `MWD2`。
-    pub(in crate::authority) fn commit(
-        self,
-        st: &mut AuthorityState,
-        dirty: &BTreeSet<ChunkPos>,
-    ) -> Result<()> {
+    /// 仅对实际编入 `dirty` 的区块更新 `published_drops` 与 `published_sleeping`（不触发 `sync_drop_feed`）。
+    pub(in crate::authority) fn commit(self, st: &mut AuthorityState, dirty: &BTreeSet<ChunkPos>) {
         for &pos in dirty {
             match self.grouped.get(&pos) {
                 Some(ents) => {
@@ -45,11 +41,11 @@ impl DropRefreshPlan {
                 }
             }
         }
-        self.apply_sleep_notes(st)
+        self.apply_sleep_notes(st);
     }
 
-    /// `dirty` 为空时仅更新休眠位图并同步 `MWD2`。
-    pub(in crate::authority) fn apply_sleep_notes(self, st: &mut AuthorityState) -> Result<()> {
+    /// 仅更新休眠位图（不触发 `sync_drop_feed`）。
+    pub(in crate::authority) fn apply_sleep_notes(self, st: &mut AuthorityState) {
         for (pos, sleeps) in self.settled_only {
             st.dim.published_sleeping.insert(pos, sleeps);
         }
@@ -59,10 +55,6 @@ impl DropRefreshPlan {
                 entry.insert(id, sleeping);
             }
         }
-        if st.catalog.drops_enabled {
-            sync_drop_feed(st)?;
-        }
-        Ok(())
     }
 }
 
