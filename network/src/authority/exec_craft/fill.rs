@@ -88,7 +88,7 @@ fn plan_fill_grid(
         }
         containers
     };
-    let snap = st.players.snap(player, st.player_feet(player));
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     let terrain = LocalTerrain::gather(
         st.world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

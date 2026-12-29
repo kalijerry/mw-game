@@ -3,8 +3,10 @@
 //! 界面只管显示与点击，不知道配方从哪来：设备在 [`crate::machine::MachineModel::recipes`] 里给出选项，
 //! 点击后界面调用 [`crate::machine::MachineModel::choose_recipe`]，由设备去落实。
 
+mod match_card;
 mod picker;
 
+pub(crate) use match_card::match_card;
 pub(crate) use picker::{clear_rect, draw_picker, row_at, scroll, search_rect};
 
 use mw_items::ItemId;

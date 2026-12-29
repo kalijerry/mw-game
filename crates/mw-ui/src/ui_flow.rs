@@ -79,13 +79,14 @@ impl Ui {
         )));
     }
 
-    /// 返回当前界面可纳入填料预览与连锁规划的额外虚拟容器快照（库网终端或附近可用箱子）。
+    /// 返回当前界面可纳入填料预览与连锁规划的额外虚拟容器快照（库网终端或附近可用箱子；机器窗口不混入）。
     pub(crate) fn extra_container_snaps(
         &self,
         items: &mw_items::ItemRegistry,
     ) -> Vec<mw_items::fill_plan::ContainerSnap> {
         match &self.screen {
             Screen::Vault(v) => vec![v.vault_container_snap(items)],
+            Screen::Machine(_) => Vec::new(),
             _ => crate::card_stock::virtual_nearby(&self.nearby_stock),
         }
     }

@@ -38,6 +38,7 @@ impl Ui {
             self.draw_overlay_restore(out);
             return;
         };
+        let full_recipes = data.recipes;
         let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
         let data = Data {
             items: data.items,
@@ -78,7 +79,15 @@ impl Ui {
                 .get(page.category)
                 .and_then(|s| self.dock.book.tier(s));
             let extra = self.extra_container_snaps(data.items);
-            let fill = fill_previews_for(&self.screen, &data, player, page, &extra);
+            let fill = fill_previews_for(
+                &self.screen,
+                machine,
+                full_recipes,
+                &data,
+                player,
+                page,
+                &extra,
+            );
             crate::recipe_window::draw(
                 out,
                 data.items,

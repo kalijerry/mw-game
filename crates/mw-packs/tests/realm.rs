@@ -41,6 +41,7 @@ fn trials_require_the_chart_and_previous_hall() {
             .execute(&book, 1, &Command::Submit { quest: id }, |_| 64, 1)
             .unwrap();
         assert!(result.take.contains(&(key.to_string(), count)));
+        assert!(!result.take.iter().any(|(item, _)| item == "realm_map"));
         assert_eq!(p.state(q), QuestState::Done);
     }
 }

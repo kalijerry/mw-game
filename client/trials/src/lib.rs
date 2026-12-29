@@ -25,6 +25,7 @@ mod life;
 mod list;
 mod map;
 mod monitor;
+mod naval;
 mod planter;
 mod rail;
 mod rites;

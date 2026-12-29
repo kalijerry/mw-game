@@ -17,13 +17,14 @@ const NEARBY_ERROR_BACKOFF: Duration = Duration::from_secs(3);
 pub(super) struct NearbyState {
     last_at: Option<Instant>,
     backoff: Duration,
-    last_items: Vec<(String, u32)>,
+    last_items: Option<Vec<(String, u32)>>,
 }
 
 impl NearbyState {
     pub(super) fn reset(&mut self) {
         self.last_at = None;
         self.backoff = Duration::ZERO;
+        self.last_items = None;
     }
 
     fn due(&self) -> bool {
@@ -32,10 +33,10 @@ impl NearbyState {
 
     fn note_ok(&mut self, items: Vec<(String, u32)>) -> Option<Vec<(String, u32)>> {
         self.backoff = NEARBY_INTERVAL;
-        if self.last_items == items {
+        if self.last_items.as_ref() == Some(&items) {
             return None;
         }
-        self.last_items = items.clone();
+        self.last_items = Some(items.clone());
         Some(items)
     }
 

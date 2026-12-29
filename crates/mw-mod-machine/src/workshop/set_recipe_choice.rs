@@ -48,6 +48,8 @@ impl Workshop {
             return Err("这台机器做不了该配方");
         }
         machine.set_recipe_choice(choice);
+        drop(machine);
+        self.factory.plant.refresh_machine_port(id);
         Ok(())
     }
 

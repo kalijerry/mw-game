@@ -15,8 +15,13 @@ pub(in crate::authority) fn discover(st: &AuthorityState, player: PlayerId) -> V
     let Some(core) = st.players.core(player) else {
         return Vec::new();
     };
-    let feet = st.player_feet(player).unwrap_or(core.pose.pos);
-    let eye_h = mw_player::PlayerConfig::default().eye_of(mw_player::Posture::of(false, false));
+    let pose = st.player_pose(player);
+    let feet = pose.map_or(core.pose.pos, |p| p.feet);
+    let posture = pose.map_or_else(
+        || mw_player::Posture::of(false, false),
+        |p| mw_player::Posture::of(p.crouching, p.prone),
+    );
+    let eye_h = mw_player::PlayerConfig::default().eye_of(posture);
     let eye = [feet[0], feet[1] + f64::from(eye_h), feet[2]];
     let origin = feet.map(|v| v.floor() as Coord);
     let reach = block_reach() + core.active().loadout(st.players.registry()).reach_bonus() as f32;

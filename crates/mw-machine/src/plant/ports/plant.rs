@@ -245,6 +245,11 @@ impl Plant {
         }
     }
 
+    /// Refresh one machine's port mirror after an out-of-band choice or mode change.
+    pub fn refresh_machine_port(&self, id: usize) {
+        self.refresh_port(id);
+    }
+
     /// Synchronize non-exposing item ports with their owning machines.
     ///
     /// Flushes any pending pipe transfers into machines and refreshes port

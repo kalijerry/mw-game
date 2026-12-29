@@ -90,6 +90,9 @@ impl Machine {
 
 impl ItemIo for Machine {
     fn insert(&mut self, item: ItemId, n: u32) -> u32 {
+        if !self.accepts_input(item) {
+            return 0;
+        }
         self.input.insert(item, n)
     }
 

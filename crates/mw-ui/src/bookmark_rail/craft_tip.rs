@@ -177,6 +177,13 @@ pub(crate) fn draw_recipe_window_tip(
 ) {
     if window.plus_menu.is_none() {
         if let Some(Hit::Chain(i)) = window.hit(area, page, pointer) {
+            if fill
+                .get(i)
+                .and_then(Option::as_ref)
+                .is_some_and(|p| p.machine_selected.is_some())
+            {
+                return;
+            }
             if let Some(recipe) = page
                 .cards
                 .get(i)
