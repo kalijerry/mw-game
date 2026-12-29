@@ -169,6 +169,16 @@ impl Overlay {
         );
     }
 
+    /// 当前是否由左上角 `draw_goal` 承载任务书卡片（避免与 `mw-ui` 追踪条重复绘制）。
+    pub(crate) fn shows_quest_goal(&self, info: &HudInfo) -> bool {
+        !self.window_open
+            && self.trial.is_none()
+            && !self.debug
+            && !info.pure_base
+            && !info.creative
+            && info.quest_goal.is_some()
+    }
+
     pub(super) fn draw_goal(
         &self,
         ctx: &egui::Context,
@@ -194,6 +204,23 @@ impl Overlay {
             {
                 self.draw_mainline_act(ctx, stage, info, view);
             }
+            return;
+        }
+        if let Some(goal) = info
+            .quest_goal
+            .as_ref()
+            .filter(|_| !info.creative && !self.debug)
+        {
+            draw_goal_card(
+                p,
+                stage,
+                pal,
+                info.skin.as_deref(),
+                ("goal_title", "goal_body"),
+                &goal.title,
+                &goal.body,
+                400.,
+            );
             return;
         }
         let Some((title, body)) = self.goal_text(info.creative) else {

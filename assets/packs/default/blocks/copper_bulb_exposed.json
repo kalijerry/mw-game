@@ -1,0 +1,8 @@
+{
+  "base:copper_bulb_exposed": {
+    "faces": {
+      "all": "rig_bronze"
+    },
+    "model": "faces"
+  }
+}

@@ -21,7 +21,20 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
         );
         let foreign = matches!(
             piece,
-            Piece::Door { .. } | Piece::Receiver(_) | Piece::Observer { .. }
+            Piece::Door { .. }
+                | Piece::Receiver(_)
+                | Piece::Observer { .. }
+                | Piece::SignalBlock
+                | Piece::CopperBulb { .. }
+                | Piece::ExtraPlate { .. }
+                | Piece::TripwireHook { .. }
+                | Piece::Tripwire { .. }
+                | Piece::TrappedChest
+                | Piece::IronDoor { .. }
+                | Piece::IronTrapdoor { .. }
+                | Piece::VibrationSensor { .. }
+                | Piece::TunedVibrationSensor { .. }
+                | Piece::ResonanceCrystal
         );
         if turned || foreign || reg.lookup(&name).is_some() {
             continue;

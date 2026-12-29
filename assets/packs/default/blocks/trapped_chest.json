@@ -1,10 +1,10 @@
 {
   "base:trapped_chest": {
     "faces": {
-      "down": "chest_top",
+      "down": "chest_copper_side",
       "front": "chest_copper_front",
-      "side": "chest_side",
-      "up": "chest_top"
+      "side": "chest_copper_side",
+      "up": "chest_iron_top"
     },
     "model": "faces"
   }

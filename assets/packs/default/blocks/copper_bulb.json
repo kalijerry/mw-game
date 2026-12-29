@@ -1,0 +1,8 @@
+{
+  "base:copper_bulb": {
+    "faces": {
+      "all": "rig_copper"
+    },
+    "model": "faces"
+  }
+}

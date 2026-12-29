@@ -1,0 +1,28 @@
+{
+  "base:iron_door_lower_open": {
+    "faces": {
+      "all": "door_steel_leaf"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "door_steel_leaf"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            3,
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}
