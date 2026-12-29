@@ -163,10 +163,22 @@ fn put_group(w: &mut Writer, g: &RemoteProvider) {
         .bytes(g.block.as_bytes())
         .u32(g.cards.len() as u32);
     for card in &g.cards {
-        w.u32(u32::from(card.is_some()));
-        if let Some(c) = card {
-            put_named(w, &c.inputs);
-            put_named(w, &c.outputs);
+        match card {
+            None => {
+                w.u32(0);
+            }
+            Some(c) if c.fluid_inputs.is_empty() && c.fluid_outputs.is_empty() => {
+                w.u32(1);
+                put_named(w, &c.inputs);
+                put_named(w, &c.outputs);
+            }
+            Some(c) => {
+                w.u32(2);
+                put_named(w, &c.inputs);
+                put_named(w, &c.outputs);
+                put_named(w, &c.fluid_inputs);
+                put_named(w, &c.fluid_outputs);
+            }
         }
     }
 }
@@ -178,9 +190,17 @@ fn get_group(r: &mut Reader<'_>) -> Result<RemoteProvider, String> {
     for _ in 0..count(r, MAX_PARTS)? {
         cards.push(match r.u32()? {
             0 => None,
+            1 => Some(RemoteCard {
+                inputs: get_named(r)?,
+                outputs: get_named(r)?,
+                fluid_inputs: Vec::new(),
+                fluid_outputs: Vec::new(),
+            }),
             _ => Some(RemoteCard {
                 inputs: get_named(r)?,
                 outputs: get_named(r)?,
+                fluid_inputs: get_named(r)?,
+                fluid_outputs: get_named(r)?,
             }),
         });
     }

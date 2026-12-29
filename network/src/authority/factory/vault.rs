@@ -126,6 +126,30 @@ impl FactoryHost {
             let key = key.and_then(|k| self.state.industry.fluid_key(k));
             *fluid = key.unwrap_or_default().to_owned();
         }
+        let rename_card = |c: &mut mw_vault_host::RemoteCard| {
+            for row in c.fluid_inputs.iter_mut().chain(&mut c.fluid_outputs) {
+                if let Ok(id) = row.0.parse::<u32>() {
+                    if let Some(key) = self.state.industry.fluid_key(id) {
+                        row.0 = key.to_owned();
+                    }
+                }
+            }
+        };
+        match page.as_mut() {
+            Some(RemotePage::Providers(groups)) => {
+                for g in groups {
+                    for card in g.cards.iter_mut().flatten() {
+                        rename_card(card);
+                    }
+                }
+            }
+            Some(RemotePage::Provider { group, .. }) => {
+                for card in group.cards.iter_mut().flatten() {
+                    rename_card(card);
+                }
+            }
+            _ => {}
+        }
         if page.as_ref().is_some_and(RemotePage::stands_alone) {
             return Some(TerminalView {
                 page,
@@ -215,8 +239,11 @@ impl FactoryHost {
     ) -> Option<BagMove> {
         let v = self.vault.as_mut()?;
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let tank = mw_vault_host::tank_now(&mut self.state, &self.mirror, at);
+        let shop = &self.state.industry.shop;
+        let fluid_id = |k: &str| shop.fluid_id(k);
         let env = GearEnv {
-            tank: mw_vault_host::tank_now(&mut self.state, &self.mirror, at),
+            tank,
             items: &v.items,
             recipes: &v.recipes,
             world: &self.mirror,
@@ -224,6 +251,7 @@ impl FactoryHost {
             feed_port: v.providers[1],
             ports: v.ports,
             point: v.point,
+            fluid_id: Some(&fluid_id),
         };
         v.net
             .gear_bag(BlockPos::new(pos[0], pos[1], pos[2]), op, &env)

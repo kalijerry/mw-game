@@ -83,16 +83,18 @@ impl Job {
 
     /// 在 `now` 时刻尽量发批次。`busy` 是此刻被占用的机器，发出后立即加入。
     pub fn issue(&mut self, now: u64, book: &CardBook, busy: &mut BTreeSet<MachineId>) {
-        self.issue_ready(now, book, busy, None, &mut Vec::new());
+        self.issue_ready(now, book, busy, &BTreeMap::new(), None, &mut Vec::new());
     }
 
     /// `blocked` 收下原料和并行位都够、只因占用而没发出的机器。除了这些机器空出来，
     /// 只有本任务自己的批次回流才可能让它再发新批次。
+    /// `pools` 把卡上的供料口编号展开成它旁边可用的多台真实机器。
     pub(crate) fn issue_ready(
         &mut self,
         now: u64,
         book: &CardBook,
         busy: &mut BTreeSet<MachineId>,
+        pools: &BTreeMap<MachineId, Vec<MachineId>>,
         mut claims: Option<&mut Claims>,
         blocked: &mut Vec<MachineId>,
     ) {
@@ -109,10 +111,26 @@ impl Job {
                 if !self.has_inputs(card) {
                     break;
                 }
-                if let Some(m) = card.machine.filter(|m| busy.contains(m)) {
-                    blocked.push(m);
-                    break;
-                }
+                let chosen = match card.machine {
+                    None => None,
+                    Some(key) => {
+                        let cands = pools
+                            .get(&key)
+                            .map(Vec::as_slice)
+                            .unwrap_or(std::slice::from_ref(&key));
+                        match cands.iter().copied().find(|m| !busy.contains(m)) {
+                            Some(m) => Some(m),
+                            None => {
+                                if cands.is_empty() {
+                                    blocked.push(key);
+                                } else {
+                                    blocked.extend_from_slice(cands);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                };
                 let Some(due) = now.checked_add(card.duration_ms) else {
                     break;
                 };
@@ -125,7 +143,7 @@ impl Job {
                 for i in &card.inputs {
                     *self.pool.get_mut(&(i.medium, i.key)).unwrap() -= i.qty;
                 }
-                if let Some(m) = card.machine {
+                if let Some(m) = chosen {
                     busy.insert(m);
                 }
                 let batch = self.next_batch;
@@ -134,7 +152,7 @@ impl Job {
                 self.flights.push(Flight {
                     batch,
                     card: card.id,
-                    machine: card.machine,
+                    machine: chosen,
                     start: now,
                     due,
                 });

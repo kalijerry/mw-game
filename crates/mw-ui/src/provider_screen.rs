@@ -19,11 +19,13 @@ use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
 use crate::ui_audio::UiSound;
 
-/// 一张卡：各项是（物品编号，数量），产物第一项是主产物。
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// 一张卡：各项是（物品编号，数量）或（流体登记键，毫升），产物第一项是主产物。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CardRow {
     pub inputs: Vec<(u32, u64)>,
     pub outputs: Vec<(u32, u64)>,
+    pub fluid_inputs: Vec<(String, u64)>,
+    pub fluid_outputs: Vec<(String, u64)>,
 }
 
 /// 一组：一台装配台或一个供料口。

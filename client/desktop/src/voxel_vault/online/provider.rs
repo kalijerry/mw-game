@@ -23,6 +23,8 @@ fn group(game: &VoxelGame, g: &mw_net::RemoteProvider) -> CardGroup {
             c.as_ref().map(|c| CardRow {
                 inputs: amounts(&c.inputs),
                 outputs: amounts(&c.outputs),
+                fluid_inputs: c.fluid_inputs.clone(),
+                fluid_outputs: c.fluid_outputs.clone(),
             })
         })
         .collect();

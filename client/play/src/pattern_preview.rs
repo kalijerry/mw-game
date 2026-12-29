@@ -20,6 +20,9 @@ fn grid_of(pattern: &Pattern) -> Grid {
 impl VoxelGame {
     /// 编码终端的预览：合成模式下当前摆放能做出什么。
     pub fn pattern_preview(&self, draft: &PatternDraft) -> Option<(u32, u32)> {
+        if draft.processing {
+            return None;
+        }
         let out = mw_vault_host::assembled(self.recipes(), draft)?;
         Some((out.item.0, out.count))
     }

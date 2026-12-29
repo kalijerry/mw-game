@@ -107,6 +107,7 @@ impl Engine {
                 self.now,
                 &exec.book,
                 self.schedule.busy_mut(),
+                &self.machine_pools,
                 Some(&mut exec.claims),
                 &mut exec.blocked,
             );

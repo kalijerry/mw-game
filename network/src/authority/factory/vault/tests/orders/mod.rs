@@ -171,4 +171,5 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
     assert!(back.unwrap().plan.is_some());
 }
 
+mod batch_feed;
 mod dispatch;

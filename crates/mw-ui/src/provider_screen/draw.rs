@@ -110,6 +110,11 @@ impl ProviderScreen {
                 well(out, r, hovered == Some((group_idx, s)));
                 if let Some(&(item, _)) = card_slot.as_ref().and_then(|c| c.outputs.first()) {
                     icon(out, items, r, item);
+                } else if let Some((fkey, _)) =
+                    card_slot.as_ref().and_then(|c| c.fluid_outputs.first())
+                {
+                    let c = crate::recipe_window::fluid_color(fkey);
+                    crate::recipe_card::draw_recipe_fluid_cell(out, r, c, 0, false);
                 }
             }
         }
@@ -139,13 +144,18 @@ impl ProviderScreen {
             };
             format!("  {name} × {n}")
         };
+        let fmt_fluid = |(key, ml): &(String, u64)| {
+            format!("  {} × {ml} mL", crate::recipe_window::fluid_name(key))
+        };
         let mut lines = vec![g.name.clone()];
         match &g.slots[slot] {
             Some(c) => {
                 lines.push(crate::i18n::tr("ui.provider.tip.makes"));
                 lines.extend(c.outputs.iter().map(fmt));
+                lines.extend(c.fluid_outputs.iter().map(fmt_fluid));
                 lines.push(crate::i18n::tr("ui.provider.tip.needs"));
                 lines.extend(c.inputs.iter().map(fmt));
+                lines.extend(c.fluid_inputs.iter().map(fmt_fluid));
                 lines.push(crate::i18n::tr("ui.provider.tip.take"));
             }
             None => lines.push(crate::i18n::tr("ui.provider.tip.put")),

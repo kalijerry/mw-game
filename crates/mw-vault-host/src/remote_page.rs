@@ -2,13 +2,14 @@
 
 use crate::{disk_stack, VaultNet};
 pub use cabinet::RemoteCabinet;
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::ItemRegistry;
 use mw_save::{Reader, Writer};
 use mw_vault::media::Medium;
 use mw_vault_site::SLOTS;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 mod cabinet;
+mod group;
 mod wire;
 
 /// 一份供料终端内容最多带的组数。
@@ -38,12 +39,16 @@ pub struct RemoteDisk {
 pub type Named = Vec<(String, u64)>;
 
 /// 一张工艺卡。
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RemoteCard {
-    /// 输入。
+    /// 输入物品。
     pub inputs: Named,
-    /// 产物。
+    /// 产物物品。
     pub outputs: Named,
+    /// 输入流体（登记名或编号，毫升）。
+    pub fluid_inputs: Named,
+    /// 产物流体（登记名或编号，毫升）。
+    pub fluid_outputs: Named,
 }
 
 /// 供料终端上的一组。
@@ -242,55 +247,6 @@ impl VaultNet {
             )),
             _ => None,
         }
-    }
-
-    fn remote_providers(
-        &mut self,
-        pos: BlockPos,
-        items: &ItemRegistry,
-        world: &dyn BlockAccess,
-        blocks: &dyn BlockRegistry,
-    ) -> Vec<RemoteProvider> {
-        self.providers_view(pos, items, world, blocks, &|block| block.to_owned())
-            .into_iter()
-            .map(|p| remote_group(items, p))
-            .collect()
-    }
-
-    fn remote_provider(
-        &mut self,
-        pos: BlockPos,
-        items: &ItemRegistry,
-        world: &dyn BlockAccess,
-        blocks: &dyn BlockRegistry,
-    ) -> Option<RemoteProvider> {
-        // 自己的窗口用本身的名字，挨着什么写在状态行里。
-        let own = blocks.def(world.block(pos)?)?.name.clone();
-        let view = self.provider_view(pos, items, world, blocks, &|_| own.clone())?;
-        Some(remote_group(items, view))
-    }
-}
-
-fn remote_group(items: &ItemRegistry, p: crate::ProviderView) -> RemoteProvider {
-    let named = |list: Vec<(u32, u64)>| -> Named {
-        list.into_iter()
-            .filter(|(k, _)| (*k as usize) < items.len())
-            .map(|(k, n)| (items.get(ItemId(k)).key.clone(), n))
-            .collect()
-    };
-    RemoteProvider {
-        pos: [p.pos.x, p.pos.y, p.pos.z],
-        block: p.name,
-        cards: p
-            .cards
-            .into_iter()
-            .map(|c| {
-                c.map(|c| RemoteCard {
-                    inputs: named(c.inputs),
-                    outputs: named(c.outputs),
-                })
-            })
-            .collect(),
     }
 }
 

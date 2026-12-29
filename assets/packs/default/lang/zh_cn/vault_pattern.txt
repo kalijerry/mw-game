@@ -1,0 +1,7 @@
+ui.pattern.pick.items = 物品
+ui.pattern.pick.fluids = 流体
+ui.pattern.extra_in = 增料
+ui.pattern.extra_out = 副产
+ui.pattern.fluid_in = 流进
+ui.pattern.fluid_out = 流出
+ui.pattern.unknown_fluid = 有未知流体
