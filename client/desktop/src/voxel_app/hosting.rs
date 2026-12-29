@@ -53,6 +53,7 @@ pub(super) fn plan(world: Option<&Path>) -> Result<Route, String> {
 }
 
 /// 按新建页的选择建一个归本地宿主的世界。没有选择时用默认的玩法包和预设。
+#[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn create(
     dir: &Path,
     seed: i64,
@@ -61,6 +62,19 @@ pub(super) fn create(
     packs: Option<mw_ui::PackSelection>,
     edition: mw_play::Edition,
     preset: Option<&str>,
+) -> Result<(), String> {
+    create_with_rules(dir, seed, profile, creative, packs, edition, (preset, None))
+}
+
+/// 同 [`create`]，并附加建档面板选定的初始游戏规则。
+pub(super) fn create_with_rules(
+    dir: &Path,
+    seed: i64,
+    profile: mw_play::WorldProfile,
+    creative: bool,
+    packs: Option<mw_ui::PackSelection>,
+    edition: mw_play::Edition,
+    (preset, gamerules): (Option<&str>, Option<&mw_ui::GameruleSelection>),
 ) -> Result<(), String> {
     let mut config = packs.map_or_else(mw_play::PackConfig::default, |p| {
         mw_play::PackConfig::from_flags(p.factory, p.vault, p.farm, p.husbandry, p.combat)
@@ -86,6 +100,9 @@ pub(super) fn create(
         packs: Some(ids),
         ..mw_local_host::NewWorldSpec::new(seed)
     };
+    if let Some(rules) = gamerules.filter(|g| !g.is_default()) {
+        spec = spec.with_gamerules_text(&rules.encode_text())?;
+    }
     if let Some(preset) = preset {
         spec.preset = preset.to_owned();
     }

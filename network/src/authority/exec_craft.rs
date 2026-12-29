@@ -9,6 +9,9 @@
 
 mod chain;
 mod fill;
+mod nearby;
+
+pub(in crate::authority) use nearby::stock as nearby_stock;
 
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};

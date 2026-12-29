@@ -2,6 +2,58 @@
 
 use crate::{DamageSource, VitalsConfig};
 
+/// 实体的冷热敏感度（决定冻伤倍率）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColdSensitivity {
+    /// 普通生物/玩家：1× 冻伤。
+    #[default]
+    Normal,
+    /// 怕冷生物：5× 冻伤。
+    Sensitive,
+    /// 耐寒生物：0× 冻伤且不累积冻伤。
+    Resistant,
+}
+
+impl ColdSensitivity {
+    /// 对应的整数冻伤倍率。
+    pub const fn damage_mul(self) -> u32 {
+        match self {
+            Self::Normal => 1,
+            Self::Sensitive => 5,
+            Self::Resistant => 0,
+        }
+    }
+}
+
+/// 判断物品键是否属于可免疫冻伤的轻皮甲部件。
+pub fn is_light_leather_armor(item_key: &str) -> bool {
+    let short = item_key.strip_prefix("base:").unwrap_or(item_key);
+    matches!(
+        short,
+        "leather_helmet"
+            | "leather_cap"
+            | "leather_chestplate"
+            | "leather_tunic"
+            | "leather_leggings"
+            | "leather_pants"
+            | "leather_boots"
+            | "light_leather_helmet"
+            | "light_leather_chestplate"
+            | "light_leather_leggings"
+            | "light_leather_boots"
+            | "light_boots"
+    )
+}
+
+/// 判断物品键是否为可站在细雪并攀降的轻靴。
+pub fn is_light_leather_boots(item_key: &str) -> bool {
+    let short = item_key.strip_prefix("base:").unwrap_or(item_key);
+    matches!(
+        short,
+        "leather_boots" | "light_leather_boots" | "light_boots"
+    )
+}
+
 /// 玩家此刻周围的情况，由宿主按世界判断后填入。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Surroundings {
@@ -27,6 +79,12 @@ pub struct Surroundings {
     pub max_air_ms: u32,
     /// 熔岩与着火伤害减免百分比（防火改装件），超过 100 按 100 算。
     pub fire_resist: u32,
+    /// 身体浸在细雪中（持续累积冻伤）。
+    pub in_powder_snow: bool,
+    /// 穿戴轻皮甲部件等原因免疫冻伤。
+    pub freeze_immune: bool,
+    /// 怕冷/耐寒倍率（5× / 0×，默认 1×）。
+    pub cold_sensitivity: ColdSensitivity,
 }
 
 impl Surroundings {

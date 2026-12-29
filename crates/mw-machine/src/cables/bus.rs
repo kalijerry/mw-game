@@ -57,6 +57,19 @@ impl Bus {
         self.kinds.contains_key(&block)
     }
 
+    /// Whether `block` connects to a cable on its grid side (not plain bus lines).
+    pub(super) fn is_grid_side(&self, block: BlockId) -> bool {
+        matches!(
+            self.kinds.get(&block),
+            Some(
+                BusBlock::Terminal { .. }
+                    | BusBlock::Remote
+                    | BusBlock::Station { .. }
+                    | BusBlock::Dock
+            )
+        )
+    }
+
     pub(super) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.at.keys().copied()
     }

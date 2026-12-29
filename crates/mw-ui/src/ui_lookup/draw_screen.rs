@@ -51,8 +51,11 @@ impl Ui {
             inv: &player.inv,
         };
         out.set_look(self.settings.look());
-        let stock = crate::card_stock::of(&self.screen, &data, player);
-        let page = self.dock.window.page(&data, &stock, &self.dock.book);
+        let stock = crate::card_stock::with_nearby(&self.screen, &data, player, &self.nearby_stock);
+        let page =
+            self.dock
+                .window
+                .page_with_stock(&data, &stock.total, &stock.own, &self.dock.book);
         if page.is_some() {
             out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         }
@@ -75,7 +78,16 @@ impl Ui {
                 .categories
                 .get(page.category)
                 .and_then(|s| self.dock.book.tier(s));
-            let fill = fill_previews_for(&self.screen, machine, full_recipes, &data, player, page);
+            let extra = self.extra_container_snaps(data.items);
+            let fill = fill_previews_for(
+                &self.screen,
+                machine,
+                full_recipes,
+                &data,
+                player,
+                page,
+                &extra,
+            );
             crate::recipe_window::draw(
                 out,
                 data.items,
@@ -95,6 +107,7 @@ impl Ui {
                 &self.bookmarks,
                 &data,
                 player,
+                &extra,
                 tier_now,
                 self.dock.pointer,
                 self.size,

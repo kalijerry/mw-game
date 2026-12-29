@@ -30,6 +30,14 @@ impl Wire<'_> {
     pub(crate) fn handle(&mut self, ev: SessionEvent) -> Handled {
         match ev {
             SessionEvent::Inventory { creative, data, .. } => self.inv.offer(creative, data),
+            SessionEvent::NearbyStock(entries) => {
+                let items = self.vui.ui.items();
+                let stock = entries
+                    .into_iter()
+                    .filter_map(|(key, count)| items.id(&key).map(|id| (id, count)))
+                    .collect();
+                self.vui.ui.ui.set_nearby_stock(stock);
+            }
             SessionEvent::ChestContents { pos, data, .. } => {
                 let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
                 let shown = self.vui.open_box_pos();

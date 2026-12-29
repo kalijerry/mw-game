@@ -153,15 +153,14 @@ impl Ui {
             .get(key)
             .and_then(|rid| data.recipes.get(rid))
             .or_else(|| {
-                how_to_make(
-                    data.recipes,
-                    item,
-                    &crate::card_stock::of(&self.screen, data, player),
-                )
-                .into_iter()
-                .find(|(r, _)| r.is_grid())
-                .map(|(r, _)| r)
+                let stock =
+                    crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
+                how_to_make(data.recipes, item, &stock.total)
+                    .into_iter()
+                    .find(|(r, _)| r.is_grid())
+                    .map(|(r, _)| r)
             });
+        let extra = self.extra_container_snaps(data.items);
         let (Screen::Inventory(screen), Some(recipe)) = (&mut self.screen, recipe) else {
             self.push_sound(UiSound::Denied);
             return vec![];
@@ -171,7 +170,7 @@ impl Ui {
         } else {
             FillMode::Once
         };
-        let out = screen.fill(data, player, recipe, mode);
+        let out = screen.fill_with(data, player, recipe, mode, &extra);
         if !out.is_empty() || screen.ghost_recipe().is_some() {
             self.dock.window.close();
         }
@@ -203,10 +202,11 @@ impl Ui {
             PadQuickAction::SaveRecipe | PadQuickAction::SaveChain => {
                 let Some(id) = item else { return vec![] };
                 let chain = act == PadQuickAction::SaveChain;
-                let stock = crate::card_stock::of(&self.screen, data, player);
+                let stock =
+                    crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
                 if self
                     .rail
-                    .save_item_recipe(&mut self.bookmarks, id, chain, data, &stock)
+                    .save_item_recipe(&mut self.bookmarks, id, chain, data, &stock.total)
                 {
                     vec![UiAction::BookmarksChanged]
                 } else {

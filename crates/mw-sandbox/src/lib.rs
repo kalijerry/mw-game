@@ -28,7 +28,7 @@ pub mod mover;
 pub mod omni;
 pub mod opening;
 pub mod rail;
-mod signal_names;
+pub mod signal_names;
 mod themes;
 pub mod utility_blocks;
 pub mod wand;

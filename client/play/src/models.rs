@@ -213,8 +213,8 @@ mod tests {
                 .link_groups
         };
         let shaft_bit = 1 << mw_world::STRAIGHT_GROUP;
-        assert_eq!(groups("base:press"), 0b111 | shaft_bit);
-        assert_eq!(groups("base:generator"), 0b111);
+        assert_eq!(groups("base:press"), 0b011 | shaft_bit);
+        assert_eq!(groups("base:generator"), 0b001);
         assert_eq!(groups("base:cable"), 0);
         // 传动轴自成直传组：接得了动力的方块才接它的臂，发电机和电缆不接。
         let shaft = registry.def(registry.lookup("base:drive_shaft").unwrap());
@@ -237,8 +237,21 @@ mod tests {
         // 低三位依次是电缆、物品管、流体管。
         assert_eq!(groups("base:gearbox") & 0b111, 0);
         assert_eq!(groups("base:plant_wall") & 0b111, 0);
-        assert_eq!(groups("base:chest") & 0b111, 0b110);
+        assert_eq!(groups("base:plant_filter_t1") & 0b111, 0);
+        assert_eq!(groups("base:mine_fan") & 0b111, 0);
+        assert_eq!(groups("base:chest") & 0b111, 0b010);
+        assert_eq!(groups("base:chest_vacuum") & 0b111, 0);
+        assert_eq!(groups("base:tank") & 0b111, 0b100);
         assert_eq!(groups("base:waterwheel_t0") & 0b111, 0b001);
+        assert_eq!(groups("base:port_energy_t1") & 0b111, 0b001);
+        assert_eq!(groups("base:kiln_port") & 0b111, 0b001);
+        assert_eq!(groups("base:port_item_in") & 0b111, 0b010);
+        assert_eq!(groups("base:port_supply") & 0b111, 0b010);
+        assert_eq!(groups("base:port_fluid_in_t1") & 0b111, 0b100);
+        assert_eq!(groups("base:process_sample_ctrl") & 0b111, 0b110);
+        assert_eq!(groups("base:gas_generator_t1") & 0b111, 0b101);
+        assert_eq!(groups("base:steam_engine_t0") & 0b111, 0b100);
+        assert_eq!(groups("base:camera_probe") & 0b111, 0b001);
     }
 
     #[cfg(feature = "vault")]

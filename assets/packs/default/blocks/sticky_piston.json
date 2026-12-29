@@ -1,0 +1,11 @@
+{
+  "base:sticky_piston": {
+    "faces": {
+      "down": "hull_iron_end",
+      "front": "lime_floor_tile",
+      "side": "deco_aged_cobble",
+      "up": "hull_iron_riveted"
+    },
+    "model": "faces"
+  }
+}

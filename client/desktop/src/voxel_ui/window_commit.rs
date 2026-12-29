@@ -146,7 +146,7 @@ impl VoxelUi {
         self.local.staged.extend(actions);
     }
 
-    /// 排队一条原子配方填料动作：单机走本地 `mw-actions` 提交，联机经 `refill` 发往服务端。
+    /// 排队一条原子配方填料动作：联机/本地服务交由服务端筛选附近箱子，离线测试走本地 `mw-actions`。
     pub(crate) fn queue_fill_recipe(
         &mut self,
         game: &VoxelGame,
@@ -154,7 +154,11 @@ impl VoxelUi {
         dim: u8,
         mode: mw_items::fill_plan::FillMode,
     ) {
-        let containers = game.nearby_fill_containers(self.container_pos());
+        let containers = if self.local.online {
+            Vec::new()
+        } else {
+            game.nearby_fill_containers(self.container_pos())
+        };
         let Some(action) = mw_net_glue::fill_action(recipe_id, dim, mode, containers) else {
             return;
         };
@@ -165,13 +169,17 @@ impl VoxelUi {
         }
     }
 
-    /// 排队一条原子连锁合成动作：单机走本地 `mw-actions` 提交，联机经 `refill` 发往服务端。
+    /// 排队一条原子连锁合成动作：联机/本地服务交由服务端筛选附近箱子，离线测试走本地 `mw-actions`。
     pub(crate) fn queue_chain_craft(
         &mut self,
         game: &VoxelGame,
         spec: mw_items::craft_plan::ChainCraftSpec,
     ) {
-        let containers = game.nearby_fill_containers(self.container_pos());
+        let containers = if self.local.online {
+            Vec::new()
+        } else {
+            game.nearby_fill_containers(self.container_pos())
+        };
         let Some(action) = mw_net_glue::chain_action(spec, containers) else {
             return;
         };

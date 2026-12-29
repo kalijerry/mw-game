@@ -48,6 +48,7 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::authority::CHAT_POLL_REQUEST, "chat"),
     (crate::authority::INV_REQUEST, "inventory"),
     (crate::authority::CHEST_REQUEST, "chest"),
+    (crate::authority::NEARBY_REQUEST, "nearby"),
     (crate::authority::FACTORY_REQUEST, "machine"),
     (crate::authority::VAULT_REQUEST, "vault"),
     (crate::authority::CARGO_REQUEST, "cargo"),

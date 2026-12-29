@@ -13,7 +13,7 @@ use crate::launch::Launch;
 use crate::{FactoryState, Industry};
 
 /// 锚点方块和缆段、爬升器、货舱物品，不带 `base:`。
-const ANCHOR: &str = "tether_anchor_t6";
+pub(crate) const ANCHOR: &str = "tether_anchor_t6";
 const SEGMENT: &str = "tether_segment";
 const CLIMBER: &str = "tether_climber";
 const STATION: &str = "tether_station";

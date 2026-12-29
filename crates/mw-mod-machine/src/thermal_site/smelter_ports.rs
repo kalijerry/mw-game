@@ -48,6 +48,21 @@ impl PortBlocks {
         }
     }
 
+    /// 物料与耗材/排放口方块（含静默容量的 `port_supply`，主机按配方动态开容量）。
+    pub(super) fn item_blocks(&self) -> Vec<BlockId> {
+        [self.item_in, self.item_out, self.supply, self.exhaust]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
+    /// 全部非供电口方块（物品、流体、耗材、排放口）：都是无供电机器壳。
+    pub(super) fn all_blocks(&self) -> Vec<BlockId> {
+        let mut out = self.item_blocks();
+        out.extend(&self.fluid_in);
+        out
+    }
+
     /// 成形结构里真正放了口方块的格（壳格兼作口位），按方块名区分。有物料口才算物料模式；
     /// 流体入口、耗材口、排放口只在物料模式里生效，单独一个这样的口不改变旧行为。
     pub(super) fn ports_of(

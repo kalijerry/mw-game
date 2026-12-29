@@ -145,5 +145,63 @@ fn unstable_armor_suspends_below_200_and_resumes_at_500_permille() {
     assert!(works(0, false));
     assert!(!works(180, false), "剩一成应停用");
     assert!(!works(120, true), "剩四成仍停用");
+    // 回到五成恢复
     assert!(works(100, true), "回到五成恢复");
+}
+
+#[test]
+fn weapon_spec_validates_legacy_compat_and_enchant_targets() {
+    let raw = r#"{"items":[
+        {"key":"legacy_pick","name":"旧镐","category":"tool","max_stack":1,
+         "tool":{"kind":"pickaxe","tier":1,"speed_pct":200,"max_durability":60}},
+        {"key":"iron_sword","name":"铁剑","category":"tool","max_stack":1,"durability":250,
+         "weapon":{"kind":"sword","base_damage":7,"attack_cooldown_ms":625,"reach_mm":3000,"sweep":true}},
+        {"key":"bow","name":"弓","category":"tool","max_stack":1,"durability":200,
+         "weapon":{"kind":"bow","base_damage":6,"attack_cooldown_ms":1000,"reach_mm":32000}},
+        {"key":"iron_axe","name":"铁斧","category":"tool","max_stack":1,
+         "tool":{"kind":"axe","tier":3,"speed_pct":550,"max_durability":280},
+         "weapon":{"kind":"axe","base_damage":9,"attack_cooldown_ms":1100,"reach_mm":3000,"shield_break":true}}
+    ]}"#;
+    let reg = ItemRegistry::from_json(raw).unwrap();
+    let legacy = reg.id("legacy_pick").unwrap();
+    let sword = reg.id("iron_sword").unwrap();
+    let bow = reg.id("bow").unwrap();
+    let axe = reg.id("iron_axe").unwrap();
+    assert_eq!(reg.weapon_spec_for(legacy), None);
+    assert_eq!(reg.enchant_target(legacy), Some(TargetKind::Tool));
+    assert_eq!(reg.enchant_target(sword), Some(TargetKind::Weapon));
+    assert_eq!(reg.enchant_target(bow), Some(TargetKind::Weapon));
+    assert_eq!(reg.enchant_target(axe), Some(TargetKind::ToolWeapon));
+    assert!(reg.weapon_spec_for(sword).unwrap().sweep);
+    assert!(reg.weapon_spec_for(axe).unwrap().shield_break);
+
+    let bad_zero_cd = r#"{"items":[{"key":"s","name":"剑","category":"tool","max_stack":1,
+        "weapon":{"kind":"sword","base_damage":5,"attack_cooldown_ms":0,"reach_mm":3000}}]}"#;
+    assert!(ItemRegistry::from_json(bad_zero_cd).is_err());
+
+    let bad_stack = r#"{"items":[{"key":"s","name":"剑","category":"tool","max_stack":2,
+        "weapon":{"kind":"sword","base_damage":5,"attack_cooldown_ms":600,"reach_mm":3000}}]}"#;
+    assert!(ItemRegistry::from_json(bad_stack).is_err());
+
+    let bad_reach = r#"{"items":[{"key":"s","name":"剑","category":"tool","max_stack":1,
+        "weapon":{"kind":"sword","base_damage":5,"attack_cooldown_ms":600,"reach_mm":0}}]}"#;
+    assert!(ItemRegistry::from_json(bad_reach).is_err());
+
+    // 剑与斧均可校验并写入武器词条。
+    let mut we = EnchantData {
+        entries: vec![
+            EnchantEntry::new("ember_edge", 1),
+            EnchantEntry::new("keen_pierce", 2),
+        ],
+        ..EnchantData::default()
+    };
+    we.sort_entries();
+    assert!(mw_items::enchant::validate_state(TargetKind::Weapon, &we).is_ok());
+    assert!(mw_items::enchant::validate_state(TargetKind::ToolWeapon, &we).is_ok());
+    let enchanted_sword = reg
+        .with_enchant(ItemStack::new(sword, 1), Some(&we))
+        .unwrap();
+    let (wm, _, active, _) =
+        mw_items::enchant_stats::weapon_enchant_state(&reg, enchanted_sword, false);
+    assert!(active && wm.ember_seconds == 3 && wm.armor_pierce == 4);
 }

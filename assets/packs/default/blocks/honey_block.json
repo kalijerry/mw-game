@@ -1,0 +1,8 @@
+{
+  "base:honey_block": {
+    "faces": {
+      "all": "cloth_yellow"
+    },
+    "model": "faces"
+  }
+}

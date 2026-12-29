@@ -40,6 +40,8 @@ pub struct Card {
     pub process: Option<(u32, u32)>,
     /// 材料是否齐；流体配方不判断。
     pub craftable: Option<bool>,
+    /// 材料本身随身不够，但加上附近可用箱子后齐全。
+    pub from_nearby: bool,
     /// 比页签写的更高的设备等级要求；没有时为 `None`。
     pub min_tier: Option<u8>,
     /// 配方表之外的来历说明；有它的卡片不是配方。
@@ -144,16 +146,23 @@ fn entries<'a>(
     }
 }
 
-fn card(entry: &Entry, data: &Data, inv: &dyn Stock, book: &StationBook) -> Card {
+fn card(
+    entry: &Entry,
+    data: &Data,
+    total: &dyn Stock,
+    own: &dyn Stock,
+    book: &StationBook,
+) -> Card {
     match entry {
-        Entry::Items(r) => item_card(r, inv),
+        Entry::Items(r) => item_card(r, total, own),
         Entry::Fluid(f) => fluid_card(f, data, book),
         Entry::Origin(o) => sources::card(o, data.items),
     }
 }
 
-fn item_card(r: &Recipe, inv: &dyn Stock) -> Card {
-    let avail = availability(r, inv);
+fn item_card(r: &Recipe, total: &dyn Stock, own: &dyn Stock) -> Card {
+    let avail = availability(r, total);
+    let from_nearby = avail.craftable && !availability(r, own).craftable;
     let cell = |stack: ItemStack| Cell::Item {
         stack,
         missing: avail.missing.iter().any(|m| m.item == stack.item),
@@ -187,6 +196,7 @@ fn item_card(r: &Recipe, inv: &dyn Stock) -> Card {
         shapeless,
         process,
         craftable: Some(avail.craftable),
+        from_nearby,
         min_tier: None,
         note: None,
         details: Vec::new(),
@@ -214,6 +224,7 @@ fn fluid_card(f: &FluidRecipe, data: &Data, book: &StationBook) -> Card {
         shapeless: false,
         process: Some((f.time_ms, f.energy)),
         craftable: None,
+        from_nearby: false,
         min_tier: Some(f.min_tier).filter(|&t| t > book.tier(&f.station).unwrap_or(0)),
         note: None,
         details: Vec::new(),
@@ -223,8 +234,19 @@ fn fluid_card(f: &FluidRecipe, data: &Data, book: &StationBook) -> Card {
 impl RecipeWindow {
     /// 当前页；窗口没开时为 `None`。`data` 的配方表应已按范围过滤。
     pub fn page(&self, data: &Data, inv: &dyn Stock, book: &StationBook) -> Option<Page> {
+        self.page_with_stock(data, inv, inv, book)
+    }
+
+    /// 同 [`Self::page`]，另传不含附近箱子的 `own` 库存以标注“附近箱子里有”。
+    pub(crate) fn page_with_stock(
+        &self,
+        data: &Data,
+        total: &dyn Stock,
+        own: &dyn Stock,
+        book: &StationBook,
+    ) -> Option<Page> {
         let v = self.history.current()?;
-        let all = entries(&v.target, data, inv, book);
+        let all = entries(&v.target, data, total, book);
         let mut categories: Vec<String> = Vec::new();
         for e in &all {
             if !categories.iter().any(|c| c == e.category()) {
@@ -244,7 +266,7 @@ impl RecipeWindow {
             .iter()
             .skip(page * PER_PAGE)
             .take(PER_PAGE)
-            .map(|e| card(e, data, inv, book))
+            .map(|e| card(e, data, total, own, book))
             .collect();
         Some(Page {
             no_source: all.is_empty() && matches!(v.target, Target::Item { uses: false, .. }),

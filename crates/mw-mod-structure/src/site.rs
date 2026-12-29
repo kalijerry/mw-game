@@ -1,6 +1,9 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
 use mw_structure::power_plants::hall_cells;
+use mw_structure::process_sample_blueprint::{
+    process_sample_block_names, process_sample_blueprint_json,
+};
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
 use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, SharedBlueprint, Structures};
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, AIR};
@@ -72,6 +75,15 @@ pub fn smelter_blueprint(blocks: &dyn BlockRegistry) -> Option<String> {
 /// 冶炼结构蓝图 JSON 与它用到的全部方块名，给没有方块表的宿主（无窗口宿主）按名字装蓝图。
 pub fn smelter_blueprint_parts() -> (String, Vec<String>) {
     (smelter_blueprint_json(), smelter_block_names())
+}
+
+/// 工艺结构宿主契约的最小样例蓝图 JSON（见 `mw_structure::process_sample_blueprint`）。
+/// 方块表缺少任一必需方块时返回 `None`，精简宿主照常运行。
+pub fn process_sample_blueprint(blocks: &dyn BlockRegistry) -> Option<String> {
+    process_sample_block_names()
+        .iter()
+        .all(|n| blocks.lookup(n).is_some())
+        .then(process_sample_blueprint_json)
 }
 
 fn loaded(event: &WorldEvent) -> Option<ChunkPos> {

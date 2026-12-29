@@ -292,7 +292,7 @@ pub(super) fn after_dig(st: &mut AuthorityState, player: PlayerId, dug: &DigTuni
         };
         st.life.diets.record_activity(player.0, activity);
     }
-    if dug.burns() {
+    if dug.burns() && st.server.srv_world.gamerules.fire_damage {
         st.hurt(player, 1, mw_mod_vitals::DamageSource::Fire)?;
     }
     Ok(())

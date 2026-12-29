@@ -144,6 +144,13 @@ pub const SPECS: &[Spec] = &[
         privileged: true,
     },
     Spec {
+        name: "gamerule",
+        aliases: &[],
+        usage: "/gamerule <rule> [value]",
+        help: "chat.cmd.gamerule.help",
+        privileged: true,
+    },
+    Spec {
         name: "map",
         aliases: &[],
         usage: "/map",

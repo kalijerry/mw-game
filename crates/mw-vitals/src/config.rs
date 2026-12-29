@@ -37,6 +37,16 @@ pub struct VitalsConfig {
     pub starve_damage: u32,
     /// 饥饿扣血保留的最低生命值（默认 1 不致死，设为 0 可饿死）。
     pub starve_floor: u32,
+    /// 细雪或严寒中蓄满冻伤计量槽所需的游戏毫秒。
+    pub freeze_full_ms: u32,
+    /// 离开细雪后每毫秒解冻的倍率。
+    pub freeze_thaw_rate: u32,
+    /// 着火或浸在熔岩中每毫秒快速解冻的倍率。
+    pub freeze_fire_thaw_rate: u32,
+    /// 蓄满冻伤槽后每次受冻伤的间隔（毫秒）。
+    pub freeze_interval_ms: u32,
+    /// 基础单次冻伤点数（再乘怕冷/耐寒倍率）。
+    pub freeze_damage: u32,
     /// 环境伤害能否致死；为假时最多降到 1 点。
     pub env_can_kill: bool,
 }
@@ -67,6 +77,11 @@ impl Default for VitalsConfig {
             starve_interval_ms: 4_000,
             starve_damage: 1,
             starve_floor: 1,
+            freeze_full_ms: 7_000,
+            freeze_thaw_rate: 2,
+            freeze_fire_thaw_rate: 6,
+            freeze_interval_ms: 2_000,
+            freeze_damage: 1,
             env_can_kill: true,
         }
     }

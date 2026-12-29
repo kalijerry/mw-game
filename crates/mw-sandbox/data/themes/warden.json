@@ -3,7 +3,8 @@
   {"key":"echo_shard","name":"界鸣片","category":"material","max_stack":64,"color":10326015},
   {"key":"echo_plate","name":"界鸣合板","category":"material","max_stack":64,"color":8684543},
   {"key":"echo_pick","name":"界鸣镐","category":"tool","max_stack":1,"color":7525119,
-   "tool":{"kind":"pickaxe","tier":4,"speed_pct":1100,"max_durability":1600}},
+   "tool":{"kind":"pickaxe","tier":4,"speed_pct":1100,"max_durability":1600},
+   "weapon":{"kind":"pickaxe","base_damage":6,"attack_cooldown_ms":833,"reach_mm":3000}},
   {"key":"echo_chestplate","name":"界鸣护胸","category":"tool","max_stack":1,"color":10058239,
    "armor":{"slot":"chest","defense":8,"toughness":4,"knockback_resistance_permille":250,"max_durability":800}}
  ],

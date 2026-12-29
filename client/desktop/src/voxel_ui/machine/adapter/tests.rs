@@ -41,6 +41,7 @@ fn window(state: WindowState) -> MachineWindow {
         faces: 0,
         tanks: Vec::new(),
         page: Vec::new(),
+        process: None,
     }
 }
 

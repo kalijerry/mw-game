@@ -12,6 +12,7 @@ pub(super) fn launch(
     flat: bool,
     packs: PackSelection,
     edition: EditionChoice,
+    gamerules: mw_ui::GameruleSelection,
 ) -> Option<Launch> {
     let seed = seed_from_input(seed_text)?;
     let preset = preset(profile, flat);
@@ -32,6 +33,7 @@ pub(super) fn launch(
         },
         is_new: true,
         preset,
+        gamerules: Some(Box::new(gamerules)),
     })
 }
 
@@ -42,4 +44,18 @@ fn preset(profile: WorldProfileKind, flat: bool) -> Option<&'static str> {
         return Some(mw_play::EXPEDITION_PRESET);
     }
     (flat && profile != WorldProfileKind::Expedition).then_some(mw_play::FLAT_PRESET)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn ui_gamerule_specs_match_authority_registry() {
+        let ui = mw_ui::GameruleSelection::default();
+        let text = ui.encode_text();
+        let spec = mw_local_host::NewWorldSpec::new(0)
+            .with_gamerules_text(&text)
+            .unwrap();
+        let rules = spec.gamerules.unwrap();
+        assert_eq!(rules.encode_text(), text);
+    }
 }

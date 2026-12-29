@@ -1,0 +1,11 @@
+{
+  "base:piston_head": {
+    "faces": {
+      "down": "rig_steel",
+      "front": "planks",
+      "side": "rig_graphite",
+      "up": "rig_steel"
+    },
+    "model": "faces"
+  }
+}

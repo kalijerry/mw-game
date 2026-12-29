@@ -11,6 +11,13 @@
     "tier": 1,
     "speed_pct": 200,
     "max_durability": 60
+   },
+   "weapon": {
+    "kind": "axe",
+    "base_damage": 7,
+    "attack_cooldown_ms": 1250,
+    "reach_mm": 3000,
+    "shield_break": true
    }
   },
   {
@@ -37,6 +44,12 @@
     "tier": 1,
     "speed_pct": 275,
     "max_durability": 100
+   },
+   "weapon": {
+    "kind": "pickaxe",
+    "base_damage": 3,
+    "attack_cooldown_ms": 833,
+    "reach_mm": 3000
    }
   },
   {
@@ -50,6 +63,13 @@
     "tier": 1,
     "speed_pct": 275,
     "max_durability": 100
+   },
+   "weapon": {
+    "kind": "axe",
+    "base_damage": 9,
+    "attack_cooldown_ms": 1250,
+    "reach_mm": 3000,
+    "shield_break": true
    }
   },
   {
@@ -76,6 +96,13 @@
     "tier": 2,
     "speed_pct": 350,
     "max_durability": 140
+   },
+   "weapon": {
+    "kind": "axe",
+    "base_damage": 8,
+    "attack_cooldown_ms": 1100,
+    "reach_mm": 3000,
+    "shield_break": true
    }
   },
   {
@@ -102,6 +129,13 @@
     "tier": 3,
     "speed_pct": 550,
     "max_durability": 280
+   },
+   "weapon": {
+    "kind": "axe",
+    "base_damage": 9,
+    "attack_cooldown_ms": 1100,
+    "reach_mm": 3000,
+    "shield_break": true
    }
   },
   {

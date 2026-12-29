@@ -81,6 +81,44 @@ fn outline(piece: Piece) -> Aabb {
     }
 }
 
+/// 登记六向活塞、粘性活塞、活塞臂、移动中方块、粘液块与蜂蜜块；追加在末尾且跳过已登记项，不扰动旧编号。
+pub fn register_piston_blocks(reg: &mut Registry) -> Result<(), String> {
+    use mw_sandbox::signal_names::{
+        HONEY_BLOCK, MOVING_BLOCK, PISTON_BLOCK, PISTON_HEAD_BLOCK, SLIME_BLOCK,
+        STICKY_PISTON_BLOCK,
+    };
+    let faced = [
+        (PISTON_BLOCK, true, 500),
+        (STICKY_PISTON_BLOCK, true, 500),
+        (PISTON_HEAD_BLOCK, false, 500),
+    ];
+    for (name, opaque, break_ms) in faced {
+        if reg.lookup(name).is_some() {
+            continue;
+        }
+        let mut def = reg.texture_slots().solid(name, TextureLayout::Faced)?;
+        def.opaque = opaque;
+        def.break_ms = break_ms;
+        reg.register_stateful(def, StateKind::Facing6)?;
+    }
+    let single = [
+        (MOVING_BLOCK, false, false, mw_world::UNBREAKABLE),
+        (SLIME_BLOCK, false, true, 50),
+        (HONEY_BLOCK, false, true, 50),
+    ];
+    for (name, opaque, translucent, break_ms) in single {
+        if reg.lookup(name).is_some() {
+            continue;
+        }
+        let mut def = reg.texture_slots().solid(name, TextureLayout::Cube)?;
+        def.opaque = opaque;
+        def.translucent = translucent;
+        def.break_ms = break_ms;
+        reg.register(def)?;
+    }
+    Ok(())
+}
+
 /// 一张方块表里的电路方块，按编号直接查。
 #[derive(Clone, Debug, Default)]
 pub struct Pieces {

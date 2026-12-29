@@ -113,6 +113,12 @@ impl FactoryHost {
             || self.state.contract_site_view(at).is_some()
             || self.state.park_view(at).is_some();
         let desk = desk.then(|| self.plant_page(at)).flatten();
+        if self.state.process.is_unformed_empty(at) {
+            if let Some(plan) = self.state.structures.plan(at) {
+                let sheet = mw_factory_host::PlanSheet::new(&plan);
+                return Some(sheet.encode(|b| self.origin.block_name(b)));
+            }
+        }
         desk.map(|page| page.encode())
             .or_else(|| self.machine_page(at).map(|w| w.encode()))
             .or_else(|| self.state.pipe_window(at, self.rev).map(|w| w.encode()))

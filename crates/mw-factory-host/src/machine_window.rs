@@ -12,6 +12,9 @@ use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
 mod machine_window_2;
+mod process;
+pub(crate) use process::block_names;
+pub use process::{ProcessIssueRow, ProcessPortRow, ProcessWindow};
 
 /// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,6 +79,8 @@ pub struct MachineWindow {
     pub tanks: Vec<crate::SideTank>,
     /// 这台机器有专用页面时，页面的编码（`mw_packs::SitePage`），客户端改开那一页；没有为空。
     pub page: Vec<u8>,
+    /// 工艺多方块控制器窗口附加信息（层数、工位数、停工原因、缺错块清单、各口内容）。
+    pub process: Option<ProcessWindow>,
 }
 
 /// 机器窗口里的动力来源。
