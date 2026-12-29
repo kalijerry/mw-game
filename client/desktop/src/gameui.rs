@@ -66,6 +66,11 @@ impl GameUi {
         ui.set_scale(start);
         ui.enable_recipes();
         ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
+        ui.register_creative_tab(
+            usize::MAX,
+            "ui.creative.tab.spawn_egg",
+            mw_items::Category::SpawnEgg,
+        );
         #[cfg(feature = "factory")]
         ui.allow_all_stations();
         #[cfg(feature = "factory")]
