@@ -1,0 +1,38 @@
+{
+ "items": [
+  {
+   "key": "heavy_mace",
+   "name": "重锤",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8884632,
+   "durability": 500,
+   "weapon": {
+    "kind": "mace",
+    "base_damage": 6,
+    "attack_cooldown_ms": 1667,
+    "reach_mm": 3000
+   }
+  },
+  {
+   "key": "wind_charge",
+   "name": "风弹",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 12442862
+  },
+  {
+   "key": "undying_totem",
+   "name": "不死图腾",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15254336
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "heavy_mace": "遗迹战利品或底座后续配方",
+  "wind_charge": "风灵核心掉落或底座后续配方",
+  "undying_totem": "高阶守卫掉落或遗迹战利品"
+ }
+}
