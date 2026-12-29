@@ -58,6 +58,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "transport_auto"
     "mobility"
     "emitters"
+    "connectors"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -169,6 +170,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
         ]),
         "mobility" => Some(&["warp_pearl"]),
         "emitters" => Some(&["observer", "dispenser", "dropper"]),
+        "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
         _ => None,
     }
 }

@@ -1,5 +1,5 @@
 //! 极远处（±999 亿格）单机本地宿主载具：组装、出发、行驶、停车放回，结果与原点一致。
-use super::carry::{drive, moving, plain};
+use super::carry::{moving, plain};
 use crate::{creative, World};
 use mw_net_glue::Stepper;
 use mw_play::RemoteCmd;
@@ -58,6 +58,38 @@ fn build_car(b: &mut Stepper) -> BlockPos {
     core
 }
 
+/// 等客户端载具镜像姿态在连续两次轮询间稳定下来（不推进世界、不发油门）。
+fn settle_pose(b: &mut Stepper) -> [f64; 3] {
+    let key = b.game.vehicles()[0];
+    let mut prev = b.game.vehicle_pose(key).unwrap().at;
+    let mut steady = std::time::Instant::now();
+    let deadline = steady + std::time::Duration::from_secs(3);
+    while steady.elapsed() < std::time::Duration::from_millis(320)
+        && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        b.net.receive(&mut b.game, &b.items, &mut b.inv);
+        let now = b.game.vehicle_pose(key).unwrap().at;
+        let moved = (0..3).any(|i| (now[i] - prev[i]).abs() > 1e-4);
+        if moved {
+            prev = now;
+            steady = std::time::Instant::now();
+        }
+    }
+    prev
+}
+
+/// 按住前进 `beats` 拍，并确保异步驾驶按键线程在每拍 `tick()` 之前有机会发出最新操作。
+fn drive_synced(b: &mut Stepper, beats: usize) {
+    b.frame(moving(1.0, false));
+    std::thread::sleep(std::time::Duration::from_millis(80));
+    for _ in 0..beats {
+        b.frame(moving(1.0, false));
+        std::thread::sleep(std::time::Duration::from_millis(55));
+        b.net.tick().unwrap();
+    }
+}
+
 /// 返回 `(前向位移, 横向偏移)`。
 fn assemble_drive_and_park(b: &mut Stepper, x: Coord, y: Coord, z: Coord) -> (f64, f64) {
     b.go([x, y, z]).unwrap();
@@ -78,9 +110,9 @@ fn assemble_drive_and_park(b: &mut Stepper, x: Coord, y: Coord, z: Coord) -> (f6
     b.beats(20).unwrap();
 
     let key = b.game.vehicles()[0];
-    let start = b.game.vehicle_pose(key).unwrap().at;
-    drive(b, 40);
-    let moved = b.game.vehicle_pose(key).unwrap().at;
+    let start = settle_pose(b);
+    drive_synced(b, 40);
+    let moved = settle_pose(b);
     let forward = start[2] - moved[2];
     let aside = moved[0] - start[0];
     assert!(forward > 2.0, "({x}, {z}) 没往前开：{start:?} -> {moved:?}");
