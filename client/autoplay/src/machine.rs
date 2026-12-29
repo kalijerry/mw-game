@@ -121,7 +121,7 @@ impl Bot {
         let want = self.book.product(w);
         let window = self.window(at).ok_or("机器不见了")?;
         let id = window.recipes.iter().find_map(|r| {
-            let fits = r.outputs.first().map(|o| &o.0) == want.as_ref()
+            let fits = r.outputs.iter().any(|o| Some(&o.0) == want.as_ref())
                 && r.inputs.len() == inputs.len()
                 && r.inputs
                     .iter()
