@@ -116,3 +116,92 @@ fn camera_motion_and_page_replacement_preserve_indirect_slots() {
     table.remove(&[0, 0, -7]);
     check(&table, eye, Vec3::NEG_Z, false);
 }
+
+#[test]
+fn stationary_turning_crossing_empty_and_two_pass_match_reference() {
+    let mut table = ChunkTable::default();
+    let mut seen = Selection::default();
+    let quads = quads::MAX_QUADS + 5;
+    for z in 1..=24 {
+        for x in -2..=2 {
+            let page = ((x + 2 + z) % 6) as u32;
+            let mesh = Slice {
+                page,
+                base_vertex: 0,
+                vertex_count: quads * 4,
+            };
+            table.insert(
+                [x, 0, -z],
+                GpuChunk {
+                    opaque: Some(mesh),
+                    faces: FaceGroups::whole(quads),
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    let check_view = |seen: &mut Selection, table: &ChunkTable, eye: Vec3, yaw: f32| {
+        let dir = Vec3::new(yaw.sin(), 0., -yaw.cos());
+        let vp = Mat4::perspective_rh(1.1, 1.6, 0.05, 640.) * Mat4::look_to_rh(eye, dir, Vec3::Y);
+        let change = seen.update(table, vp, eye, |_| {});
+        let dist = |slot| distance_sq(table, slot, eye);
+        if change == Change::Rebuilt {
+            let before_cmds = seen.opaque.cmds.clone();
+            let mut want = expanded(&seen.opaque);
+            want.sort_by_key(|&(_, i)| {
+                let d = dist(before_cmds[i as usize].first_instance);
+                [2304., 12544., 57600.]
+                    .into_iter()
+                    .filter(|&c| d >= c)
+                    .count()
+            });
+            near_first(&mut seen.opaque, dist);
+            assert_eq!(seen.opaque.cmds, before_cmds);
+            assert_eq!(expanded(&seen.opaque), want);
+            // 模拟两遍剔除：互补掩码把每个命令恰好分到一遍，并集与单遍完全一致。
+            let mut both = Vec::new();
+            for pass in 0..2 {
+                for r in &seen.opaque.runs {
+                    for i in r.first_cmd..r.first_cmd + r.cmd_count {
+                        let cmd = seen.opaque.cmds[i as usize];
+                        let first_pass = cmd.first_instance.is_multiple_of(2);
+                        if (pass == 0) == first_pass {
+                            both.push((r.page, i));
+                        }
+                    }
+                }
+            }
+            both.sort_by_key(|&(_, i)| want.iter().position(|w| w.1 == i).unwrap());
+            assert_eq!(both, want);
+        }
+        change
+    };
+    let eye = Vec3::new(8., 8., 8.);
+    // 初始与静止复用。
+    assert_eq!(check_view(&mut seen, &table, eye, 0.), Change::Rebuilt);
+    assert_eq!(check_view(&mut seen, &table, eye, 0.), Change::Same);
+    // 快速转向。
+    for yaw in [0.4f32, 1.2, 2.5, std::f32::consts::PI] {
+        check_view(&mut seen, &table, eye, yaw);
+    }
+    // 朝空旷方向（无可见区块）。
+    assert!(seen.opaque.cmds.is_empty());
+    // 跨区移动并换页。
+    table.insert(
+        [0, 0, -4],
+        GpuChunk {
+            opaque: Some(Slice {
+                page: 17,
+                base_vertex: 0,
+                vertex_count: quads * 4,
+            }),
+            faces: FaceGroups::whole(quads),
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        check_view(&mut seen, &table, eye + Vec3::new(16., 0., -32.), 0.),
+        Change::Rebuilt
+    );
+    assert!(!seen.opaque.cmds.is_empty());
+}
