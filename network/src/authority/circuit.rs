@@ -3,6 +3,7 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+pub(in crate::authority) mod pistons;
 mod sense;
 
 use super::circuit_chip::ChipLog;
@@ -27,6 +28,8 @@ pub(super) struct CircuitHost {
     pub(super) link: Link,
     /// 装芯片的日志修订，见 `circuit_chip`。
     pub(super) chips: ChipLog,
+    /// 当前维度的活塞伸出状态与动作记录。
+    pub(in crate::authority) pistons: pistons::PistonHost,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -40,12 +43,14 @@ impl CircuitHost {
             Some(bytes) => Site::load(&bytes).map_err(|e| anyhow!("{DOMAIN}: {e}"))?,
             None => Site::new(),
         };
+        let pistons = pistons::PistonHost::open(store)?;
         Ok(Self {
             site,
             pieces: Pieces::new(names.iter().map(String::as_str)),
             seen: None,
             link: Link::open(store)?,
             chips: ChipLog::open(store)?,
+            pistons,
         })
     }
 
@@ -55,6 +60,7 @@ impl CircuitHost {
             None => store.remove_state(DOMAIN)?,
         }
         self.chips.save(store)?;
+        self.pistons.save(store)?;
         self.link.save(store)
     }
 
@@ -170,16 +176,20 @@ impl AuthorityState {
         host.site.sense(senses);
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;
-        // 炸药从没信号变成有信号的那一刻点着。
+        // 炸药从没信号变成有信号的那一刻点着；活塞接收全部边沿信号。
         let lit: Vec<Cell> = out
             .signals
             .iter()
             .filter(|c| c.old == 0 && c.new > 0)
             .map(|c| c.cell)
             .collect();
+        let piston_signals = out.signals;
         let writes = out.writes;
         if !lit.is_empty() {
             self.ignite_by_signal(&lit, mw_mod_blast::SIGNAL_FUSE_MS)?;
+        }
+        if !piston_signals.is_empty() {
+            self.step_pistons(&piston_signals)?;
         }
         if writes.is_empty() {
             return Ok(());

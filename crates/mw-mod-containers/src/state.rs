@@ -198,10 +198,32 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
     let lifted: Vec<_> = stage
         .moves
         .into_iter()
-        .filter_map(|(from, to)| Some((from, to, state.chests.remove(&from)?)))
+        .filter_map(|(from, to)| {
+            let chest = state.chests.remove(&from);
+            let lock = state.locks.get(from).cloned();
+            if lock.is_some() {
+                state.locks.set(from, None);
+            }
+            let disposal = state.disposals.get(from).cloned();
+            if disposal.is_some() {
+                state.disposals.set(from, None);
+            }
+            if chest.is_none() && lock.is_none() && disposal.is_none() {
+                return None;
+            }
+            Some((from, to, chest, lock, disposal))
+        })
         .collect();
-    for (from, to, chest) in lifted {
-        state.chests.insert(to, chest);
+    for (from, to, chest, lock, disposal) in lifted {
+        if let Some(chest) = chest {
+            state.chests.insert(to, chest);
+        }
+        if let Some(lock) = lock {
+            state.locks.set(to, Some(lock));
+        }
+        if let Some(disposal) = disposal {
+            state.disposals.set(to, Some(disposal));
+        }
         for pos in [from, to] {
             state.changes.mark(pos);
             let rev = state.revs.entry(pos).or_insert(0);

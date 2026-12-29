@@ -167,13 +167,35 @@ impl AuthorityState {
             let def = world.block(c).and_then(|b| reg.def(b));
             def.is_some_and(|d| is_climbable(&d.name))
         });
-        // 脚下或脚所在的格是弹跳垫；潜行穿过去照常受伤。
+        // 脚下或脚所在的格是弹跳垫或粘液块（非潜行）；贴着蜂蜜块侧壁时缓滑免摔伤。
+        let under_slime = !pose.crouching
+            && [cell(x, y, z), cell(x, y - 0.05, z), cell(x, y - 1.0, z)]
+                .iter()
+                .any(|&c| {
+                    let def = world.block(c).and_then(|b| reg.def(b));
+                    def.is_some_and(|d| mw_sandbox::signal_names::is_slime_block(&d.name))
+                });
+        let honey_wall = [
+            (HALF + 0.06, 0.0),
+            (-(HALF + 0.06), 0.0),
+            (0.0, HALF + 0.06),
+            (0.0, -(HALF + 0.06)),
+        ]
+        .into_iter()
+        .any(|(dx, dz)| {
+            [0.2, 1.0].into_iter().any(|dy| {
+                let def = world
+                    .block(cell(x + dx, y + dy, z + dz))
+                    .and_then(|b| reg.def(b));
+                def.is_some_and(|d| mw_sandbox::signal_names::is_honey_block(&d.name))
+            })
+        });
         let pad = !pose.crouching
             && [cell(x, y, z), cell(x, y - 1.0, z)].iter().any(|&c| {
                 let def = world.block(c).and_then(|b| reg.def(b));
                 def.is_some_and(|d| d.name.strip_prefix("base:") == Some(BOUNCE_PAD))
             });
-        liquid || climbing || pad || ladder_near(&world, reg, feet)
+        liquid || climbing || pad || under_slime || honey_wall || ladder_near(&world, reg, feet)
     }
 }
 
