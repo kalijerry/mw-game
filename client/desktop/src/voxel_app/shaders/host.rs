@@ -12,6 +12,7 @@ pub(super) const FAST_RASTER: HostQuality = HostQuality {
     sharpness: 0.,
     glow: false,
     depth_blur: false,
+    improved_fog: false,
 };
 
 pub(super) fn to_host_tier(tier: Tier) -> HostShaderTier {

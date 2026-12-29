@@ -210,7 +210,7 @@ impl Backend for Speaker {
         let clip = self
             .music_clips
             .entry(track)
-            .or_insert_with(|| Arc::new(mw_audio::synth_music::music_track(track)))
+            .or_insert_with(|| Arc::new(mw_audio::synth_disc::music_track(track)))
             .clone();
         let handle = music::MusicHandle::new(gain, pan, cutoff_hz);
         self.bus.add(music::SpatialMusic::new(

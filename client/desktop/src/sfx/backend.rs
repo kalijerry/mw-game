@@ -18,10 +18,15 @@ enum RawBackend {
     Custom(Box<dyn Backend>),
 }
 
+use std::collections::VecDeque;
+
+const MAX_CAPTURED_PLAYS: usize = 32;
+
 /// 桌面音频后端包装：保留设备查询、切换、限频重连与通知语义，并可选挂载旁路采集。
 pub(super) struct AudioBackend {
     inner: RawBackend,
     tap: Option<TapHandle>,
+    played: VecDeque<Play>,
 }
 
 impl AudioBackend {
@@ -32,7 +37,15 @@ impl AudioBackend {
                 t.set_muted_by_env(true);
             }
         }
-        Self { inner, tap }
+        Self {
+            inner,
+            tap,
+            played: VecDeque::new(),
+        }
+    }
+
+    pub(super) fn take_played(&mut self) -> Vec<Play> {
+        self.played.drain(..).collect()
     }
 
     pub(super) fn device(s: Box<mw_audio_out::FallbackSpeaker>) -> Self {
@@ -107,6 +120,10 @@ impl Backend for AudioBackend {
         if let Some(t) = &self.tap {
             t.record_play(play);
         }
+        if self.played.len() >= MAX_CAPTURED_PLAYS {
+            self.played.pop_front();
+        }
+        self.played.push_back(play.clone());
         match &mut self.inner {
             RawBackend::Device(s) => s.play(play),
             RawBackend::Custom(b) => b.play(play),

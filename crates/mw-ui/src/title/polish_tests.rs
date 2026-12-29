@@ -75,11 +75,11 @@ fn manage_draw_fits_narrow_viewports_wraps_actions_and_draws_scrollbar() {
             p.y >= 0.0 && p.bottom() <= size.1,
             "越界 y: {p:?} / {size:?}"
         );
-        // 窄屏下 6 个操作按钮自动折为两行且每个宽度足够显示文案。
+        // 窄屏下 7 个操作按钮自动折为两行（4+3）且每个宽度足够显示文案。
         let actions = t.manage.action_rects();
         if size.0 < 720.0 {
             assert!(
-                actions[3].y > actions[0].y,
+                actions[4].y > actions[0].y,
                 "Compact 下应折为双行: {actions:?}"
             );
         }
@@ -105,8 +105,8 @@ fn manage_delete_modal_defaults_focus_to_cancel_and_supports_full_keyboard_loop(
     let mut t =
         Title::new((1280.0, 800.0), Settings::default(), true).with_worlds(sample_worlds(2));
     t.in_manage = true;
-    // 用 Tab 走完整焦点链到 Delete 按钮（List -> Prev -> Next -> 0..5）。
-    for _ in 0..8 {
+    // 用 Tab 走完整焦点链到 Delete 按钮（List -> Prev -> Next -> 0..6）。
+    for _ in 0..9 {
         t.event(&UiEvent::Key(Key::Tab));
     }
     let actions = t.event(&UiEvent::Key(Key::Enter));

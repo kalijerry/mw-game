@@ -16,12 +16,14 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 tr("settings.val.ui_modern"),
                 tr("settings.val.ui_classic"),
                 tr("settings.val.ui_glass"),
+                tr("settings.val.ui_high_contrast"),
             ];
             let idx = match s.appearance.style {
                 UiStyle::Auto => 0,
                 UiStyle::Modern => 1,
                 UiStyle::Classic => 2,
                 UiStyle::Glass => 3,
+                UiStyle::HighContrast => 4,
             };
             Some((labels, idx))
         }
@@ -109,10 +111,16 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
                 UiStyle::Modern,
                 UiStyle::Classic,
                 UiStyle::Glass,
+                UiStyle::HighContrast,
             ];
             s.appearance.style = all[idx.min(all.len() - 1)];
         }
-        Field::UiBrightness if !matches!(s.appearance.style, UiStyle::Classic | UiStyle::Glass) => {
+        Field::UiBrightness
+            if !matches!(
+                s.appearance.style,
+                UiStyle::Classic | UiStyle::Glass | UiStyle::HighContrast
+            ) =>
+        {
             let all = [
                 UiBrightness::System,
                 UiBrightness::Light,

@@ -23,66 +23,10 @@ pub(super) fn row_width(n: u32, art: f32, pitch: f32) -> f32 {
     }
 }
 
-/// 与 `mw_mod_player::xp_level` 对齐的分段递增历练等级曲线（零墙钟、确定性饱和整数运算）。
-pub(crate) const fn xp_to_next_level(level: u32) -> u64 {
-    let l = level as u64;
-    if l <= 15 {
-        2 * l + 7
-    } else if l <= 30 {
-        5 * l - 38
-    } else {
-        9u64.saturating_mul(l).saturating_sub(158)
-    }
-}
-
-/// 达到指定等级所需的累计总历练点数（与 `mw_mod_player::xp_level::xp_for_level` 对齐）。
-pub(crate) const fn xp_for_level(level: u32) -> u64 {
-    let l = level as u128;
-    let total = if l <= 16 {
-        l * l + 6 * l
-    } else if l <= 31 {
-        let n = l - 16;
-        352 + (5 * n * n + 79 * n) / 2
-    } else {
-        let m = l - 31;
-        1507 + (9 * m * m + 233 * m) / 2
-    };
-    if total > u64::MAX as u128 {
-        u64::MAX
-    } else {
-        total as u64
-    }
-}
-
-/// 由累计总历练点数反查当前等级（与 `mw_mod_player::xp_level::level_from_xp` 对齐）。
-pub(crate) fn level_from_xp(total_xp: u64) -> u32 {
-    let (mut lo, mut hi): (u32, u32) = (0, u32::MAX);
-    while lo < hi {
-        let mid = lo + (hi - lo).div_ceil(2);
-        if xp_for_level(mid) <= total_xp {
-            lo = mid;
-        } else {
-            hi = mid - 1;
-        }
-    }
-    lo
-}
-
-/// 计算当前等级内的历练条填充比例（`0.0..=1.0`，与 `mw_mod_player::xp_level::level_progress_ratio` 对齐）。
-pub(crate) fn level_progress_ratio(total_xp: u64) -> f32 {
-    let level = level_from_xp(total_xp);
-    let need = if level == u32::MAX {
-        return 1.0;
-    } else {
-        xp_to_next_level(level)
-    };
-    let into = total_xp.saturating_sub(xp_for_level(level)).min(need);
-    if need == 0 {
-        1.0
-    } else {
-        (into as f64 / need as f64).clamp(0.0, 1.0) as f32
-    }
-}
+#[cfg(test)]
+use mw_items::xp_level::xp_for_level;
+/// 与 `mw_items::xp_level` / 铭刻台共用的分段递增历练等级曲线（零墙钟、确定性饱和整数运算）。
+pub(crate) use mw_items::xp_level::{level_from_xp, level_progress_ratio};
 
 /// 计算第 `idx` 个饱腹图标对应的饱和度余量比例（`0.0..=1.0`）。
 pub(super) fn saturation_fraction(saturation_milli: u32, idx: u32) -> f32 {
