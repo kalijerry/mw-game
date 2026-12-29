@@ -1,6 +1,7 @@
 //! 钢板的载荷由车队在物理步结算。普通格的拆分、箱子和机器的迁移与撞碎共用交接日志。
 
 use crate::authority::exec_deck_drops::change_craft;
+use crate::authority::exec_gun::Shooter;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::ChunkEdits;
 use crate::authority::AuthorityGrants;
@@ -79,7 +80,7 @@ impl AuthorityState {
         fragments: &[SpaceKey],
         p: BlockPos,
         impact: ShellImpact,
-        player: PlayerId,
+        shooter: Shooter,
     ) {
         // 船拆开后局部格与朝向保留，按这块钢板现在所在的碎片排队。
         let Some(yard) = &self.decks.yard else {
@@ -94,8 +95,12 @@ impl AuthorityState {
         let Some(pose) = yard.fleet.pose(key) else {
             return;
         };
-        if gun_hit_point(&self.grants, &pose, p, player).is_some() {
-            self.decks.guns.salvo.queue(key, p, impact, player);
+        let allowed = match shooter {
+            Shooter::Player(player) => gun_hit_point(&self.grants, &pose, p, player).is_some(),
+            Shooter::Enemy(_) => true,
+        };
+        if allowed {
+            self.decks.guns.salvo.queue(key, p, impact, shooter);
         }
     }
 
@@ -110,33 +115,36 @@ impl AuthorityState {
         {
             return;
         }
-        for (key, p, impact, player) in self.decks.guns.salvo.resume(step) {
-            self.strike_plate(key, p, impact, player);
+        for (key, p, impact, shooter) in self.decks.guns.salvo.resume(step) {
+            self.strike_plate(key, p, impact, shooter);
         }
     }
 
-    fn strike_plate(&mut self, key: SpaceKey, p: BlockPos, impact: ShellImpact, player: PlayerId) {
+    fn strike_plate(&mut self, key: SpaceKey, p: BlockPos, impact: ShellImpact, shooter: Shooter) {
         let Some(yard) = &self.decks.yard else {
             return;
         };
         let (Some(pose), Some(space)) = (yard.fleet.pose(key), self.decks.spaces.get(key)) else {
             return;
         };
-        if yard.catalog.hull_plate(space.get(p)).is_none()
-            || gun_hit_point(&self.grants, &pose, p, player).is_none()
-        {
+        if yard.catalog.hull_plate(space.get(p)).is_none() {
             return;
         }
-        let Some(bounds) = yard.fleet.bounds(key) else {
-            return;
-        };
-        if !armor_allowed(&self.grants, player, &pose, bounds, || {
-            space
-                .cells()
-                .into_iter()
-                .filter_map(|(p, b)| yard.catalog.hull_plate(b).map(|_| p))
-        }) {
-            return;
+        if let Shooter::Player(player) = shooter {
+            if gun_hit_point(&self.grants, &pose, p, player).is_none() {
+                return;
+            }
+            let Some(bounds) = yard.fleet.bounds(key) else {
+                return;
+            };
+            if !armor_allowed(&self.grants, player, &pose, bounds, || {
+                space
+                    .cells()
+                    .into_iter()
+                    .filter_map(|(p, b)| yard.catalog.hull_plate(b).map(|_| p))
+            }) {
+                return;
+            }
         }
         if let Some(yard) = &mut self.decks.yard {
             // 射线已在附着空间内，车头旋转只在车队做一次。冻结时也不直接挖掉钢板。
@@ -148,7 +156,7 @@ impl AuthorityState {
         &mut self,
         fragments: &mut Vec<SpaceKey>,
         cells: &[BlockPos],
-        player: PlayerId,
+        shooter: Shooter,
     ) -> Result<()> {
         let pre = self.space_drop_poses();
         let mut out = Outcome::default();
@@ -163,8 +171,14 @@ impl AuthorityState {
             let Some(pose) = self.decks.yard.as_ref().and_then(|y| y.fleet.pose(key)) else {
                 continue;
             };
-            let Some(at) = gun_hit_point(&self.grants, &pose, p, player) else {
-                continue;
+            let at = match shooter {
+                Shooter::Player(player) => {
+                    let Some(at) = gun_hit_point(&self.grants, &pose, p, player) else {
+                        continue;
+                    };
+                    at
+                }
+                Shooter::Enemy(_) => pose.point_out([p.x, p.y, p.z].map(|v| v as f64 + 0.5)),
             };
             // 已冻结或编辑失败时该格会复原，不能重复发掉落。
             let Ok(more) = change_craft(self, key, p, AIR) else {

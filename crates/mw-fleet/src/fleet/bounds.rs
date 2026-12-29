@@ -78,4 +78,20 @@ impl Fleet {
             self.physics.ground_changed(at);
         }
     }
+
+    /// 立即移除载具及其物理体、操控队列、待结算炮弹与装甲侧车，不把方块放回世界。
+    pub fn discard(&mut self, spaces: &mut mw_space_store::Spaces, key: SpaceKey) -> bool {
+        let Some(berth) = self.berths.remove(&key) else {
+            return false;
+        };
+        if let State::Live(id) = berth.state {
+            self.physics.remove(id);
+        }
+        self.helms.remove(&key);
+        self.fitted.remove(&key);
+        self.armor.remove(&key);
+        self.shells.retain(|(k, _)| *k != key);
+        spaces.remove(key);
+        true
+    }
 }

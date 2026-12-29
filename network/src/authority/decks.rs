@@ -5,6 +5,7 @@
 mod cargo;
 mod current;
 mod deltas;
+pub(in crate::authority) mod enemy_ships;
 mod fall;
 #[cfg(test)]
 mod fall_freeze_tests;
@@ -68,6 +69,7 @@ const DECK: f64 = 3.0;
 pub(super) struct Decks {
     spaces: Spaces,
     pub(super) guns: super::exec_gun::Batteries,
+    pub(super) enemies: enemy_ships::EnemyShips,
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
     owners: BTreeMap<SpaceKey, Owner>,

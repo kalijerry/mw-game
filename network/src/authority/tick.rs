@@ -24,6 +24,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_nature())
         .and_then(|_| st.step_fleet())
         .and_then(|_| st.step_guns())
+        .and_then(|_| st.step_enemy_ships())
         .and_then(|_| st.step_space_fall())
         .and_then(|_| st.step_passengers())
         .and_then(|_| st.step_hamlets())
