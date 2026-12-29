@@ -903,6 +903,7 @@ dependencies = [
 name = "mw-cheats"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vehicle-plan",
 ]
 
