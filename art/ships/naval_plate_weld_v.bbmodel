@@ -67,7 +67,7 @@
 						16,
 						16
 					],
-					"texture": 1
+					"texture": 4
 				},
 				"west": {
 					"uv": [
@@ -739,7 +739,7 @@
 						16,
 						16
 					],
-					"texture": 1
+					"texture": 5
 				},
 				"west": {
 					"uv": [
@@ -1290,6 +1290,60 @@
 			"uuid": "d79b5758-6ce8-4656-9a6b-36136025dc38",
 			"relative_path": "",
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkElEQVR4nGN0DYz4Hxjkw8DAwMCwft0WBnFJCQZSABOMISUuzsDAwMDw4/sPhh/ffxBtAAsDAwPDvfuP8Sr68f0HAwcnB34XkAuYGBgYGJQUZVEEcdmG1wWwMMCmGZ+BRIUBUS6gyAD0MCDLBbAwQAbEpIdBGgYcHBw4+ejewhsGxCQo4vLCD9yBSXIYoLsKAFzGJE59KfPVAAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_nv_inner_weld_v_a.png",
+			"folder": "",
+			"namespace": "",
+			"id": "4",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "b9c9dad6-d8b4-4592-86bf-da2bbd18e211",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA0ElEQVR4nGNUNjb9z0ACUFCUZXBztGBQkBZjqGqeysCyYGI5w7M3X8CSUiI8BNmzlmxisNJXYrh+4z6YzzJhwQ4GUgHIsJ0nbkIMMDNUY3j17iOGIg52VoYfP38zfP/+k4GTkx0sBmJ/+PCO4eOb13B1TIRsg2lGBu9//mcI87HBb8CPn79RXIMMQGEAcwUTAxkAOQyY8ClEtxkG8IbB9+8/CbqAqDDAFR5kh8F3JJcRHQa4ANHp4Aea02GA5DBAB3jDAFvKQwdkhQGywchhAAAJAGwHKU1hmAAAAABJRU5ErkJggg=="
+		},
+		{
+			"path": "",
+			"name": "rig_nv_inner_weld_v_b.png",
+			"folder": "",
+			"namespace": "",
+			"id": "5",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "6b8a5550-f777-428b-8172-f917aa1bb108",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnElEQVR4nGPsnNr1/9W7jwzEgO/ffzLcvHWPwc3RgkFBWoyhqnkqAxMuxRzsrDgNstJXYvj45jWYzUSMrejg2ZsvDDtP3CTOAGwAZjtRBnBysmOIvf/5nyHMxwa/AT9+/sYZHiSFATZAdBhw4IgJvGHwHUuokxUGuMKD7DD4juQy+qWDH2hOhwGSwwAd4A0DbCkPHZAVBsgGI4cBAPR4V+V6FEbmAAAAAElFTkSuQmCC"
 		}
 	],
 	"variable_placeholders": "",
