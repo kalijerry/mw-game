@@ -28,6 +28,8 @@ mod casting;
 mod chain;
 #[cfg(feature = "factory")]
 mod hall;
+#[cfg(feature = "factory")]
+mod process_sample;
 mod link;
 mod ops;
 mod parts;

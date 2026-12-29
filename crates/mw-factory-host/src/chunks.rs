@@ -45,6 +45,7 @@ impl FactoryState {
                 || self.conduits.blocks().get(id).is_some()
                 || self.frequencies.is_chest(id)
                 || self.vault_towers.is_part(id)
+                || self.process.is_controller(id)
                 || is_container(id)
         })
     }

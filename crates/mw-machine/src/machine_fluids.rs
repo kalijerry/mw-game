@@ -150,7 +150,49 @@ impl Machine {
     pub fn has_gate(&self) -> bool {
         self.gate.is_some()
     }
+}
 
+/// Move as much fluid as fits from `src` to `dst` without spilling or mixing fluids.
+pub fn transfer_tank(src: &Arc<RwLock<Tank>>, dst: &Arc<RwLock<Tank>>) -> u32 {
+    if Arc::ptr_eq(src, dst) {
+        return 0;
+    }
+    let Some((fluid, avail)) = src.read().unwrap_or_else(|e| e.into_inner()).contents() else {
+        return 0;
+    };
+    if avail == 0 {
+        return 0;
+    }
+    let space = {
+        let d = dst.read().unwrap_or_else(|e| e.into_inner());
+        match d.contents() {
+            Some((f, _)) if f != fluid => 0,
+            _ => d.space(),
+        }
+    };
+    let want = avail.min(space);
+    if want == 0 {
+        return 0;
+    }
+    let Some((f, drained)) = src.write().unwrap_or_else(|e| e.into_inner()).drain(want) else {
+        return 0;
+    };
+    if drained == 0 {
+        return 0;
+    }
+    let mut d = dst.write().unwrap_or_else(|e| e.into_inner());
+    if d.fill(f, drained).is_err() {
+        drop(d);
+        let _ = src
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .fill(f, drained);
+        return 0;
+    }
+    drained
+}
+
+impl Machine {
     /// Fluids held now, for the caller to hand back when the machine is broken.
     pub fn fluids(&self) -> Vec<(FluidId, u32)> {
         let held = self.tanks_in.iter().chain(&self.tanks_out);

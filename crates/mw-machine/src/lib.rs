@@ -127,6 +127,7 @@ pub use machine::{Batch, Beam, Block, Machine};
 pub use machine_blocks::{
     is_device_block, machine_block_glow, machine_block_names, register_machine_blocks,
 };
+pub use machine_fluids::transfer_tank;
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
 pub use mw_millrace::Drought;
 pub use mw_plating::{Fault, Part, Rack};

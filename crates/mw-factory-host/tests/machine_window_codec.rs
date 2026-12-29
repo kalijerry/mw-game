@@ -51,6 +51,7 @@ fn sample() -> MachineWindow {
         feed: mw_factory_host::PowerFeed::Drive,
         tanks: Vec::new(),
         page: Vec::new(),
+        process: None,
     }
 }
 
@@ -87,7 +88,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[13, 2, 3]);
+    assert_eq!(&bytes[..3], &[14, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -119,10 +120,10 @@ fn the_recipe_choice_flag_keeps_must_pick_and_rejects_unknown_bits() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）、小储罐个数（1）、专用页面长度（4）；
-    // 没有配方、阀门、计量表、记录仪、小储罐和专用页面时尾部正好 98 字节。
-    let flag = bytes.len() - 98;
-    assert_eq!(&bytes[flag..], &[0; 98]);
+    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）、小储罐个数（1）、专用页面长度（4）、工艺结构标记（1）；
+    // 没有配方、阀门、计量表、记录仪、小储罐、专用页面和工艺结构时尾部正好 99 字节。
+    let flag = bytes.len() - 99;
+    assert_eq!(&bytes[flag..], &[0; 99]);
     bytes[flag] = 2;
     let picky = MachineWindow::decode(&bytes).unwrap();
     assert!(picky.must_pick && picky.choice.is_none());
@@ -138,7 +139,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 91;
+    let flag = bytes.len() - 92;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -151,7 +152,7 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 66;
+    let flag = bytes.len() - 67;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -218,4 +219,34 @@ fn a_page_rides_at_the_end_and_a_short_one_is_rejected() {
     let bytes = w.encode();
     assert_eq!(MachineWindow::decode(&bytes).unwrap(), w);
     assert!(MachineWindow::decode(&bytes[..bytes.len() - 1]).is_err());
+}
+
+#[test]
+fn process_window_round_trips_and_rejects_bad_flags() {
+    let w = MachineWindow {
+        process: Some(mw_factory_host::ProcessWindow {
+            formed: false,
+            segments: 5,
+            slots: 3,
+            stall: 1,
+            supply_buf: 4,
+            issues: vec![mw_factory_host::ProcessIssueRow {
+                pos: [-2, 1, 3],
+                expected: "base:shell_t1".into(),
+                found: "base:stone".into(),
+            }],
+            ports: vec![mw_factory_host::ProcessPortRow {
+                kind: 2,
+                index: 1,
+                pos: [-1, 1, 0],
+                contents: vec![("water".into(), 500, true)],
+            }],
+        }),
+        ..sample()
+    };
+    let bytes = w.encode();
+    assert_eq!(MachineWindow::decode(&bytes).unwrap(), w);
+    for cut in 0..bytes.len() {
+        assert!(MachineWindow::decode(&bytes[..cut]).is_err(), "cut {cut}");
+    }
 }

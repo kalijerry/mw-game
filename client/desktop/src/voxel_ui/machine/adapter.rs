@@ -7,7 +7,7 @@ use super::generator::layout as generator_layout;
 use look::{name_power, readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS};
-use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
+use mw_play::window_text::{meter_lines, outage_lines, process_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec, Tone};
@@ -126,6 +126,7 @@ impl Adapter {
         let mut lines = outage_lines(win);
         lines.extend(pumped_lines(win));
         lines.extend(meter_lines(win));
+        lines.extend(process_lines(win, &item_name));
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
             _ if readout_only(win) => {
                 let (spec, gauges) = readout_layout(name, &lines, win);
@@ -144,6 +145,9 @@ impl Adapter {
                 tank_levels = size::levels(win);
                 let mut spec = sized_layout(name, ins, outs, &tanks);
                 name_power(&mut spec, win.feed);
+                if !lines.is_empty() {
+                    spec.height += lines.len() as f32 * mw_ui::machine::ROW_HEIGHT + 12.0;
+                }
                 (spec, shown_in, shown_out, Vec::new(), gauges)
             }
             (Shape::Fuel, Some(g)) => {

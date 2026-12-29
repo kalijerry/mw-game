@@ -6,6 +6,8 @@ use mw_save::StateStore;
 pub const THERMAL: &str = "workshop_thermal";
 /// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
 pub const SMELTER_IO: &str = "workshop_smelter_io";
+/// 通用工艺结构宿主的运行状态域。
+pub const PROCESS_SITES: &str = "workshop_process_sites";
 /// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
 pub const POWERPLANTS: &str = "workshop_powerplants";
 

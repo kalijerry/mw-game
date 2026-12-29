@@ -67,6 +67,13 @@ impl Workshop {
         // 电力分片：已登记的燃料发电机接入同一电网。
         let mut power = Content::load_power_shard(&items, recipes, blocks).map_err(|e| e.0)?;
         power.install(&mut factory);
+        for spec in crate::PROCESS_SPECS {
+            if let Some(ctrl) = blocks.lookup(spec.controller_block) {
+                factory
+                    .machines
+                    .register(ctrl, spec.default_kind.machine_kind());
+            }
+        }
         crate::glow::alias_glow_blocks(&mut factory, blocks);
         factory.register_bodies(blocks);
         let tables = [&content, &chem, &shell, &shell_chem, &power];
@@ -74,7 +81,7 @@ impl Workshop {
             researched::Research::new(recipes, tables.into_iter().flat_map(|t| t.labs()));
         let mut defaults = auto_marks::default_ids(&items, recipes)?;
         defaults.retain(|id| !research.all().contains(id));
-        let choices = choices::Choices::new(
+        let mut choices = choices::Choices::new(
             [
                 &mut content,
                 &mut chem,
@@ -86,7 +93,14 @@ impl Workshop {
             &auto_marks::manual_ids(recipes),
             &research.all(),
         );
-        let mut choices = choices;
+        for spec in crate::PROCESS_SPECS {
+            if let (Some(ctrl), Some(station)) = (
+                blocks.lookup(spec.controller_block),
+                blocks.lookup(spec.station_block),
+            ) {
+                choices.alias_station(ctrl, station);
+            }
+        }
         for key in auto_marks::PICK_FIRST {
             if let Some(block) = blocks.lookup(key) {
                 choices.pick_first(block);
@@ -233,6 +247,11 @@ impl Workshop {
     /// 这种方块有没有加工配方。
     pub fn has_recipes(&self, block: mw_world::BlockId) -> bool {
         self.choices.has(block)
+    }
+
+    /// 某个工位全部配方用到的输入物品编号（供工艺结构入口口开容量）。
+    pub(crate) fn station_inputs(&self, block: mw_world::BlockId) -> Vec<u32> {
+        self.choices.station_inputs(block)
     }
 
     /// 该位置的机器放进 `item` 时自动会做的配方（默认配方）。没有机器或不能加工该料为 `None`。

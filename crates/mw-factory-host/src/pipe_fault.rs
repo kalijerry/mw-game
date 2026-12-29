@@ -45,6 +45,7 @@ impl FactoryState {
             faces: 0,
             tanks: Vec::new(),
             page: Vec::new(),
+            process: None,
         })
     }
 }

@@ -216,6 +216,15 @@ impl FactoryState {
             ),
         };
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
+        let process = self.process_window(pos);
+        let feed = match (&process, feed) {
+            (Some(p), PowerFeed::Loose)
+                if p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>
+            {
+                PowerFeed::Cable
+            }
+            _ => feed,
+        };
         Some(MachineWindow {
             rev,
             state,
@@ -238,6 +247,7 @@ impl FactoryState {
             faces,
             tanks: ind.side_tanks(pos),
             page: Vec::new(),
+            process,
         })
     }
 }
