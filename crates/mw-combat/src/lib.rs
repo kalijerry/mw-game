@@ -16,6 +16,8 @@ pub mod projectile;
 mod save;
 mod shield;
 mod suffocate;
+mod tactical_mace;
+mod tactical_totem;
 pub mod tools_base_turrets_later;
 pub mod tools_hostile_fauna_later;
 pub mod tools_mob_variants_later;
@@ -33,6 +35,8 @@ pub use mobs::*;
 use mw_coord::Coord;
 pub use shield::*;
 pub use suffocate::*;
+pub use tactical_mace::*;
+pub use tactical_totem::*;
 pub use turret::*;
 
 pub const JUDGE_RANGE: u32 = 10_000;

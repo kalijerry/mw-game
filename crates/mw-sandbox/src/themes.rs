@@ -70,6 +70,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "base_saplings_core"
     "base_saplings_extra"
     "base_world_flora"
+    "tactical_arms"
     "camping"
     "jukebox"
     "portable_storage"

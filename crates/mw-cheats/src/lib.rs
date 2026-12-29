@@ -6,18 +6,37 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod coords;
 mod done;
 mod gamerule;
+mod hud_cmd;
 mod parse;
+mod scoreboard;
+mod selector;
+mod teams;
 mod world_opts;
 #[cfg(test)]
 mod world_opts_tests;
 
+pub use coords::{CommandPos, CoordAxis, CoordError, ExecFrame};
 pub use done::Done;
 pub use gamerule::{
     find_rule, rule_names, rules_in_group, Gamerules, RuleGroup, RuleKind, RuleSpec, RuleValue,
     GAMERULES_DOMAIN, GAMERULES_META_KEY, RULE_SPECS,
 };
+pub use hud_cmd::{
+    BossBar, BossBarColor, BossBarRegistry, BossBarStyle, HudCmdError, TitlePhase, TitleState,
+    TitleTimes, DEFAULT_ACTIONBAR_TICKS, MAX_BOSSBAR_ID_LEN,
+};
+pub use scoreboard::{
+    DisplaySlot, Objective, ObjectiveCriterion, ScoreEntry, Scoreboard, ScoreboardError,
+    MAX_SCORE_NAME_LEN,
+};
+pub use selector::{
+    EntitySnapshot, RangeBound, ScoreFilter, SelectorArgs, SelectorContext, SelectorError,
+    SelectorKind, SelectorSort, StringFilter, TargetSelector,
+};
+pub use teams::{CollisionRule, TeamColor, TeamError, TeamInfo, TeamRegistry, MAX_TEAM_NAME_LEN};
 pub use world_opts::{
     decode_fallen_players, decode_flat_layers, default_flat_layers, encode_fallen_players,
     encode_flat_layers, validate_flat_layers, FlatLayer, WorldOptions, WorldPresetKind,

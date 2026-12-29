@@ -276,6 +276,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "sapling_frost",
             "sapling_palm",
         ]),
+        "tactical_arms" => Some(&["heavy_mace", "wind_charge", "undying_totem"]),
         _ => None,
     }
 }
