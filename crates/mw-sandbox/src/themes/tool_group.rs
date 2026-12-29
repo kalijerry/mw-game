@@ -163,6 +163,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "tuned_vibration_sensor",
             "signal_resonance_crystal",
         ]),
+        "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
         "camping" => Some(&["fire_starter", "hay_bale", "straw_bed", "cake"]),
         "jukebox" => Some(&[
             "jukebox",

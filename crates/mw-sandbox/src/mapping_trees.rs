@@ -49,6 +49,22 @@ pub const SHEARS_HARVEST: [&str; 18] = [
     "base:tall_grass",
 ];
 
+/// 能藏着野生麦种的草。
+pub const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
+
+/// 草里另外藏着的其他作物种子。
+#[rustfmt::skip]
+pub const WILD_SEEDS: [&str; 32] = [
+    "seed_rye", "seed_rice", "seed_maize", "seed_carrot",
+    "seed_cabbage", "seed_potato", "seed_bean", "seed_pumpkin",
+    "seed_tomato", "seed_chili", "seed_melon", "seed_berry",
+    "seed_coffee", "seed_tea", "seed_hops", "seed_grape",
+    "seed_cane", "seed_flax", "seed_bamboo", "seed_cactus",
+    "seed_glowcap", "seed_cocoa", "seed_peanut", "seed_cucumber",
+    "seed_garlic", "seed_leek", "seed_beet", "seed_barley",
+    "seed_cotton", "seed_sunseed", "seed_herb", "seed_shroom",
+];
+
 /// 嫁接刀从树叶上取苗：必出这棵树的树苗。不是树叶或物品表里没有树苗时返回 `None`。
 pub fn graft_sapling(items: &mw_items::ItemRegistry, block: &str) -> Option<&'static str> {
     let (_, sapling) = LEAF_SAPLINGS.iter().find(|(leaf, _)| *leaf == block)?;

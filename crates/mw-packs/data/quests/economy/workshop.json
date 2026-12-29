@@ -1,0 +1,134 @@
+{
+  "chapters": [
+    {
+      "id": "economy:workshop",
+      "title": {
+        "zh": "工坊经济",
+        "en": "Workshop economy"
+      },
+      "group": {
+        "zh": "经济",
+        "en": "Economy"
+      },
+      "icon": "crusher",
+      "order": 15
+    }
+  ],
+  "quests": [
+    {
+      "id": "economy:torch",
+      "chapter": "economy:workshop",
+      "title": {
+        "zh": "点亮工坊",
+        "en": "Light the workshop"
+      },
+      "desc": {
+        "zh": "随身备一支火把照亮工位与矿道，防止暗处刷出游荡者。完成后可从三项基础物资中任选一份。",
+        "en": "Keep a torch on hand to light workstations and tunnels against dark spawns. Pick one of three starter supplies on completion."
+      },
+      "pos": [0, 0],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "torch"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "choice",
+          "options": [
+            { "item": "torch", "count": 1 },
+            { "item": "coal", "count": 1 },
+            { "item": "pouch", "count": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "economy:crusher",
+      "chapter": "economy:workshop",
+      "title": {
+        "zh": "安放粉碎机",
+        "en": "Place a crusher"
+      },
+      "desc": {
+        "zh": "将粉碎机摆进车间，矿石先粉碎再冶炼可多得粉料。完成后可领取五枚工分存入随身钱袋。",
+        "en": "Place a crusher in your shop to turn ore into extra dust before smelting. Rewards five coins to your purse."
+      },
+      "pos": [1, 0],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "crusher"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "coins",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "economy:plates",
+      "chapter": "economy:workshop",
+      "title": {
+        "zh": "交付钢板",
+        "en": "Deliver steel plates"
+      },
+      "desc": {
+        "zh": "为工坊补足一百块钢板，支持分多次交付并由同队成员共同凑齐。完成后可领取五枚工分。",
+        "en": "Supply one hundred steel plates for the workshop, split across batches and teammates. Rewards five coins."
+      },
+      "pos": [2, 0],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_steel",
+          "count": 100
+        }
+      ],
+      "rewards": [
+        {
+          "type": "coins",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "economy:assembly",
+      "chapter": "economy:workshop",
+      "title": {
+        "zh": "架设装配线控制器",
+        "en": "Place an assembly line controller"
+      },
+      "desc": {
+        "zh": "架设任意档位的装配线控制器以开启高阶总装工序。完成后可从三项进阶物资中任选一份。",
+        "en": "Set down an assembly line controller of any tier to start final assembly lines. Pick one of three advanced supplies on completion."
+      },
+      "pos": [3, 0],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "assembly_line_controller_t3",
+            "assembly_line_controller_t4",
+            "assembly_line_controller_t5",
+            "assembly_line_controller_t6",
+            "assembly_line_controller_t7"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "choice",
+          "options": [
+            { "item": "charcoal", "count": 1 },
+            { "item": "strap", "count": 1 },
+            { "item": "leather_pack", "count": 1 }
+          ]
+        }
+      ]
+    }
+  ]
+}

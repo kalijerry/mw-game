@@ -60,6 +60,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "emitters"
     "surface_biomes"
     "signal_extra"
+    "connectors"
     "camping"
     "jukebox"
     "portable_storage"

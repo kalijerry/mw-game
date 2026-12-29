@@ -13,6 +13,18 @@ use crate::widgets::text_width;
 
 const WIDTH: f32 = 200.0;
 const LINE: f32 = 15.0;
+const MAX_GOAL_TASKS: usize = 3;
+
+/// 左上角任务书引导/追踪卡片的只读展示数据。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QuestGoalView {
+    /// 卡片标题（自动引导时为章节与进度，手动追踪时为任务书标题）。
+    pub title: String,
+    /// 卡片正文（逐行任务名、条件与实时计数）。
+    pub body: String,
+    /// 是否来自玩家手动追踪的任务（`false` 表示自动挑选的下一步任务）。
+    pub tracked: bool,
+}
 
 struct Line {
     text: String,
@@ -21,6 +33,115 @@ struct Line {
 }
 
 impl QuestScreen {
+    fn quest_status_lines(
+        &self,
+        items: &ItemRegistry,
+        q: &mw_quest::Quest,
+        mark: super::model::Mark,
+    ) -> Vec<String> {
+        if mark.claimable {
+            return vec![tr("ui.quest.state.claimable")];
+        }
+        if mark.state == QuestState::Done {
+            return vec![format!("{} ✓", tr("ui.quest.state.done"))];
+        }
+        let pending: Vec<String> = q
+            .tasks
+            .iter()
+            .filter_map(|t| {
+                let have = self.progress.count(q, t);
+                (have < t.target())
+                    .then(|| format!("{} {have}/{}", task_label(items, t), t.target()))
+            })
+            .collect();
+        if pending.is_empty() {
+            let key = if mark.state == QuestState::Locked {
+                "ui.quest.state.locked"
+            } else {
+                "ui.quest.state.done"
+            };
+            return vec![tr(key)];
+        }
+        let overflow = pending.len().saturating_sub(MAX_GOAL_TASKS);
+        let mut lines: Vec<String> = pending.into_iter().take(MAX_GOAL_TASKS).collect();
+        if overflow > 0 {
+            lines.push(format!("+{overflow}"));
+        }
+        lines
+    }
+
+    fn next_recommended(&self) -> Option<(usize, usize)> {
+        let find = |pred: fn(&mw_quest::Quest, &super::model::Mark) -> bool| {
+            self.model.views.iter().enumerate().find_map(|(c, view)| {
+                view.quests.iter().copied().find_map(|i| {
+                    let q = &self.model.quests[i];
+                    let mark = self.marks.quests[i];
+                    (!mark.concealed && pred(q, &mark)).then_some((c, i))
+                })
+            })
+        };
+        find(|q, m| !q.optional && m.claimable)
+            .or_else(|| find(|q, m| !q.optional && m.state == QuestState::Open))
+            .or_else(|| find(|_, m| m.claimable))
+            .or_else(|| find(|_, m| m.state == QuestState::Open))
+    }
+
+    /// 生成左上角任务书引导/追踪卡片数据：优先展示玩家手动追踪的任务，
+    /// 否则自动挑选下一个可领奖或进行中的非隐藏任务。
+    pub fn hud_goal(&self, items: &ItemRegistry) -> Option<QuestGoalView> {
+        let tracked: Vec<(&mw_quest::Quest, super::model::Mark)> = self
+            .tracked
+            .iter()
+            .filter_map(|id| {
+                let i = self.model.index(id)?;
+                let mark = self.marks.quests[i];
+                (!mark.concealed).then_some((&self.model.quests[i], mark))
+            })
+            .collect();
+        if let [(q, mark)] = tracked.as_slice() {
+            return Some(QuestGoalView {
+                title: format!("{} · {}", tr("ui.quest.title"), q.title.get(&self.lang)),
+                body: self.quest_status_lines(items, q, *mark).join("\n"),
+                tracked: true,
+            });
+        }
+        if !tracked.is_empty() {
+            let mut body = Vec::new();
+            for (q, mark) in tracked {
+                body.push(q.title.get(&self.lang).to_owned());
+                body.extend(self.quest_status_lines(items, q, mark));
+            }
+            return Some(QuestGoalView {
+                title: tr("ui.quest.title"),
+                body: body.join("\n"),
+                tracked: true,
+            });
+        }
+        let (chapter_idx, quest_idx) = self.next_recommended()?;
+        let chapter = &self.model.chapters[chapter_idx];
+        let tally = self.marks.chapters[chapter_idx];
+        let q = &self.model.quests[quest_idx];
+        let mark = self.marks.quests[quest_idx];
+        let title = if tally.total > 0 {
+            format!(
+                "{} {}/{}",
+                chapter.title.get(&self.lang),
+                tally.done,
+                tally.total
+            )
+        } else {
+            chapter.title.get(&self.lang).to_owned()
+        };
+        let mut body = Vec::with_capacity(1 + MAX_GOAL_TASKS);
+        body.push(q.title.get(&self.lang).to_owned());
+        body.extend(self.quest_status_lines(items, q, mark));
+        Some(QuestGoalView {
+            title,
+            body: body.join("\n"),
+            tracked: false,
+        })
+    }
+
     fn tracker_lines(&self, items: &ItemRegistry) -> Vec<Line> {
         let mut lines = Vec::new();
         for id in &self.tracked {

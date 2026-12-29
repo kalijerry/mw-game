@@ -1,0 +1,3 @@
+item.stone_wall = Stone Wall
+item.iron_bars = Iron Bars
+item.chain = Iron Chain

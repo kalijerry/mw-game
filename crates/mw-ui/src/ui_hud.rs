@@ -102,10 +102,12 @@ impl Ui {
             &self.hud_avoid,
             out,
         );
-        if let Some(quests) = &self.quests {
-            let mut avoid = self.hud_avoid.clone();
-            avoid.extend(materials);
-            quests.draw_tracker(data.items, size, survival, &avoid, out);
+        if !self.quest_tracker_external {
+            if let Some(quests) = &self.quests {
+                let mut avoid = self.hud_avoid.clone();
+                avoid.extend(materials);
+                quests.draw_tracker(data.items, size, survival, &avoid, out);
+            }
         }
         materials
     }
