@@ -66,6 +66,7 @@ mod quest_entry;
 mod quest_screen;
 pub mod quick;
 pub mod recipe_card;
+pub mod recipe_planner;
 pub mod recipe_view;
 pub mod recipe_window;
 pub mod route_screen;
