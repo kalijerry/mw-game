@@ -10,8 +10,7 @@ use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
 pub const RENAMED: [(&str, &str, bool); 57] = [
-    // 铁门物品放下是下半关门，其余三个状态只用来换回物品。
-    ("base:iron_door_lower_closed", "iron_door", true),
+    ("base:iron_door_lower_closed", "iron_door", true), // 其余三个状态只用来换回物品
     ("base:iron_door_upper_closed", "iron_door", false),
     ("base:iron_door_lower_open", "iron_door", false),
     ("base:iron_door_upper_open", "iron_door", false),

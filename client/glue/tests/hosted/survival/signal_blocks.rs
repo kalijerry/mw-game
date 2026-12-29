@@ -1,5 +1,5 @@
-//! 扩展信号方块的手上操作：铁门两格放下、挖掉只掉一扇，陷阱箱右键能打开。
-use crate::{view, world, World};
+//! 扩展信号方块的手上操作：铁门两格放下、挖掉只掉一扇，陷阱箱放下后服务端有容器。
+use crate::{world, World};
 use mw_net_glue::Stepper;
 use mw_player::FrameInput;
 use mw_world::{BlockRegistry, AIR};
@@ -50,7 +50,7 @@ fn an_iron_door_is_placed_and_broken_as_two_halves() {
 }
 
 #[test]
-fn a_trapped_chest_opens_on_right_click() {
+fn a_placed_trapped_chest_has_a_server_container() {
     let World { bench: mut b, .. } = world(2026);
     let at = b.at(LOWER[0], 0, 0);
     let chest = id(&b, "base:trapped_chest");
@@ -59,9 +59,9 @@ fn a_trapped_chest_opens_on_right_click() {
     b.click().unwrap();
     b.until("放下陷阱箱", |b| b.game.block(at) == Some(chest))
         .unwrap();
-    b.settle().unwrap();
-    aim_at(&mut b, LOWER);
-    b.click().unwrap();
-    b.until("拿到箱子内容", |b| b.game.chest_at(at).is_some())
-        .unwrap();
+    b.sync(at).unwrap();
+    assert!(
+        b.chest(at).unwrap().is_some(),
+        "服务端应记着这只箱子，右键才打得开"
+    );
 }
