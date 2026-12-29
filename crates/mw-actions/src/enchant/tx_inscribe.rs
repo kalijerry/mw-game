@@ -6,10 +6,42 @@ use mw_enchant::{
     cost_reroll, encode_ench, fnv1a64, generate_preview, plan_inscribe, scan_resonance,
     EnchantData, PreviewSeed, ResonanceSummary, RouteOffer, ENCH_DATA_KEY,
 };
+pub use mw_enchant::{SCAN_CELL_COUNT, SCAN_DY_MAX, SCAN_DY_MIN, SCAN_RADIUS_XZ};
 use mw_mod_player::{Op, PlayersState};
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::{Reject, ResKey};
 use mw_world::{coord, hash_bits, Coord};
+
+/// 共鸣阵扫描立方体的世界坐标闭区间 `(lo, hi)`（含原点，极值处饱和钳制不溢出）。
+pub fn resonance_bounds(table_pos: [Coord; 3]) -> ([Coord; 3], [Coord; 3]) {
+    let r = coord(SCAN_RADIUS_XZ);
+    let lo = [
+        table_pos[0].saturating_sub(r),
+        table_pos[1].saturating_add(coord(SCAN_DY_MIN)),
+        table_pos[2].saturating_sub(r),
+    ];
+    let hi = [
+        table_pos[0].saturating_add(r),
+        table_pos[1].saturating_add(coord(SCAN_DY_MAX)),
+        table_pos[2].saturating_add(r),
+    ];
+    (lo, hi)
+}
+
+/// 枚举 `table_pos` 周围共鸣阵扫描立方体内的全部坐标（含原点，跳过溢出坐标）。
+pub fn resonance_cube_cells(table_pos: [Coord; 3]) -> impl Iterator<Item = [Coord; 3]> {
+    (SCAN_DY_MIN..=SCAN_DY_MAX).flat_map(move |dy| {
+        (-SCAN_RADIUS_XZ..=SCAN_RADIUS_XZ).flat_map(move |dz| {
+            (-SCAN_RADIUS_XZ..=SCAN_RADIUS_XZ).filter_map(move |dx| {
+                Some([
+                    table_pos[0].checked_add(coord(dx))?,
+                    table_pos[1].checked_add(coord(dy))?,
+                    table_pos[2].checked_add(coord(dz))?,
+                ])
+            })
+        })
+    })
+}
 
 /// 对 `table_pos` 周围 323 格（`dx,dz ∈ [-4,4], dy ∈ [-1,2]`，排除原点）执行确定性共鸣阵扫描。
 pub fn scan_table_resonance(terrain: &dyn TerrainRead, table_pos: [Coord; 3]) -> ResonanceSummary {

@@ -42,6 +42,7 @@ mod vit;
 pub use action::{LifeAction, LifeKind, LifeRequest};
 pub use commit::{commit_life, LifeHosts};
 pub use die::{DieMode, DieNote};
+pub use output::{TAG_DAMAGE, TAG_DIE, TAG_DOOR, TAG_EAT, TAG_SLEEP, TAG_TICK};
 pub use relic::RelicPlan;
 pub use run::run_life;
 pub use stages::{LifePlans, LifeStages};
