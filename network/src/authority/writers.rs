@@ -38,8 +38,10 @@ pub(super) const MAINLINE: u64 = u64::MAX - 14;
 pub(super) const OMNI: u64 = u64::MAX - 15;
 /// 库网之间的物料胶囊。
 pub(super) const SUPPLY: u64 = u64::MAX - 16;
+/// 发射器与投掷器动作。
+pub(super) const EMITTER: u64 = u64::MAX - 17;
 /// 铜质自动分拣傀儡取放物品、氧化凝固与互动。
-pub(super) const COPPER_GOLEM: u64 = u64::MAX - 17;
+pub(super) const COPPER_GOLEM: u64 = u64::MAX - 18;
 
 #[cfg(test)]
 mod tests {
@@ -63,6 +65,7 @@ mod tests {
             super::MAINLINE,
             super::OMNI,
             super::SUPPLY,
+            super::EMITTER,
             super::COPPER_GOLEM,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();

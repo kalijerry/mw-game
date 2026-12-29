@@ -226,13 +226,7 @@ pub(in crate::authority) fn build_state(
             armor_ench: Default::default(),
             sleepers: BTreeMap::new(),
         },
-        storage: super::shared::Persistence {
-            save_dir: cfg.save_dir.clone(),
-            pack_history: packs.history,
-            handoff: Some(handoff),
-            saving: Default::default(),
-            unreadable: Default::default(),
-        },
+        storage: super::shared::persistence(cfg.save_dir.clone(), packs.history, handoff, &store),
         online,
         tools: super::shared::Interactions {
             bells: Default::default(),

@@ -143,13 +143,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     if plan.contains("machine") {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
     }
-    mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
-    mw_sandbox::omni::register_omni_block(&mut blocks)?;
-    mw_circuit::register_piston_blocks(&mut blocks)?;
-    mw_circuit::register_note_block(&mut blocks)?;
-    mw_sandbox::copper_golem::register_copper_golem_blocks(&mut blocks)?;
+    block_table::register_tail_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {

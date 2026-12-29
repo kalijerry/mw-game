@@ -25,6 +25,9 @@ pub fn lock_slots(name: &str) -> Option<usize> {
         | "waxed_copper_chest_weathered"
         | "waxed_copper_chest_oxidized" => 27,
         "crafter" => 10,
+        "dispenser" | "dispenser:east" | "dispenser:south" | "dispenser:west" | "dispenser:up"
+        | "dispenser:down" | "dropper" | "dropper:east" | "dropper:south" | "dropper:west"
+        | "dropper:up" | "dropper:down" => crate::dispenser::EMITTER_SLOTS,
         "hopper" | "hopper_east" | "hopper_south" | "hopper_west" | "hopper_floor" => 5,
         "chest_copper" | "chest_t1" => 36,
         "chest_iron" | "chest_t2" | "chest_blast" => 54,

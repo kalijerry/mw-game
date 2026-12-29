@@ -33,6 +33,7 @@ pub struct Workshop {
     research: researched::Research,
     selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
+    pub(crate) item_keys: std::sync::Arc<[String]>,
     pub(crate) pages: mw_machine::BlockPages,
     haste: haste::Haste,
 }
@@ -118,6 +119,9 @@ impl Workshop {
         choices.install_recipe_inputs(&mut factory);
         let choices = share::shared(choices);
         let selector = researched::selector(&choices, &research);
+        let item_keys = (0..items.len())
+            .map(|i| items.get(mw_items::ItemId(i as u32)).key.clone())
+            .collect();
         Ok(Self {
             factory,
             content,
@@ -126,6 +130,7 @@ impl Workshop {
             research,
             selector,
             items,
+            item_keys,
             pages: Default::default(),
             haste: Default::default(),
         })

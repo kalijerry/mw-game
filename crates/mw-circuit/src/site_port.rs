@@ -80,7 +80,9 @@ impl Links {
 
 impl Site {
     pub(crate) fn is_port(&self, cell: Cell) -> bool {
-        matches!(self.circuit.part(cell), Some(Part::Port { .. })) && !self.chips.has(cell)
+        matches!(self.circuit.part(cell), Some(Part::Port { .. }))
+            && !self.chips.has(cell)
+            && !self.observers.contains(cell)
     }
 
     /// 登记 `cell` 往外送信号的面 `outs` 与读信号的面 `ins`（第 n 位对应第 n 面），都为 0 是撤掉。
@@ -89,7 +91,10 @@ impl Site {
     /// 要在 [`Site::edit`] 报完方块变化之后调用。返回面是否有增减。
     pub fn set_port(&mut self, cell: Cell, outs: u8, ins: u8) -> bool {
         let old = self.circuit.part(cell);
-        if !matches!(old, None | Some(Part::Port { .. })) || self.chips.has(cell) {
+        if !matches!(old, None | Some(Part::Port { .. }))
+            || self.chips.has(cell)
+            || self.observers.contains(cell)
+        {
             return false;
         }
         let part = (outs | ins != 0).then_some(Part::Port { outs, ins });

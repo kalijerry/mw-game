@@ -15,6 +15,32 @@ use mw_sandbox::copper_golem::{is_copper_chest, is_sort_target_chest};
 use mw_session::{Digest, OpId, PlayerId};
 
 impl AuthorityState {
+    /// 同步容器满度、合成器占/禁槽位数与铜傀儡雕像姿势的只读比较器强度。
+    pub(in crate::authority) fn sync_circuit_meters(&mut self) {
+        let items = self.chests.items();
+        let names = self.block_names_near().ok();
+        let mut readings: Vec<([Coord; 3], u8)> = Vec::new();
+        for (&pos, chest) in self.chests.containers.iter() {
+            let is_crafter = chest.slots().len() == mw_mod_containers::crafter::CRAFTER_SLOTS
+                && names
+                    .as_ref()
+                    .is_some_and(|n| n(pos) == Some(mw_mod_containers::crafter::CRAFTER_BLOCK));
+            let level = if is_crafter {
+                mw_mod_containers::crafter_signal(chest.slots(), chest.memory())
+            } else {
+                mw_mod_containers::fullness_signal(chest.slots(), items)
+            };
+            if level > 0 {
+                readings.push((pos, level));
+            }
+        }
+        for &pos in self.copper_golems.statues.keys() {
+            readings.push((pos, self.copper_golems.statue_signal(pos)));
+        }
+        drop(names);
+        self.circuit.sync_meters(&readings);
+    }
+
     /// 推进当前维度的未涂蜡铜箱氧化及全部活跃铜傀儡。
     pub(in crate::authority) fn step_copper_golems(&mut self) -> Result<()> {
         let now = self.world.now_ms();

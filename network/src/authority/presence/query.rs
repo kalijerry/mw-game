@@ -30,3 +30,36 @@ pub(in crate::authority::presence) enum Report {
     Point(PlayerMove, Option<MoveMeta>),
     Path(PlayerPath, Option<MoveMeta>, Option<Option<DigMark>>),
 }
+
+impl super::Players {
+    /// 读取累计的移动核对拒绝计数。
+    #[cfg(test)]
+    pub(in crate::authority) fn reject_counts(&self) -> super::MoveRejectCounts {
+        self.2.snapshot()
+    }
+
+    /// 持有位姿租约的玩家。
+    pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = mw_session::PlayerId> + '_ {
+        self.0.keys().copied()
+    }
+
+    /// 当前持有位姿租约的玩家数量。
+    pub(in crate::authority) fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// 玩家是否已建立位姿租约。
+    pub(in crate::authority) fn has_lease(&self, id: mw_session::PlayerId) -> bool {
+        self.0.contains_key(&id)
+    }
+
+    /// 供受力结算更新在线玩家相对速度与轨迹修订号。
+    pub(in crate::authority) fn add_rel_vel(&mut self, id: mw_session::PlayerId, delta: [f64; 3]) {
+        if let Some(entry) = self.0.get_mut(&id) {
+            for (v, &dv) in entry.rel_vel.iter_mut().zip(&delta) {
+                *v = (*v + dv as f32).clamp(-mw_wire::MAX_REL_SPEED, mw_wire::MAX_REL_SPEED);
+            }
+            entry.version = entry.version.saturating_add(1);
+        }
+    }
+}

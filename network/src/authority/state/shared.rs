@@ -48,7 +48,29 @@ pub(in crate::authority) struct Persistence {
     pub(in crate::authority) handoff: Option<crate::authority::handoff::HandoffLog>,
     /// 正在后台写盘的存档。
     pub(in crate::authority) saving: crate::authority::boundary_bg::Saving,
+    /// 复用已校验的代文件存储，避免每次自动存档重新扫描并校验全部状态域。
+    pub(in crate::authority) store: Option<(std::path::PathBuf, mw_save::DirStore)>,
     pub(super) unreadable: mount::UnreadableReport,
+}
+
+pub(super) fn persistence(
+    save_dir: std::path::PathBuf,
+    pack_history: SavedPacks,
+    handoff: crate::authority::handoff::HandoffLog,
+    store: &mw_save::DirStore,
+) -> Persistence {
+    let cached = store
+        .try_clone_writable()
+        .ok()
+        .map(|s| (save_dir.clone(), s));
+    Persistence {
+        save_dir,
+        pack_history,
+        handoff: Some(handoff),
+        saving: Default::default(),
+        store: cached,
+        unreadable: Default::default(),
+    }
 }
 
 /// 玩家与管理命令的会话账本、在线记录及消息。

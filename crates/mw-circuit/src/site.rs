@@ -74,6 +74,8 @@ pub struct Site {
     pub(crate) hits: BTreeMap<Cell, u32>,
     /// 容器与雕像的只读比较器强度（不落盘，由宿主每拍同步）。
     pub(crate) meters: BTreeSet<Cell>,
+    /// 六向侦测器状态与发射器/投掷器轮询游标。
+    pub(crate) observers: crate::site_observer::Observers,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {

@@ -85,6 +85,7 @@ mod persist_line;
 mod persist_paged;
 mod persist_power;
 mod persist_remote;
+mod persist_snap;
 mod plant;
 mod power_blocks;
 mod power_view;
@@ -137,6 +138,7 @@ pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
 pub use persist_paged::BlockPages;
 pub use persist_power::{PowerSave, POWER_DOMAIN};
 pub use persist_remote::{RemoteLinksSave, REMOTE_LINKS_DOMAIN};
+pub use persist_snap::{MachinesSnapshot, PowerSnapshot};
 pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,

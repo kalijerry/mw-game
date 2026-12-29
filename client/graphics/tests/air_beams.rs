@@ -100,6 +100,7 @@ fn smoke() -> Particle {
         sky_light: 0,
         spin: 0.,
         uv: [0., 0., 1., 1.],
+        flat: false,
     }
 }
 

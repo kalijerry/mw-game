@@ -101,6 +101,7 @@ impl AuthorityState {
                 pack_history: Default::default(),
                 handoff: None,
                 saving: Default::default(),
+                store: None,
                 unreadable: Default::default(),
             },
             online: super::shared::Sessions {
