@@ -142,6 +142,11 @@ impl BlockEntities {
         self.kinds.contains_key(&block)
     }
 
+    /// 方块对应的机器规格；不是机器时为 `None`。
+    pub fn kind(&self, block: BlockId) -> Option<&MachineKind> {
+        self.kinds.get(&block)
+    }
+
     /// 占好几格的机器从任意一格都查得到。
     pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
         let at = |p: BlockPos| self.at.get(&p).copied();

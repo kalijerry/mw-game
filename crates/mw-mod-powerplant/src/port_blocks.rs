@@ -48,4 +48,27 @@ impl PortBlocks {
     pub fn role(&self, block: BlockId) -> Option<Role> {
         self.0.get(&block).copied()
     }
+
+    /// 大型发电设备的全部能量口方块（接电缆）。
+    pub fn power_blocks(&self) -> Vec<BlockId> {
+        self.0
+            .iter()
+            .filter(|(_, role)| matches!(role, Role::Power(_)))
+            .map(|(&id, _)| id)
+            .collect()
+    }
+
+    /// 大型发电设备的全部非供电口方块（只接管线，不接电缆）。
+    pub fn hatch_blocks(&self) -> Vec<BlockId> {
+        self.0
+            .iter()
+            .filter(|(_, role)| !matches!(role, Role::Power(_) | Role::Part(_)))
+            .map(|(&id, _)| id)
+            .collect()
+    }
+
+    /// 大型发电设备的全部控制器方块（供电走能量口，控制器自身不直接接电缆）。
+    pub fn controller_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        crate::Kind::lookup(blocks).into_keys().collect()
+    }
 }
