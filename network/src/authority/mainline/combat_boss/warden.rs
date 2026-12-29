@@ -76,7 +76,7 @@ fn settle_warden(
     let mut added = 0u64;
     if hit.defeated {
         let out = next_ledger.record_warden_defeat();
-        if out.grant_trophy {
+        if out.grant_trophy && player.0 != 0 {
             trophy_stage = Some(st.players.plan_all(
                 player,
                 vec![give(ITEM_SANCTUM_TROPHY, 1), give("echo_shard", 2)],
@@ -137,10 +137,12 @@ fn settle_warden(
     }
     if hit.defeated {
         st.wildlife.kill(actor_id);
-        let _ = st
-            .online
-            .chat
-            .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
+        if player.0 != 0 {
+            let _ = st
+                .online
+                .chat
+                .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
+        }
     } else {
         st.wildlife.mark_hurt(actor_id);
     }

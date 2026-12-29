@@ -42,11 +42,14 @@ impl AuthorityState {
             let Some(dir) = facing_offset(&name) else {
                 continue;
             };
-            let front = [
-                pos[0].wrapping_add(coord(dir[0])),
-                pos[1].wrapping_add(coord(dir[1])),
-                pos[2].wrapping_add(coord(dir[2])),
-            ];
+            let (Some(fx), Some(fy), Some(fz)) = (
+                pos[0].checked_add(coord(dir[0])),
+                pos[1].checked_add(coord(dir[1])),
+                pos[2].checked_add(coord(dir[2])),
+            ) else {
+                continue;
+            };
+            let front = [fx, fy, fz];
             let counts = {
                 let Some(chest) = self.chests.containers.get(pos) else {
                     continue;

@@ -186,11 +186,9 @@ impl AuthorityState {
         let Some((_, stage)) = take_one_stage(&self.chests.containers, pos, slot) else {
             return Ok(false);
         };
-        let pos_mm = [
-            front[0] * 1_000 + 500,
-            front[1] * 1_000 + 10,
-            front[2] * 1_000 + 500,
-        ];
+        let Some(pos_mm) = cell_mm(front, 10) else {
+            return Ok(false);
+        };
         if self.wildlife.spawn_vehicle(kind, pos_mm, 0).is_none() {
             return Ok(false);
         }
@@ -218,10 +216,12 @@ impl AuthorityState {
         if !self.emitter_front_open(front) {
             return Ok(Some(false));
         }
+        let Some(origin_mm) = cell_mm(front, 500) else {
+            return Ok(Some(false));
+        };
         let Some((_, stage)) = take_one_stage(&self.chests.containers, pos, slot) else {
             return Ok(Some(false));
         };
-        let origin_mm = front.map(|c| c * 1_000 + 500);
         let dir_vec = dir.map(|v| i64::from(v) * 1_000);
         if !self.shoot_block_arrow(tier, origin_mm, dir_vec) {
             return Ok(Some(false));
@@ -229,4 +229,12 @@ impl AuthorityState {
         self.commit_emitter_chest(at, stage)?;
         Ok(Some(true))
     }
+}
+
+fn cell_mm(cell: [Coord; 3], y_offset_mm: Coord) -> Option<[Coord; 3]> {
+    Some([
+        cell[0].checked_mul(1_000)?.checked_add(500)?,
+        cell[1].checked_mul(1_000)?.checked_add(y_offset_mm)?,
+        cell[2].checked_mul(1_000)?.checked_add(500)?,
+    ])
 }

@@ -160,9 +160,9 @@ impl AuthorityState {
             return false;
         };
         let (arrow, pose) = combat.host.loose_from_block(tier, origin_mm, dir);
-        let Some(id) =
-            self.wildlife
-                .spawn_with(shot_kind(tier), pose.pos_mm, Residency::Ephemeral)
+        let Some(id) = self
+            .wildlife
+            .spawn_with(shot_kind(tier), pose.pos_mm, Residency::Ephemeral)
         else {
             return false;
         };
