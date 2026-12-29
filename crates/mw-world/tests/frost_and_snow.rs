@@ -141,3 +141,44 @@ fn powder_snow_layered_snow_and_water_ice_transitions() {
     assert!(thawed);
     let _ = Coord::MAX;
 }
+
+#[test]
+fn frost_step_skips_env_query_for_non_water_and_non_ice_cells() {
+    let reg = build_reg();
+    let chunk = ChunkPos::new(0, 0, 0);
+    let mut w = World::new();
+    w.insert_chunk(chunk, Chunk::default());
+    let stone = reg.lookup("base:stone").unwrap();
+    for x in 0..16 {
+        for z in 0..16 {
+            w.set_block(BlockPos::new(x, 0, z), stone);
+        }
+    }
+    let calls = std::cell::Cell::new(0usize);
+    for step in 0..128 {
+        let out = frost_step(&w, &reg, 5, step, [chunk], |_| {
+            calls.set(calls.get() + 1);
+            FrostEnv::default()
+        });
+        assert!(out.is_empty());
+    }
+    assert_eq!(calls.get(), 0, "非水/冰格不得调用 env_at");
+
+    // 放一格水源与一格冰后，env_at 只应针对这两种格触发。
+    let water = reg.lookup(WATER_BLOCK).unwrap();
+    let ice = reg.lookup(ICE_BLOCK).unwrap();
+    w.set_block(BlockPos::new(3, 1, 3), water);
+    w.set_block(BlockPos::new(5, 1, 5), ice);
+    let hit_cells = std::cell::RefCell::new(Vec::new());
+    for step in 0..512 {
+        frost_step(&w, &reg, 5, step, [chunk], |pos| {
+            hit_cells.borrow_mut().push(pos);
+            FrostEnv::default()
+        });
+    }
+    let hits = hit_cells.into_inner();
+    assert!(!hits.is_empty());
+    assert!(hits
+        .iter()
+        .all(|&p| p == BlockPos::new(3, 1, 3) || p == BlockPos::new(5, 1, 5)));
+}

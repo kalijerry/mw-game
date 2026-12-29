@@ -185,4 +185,41 @@ fn thunder_rod_attracts_within_128_pulses_and_deoxidizes_copper() {
         lightning_transform_for("base:unknown"),
         LightningTransform::None
     );
+    assert_eq!(
+        lightning_transform_for("base:mob_wanderer"),
+        LightningTransform::ArcaneWanderer
+    );
+}
+
+#[test]
+fn find_nearest_rod_handles_extreme_coords_without_overflow() {
+    let reg = build_reg();
+    let rod = reg.lookup(LIGHTNING_ROD_BLOCK).unwrap();
+    let far_neg = ChunkPos::new(-1_000_000_000, 0, 0);
+    let mut w = world_with(&[far_neg]);
+    let base = far_neg.origin();
+    w.set_block(BlockPos::new(base.x + 1, 1, base.z + 1), rod);
+    let target = BlockPos::new(i64::MAX, 1, 0);
+    assert_eq!(find_nearest_rod(&w, &reg, target, &[far_neg]), None);
+}
+
+#[test]
+fn thunder_strike_ignores_unloaded_vertical_gap() {
+    let reg = build_reg();
+    let stone = reg.lookup("base:stone").unwrap();
+    let c0 = ChunkPos::new(0, 0, 0);
+    let c2 = ChunkPos::new(0, 2, 0); // 故意留空未加载的 y=1 区块
+    let mut w = world_with(&[c0, c2]);
+    for x in 0..16 {
+        for z in 0..16 {
+            w.set_block(BlockPos::new(x, 0, z), stone);
+        }
+    }
+    let storm = ThunderCtx {
+        thunder: true,
+        do_fire_tick: false,
+        chance_den: 1,
+    };
+    let strike = thunder_strike(&w, &reg, 55, 1, &[c0, c2], storm).expect("应穿透未加载空洞落地");
+    assert_eq!(strike.pos.y, 1, "不得停在未加载空洞上方的空中");
 }

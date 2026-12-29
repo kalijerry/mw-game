@@ -7,7 +7,7 @@ use super::{
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, ChunkPos, CHUNK_SIZE};
 use crate::world::BlockAccess;
-use mw_coord::{coord, Coord};
+use mw_coord::coord;
 use std::collections::BTreeMap;
 
 /// 追踪避雷针激活信号脉冲的确定性状态表。
@@ -80,15 +80,26 @@ pub fn find_nearest_rod(
     let rod_id = reg.lookup(LIGHTNING_ROD_BLOCK)?;
     let max_sq = i128::from(LIGHTNING_ROD_RADIUS) * i128::from(LIGHTNING_ROD_RADIUS);
     let size = coord(CHUNK_SIZE);
+    let size128 = i128::from(size);
     let mut best: Option<(i128, BlockPos)> = None;
     for &c in chunks {
-        let (min_x, min_y, min_z) = (c.x * size, c.y * size, c.z * size);
-        let dx = i128::from(axis_gap(target.x, min_x, min_x + size - 1));
-        let dy = i128::from(axis_gap(target.y, min_y, min_y + size - 1));
-        let dz = i128::from(axis_gap(target.z, min_z, min_z + size - 1));
-        if dx * dx + dy * dy + dz * dz > max_sq {
+        let (lo_x, lo_y, lo_z) = (
+            i128::from(c.x) * size128,
+            i128::from(c.y) * size128,
+            i128::from(c.z) * size128,
+        );
+        let dx = axis_gap(i128::from(target.x), lo_x, lo_x + size128 - 1);
+        let dy = axis_gap(i128::from(target.y), lo_y, lo_y + size128 - 1);
+        let dz = axis_gap(i128::from(target.z), lo_z, lo_z + size128 - 1);
+        if dx
+            .saturating_mul(dx)
+            .saturating_add(dy.saturating_mul(dy))
+            .saturating_add(dz.saturating_mul(dz))
+            > max_sq
+        {
             continue;
         }
+        let (min_x, min_y, min_z) = (c.x * size, c.y * size, c.z * size);
         for lx in 0..size {
             for ly in 0..size {
                 for lz in 0..size {
@@ -131,7 +142,7 @@ pub(super) fn collect_deoxidize(
     out
 }
 
-fn axis_gap(v: Coord, lo: Coord, hi: Coord) -> Coord {
+fn axis_gap(v: i128, lo: i128, hi: i128) -> i128 {
     if v < lo {
         lo - v
     } else if v > hi {

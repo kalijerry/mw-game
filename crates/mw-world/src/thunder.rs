@@ -48,7 +48,7 @@ pub fn lightning_transform_for(mob_kind: &str) -> LightningTransform {
     match mob_kind {
         "base:spark_burst" => LightningTransform::ChargedBurst,
         "base:ridge_boar" => LightningTransform::ChargedBoar,
-        "base:wanderer" => LightningTransform::ArcaneWanderer,
+        "base:wanderer" | "base:mob_wanderer" => LightningTransform::ArcaneWanderer,
         _ => LightningTransform::None,
     }
 }
@@ -160,7 +160,7 @@ pub fn thunder_strike(
         let top = (low * size..(high + 1) * size)
             .rev()
             .map(|y| (y, world.block(BlockPos::new(x, y, z))))
-            .find(|(_, b)| *b != Some(AIR));
+            .find(|(_, b)| matches!(b, Some(id) if *id != AIR));
         let target = match top {
             Some((y, _)) => BlockPos::new(x, y + 1, z),
             None => continue,

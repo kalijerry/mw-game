@@ -91,6 +91,10 @@ pub fn pour_powder_snow(
     reg.lookup(POWDER_SNOW_BLOCK).map(|id| (pos, id))
 }
 
+fn is_water_source(reg: &dyn BlockRegistry, id: BlockId) -> bool {
+    reg.fluid_class(id) == Some(FluidClass::Water) && reg.fluid(id).is_none_or(|f| f.level == 8)
+}
+
 /// 判断 `pos` 处的水源在当前环境下是否应当结冰。
 pub fn can_freeze_water(
     world: &dyn BlockAccess,
@@ -104,12 +108,7 @@ pub fn can_freeze_water(
     let Some(id) = world.block(pos) else {
         return false;
     };
-    let is_source = reg.fluid_class(id) == Some(FluidClass::Water)
-        && reg.fluid(id).is_none_or(|f| f.level == 8);
-    if !is_source {
-        return false;
-    }
-    world.block(pos.neighbor(Face::PosY)) == Some(AIR)
+    is_water_source(reg, id) && world.block(pos.neighbor(Face::PosY)) == Some(AIR)
 }
 
 /// 判断 `id` 处的冰块在 `block_light` 下是否应当融化为水。
@@ -161,16 +160,27 @@ pub fn frost_step(
             let Some(id) = world.block(pos) else {
                 continue;
             };
+            let maybe_freeze = ice.is_some()
+                && is_water_source(reg, id)
+                && world.block(pos.neighbor(Face::PosY)) == Some(AIR);
+            let maybe_melt = water.is_some() && reg.def(id).is_some_and(|d| d.name == ICE_BLOCK);
+            if !maybe_freeze && !maybe_melt {
+                continue;
+            }
             let env = env_at(pos);
-            if let Some(ice_id) = ice {
-                if can_freeze_water(world, reg, pos, env) {
-                    out.insert(pos, ice_id);
-                    continue;
+            if maybe_freeze {
+                if let Some(ice_id) = ice {
+                    if can_freeze_water(world, reg, pos, env) {
+                        out.insert(pos, ice_id);
+                        continue;
+                    }
                 }
             }
-            if let Some(water_id) = water {
-                if should_melt_ice(reg, id, env.block_light) {
-                    out.insert(pos, water_id);
+            if maybe_melt {
+                if let Some(water_id) = water {
+                    if should_melt_ice(reg, id, env.block_light) {
+                        out.insert(pos, water_id);
+                    }
                 }
             }
         }

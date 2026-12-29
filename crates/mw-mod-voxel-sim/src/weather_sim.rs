@@ -7,7 +7,7 @@ use crate::PhysicsState;
 use mw_world::{
     fire_step, fire_steps, frost_step, frost_steps, thunder_steps, thunder_strike, BlockAccess,
     BlockId, BlockPos, ChunkPos, Coord, FireStepCtx, FrostEnv, LightningStrike, Precipitation,
-    ThunderCtx,
+    ThunderCtx, LIGHTNING_STEP_MS,
 };
 
 struct ReadWorld<'a>(&'a dyn PhysicsRead);
@@ -135,7 +135,8 @@ impl PhysicsState {
         for step in thunder_steps(win.from_ms, win.to_ms) {
             if let Some(strike) = thunder_strike(&world, reg, win.seed, step, chunks, ctx) {
                 if let Some(rod) = strike.rod {
-                    self.rod_pulses.trigger(rod, win.to_ms);
+                    self.rod_pulses
+                        .trigger(rod, step.saturating_mul(LIGHTNING_STEP_MS));
                 }
                 strikes.push(strike);
             }

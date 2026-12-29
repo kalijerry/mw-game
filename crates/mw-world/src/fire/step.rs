@@ -1,8 +1,8 @@
 //! 火焰步进规则：蔓延至可燃邻格、燃尽、降雨扑灭非永久焰与熔岩引燃。
 
 use super::{
-    best_ignition, block_flammability, has_flammable_neighbor, is_permanent_fire, is_sky_exposed,
-    FireStepCtx, FIRE_BLOCK, SOUL_FIRE_BLOCK,
+    best_ignition, block_flammability, has_flammable_neighbor, ignition_block, is_permanent_fire,
+    is_sky_exposed, FireStepCtx, FIRE_BLOCK, SOUL_FIRE_BLOCK,
 };
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
@@ -92,12 +92,12 @@ fn step_existing_fire(
         return;
     }
     let h = cell_hash(c.seed, c.step, pos);
-    if let Some(fire) = reg.lookup(FIRE_BLOCK) {
-        for (i, face) in Face::ALL.iter().enumerate() {
-            let nb = pos.neighbor(*face);
-            if world.block(nb) == Some(AIR) && has_flammable_neighbor(world, reg, nb) {
-                let roll = mix(h ^ (i as u64).wrapping_add(11)) % 100;
-                if roll < u64::from(best_ignition(world, reg, nb)) {
+    for (i, face) in Face::ALL.iter().enumerate() {
+        let nb = pos.neighbor(*face);
+        if world.block(nb) == Some(AIR) && has_flammable_neighbor(world, reg, nb) {
+            let roll = mix(h ^ (i as u64).wrapping_add(11)) % 100;
+            if roll < u64::from(best_ignition(world, reg, nb)) {
+                if let Some(fire) = ignition_block(world, reg, nb) {
                     out.entry(nb).or_insert(fire);
                 }
             }
