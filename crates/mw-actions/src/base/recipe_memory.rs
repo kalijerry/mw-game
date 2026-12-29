@@ -14,9 +14,14 @@ pub const RECORD: u8 = 41;
 /// 改做法：count 为 1 时按信号做，0 时料齐就做。
 pub const PULSE: u8 = 42;
 
+/// 把复制来的配方套上：count 低位同 [`SET`]，最高位（[`PASTE_PULSE`]）为按信号做。
+pub const PASTE: u8 = 43;
+/// [`PASTE`] 的 count 里表示按信号做的那一位。
+pub const PASTE_PULSE: u32 = 1 << 31;
+
 /// 这个操作号归本模块。
 pub(super) fn handles(kind: u8) -> bool {
-    (SET..=PULSE).contains(&kind)
+    (SET..=PASTE).contains(&kind)
 }
 
 pub(super) fn check(
@@ -40,8 +45,13 @@ pub(super) fn check(
     let recipes = v.player.recipes();
     let next = match op.kind {
         SET if op.count == 0 => None,
-        SET => {
-            let recipe = recipes.all().get(op.count as usize - 1);
+        SET | PASTE => {
+            let (number, pulse) = match op.kind {
+                PASTE => (op.count & !PASTE_PULSE, op.count & PASTE_PULSE != 0),
+                _ => (op.count, pulse),
+            };
+            let at = (number as usize).checked_sub(1);
+            let recipe = at.and_then(|i| recipes.all().get(i));
             let memory = recipe.and_then(|r| Memory::of(r, items));
             let memory = memory.ok_or(Reject::Invalid("合成器做不了这条配方"))?;
             Some(Memory { pulse, ..memory })

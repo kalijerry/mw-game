@@ -8,3 +8,7 @@ ui.crafter.record = Save layout
 ui.crafter.mode_auto = When supplied
 ui.crafter.mode_signal = On signal
 ui.crafter.clear = Forget recipe
+ui.crafter.copy = Copy recipe
+ui.crafter.paste = Paste recipe
+play.look.crafter.making = Making {name}
+play.look.crafter.missing = Missing {list}
