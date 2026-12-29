@@ -150,7 +150,7 @@ def fixture_blocks():
         "alarm_lamp_ready": housed("lamp_glow", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
         "alarm_lamp_lit": housed("lamp_red", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
         "flower_pot": pot(), "planter_box": planter(), "notice_board": board("notice_board"), "warning_sign": board("warning_sign"),
-        "composter": composter(), "spike_stake": spikes(),
+        "composter": _base(composter()), "spike_stake": spikes(),
         "kitchen_counter": counter("table_top"), "sink": counter("sink_top"), "drying_rack": drying_rack(),
         "door_airlock": cube("door_airlock", "metal_block"),
         "target_block": cube("target", "target"),

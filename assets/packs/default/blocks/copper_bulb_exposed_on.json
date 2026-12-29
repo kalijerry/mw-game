@@ -1,0 +1,12 @@
+{
+  "base:copper_bulb_exposed_on": {
+    "faces": {
+      "all": "tech_brass_control_heat_amber_t2"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#ffc26a",
+      "level": 12
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 use mw_world::Registry;
 
-/// 依次登记附魔、主线、实用方块、箱型与执行器、制图、纯底座农耕与放置矿方块。
+/// 依次登记附魔、主线、实用方块、箱型与执行器、制图、扩展信号、纯底座农耕与放置矿方块。
 pub(super) fn register_tail(registry: &mut Registry) -> Result<(), String> {
     // 铭刻附魔设施与典籍书架追加在末尾，不扰动既有方块编号。
     mw_sandbox::enchant::register_enchant_blocks(registry)?;
@@ -10,6 +10,7 @@ pub(super) fn register_tail(registry: &mut Registry) -> Result<(), String> {
     mw_sandbox::utility_blocks::register_utility_blocks(registry)?;
     crate::chests_kinds::register_tail_blocks(registry)?;
     mw_sandbox::cartography::register_cartography_blocks(registry)?;
+    mw_circuit::register_extra_signal_blocks(registry)?;
     mw_sandbox::farming_blocks::register_farming_blocks(registry)?;
     mw_sandbox::deposit::register_placed_ores(registry)?;
     Ok(())

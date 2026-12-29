@@ -146,6 +146,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::emitter::register_emitter_blocks(&mut blocks)?;
     mw_circuit::register_observer_blocks(&mut blocks)?;
     mw_sandbox::cartography::register_cartography_blocks(&mut blocks)?;
+    mw_circuit::register_extra_signal_blocks(&mut blocks)?;
     mw_sandbox::farming_blocks::register_farming_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {

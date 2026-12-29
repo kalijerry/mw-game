@@ -120,6 +120,7 @@ pub use action::UiAction;
 pub use anim::{AlertPulse, AnimChannel, Tween};
 /// 任务书的书、进度和命令类型，转出给宿主用。
 pub use mw_quest as quests;
+pub use quest_screen::QuestGoalView;
 /// 砂床窗口。
 pub mod casting {
     pub use crate::casting_screen::{
