@@ -56,6 +56,7 @@ impl Play {
         }
         self.overlay.apply_map_sidebar_cmd();
         self.finish_map_menu();
+        self.finish_realm_relink();
         if let Some(msg) = self.overlay.apply_web_pairing_cmd() {
             self.push_notice(msg);
         }

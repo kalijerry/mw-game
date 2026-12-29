@@ -43,6 +43,9 @@ impl Machine {
             outputs,
         });
         self.next_seq += 1;
+        if let Some(budget) = &mut self.start_budget {
+            *budget = budget.saturating_sub(1);
+        }
         order.remaining -= u64::from(runs);
         true
     }

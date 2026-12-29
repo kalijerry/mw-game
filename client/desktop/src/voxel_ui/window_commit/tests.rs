@@ -200,3 +200,31 @@ fn a_fuel_click_in_the_furnace_window_goes_through_the_container_domain() {
     assert_eq!(vui.ui.player().cursor.0, Some(coal));
     assert_eq!(vui.local.staged, [container(at, 2, 2, 0)]);
 }
+
+#[test]
+fn online_fill_and_chain_leave_container_selection_to_the_server() {
+    let (g, mut vui, _at) = remote_chest();
+    vui.local.online = true;
+    vui.queue_fill_recipe(&g, "plank".into(), 2, mw_items::fill_plan::FillMode::Once);
+    vui.queue_chain_craft(
+        &g,
+        mw_items::craft_plan::ChainCraftSpec {
+            dim: 2,
+            steps: vec![mw_items::craft_plan::ChainStepSpec {
+                recipe_id: "plank".into(),
+                runs: 1,
+            }],
+            containers: vec![[1, 2, 3]],
+            reuse_held: true,
+        },
+    );
+    assert_eq!(vui.local.refill.len(), 2);
+    assert!(matches!(
+        &vui.local.refill[0],
+        Action::FillGrid { containers, .. } if containers.is_empty()
+    ));
+    assert!(matches!(
+        &vui.local.refill[1],
+        Action::ChainCraft(spec) if spec.containers.is_empty()
+    ));
+}

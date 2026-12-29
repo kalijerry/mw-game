@@ -118,6 +118,11 @@ pub enum Command {
     Diet,
     /// 死亡不掉落；`None` 为查询。
     KeepInventory(Option<bool>),
+    /// 查询或修改世界游戏规则（`/gamerule <规则名> [新值]`）。
+    Gamerule {
+        rule: String,
+        value: Option<String>,
+    },
     /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
     Dim(Option<String>),
     /// 可以走上去的大环。
@@ -192,6 +197,7 @@ impl Command {
             Self::Spawnpoint => "spawnpoint",
             Self::Diet => "diet",
             Self::KeepInventory(_) => "keepinventory",
+            Self::Gamerule { .. } => "gamerule",
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",

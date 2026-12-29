@@ -5,7 +5,7 @@ use super::row::{Outlet, PumpedReadout, Row};
 use super::scan::Blocks;
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, SourceKind};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 在电网端子里的名字。
@@ -51,6 +51,11 @@ impl PumpedSite {
             tracked: BTreeSet::new(),
             rows,
         }
+    }
+
+    /// 抽水蓄能站登记为电网端子的机组方块（接电缆）。
+    pub fn terminal_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        Blocks::new(blocks).unit_blocks()
     }
 
     fn observe(&mut self, world: &World, pos: BlockPos) {

@@ -116,9 +116,22 @@ fn recipe_card(
     }
     if let Some(ok) = card.craftable {
         if card.process.is_some() {
-            draw_avail_pill(out, right, place.rect.y + 6.0, ok);
+            draw_avail_pill(out, right, place.rect.y + 6.0, ok, card.from_nearby);
+        } else if card.from_nearby {
+            let py = if card.shapeless || research {
+                18.0
+            } else {
+                6.0
+            };
+            draw_avail_pill(out, right, place.rect.y + py, ok, true);
         } else {
-            draw_avail_pill(out, place.arrow.right() + 18.0, place.arrow.y - 18.0, ok);
+            draw_avail_pill(
+                out,
+                place.arrow.right() + 18.0,
+                place.arrow.y - 18.0,
+                ok,
+                false,
+            );
         }
     }
     if !card.details.is_empty() {

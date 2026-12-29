@@ -19,12 +19,17 @@ fn allowed_specs_and_suggest_for_filter_privileged_commands() {
     assert!(spec::suggest_for("/g", false).is_empty());
     assert_eq!(
         spec::suggest_for("/g", true),
-        vec!["/gamemode", "/give", "/gravity"]
+        vec!["/gamemode", "/gamerule", "/give", "/gravity"]
     );
     assert!(spec::suggest_for("/help g", false).is_empty());
     assert_eq!(
         spec::suggest_for("/help g", true),
-        vec!["/help gamemode", "/help give", "/help gravity"]
+        vec![
+            "/help gamemode",
+            "/help gamerule",
+            "/help give",
+            "/help gravity"
+        ]
     );
     assert_eq!(spec::suggest_for("/tp ", false), vec!["/tp @s"]);
     assert_eq!(spec::suggest_for("/teleport @", true), vec!["/teleport @s"]);

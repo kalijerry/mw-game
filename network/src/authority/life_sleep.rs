@@ -69,14 +69,21 @@ impl AuthorityState {
         }
     }
 
-    /// `player` 现在躺下后，是否同维度在线的人全都睡着了。其他维度的玩家不参与。
+    /// `player` 现在躺下后，是否满足 `playersSleepingPercentage` 阈值可跳过黑夜。
     pub(super) fn all_asleep_with(&self, player: PlayerId) -> bool {
         let dim = self.route.dims.current(player).dim;
-        self.online_players()
+        let peers: Vec<PlayerId> = self
+            .online_players()
             .into_iter()
             .map(PlayerId)
-            .filter(|&p| p != player && self.route.dims.current(p).dim == dim)
-            .all(|p| self.still_asleep(p))
+            .filter(|&p| self.route.dims.current(p).dim == dim)
+            .collect();
+        let total = peers.len().max(1);
+        let asleep = peers
+            .into_iter()
+            .filter(|&p| p == player || self.still_asleep(p))
+            .count();
+        asleep >= self.server.srv_world.gamerules.required_sleepers(total)
     }
 
     /// 睡觉命令通过后记下这名玩家；白天用床只绑定重生点，不算躺下。跳夜后全体起身。

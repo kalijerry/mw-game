@@ -47,6 +47,11 @@ impl Blocks {
         Some(b) == self.controller || Some(b) == self.water || self.units.contains_key(&b)
     }
 
+    /// 登记为电网端子的机组方块。
+    pub(super) fn unit_blocks(&self) -> Vec<BlockId> {
+        self.units.keys().copied().collect()
+    }
+
     /// 与控制器连成一片的机组，已被别的站占用的不算。
     pub fn units(
         &self,

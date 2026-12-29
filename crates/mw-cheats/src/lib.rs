@@ -7,9 +7,14 @@
 #![deny(missing_docs)]
 
 mod done;
+mod gamerule;
 mod parse;
 
 pub use done::Done;
+pub use gamerule::{
+    find_rule, rule_names, rules_in_group, Gamerules, RuleGroup, RuleKind, RuleSpec, RuleValue,
+    GAMERULES_DOMAIN, GAMERULES_META_KEY, RULE_SPECS,
+};
 
 use std::ops::RangeInclusive;
 

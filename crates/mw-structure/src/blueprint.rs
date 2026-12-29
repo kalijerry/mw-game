@@ -21,10 +21,12 @@ pub enum Slot {
         optional: bool,
     },
     /// A port block, one of `allowed`; an `optional` port may stay empty (air).
+    /// `index` numbers multiple ports of the same [`PortKind`] (defaults to `0`).
     Port {
         kind: PortKind,
         allowed: Vec<BlockId>,
         optional: bool,
+        index: u8,
     },
 }
 

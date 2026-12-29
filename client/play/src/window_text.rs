@@ -1,6 +1,8 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
 mod paused;
+mod process;
+pub use process::process_lines;
 
 use mw_factory_host::{
     GridHealth, MachineWindow, PowerClass, WindowState, COLD_SHORT, CROWDED_IDLE, NIGHT_IDLE,
@@ -83,7 +85,7 @@ fn missing_part_text(spec: &str, item: &dyn Fn(&str) -> String) -> String {
     crate::i18n::tr_args("play.factory.plant.missing_part", &args)
 }
 
-fn fluid_text(key: &str) -> String {
+pub(super) fn fluid_text(key: &str) -> String {
     crate::look_factory::fluid_name(key).unwrap_or_else(|| key.to_owned())
 }
 

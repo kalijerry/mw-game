@@ -3,6 +3,7 @@
 
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
+pub use mw_cheats::Gamerules;
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
 use mw_packs::expedition::EXPEDITION_PRESET;
 use mw_packs::{BlockStage, Edition};
@@ -40,6 +41,8 @@ pub struct NewWorldSpec {
     pub creative: bool,
     /// 完整版或轻量版，建好后不能改。轻量版要求启用工业玩法包。
     pub edition: Edition,
+    /// 建档时选定的初始游戏规则；`None` 表示全部采用默认值。
+    pub gamerules: Option<mw_cheats::Gamerules>,
 }
 
 impl NewWorldSpec {
@@ -52,6 +55,7 @@ impl NewWorldSpec {
             packs: None,
             creative: false,
             edition: Edition::Full,
+            gamerules: None,
         }
     }
 
@@ -64,7 +68,14 @@ impl NewWorldSpec {
             packs: None,
             creative: false,
             edition: Edition::Full,
+            gamerules: None,
         }
+    }
+
+    /// 从规范文本解析并写入建档初始游戏规则。
+    pub fn with_gamerules_text(mut self, text: &str) -> Result<Self, String> {
+        self.gamerules = Some(Gamerules::decode_text(text)?);
+        Ok(self)
     }
 }
 
@@ -240,6 +251,10 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     if spec.creative {
         meta.records
             .insert(GAMEMODE_KEY.into(), CREATIVE_MODE.into());
+    }
+    if let Some(rules) = &spec.gamerules {
+        meta.records
+            .insert(mw_cheats::GAMERULES_META_KEY.into(), rules.encode_text());
     }
     DirStore::create(dir.to_path_buf(), &blocks, meta).context("write new world")?;
     Ok(spawn)

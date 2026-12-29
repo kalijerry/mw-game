@@ -40,6 +40,34 @@ impl StructureSite {
         }
     }
 
+    /// 指定控制器当前成形结构的带编号口位 `(pos, kind, index)`；未成形返回 `None`。
+    /// 经 [`Self::view`] 读取，区块卸载后仍保留已成形的口位。
+    pub fn formed_ports(
+        &self,
+        pos: BlockPos,
+        world: &World,
+    ) -> Option<Vec<(BlockPos, mw_structure::PortKind, u8)>> {
+        let bp = self.0.blueprint_of(pos)?;
+        let Check::Formed(f) = self.0.state(pos)? else {
+            return None;
+        };
+        let seen = self.view(world);
+        Some(bp.port_slots(pos, f.facing, f.segments, &seen))
+    }
+
+    /// 指定控制器未成形时的缺错报告；已成形或未跟踪返回 `None`。
+    pub fn report(&self, pos: BlockPos) -> Option<&mw_structure::Report> {
+        match self.0.state(pos) {
+            Some(Check::Broken(r)) => Some(r),
+            _ => None,
+        }
+    }
+
+    /// 指定控制器当前跟踪的蓝图编号。
+    pub fn blueprint_id(&self, pos: BlockPos) -> Option<&str> {
+        Some(&self.0.blueprint_of(pos)?.id)
+    }
+
     /// 跟踪着的全部控制器位置，成形与否都在内。
     pub fn controllers(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.0.controllers()

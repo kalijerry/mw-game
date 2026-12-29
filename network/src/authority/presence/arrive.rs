@@ -55,6 +55,29 @@ pub(in crate::authority) fn arrive(
     anyhow::bail!("unsafe or unauthorized destination")
 }
 
+/// 核对精确落点（不向上抬升）；确认可站立后再调用 [`arrive`]，否则还原兴趣范围。
+pub(in crate::authority) fn arrive_exact(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    feet: [f64; 3],
+) -> std::result::Result<(), &'static str> {
+    let from = st.player_feet(player).ok_or("not_joined")?;
+    st.grants.approach(player, feet);
+    let chunks = body_chunks(feet);
+    if !chunks.iter().all(|&c| st.grants.allowed(player, c)) {
+        st.grants.track_position(player, from);
+        return Err("unauthorized");
+    }
+    for chunk in chunks {
+        let _ = st.ensure_resident(chunk);
+    }
+    if !super::motion::clear_for(st, player, feet) {
+        st.grants.track_position(player, from);
+        return Err("blocked");
+    }
+    arrive(st, player, feet).map_err(|_| "blocked")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

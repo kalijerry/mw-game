@@ -13,6 +13,7 @@ pub mod edit;
 mod edit_parse;
 mod edit_suggest;
 pub mod forceload;
+mod gamerule;
 pub mod i18n;
 pub mod input;
 pub mod log;

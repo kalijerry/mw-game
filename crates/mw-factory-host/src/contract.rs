@@ -10,7 +10,7 @@ use crate::camera_power::CameraLoads;
 use crate::{FactoryState, Industry};
 
 /// 合同台、检测台和工地台的方块名，不带 `base:`。
-const BLOCKS: [&str; 3] = ["contract_desk", "contract_bench", "contract_site"];
+pub(crate) const BLOCKS: [&str; 3] = ["contract_desk", "contract_bench", "contract_site"];
 /// 用电登记的序号从这里起，与探头、站点、港口、仓库和统筹错开。
 const SEQ_BASE: u32 = 1 << 23;
 

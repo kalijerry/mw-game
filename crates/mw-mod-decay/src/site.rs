@@ -61,6 +61,18 @@ pub struct DecaySite {
 }
 
 impl DecaySite {
+    /// 热线登记为电网端子的设备方块（含各朝向）。
+    pub fn terminal_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        let mut out = Vec::new();
+        for &(name, _) in &DEVICES {
+            if let Some(first) = blocks.lookup(name) {
+                let turns = blocks.state(first).map_or(1, |s| s.kind.variants());
+                out.extend((0..u32::from(turns)).map(|i| BlockId(first.0 + i)));
+            }
+        }
+        out
+    }
+
     /// 把热线客户端装进工厂。物品表缺料时站点不起作用。
     pub fn install(factory: &mut Factory, blocks: &dyn BlockRegistry, ids: Option<HotIds>) -> Self {
         let shared = Arc::new(RwLock::new(Shared::default()));

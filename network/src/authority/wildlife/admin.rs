@@ -48,4 +48,25 @@ impl Wildlife {
         self.refresh_environment();
         Ok(self.sync.revision)
     }
+
+    /// 切换昼夜视觉循环（只冻结/恢复视觉相位，绝不暂停 `sim_ms`）。
+    pub(in crate::authority) fn set_daylight_cycle(&mut self, on: bool) -> Result<()> {
+        run_env(&mut self.env, Op::FreezeDaylight(!on)).map_err(|e| anyhow!(reject_text(e)))?;
+        self.refresh_environment();
+        Ok(())
+    }
+
+    /// 切换自然天气循环（关闭时 `sim_ms` 仍照常推进）。
+    pub(in crate::authority) fn set_weather_cycle(&mut self, on: bool) {
+        self.weather_cycle = on;
+    }
+
+    /// 开服或规则重载后，将与环境域相关的规则同步进运行态。
+    pub(in crate::authority) fn apply_gamerules(
+        &mut self,
+        rules: &mw_cheats::Gamerules,
+    ) -> Result<()> {
+        self.set_weather_cycle(rules.do_weather_cycle);
+        self.set_daylight_cycle(rules.do_daylight_cycle)
+    }
 }
