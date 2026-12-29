@@ -1,6 +1,6 @@
 # 纯底座收纳袋、16 色便携折叠储物箱与跨维个人绑定储物箱：
 # 收纳袋交互由 mw-items 与 mw-ui 处理；便携箱与绑定箱在服务端 authority 与 mw-mod-containers 处理，
-# 双端方块表接入待 #6244 后续子单完成后移除方块条目。
+# 客户端方块已登记；打开与存取见 #6441。
 bundle_white crates/mw-items/src/bundle.rs
 bundle_light_gray crates/mw-items/src/bundle.rs
 bundle_gray crates/mw-items/src/bundle.rs
@@ -17,20 +17,3 @@ bundle_blue crates/mw-items/src/bundle.rs
 bundle_purple crates/mw-items/src/bundle.rs
 bundle_magenta crates/mw-items/src/bundle.rs
 bundle_pink crates/mw-items/src/bundle.rs
-portable_box_white crates/mw-mod-containers/src/portable.rs
-portable_box_light_gray crates/mw-mod-containers/src/portable.rs
-portable_box_gray crates/mw-mod-containers/src/portable.rs
-portable_box_black crates/mw-mod-containers/src/portable.rs
-portable_box_brown crates/mw-mod-containers/src/portable.rs
-portable_box_red crates/mw-mod-containers/src/portable.rs
-portable_box_orange crates/mw-mod-containers/src/portable.rs
-portable_box_yellow crates/mw-mod-containers/src/portable.rs
-portable_box_lime crates/mw-mod-containers/src/portable.rs
-portable_box_green crates/mw-mod-containers/src/portable.rs
-portable_box_cyan crates/mw-mod-containers/src/portable.rs
-portable_box_light_blue crates/mw-mod-containers/src/portable.rs
-portable_box_blue crates/mw-mod-containers/src/portable.rs
-portable_box_purple crates/mw-mod-containers/src/portable.rs
-portable_box_magenta crates/mw-mod-containers/src/portable.rs
-portable_box_pink crates/mw-mod-containers/src/portable.rs
-bound_chest network/src/authority/chests/portable_storage.rs

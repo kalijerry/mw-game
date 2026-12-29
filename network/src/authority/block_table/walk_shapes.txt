@@ -27,6 +27,13 @@ base:cable_t4	10 10 10 22 22 22;9 9 9 12 12 12;9 9 20 12 12 23;9 20 9 12 23 12;9
 base:cable_t5	10 10 10 22 22 22;9 9 9 12 12 12;9 9 20 12 12 23;9 20 9 12 23 12;9 20 20 12 23 23;20 9 9 23 12 12;20 9 20 23 12 23;20 20 9 23 23 12;20 20 20 23 23 23;10 23 14 19 25 18
 base:cable_t6	10 10 10 22 22 22;9 9 9 12 12 12;9 9 20 12 12 23;9 20 9 12 23 12;9 20 20 12 23 23;20 9 9 23 12 12;20 9 20 23 12 23;20 20 9 23 23 12;20 20 20 23 23 23;10 23 14 20 25 18
 base:cable_t7	10 10 10 22 22 22;9 9 9 12 12 12;9 9 20 12 12 23;9 20 9 12 23 12;9 20 20 12 23 23;20 9 9 23 12 12;20 9 20 23 12 23;20 20 9 23 23 12;20 20 20 23 23 23;10 23 14 22 25 18
+base:cake	2 0 2 30 16 30
+base:cake_b1	6 0 2 30 16 30
+base:cake_b2	10 0 2 30 16 30
+base:cake_b3	14 0 2 30 16 30
+base:cake_b4	18 0 2 30 16 30
+base:cake_b5	22 0 2 30 16 30
+base:cake_b6	26 0 2 30 16 30
 base:candle	13 0 13 19 14 19;15 14 15 17 19 17
 base:casting_bed	0 0 0 32 6 32;2 6 2 30 14 30;0 6 0 32 16 2;0 6 30 32 16 32;0 6 2 2 16 30;30 6 2 32 16 30
 base:catwalk	0 0 0 32 4 32
@@ -310,6 +317,7 @@ base:stone_stairs:top_west	0 16 0 32 32 32;0 0 0 16 16 32
 base:stone_stairs:west	0 0 0 32 16 32;0 16 0 16 32 32
 base:stone_wall	8 0 8 24 32 24
 base:stool	6 14 6 26 18 26;7 0 7 10 14 10;7 0 22 10 14 25;22 0 7 25 14 10;22 0 22 25 14 25;10 6 8 22 8 10;10 6 22 22 8 24;8 6 10 10 8 22;22 6 10 24 8 22
+base:straw_bed	0 0 0 32 4 32
 base:table	0 26 0 32 32 32;2 0 2 6 26 6;2 0 26 6 26 30;26 0 2 30 26 6;26 0 26 30 26 30
 base:target_block	0 0 0 32 32 32
 base:tool_rack	0 0 8 4 32 12;0 0 20 4 32 24;28 0 8 32 32 12;28 0 20 32 32 24;0 6 8 32 10 24;0 18 8 32 22 24
@@ -354,4 +362,20 @@ base:water_pump_t1	0 0 0 32 4 32;2 4 2 30 26 30;0 26 0 32 30 32;4 30 4 28 32 28;
 base:wire	10 10 10 22 22 22;9 9 9 12 12 12;9 9 20 12 12 23;9 20 9 12 23 12;9 20 20 12 23 23;20 9 9 23 12 12;20 9 20 23 12 23;20 20 9 23 23 12;20 20 20 23 23 23;10 23 14 12 25 18
 base:wooden_door_lower_closed	0 0 0 32 32 6
 base:wooden_door_upper_closed	0 0 0 32 32 6
+base:wool_slab_black	0 0 0 32 16 32
+base:wool_slab_blue	0 0 0 32 16 32
+base:wool_slab_brown	0 0 0 32 16 32
+base:wool_slab_cyan	0 0 0 32 16 32
+base:wool_slab_gray	0 0 0 32 16 32
+base:wool_slab_green	0 0 0 32 16 32
+base:wool_slab_light_blue	0 0 0 32 16 32
+base:wool_slab_light_gray	0 0 0 32 16 32
+base:wool_slab_lime	0 0 0 32 16 32
+base:wool_slab_magenta	0 0 0 32 16 32
+base:wool_slab_orange	0 0 0 32 16 32
+base:wool_slab_pink	0 0 0 32 16 32
+base:wool_slab_purple	0 0 0 32 16 32
+base:wool_slab_red	0 0 0 32 16 32
+base:wool_slab_white	0 0 0 32 16 32
+base:wool_slab_yellow	0 0 0 32 16 32
 base:workbench	0 26 0 32 32 32;2 0 2 8 26 8;2 0 24 8 26 30;24 0 2 30 26 8;24 0 24 30 26 30;6 16 3 26 26 29;4 4 4 28 7 28
