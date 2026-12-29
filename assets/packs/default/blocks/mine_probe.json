@@ -69,7 +69,7 @@
         },
         {
           "faces": {
-            "all": "planks"
+            "all": "rig_probe_guide"
           },
           "from": [
             2,
@@ -84,7 +84,8 @@
         },
         {
           "faces": {
-            "all": "rig_cast"
+            "all": "rig_cast",
+            "up": "rig_probe_guide"
           },
           "from": [
             6,
