@@ -78,6 +78,7 @@ impl Play {
             SessionEvent::Held(list) => self.peers.hold(list),
             SessionEvent::Armor(list) => self.peers.wear(list),
             SessionEvent::Dig(list) => self.peers.set_digs(list),
+            SessionEvent::Locator(state) => self.peers.set_locator(state),
             SessionEvent::Roster {
                 revision,
                 players,
@@ -163,6 +164,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::Held(_) => "held",
         SessionEvent::Armor(_) => "armor",
         SessionEvent::Dig(_) => "dig",
+        SessionEvent::Locator(_) => "locator",
         SessionEvent::DimensionChanged { .. } => "dimension",
         SessionEvent::Roster { .. } => "roster",
         SessionEvent::Inventory { .. } => "inventory",

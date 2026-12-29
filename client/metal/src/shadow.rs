@@ -5,7 +5,11 @@
 use glam::{Mat4, Vec3};
 
 #[cfg(target_os = "macos")]
+mod dynamic;
+#[cfg(target_os = "macos")]
 mod gpu;
+#[cfg(target_os = "macos")]
+pub(crate) use self::dynamic::DynamicShadowBatch;
 #[cfg(target_os = "macos")]
 pub(crate) use self::gpu::ShadowPass;
 

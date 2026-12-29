@@ -120,6 +120,7 @@ impl AuthorityState {
                 held: self.held_news(id, &players),
                 armor: self.armor_news(id, &players),
                 dig: self.dig_news(id, ticket, &players),
+                locator: self.locator_news(id, &players),
                 players,
             },
             out_meta,

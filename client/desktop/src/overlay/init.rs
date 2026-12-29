@@ -137,7 +137,10 @@ impl Overlay {
             || self.magic_victory_open()
             || self.bio_victory_open()
             || self.combat_victory_open()
-            || self.net.as_ref().is_some_and(|n| n.show_modal)
+            || self
+                .net
+                .as_ref()
+                .is_some_and(|n| n.show_modal || n.social_open())
     }
 
     /// 输入归属：聊天、全屏地图、路标面板、联机弹窗、通关结算和物品界面（`panel_open`）里最上面的一层。

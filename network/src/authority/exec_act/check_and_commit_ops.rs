@@ -232,6 +232,24 @@ pub(super) fn check_and_commit(
         let table = &st.catalog.block_table;
         st.chests
             .create_placed(table, &placed, &mut outcome.stages.containers)?;
+        let hand = match req.action {
+            Action::UseBlock { hand, .. } => hand & !mw_world::HAND_SNEAK,
+            _ => 0,
+        };
+        let held = st.players.core(player).and_then(|c| {
+            if hand == 1 {
+                c.active().off_held()
+            } else {
+                c.active().held()
+            }
+        });
+        super::super::exec_inv::pick::restore_picked_container(
+            st,
+            player,
+            held,
+            &placed,
+            &mut outcome.stages.containers,
+        )?;
     }
     let (extra, effects) = break_hook
         .taken

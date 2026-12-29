@@ -140,6 +140,7 @@ impl DropsSystem {
         let is_outer = |loc: &DropLocation| {
             loc.space.is_none() && loc.frame == mw_drops::DEFAULT_FRAME && loc.dim == outer_dim
         };
+        self.drops.clear_step_pulses();
         for step in 0..steps {
             let step_ms = ((f0 + step + 1) * 25).div_ceil(3) as u64;
             for loc in &locs {
@@ -179,6 +180,9 @@ impl DropsSystem {
             if self.drops.is_empty() {
                 break;
             }
+        }
+        for ev in self.drops.drain_merged() {
+            self.events.push_merged(to_ms, ev);
         }
     }
 }

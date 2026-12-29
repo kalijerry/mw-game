@@ -179,6 +179,29 @@ pub(super) fn parse_op(args: &[String]) -> Result<SculptOp> {
             }),
             _ => bail!("usage: //replace [from] <to>"),
         },
+        "mset" => match rest {
+            [p, axis, coord] => Ok(SculptOp::MSet {
+                pattern: lc(p),
+                axis: lc(axis),
+                coord: mw_sculpt::MirrorAxis::parse(axis, coord)?.coord(),
+            }),
+            _ => bail!("usage: //mset <pattern> <x|z> <coord>"),
+        },
+        "mreplace" => match rest {
+            [to, axis, coord] => Ok(SculptOp::MReplace {
+                from: None,
+                to: lc(to),
+                axis: lc(axis),
+                coord: mw_sculpt::MirrorAxis::parse(axis, coord)?.coord(),
+            }),
+            [f, t, axis, coord] => Ok(SculptOp::MReplace {
+                from: Some(lc(f)),
+                to: lc(t),
+                axis: lc(axis),
+                coord: mw_sculpt::MirrorAxis::parse(axis, coord)?.coord(),
+            }),
+            _ => bail!("usage: //mreplace [from] <to> <x|z> <coord>"),
+        },
         "walls" => Ok(SculptOp::Walls { pattern: one()? }),
         "faces" => Ok(SculptOp::Faces { pattern: one()? }),
         "hollow" => match rest {

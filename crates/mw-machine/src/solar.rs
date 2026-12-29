@@ -172,6 +172,7 @@ pub(crate) struct PanelSky {
     /// How far each tall machine reaches up from its main cell, so that it never
     /// counts as its own roof.
     tall: BTreeMap<BlockId, i32>,
+    pub(crate) rev: u64,
 }
 
 impl PanelSky {
@@ -195,6 +196,7 @@ impl PanelSky {
             .entry(pos)
             .or_insert_with(|| {
                 self.pending.insert(pos);
+                self.rev = self.rev.wrapping_add(1);
                 Shade { mask: 0, own }
             });
     }
@@ -202,7 +204,9 @@ impl PanelSky {
     pub fn remove(&mut self, pos: BlockPos) {
         let c = pos.chunk();
         if let Some(panels) = self.chunks.get_mut(&c) {
-            panels.remove(&pos);
+            if panels.remove(&pos).is_some() {
+                self.rev = self.rev.wrapping_add(1);
+            }
             self.pending.remove(&pos);
             if panels.is_empty() {
                 self.chunks.remove(&c);
@@ -230,8 +234,10 @@ impl PanelSky {
             .get_mut(&pos.chunk())
             .and_then(|p| p.get_mut(&pos))
         {
-            shade.mask = mask;
-            self.pending.remove(&pos);
+            if shade.mask != mask || self.pending.remove(&pos) {
+                shade.mask = mask;
+                self.rev = self.rev.wrapping_add(1);
+            }
         }
     }
 
@@ -243,6 +249,7 @@ impl PanelSky {
                 .and_then(|p| p.get_mut(&pos))
             {
                 shade.read(world, pos, 1, HEIGHT);
+                self.rev = self.rev.wrapping_add(1);
             }
         }
         for event in events {
@@ -264,14 +271,22 @@ impl PanelSky {
                         let dy = delta(pos.y, y);
                         if (1..=HEIGHT).contains(&dy) {
                             if let Some(shade) = panels.get_mut(&BlockPos::new(pos.x, y, pos.z)) {
+                                let before = shade.mask;
                                 shade.set(dy, new);
+                                if shade.mask != before {
+                                    self.rev = self.rev.wrapping_add(1);
+                                }
                             }
                         }
                     }
                 } else {
                     for (&pos, shade) in panels {
                         let first = delta(c.origin().y, pos.y);
+                        let before = shade.mask;
                         shade.read(world, pos, first, first + CHUNK_SIZE - 1);
+                        if shade.mask != before {
+                            self.rev = self.rev.wrapping_add(1);
+                        }
                     }
                 }
             }

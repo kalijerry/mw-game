@@ -15,6 +15,7 @@ pub mod construction;
 pub mod crafter;
 pub mod deposit;
 pub mod doors;
+pub mod emitter;
 pub mod enchant;
 pub mod fishing;
 mod glass;

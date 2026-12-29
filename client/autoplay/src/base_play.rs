@@ -9,6 +9,10 @@ mod act3_sanctum;
 mod act3_shaft;
 mod act4_void;
 mod bridge;
+mod bridge_progress;
+mod cinder_chase;
+#[cfg(test)]
+mod cinder_chase_tests;
 mod common;
 mod mine_nav;
 mod tidy;
