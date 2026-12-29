@@ -2072,7 +2072,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2085,7 +2085,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2095,14 +2095,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2130,7 +2130,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2220,7 +2220,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2233,7 +2233,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2243,14 +2243,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2278,7 +2278,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2369,7 +2369,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2382,7 +2382,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2392,14 +2392,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2427,7 +2427,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2518,7 +2518,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2531,7 +2531,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2541,14 +2541,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2576,7 +2576,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2662,7 +2662,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -2680,7 +2680,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -2690,9 +2690,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -2740,7 +2740,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -2840,7 +2840,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -2858,7 +2858,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -2868,9 +2868,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -2918,7 +2918,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -3019,7 +3019,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -3037,7 +3037,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -3047,9 +3047,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -3097,7 +3097,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -3198,7 +3198,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -3216,7 +3216,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -3226,9 +3226,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -3276,7 +3276,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -7762,7 +7762,7 @@
               14
             ],
             "to": [
-              14.0,
+              14,
               16,
               15.5
             ]
@@ -7864,7 +7864,7 @@
               14
             ],
             "to": [
-              14.0,
+              14,
               16,
               15.5
             ]
@@ -7966,7 +7966,7 @@
               14
             ],
             "to": [
-              14.0,
+              14,
               16,
               15.5
             ]
@@ -15845,7 +15845,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_wood_leaf"
+              "all": "bar_steel",
+              "north": "door_wood_leaf",
+              "south": "planks_wooddoor",
+              "west": "planks_wooddoor"
             },
             "from": [
               0,
@@ -15887,7 +15890,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_wood_leaf"
+              "all": "bar_steel",
+              "east": "door_wood_leaf",
+              "north": "door_wood_leaf",
+              "west": "planks_wooddoor"
             },
             "from": [
               0,
@@ -15902,7 +15908,8 @@
           },
           {
             "faces": {
-              "all": "bar_steel"
+              "all": "bar_steel",
+              "west": "planks_wooddoor"
             },
             "from": [
               0,
@@ -29270,7 +29277,7 @@
             "to": [
               16,
               8,
-              14.0
+              14
             ]
           },
           {
@@ -29298,7 +29305,7 @@
               3.5
             ],
             "to": [
-              16.0,
+              16,
               8,
               12.5
             ]
@@ -29793,20 +29800,20 @@
     "base:port_item_in": {
       "emission": 0.35,
       "faces": {
-        "down": "plant_port_item_top",
-        "front": "plant_port_item_front",
-        "side": "plant_port_item_side",
-        "up": "plant_port_item_top"
+        "down": "plant_port_item_in_top",
+        "front": "plant_port_item_in_front",
+        "side": "plant_port_item_in_side",
+        "up": "plant_port_item_in_top"
       },
       "model": "faces"
     },
     "base:port_item_out": {
       "emission": 0.35,
       "faces": {
-        "down": "plant_port_item_top",
-        "front": "plant_port_item_front",
-        "side": "plant_port_item_side",
-        "up": "plant_port_item_top"
+        "down": "plant_port_item_out_top",
+        "front": "plant_port_item_out_front",
+        "side": "plant_port_item_out_side",
+        "up": "plant_port_item_out_top"
       },
       "model": "faces"
     },
@@ -33786,7 +33793,7 @@
             ],
             "to": [
               15,
-              3.0,
+              3,
               14
             ]
           },
@@ -33801,7 +33808,7 @@
             ],
             "to": [
               15,
-              7.0,
+              7,
               14
             ]
           },
@@ -33816,7 +33823,7 @@
             ],
             "to": [
               15,
-              11.0,
+              11,
               14
             ]
           },
@@ -33831,7 +33838,7 @@
             ],
             "to": [
               15,
-              15.0,
+              15,
               14
             ]
           }
@@ -52311,9 +52318,9 @@
               3.5
             ],
             "to": [
-              5.0,
+              5,
               7,
-              5.0
+              5
             ]
           },
           {
@@ -52323,10 +52330,10 @@
             "from": [
               3.5,
               0,
-              11.0
+              11
             ],
             "to": [
-              5.0,
+              5,
               7,
               12.5
             ]
@@ -52336,14 +52343,14 @@
               "all": "workbench_leg"
             },
             "from": [
-              11.0,
+              11,
               0,
               3.5
             ],
             "to": [
               12.5,
               7,
-              5.0
+              5
             ]
           },
           {
@@ -52351,9 +52358,9 @@
               "all": "workbench_leg"
             },
             "from": [
-              11.0,
+              11,
               0,
-              11.0
+              11
             ],
             "to": [
               12.5,
@@ -54010,7 +54017,7 @@
               7
             ],
             "to": [
-              11.0,
+              11,
               16,
               8
             ]
@@ -54025,7 +54032,7 @@
               7
             ],
             "to": [
-              15.0,
+              15,
               16,
               8
             ]
@@ -59399,9 +59406,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_lower",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "north": "door_oak_lower",
+              "south": "planks_oaklower",
+              "west": "planks_oaklower"
             },
             "from": [
               0,
@@ -59427,9 +59435,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_lower",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "east": "door_oak_lower",
+              "north": "door_oak_lower",
+              "west": "planks_oaklower"
             },
             "from": [
               0,
@@ -59455,9 +59464,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_upper",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "north": "door_oak_upper",
+              "south": "planks_oakupper",
+              "west": "planks_oakupper"
             },
             "from": [
               0,
@@ -59483,9 +59493,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_upper",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "east": "door_oak_upper",
+              "north": "door_oak_upper",
+              "west": "planks_oakupper"
             },
             "from": [
               0,
