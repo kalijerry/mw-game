@@ -25,6 +25,8 @@ mod bushy;
 pub mod chunk;
 mod chunk_ask;
 mod chunk_map;
+pub mod cinder_barter;
+pub mod cinder_travel;
 pub mod connectors;
 pub mod coords;
 mod cover;
@@ -122,6 +124,19 @@ pub use bubble_regen::{
 pub use chunk::Chunk;
 pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
+pub use cinder_barter::{
+    barter_total_weight, draw_barter_reward, draw_from_table, is_barter_clan_neutral, ArmorSlots,
+    BarterEntry, BarterItem, BarterReward, FloatwingHatchState, FloatwingStage,
+    FloatwingStepOutcome, BARTER_TABLE, FLOATWING_HATCH_STAGES, FLOATWING_STAGE_DURATION_TICKS,
+    FLOATWING_TOTAL_HATCH_TICKS,
+};
+pub use cinder_travel::{
+    find_nearest_portal, portal_search_radius, scale_portal_horizontal,
+    scale_portal_pos_saturating, AnchorChargeOutcome, AnchorUseOutcome, CompassReading,
+    LodestoneBinding, PortalCoordError, RespawnAnchorState, TravelDimension,
+    CINDER_HORIZONTAL_SCALE, PORTAL_SEARCH_RADIUS_CINDER, PORTAL_SEARCH_RADIUS_OVERWORLD,
+    RESPAWN_ANCHOR_EXPLOSION_POWER, RESPAWN_ANCHOR_MAX_CHARGE,
+};
 pub use connectors::{
     bars_shape, chain_boxes, fence_shape, pane_shape, wall_has_post, wall_shape, BARS_GROUP,
     FENCE_GROUP, PANE_GROUP, WALL_GROUP,
