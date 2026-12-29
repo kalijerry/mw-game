@@ -247,7 +247,13 @@ pub(super) fn enter_portal(
             now_ms,
         },
     )?;
-    let arrival = landing_override.unwrap_or(feet);
+    let arrival = landing_override
+        .or_else(|| st.players.remembered(player, dest.as_str()))
+        .or_else(|| {
+            let spawn = st.route.dim_spawns.get(&dest)?;
+            Some([0, 1, 2].map(|k| spawn[k] as f64 + if k == 1 { 1.0 } else { 0.5 }))
+        })
+        .unwrap_or(feet);
     super::portal_drops::grant_portal_arrival_ticket(st, &dest, arrival, now_ms)?;
     Ok(())
 }
