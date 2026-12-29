@@ -26,7 +26,7 @@ use anyhow::{ensure, Context, Result};
 pub use cargo_codec::{decode_marks, encode_marks};
 use flow_codec::{decode_flows, encode_flows, MAX_FLOWS, MAX_FLOW_BYTES};
 use mw_coord::{coord, Coord};
-use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
+use mw_factory_host::{ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
 use tether_codec::{decode_tethers, encode_tethers, visible_cell, MAX_TETHERS, MAX_TETHER_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -102,33 +102,32 @@ pub(super) fn answer(
     st.grants
         .authorize(ticket, super::command::chunk_of_block(&center))
         .context("cargo access denied")?;
-    let Some(host) = &st.factory else {
-        return Ok(Default::default());
-    };
     let near = |c: [Coord; 3]| (0..3).all(|i| (c[i] - center[i]).abs() <= coord(RADIUS));
     let dist = |c: [Coord; 3]| (0..3).map(|i| (c[i] - center[i]).pow(2)).sum::<i64>();
-    let mut marks: Vec<CargoMark> = host
-        .pipe_cargo()
-        .into_iter()
-        .filter(|m| near(m.cell))
-        .filter(|m| {
-            st.grants
-                .authorize(ticket, super::command::chunk_of_block(&m.cell))
-                .is_some()
-        })
-        .collect();
+    let seen = |c: &[Coord; 3]| {
+        let chunk = super::command::chunk_of_block(c);
+        st.grants.authorize(ticket, chunk).is_some()
+    };
+    let mut marks = st.hopper_cargo_marks();
+    if let Some(host) = &st.factory {
+        marks.extend(host.pipe_cargo());
+        marks.extend(host.hopper_cargo());
+    }
+    marks.retain(|m| near(m.cell) && seen(&m.cell));
     marks.sort_by_key(|m| (dist(m.cell), m.cell, m.permille));
     marks.truncate(MAX_MARKS);
+    let Some(host) = &st.factory else {
+        return Ok(WorkshopMarks {
+            cargo: marks,
+            ..Default::default()
+        });
+    };
     let mut faces = host.face_marks(center, RADIUS);
     faces.retain(|m| {
         st.grants
             .authorize(ticket, super::command::chunk_of_block(&m.cell))
             .is_some()
     });
-    let seen = |c: &[Coord; 3]| {
-        let chunk = super::command::chunk_of_block(c);
-        st.grants.authorize(ticket, chunk).is_some()
-    };
     // 两头、转折点和现在所在的区块都要在授权范围内，路线不透露看不到的地方。
     let mut carts = host.cart_marks(center, RADIUS);
     carts.retain(|m| {
