@@ -9,6 +9,7 @@ mod crowding;
 mod dig;
 mod fall;
 mod frame_drift;
+mod glide;
 mod held;
 mod lift;
 mod logout;
@@ -271,6 +272,8 @@ mod tests_frame_accel;
 mod tests_frame_carry;
 #[cfg(test)]
 mod tests_frame_drift;
+#[cfg(test)]
+mod tests_glide;
 #[cfg(all(test, feature = "combat"))]
 mod tests_knockback;
 #[cfg(test)]

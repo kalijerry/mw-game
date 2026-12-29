@@ -230,10 +230,7 @@ impl AuthorityState {
         p.last_ms = now;
         match accepted {
             Ok(step) => {
-                let from = self.presence.0[&id].pose.feet;
-                self.adopt(id, step, ms);
-                // 单点上报和逐步上报走的是同一段路，落差要接着算。
-                self.note_fall(id, ticket, from, proposed.lift);
+                self.adopt_with_impacts(id, ticket, step, proposed.feet, proposed.lift, ms);
                 self.settle_in(id, now);
             }
             Err(reason) => self.presence.2.record(reason),

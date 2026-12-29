@@ -40,6 +40,7 @@ pub(super) struct Walk {
     pub(super) why: Option<mw_wire::Pull>,
     pub(super) fall: super::fall::Fall,
     pub(super) cushion: mw_omni::Cushion,
+    pub(super) glide: super::glide::GlideAuthority,
 }
 
 impl Walk {
@@ -53,6 +54,7 @@ impl Walk {
         self.turn = self.turn.map(|t| t.wrapping_add(1));
         self.waiting = None;
         self.why = None;
+        self.glide.reset();
     }
 }
 
@@ -172,12 +174,14 @@ impl AuthorityState {
             p.walk.settled = step.sequence;
             p.walk.waiting = None;
             let from = p.pose.feet;
+            let dt_ms = at.saturating_sub(p.last_time_ms);
             let corrected = accepted.pose.aboard.is_none() && accepted.pose.feet != step.pose.feet;
             if corrected {
                 // 从服务端的离环点重走余下的路，丢弃仍以旧环角为起点的在途步子。
                 p.walk.turn_away();
             }
             self.adopt(id, accepted, at);
+            self.note_glide_wall_impact(id, from, step.pose.feet, dt_ms, at);
             self.note_fall(id, ticket, from, step.pose.lift);
             moved = true;
             if corrected {
@@ -252,6 +256,8 @@ impl AuthorityState {
         let sample = physics::sample_frame(self, None, ms);
         let passive = super::frame_drift::overworld_passive(p, &sample, from, mode, dt);
         let (horiz_cap, creative) = self.run_limits(id, creative);
+        let horiz_cap =
+            self.glide_horiz_cap(id, horiz_cap, ms, proposed.prone && !proposed.crouching);
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)

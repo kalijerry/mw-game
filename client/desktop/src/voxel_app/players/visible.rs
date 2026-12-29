@@ -60,6 +60,13 @@ impl Peers {
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
                 // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
                 let wet = step.deck.is_none() && in_water(game, feet + DVec3::Y * 0.6);
+                let chest_key = self
+                    .armor
+                    .get(&id)
+                    .and_then(|slots| slots[1].as_deref());
+                let wing_tile = chest_key
+                    .filter(|k| k.strip_prefix("base:").unwrap_or(k) == "aero_glider")
+                    .and_then(|k| game.armor_tile_of(k));
                 let person = Person {
                     turn,
                     pace: Some(t.pace),
@@ -70,6 +77,8 @@ impl Peers {
                             slots[i].as_deref().and_then(|key| game.armor_tile_of(key))
                         })
                     }),
+                    wing_tile,
+                    gliding: wing_tile.is_some() && t.current.prone && !wet,
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
                     seated: game.seated_at(step.deck, feet),

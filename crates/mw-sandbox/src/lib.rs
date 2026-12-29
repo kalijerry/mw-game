@@ -16,6 +16,7 @@ pub mod doors;
 pub mod enchant;
 pub mod fishing;
 mod glass;
+pub mod glide;
 pub mod hopper;
 mod hull;
 mod ice;
