@@ -46,7 +46,7 @@ pub struct Surface {
     pub inside: Option<Inside>,
     /// 介质的编号，建材质数组时给，见 `clear/media.rs`；0 是没有。
     pub medium: u8,
-    /// 颜色图是一整块手画贴图，放进图集而不是两页贴图层，见 `voxel/atlas.rs`。
+    /// 颜色图是一整块手画贴图，放进图集而不是三页贴图层，见 `voxel/atlas.rs`。
     pub atlas: bool,
 }
 

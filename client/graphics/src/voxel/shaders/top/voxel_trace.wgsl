@@ -16,6 +16,7 @@ struct Tracing {
 @group(1) @binding(11) var grid_tiles_more: texture_2d_array<f32>;
 @group(1) @binding(12) var grid_sampler: sampler;
 @group(1) @binding(14) var grid_atlas: texture_2d_array<f32>;
+@group(1) @binding(16) var grid_tiles_third: texture_2d_array<f32>;
 
 const GRID_SPAN = vec3<i32>(16, 8, 16);
 const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
@@ -43,16 +44,15 @@ fn grid_cell(v: vec3<i32>) -> u32 {
     return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
 
-// 贴图第 `level` 层的颜色。编号与 surface.wgsl 相同，2048 起在第二页。
+// 贴图第 `level` 层的颜色。编号与 surface.wgsl 相同，每 2048 层换页。
 fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
     if tile >= ATLAS { return textureSampleLevel(grid_atlas, grid_sampler, atlas_uv(uv, tile), atlas_layer(tile), level); }
+    if tile >= PAGE * 2u { return textureSampleLevel(grid_tiles_third, grid_sampler, uv, tile - PAGE * 2u, level); }
     if tile >= PAGE { return textureSampleLevel(grid_tiles_more, grid_sampler, uv, tile - PAGE, level); }
     return textureSampleLevel(grid_tiles, grid_sampler, uv, tile, level);
 }
 
-// 粗糙的面朝四面八方反光：按粗糙度给法线随机偏一点，每个像素每帧不同，由时域累积平均成模糊的倒影。
-// 没有时域累积时方向每帧一样，画面不闪；相邻 2×2 个像素分着走同一组方向，由 quad_mean 合起来平均。
-// `count` 是这个像素一共走几条，`part` 是第几条。
+// 粗糙面按粗糙度偏法线，由时域累积平均成模糊倒影；无时域累积时相邻 2×2 像素分走一组方向由 quad_mean 平均。`count`/`part` 为总条数与序号。
 fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part_here: f32, count_here: f32) -> vec3<f32> {
     let alone = tracing.turn == 0.;
     let quad = floor(pixel * 0.5);
