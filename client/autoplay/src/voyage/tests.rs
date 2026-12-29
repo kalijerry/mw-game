@@ -1,11 +1,12 @@
 use super::*;
+use mw_world::Coord;
 use std::collections::BTreeSet;
 
 #[test]
 fn capsule_drill_and_cargo_layouts_have_unique_64bit_positions() {
     let origins = [
         BlockPos::new(0, 64, 0),
-        BlockPos::new(5_000_000_000_i64, -32, -8_000_000_000_i64),
+        BlockPos::new(5_000_000_000_i64 as Coord, -32, -8_000_000_000_i64 as Coord),
     ];
     for origin in origins {
         let cap = plan_capsule_layout(origin);
@@ -53,6 +54,43 @@ fn fuel_load_prefers_coke_and_rejects_shortfall() {
     assert!(round_up.units() >= 5);
 
     assert_eq!(plan_fuel_load(FAR_ROUND_TRIP_FUEL, 79, 1), None);
+}
+
+#[test]
+fn five_tier_fuel_bill_matches_capsule_priority() {
+    // 1 支氙离子罐覆盖 160 份往返燃料。
+    let xenon = plan_voyage_fuel(FAR_ROUND_TRIP_FUEL, [1, 5, 5, 10, 10]).expect("xenon");
+    assert_eq!(xenon.counts, [1, 0, 0, 0, 0]);
+    assert_eq!(xenon.units(), 160);
+
+    // 2 支氪离子罐覆盖 160 份。
+    let krypton = plan_voyage_fuel(FAR_ROUND_TRIP_FUEL, [0, 2, 4, 0, 0]).expect("krypton");
+    assert_eq!(krypton.counts, [0, 2, 0, 0, 0]);
+
+    // 混用：1 支氪（80）+ 1 支航段燃料（40）+ 20 焦炭（40）= 160。
+    let mixed = plan_voyage_fuel(FAR_ROUND_TRIP_FUEL, [0, 1, 1, 50, 0]).expect("mixed");
+    assert_eq!(mixed.counts, [0, 1, 1, 20, 0]);
+    assert_eq!(mixed.units(), 160);
+
+    // 零头凑不齐时多烧一支最小整支。
+    let extra = plan_voyage_fuel(140, [0, 0, 4, 0, 0]).expect("extra cell");
+    assert_eq!(extra.counts, [0, 0, 4, 0, 0]);
+    assert!(extra.units() >= 140);
+
+    // 不足时返回 None。
+    assert_eq!(
+        plan_voyage_fuel(FAR_ROUND_TRIP_FUEL, [0, 0, 3, 19, 1]),
+        None
+    );
+    assert_eq!(total_fuel_units([1, 1, 1, 5, 10]), 160 + 80 + 40 + 10 + 10);
+}
+
+#[test]
+fn block_key_matching_ignores_base_prefix() {
+    assert!(block_matches_key("base:voyage_beacon", VOYAGE_BEACON));
+    assert!(block_matches_key("voyage_beacon", "base:voyage_beacon"));
+    assert!(block_matches_key("base:ore_tungsten", FAR_ORE_TUNGSTEN));
+    assert!(!block_matches_key("base:ore_iron", FAR_ORE_TUNGSTEN));
 }
 
 #[test]
