@@ -92,4 +92,13 @@ impl Parts {
     pub fn part(&self, block: BlockId) -> Option<Part> {
         self.by_block.get(&block).copied()
     }
+
+    /// 储能阵列的全部能量口方块。
+    pub(crate) fn port_blocks(&self) -> Vec<BlockId> {
+        self.by_block
+            .iter()
+            .filter(|(_, p)| matches!(p, Part::Port { .. }))
+            .map(|(&id, _)| id)
+            .collect()
+    }
 }

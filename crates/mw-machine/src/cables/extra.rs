@@ -29,6 +29,22 @@ impl Factory {
         self.cables.drives.part(self.base_block(block)) == Some(Part::Source)
     }
 
+    /// Whether `block` is a shaft engine, which cables pass by.
+    pub fn is_shaft_engine(&self, block: BlockId) -> bool {
+        self.cables.drives.part(self.base_block(block)) == Some(Part::Engine)
+    }
+
+    /// Whether `block` links directly to cables (cable switches/meters, transformers,
+    /// diodes, bus grid-side blocks, converter cabinets and central inverters).
+    pub fn is_cable_link_block(&self, block: BlockId) -> bool {
+        let base = self.base_block(block);
+        self.cables.is_cable(base)
+            || self.cables.is_transformer(base)
+            || self.cables.is_diode(base)
+            || self.cables.bus.is_grid_side(base)
+            || self.cables.is_converter_grid_side(base)
+    }
+
     /// Replace the set of extra terminals. The network is rebuilt only when the
     /// set changes; an equal set leaves wiring and the local-edit layout alone.
     pub fn set_extra_terminals(&mut self, terminals: &[BlockPos]) {
