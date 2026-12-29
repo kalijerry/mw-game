@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"copper_hoe","resolution":{"width":16,"height":16},"elements":[{"uuid":"59cff978-0bf4-506a-a358-a138385a13a7","name":"copper_hoe","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["59cff978-0bf4-506a-a358-a138385a13a7"],"groups":[],"textures":[{"uuid":"8ea32fc8-03c7-582a-a28f-db199a04574a","id":"0","name":"copper_hoe.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAd0lEQVR4nGNgGHLgw7ra/8h8FmIV4gKM+Aw4u+kgTo3OCw4x4nUBsuY/WhIMB088hvPb1h2HW8yEz3nOCw4x4tPMwIDHCwwMDAw7u8L+49OM1wXEaMZpALGasRpAimYMA0jVjGIAOZpRDCBHMwaoCrIkKvlSFQAAN7xM62pgTtQAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "copper_hoe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "59cff978-0bf4-506a-a358-a138385a13a7",
+			"name": "copper_hoe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"59cff978-0bf4-506a-a358-a138385a13a7"
+	],
+	"textures": [
+		{
+			"uuid": "8ea32fc8-03c7-582a-a28f-db199a04574a",
+			"name": "copper_hoe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4ElEQVR4nGNgoCcIMtX/D8LIYiz4FKOL9ceYMXx5/wXE/L/u9EVGnAYEmer/BykWVlBkeHj+MsOnD1/B4hcvPGJ48uo9ilpGbJoX1YTDNb7++BMuB9K859VPBpjtIMCEzQVvH9yHa15w5QWDmIcLw2NuAQzNWL2wDqLgv4sYO1hDWUkMw9nDZxjefkB1Ol4XrDt9kRGkGQSe3TjPoKYhilUzTgNAANmpx0/cYrhw8yWG8/EaEGSq/z/GR5vhyu03ODXjNCCISM1YDQgiQTOGAUEkagYBjGhcsuUqIT2DDAAA3dmG05axHmUAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

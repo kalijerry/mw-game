@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"iron_hoe","resolution":{"width":16,"height":16},"elements":[{"uuid":"dd90b896-0026-562a-98c4-3e0c0409f159","name":"iron_hoe","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["dd90b896-0026-562a-98c4-3e0c0409f159"],"groups":[],"textures":[{"uuid":"684e3f94-3521-55dc-8ab0-dab0b45b1a40","id":"0","name":"iron_hoe.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdklEQVR4nGNgGHLg0t2X/5H5LMQqxAUY8RmwduNenBobi6IY8boAWbPVnw0MB088hvPb1h2HW8yEz3mNRVGM+DQzMODxAgMDA8POrrD/+DTjdQExmnEaQKxmrAaQohnDAFI1oxhAjmYUA8jRjAGqgiyJSr5UBQCMA064pUYPpQAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "iron_hoe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "dd90b896-0026-562a-98c4-3e0c0409f159",
+			"name": "iron_hoe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"dd90b896-0026-562a-98c4-3e0c0409f159"
+	],
+	"textures": [
+		{
+			"uuid": "684e3f94-3521-55dc-8ab0-dab0b45b1a40",
+			"name": "iron_hoe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4UlEQVR4nGNgoBAwEqNIzcz5P7rYrVN7wXpZiNGwdO1SBgURPoZFaw8z3Lh1k+Hgjo24XaBm5vwfpuHc1ccMV248AIuDNL59+5rhyuljcNsxDFCDan738iNYI0gTCIA0ggC6ZpxeuHLjAcPMSV1wvqOHF4O0lBTYAHTAgi4QHRyNEkiw8GA8toj0WFAzc/4Psl3mwR6GxTd+YTgfBJjwaZ4ar41XM04D1KCaT5y8jVczVgPUSNCMYYCamfP/mKQUojWjGKAG1QwKbWI1ww2AaX767BkxelAA3Bbk9E+s7VQBAN9ehbbfI/KmAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

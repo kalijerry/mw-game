@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"copper_sword","resolution":{"width":16,"height":16},"elements":[{"uuid":"101b4e8c-5644-575c-a0fe-7e8b825a84f3","name":"copper_sword","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["101b4e8c-5644-575c-a0fe-7e8b825a84f3"],"groups":[],"textures":[{"uuid":"c4d04cfc-216a-5f47-a7c2-bd8681db824d","id":"0","name":"copper_sword.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvElEQVR4nGNgoDfYm2D3H5nPRI7mD+tq4YYQbQBMs7GfPcPZTQfhfKIMQNfMwMDA4LzgECNRBuDTzMDAwMBCyABjP3sGBgYGrJoZGBgYGDG1IMCHdbX/YRqxaWZgwOMFdM24AIoBzt4J8GhC14zNdgYGLF5w9k74XyV6jyjNGC5gYGBgCFd6ytD2WokozRgumJXrCk9hK+9JM+zdugCvZhQXIGtOm7ybce/WBYywMCHoAnTNhDRhBciGkAIAYGBVaoV7K1IAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "copper_sword",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "101b4e8c-5644-575c-a0fe-7e8b825a84f3",
+			"name": "copper_sword",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"101b4e8c-5644-575c-a0fe-7e8b825a84f3"
+	],
+	"textures": [
+		{
+			"uuid": "c4d04cfc-216a-5f47-a7c2-bd8681db824d",
+			"name": "copper_sword.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAyElEQVR4nGNgGAhga2D8nyLNXzZW/4cZwkSq5u2NHgwXNlyAizGRqvnTtUcMUzgl4OKMpGi8d+sdWPPTYxcYDl84y0jQBbYENBPlhU94NGM1wBYauiB6ZbgWXs0YYWCLpMkgwAAc2vg0YxgAMyRGkpHB106ToegxG17NOMOA2cOPYeHNz2B2u6EE3pTHhMwBKYxP9Gc4ueMgw7YLjxlyvr9gUFITwmsICzbNN55/ADu7ksH4vzQo0YATzgusLoD7DdkGfH6mOgAAc7iBUj3RdvsAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

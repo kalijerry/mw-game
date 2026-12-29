@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"crystal_sword","resolution":{"width":16,"height":16},"elements":[{"uuid":"177fd0ff-4e2e-566b-bc56-d4985561553a","name":"crystal_sword","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["177fd0ff-4e2e-566b-bc56-d4985561553a"],"groups":[],"textures":[{"uuid":"47b4ffd8-dee1-5b07-a0e0-8ec0e1a7c05e","id":"0","name":"crystal_sword.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARUlEQVR4nGNgGJLg6Lf//5V2nP9Ptma+kgmjmmmmee20Frhism1eO63lP0XORncJSWBWritcI8mGIGsmGcQ8/ES+ZkoBABXCR4786774AAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crystal_sword",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "177fd0ff-4e2e-566b-bc56-d4985561553a",
+			"name": "crystal_sword",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"177fd0ff-4e2e-566b-bc56-d4985561553a"
+	],
+	"textures": [
+		{
+			"uuid": "47b4ffd8-dee1-5b07-a0e0-8ec0e1a7c05e",
+			"name": "crystal_sword.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAyElEQVR4nGNgoDeQsfT5D8Jka7727///xR8+ww1hIkXzrqObGc5++sJw4eNHuDgLKZp3fXnP8PjjN4YLx66S7uwJn979L3745L/z8p3Eh4EMkma7gxdoo5kJXRO6onXnHzGwPnvJcHPSZIYnx7cwErR14pFjYENA/iXZ2ciGGJX3EKWZCZkDUlxgzcfQXdrGEO9rxSB29RI+vagGyEA1GyiKgPn5NlaMh/ceZCjtrgLL4TUFpODM2o7/e6bmYTiZ6LRPUSahBAAALgqZnIWbbU4AAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}
