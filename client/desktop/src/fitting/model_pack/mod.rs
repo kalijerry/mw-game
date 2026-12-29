@@ -174,6 +174,12 @@ pub(crate) fn load_dir(
 
 /// 按 `player_pack/<id>/<slot>` 列表按需从 `<root>/player_models/<id>.zip` 读取贴图。
 pub(crate) fn load_images_for(root: &Path, named: &[(u16, String)]) -> HashMap<u16, Image> {
+    let dir = root.join(DIR_NAME);
+    let by_id: HashMap<String, std::path::PathBuf> = zip_paths(&dir)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| Some((p.file_stem()?.to_str()?.to_owned(), p)))
+        .collect();
     let mut cache: HashMap<String, HashMap<String, Image>> = HashMap::new();
     let mut out = HashMap::new();
     for (slot, name) in named {
@@ -187,8 +193,11 @@ pub(crate) fn load_images_for(root: &Path, named: &[(u16, String)]) -> HashMap<u
             continue;
         }
         let images = cache.entry(id.to_owned()).or_insert_with(|| {
+            let Some(path) = by_id.get(id) else {
+                return HashMap::new();
+            };
             let mut dummy = FigureBook::default();
-            load_one(&root.join(DIR_NAME).join(format!("{id}.zip")), &mut dummy)
+            load_one(path, &mut dummy)
                 .map(|(_, info)| info.tiles)
                 .unwrap_or_default()
         });

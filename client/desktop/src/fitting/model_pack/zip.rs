@@ -151,11 +151,13 @@ pub(super) fn read_zip(
             .filter(|&e| e <= cd_end)
             .ok_or_else(|| ZipError::BadZip("entry metadata out of bounds".into()))?;
 
-        if flags & 1 != 0 {
+        if flags & 0x41 != 0 {
             return Err(ZipError::BadZip(format!("encrypted entry {name}")));
         }
-        // Unix 条目类型位：拒绝符号链接。
-        if (version_made >> 8) == 3 && ((ext_attr >> 16) & 0o170000) == 0o120000 {
+        // Unix/macOS 条目类型位：若设置了文件类型，则仅允许普通文件或目录。
+        let os = version_made >> 8;
+        let ftype = (ext_attr >> 16) & 0o170000;
+        if (os == 3 || os == 19) && ftype != 0 && ftype != 0o100000 && ftype != 0o040000 {
             return Err(ZipError::Disallowed(name.to_owned()));
         }
         if !is_safe_path(name) {
@@ -174,7 +176,9 @@ pub(super) fn read_zip(
             return Err(ZipError::ZipBomb);
         }
 
-        if lfh_off + 30 > data.len() || le32(data, lfh_off) != Some(SIG_LFH) {
+        if lfh_off.checked_add(30).is_none_or(|end| end > data.len())
+            || le32(data, lfh_off) != Some(SIG_LFH)
+        {
             return Err(ZipError::BadZip(format!("bad local header for {name}")));
         }
         let lfh_name_len = usize::from(le16(data, lfh_off + 26).unwrap_or(0));

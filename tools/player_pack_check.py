@@ -49,7 +49,7 @@ def _check_png(name, data):
         raise ModelError(f"贴图 {name} 尺寸 {width}x{height} 超出 1..={MAX_PNG_SIDE}")
     if width != height:
         raise ModelError(f"贴图 {name} 必须是正方形（当前 {width}x{height}）")
-    off, saw_iend = 8, False
+    off, saw_iend, idat = 8, False, bytearray()
     while off + 12 <= len(data):
         length = struct.unpack(">I", data[off:off + 4])[0]
         ctype = data[off + 4:off + 8]
@@ -59,12 +59,24 @@ def _check_png(name, data):
         expected = struct.unpack(">I", data[end - 4:end])[0]
         if (zlib.crc32(data[off + 4:end - 4]) & 0xFFFFFFFF) != expected:
             raise ModelError(f"贴图 {name} 块 {ctype!r} 校验失败")
+        if ctype == b"IDAT":
+            idat.extend(data[off + 8:end - 4])
         off = end
         if ctype == b"IEND":
             saw_iend = True
             break
     if not saw_iend:
         raise ModelError(f"贴图 {name} 缺少 IEND 结束块")
+    if not idat:
+        raise ModelError(f"贴图 {name} 缺少 IDAT 像素块")
+    limit = width * height * 8 + height + 1024
+    try:
+        dec = zlib.decompressobj()
+        raw = dec.decompress(bytes(idat), limit)
+        if dec.unconsumed_tail or not dec.eof or len(raw) == 0:
+            raise ModelError(f"贴图 {name} IDAT 像素流不完整或超限")
+    except zlib.error as err:
+        raise ModelError(f"贴图 {name} IDAT 解压失败：{err}") from err
 
 
 def _check_meta(data):
@@ -111,10 +123,11 @@ def check_pack(path):
         entries, total = {}, 0
         for info in infos:
             name = info.filename
-            if info.flag_bits & 1:
+            if info.flag_bits & 0x41:
                 raise ModelError(f"{path.name}：不支持加密条目 {name}")
-            if (info.create_system == 3) and ((info.external_attr >> 16) & 0o170000) == 0o120000:
-                raise ModelError(f"{path.name}：禁止符号链接 {name}")
+            ftype = (info.external_attr >> 16) & 0o170000
+            if info.create_system in (3, 19) and ftype not in (0, 0o100000, 0o040000):
+                raise ModelError(f"{path.name}：禁止符号链接或非常规文件 {name}")
             if not _safe_name(name):
                 raise ModelError(f"{path.name}：不安全路径 {name}")
             if info.is_dir():

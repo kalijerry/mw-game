@@ -129,6 +129,26 @@ class PlayerPackCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(ModelError, "内置名"):
             player_pack_check.check_pack(reserved)
 
+        bad_idat = self.tmp / "bad_idat.zip"
+        ihdr = struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0)
+        def _c(tag, body):
+            return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
+        broken_png = b"\x89PNG\r\n\x1a\n" + _c(b"IHDR", ihdr) + _c(b"IDAT", b"bad-zlib") + _c(b"IEND", b"")
+        _write_zip(bad_idat, self._base_entries(**{"textures/coat.png": broken_png}))
+        with self.assertRaisesRegex(ModelError, "IDAT"):
+            player_pack_check.check_pack(bad_idat)
+
+    def test_entity_model_zip_check_works_without_pillow(self):
+        code = (
+            "import runpy, sys; "
+            f"sys.path.insert(0, {str(ROOT / 'tools')!r}); "
+            "sys.modules['PIL'] = None; sys.modules['PIL.Image'] = None; "
+            f"sys.argv = ['entity_model.py', 'check', {str(SAMPLE)!r}]; "
+            f"runpy.run_path({str(ROOT / 'tools/entity_model.py')!r}, run_name='__main__')"
+        )
+        res = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, check=True)
+        self.assertIn("可以导入", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

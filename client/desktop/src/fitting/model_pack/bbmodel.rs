@@ -177,7 +177,8 @@ pub(super) fn to_wardrobe_entry(
     replace: bool,
 ) -> Result<Value, String> {
     let model: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
-    if format_version(&model) < 5.0 {
+    let ver = format_version(&model);
+    if !ver.is_finite() || ver < 5.0 {
         return Err("format_version must be >= 5.0".into());
     }
     let tex_names: Vec<String> = model

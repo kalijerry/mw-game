@@ -24,11 +24,23 @@ pub fn tiles_at(
     match load_stack_at(size) {
         Ok(stack) => {
             let (mut set, mut log) = stack.build_tiles_named(blocks, named, (0.6, 0.5));
-            let pack_images = crate::fitting::player_pack_images(named);
-            if !pack_images.is_empty() {
-                for (slot, img) in pack_images {
-                    let idx = usize::from(slot);
-                    if idx > 0 && idx < set.layers.len() {
+            if named.iter().any(|(_, n)| n.starts_with("player_pack/")) {
+                let pack_images = crate::fitting::player_pack_images(named);
+                for (slot, name) in named {
+                    let Some(rest) = name.strip_prefix("player_pack/") else {
+                        continue;
+                    };
+                    let idx = usize::from(*slot);
+                    if idx == 0 || idx >= set.layers.len() {
+                        continue;
+                    }
+                    let img = pack_images.get(slot).cloned().or_else(|| {
+                        let (_, tex) = rest.split_once('/')?;
+                        stack
+                            .texture(&format!("item/player_smith_{tex}"))
+                            .map(compose::Image::first_frame)
+                    });
+                    if let Some(img) = img {
                         set.layers[idx] = img.resized(set.size).px;
                         set.surfaces[idx] = Default::default();
                     }

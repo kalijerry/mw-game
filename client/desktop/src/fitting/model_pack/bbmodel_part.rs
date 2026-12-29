@@ -91,7 +91,7 @@ pub(super) fn convert_part(
     for (bb_face, game_face) in FACES {
         let tex_val = faces_obj.get(bb_face).and_then(|f| f.get("texture"));
         let idx = match tex_val {
-            Some(Value::Number(n)) => n.as_u64().map(|v| v as usize),
+            Some(Value::Number(n)) => n.as_u64().and_then(|v| usize::try_from(v).ok()),
             _ => None,
         }
         .ok_or_else(|| format!("{label}: face {bb_face} missing texture"))?;

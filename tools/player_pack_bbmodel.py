@@ -99,7 +99,11 @@ def check_bbmodel(name, data):
         model = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as err:
         raise ModelError(f"{name} 解析失败：{err}") from err
-    if float(model.get("meta", {}).get("format_version", "0")) < 5:
+    try:
+        ver = float(model.get("meta", {}).get("format_version", "0"))
+    except (TypeError, ValueError) as err:
+        raise ModelError(f"{name}：format_version 无效") from err
+    if not math.isfinite(ver) or ver < 5:
         raise ModelError(f"{name}：format_version 必须 >= 5.0")
     tex_names = [re.sub(r"\.png$", "", t.get("name", "")) for t in model.get("textures", [])]
     groups = {g["uuid"]: g for g in model.get("groups", []) if "uuid" in g}
