@@ -21,9 +21,11 @@ use mw_world::sim_range::SimRange;
 const MAX_AI_STEP_MS: u64 = 250;
 
 impl AuthorityState {
-    /// 取走纯底座敌怪产生且尚未消费的命中记录。
+    /// 取走主维度及所有停放额外维度中纯底座敌怪产生且尚未消费的命中记录。
     pub(in crate::authority) fn take_base_ecology_hits(&mut self) -> Vec<MobHit> {
-        self.dim.wildlife.ecology_mut().take_hits()
+        self.wildlifes_mut()
+            .flat_map(|w| w.ecology_mut().take_hits())
+            .collect()
     }
 
     /// 按当前世界时钟推进纯底座生物生态（敌怪刷出/退场/AI、幼体成长与拴绳牵引）。
@@ -151,7 +153,7 @@ impl AuthorityState {
         let eco = self.dim.wildlife.ecology_mut();
         eco.pending_shots = keep;
         for shot in ready {
-            eco.pending_hits.push(MobHit {
+            eco.push_hit(MobHit {
                 at_ms: shot.deliver_at_ms,
                 mob: shot.mob,
                 player: PlayerId(shot.target),

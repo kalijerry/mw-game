@@ -2,8 +2,7 @@
 //! 全程使用 64 位 [`Coord`] 与 `i128` 整数距离平方，不依赖浮点或墙钟。
 
 use super::super::base_ecology::{
-    accepts_breed_item, mix64, night_mob_spec, passive_animal_spec, PassiveAnimalSpec, NIGHT_MOBS,
-    PASSIVE_ANIMALS,
+    accepts_breed_item, mix64, night_mob_spec, passive_animal_spec, PassiveAnimalSpec,
 };
 use mw_runtime::{ActorSpec, Residency};
 use mw_world::Coord;
@@ -111,6 +110,7 @@ pub(in crate::authority) fn is_base_ecology_kind(kind: &str) -> bool {
 }
 
 /// 查取纯底座生态生物的成年碰撞规格。
+#[cfg_attr(not(test), allow(dead_code))]
 pub(in crate::authority) fn base_actor_spec(kind: &str) -> Option<ActorSpec> {
     BASE_ECOLOGY_SPECS
         .iter()
@@ -119,6 +119,7 @@ pub(in crate::authority) fn base_actor_spec(kind: &str) -> Option<ActorSpec> {
 }
 
 /// 按成年规格推导幼体碰撞规格（半尺寸且设安全下限）。
+#[cfg_attr(not(test), allow(dead_code))]
 pub(in crate::authority) fn baby_spec(adult: ActorSpec) -> ActorSpec {
     ActorSpec {
         half_width_mm: (adult.half_width_mm / 2).max(150),
@@ -232,12 +233,13 @@ pub(in crate::authority) fn should_soft_despawn(
     }
     let slot = now_ms / SPAWN_INTERVAL_MS;
     let h = mix64(seed ^ mix64(id) ^ mix64(slot.wrapping_mul(0x9e37_79b9_7f4a_7c15)));
-    h % 8 == 0
+    h.is_multiple_of(8)
 }
 
 /// 返回纯底座夜间敌怪与被动动物全部稳定种类键名。
 #[cfg(test)]
 pub(in crate::authority) fn all_kind_names() -> Vec<&'static str> {
+    use super::super::base_ecology::{NIGHT_MOBS, PASSIVE_ANIMALS};
     NIGHT_MOBS
         .iter()
         .map(|s| s.kind)

@@ -213,11 +213,23 @@ impl EcologyHost {
         Some(rec.hp)
     }
 
+    /// 压入待结算命中，超出 [`MAX_PENDING_HITS`] 时丢弃最旧记录。
+    pub(in crate::authority) fn push_hit(&mut self, hit: MobHit) {
+        if self.pending_hits.len() >= MAX_PENDING_HITS {
+            let drop_n = self.pending_hits.len() + 1 - MAX_PENDING_HITS;
+            self.pending_hits.drain(0..drop_n);
+        }
+        self.pending_hits.push(hit);
+    }
+
     /// 排空本拍待结算的敌怪命中队列。
     pub(in crate::authority) fn take_hits(&mut self) -> Vec<MobHit> {
         std::mem::take(&mut self.pending_hits)
     }
 }
+
+/// 单维度待消费敌怪命中队列上限（与战斗包对齐，防无人消费时无界增长）。
+pub(in crate::authority) const MAX_PENDING_HITS: usize = 256;
 
 impl Wildlife {
     /// 只读访问纯底座生态宿主。

@@ -139,10 +139,11 @@ pub fn accepts_breed_item(spec: &PassiveAnimalSpec, item: &str) -> bool {
 }
 
 /// 按默认光照阈值与和平难度判定夜间敌怪是否允许刷新。
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn can_spawn_night_mob(sky_light: u8, block_light: u8, peaceful: bool) -> bool {
     !peaceful
-        && sky_light <= DEFAULT_MAX_SPAWN_SKY_LIGHT
-        && block_light <= DEFAULT_MAX_SPAWN_BLOCK_LIGHT
+        && sky_light == DEFAULT_MAX_SPAWN_SKY_LIGHT
+        && block_light == DEFAULT_MAX_SPAWN_BLOCK_LIGHT
 }
 
 /// 按指定敌怪规格的光照阈值与和平难度判定是否允许刷新。
@@ -269,11 +270,13 @@ impl BreedPairState {
         true
     }
     /// 幼体在给定时刻是否已成熟。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn is_offspring_mature(&self, now_ms: u64) -> bool {
         self.offspring_born_at_ms
             .is_some_and(|t| now_ms.saturating_sub(t) >= self.growth_ms)
     }
     /// 若幼体已成熟则清除出生记录并返回 `true`。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn consume_mature_offspring(&mut self, now_ms: u64) -> bool {
         if !self.is_offspring_mature(now_ms) {
             return false;

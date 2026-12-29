@@ -21,7 +21,7 @@ const LIVESTOCK_KINDS: [&str; 3] = [
 ];
 const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
 const BASE_PASSIVE_KINDS: [&str; 3] = ["base:meadow_sheep", "base:ridge_boar", "base:farm_fowl"];
-const BASE_TEND_ITEMS: [&str; 12] = [
+const BASE_TEND_ITEMS: [&str; 14] = [
     "stasis_bloom",
     "name_tag",
     "leash",
@@ -31,9 +31,11 @@ const BASE_TEND_ITEMS: [&str; 12] = [
     "grain_seed",
     "berry",
     "produce_wheat",
+    "wheat",
     "produce_carrot",
     "produce_potato",
     "seed_wheat",
+    "wheat_seed",
 ];
 
 /// 可近战的生物种类：战斗包敌怪、畜牧包牲畜、纯底座生态生物与底座主线敌怪/首领；野生动物与工作犬按 `base:fauna_` 前缀认。

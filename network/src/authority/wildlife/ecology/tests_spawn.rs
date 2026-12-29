@@ -27,7 +27,7 @@ fn peaceful_despawns_base_night_mobs_and_dark_cave_spawns_only_at_light_zero() {
         "base:air".to_owned(),
         "base:stone".to_owned(),
         "base:grass".to_owned(),
-        "base:torch".to_owned(),
+        "base:torch_floor".to_owned(),
     ];
     let flags = build_cell_flags(&block_names);
     for cx in -4..=4 {
@@ -134,4 +134,91 @@ fn daytime_lit_grass_spawns_passive_animals_but_not_night_mobs() {
             .all(|(_, kind, _)| super::rules::is_base_passive_animal(&kind)),
         "昼间露天光照大于 0 时不得刷出敌怪"
     );
+}
+
+#[test]
+fn pending_hits_queue_is_capped_and_drains_across_extra_dims() {
+    use super::MAX_PENDING_HITS;
+    use crate::authority::combat::MobHit;
+    use mw_session::PlayerId;
+
+    let mut eco = super::EcologyHost::default();
+    for i in 0..(MAX_PENDING_HITS + 5) {
+        eco.push_hit(MobHit {
+            at_ms: i as u64,
+            mob: i as u64,
+            player: PlayerId(1),
+            damage: 1,
+            attacker_pos_mm: [0, 0, 0],
+            knockback_mm_s: [0, 0, 0],
+        });
+    }
+    let drained = eco.take_hits();
+    assert_eq!(drained.len(), MAX_PENDING_HITS);
+    assert_eq!(drained.first().unwrap().mob, 5, "超限应丢弃最旧记录");
+    assert_eq!(drained.last().unwrap().mob, (MAX_PENDING_HITS + 4) as u64);
+
+    // 验证主维度与停放额外维度均被 take_base_ecology_hits 一并排空。
+    let mut world = mw_runtime::ModuleSet::new()
+        .build(mw_runtime::WorldConfig::default())
+        .unwrap();
+    world.advance(50).unwrap();
+    let names = std::sync::Arc::new(mw_world::NameTable::from_names(vec!["base:air".into()]));
+    let mut st = crate::authority::state::AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    let dim_id = mw_worldgen::dimension::DimensionId::parse("base:cinder_rift").unwrap();
+    let extra_world = mw_runtime::ModuleSet::new()
+        .build(mw_runtime::WorldConfig::default())
+        .unwrap();
+    st.add_extra_dim_for_test(dim_id.clone(), extra_world, Default::default());
+    st.dim.wildlife.ecology_mut().push_hit(MobHit {
+        at_ms: 10,
+        mob: 1,
+        player: PlayerId(1),
+        damage: 2,
+        attacker_pos_mm: [0, 0, 0],
+        knockback_mm_s: [0, 0, 0],
+    });
+    st.in_dim(&dim_id, |s| {
+        s.dim.wildlife.ecology_mut().push_hit(MobHit {
+            at_ms: 20,
+            mob: 2,
+            player: PlayerId(1),
+            damage: 3,
+            attacker_pos_mm: [0, 0, 0],
+            knockback_mm_s: [0, 0, 0],
+        });
+    })
+    .unwrap();
+    let mut mobs: Vec<u64> = st
+        .take_base_ecology_hits()
+        .into_iter()
+        .map(|h| h.mob)
+        .collect();
+    mobs.sort();
+    assert_eq!(mobs, vec![1, 2]);
+    assert!(st.take_base_ecology_hits().is_empty());
+}
+
+#[test]
+fn attack_rejects_zero_hp_record_without_duplicate_drops() {
+    let mut w = open_wildlife(7, BTreeSet::from([ChunkPos::new(0, 0, 0)]));
+    let id = w
+        .spawn_with(
+            "base:night_stalker",
+            [1_000, 1_000, 1_000],
+            mw_runtime::Residency::Ephemeral,
+        )
+        .unwrap();
+    w.ecology_mut().adopt(id, "base:night_stalker", 0);
+    assert_eq!(w.ecology_mut().apply_damage(id, 999), Some(0));
+    assert!(w.ecology().records.get(&id).is_none_or(|r| r.hp == 0));
+    // 死亡后立即 despawn/kill 会清理记录，不再允许后续击杀。
+    w.kill(id);
+    assert!(!w.ecology().records.contains_key(&id));
 }

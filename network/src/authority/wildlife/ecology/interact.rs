@@ -88,11 +88,13 @@ fn attack_ecology_actor(
     let rec = st.wildlife.actor_record(actor_id).context("target gone")?;
     let feet = st.player_feet(player).context("player missing")?;
     check_reach(feet, rec.pose.pos_mm)?;
-    st.dim.wildlife.ecology_mut().adopt(actor_id, kind, clock);
-    st.dim
-        .wildlife
-        .ecology_mut()
-        .player_swing_ms
+    let eco = st.dim.wildlife.ecology_mut();
+    eco.adopt(actor_id, kind, clock);
+    ensure!(
+        eco.records.get(&actor_id).is_some_and(|r| r.hp > 0),
+        "target gone"
+    );
+    eco.player_swing_ms
         .insert(player.0, clock.saturating_add(PLAYER_SWING_COOLDOWN_MS));
     let held = st
         .players
@@ -141,6 +143,8 @@ fn attack_ecology_actor(
         st.wildlife.stride(actor_id, next);
         return Ok(receipt);
     }
+    // 先移除目标再落战利品：即使落物失败也不会以 0 血滞留场内造成重复刷掉落。
+    st.wildlife.kill(actor_id);
     let drops: &[DropRule] = night_mob_spec(kind)
         .map(|s| s.drops)
         .or_else(|| passive_animal_spec(kind).map(|s| s.drops))
@@ -155,7 +159,6 @@ fn attack_ecology_actor(
             st.land_spoil_as(writers::ECOLOGY, cell, (item_id, u32::from(rolled.count)))?;
         }
     }
-    st.wildlife.kill(actor_id);
     Ok(receipt)
 }
 

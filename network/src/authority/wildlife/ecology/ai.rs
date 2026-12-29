@@ -30,8 +30,8 @@ pub(super) fn horizontal_chase(
     speed_mm_s: u32,
     dt_ms: u64,
 ) {
-    let dx = (target_mm[0] - pose.pos_mm[0]) as f64;
-    let dz = (target_mm[2] - pose.pos_mm[2]) as f64;
+    let dx = (i128::from(target_mm[0]) - i128::from(pose.pos_mm[0])) as f64;
+    let dz = (i128::from(target_mm[2]) - i128::from(pose.pos_mm[2])) as f64;
     let dist = dx.hypot(dz);
     if dist < 1.0 {
         pose.vel_mm_s[0] = 0;
@@ -226,5 +226,7 @@ pub(super) fn step_ai(
     }
     let eco = wildlife.ecology_mut();
     eco.pending_shots.extend(shots);
-    eco.pending_hits.extend(hits);
+    for hit in hits {
+        eco.push_hit(hit);
+    }
 }
