@@ -22,6 +22,8 @@ pub mod charge;
 pub mod construction;
 pub mod copper_golem;
 pub mod crafter;
+pub mod decor_book;
+pub mod decor_display;
 pub mod decor_props;
 pub mod decor_storage;
 pub mod deposit;
