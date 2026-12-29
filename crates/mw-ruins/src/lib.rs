@@ -19,6 +19,8 @@ mod surface_sites;
 mod surface_sites_query;
 mod surface_sites_themes;
 mod trial_spawner;
+pub mod underground_loot;
+pub mod underground_sites;
 pub mod world_deep_ruins;
 pub mod world_deep_ruins_later;
 pub mod world_frontier_islands;
