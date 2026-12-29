@@ -1,0 +1,10 @@
+ui.crafter.pick_first = Pick what to make first
+ui.crafter.missing = Missing {}
+ui.crafter.stray = Some cells hold the wrong item
+ui.crafter.full = The output slot is full
+ui.crafter.running = Makes one whenever supplied
+ui.crafter.waiting_signal = Supplied, waiting for a signal
+ui.crafter.record = Save layout
+ui.crafter.mode_auto = When supplied
+ui.crafter.mode_signal = On signal
+ui.crafter.clear = Forget recipe

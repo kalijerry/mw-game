@@ -19,6 +19,8 @@ pub struct Chest {
     pub(crate) items: Arc<mw_items::ItemRegistry>,
     /// 换算抽屉的大件到小件对照；其余箱子为 `None`。
     pub(crate) convert: Option<crate::chests_convert::Pairs>,
+    /// 合成器记住的配方，跟着服务端走。
+    pub(crate) memory: Option<mw_mod_containers::Memory>,
 }
 
 impl Chest {
@@ -29,7 +31,13 @@ impl Chest {
             cap: None,
             items,
             convert: None,
+            memory: None,
         }
+    }
+
+    /// 合成器记住的配方；别的箱子为 `None`。
+    pub fn memory(&self) -> Option<&mw_mod_containers::Memory> {
+        self.memory.as_ref()
     }
 
     /// 每格容量覆盖值，普通箱子为 `None`。

@@ -26,6 +26,7 @@ mod draw;
 mod gauges;
 mod model;
 mod place;
+mod side;
 use deposit::Deposit;
 pub use model::{MachineModel, ROW_HEIGHT};
 use place::Placement;
@@ -227,6 +228,10 @@ impl MachineScreen {
             ..
         } = ev
         {
+            if self.side_click(machine) {
+                self.sounds.push(UiSound::Click);
+                return Vec::new();
+            }
             let (x, y) = self.panel.pointer;
             if machine.sortable() {
                 for which in [Deposit::All, Deposit::Matching] {

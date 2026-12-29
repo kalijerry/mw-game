@@ -5,7 +5,7 @@
 use super::tanks::Tanks;
 use mw_logistics::changes::ChangeList;
 use mw_logistics::client::Shared;
-use mw_logistics::store::Chest;
+use mw_logistics::store::{Chest, Lane};
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
@@ -37,6 +37,8 @@ pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
     kinds: Vec<(BlockId, usize)>,
     pub(super) vacuum: Option<BlockId>,
+    /// 合成器：每格只收指定物品。
+    crafter: Option<BlockId>,
     /// 宿主提供的控制器专用设备：方块编号和按坐标开句柄的函数。
     pub(super) device: Option<(BlockId, super::chest_access::DeviceOpen)>,
     /// 联柜器方块。
@@ -64,6 +66,7 @@ impl Containers {
     pub fn new(registry: &dyn BlockRegistry, stack_limit: u32) -> Self {
         Self {
             vacuum: registry.lookup("base:chest_vacuum"),
+            crafter: registry.lookup("base:crafter"),
             hub: registry.lookup("base:drawer_hub"),
             relay: registry.lookup("base:drawer_hub_relay"),
             device: None,
@@ -114,7 +117,16 @@ impl Containers {
         }
         let (slots, limit) = self.slots_of(world, pos)?;
         let drawer = self.is_drawer_at(world, pos);
-        Some(self.install(pos, Chest::new(slots, limit).with_unique_kind(drawer)))
+        let mut chest = Chest::new(slots, limit).with_unique_kind(drawer);
+        // 合成器在记下配方之前，管线只能从成品格取。
+        if self.crafter == world.block(pos) {
+            let mut lanes = vec![Lane::default(); slots];
+            if let Some(out) = lanes.last_mut() {
+                out.gives = true;
+            }
+            chest = chest.with_lanes(Some(lanes));
+        }
+        Some(self.install(pos, chest))
     }
 
     /// 方块变化：箱子被拆掉或换成别的方块时，里面的东西全部掉出，一件不丢。

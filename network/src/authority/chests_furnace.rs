@@ -176,7 +176,7 @@ impl ChestHost {
                     self.sim.clock.remove(pos);
                     self.sim.kinds_mut().remove(pos);
                 }
-                Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) => {}
+                Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) | Write::Program(..) => {}
             }
         }
     }

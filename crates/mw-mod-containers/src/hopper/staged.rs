@@ -3,7 +3,7 @@
 use super::{step_with_output, HopperWorld, TakeOutput, HOPPER_SLOTS};
 use crate::crafter::craft_at;
 use crate::dock::step_docks;
-use crate::{Containers, ContainersStage, Write};
+use crate::{Containers, ContainersStage, Memory, Write};
 use mw_items::{ItemStack, RecipeRegistry};
 use mw_runtime::Coord;
 use std::collections::BTreeMap;
@@ -27,6 +27,10 @@ impl<'a, N: Fn([Coord; 3]) -> Option<&'a str>, H: Fn([Coord; 3]) -> bool> Hopper
             Some(slots) => Some(slots.clone()),
             None => Some(self.state.get(pos)?.slots().to_vec()),
         }
+    }
+
+    fn memory(&self, pos: [Coord; 3]) -> Option<Memory> {
+        self.state.get(pos)?.memory().cloned()
     }
 
     fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
@@ -55,15 +59,17 @@ pub fn hopper_stage<'a>(
     halted: impl Fn([Coord; 3]) -> bool,
     docks: &[([Coord; 3], [Coord; 3])],
 ) -> ContainersStage {
-    hopper_stage_with_output(state, name, halted, docks, &mut |_, _| None)
+    hopper_stage_with_output(state, name, halted, docks, None, &mut |_, _| None)
 }
 
 /// 和 [`hopper_stage`] 相同，另外从宿主出货盘预留成品；宿主须把扣货与容器差量一同提交。
+/// 给了 `recipes` 时，搬运之后料齐就做的合成器各做一份。
 pub fn hopper_stage_with_output<'a>(
     state: &'a Containers,
     name: impl Fn([Coord; 3]) -> Option<&'a str>,
     halted: impl Fn([Coord; 3]) -> bool,
     docks: &[([Coord; 3], [Coord; 3])],
+    recipes: Option<&RecipeRegistry>,
     take: &mut TakeOutput<'_>,
 ) -> ContainersStage {
     let hoppers: Vec<[Coord; 3]> = state
@@ -80,7 +86,23 @@ pub fn hopper_stage_with_output<'a>(
     let items = state.items().clone();
     step_with_output(&mut world, &hoppers, &items, take);
     step_docks(&mut world, docks, &items);
+    if let Some(recipes) = recipes {
+        for pos in running_crafters(state) {
+            if !(world.halted)(pos) {
+                craft_at(&mut world, pos, &items, recipes);
+            }
+        }
+    }
     world.finish()
+}
+
+/// 记着配方、料齐就做（不等信号）的合成器。
+pub fn running_crafters(state: &Containers) -> impl Iterator<Item = [Coord; 3]> + '_ {
+    let running = |c: &crate::Chest| c.memory().is_some_and(|m| !m.pulse);
+    state
+        .iter()
+        .filter(move |(_, c)| running(c))
+        .map(|(p, _)| *p)
 }
 
 /// `cells` 里的合成器各做一份的差量。

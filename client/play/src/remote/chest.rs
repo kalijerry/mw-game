@@ -15,6 +15,7 @@ impl VoxelGame {
             .get([pos.x, pos.y, pos.z])
             .ok_or_else(|| "该处没有容器".to_string())?;
         let slots = remote.slots().to_vec();
+        let memory = remote.memory().cloned();
         // 加深件改过的容量和换算标记跟着服务端走，窗口靠它们画格子。
         let (cap, converting) = (remote.slot_cap(), remote.converting());
         let pairs = converting.then(|| self.chests().pairs.clone());
@@ -38,6 +39,7 @@ impl VoxelGame {
         if chest.restore_slots(slots) {
             chest.cap = cap.or(chest.cap);
             chest.convert = pairs;
+            chest.memory = memory;
             Ok(())
         } else {
             Err("箱子格数不符".into())

@@ -10,7 +10,7 @@ use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{
-    craft_stage, hopper_stage_with_output, HOPPER_PERIOD_MS, HOPPER_SLOTS,
+    craft_stage, hopper_stage_with_output, running_crafters, HOPPER_PERIOD_MS, HOPPER_SLOTS,
 };
 use mw_mod_containers::ContainersStage;
 use mw_mod_factory::FactoryStage;
@@ -38,7 +38,13 @@ impl AuthorityState {
         let mut due: Vec<(u64, Option<[Coord; 3]>)> = Vec::new();
         let rises = self.circuit.rises();
         if !rises.is_empty() {
-            let crafters = with(CRAFTER_SLOTS);
+            let containers = &self.chests.containers;
+            let mut crafters = with(CRAFTER_SLOTS);
+            // 料齐就做的合成器不等信号。
+            crafters.retain(|&p| {
+                let memory = containers.get(p).and_then(|c| c.memory());
+                memory.is_some_and(|m| m.pulse)
+            });
             due.extend(
                 rises
                     .into_iter()
@@ -56,7 +62,8 @@ impl AuthorityState {
         } else {
             Vec::new()
         };
-        if !hoppers.is_empty() || !docks.is_empty() {
+        let crafting = done < slot && running_crafters(&self.chests.containers).next().is_some();
+        if !hoppers.is_empty() || !docks.is_empty() || crafting {
             let from = done.max(slot.saturating_sub(MAX_CATCH_UP));
             due.extend((from + 1..=slot).map(|k| (k * HOPPER_PERIOD_MS, None)));
         }
@@ -114,7 +121,8 @@ impl AuthorityState {
         let stage = match crafter {
             None => {
                 let held = |pos| stops.get(&at).is_some_and(|s| s.contains(&pos));
-                hopper_stage_with_output(state, name, held, docks, &mut |pos, fits| {
+                let recipes = self.chests.sim.recipes();
+                hopper_stage_with_output(state, name, held, docks, recipes, &mut |pos, fits| {
                     self.factory
                         .as_ref()?
                         .stage_output(pos, state.items(), &mut output, fits)

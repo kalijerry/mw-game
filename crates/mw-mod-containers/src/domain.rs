@@ -25,7 +25,7 @@ fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [Coord; 3]) ->
         Some(Write::Image(slots) | Write::Furnace(slots) | Write::Drawer(_, slots)) => {
             Some(slots.clone())
         }
-        None => view.chest(pos).map(|c| c.keyed()),
+        Some(Write::Program(..)) | None => view.chest(pos).map(|c| c.keyed()),
     }
 }
 

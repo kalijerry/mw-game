@@ -28,6 +28,8 @@ pub struct BasePlans {
     pub(crate) disposal: Option<super::disposal::Plan>,
     /// 单格归属或授权变更。内部 None 表示拆除。
     pub access: Option<([Coord; 3], Option<mw_mod_containers::Access>)>,
+    /// 合成器记下或清掉配方：位置、格数、配方。
+    pub(crate) memory: Option<([Coord; 3], u32, Option<Box<mw_mod_containers::Memory>>)>,
     /// 玩家域计划，按应用顺序。
     pub player: Option<PlayerPlans>,
     /// 地形域计划。

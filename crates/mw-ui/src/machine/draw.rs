@@ -119,6 +119,7 @@ impl MachineScreen {
             t.region == Region::Player && t.index == player.selected
         });
         draw_locks(out, &self.panel, &player.locked);
+        self.draw_slot_ghosts(reg, machine, out);
         for &(rect, t) in &self.panel.slots {
             if t.region == Region::Player && player.locked.contains(&t.index) {
                 out.frame(rect.inset(1.0), tokens.func_power.fg, 1.0);
@@ -215,6 +216,7 @@ impl MachineScreen {
             );
             return;
         }
+        self.draw_side(machine, out);
         machine_recipe::draw_controls(out, self.origin, machine, (px, py), self.size);
         draw_pointer(out, reg, &self.panel, player.cursor, &stack_at, self.size);
         if let Some(h) = hint {

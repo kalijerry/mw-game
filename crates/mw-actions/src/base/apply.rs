@@ -2,7 +2,7 @@
 
 use crate::base::{BasePlans, BaseStages, BaseViews};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
-use mw_mod_containers::ContainersDomain;
+use mw_mod_containers::{ContainersDomain, Write};
 use mw_mod_drops::DropsDomain;
 use mw_mod_player::PlayerDomain;
 use mw_mod_terrain::TerrainDomain;
@@ -28,6 +28,10 @@ pub(crate) fn apply_domain(
         CONTAINERS => {
             if let Some(plan) = &plans.disposal {
                 stages.containers.set_disposal(plan.pos, plan.site.clone());
+            }
+            if let Some((pos, slots, memory)) = &plans.memory {
+                let write = Write::Program(*slots, memory.clone());
+                stages.containers.put(*pos, write);
             }
             if let Some((pos, row)) = &plans.access {
                 stages.containers.set_access(*pos, row.clone());
