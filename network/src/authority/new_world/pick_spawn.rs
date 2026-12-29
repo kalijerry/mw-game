@@ -32,6 +32,9 @@ pub(super) fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> 
         mw_worldgen::AMPLIFIED_PRESET => {
             return pick_preset_spawn(&WorldGen::amplified(seed, palette))
         }
+        mw_worldgen::DEEP_CONTINUATION_PRESET => {
+            return pick_preset_spawn(&WorldGen::deep_continuation(seed, palette))
+        }
         DEFAULT_PRESET => {}
         other => {
             if let Some(parsed) = mw_worldgen::parse_flat_preset(other) {
