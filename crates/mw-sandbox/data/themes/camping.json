@@ -3,7 +3,7 @@
   {"key": "fire_starter", "name": "引燃器", "category": "tool", "max_stack": 1, "color": 15240778, "icon": "flint"},
   {"key": "hay_bale", "name": "干草捆", "category": "block", "max_stack": 64, "color": 13411408},
   {"key": "straw_bed", "name": "草席床", "category": "block", "max_stack": 16, "color": 14138472, "icon": "ground_bed"},
-  {"key": "cake", "name": "蛋糕", "category": "block", "max_stack": 1, "color": 16047560, "icon": "dish_cake_plain"},
+  {"key": "cake", "name": "整块蛋糕", "category": "block", "max_stack": 1, "color": 16047560, "icon": "dish_cake_plain"},
   {"key": "wool_slab_white", "name": "白色羊毛半砖", "category": "block", "max_stack": 64, "color": 15592941, "icon": "cloth_white"},
   {"key": "wool_slab_orange", "name": "橙色羊毛半砖", "category": "block", "max_stack": 64, "color": 14252842, "icon": "cloth_orange"},
   {"key": "wool_slab_magenta", "name": "品红羊毛半砖", "category": "block", "max_stack": 64, "color": 12802488, "icon": "cloth_purple"},

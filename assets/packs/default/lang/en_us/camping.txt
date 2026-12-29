@@ -1,7 +1,7 @@
 item.fire_starter = Fire Starter
 item.hay_bale = Hay Bale
 item.straw_bed = Straw Bed
-item.cake = Cake
+item.cake = Whole Cake
 item.wool_slab_white = White Wool Slab
 item.wool_slab_orange = Orange Wool Slab
 item.wool_slab_magenta = Magenta Wool Slab
