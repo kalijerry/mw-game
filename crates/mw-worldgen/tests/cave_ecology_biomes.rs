@@ -10,7 +10,7 @@ use mw_worldgen::cave_ecology_blocks::{
     CAVE_ECOLOGY_BLOCK_SPECS,
 };
 use mw_worldgen::cave_ecology_city::{
-    ancient_city_for_region, ancient_city_loot, apply_ancient_city, SurfaceClueStage,
+    ancient_city_for_region, ancient_city_loot, SurfaceClueStage,
 };
 use mw_worldgen::cave_ecology_pass::{
     drip_source_above, CaveEcologyPass, CaveEcologyStage, ICICLE_MAX_LEN,
@@ -164,8 +164,12 @@ fn ancient_city_icicle_cap_and_drip_detection_hold() {
 
     let city = (-8..=8_i64)
         .flat_map(|rz| (-8..=8_i64).map(move |rx| (rx, rz)))
-        .find_map(|(rx, rz)| ancient_city_for_region(101, rx, rz))
-        .expect("ancient city anchor");
+        .find_map(|(rx, rz)| {
+            let c = ancient_city_for_region(101, rx, rz)?;
+            (!is_cold_biome(ctx.climate.biome(101, c.x, c.z))).then_some(c)
+        })
+        .expect("deep dark ancient city anchor");
+    assert!(ZoneParams::sample(101, city.x, city.z).heat < 20);
     let pos = ChunkPos::new(
         city.x.div_euclid(SIZE) as Coord,
         city.y.div_euclid(SIZE) as Coord,
@@ -173,10 +177,70 @@ fn ancient_city_icicle_cap_and_drip_detection_hold() {
     );
     let mut slab = Slab::new(pos, pal.stone);
     let mut mask = CaveMask::empty();
-    apply_ancient_city(&ctx, &eco, &mut mask, &mut slab);
+    let hostile_zone = ZoneParams {
+        heat: 60,
+        hydro: 80,
+        tectonic: 0,
+        deep_y: 24,
+    };
+    CaveEcologyPass::new(eco).apply_pass(
+        &ctx,
+        hostile_zone,
+        &CaveBlocksV2::default(),
+        &mut mask,
+        &mut slab,
+    );
     assert_eq!(slab.get(city.x, city.y + 1, city.z), eco.echo_catalyst);
+    let (cx, cy, cz) = (city.x + 1, city.y + 1, city.z);
+    let (ox, oy, oz) = slab.origin();
+    assert!(mask.is_protected((cx - ox) as usize, (cy - oy) as usize, (cz - oz) as usize));
+    assert_eq!(slab.get(cx, cy, cz), Some(AIR));
+    let floor_b = slab.get(cx, city.y, cz);
+    assert!(floor_b == eco.soul_shale || floor_b == eco.chiseled_soul_shale);
     let loot = ancient_city_loot(101, city.x, city.y + 1, city.z);
     assert!(loot.iter().any(|(k, _)| *k == "chiseled_soul_shale"));
+
+    // 跨包战利品算法逐位一致性基准校验（与 mw-sandbox::cave_biomes::ancient_city_chest_loot 对应）。
+    assert_eq!(
+        ancient_city_loot(42, 10_000_000_000, 14, -10_000_000_000),
+        vec![("chiseled_soul_shale", 6), ("echo_shard", 1)]
+    );
+    assert_eq!(
+        ancient_city_loot(7, 128, 12, -64),
+        vec![("chiseled_soul_shale", 2)]
+    );
+
+    // 跨区块边界硫泉池岸对称回归校验。
+    let mut spring = None;
+    'find_spring: for gz in -32..=32_i64 {
+        for gx in -32..=32_i64 {
+            let x = gx * SIZE;
+            for dz in 0..SIZE {
+                let z = gz * SIZE + dz;
+                let cold = is_cold_biome(ctx.climate.biome(2026, x, z));
+                if surface_clue_at(2026, cold, x, z) == Some(SurfaceClue::SulfurSpring)
+                    && ctx.height.surface(2026, x, z) > 62
+                {
+                    spring = Some((x, z));
+                    break 'find_spring;
+                }
+            }
+        }
+    }
+    let (sx, sz) = spring.expect("expected chunk-boundary sulfur spring");
+    let gen2 = WorldGen::standard(2026, pal.clone());
+    let h = gen2.ctx().height.surface(2026, sx, sz);
+    let cy_s = h.div_euclid(SIZE) as Coord;
+    let cx_s = sx.div_euclid(SIZE) as Coord;
+    let cz_s = sz.div_euclid(SIZE) as Coord;
+    let mut left = Slab::new(ChunkPos::new(cx_s - 1, cy_s, cz_s), pal.stone);
+    let mut right = Slab::new(ChunkPos::new(cx_s, cy_s, cz_s), pal.stone);
+    let stage = SurfaceClueStage::new(eco);
+    stage.apply(&gen2.ctx(), &mut left);
+    stage.apply(&gen2.ctx(), &mut right);
+    assert_eq!(left.get(sx - 1, h, sz), eco.sulfur_rock);
+    assert_eq!(right.get(sx, h, sz), Some(pal.water));
+    assert_eq!(right.get(sx + 1, h, sz), eco.sulfur_rock);
 
     // 冰锥最长不超过 5 格，且水/熔岩顶棚识别正确。
     let mut drop_slab = Slab::new(ChunkPos::new(0, 1, 0), pal.stone);

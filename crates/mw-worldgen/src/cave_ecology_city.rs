@@ -7,7 +7,7 @@ use crate::access::{ChunkAccess, SIZE};
 use crate::cave_ecology_blocks::CaveEcologyBlocks;
 use crate::cave_flora::is_cold_biome;
 use crate::cave_mask::{CaveKind, CaveMask};
-use crate::cave_zones::{surface_clue_at, SurfaceClue};
+use crate::cave_zones::{surface_clue_at, SurfaceClue, ZoneParams};
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2_versioned, hash3_versioned};
 use crate::terrain::SEA_LEVEL;
@@ -45,7 +45,7 @@ impl AncientCityAnchor {
     }
 }
 
-/// 确定性返回宏区域 `(rx, rz)` 内的深暗古城锚点（约 1/3 区域生成，确保稀有而可探明）。
+/// 确定性返回宏区域 `(rx, rz)` 内的深暗古城锚点（仅在低热 `heat < 20` 区域生成）。
 pub fn ancient_city_for_region(seed: i64, rx: i64, rz: i64) -> Option<AncientCityAnchor> {
     let h = hash2_versioned(
         ECO_VER,
@@ -61,6 +61,9 @@ pub fn ancient_city_for_region(seed: i64, rx: i64, rz: i64) -> Option<AncientCit
     let span = (REGION_CITY - margin * 2) as u64;
     let x = rx * REGION_CITY + margin + below(h.rotate_left(11), span) as i64;
     let z = rz * REGION_CITY + margin + below(h.rotate_left(29), span) as i64;
+    if ZoneParams::sample(seed, x, z).heat >= 20 {
+        return None;
+    }
     let y = 10 + below(h.rotate_left(43), 8) as i64;
     let half = 16 + below(h.rotate_left(53), 9) as i64;
     Some(AncientCityAnchor { x, y, z, half })
@@ -109,7 +112,9 @@ pub fn apply_ancient_city(
             let Some(city) = ancient_city_for_region(ctx.seed, rx, rz) else {
                 continue;
             };
-            if !city.in_aabb(ox, oy, oz) {
+            if !city.in_aabb(ox, oy, oz)
+                || is_cold_biome(ctx.climate.biome(ctx.seed, city.x, city.z))
+            {
                 continue;
             }
             for z in oz.max(city.z - city.half)..=(oz + SIZE - 1).min(city.z + city.half) {
@@ -154,8 +159,8 @@ pub fn apply_ancient_city(
                             mask.set_kind(lx, ly, lz, CaveKind::SpineEdge);
                         } else {
                             mask.set_kind(lx, ly, lz, CaveKind::Solid);
-                            mask.add_flags(lx, ly, lz, CaveMask::FLAG_PROTECT);
                         }
+                        mask.add_flags(lx, ly, lz, CaveMask::FLAG_PROTECT);
                     }
                 }
             }
@@ -186,41 +191,45 @@ impl Stage for SurfaceClueStage {
         let (ox, oy, oz) = chunk.origin();
         let p = ctx.palette;
         for z in oz..oz + SIZE {
-            for x in ox..ox + SIZE {
-                let h = ctx.height.surface(ctx.seed, x, z);
+            // 硫泉水平延伸 ±1 格，扩 1 格邻居扫描后仅写当前区块内坐标，确保跨区块池岸对称。
+            for sx in (ox - 1)..=(ox + SIZE) {
+                let h = ctx.height.surface(ctx.seed, sx, z);
                 if h <= SEA_LEVEL || h + 2 < oy || h - 2 >= oy + SIZE {
                     continue;
                 }
-                let cold = is_cold_biome(ctx.climate.biome(ctx.seed, x, z));
-                let Some(clue) = surface_clue_at(ctx.seed, cold, x, z) else {
+                let cold = is_cold_biome(ctx.climate.biome(ctx.seed, sx, z));
+                let Some(clue) = surface_clue_at(ctx.seed, cold, sx, z) else {
                     continue;
                 };
+                let in_x = |x: i64| (ox..ox + SIZE).contains(&x);
                 match clue {
-                    SurfaceClue::AzaleaTree => {
-                        if chunk.get(x, h + 1, z) == Some(p.air) {
-                            chunk.set(x, h + 1, z, self.eco.azalea_bush_or(p));
+                    SurfaceClue::AzaleaTree if in_x(sx) => {
+                        if chunk.get(sx, h + 1, z) == Some(p.air) {
+                            chunk.set(sx, h + 1, z, self.eco.azalea_bush_or(p));
                         }
                         if chunk
-                            .get(x, h, z)
+                            .get(sx, h, z)
                             .is_some_and(|b| b == p.grass || b == p.dirt)
                         {
-                            chunk.set(x, h, z, self.eco.moss_layer_or(p));
+                            chunk.set(sx, h, z, self.eco.moss_layer_or(p));
                         }
                     }
                     SurfaceClue::SulfurSpring => {
-                        if chunk.get(x, h - 1, z).is_some() {
-                            chunk.set(x, h - 1, z, self.eco.potent_sulfur_or(p));
+                        if in_x(sx) {
+                            if chunk.get(sx, h - 1, z).is_some() {
+                                chunk.set(sx, h - 1, z, self.eco.potent_sulfur_or(p));
+                            }
+                            if chunk.get(sx, h, z).is_some() {
+                                chunk.set(sx, h, z, p.water);
+                            }
                         }
-                        if chunk.get(x, h, z).is_some() {
-                            chunk.set(x, h, z, p.water);
-                        }
-                        if chunk.get(x - 1, h, z).is_some() {
-                            chunk.set(x - 1, h, z, self.eco.sulfur_rock_or(p));
-                        }
-                        if chunk.get(x + 1, h, z).is_some() {
-                            chunk.set(x + 1, h, z, self.eco.sulfur_rock_or(p));
+                        for rim_x in [sx - 1, sx + 1] {
+                            if in_x(rim_x) && chunk.get(rim_x, h, z).is_some() {
+                                chunk.set(rim_x, h, z, self.eco.sulfur_rock_or(p));
+                            }
                         }
                     }
+                    SurfaceClue::AzaleaTree => {}
                 }
             }
         }

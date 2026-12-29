@@ -95,8 +95,16 @@ fn cave_biome_items_and_rules_satisfy_contracts() {
     assert!(brittle_ice_breaks_for("player"));
     assert_eq!(catalyst_exp_reward(12), 12);
 
+    assert_eq!(dripstone_fall_damage(i64::MAX), 40);
+    assert_eq!(icicle_fall_damage(5, i64::MAX), 36);
+    assert_eq!(sulfur_spike_damage(i64::MAX, 5), 38);
+
     let loot_a = ancient_city_chest_loot(42, [10_000_000_000, 14, -10_000_000_000]);
     let loot_b = ancient_city_chest_loot(42, [10_000_000_000, 14, -10_000_000_000]);
     assert_eq!(loot_a, loot_b);
-    assert!(loot_a.iter().any(|(k, _)| *k == "chiseled_soul_shale"));
+    assert_eq!(loot_a, vec![("chiseled_soul_shale", 6), ("echo_shard", 1)]);
+    assert_eq!(
+        ancient_city_chest_loot(7, [128, 12, -64]),
+        vec![("chiseled_soul_shale", 2)]
+    );
 }

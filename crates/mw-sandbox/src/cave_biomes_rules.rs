@@ -3,7 +3,7 @@
 //! 涵盖晶簇 4 阶段生长、晶簇母岩不可移动/不可合成、滴水石/冰锥/硫晶刺伤害、
 //! 冰锥光照/炽隙融落判定、硫池反胃气体、脆冰精准采集与寒袭者免疫、魂蕴触媒与古城战利品。
 
-use mw_world::{hash_bits, Coord};
+use mw_world::Coord;
 
 /// 冰锥受光照融落阈值（光照强度达到此值即断裂坠落）。
 pub const ICICLE_MELT_LIGHT: u8 = 5;
@@ -38,7 +38,7 @@ pub const fn dripstone_fall_damage(fall_dist_cells: i64) -> u32 {
     if fall_dist_cells <= 0 {
         return 0;
     }
-    let dmg = 2 + fall_dist_cells.saturating_mul(2);
+    let dmg = 2_i64.saturating_add(fall_dist_cells.saturating_mul(2));
     if dmg > 40 {
         40
     } else {
@@ -74,7 +74,7 @@ pub const fn icicle_fall_damage(length: u8, fall_dist_cells: i64) -> u32 {
     } else {
         length
     };
-    let dmg = clamped as i64 + fall_dist_cells.saturating_mul(2);
+    let dmg = (clamped as i64).saturating_add(fall_dist_cells.saturating_mul(2));
     if dmg > 36 {
         36
     } else {
@@ -87,7 +87,7 @@ pub const fn sulfur_spike_damage(fall_dist_cells: i64, merged_len: u8) -> u32 {
     if fall_dist_cells <= 0 || merged_len == 0 {
         return 0;
     }
-    let dmg = merged_len as i64 + fall_dist_cells.saturating_mul(2);
+    let dmg = (merged_len as i64).saturating_add(fall_dist_cells.saturating_mul(2));
     if dmg > 38 {
         38
     } else {
@@ -119,18 +119,33 @@ pub const fn catalyst_exp_reward(mob_exp: u32) -> u32 {
     mob_exp
 }
 
-/// 深暗古城遗址宝箱战利品确定性抽取（与世界生成规则一致）。
+fn mix64(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+fn hash3_v2(seed: i64, purpose: u32, x: Coord, y: Coord, z: Coord) -> u64 {
+    let mut h = mix64(seed as u64 ^ ((u64::from(purpose) << 32) | 2));
+    h = mix64(h ^ x as u64);
+    h = mix64(h ^ y as u64);
+    mix64(h ^ z as u64)
+}
+
+fn below(h: u64, n: u64) -> u64 {
+    ((u128::from(h) * u128::from(n)) >> 64) as u64
+}
+
+/// 深暗古城遗址宝箱战利品确定性抽取（与 `mw_worldgen::cave_ecology_city::ancient_city_loot` 逐位一致）。
 pub fn ancient_city_chest_loot(seed: i64, pos: [Coord; 3]) -> Vec<(&'static str, u32)> {
-    let mut h = (seed as u64) ^ 0x9e37_79b9_7f4a_7c15_u64;
-    for v in pos {
-        h = (h ^ u64::from(hash_bits(v))).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        h ^= h >> 29;
+    const SALT_ECOLOGY_LOOT: u32 = 0xEF6;
+    let h = hash3_v2(seed, SALT_ECOLOGY_LOOT, pos[0], pos[1], pos[2]);
+    let mut out = vec![("chiseled_soul_shale", 2 + below(h, 5) as u32)];
+    if below(h.rotate_left(13), 100) < 75 {
+        out.push(("echo_shard", 1 + below(h.rotate_left(21), 3) as u32));
     }
-    let mut out = vec![("chiseled_soul_shale", 2 + (h % 5) as u32)];
-    if (h.rotate_left(13) % 100) < 75 {
-        out.push(("echo_shard", 1 + (h.rotate_left(21) % 3) as u32));
-    }
-    if (h.rotate_left(31) % 100) < 45 {
+    if below(h.rotate_left(31), 100) < 45 {
         out.push(("swift_sneak_scroll", 1));
     }
     out

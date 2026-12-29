@@ -62,9 +62,12 @@ impl CaveSimState {
     pub fn step_on_dripleaf(&mut self, pos: Pos, now_ms: u64) -> DripleafTilt {
         match self.dripleafs.get_mut(&pos) {
             Some(e) => {
+                let was_resetting = e.resetting;
                 e.resetting = false;
                 if e.tilt == DripleafTilt::Stable {
                     e.due_ms = e.due_ms.min(now_ms.saturating_add(DRIPLEAF_PARTIAL_MS));
+                } else if e.tilt == DripleafTilt::Partial && was_resetting {
+                    e.due_ms = now_ms.saturating_add(DRIPLEAF_FULL_MS);
                 }
                 e.tilt
             }
@@ -137,11 +140,13 @@ impl CaveSimState {
     /// 判定滴水石锥上方隔一格实心顶板是否存在水源或熔岩源。
     pub fn drip_fluid_above(view: &dyn PhysicsRead, pos: Pos) -> Option<DripFluid> {
         let reg = view.registry();
-        let ceil = view.block([pos[0], pos[1] + 1, pos[2]])?;
+        let y1 = pos[1].checked_add(1)?;
+        let y2 = pos[1].checked_add(2)?;
+        let ceil = view.block([pos[0], y1, pos[2]])?;
         if !reg.def(ceil).is_some_and(|d| d.solid) {
             return None;
         }
-        let above = view.block([pos[0], pos[1] + 2, pos[2]])?;
+        let above = view.block([pos[0], y2, pos[2]])?;
         match reg.fluid_class(above)? {
             mw_world::FluidClass::Water => Some(DripFluid::Water),
             mw_world::FluidClass::Lava => Some(DripFluid::Lava),
@@ -183,6 +188,7 @@ impl CaveSimState {
             let next = cur.offset([0, -1, 0]);
             match cells.block(next) {
                 Some(nb) if nb == bid => cur = next,
+                None => break,
                 other => {
                     if !is_solid_support(reg, other) {
                         self.pending_collapse.insert([below.x, below.y, below.z]);

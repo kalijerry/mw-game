@@ -107,6 +107,15 @@ fn dripleaf_tilts_and_resets_deterministically() {
     );
     assert_eq!(out3.dripleaf_updates, vec![(pos, DripleafTilt::Stable)]);
     assert_eq!(st.dripleaf_tilt(pos), DripleafTilt::Stable);
+
+    // Partial 且正在复位时重新踩踏应切回 DRIPLEAF_FULL_MS 并继续翻折到 Full。
+    st.step_on_dripleaf(pos, 10_000);
+    let _ = st.advance_cave(&host, 10_000 + DRIPLEAF_PARTIAL_MS, |_| 0, |_| false);
+    assert_eq!(st.dripleaf_tilt(pos), DripleafTilt::Partial);
+    st.leave_dripleaf(pos, 10_600);
+    st.step_on_dripleaf(pos, 10_700);
+    let o_full = st.advance_cave(&host, 10_700 + DRIPLEAF_FULL_MS, |_| 0, |_| false);
+    assert_eq!(o_full.dripleaf_updates, vec![(pos, DripleafTilt::Full)]);
 }
 
 #[test]
@@ -203,4 +212,15 @@ fn dripstone_collapse_drip_detection_budding_and_codec_wide_coords() {
     let bytes = encode_v1(&st);
     assert_eq!(decode_v1(&bytes).unwrap(), st);
     assert_eq!(encode_v1(&PhysicsState::new()), [0u8; 36]);
+
+    // 未加载下方区块时不得误判滴水石锥/石笋失支撑坍落。
+    let edge_ceil = [off + 8, -15, off + 8];
+    let edge_spike = [off + 8, -16, off + 8];
+    host.put(edge_ceil, stone);
+    host.put(edge_spike, spike);
+    let mut edge_st = PhysicsState::new();
+    host.put(edge_ceil, AIR);
+    edge_st.notify_changed(&host, edge_ceil);
+    let edge_out = edge_st.advance_cave(&host, 100, |_| 0, |_| false);
+    assert!(edge_out.sets.is_empty() && edge_out.hazards.is_empty());
 }

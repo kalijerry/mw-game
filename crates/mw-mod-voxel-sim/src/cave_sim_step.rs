@@ -13,7 +13,10 @@ use std::collections::BTreeMap;
 fn scan_chain_down(view: &dyn PhysicsRead, top: Pos, target: BlockId, cap: usize) -> Vec<Pos> {
     let mut cells = Vec::new();
     for step in 0..cap {
-        let p = [top[0], top[1] - step as i64, top[2]];
+        let Some(y) = top[1].checked_sub(step as i64) else {
+            break;
+        };
+        let p = [top[0], y, top[2]];
         if view.block(p) == Some(target) {
             cells.push(p);
         } else {
@@ -26,7 +29,10 @@ fn scan_chain_down(view: &dyn PhysicsRead, top: Pos, target: BlockId, cap: usize
 fn scan_floor_below(view: &dyn PhysicsRead, bottom: Pos) -> (Pos, u32) {
     let reg = view.registry();
     for d in 1..=64_i64 {
-        let p = [bottom[0], bottom[1] - d, bottom[2]];
+        let Some(y) = bottom[1].checked_sub(d) else {
+            return (bottom, (d - 1) as u32);
+        };
+        let p = [bottom[0], y, bottom[2]];
         match view.block(p) {
             Some(b) if b != AIR && reg.def(b).is_some_and(|def| def.solid) => {
                 return (p, (d - 1) as u32);
@@ -35,7 +41,7 @@ fn scan_floor_below(view: &dyn PhysicsRead, bottom: Pos) -> (Pos, u32) {
             _ => {}
         }
     }
-    ([bottom[0], bottom[1] - 64, bottom[2]], 64)
+    ([bottom[0], bottom[1].saturating_sub(64), bottom[2]], 64)
 }
 
 impl CaveSimState {
@@ -154,9 +160,11 @@ impl CaveSimState {
             }
             if now_ms >= *due {
                 if chain.len() < ICICLE_MAX_LEN {
-                    let next = [top[0], top[1] - chain.len() as i64, top[2]];
-                    if view.block(next) == Some(AIR) {
-                        sets.insert(next, id);
+                    if let Some(y) = top[1].checked_sub(chain.len() as i64) {
+                        let next = [top[0], y, top[2]];
+                        if view.block(next) == Some(AIR) {
+                            sets.insert(next, id);
+                        }
                     }
                 }
                 *due = now_ms.saturating_add(ICICLE_GROW_STEP_MS);
