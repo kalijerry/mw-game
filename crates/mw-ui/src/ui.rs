@@ -93,6 +93,8 @@ pub struct Ui {
     pub(crate) scale: f32,
     /// 当前局饮食营养平衡视图快照（创造模式为 `None`）。
     pub(crate) diet: Option<crate::diet_panel::DietView>,
+    /// 服务端按触达范围与锁权限汇总的附近可用箱子物品总量（只读展示与规划预览用）。
+    pub(crate) nearby_stock: std::collections::BTreeMap<mw_items::ItemId, u32>,
 }
 
 impl Ui {
@@ -113,6 +115,11 @@ impl Ui {
             menu.set_lan(status.clone());
         }
         self.lan = status;
+    }
+
+    /// 替换服务端同步来的附近可用箱子合成库存总量。
+    pub fn set_nearby_stock(&mut self, stock: std::collections::BTreeMap<mw_items::ItemId, u32>) {
+        self.nearby_stock = stock;
     }
 
     /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
@@ -160,6 +167,7 @@ impl Ui {
             touch: false,
             scale: 1.0,
             diet: None,
+            nearby_stock: Default::default(),
         }
     }
 

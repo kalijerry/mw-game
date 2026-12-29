@@ -1,5 +1,9 @@
 //! 从 `authority` 根模块转出的辅助公共类型，保持 `mod.rs` 在行数上限内。
 
+pub(crate) mod nearby_query;
+pub use self::nearby_query::MAX_NEARBY_ENTRIES;
+pub(crate) use self::nearby_query::NEARBY_REQUEST;
+
 pub use super::factory::SpilledFluid;
 pub use super::factory_query::MachineSnapshot;
 pub(crate) use super::gun_query::GUN_REQUEST;

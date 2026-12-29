@@ -102,11 +102,22 @@ impl InventoryScreen {
         player: &PlayerInv,
         recipe: &Recipe,
     ) -> Option<FillPreview> {
+        self.fill_preview_with(data, player, recipe, &[])
+    }
+
+    /// 同 [`Self::fill_preview`]，另纳入服务端同步的附近可用箱子快照。
+    pub(crate) fn fill_preview_with(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        recipe: &Recipe,
+        extra: &[mw_items::fill_plan::ContainerSnap],
+    ) -> Option<FillPreview> {
         if !recipe.is_grid() {
             return None;
         }
         let dim = u8::try_from(self.dim).unwrap_or(2);
-        let snap = FillSnapshot::from_player(player, &[]);
+        let snap = FillSnapshot::from_player(player, extra);
         let batches = match max_batches(data.items, &snap, recipe, dim) {
             Ok(n) => n,
             Err(FillError::NeedsWorkbench) => {
@@ -166,11 +177,23 @@ impl InventoryScreen {
         recipe: &Recipe,
         mode: FillMode,
     ) -> Vec<UiAction> {
+        self.fill_with(data, player, recipe, mode, &[])
+    }
+
+    /// 同 [`Self::fill`]，另纳入服务端同步的附近可用箱子快照。
+    pub(crate) fn fill_with(
+        &mut self,
+        data: &Data,
+        player: &PlayerInv,
+        recipe: &Recipe,
+        mode: FillMode,
+        extra: &[mw_items::fill_plan::ContainerSnap],
+    ) -> Vec<UiAction> {
         if !recipe.is_grid() {
             return Vec::new();
         }
         let dim = u8::try_from(self.dim).unwrap_or(2);
-        let snap = FillSnapshot::from_player(player, &[]);
+        let snap = FillSnapshot::from_player(player, extra);
         match plan_fill(data.items, &snap, recipe, dim, mode) {
             Ok(plan) => {
                 self.ghost = GhostRecipe::from_deficits(recipe, self.dim, &plan.deficits);
@@ -210,6 +233,7 @@ pub(crate) fn fill_previews_for(
     data: &Data,
     player: &PlayerInv,
     page: &crate::recipe_window::Page,
+    extra: &[mw_items::fill_plan::ContainerSnap],
 ) -> Vec<Option<FillPreview>> {
     match screen {
         crate::ui::Screen::Pattern(_) => page
@@ -229,7 +253,9 @@ pub(crate) fn fill_previews_for(
         crate::ui::Screen::Inventory(s) => page
             .cards
             .iter()
-            .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
+            .map(|c| {
+                s.fill_preview_with(data, player, data.recipes.get(c.recipe.as_ref()?)?, extra)
+            })
             .collect(),
         _ => Vec::new(),
     }
@@ -243,6 +269,7 @@ pub(crate) fn fill_card_action(
     mode: FillMode,
     data: &Data,
     player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
 ) -> (bool, Vec<UiAction>) {
     let Some(recipe) = page
         .cards
@@ -259,7 +286,7 @@ pub(crate) fn fill_card_action(
             (!actions.is_empty(), actions)
         }
         crate::ui::Screen::Inventory(s) => {
-            let actions = s.fill(data, player, recipe, mode);
+            let actions = s.fill_with(data, player, recipe, mode, extra);
             (!actions.is_empty() || s.ghost_recipe().is_some(), actions)
         }
         _ => (false, Vec::new()),

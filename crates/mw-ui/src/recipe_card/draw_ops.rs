@@ -14,6 +14,22 @@ pub fn draw(
     y: f32,
     right: f32,
 ) {
+    draw_with_nearby(out, reg, r, avail, false, tier, x, y, right);
+}
+
+/// 同 [`draw`]，并在 `from_nearby` 为真时将可用性胶囊标注为“附近箱子里有”。
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_with_nearby(
+    out: &mut DrawList,
+    reg: &ItemRegistry,
+    r: &Recipe,
+    avail: &Availability,
+    from_nearby: bool,
+    tier: Option<u8>,
+    x: f32,
+    y: f32,
+    right: f32,
+) {
     let tokens = out.look.tokens();
     let step = SLOT_SIZE + SLOT_GAP;
     let card_w = (right - x).max(160.0);
@@ -74,7 +90,7 @@ pub fn draw(
         tokens.accent_primary.fg,
         Align::Left,
     );
-    draw_avail_pill(out, inner_r, header_y - 1.0, avail.craftable);
+    draw_avail_pill(out, inner_r, header_y - 1.0, avail.craftable, from_nearby);
 
     // 材料槽 + 成品槽。
     let grid_y = card.y + 28.0;

@@ -78,7 +78,7 @@ fn plan_chain_craft(
     else {
         bail!("not a chain craft command");
     };
-    let spec = ChainCraftSpec {
+    let mut spec = ChainCraftSpec {
         dim: *dim,
         steps: steps
             .iter()
@@ -93,10 +93,14 @@ fn plan_chain_craft(
     spec.validate_bounds()
         .map_err(|e| anyhow!("invalid chain spec: {e:?}"))?;
     st.ensure_player(player, ticket, now)?;
-    // 服务端权威层同步复核所有候选容器的锁权限，严禁越权取用他人已上锁箱子。
-    for &pos in containers {
-        if !st.chests.containers.locks.allows(pos, player.0) {
-            bail!("container locked");
+    // 未显式指定候选容器时，由服务端按触达范围与锁权限筛选可用箱子；显式名单仍严格复核锁权限。
+    if spec.containers.is_empty() {
+        spec.containers = super::nearby::discover(st, player);
+    } else {
+        for &pos in &spec.containers {
+            if !st.chests.containers.locks.allows(pos, player.0) {
+                bail!("container locked");
+            }
         }
     }
     let snap = st.players.snap(player, st.player_feet(player));
@@ -110,7 +114,7 @@ fn plan_chain_craft(
         [0; 3],
         [-1; 3],
     );
-    let boxes = st.chests.snap(containers);
+    let boxes = st.chests.snap(&spec.containers);
     let drops = crate::authority::exec_throw::SpawnView::new(st);
     let views = BaseViews {
         player: &snap,

@@ -16,6 +16,7 @@ use crate::widgets::{
 };
 mod draw_ops;
 pub use draw_ops::draw;
+pub(crate) use draw_ops::draw_with_nearby;
 
 /// 合成配方在 3×3 格里按行排开的摆法，无序配方从左上角依次放；设备加工没有摆法。
 pub(crate) fn grid_cells(kind: &Kind) -> Option<[Option<ItemId>; 9]> {
@@ -175,16 +176,24 @@ pub(crate) fn draw_process_footer(
     );
 }
 
-/// 绘制统一语义可用性胶囊（可合成 / 缺料）。
-pub(crate) fn draw_avail_pill(out: &mut DrawList, right: f32, y: f32, craftable: bool) {
+/// 绘制统一语义可用性胶囊（可合成 / 附近箱子里有 / 缺料）。
+pub(crate) fn draw_avail_pill(
+    out: &mut DrawList,
+    right: f32,
+    y: f32,
+    craftable: bool,
+    from_nearby: bool,
+) {
     let tokens = out.look.tokens();
-    let (key, sem) = if craftable {
-        ("ui.recipe.avail.ok", tokens.func_logistics)
-    } else {
+    let (key, sem) = if !craftable {
         ("ui.recipe.avail.missing", tokens.func_danger)
+    } else if from_nearby {
+        ("ui.recipe.avail.nearby", tokens.func_logistics)
+    } else {
+        ("ui.recipe.avail.ok", tokens.func_logistics)
     };
     let text = crate::i18n::tr(key);
-    let w = (crate::widgets::text_width_at(&text, FONT_MICRO) + 10.0).clamp(36.0, 96.0);
+    let w = (crate::widgets::text_width_at(&text, FONT_MICRO) + 10.0).clamp(36.0, 108.0);
     let pill = Rect::new(right - w, y, w, 15.0);
     let rad = if out.look == Look::Classic {
         Radius::R0.corners()

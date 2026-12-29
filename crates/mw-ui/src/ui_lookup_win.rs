@@ -27,8 +27,11 @@ impl Ui {
         if !self.dock.window.is_open() {
             return None;
         }
-        let stock = crate::card_stock::of(&self.screen, data, player);
-        let page = self.dock.window.page(data, &stock, &self.dock.book)?;
+        let stock = crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
+        let page =
+            self.dock
+                .window
+                .page_with_stock(data, &stock.total, &stock.own, &self.dock.book)?;
         if !self.dock.focus {
             if let Some((key, mods)) = ev.key_info() {
                 match key {

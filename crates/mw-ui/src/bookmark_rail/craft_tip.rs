@@ -169,6 +169,7 @@ pub(crate) fn draw_recipe_window_tip(
     bookmarks: &BookmarkStore,
     data: &Data,
     player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
     tier: WorkstationTier,
     pointer: (f32, f32),
     screen: (f32, f32),
@@ -182,11 +183,12 @@ pub(crate) fn draw_recipe_window_tip(
                 .and_then(|c| c.recipe.as_deref())
                 .and_then(|id| data.recipes.get(id))
             {
-                let res = super::craft_btn::plan_for_recipe(
+                let res = super::craft_btn::plan_for_recipe_with(
                     recipe,
                     bookmarks,
                     data,
                     player,
+                    extra,
                     tier,
                     ChainModeKind::Once,
                 );
