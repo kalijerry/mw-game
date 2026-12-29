@@ -48,7 +48,7 @@ fn walk(s: &mut Session, x: f64, z: f64) {
     let mut last = f64::MAX;
     for step in 0..200 {
         let p = s.game.player().body.pos;
-        let (dx, dz) = (x - f64::from(p.x), z - f64::from(p.z));
+        let (dx, dz) = (x - p.x, z - p.z);
         let far = dx.hypot(dz);
         if far < 0.35 {
             return;
@@ -88,7 +88,7 @@ fn board_sail_and_sink_a_target() {
     walk(&mut s, 0.5, -7.5);
     walk(&mut s, 2.0, -9.0);
     wait(&mut s, 4.0);
-    let y = f64::from(s.game.player().body.pos.y);
+    let y = s.game.player().body.pos.y;
     let (start, flood) = ship(&s, 0);
     assert_eq!(flood, 0.0);
     assert!(y > start[1] - 1.0, "没站在甲板上：脚 {y}，船 {start:?}");
