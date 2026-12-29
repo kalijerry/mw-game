@@ -47,6 +47,41 @@ impl Circuit {
         true
     }
 
+    /// 设置比较/相减元件的外部背面模拟强度（0–15），变化时标记重算。非比较/相减元件返回假。
+    pub fn set_back_analog(&mut self, cell: Cell, level: u8) -> bool {
+        if self.edits.contains_key(&cell) {
+            self.settle();
+        }
+        let Some(d) = self.driver_at(cell) else {
+            return false;
+        };
+        let i = d as usize;
+        if !matches!(self.drivers.op[i], Op::Compare | Op::Subtract) {
+            return false;
+        }
+        let level = level.min(MAX_LEVEL);
+        if std::mem::replace(&mut self.drivers.back_analog[i], level) != level {
+            self.mark_driver(d);
+        }
+        true
+    }
+
+    /// 比较/相减元件当前的外部背面模拟强度（0–15）。
+    pub fn back_analog(&self, cell: Cell) -> u8 {
+        match self.driver_at(cell) {
+            Some(d) => self.drivers.back_analog[d as usize],
+            None => 0,
+        }
+    }
+
+    /// 该格延时元件当前是否被侧面延时/比较强信号锁定。
+    pub fn is_locked(&self, cell: Cell) -> bool {
+        match self.driver_at(cell) {
+            Some(d) => self.drivers.locked[d as usize],
+            None => false,
+        }
+    }
+
     /// `cell` 当前的强度：信号线是网的强度，元件和信号源是输出，受控端是输入，端口是最强的输入，空格是 0。
     pub fn level(&self, cell: Cell) -> u8 {
         match self.cells.get(cell) {

@@ -99,6 +99,9 @@ impl Circuit {
         self.drivers.part[i] = Part::Source;
         self.drivers.op[i] = Op::Pass;
         self.drivers.delay[i] = 0;
+        self.drivers.side_lock_mask[i] = 0;
+        self.drivers.locked[i] = false;
+        self.drivers.back_analog[i] = 0;
         // 读者名单不清：同一格换元件时编号会原样重用，读者的指向没变就不会重新登记。
         for old in std::mem::replace(&mut self.drivers.input[i], [NONE; 3]) {
             self.resubscribe(old, NONE, d << 1);
@@ -122,12 +125,18 @@ impl Circuit {
             t.marked.push(false);
             t.flips.push(0);
             t.busy.push(false);
+            t.side_lock_mask.push(0);
+            t.locked.push(false);
+            t.back_analog.push(0);
             t.cell.len() as u32 - 1
         });
         let i = d as usize;
         let level = kept.unwrap_or(0);
         t.cell[i] = cell;
         t.busy[i] = false;
+        t.side_lock_mask[i] = 0;
+        t.locked[i] = false;
+        t.back_analog[i] = 0;
         t.part[i] = part;
         t.goal[i] = level;
         // 延时为 0 表示信号源，不参与求值。
@@ -224,6 +233,7 @@ impl Circuit {
                         feeds[0] = n;
                     }
                     let input = [2, 3, 1].map(|q| self.source_at(dir.turned(q).from(cell), cell));
+                    self.drivers.side_lock_mask[d as usize] = self.compute_side_lock_mask(input);
                     let old = std::mem::replace(&mut self.drivers.input[d as usize], input);
                     for (o, n) in old.into_iter().zip(input) {
                         self.resubscribe(o, n, d << 1);
