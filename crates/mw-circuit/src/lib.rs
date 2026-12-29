@@ -17,6 +17,7 @@
 #![deny(missing_docs)]
 
 mod blocks;
+mod note_block;
 mod piece;
 mod sensor;
 mod sheet;
@@ -31,10 +32,17 @@ mod site_save;
 mod site_switch;
 mod tone;
 
-pub use blocks::{register_blocks, register_observer_blocks, register_piston_blocks, Pieces};
+pub use blocks::{
+    register_actuator_blocks, register_blocks, register_note_block, register_observer_blocks,
+    register_piston_blocks, Pieces,
+};
 pub use mw_signal::{
     offset_cell_checked, piston_face_from_block_name, plan_sticky_piston_push, Cell, Change,
-    PistonAction, StickyKind, FACES,
+    NotePitch, PistonAction, StickyKind, FACES,
+};
+pub use note_block::{
+    head_voice_for_block, instrument_for_block, note_pitch_color, resolve_note_voice, HeadVoice,
+    NoteBank, NoteEvent, NoteInstrument, NoteVoice, NOTE_DOMAIN,
 };
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
 pub use sensor::{Senses, Sensor, MOB_RADIUS, PLAYER_RADIUS, PULSE_STEPS};

@@ -202,6 +202,7 @@ fn quest_signals(st: &mut AuthorityState, player: PlayerId, op: u8, offer: &str)
     match op {
         INVITE => signal(st, player, "village:settled", 1),
         TRADE | TRADE_BATCH => {
+            super::quest::advancements::record_trade(st, player);
             signal(st, player, "village:traded", 1);
             signal(st, player, &format!("village:traded/{offer}"), 1);
         }

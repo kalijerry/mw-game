@@ -52,6 +52,9 @@ pub(crate) const DROPPER_KEY: &str = "dropper";
 #[allow(dead_code)]
 pub(crate) const NOTE_BLOCK_KEY: &str = "note_block";
 
+/// 音符盒方块全名。
+pub const NOTE_BLOCK: &str = "base:note_block";
+
 /// 普通活塞方块全名（无朝向后缀时朝北）。
 pub const PISTON_BLOCK: &str = "base:piston";
 
@@ -114,6 +117,11 @@ pub fn is_honey_block(name: &str) -> bool {
     name == HONEY_BLOCK
 }
 
+/// 判断方块全名是否为音符盒。
+pub fn is_note_block(name: &str) -> bool {
+    name == NOTE_BLOCK
+}
+
 /// 判断方块名或标准键名（忽略朝向与 `_on`/`_busy` 状态后缀）是否属于信号执行器。
 #[allow(dead_code)]
 pub(crate) fn is_actuator_key(name: &str) -> bool {
@@ -139,6 +147,8 @@ mod tests {
         assert!(is_actuator_key("dropper:up"));
         assert!(is_actuator_key("dropper_on:down"));
         assert!(is_actuator_key("note_block_on"));
+        assert!(is_note_block(NOTE_BLOCK));
+        assert!(!is_note_block("base:note_block_on"));
         assert!(!is_actuator_key("indicator_lamp_red"));
         assert!(!is_actuator_key("stone"));
         assert!(!is_actuator_key(""));

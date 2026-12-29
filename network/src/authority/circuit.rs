@@ -6,6 +6,7 @@
 mod emitters;
 #[cfg(test)]
 mod emitters_tests;
+pub(in crate::authority) mod notes;
 pub(in crate::authority) mod pistons;
 mod sense;
 
@@ -33,6 +34,8 @@ pub(super) struct CircuitHost {
     pub(super) chips: ChipLog,
     /// 当前维度的活塞伸出状态与动作记录。
     pub(in crate::authority) pistons: pistons::PistonHost,
+    /// 当前维度的音符盒音高表与近期演奏事件。
+    pub(in crate::authority) notes: notes::NoteHost,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -71,6 +74,7 @@ impl CircuitHost {
             None => Site::new(),
         };
         let pistons = pistons::PistonHost::open(store)?;
+        let notes = notes::NoteHost::open(store)?;
         Ok(Self {
             site,
             pieces: Pieces::new(names.iter().map(String::as_str)),
@@ -78,6 +82,7 @@ impl CircuitHost {
             link: Link::open(store)?,
             chips: ChipLog::open(store)?,
             pistons,
+            notes,
         })
     }
 
@@ -88,6 +93,7 @@ impl CircuitHost {
         }
         self.chips.save(store)?;
         self.pistons.save(store)?;
+        self.notes.save(store)?;
         self.link.save(store)
     }
 
@@ -156,6 +162,17 @@ impl CircuitHost {
                             let (old_piece, new_piece) =
                                 (self.pieces.get(old), self.pieces.get(new));
                             let cell = [at.x, at.y, at.z];
+                            let is_note = |p| {
+                                matches!(
+                                    p,
+                                    Some(Piece::Receiver(i))
+                                        if mw_circuit::RECEIVERS.get(usize::from(i))
+                                            == Some(&mw_sandbox::signal_names::NOTE_BLOCK)
+                                )
+                            };
+                            if is_note(old_piece) && !is_note(new_piece) {
+                                self.notes.remove(cell);
+                            }
                             if old_piece.is_some() || new_piece.is_some() {
                                 self.site.edit(cell, new_piece);
                                 if matches!(new_piece, Some(Piece::Observer { .. }))
@@ -240,13 +257,14 @@ impl AuthorityState {
             .filter(|c| c.old == 0 && c.new > 0)
             .map(|c| c.cell)
             .collect();
-        let piston_signals = out.signals;
+        let receiver_signals = out.signals;
         let writes = out.writes;
         if !lit.is_empty() {
             self.ignite_by_signal(&lit, mw_mod_blast::SIGNAL_FUSE_MS)?;
         }
-        if !piston_signals.is_empty() {
-            self.step_pistons(&piston_signals)?;
+        if !receiver_signals.is_empty() {
+            self.step_note_blocks(&receiver_signals)?;
+            self.step_pistons(&receiver_signals)?;
         }
         if writes.is_empty() {
             return Ok(());

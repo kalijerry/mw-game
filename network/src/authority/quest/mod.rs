@@ -3,6 +3,9 @@
 //! 书 = 底座与各玩法包默认层 → 版本层 → 世界目录里的 `quests.json`。进度按队伍记在 `quest_state`
 //! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
 
+pub(in crate::authority) mod advancements;
+#[cfg(test)]
+mod advancements_tests;
 mod built;
 mod command;
 mod contract;
@@ -27,7 +30,7 @@ pub(in crate::authority) use step::step;
 
 use super::state::AuthorityState;
 use anyhow::{anyhow, Result};
-use mw_packs::quests::{default_layers, Book, Layer, Ledger};
+use mw_packs::quests::{default_advancements, default_layers, AdvTree, Book, Layer, Ledger};
 use mw_packs::Edition;
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
@@ -43,6 +46,8 @@ pub(in crate::authority) struct QuestHost {
     /// 世界自定义层和它的文件。
     custom: custom::Custom,
     book: Book,
+    /// 内置数据驱动进度里程碑树（纯底座六大分支）。
+    pub(in crate::authority) adv_tree: AdvTree,
     /// 本版本的终局任务；完成它算通关。
     goal: Option<String>,
     /// 书内容的版本号，界面据此决定要不要重取整本书。
@@ -71,6 +76,7 @@ impl Default for QuestHost {
             goal: None,
             custom: Default::default(),
             book: Book::build(&[]).0,
+            adv_tree: default_advancements(),
             revision: 0,
             rev: 0,
             ledger: Ledger::default(),
