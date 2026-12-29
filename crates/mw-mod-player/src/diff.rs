@@ -2,17 +2,11 @@
 
 use crate::rec::{from_rec, to_rec};
 use crate::stage::{PlayerStage, PlayerWrite};
-use crate::{Mode, PlayerCore};
+use crate::PlayerCore;
 use mw_items::{Inventory, ItemRegistry, PlayerInv};
 
 /// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格、6 饰品槽、7 护甲槽。
 pub(crate) const AREAS: u8 = 8;
-const MODES: [Mode; 4] = [
-    Mode::Survival,
-    Mode::Creative,
-    Mode::Adventure,
-    Mode::Spectator,
-];
 
 fn area(p: &PlayerInv, a: u8) -> &Inventory {
     match a {
@@ -56,14 +50,11 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
     }
     // 升级槽与背部槽先落，格数跟上之后再写主背包与收纳包。
     for part in [true, false] {
-        for (&(m, a, i), rec) in &w.slots {
+        for (&(a, i), rec) in &w.slots {
             if (a == 1 || a == 2) != part {
                 continue;
             }
-            let Some(mode) = Mode::from_code(m) else {
-                continue;
-            };
-            let inv = area_mut(core.inv_mut(mode), a);
+            let inv = area_mut(&mut core.inv, a);
             let i = usize::from(i);
             if i >= inv.len() {
                 continue;
@@ -77,37 +68,23 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
                 }
             }
         }
-        if part {
-            for mode in MODES {
-                if w.slots
-                    .keys()
-                    .any(|&(m, a, _)| m == mode.code() && (a == 1 || a == 2))
-                {
-                    core.inv_mut(mode).fit(reg);
-                }
-            }
+        if part && w.slots.keys().any(|&(a, _)| a == 1 || a == 2) {
+            core.inv.fit(reg);
         }
     }
-    for (&m, &s) in &w.selected {
-        if let Some(mode) = Mode::from_code(m) {
-            core.inv_mut(mode).select(usize::from(s));
-        }
+    if let Some(s) = w.selected {
+        core.inv.select(usize::from(s));
     }
-    for (&m, list) in &w.locked {
-        if let Some(mode) = Mode::from_code(m) {
-            let inv = core.inv_mut(mode);
-            let len = inv.inv.len();
-            inv.locked = list
-                .iter()
-                .map(|&i| usize::from(i))
-                .filter(|&i| i < len)
-                .collect();
-        }
+    if let Some(list) = &w.locked {
+        let len = core.inv.inv.len();
+        core.inv.locked = list
+            .iter()
+            .map(|&i| usize::from(i))
+            .filter(|&i| i < len)
+            .collect();
     }
-    for (&m, rec) in &w.cursor {
-        if let Some(mode) = Mode::from_code(m) {
-            core.inv_mut(mode).cursor.0 = rec.as_ref().and_then(|r| from_rec(reg, r));
-        }
+    if let Some(rec) = &w.cursor {
+        core.inv.cursor.0 = rec.as_ref().and_then(|r| from_rec(reg, r));
     }
 }
 
@@ -150,36 +127,31 @@ impl PlayerStage {
         if before.progress != after.progress {
             w.progress = Some(after.progress);
         }
-        for mode in MODES {
-            let (b, a) = (before.inv(mode), after.inv(mode));
-            for ar in 0..AREAS {
-                let (bi, ai) = (area(b, ar), area(a, ar));
-                for i in 0..ai.len() {
-                    if bi.get(i) != ai.get(i) {
-                        w.slots.insert(
-                            (mode.code(), ar, i as u16),
-                            ai.get(i).map(|s| to_rec(reg, s)),
-                        );
-                    }
+        let (b, a) = (&before.inv, &after.inv);
+        for ar in 0..AREAS {
+            let (bi, ai) = (area(b, ar), area(a, ar));
+            for i in 0..ai.len() {
+                if bi.get(i) != ai.get(i) {
+                    w.slots
+                        .insert((ar, i as u16), ai.get(i).map(|s| to_rec(reg, s)));
                 }
             }
-            if b.selected != a.selected {
-                w.selected.insert(mode.code(), a.selected as u8);
-            }
-            if b.locked != a.locked {
-                let mut list: Vec<u16> = a
-                    .locked
-                    .iter()
-                    .filter_map(|&i| u16::try_from(i).ok())
-                    .collect();
-                list.sort_unstable();
-                list.dedup();
-                w.locked.insert(mode.code(), list);
-            }
-            if b.cursor != a.cursor {
-                w.cursor
-                    .insert(mode.code(), a.cursor.0.map(|s| to_rec(reg, s)));
-            }
+        }
+        if b.selected != a.selected {
+            w.selected = Some(a.selected as u8);
+        }
+        if b.locked != a.locked {
+            let mut list: Vec<u16> = a
+                .locked
+                .iter()
+                .filter_map(|&i| u16::try_from(i).ok())
+                .collect();
+            list.sort_unstable();
+            list.dedup();
+            w.locked = Some(list);
+        }
+        if b.cursor != a.cursor {
+            w.cursor = Some(a.cursor.0.map(|s| to_rec(reg, s)));
         }
         if w.is_empty() {
             self.players.remove(&player);

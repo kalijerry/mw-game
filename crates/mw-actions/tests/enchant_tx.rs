@@ -25,7 +25,7 @@ fn inscribe_gear_and_blank_scroll_preserve_item_data_and_bump_nonce() {
     pick = reg.with_entry(pick, "tool.wear", Some(vec![7, 0, 0, 0]));
     pick = reg.with_entry(pick, "custom.tag", Some(b"keep".to_vec()));
     let mut core = players.core(ME).unwrap().clone();
-    core.survival.inv.set(0, Some(pick));
+    core.inv.inv.set(0, Some(pick));
     players.insert(ME, core, 0);
     put_slot(&mut players, &reg, 1, "blank_scroll", 2);
     put_slot(&mut players, &reg, 2, "fiber", 16);

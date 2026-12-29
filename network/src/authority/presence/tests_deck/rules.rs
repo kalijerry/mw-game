@@ -4,7 +4,7 @@ use super::*;
 fn bag(site: &Site, key: &str) -> u32 {
     let players = &site.rig.st.players;
     let id = players.registry().id(key).unwrap();
-    players.core(ME).unwrap().survival.inv.count(id)
+    players.core(ME).unwrap().inv.inv.count(id)
 }
 
 #[test]
