@@ -82,7 +82,7 @@ pub struct EconomySnapshot {
     pub trophy_count: usize,
     /// 全部玩家账本只读视图，按玩家编号升序。
     pub accounts: Vec<AccountView>,
-    /// 任务名、进度、完成者与领取标志。
+    /// 旧任务名、进度、完成者与领取标志；4 条工坊任务已迁入任务书（`mw-quest`），现固定为空表。
     pub goals: std::collections::BTreeMap<String, (u32, Option<u64>, bool)>,
     /// 队伍钱包余额。
     pub team_coins: u64,

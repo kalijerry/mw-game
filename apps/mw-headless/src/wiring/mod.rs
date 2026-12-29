@@ -129,7 +129,14 @@ impl Scenario {
             let cmd = RawCmd {
                 target: self.id.into(),
                 player: match self.id {
-                    "base:economy" if text.starts_with("observe ") => 0,
+                    "base:economy"
+                        if matches!(
+                            text.split(' ').next(),
+                            Some("reward" | "stage_set" | "bag_issue")
+                        ) =>
+                    {
+                        0
+                    }
                     "base:chronicle" if !text.starts_with('!') => 0,
                     _ => 1,
                 },

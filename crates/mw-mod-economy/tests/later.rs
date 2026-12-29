@@ -67,11 +67,11 @@ fn search_favorites_and_quest_gate() {
     assert_eq!(word(&ok(&mut s, 1, 0, "fav wire"), 0), 0);
     assert!(run(&mut s, 1, 0, "fav nothing").is_err());
     assert_eq!(word(&ok(&mut s, 1, 0, "layout"), 0), 1);
-    // 门槛：wire 须先完成 crusher。
+    // 门槛：wire 须先完成 crusher；清除门槛后恢复可见并可兑换。
     ok(&mut s, 0, 0, "gate_set wire crusher");
     assert_eq!(hits(&mut s, "search name wi"), 0);
     assert!(run(&mut s, 1, 0, "buy wire 1").is_err());
-    ok(&mut s, 0, 0, "observe 1 1 place base:crusher");
+    ok(&mut s, 0, 0, "gate_set wire");
     assert_eq!(hits(&mut s, "search name wi"), 1);
     ok(&mut s, 1, 0, "buy wire 1");
     assert_eq!(coins(&s, 1), 7);
