@@ -72,6 +72,7 @@ impl Worker {
             scenes: self.polls.news.scenes,
             waypoints: self.polls.news.waypoints,
             fuses: self.polls.news.fuses,
+            drops_rev: 0,
         };
         self.polls.news.asked = Some(Instant::now());
         let (client, mode) = (self.client.clone(), self.cfg.mode);

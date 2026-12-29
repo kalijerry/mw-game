@@ -108,6 +108,22 @@ impl Session {
         done.map(Some)
     }
 
+    /// 进程内会话直接取掉落物帧，跳过线格式编解码；远端会话返回 `Ok(None)`。
+    pub(crate) async fn fetch_drops_local(
+        &self,
+        ticket: [u8; 32],
+        ask: &crate::authority::DropAsk,
+    ) -> Result<Option<crate::authority::DropFrame>> {
+        let Peer::Local(local) = &self.peer else {
+            return Ok(None);
+        };
+        let since = Instant::now();
+        let done = local.fetch_drops(ticket, ask).await;
+        self.traffic
+            .asked(crate::authority::DROPS_REQUEST, since, done.is_ok());
+        done.map(Some)
+    }
+
     /// 订阅远端玩家位姿主动推送流。
     pub(crate) async fn subscribe_players(
         &self,

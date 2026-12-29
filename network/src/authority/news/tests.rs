@@ -17,6 +17,7 @@ fn seen_and_news_round_trip_and_reject_bad_bytes() {
             scenes: 5,
             waypoints: 6,
             fuses: Seen::fuses_of(&sample),
+            drops_rev: 8,
         };
         let raw = seen.encode();
         let back = rt.block_on(Seen::read_from(&mut raw.as_slice())).unwrap();
@@ -33,12 +34,18 @@ fn seen_and_news_round_trip_and_reject_bad_bytes() {
             chunks: vec![(ChunkPos::new(-3, 4, 1_000_000), 12)],
             waypoints: Some((3, vec![1, 2, 3])),
             fuses,
+            drops_rev: 42,
         };
         let raw = news.encode();
         assert_eq!(News::decode(&raw).unwrap(), news);
         assert!(News::decode(&raw[..raw.len() - 1]).is_err());
     }
+    assert!(News::decode(&[64, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
     assert!(News::decode(&[32, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
+    assert!(News::decode(&[32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
+    let empty = News::none(9);
+    assert!(empty.is_empty());
+    assert_eq!(News::decode(&empty.encode()).unwrap(), empty);
     let mut bad_count = vec![16, 0, 0, 0, 0, 0, 0, 0, 0];
     bad_count.extend(((MAX_FUSES + 1) as u16).to_le_bytes());
     assert!(News::decode(&bad_count).is_err());
