@@ -5,7 +5,9 @@ use mw_items::{ItemId, RecipeRegistry};
 use super::RecipePick;
 use crate::recipe_window::{Card, Cell};
 
-fn split_cells(cells: &[Cell]) -> (Vec<(ItemId, u32)>, Vec<(String, u32)>) {
+type SplitCells = (Vec<(ItemId, u32)>, Vec<(String, u32)>);
+
+fn split_cells(cells: &[Cell]) -> SplitCells {
     let mut items = Vec::new();
     let mut fluids = Vec::new();
     for cell in cells {

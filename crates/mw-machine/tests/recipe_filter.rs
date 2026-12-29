@@ -1,7 +1,6 @@
 //! 机器选定配方后，进料口（物流端口与 `ItemIo`）只接收当前配方需要的物品。
 mod common;
 use common::*;
-use mw_logistics::store::Chest;
 use mw_logistics::Stack;
 use mw_machine::*;
 use std::sync::Arc;
@@ -96,6 +95,4 @@ fn restore_refreshes_allowed_inputs_from_saved_choice() {
     assert!(!restored.accepts_input(OTHER));
     assert_eq!(restored.insert(OTHER, 3), 0);
     assert_eq!(restored.insert(ORE, 3), 3);
-    // 手动/物流箱子不受影响（仅作对照）。
-    let _ = Chest::new(1, 64);
 }

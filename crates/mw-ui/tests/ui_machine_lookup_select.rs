@@ -205,7 +205,7 @@ fn lookup_plus_selects_item_and_fluid_recipes_on_open_machine() {
     ui.dock_mut().window.open(crusher_target);
     assert!(find_plus_tips(&mut ui, &d, &mut m, &mut p, "选为这台机器的配方").is_empty());
 
-    // 本机页签有物品配方（id=1）和流体配方（id=500）两个 `+`。
+    // 本机页签有物品配方（id=2）和流体配方（id=500）两个 `+`。
     ui.dock_mut().window.open(press_target.clone());
     let hits = find_plus_tips(&mut ui, &d, &mut m, &mut p, "选为这台机器的配方");
     let top = *hits.iter().min_by_key(|&&(_, y)| y as i32).unwrap();

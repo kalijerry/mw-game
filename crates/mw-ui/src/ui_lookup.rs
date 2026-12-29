@@ -111,10 +111,6 @@ impl Ui {
             items: data.items,
             recipes: &scoped,
         };
-        let reborrowed = match machine.as_deref_mut() {
-            Some(m) => Some(m),
-            None => None,
-        };
         if let Some(actions) = self.window_event(
             lay,
             place,
@@ -122,7 +118,7 @@ impl Ui {
             &scoped_data,
             full_recipes,
             player,
-            reborrowed,
+            machine.as_deref_mut(),
         ) {
             self.drain_dock_sounds(&actions);
             return actions;
