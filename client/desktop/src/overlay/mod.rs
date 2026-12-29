@@ -1,7 +1,5 @@
 //! 体素局的叠加界面：聊天框与命令、HUD 信息、小地图与全屏地图、昼夜时钟、路标。
-//!
-//! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
-//! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。聊天命令经联机会话转发，不在这里执行。
+//! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用 [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。聊天命令经联机会话转发，不在这里执行。
 
 use mw_chat::Chat;
 use mw_map::MapCache;
@@ -46,6 +44,7 @@ mod hud;
 mod hud_style;
 mod hurt_draw;
 mod init;
+pub mod instruments;
 mod keys;
 mod light_grid;
 mod magic;
@@ -85,6 +84,7 @@ pub mod realm_relink;
 mod remote_done;
 mod remote_words;
 mod sampling;
+mod save;
 mod say;
 mod scene_hint_draw;
 mod space_hud;
@@ -111,7 +111,6 @@ pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
 pub use net_draw::{NetAction, NetBadgeKind, NetHudState, SocialCmd};
-mod save;
 
 /// 小地图的像素边长（显示时放大两倍）。
 pub(crate) const MINI_PX: u32 = 96;
