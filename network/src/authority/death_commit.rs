@@ -172,6 +172,9 @@ impl AuthorityState {
 
     /// 向其他在线玩家的聊天栏播报死讯。死者自己那行由客户端写（带坐标），这里不重复发。
     fn announce_death(&mut self, dead: PlayerId, cause: DamageSource) {
+        if !self.server.srv_world.gamerules.show_death_messages {
+            return;
+        }
         let name = self.grants.display_name(dead);
         let name = name.unwrap_or_else(|| format!("玩家 #{}", dead.0));
         let text = format!("{name} {}", cause.cause());

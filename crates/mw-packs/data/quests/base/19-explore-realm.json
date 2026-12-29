@@ -483,12 +483,12 @@
    "id": "machine:realm_relink",
    "chapter": "machine:realm",
    "title": {
-    "zh": "交付重连器",
+    "zh": "持有重连器",
     "en": "Restore the route"
    },
    "desc": {
-    "zh": "后三厅的合金配门基覆甲和寻址晶体制成重连器，交付换取钢板。",
-    "en": "Join the last three alloys with cladding and a dial crystal. Deliver the relinker for steel plates."
+    "zh": "后三厅的合金配门基覆甲和寻址晶体制成重连器，持有即可领取钢板；右键选已解封矿厅传送，潜行右键返回。",
+    "en": "Join the last three alloys with cladding and a dial crystal. Keep the relinker to claim steel plates; right-click to visit an unsealed hall, sneak right-click to return."
    },
    "pos": [
     10,
@@ -500,7 +500,7 @@
    ],
    "tasks": [
     {
-     "type": "submit",
+     "type": "have",
      "item": "plot_door_relink",
      "count": 1
     }

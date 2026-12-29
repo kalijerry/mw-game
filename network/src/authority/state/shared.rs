@@ -83,6 +83,7 @@ pub(in crate::authority) struct Interactions {
     pub(in crate::authority) area: crate::authority::area::AreaLog,
     pub(in crate::authority) sculpt: crate::authority::sculpt::SculptHost,
     pub(in crate::authority) angling: crate::authority::fishing::Angling,
+    pub(in crate::authority) relink: crate::authority::hand_use::realm_relink::RelinkHost,
 }
 
 /// 全服共用的方块与物品表和装配标记。

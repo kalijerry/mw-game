@@ -140,11 +140,14 @@ fn cake_comparator_tracks_seven_bites_and_sleep_pct_gates_two_players() {
         st.life.diets.admit(p.0);
         st.online.active_players.insert(p, wall);
     }
-    assert_eq!(st.players_sleeping_percentage(), 100);
+    assert_eq!(
+        st.server.srv_world.gamerules.players_sleeping_percentage,
+        100
+    );
     assert!(!st.all_asleep_with(p1));
-    st.set_players_sleeping_percentage(50);
+    st.server.srv_world.gamerules.players_sleeping_percentage = 50;
     assert!(st.all_asleep_with(p1));
-    st.set_players_sleeping_percentage(101);
+    st.server.srv_world.gamerules.players_sleeping_percentage = 101;
     assert!(!st.all_asleep_with(p1));
 }
 

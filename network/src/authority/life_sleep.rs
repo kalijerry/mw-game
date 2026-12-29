@@ -25,33 +25,10 @@ pub(super) struct Sleeper {
     straw: bool,
 }
 
-/// 联机睡眠状态与跳夜比例规则（`playersSleepingPercentage`，默认 100）。
+/// 联机睡眠状态（跳夜比例规则复用 `gamerules.players_sleeping_percentage`，默认 100）。
+#[derive(Default)]
 pub(in crate::authority) struct SleepHost {
     players: BTreeMap<PlayerId, Sleeper>,
-    /// 跳夜所需同维在线玩家百分比：`0` 为 1 人即可，`1..=100` 向上取整，`>100` 为禁止跳夜。
-    pub(in crate::authority) percentage: u32,
-}
-
-impl Default for SleepHost {
-    fn default() -> Self {
-        Self {
-            players: BTreeMap::new(),
-            percentage: 100,
-        }
-    }
-}
-
-/// 按总在线人数 `total` 与 `playersSleepingPercentage` 计算跳夜所需入睡人数。
-/// 返回 `None` 表示当前人数或规则不允许跳夜（例如 `pct > 100`）。
-pub(in crate::authority) fn required_sleepers(total: usize, pct: u32) -> Option<usize> {
-    if total == 0 || pct > 100 {
-        return None;
-    }
-    if pct == 0 {
-        return Some(1);
-    }
-    let need = (total as u64).saturating_mul(u64::from(pct)).div_ceil(100) as usize;
-    Some(need.max(1).min(total))
 }
 
 fn format_sleep_notice(asleep: usize, need: usize, total: usize) -> String {
@@ -67,18 +44,6 @@ fn format_wake_notice(asleep: usize, total: usize) -> String {
 }
 
 impl AuthorityState {
-    /// 设置 `playersSleepingPercentage`（预留供未来规则命令接线）。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(in crate::authority) fn set_players_sleeping_percentage(&mut self, pct: u32) {
-        self.life.sleepers.percentage = pct;
-    }
-
-    /// 查询当前 `playersSleepingPercentage`。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(in crate::authority) fn players_sleeping_percentage(&self) -> u32 {
-        self.life.sleepers.percentage
-    }
-
     fn health_of(&self, player: PlayerId) -> u32 {
         self.life.vitals.rec(player.0).map_or(0, |r| r.health())
     }
@@ -131,9 +96,11 @@ impl AuthorityState {
         if !peers.contains(&player) {
             peers.push(player);
         }
-        let Some(need) = required_sleepers(peers.len(), self.life.sleepers.percentage) else {
-            return false;
-        };
+        let need = self
+            .server
+            .srv_world
+            .gamerules
+            .required_sleepers(peers.len());
         let asleep = peers
             .iter()
             .filter(|&&p| p == player || self.still_asleep(p))
@@ -190,8 +157,12 @@ impl AuthorityState {
             self.life.sleepers.players.insert(player, sleeper);
             if !was_asleep {
                 let (peers, asleep, total) = self.sleep_progress_in_dim(&dim);
-                let need = required_sleepers(total, self.life.sleepers.percentage).unwrap_or(total);
-                let msg = format_sleep_notice(asleep, need, total);
+                let need = self.server.srv_world.gamerules.required_sleepers(total);
+                let msg = if need > total {
+                    format!("当前规则不允许跳过黑夜（已入睡 {asleep}/{total}）")
+                } else {
+                    format_sleep_notice(asleep, need, total)
+                };
                 self.broadcast_sleep_notice(&peers, &msg);
             }
         }

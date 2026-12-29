@@ -63,6 +63,8 @@ pub enum Launch {
         /// 新建时选的生成器预设（超平坦、废城探险固定地图），`None` 是普通地形。
         /// 已有存档按存档里钉选的预设打开。
         preset: Option<&'static str>,
+        /// 新建时选定的初始游戏规则。
+        gamerules: Option<Box<mw_ui::GameruleSelection>>,
     },
     OpenWorld {
         slug: String,

@@ -29,7 +29,7 @@ mod stuck;
 mod teleport;
 mod transport;
 mod way;
-pub(in crate::authority) use arrive::{arrive, body_chunks};
+pub(in crate::authority) use arrive::{arrive, arrive_exact, body_chunks};
 use mw_wire::MotionMode;
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,

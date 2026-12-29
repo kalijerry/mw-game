@@ -109,7 +109,7 @@ impl AuthorityState {
         if amount > 0 && hay {
             amount = mw_sandbox::camping::hay_bale_fall_damage(amount);
         }
-        if amount == 0 || self.creative(id) {
+        if amount == 0 || self.creative(id) || !self.server.srv_world.gamerules.fall_damage {
             return;
         }
         // 已经死了或刚进场还没有体征时不算。

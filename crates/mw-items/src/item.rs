@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 mod from_defs;
+pub use crate::weapon::{WeaponKind, WeaponSpec};
 
 /// 数据错误。只带可读说明，调用方决定是否中止加载。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,6 +91,9 @@ pub struct ItemDef {
     /// 挖掘工具属性：类别、等级、速度倍率与最大耐久度。
     #[serde(default)]
     pub tool: Option<crate::tool::ToolSpec>,
+    /// 武器属性：类别、基础伤害、攻速冷却、射程、横扫与破盾标志。
+    #[serde(default)]
+    pub weapon: Option<crate::weapon::WeaponSpec>,
     /// 护甲属性：穿戴部位、护甲值、护甲韧性、击退抗性与最大耐久度。
     #[serde(default)]
     pub armor: Option<crate::armor::ArmorSpec>,

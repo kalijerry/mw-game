@@ -37,4 +37,17 @@ impl VoxelGame {
         self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });
         true
     }
+
+    /// 草席床、坐垫或蛋糕的联机右键命令。
+    pub(super) fn camping_use_cmd(&self, at: BlockPos, id: mw_world::BlockId) -> Option<RemoteCmd> {
+        let name = self.registry.def(id)?.name.as_str();
+        let pos = [at.x, at.y, at.z];
+        if mw_sandbox::bed::is_straw_bed(name) {
+            Some(RemoteCmd::Sleep { bed: pos })
+        } else if mw_sandbox::camping::is_cushion(name) || mw_sandbox::camping::is_cake(name) {
+            Some(RemoteCmd::ToolUse { pos })
+        } else {
+            None
+        }
+    }
 }

@@ -1,6 +1,6 @@
 //! `life_sleep` 单元测试：`playersSleepingPercentage` 门槛、通知与起身幂等性。
 
-use super::{format_sleep_notice, format_wake_notice, required_sleepers, Sleeper};
+use super::{format_sleep_notice, format_wake_notice, Sleeper};
 use crate::authority::state::AuthorityState;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::PlayerId;
@@ -10,12 +10,17 @@ use std::sync::{Arc, RwLock};
 
 #[test]
 fn sleep_percentage_thresholds_and_messages() {
-    assert_eq!(required_sleepers(0, 50), None);
-    assert_eq!(required_sleepers(2, 100), Some(2));
-    assert_eq!(required_sleepers(2, 50), Some(1));
-    assert_eq!(required_sleepers(3, 50), Some(2));
-    assert_eq!(required_sleepers(2, 0), Some(1));
-    assert_eq!(required_sleepers(2, 101), None);
+    let mut st = test_state();
+    st.server.srv_world.gamerules.players_sleeping_percentage = 50;
+    assert_eq!(st.server.srv_world.gamerules.required_sleepers(0), 0);
+    assert_eq!(st.server.srv_world.gamerules.required_sleepers(2), 1);
+    assert_eq!(st.server.srv_world.gamerules.required_sleepers(3), 2);
+    st.server.srv_world.gamerules.players_sleeping_percentage = 100;
+    assert_eq!(st.server.srv_world.gamerules.required_sleepers(2), 2);
+    st.server.srv_world.gamerules.players_sleeping_percentage = 0;
+    assert_eq!(st.server.srv_world.gamerules.required_sleepers(2), 1);
+    st.server.srv_world.gamerules.players_sleeping_percentage = 101;
+    assert!(st.server.srv_world.gamerules.required_sleepers(2) > 2);
     assert_eq!(
         format_sleep_notice(1, 3, 3),
         "已入睡 1/3 名玩家，全部入睡后跳过黑夜"

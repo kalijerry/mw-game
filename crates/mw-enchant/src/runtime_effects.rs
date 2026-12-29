@@ -9,6 +9,12 @@ use crate::runtime::{
 use crate::types::MAX_VEIN_CHAIN;
 use std::collections::{BTreeSet, VecDeque};
 
+pub use crate::runtime_combat::{
+    crossbow_reload_ms, effective_mine_speed_with_aqua_dig, plunder_extra_drops,
+    sweep_damage_permille, ward_damage_after, weapon_damage_with_enchants, xp_mend_repair,
+    WardKind, BASE_SWEEP_PERMILLE, MEND_WEAR_PER_XP, WARD_MAX_PERMILLE, WARD_PER_LEVEL_PERMILLE,
+};
+
 /// 纯整数计算生效的采掘速度倍率（千分比，下限 `100‰`）。
 ///
 /// 过热时速度降为 `500‰`；水下默认减速为 `500‰`，有 `aqua_breath` 时减半至 `750‰`。

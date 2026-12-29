@@ -35,6 +35,8 @@ pub(super) fn attach_and_recover(
         eprintln!("mw-network: journal replay {replayed:?}");
     }
     state.enable_loose_bodies()?;
+    let gamerules = state.server.srv_world.gamerules;
+    state.wildlife.apply_gamerules(&gamerules)?;
     for dim in state.extra_dims() {
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }

@@ -244,8 +244,7 @@ pub(super) fn check_and_commit(
             return Err(Refusal::measured(r, &views, player.0, target));
         }
     };
-    let asked = (&views, &terrain);
-    let break_hook = hooks::on_break(st, asked, &req, tuning.as_ref(), &mut outcome)?;
+    let break_hook = hooks::on_break(st, (&views, &terrain), &req, tuning.as_ref(), &mut outcome)?;
     // 玩法包接管了点中格时不连锁。
     let extended = match (&picked, req.action.clone()) {
         (Some(p), Action::Break { pos, face }) if break_hook.taken.is_none() => {
@@ -261,6 +260,7 @@ pub(super) fn check_and_commit(
         }
         _ => Vec::new(),
     };
+    super::super::srv_cmd::gamerule::filter_tile_drops(st, &req.action, &mut outcome);
     super::super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();

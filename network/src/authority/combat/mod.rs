@@ -7,6 +7,8 @@ mod on;
 pub(super) use on::*;
 
 pub(in crate::authority) mod base_combat;
+mod base_combat_extra;
+pub(in crate::authority) mod difficulty;
 #[cfg(not(feature = "combat"))]
 mod off;
 #[cfg(not(feature = "combat"))]

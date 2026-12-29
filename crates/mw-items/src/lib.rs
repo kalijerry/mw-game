@@ -80,6 +80,7 @@ pub mod tools_trophies_later;
 pub mod tools_utility_blocks_later;
 /// 鼠标拿放规则：左键、右键、拖动与 Shift 移动对格和指针的改动。
 pub mod transfer;
+pub mod weapon;
 mod work_modules;
 
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
@@ -116,4 +117,5 @@ pub use search::{
 pub use stations::{FluidRecipe, StationBook};
 pub use tool::{ToolKind, ToolSpec, TOOL_WEAR_KEY};
 pub use transfer::Cursor;
+pub use weapon::{WeaponKind, WeaponSpec};
 pub use work_modules::WORK_MODS_KEY;

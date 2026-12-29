@@ -13,6 +13,7 @@ pub(in crate::authority) mod arrows;
 mod arrows_stuck;
 pub(in crate::authority) mod attack;
 mod attack_hound;
+mod attack_sweep;
 mod blasted;
 mod ground;
 pub(in crate::authority) mod hound;

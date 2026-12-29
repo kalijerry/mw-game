@@ -235,6 +235,7 @@ impl App {
                 edition,
                 is_new,
                 preset,
+                gamerules,
             } if is_new || dir.is_none() => WorkerJob::Create {
                 dir,
                 seed,
@@ -243,6 +244,7 @@ impl App {
                 packs,
                 edition,
                 preset,
+                gamerules,
             },
             Launch::Local {
                 dir: Some(dir),
