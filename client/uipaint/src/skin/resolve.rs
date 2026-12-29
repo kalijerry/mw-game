@@ -36,13 +36,14 @@ pub fn icon_kind_key(kind: IconKind) -> &'static str {
     }
 }
 
-/// 返回外观对应的 `gui.json` 变体名称（`"dark"` / `"light"` / `"classic"` / `"glass"`）。
+/// 返回外观对应的 `gui.json` 变体名称（`"dark"` / `"light"` / `"classic"` / `"glass"` / `"high_contrast"`）。
 pub(super) fn variant_name(look: Look) -> &'static str {
     match look {
         Look::Dark | Look::Raw => "dark",
         Look::Light => "light",
         Look::Classic => "classic",
         Look::Glass => "glass",
+        Look::HighContrast => "high_contrast",
     }
 }
 

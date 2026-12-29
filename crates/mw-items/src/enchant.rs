@@ -61,9 +61,9 @@ impl PlayerProgress {
 
     /// 仅用于界面成长反馈的派生等级（纯整数，无消费门槛）。
     ///
-    /// 每 `50` 点累计历练升 1 级。
-    pub const fn display_level(&self) -> u32 {
-        (self.total_xp_earned / 50) as u32
+    /// 与 HUD 和权威规则共用 [`crate::xp_level::level_from_xp`] 分段递增历练曲线。
+    pub fn display_level(&self) -> u32 {
+        crate::xp_level::level_from_xp(self.total_xp_earned)
     }
 }
 

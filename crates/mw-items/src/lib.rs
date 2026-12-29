@@ -81,6 +81,7 @@ pub mod tools_utility_blocks_later;
 /// 鼠标拿放规则：左键、右键、拖动与 Shift 移动对格和指针的改动。
 pub mod transfer;
 mod work_modules;
+pub mod xp_level;
 
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
 pub use bom::{

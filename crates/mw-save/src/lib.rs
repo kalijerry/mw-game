@@ -28,6 +28,7 @@ mod dimflush;
 mod dimscope;
 mod environment;
 mod error;
+pub mod export;
 mod fork;
 pub mod generation;
 mod gens;
