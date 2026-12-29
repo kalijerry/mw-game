@@ -194,10 +194,11 @@ fn next_state(world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Opt
     if let Some(info) = cur_fluid {
         if let Some(def) = registry.fluid_kind(info.kind) {
             for c in &def.contacts {
-                let touched = ALL6
-                    .iter()
-                    .filter_map(|&d| fat(d))
-                    .any(|f| f.kind == c.other);
+                let touched = ALL6.iter().any(|&d| {
+                    let n = pos.offset(d);
+                    fluid_passes(world, registry, n, [-d[0], -d[1], -d[2]])
+                        && fat(d).is_some_and(|f| f.kind == c.other)
+                });
                 if touched {
                     let to = if info.is_source() {
                         c.on_source

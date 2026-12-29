@@ -183,11 +183,11 @@ fn resolve_contact(
 ) -> Option<Option<BlockId>> {
     let def = reg.fluid_kind(info.kind)?;
     for c in &def.contacts {
-        if ALL6
-            .iter()
-            .filter_map(|&d| cells.fluid_at(pos.offset(d)))
-            .any(|f| f.kind == c.other)
-        {
+        if ALL6.iter().any(|&d| {
+            let n = pos.offset(d);
+            cells.fluid_passes(n, [-d[0], -d[1], -d[2]])
+                && cells.fluid_at(n).is_some_and(|f| f.kind == c.other)
+        }) {
             let to = if info.is_source() {
                 c.on_source
             } else {

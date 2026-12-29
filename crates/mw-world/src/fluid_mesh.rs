@@ -71,6 +71,10 @@ impl BlockAccess for Seen<'_, '_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         seen(self.0, pos, self.1)
     }
+
+    fn waterlog(&self, pos: BlockPos) -> Option<FluidInfo> {
+        self.0.world.waterlog(pos)
+    }
 }
 
 /// 顶面在 (cx, cz) 角往哪边流、多快：共用这个角的同类流体格的 [`drift`] 取平均，流向因此连续。

@@ -34,7 +34,7 @@ fn take<const N: usize>(input: &mut &[u8]) -> io::Result<[u8; N]> {
 
 /// 将区块含水伴生表编码为确定性二进制字节（`MWWL` v1，含 64 位区块坐标与 CRC32）。
 pub fn encode_chunk_waterlog(pos: ChunkPos, waterlog: &ChunkWaterlog) -> io::Result<Vec<u8>> {
-    if waterlog.len() > CHUNK_VOLUME {
+    if pos.origin().chunk() != pos || waterlog.len() > CHUNK_VOLUME {
         return Err(invalid());
     }
     let mut out = MAGIC.to_vec();
@@ -64,6 +64,10 @@ pub fn decode_chunk_waterlog(bytes: &[u8]) -> io::Result<(ChunkPos, ChunkWaterlo
     }
     let mut input = &data[5..];
     let [x, y, z] = mw_coord::take3(&mut input).map_err(|_| invalid())?;
+    let pos = ChunkPos::new(x, y, z);
+    if pos.origin().chunk() != pos {
+        return Err(invalid());
+    }
     let count = usize::from(u16::from_le_bytes(take(&mut input)?));
     if count > CHUNK_VOLUME {
         return Err(invalid());
@@ -85,5 +89,5 @@ pub fn decode_chunk_waterlog(bytes: &[u8]) -> io::Result<(ChunkPos, ChunkWaterlo
     if !input.is_empty() {
         return Err(invalid());
     }
-    Ok((ChunkPos::new(x, y, z), Arc::new(map)))
+    Ok((pos, Arc::new(map)))
 }

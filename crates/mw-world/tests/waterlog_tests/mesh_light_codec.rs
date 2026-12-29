@@ -76,4 +76,68 @@ fn waterlog_codec_round_trips_far_coords_and_keeps_mwch_v3_intact() {
     let broke = sup.step(&mut sw, &e.reg, 16);
     assert_eq!(broke.len(), 1);
     assert_eq!(sw.block(lp), Some(e.water));
+
+    // `buffer_chest_t2` 等不透明整格工业方块不得误判为可含水。
+    assert!(!is_waterloggable_def(&BlockDef::solid(
+        "base:buffer_chest_t2",
+        1
+    )));
+    // 越界区块坐标应被 MWWL v1 拒绝编码。
+    let bad_pos = ChunkPos::new(Coord::MAX, 0, 0);
+    assert!(encode_chunk_waterlog(bad_pos, &wl).is_err());
+}
+
+#[test]
+fn edit_chunk_repeated_same_cell_matches_set_block_with() {
+    let e = env();
+    let cp = ChunkPos::new(0, 0, 0);
+    let lp_a = LocalPos::new(2, 2, 2);
+    let lp_b = LocalPos::new(4, 2, 2);
+    let pos_a = cp.origin().offset([2, 2, 2]);
+    let pos_b = cp.origin().offset([4, 2, 2]);
+
+    // 场景 A：原无含水记录，同格依次写 [water, slab, AIR] -> 水源恢复且无幽灵含水。
+    let mut w_bulk = world();
+    let mut w_seq = world();
+    let edits_a = [(lp_a, e.water), (lp_a, e.slab), (lp_a, AIR)];
+    w_bulk.edit_chunk(cp, &edits_a, &e.reg);
+    for (_, id) in edits_a {
+        w_seq.set_block_with(pos_a, id, &e.reg);
+    }
+    assert_eq!(w_bulk.block(pos_a), Some(e.water));
+    assert_eq!(w_bulk.waterlog(pos_a), None);
+    assert_eq!(w_bulk.block(pos_a), w_seq.block(pos_a));
+    assert_eq!(w_bulk.waterlog(pos_a), w_seq.waterlog(pos_a));
+
+    // 场景 B：原为含水半砖，同格依次写 [stone, stairs] -> 清除旧含水，不误恢复。
+    for w in [&mut w_bulk, &mut w_seq] {
+        w.set_block_with(pos_b, e.water, &e.reg);
+        w.set_block_with(pos_b, e.slab, &e.reg);
+    }
+    let edits_b = [(lp_b, e.stone), (lp_b, e.stairs)];
+    w_bulk.edit_chunk(cp, &edits_b, &e.reg);
+    for (_, id) in edits_b {
+        w_seq.set_block_with(pos_b, id, &e.reg);
+    }
+    assert_eq!(w_bulk.block(pos_b), Some(e.stairs));
+    assert_eq!(w_bulk.waterlog(pos_b), None);
+    assert_eq!(w_bulk.block(pos_b), w_seq.block(pos_b));
+    assert_eq!(w_bulk.waterlog(pos_b), w_seq.waterlog(pos_b));
+
+    // 熔岩隔着下半砖整面遮挡的底面不触发接触硬化（四面围石避免水从开放侧面绕流下去）。
+    let mut cw = world();
+    let mut sim = FluidSim::new();
+    let slab_pos = BlockPos::new(6, 5, 6);
+    let lava_below = BlockPos::new(6, 4, 6);
+    for d in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] {
+        cw.set_block(slab_pos.offset(d), e.stone);
+    }
+    cw.set_block_with(slab_pos, e.water, &e.reg);
+    cw.set_block_with(slab_pos, e.slab, &e.reg);
+    cw.set_block_with(lava_below, e.lava, &e.reg);
+    sim.notify(&cw, &e.reg, lava_below, 0);
+    for t in 0..80 {
+        sim.step(&mut cw, &e.reg, t, usize::MAX);
+    }
+    assert_eq!(cw.block(lava_below), Some(e.lava));
 }

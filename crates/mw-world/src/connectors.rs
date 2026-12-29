@@ -9,10 +9,10 @@ use crate::state::{Aabb, Shape, UNITS};
 use crate::tilt::Tilt;
 use crate::world::BlockAccess;
 
-/// 金属栏杆连接组（与既有 `walk_links.txt` 组号 0..=9、28、30、31 不冲突）。
-pub const BARS_GROUP: u8 = 27;
-/// 石墙连接组。
-pub const WALL_GROUP: u8 = 29;
+/// 金属栏杆连接组（避开 `0..=9` 管线与库网、`23` 低温管、`24..=27` 信号线、`28` 直传轴、`29` 铁轨、`30` 栅栏、`31` 玻璃板）。
+pub const BARS_GROUP: u8 = 21;
+/// 石墙连接组（避开既有连接组 `0..=9` 与 `23..=31`）。
+pub const WALL_GROUP: u8 = 22;
 /// 栅栏连接组（与默认资源包 `walk_links.txt` 对齐）。
 pub const FENCE_GROUP: u8 = 30;
 /// 玻璃板连接组（与默认资源包 `walk_links.txt` 对齐）。
@@ -70,6 +70,9 @@ pub fn connector_links(
         return true;
     }
     if matches!(own_group, FENCE_GROUP | WALL_GROUP) && is_fence_gate_name(&def.name) {
+        return true;
+    }
+    if own_group == PANE_GROUP && def.solid && def.translucent && matches!(def.shape, Shape::Full) {
         return true;
     }
     def.solid && registry.face_occludes(nb, face.opposite())

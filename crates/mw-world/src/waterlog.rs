@@ -74,8 +74,7 @@ pub fn is_waterloggable_def(def: &BlockDef) -> bool {
 
 fn is_opaque_exempt_name(name: &str) -> bool {
     let body = name.split_once(':').map_or(name, |(_, rest)| rest);
-    body.split('_')
-        .any(|tok| matches!(tok, "chest" | "leaves" | "scaffold"))
+    matches!(body, "chest" | "scaffold") || body.split('_').any(|tok| tok == "leaves")
 }
 
 pub(crate) fn lookup(map: Option<&ChunkWaterlog>, pos: BlockPos) -> Option<FluidInfo> {

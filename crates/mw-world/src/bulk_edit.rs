@@ -83,8 +83,8 @@ impl World {
         let data = Arc::make_mut(slot);
         // 只有存着断面的区块才需要记下改了哪些格。
         let mut uncut = self.cuts.contains_key(&chunk).then(Vec::new);
-        let has_wl = self.waterlog.contains_key(&chunk);
-        let mut wl_ops = Vec::new();
+        let mut wl_state: std::collections::BTreeMap<u16, Option<crate::fluid_def::FluidInfo>> =
+            std::collections::BTreeMap::new();
         let (mut reach, mut changed) = (Reach::default(), 0);
         // 连续相同的一对新旧方块只比较一次光学属性。
         let (mut relight, mut last) = (false, None);
@@ -96,10 +96,12 @@ impl World {
             )
         };
         for &(p, id) in edits {
+            let lin = p.index() as u16;
             let old = data.get(p);
-            let old_wl = has_wl
-                .then(|| self.waterlog.get(&chunk)?.get(&(p.index() as u16)).copied())
-                .flatten();
+            let old_wl = match wl_state.get(&lin).copied() {
+                Some(v) => v,
+                None => self.waterlog.get(&chunk).and_then(|m| m.get(&lin).copied()),
+            };
             let target = if id == AIR {
                 old_wl
                     .and_then(|f| registry.fluid_block(f.kind, f.level))
@@ -107,25 +109,34 @@ impl World {
             } else {
                 id
             };
-            if old == target || refused(p, old) {
+            if refused(p, old) {
                 continue;
             }
-            let next_wl = if let Some(f) = old_wl {
-                (target != AIR && registry.can_waterlog(target, f)).then_some(f)
-            } else {
+            let next_wl = if id == AIR {
+                None
+            } else if old != target && old_wl.is_some() {
+                old_wl.filter(|&f| registry.can_waterlog(target, f))
+            } else if old != target && old_wl.is_none() {
                 crate::waterlog::water_source_of(registry, old)
                     .filter(|&f| registry.can_waterlog(target, f))
+            } else {
+                old_wl
             };
+            if old == target && next_wl == old_wl {
+                continue;
+            }
             if next_wl != old_wl {
-                wl_ops.push((at(p), next_wl));
+                wl_state.insert(lin, next_wl);
                 relight = true;
             }
             data.set(p, target);
-            self.events.push(WorldEvent::BlockChanged {
-                pos: at(p),
-                old,
-                new: target,
-            });
+            if old != target {
+                self.events.push(WorldEvent::BlockChanged {
+                    pos: at(p),
+                    old,
+                    new: target,
+                });
+            }
             if last != Some((old, target)) {
                 relight = relight || light(old) != light(target);
                 if recoloured(registry, old, target) {
@@ -140,7 +151,9 @@ impl World {
         if changed == 0 {
             return 0;
         }
-        for (pos, wl) in wl_ops {
+        for (lin, wl) in wl_state {
+            let lp = LocalPos::from_index(usize::from(lin));
+            let pos = at(lp);
             match wl {
                 Some(f) => self.set_waterlog_raw(pos, f),
                 None => self.clear_waterlog_raw(pos),
