@@ -9,6 +9,7 @@ fn is_smooth(tile: u32, side: f32) -> bool { return side >= SMOOTH_FROM || level
 
 // `p` 处凹下去多少格，四个像素之间连成斜面。
 fn hollow_smooth(p: vec2<f32>, tile: u32, level: i32) -> f32 {
+    if tile >= PAGE * 2u { return (1. - textureSampleLevel(surfaces_third, smooth_sampler, p, tile - PAGE * 2u, f32(level)).a) * RELIEF_DEPTH; }
     if tile >= PAGE { return (1. - textureSampleLevel(surfaces_more, smooth_sampler, p, tile - PAGE, f32(level)).a) * RELIEF_DEPTH; }
     return (1. - textureSampleLevel(surfaces, smooth_sampler, p, tile, f32(level)).a) * RELIEF_DEPTH;
 }
