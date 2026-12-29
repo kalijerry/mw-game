@@ -142,6 +142,7 @@ mod tests {
             sky_light: 15,
             spin: 0.5,
             uv: [0.0, 0.0, 1.0, 1.0],
+            flat: false,
         };
         let packed = pack_particles(&[p], origin);
         assert_eq!(packed.len(), 1);

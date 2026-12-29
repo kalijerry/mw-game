@@ -3,7 +3,7 @@
 pub use mw_sandbox::cartography::{
     ITEM_CLOCK, ITEM_COMPASS, ITEM_FILLED_MAP, ITEM_RECOVERY_COMPASS, ITEM_SPYGLASS,
 };
-use mw_world::{Coord, Registry};
+use mw_world::Coord;
 
 /// 望远镜完全拉近时的视野缩放系数（与 `mw_map::SPYGLASS_FOV_SCALE` 一致）。
 pub const SPYGLASS_FOV_SCALE: f32 = 0.15;
@@ -58,18 +58,6 @@ impl ClientCartography {
     pub fn table_pos(&self) -> Option<[Coord; 3]> {
         self.table_pos
     }
-}
-
-/// 统一追加底座末尾方块（铭刻设施、主线方块、实用方块、万象仪、活塞/音符盒与制图方块），保持 `registry_setup.rs` 精简。
-pub(crate) fn register_tail_blocks(registry: &mut Registry) -> Result<(), String> {
-    mw_sandbox::enchant::register_enchant_blocks(registry)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(registry)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(registry)?;
-    mw_sandbox::omni::register_omni_block(registry)?;
-    mw_circuit::register_actuator_blocks(registry)?;
-    mw_sandbox::cartography::register_cartography_blocks(registry)?;
-    mw_sandbox::deposit::register_placed_ores(registry)?;
-    Ok(())
 }
 
 impl crate::game::VoxelGame {
