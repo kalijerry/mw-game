@@ -1,7 +1,6 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 use super::{build_post, dim_build, AuthorityState, Built};
 use crate::authority::{
-    fishing::Angling,
     pack_wire::{content, Tables},
     packs::Resolved,
     pool::prepare_world,
