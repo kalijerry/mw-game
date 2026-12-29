@@ -9,16 +9,17 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLBuffer, MTLDepthStencilState, MTLDevice, MTLIndexType, MTLPrimitiveType,
-    MTLRenderCommandEncoder, MTLRenderPipelineState, MTLResourceOptions, MTLVertexDescriptor,
-    MTLVertexFormat, MTLVertexStepFunction,
+    MTLRenderCommandEncoder, MTLRenderPipelineState, MTLResourceOptions, MTLTexture,
+    MTLVertexDescriptor, MTLVertexFormat, MTLVertexStepFunction,
 };
 
+use super::mesh::bind_attached_fragment_resources;
 use crate::device::MetalDevice;
 use crate::mesh_convert::{convert_scene_vertex, WorldVoxelVertex};
 use crate::origin::RenderOrigin;
 use crate::scene::build_mrt_pipeline;
 use crate::shader::CompiledLibrary;
-use crate::tiles::{TileArray, TILE_PAGES};
+use crate::tiles::TileArray;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -129,11 +130,18 @@ impl PartsLayer {
         self.runs.clear();
     }
 
+    pub(super) fn has_draw(&self) -> bool {
+        self.stock.is_some() && !self.runs.is_empty()
+    }
+
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn encode(
         &self,
         device: &ProtocolObject<dyn MTLDevice>,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         tiles: &TileArray,
+        shadow_tex: &ProtocolObject<dyn MTLTexture>,
+        hand_lamp_world: [f64; 4],
         depth_state: &ProtocolObject<dyn MTLDepthStencilState>,
         origin: RenderOrigin,
     ) {
@@ -177,12 +185,9 @@ impl PartsLayer {
         };
         encoder.setRenderPipelineState(&self.pso);
         encoder.setDepthStencilState(Some(depth_state));
-        // SAFETY: 纹理、采样器、顶点/实例/索引缓冲均归属当前设备并匹配槽位。
+        bind_attached_fragment_resources(encoder, tiles, shadow_tex, origin, hand_lamp_world);
+        // SAFETY: 顶点/实例/索引缓冲均归属当前设备并匹配槽位。
         unsafe {
-            for page in 0..TILE_PAGES {
-                encoder.setFragmentTexture_atIndex(Some(tiles.page(page)), page);
-            }
-            encoder.setFragmentSamplerState_atIndex(Some(&tiles.sampler), 0);
             encoder.setVertexBuffer_offset_atIndex(Some(&stock.vb), 0, 1);
             encoder.setVertexBuffer_offset_atIndex(Some(&ibuf), 0, 3);
             for run in &self.runs {

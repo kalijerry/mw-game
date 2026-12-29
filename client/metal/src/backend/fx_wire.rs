@@ -100,7 +100,7 @@ impl Backend {
         self.attached.space_count()
     }
     pub(crate) fn set_dynamic_meshes(&mut self, meshes: &[ChunkMesh]) {
-        self.attached.set_dynamic_meshes(&self.device.raw, meshes);
+        self.attached.set_dynamic_meshes(meshes);
     }
     pub(crate) fn set_unseen_meshes(&mut self, meshes: &[ChunkMesh]) {
         self.attached.set_unseen_meshes(meshes);
@@ -132,6 +132,8 @@ impl Backend {
             &self.device.raw,
             encoder,
             self.world_voxels.tiles(),
+            self.shadow.texture(),
+            self.hand_lamp,
             self.origin,
             self.wireframe,
         );
