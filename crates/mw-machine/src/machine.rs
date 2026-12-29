@@ -117,6 +117,8 @@ pub struct Machine {
     pub(crate) beam: Option<Beam>,
     /// 被调度控制器停着；不入档，由控制器按自己的状态设定。
     pub(crate) held: bool,
+    /// 最多还能新开的批数（`None` 不限，`Some(n)` 由工艺结构按耗材核定；不入档）。
+    pub(crate) start_budget: Option<u64>,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
     pub(crate) bulk: u32,
     /// 换产清洗表：配方号到清洗毫秒数，只收会在釜里留残料的配方。由方块种类给定。
@@ -199,6 +201,7 @@ impl Machine {
             withheld: Vec::new(),
             beam: None,
             held: false,
+            start_budget: None,
             bulk: 1,
             haste_pct: 0,
             saved_permille: 0,
@@ -275,8 +278,14 @@ impl Machine {
             return Err(Block::Unsteady);
         }
         let free = self.slots.saturating_sub(self.batches.len()) as u64;
+        let free = self.start_budget.map_or(free, |b| free.min(b));
         if free == 0 {
-            return Err(Block::SlotsBusy);
+            let blocked = self.start_budget == Some(0) && self.batches.len() < self.slots;
+            return Err(if blocked {
+                Block::Unserved
+            } else {
+                Block::SlotsBusy
+            });
         }
         self.startable_recipe(&order.recipe, free.min(order.remaining))
     }

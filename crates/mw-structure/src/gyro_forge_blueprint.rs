@@ -95,6 +95,7 @@ pub(crate) fn build_with(lookup: &dyn Fn(&str) -> Option<BlockId>) -> Option<Blu
                 kind,
                 allowed,
                 optional,
+                index: 0,
             },
             None => Slot::Shell { allowed, optional },
         };

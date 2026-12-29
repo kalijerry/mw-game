@@ -4,8 +4,9 @@ use crate::machine_window::{GeneratorWindow, MachineWindow, MissingRow, RecipeRo
 use crate::{GridHealth, MeterReadout, PowerFeed};
 use mw_world::{put_pos, BlockPos};
 
-const VERSION: u8 = 13;
+const VERSION: u8 = 14;
 
+mod process;
 mod reader;
 use reader::Reader;
 
@@ -103,6 +104,7 @@ impl MachineWindow {
         }
         out.extend((self.page.len() as u32).to_le_bytes());
         out.extend(&self.page);
+        process::put_process(&mut out, self.process.as_ref());
         out
     }
 
@@ -204,6 +206,7 @@ impl MachineWindow {
         let (page, rest) = r.0.split_at_checked(len).ok_or("机器窗口被截断")?;
         let page = page.to_vec();
         r.0 = rest;
+        let process = r.process()?;
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -229,6 +232,7 @@ impl MachineWindow {
             feed,
             tanks,
             page,
+            process,
         })
     }
 }

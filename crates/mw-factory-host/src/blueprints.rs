@@ -13,6 +13,8 @@ pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
     let mut out = vec![kiln_blueprint_json()];
     // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
     out.extend(mw_mod_structure::smelter_blueprint(registry));
+    // 工艺结构宿主契约的最小样例蓝图（#6051）。
+    out.extend(mw_mod_structure::process_sample_blueprint(registry));
     // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
     out.extend(PowerPlantSite::blueprints(registry));
     out.extend(StorageSite::blueprint(registry));
@@ -20,4 +22,23 @@ pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
     out.extend(ResolverSite::blueprints(registry));
     out.extend(CatalystSite::blueprints(registry));
     out
+}
+
+/// 该方块名是否属于通用工艺结构宿主（`ProcessSite`）登记的控制器。
+pub fn is_process_controller(block_name: &str) -> bool {
+    mw_mod_machine::PROCESS_SPECS
+        .iter()
+        .any(|s| s.controller_block == block_name)
+}
+
+pub(crate) fn open_process(
+    shop: &mut mw_mod_machine::Workshop,
+    registry: &Registry,
+) -> (
+    mw_mod_machine::ProcessSite,
+    std::collections::BTreeMap<mw_world::BlockId, String>,
+) {
+    let site = mw_mod_machine::ProcessSite::install(shop, registry, mw_mod_machine::PROCESS_SPECS);
+    let names = crate::machine_window::block_names(registry);
+    (site, names)
 }

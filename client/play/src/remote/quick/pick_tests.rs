@@ -65,6 +65,7 @@ fn window() -> Vec<u8> {
         faces: 0,
         tanks: Vec::new(),
         page: Vec::new(),
+        process: None,
     }
     .encode()
 }

@@ -6,12 +6,13 @@ use mw_machine::MachineView;
 use mw_world::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod alias;
 mod rivals;
 
 #[derive(Default, PartialEq, Eq)]
 pub(super) struct Choices(BTreeMap<BlockId, Station>, Precision);
 
-#[derive(Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 struct Station {
     recipes: Vec<Recipe>,
     by_id: BTreeMap<u32, usize>,

@@ -32,7 +32,28 @@ impl Factory {
     /// Replace the set of extra terminals. The network is rebuilt only when the
     /// set changes; an equal set leaves wiring and the local-edit layout alone.
     pub fn set_extra_terminals(&mut self, terminals: &[BlockPos]) {
-        let want: BTreeSet<BlockPos> = terminals.iter().copied().collect();
+        self.cables.extra_base = terminals.iter().copied().collect();
+        self.sync_extra_terminals();
+    }
+
+    /// Replace one named group of extra terminals without disturbing other groups
+    /// (such as kilns/smelters). Rebuilds the network only when the merged set changes.
+    pub fn set_extra_terminals_group(&mut self, group: &'static str, terminals: &[BlockPos]) {
+        if terminals.is_empty() {
+            self.cables.extra_groups.remove(group);
+        } else {
+            self.cables
+                .extra_groups
+                .insert(group, terminals.iter().copied().collect());
+        }
+        self.sync_extra_terminals();
+    }
+
+    fn sync_extra_terminals(&mut self) {
+        let mut want = self.cables.extra_base.clone();
+        for set in self.cables.extra_groups.values() {
+            want.extend(set.iter().copied());
+        }
         if self.cables.extra.keys().copied().collect::<BTreeSet<_>>() == want {
             return;
         }
