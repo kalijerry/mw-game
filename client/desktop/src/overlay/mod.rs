@@ -110,7 +110,7 @@ pub use death_draw::{DeathAction, DeathFocus};
 pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
-pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
+pub use net_draw::{NetAction, NetBadgeKind, NetHudState, SocialCmd};
 mod save;
 
 /// 小地图的像素边长（显示时放大两倍）。

@@ -9,6 +9,7 @@
 pub mod chat;
 pub mod command;
 pub mod complete;
+mod draft;
 pub mod edit;
 mod edit_parse;
 mod edit_suggest;
@@ -18,6 +19,7 @@ pub mod i18n;
 pub mod input;
 pub mod log;
 pub mod parse;
+mod parse_social;
 pub mod spec;
 mod suggest;
 mod targets;

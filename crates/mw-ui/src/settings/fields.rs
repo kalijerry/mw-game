@@ -130,6 +130,8 @@ pub enum Field {
     LightGrid(LightField),
     /// 隐私模式：隐藏界面上的路标/地图坐标与服务器地址。
     PrivacyMode,
+    /// 是否显示多人玩家方位指示条。
+    ShowLocatorBar,
     /// 保留死亡点历史（旧死亡点转普通路标后不自动清理）。
     KeepDeathHistory,
 }
@@ -285,5 +287,6 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.light_max",
     ),
     (Field::PrivacyMode, "settings.field.privacy_mode"),
+    (Field::ShowLocatorBar, "settings.field.show_locator_bar"),
     (Field::KeepDeathHistory, "settings.field.keep_death_history"),
 ];

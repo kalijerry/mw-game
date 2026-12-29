@@ -255,6 +255,7 @@ impl Overlay {
             self.draw_magic_warp_banner(ctx, &mut stage, info);
             self.draw_bio_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
+            self.draw_locator_bar(&p, &pal, hotbar, info);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
         }
         if info.vitals.is_some_and(|v| v.dead) {

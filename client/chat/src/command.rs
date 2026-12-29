@@ -107,6 +107,17 @@ pub enum Command {
     Dock(Option<u32>),
     /// 动作消息：`* 名字 文本`。
     Me(String),
+    /// 向指定在线玩家发送私聊消息（`/msg`、`/tell`、`/whisper`）。
+    Msg {
+        target: String,
+        text: String,
+    },
+    /// 向所在队伍成员发送消息（`/teammsg`）。
+    TeamMsg {
+        text: String,
+    },
+    /// 打开好友列表与房间邀请码面板（`/friends`）。
+    Friends,
     ClearChat,
     /// 自杀，走死亡流程（需要作弊开关或创造模式）。
     Kill,
@@ -191,6 +202,9 @@ impl Command {
             Self::Waypoint(_) => "waypoint",
             Self::Dock(_) => "dock",
             Self::Me(_) => "me",
+            Self::Msg { .. } => "msg",
+            Self::TeamMsg { .. } => "teammsg",
+            Self::Friends => "friends",
             Self::ClearChat => "clearchat",
             Self::Kill => "kill",
             Self::Heal(_) => "heal",
