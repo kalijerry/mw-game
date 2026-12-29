@@ -111,6 +111,7 @@ impl Overlay {
             bio_victory: RefCell::new(None),
             bio_victory_action: RefCell::new(None),
             bio_victory_shown,
+            advancement_toasts: RefCell::default(),
         };
         out
     }

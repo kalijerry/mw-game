@@ -7,6 +7,9 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod advancements;
+mod advancements_data;
+mod advancements_progress;
 mod audit;
 mod book;
 mod edit;
@@ -17,10 +20,15 @@ mod model;
 mod progress;
 mod quality;
 mod rewards;
+mod stats;
+mod stats_codec;
 mod table;
 mod team;
 mod wire;
 
+pub use advancements::{AdvFrame, AdvNode, AdvTab, AdvTree, AdvTrigger, MAX_ADV_KEY_LEN};
+pub use advancements_data::default_advancements;
+pub use advancements_progress::{AdvEvent, AdvProgress, MAX_ADV_BYTES, MAX_ADV_ENTRIES};
 pub use audit::{ChapterCount, Known};
 pub use book::{Book, Problem};
 pub use edit::{edit_book, Edit};
@@ -28,5 +36,9 @@ pub use layer::Layer;
 pub use model::{Chapter, Keys, Quest, Reward, Stack, Task, Text};
 pub use progress::{Event, Progress, QuestState};
 pub use rewards::ClaimError;
+pub use stats::{
+    BlockStat, GeneralStats, MobStat, MoveKind, PlayerStats, MAX_STAT_KEYS, MAX_STAT_KEY_LEN,
+};
+pub use stats_codec::{format_distance_mm, format_duration_ms, MAX_STATS_BYTES};
 pub use team::{Ledger, Outcome};
 pub use wire::{Command, Snapshot};

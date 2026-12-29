@@ -257,6 +257,7 @@ impl Overlay {
             self.draw_tools(&p, &mut stage, &pal);
             self.draw_locator_bar(&p, &pal, hotbar, info);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
+            self.draw_advancement_toasts(&p, &mut stage, &pal, info.reduced_motion);
         }
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);

@@ -3,6 +3,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod action;
+pub mod advancements_screen;
 pub mod anim;
 mod bag_panel;
 pub mod bio_hud;
@@ -81,6 +82,7 @@ pub mod slot_view;
 pub mod slots;
 pub mod social;
 pub mod sound_mute_page;
+pub mod stats_screen;
 mod tank_screen;
 mod text_select;
 pub mod theme;

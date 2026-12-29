@@ -51,5 +51,20 @@ impl Play {
         for title in self.vui.ui.ui.set_quests(snapshot) {
             self.push_notice(tr_args("ui.quest.completed", &[("title", &title)]));
         }
+        let lang = self
+            .vui
+            .ui
+            .ui
+            .settings
+            .locale
+            .split(['_', '-'])
+            .next()
+            .unwrap_or("zh")
+            .to_owned();
+        for node in self.vui.ui.ui.take_advancement_toasts() {
+            let title = node.title.get(&lang).to_owned();
+            self.overlay
+                .push_advancement_toast(title, node.frame, node.xp_reward);
+        }
     }
 }
