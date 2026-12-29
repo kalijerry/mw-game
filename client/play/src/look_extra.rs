@@ -69,10 +69,44 @@ impl VoxelGame {
         }
         totals.sort_by_key(|t| std::cmp::Reverse(t.1));
         let items = &self.dim.simulation.state().base.items;
+        if let Some(memory) = chest.memory() {
+            lines.extend(self.crafter_lines(memory, slots));
+        }
         for (item, n) in totals.into_iter().take(5) {
             let name = crate::dropped::item_def(items, item.0)
                 .map_or_else(|| format!("#{}", item.0), crate::i18n::item_def_name);
             lines.push(LookLine::detail(format!("{name} × {n}")));
+        }
+        lines
+    }
+
+    /// 合成器记着的配方：在做什么、还缺什么。
+    fn crafter_lines(
+        &self,
+        memory: &mw_mod_containers::Memory,
+        slots: &[Option<crate::chests::ChestStack>],
+    ) -> Vec<LookLine> {
+        let (items, recipes) = self.shared_catalog();
+        let Some(made) = recipes.get(&memory.recipe).map(|r| r.output) else {
+            return Vec::new();
+        };
+        let name = |id| crate::i18n::item_def_name(items.get(id));
+        let what = name(made.item);
+        let mut lines = vec![LookLine::brief(crate::i18n::tr_args(
+            "play.look.crafter.making",
+            &[("name", &what)],
+        ))];
+        let missing = memory.missing(slots, &items);
+        let list: Vec<_> = missing
+            .iter()
+            .filter_map(|(key, n)| Some(format!("{}×{n}", name(items.id(key)?))))
+            .collect();
+        if !list.is_empty() {
+            let list = list.join(" ");
+            lines.push(LookLine::brief(crate::i18n::tr_args(
+                "play.look.crafter.missing",
+                &[("list", &list)],
+            )));
         }
         lines
     }

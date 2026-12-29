@@ -93,6 +93,8 @@ pub struct VoxelUi {
     chest: Option<BlockPos>,
     /// 合成器的配方列表，第一次开合成器时建。
     crafter_options: Option<std::rc::Rc<Vec<mw_ui::machine_recipe::RecipeOption>>>,
+    /// 从某台合成器复制下来、可粘到别台的配方。
+    crafter_clip: Option<chest::CrafterClip>,
     /// 当前方块窗口是哪一格、开窗时眼睛在哪。
     opened_from: Option<(BlockPos, glam::DVec3)>,
     /// 正在显示的手提篮窗口对应的快捷栏格号。
@@ -158,6 +160,7 @@ impl VoxelUi {
             trading: None,
             chest: None,
             crafter_options: None,
+            crafter_clip: None,
             opened_from: None,
             #[cfg(feature = "farm")]
             basket: None,

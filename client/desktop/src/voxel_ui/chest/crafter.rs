@@ -11,12 +11,17 @@ use std::sync::Arc;
 /// 合成格格数，也是成品格的下标。
 const OUTPUT: usize = 9;
 
+/// 复制下来的配方：配方表里的序号和是否按信号做。
+pub(in crate::voxel_ui) type Clip = (u32, bool);
+
 /// 一帧的合成器状态。
 pub(super) struct Panel {
     items: Arc<ItemRegistry>,
     recipes: Arc<RecipeRegistry>,
     memory: Option<CrafterMemory>,
     options: Rc<Vec<RecipeOption>>,
+    /// 手上复制着的配方。
+    pub(super) clip: Option<Clip>,
     /// 本帧玩家点出来的指令。
     pub(super) cmd: Option<ContainerOp>,
 }
@@ -66,6 +71,7 @@ impl Panel {
         game: &VoxelGame,
         memory: Option<CrafterMemory>,
         options: Rc<Vec<RecipeOption>>,
+        clip: Option<Clip>,
     ) -> Self {
         let (items, recipes) = game.shared_catalog();
         Self {
@@ -73,6 +79,7 @@ impl Panel {
             recipes,
             memory,
             options,
+            clip,
             cmd: None,
         }
     }
@@ -125,12 +132,16 @@ impl Panel {
         (tr(key), Tone::Running)
     }
 
+    fn index(&self) -> Option<u32> {
+        let id = &self.memory.as_ref()?.recipe;
+        let at = self.recipes.all().iter().position(|r| &r.id == id);
+        at.map(|i| i as u32)
+    }
+
     pub(super) fn pick(&self) -> RecipePick {
-        let id = self.memory.as_ref().map(|m| m.recipe.as_str());
-        let at = id.and_then(|id| self.recipes.all().iter().position(|r| r.id == id));
         RecipePick {
             options: self.options.as_ref().clone(),
-            current: at.map(|i| i as u32),
+            current: self.index(),
             must_pick: true,
         }
     }
@@ -140,25 +151,44 @@ impl Panel {
         self.cmd = Some(op(recipe_memory::SET, count));
     }
 
+    /// 记着配方时是复制、改做法、清掉；没记时是照摆法记下，复制过的话还能粘贴。
     pub(super) fn buttons(&self) -> Vec<String> {
-        let mut out = vec![tr("ui.crafter.record")];
-        if let Some(memory) = &self.memory {
-            out.push(tr(match memory.pulse {
-                true => "ui.crafter.mode_signal",
-                false => "ui.crafter.mode_auto",
-            }));
-            out.push(tr("ui.crafter.clear"));
+        match &self.memory {
+            Some(memory) => vec![
+                tr("ui.crafter.copy"),
+                tr(match memory.pulse {
+                    true => "ui.crafter.mode_signal",
+                    false => "ui.crafter.mode_auto",
+                }),
+                tr("ui.crafter.clear"),
+            ],
+            None => {
+                let paste = self.clip.map(|_| tr("ui.crafter.paste"));
+                std::iter::once(tr("ui.crafter.record"))
+                    .chain(paste)
+                    .collect()
+            }
         }
-        out
     }
 
     pub(super) fn press(&mut self, index: usize) {
-        let pulse = self.memory.as_ref().is_some_and(|m| m.pulse);
-        self.cmd = match index {
-            0 => Some(op(recipe_memory::RECORD, 1)),
-            1 => Some(op(recipe_memory::PULSE, u32::from(!pulse))),
-            2 => Some(op(recipe_memory::SET, 0)),
-            _ => None,
+        let Some(memory) = &self.memory else {
+            self.cmd = match (index, self.clip) {
+                (0, _) => Some(op(recipe_memory::RECORD, 1)),
+                (1, Some((recipe, pulse))) => {
+                    let pulse = if pulse { recipe_memory::PASTE_PULSE } else { 0 };
+                    Some(op(recipe_memory::PASTE, (recipe + 1) | pulse))
+                }
+                _ => None,
+            };
+            return;
         };
+        let pulse = memory.pulse;
+        match index {
+            0 => self.clip = self.index().map(|i| (i, pulse)),
+            1 => self.cmd = Some(op(recipe_memory::PULSE, u32::from(!pulse))),
+            2 => self.cmd = Some(op(recipe_memory::SET, 0)),
+            _ => {}
+        }
     }
 }
