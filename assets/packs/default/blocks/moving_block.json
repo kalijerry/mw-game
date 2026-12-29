@@ -1,0 +1,8 @@
+{
+  "base:moving_block": {
+    "faces": {
+      "all": "rig_graphite"
+    },
+    "model": "faces"
+  }
+}

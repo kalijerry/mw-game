@@ -48,6 +48,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "warden"
     "ruins"
     "hull"
+    "pistons"
     "composter"
     "base_bone"
     "base_wheat"
@@ -95,6 +96,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "hull_hammer",
             "welding_torch",
         ]),
+        "pistons" => Some(&["piston", "sticky_piston", "slime_block", "honey_block"]),
         "composter" => Some(&["composter"]),
         "base_bone" => Some(&["bone", "bone_meal"]),
         "base_wheat" => Some(&["seed_wheat", "produce_wheat", "bread"]),

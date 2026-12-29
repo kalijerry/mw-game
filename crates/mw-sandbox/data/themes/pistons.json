@@ -1,0 +1,104 @@
+{
+ "items": [
+  {
+   "key": "piston",
+   "name": "活塞",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9671565
+  },
+  {
+   "key": "sticky_piston",
+   "name": "粘性活塞",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8433262
+  },
+  {
+   "key": "slime_block",
+   "name": "粘液块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7652446
+  },
+  {
+   "key": "honey_block",
+   "name": "蜂蜜块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15249982
+  }
+ ],
+ "recipes": [
+  {
+   "id": "piston",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "CIC",
+    "CRC"
+   ],
+   "key": {
+    "P": "plank",
+    "C": "cobble",
+    "I": "iron_ingot",
+    "R": "signal_wire"
+   },
+   "output": {
+    "item": "piston",
+    "count": 1
+   }
+  },
+  {
+   "id": "slime_block",
+   "station": "workbench",
+   "shape": [
+    "FFF",
+    "FCF",
+    "FFF"
+   ],
+   "key": {
+    "F": "fiber",
+    "C": "clay"
+   },
+   "output": {
+    "item": "slime_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "honey_block",
+   "station": "workbench",
+   "shape": [
+    "BBB",
+    "BCB",
+    "BBB"
+   ],
+   "key": {
+    "B": "berry",
+    "C": "clay"
+   },
+   "output": {
+    "item": "honey_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "sticky_piston",
+   "station": "workbench",
+   "shape": [
+    "S",
+    "P"
+   ],
+   "key": {
+    "S": "slime_block",
+    "P": "piston"
+   },
+   "output": {
+    "item": "sticky_piston",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

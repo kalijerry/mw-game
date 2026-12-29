@@ -46,6 +46,8 @@ fn clamps_out_of_range_and_nan_volumes() {
         mute_unfocused: true,
         spatial_mode: SpatialAudioMode::Auto,
         muted_sounds: BTreeSet::new(),
+        music_gap_secs: 999,
+        subtitles: true,
     };
     let clamped = raw.clone().clamped();
     assert_eq!(clamped.music, 0.0);

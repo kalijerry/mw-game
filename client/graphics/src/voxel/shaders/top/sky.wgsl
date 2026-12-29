@@ -150,7 +150,8 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
 // 天空颜色和它占的份额。水面同一像素的倒影、折射和最终合成都用这一份。
 fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     let d = length(to);
-    let amount = smoothstep(g.range.x, g.range.y, d);
+    let start = select(g.range.x, g.range.x * 0.72, on(FX_IMPROVED_FOG));
+    let amount = smoothstep(start, g.range.y, d);
     if amount <= 0. { return vec4(0.); }
     let dir = to / d;
     // 融进同一个像素上带云的天空，云不会被地形的轮廓切出台阶。云图是主画面的，

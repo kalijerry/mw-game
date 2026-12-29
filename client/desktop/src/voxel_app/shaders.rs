@@ -252,6 +252,7 @@ impl Play {
             sharpness: u.sharpness(),
             glow,
             depth_blur,
+            improved_fog: s.improved_fog,
         };
         #[cfg(feature = "lab")]
         let quality = crate::lab::upscale::quality(quality);

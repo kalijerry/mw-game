@@ -126,7 +126,8 @@ fn launch(
         if usable && !carried && rides.get(b.0 as usize) != Some(&true) {
             idle.borrow_mut().insert(b);
         }
-        let locked = boxes.locks.get(at).is_some() || boxes.disposals.get(at).is_some();
+        let locked =
+            boxes.locks.get(at).is_some_and(|a| a.locked()) || boxes.disposals.get(at).is_some();
         locked || (boxes.get(at).is_some() && !carried)
     };
     let (_, terrain) = st
