@@ -256,6 +256,7 @@ pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;
+pub use state_save::{DeferredBlocks, SavedBlockPages};
 pub use tank_window::{TankCell, TankWindow};
 pub use tether_mark::{TetherMark, SEGMENT_TALL};
 pub use tool_use::{tool_use, ToolEffect, CABLE_CUTTER};

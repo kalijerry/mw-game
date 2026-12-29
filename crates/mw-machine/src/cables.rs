@@ -75,6 +75,7 @@ pub struct CableMap {
     extra_base: BTreeSet<BlockPos>,
     /// 按宿主模块分组的额外端子，避免后写的站点覆盖先写的站点。
     extra_groups: BTreeMap<&'static str, BTreeSet<BlockPos>>,
+    pub(crate) resident_rev: u64,
 }
 
 /// Keep global position order for deterministic node IDs. Per-chunk counts let
@@ -236,8 +237,7 @@ impl CableMap {
         self.wires.at.is_empty()
     }
 
-    /// Unloading terrain never breaks a cable. Reconcile the actual blocks
-    /// on reload, including edits made while this chunk was absent.
+    /// Unloading terrain never breaks a cable; reconcile blocks on reload.
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
         let mut changed = false;
         for event in events {
@@ -273,16 +273,16 @@ impl CableMap {
                 WorldEvent::ChunkUnloaded(_) => {}
             }
         }
-        // An explicit empty apply invalidates the optional index as before.
         if changed || events.is_empty() {
             self.layout = None;
+        }
+        if changed {
+            self.resident_rev = self.resident_rev.wrapping_add(1);
         }
         changed
     }
 
-    /// Nodes follow cable position order, so every run builds the same network.
-    /// Terminals with no cable on any face get a node of their own, unless a direct
-    /// drive shares it with a touching machine.
+    /// Nodes follow cable position order; isolated terminals get their own node.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
         self.build_network(terminals, &Bodies::default()).net
     }

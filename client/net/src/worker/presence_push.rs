@@ -197,6 +197,9 @@ impl PushListener {
         if let Some(dig) = pushed.dig {
             let _ = self.events.send(SessionEvent::Dig(dig));
         }
+        if let Some(locator) = pushed.locator {
+            let _ = self.events.send(SessionEvent::Locator(locator));
+        }
         let _ = self.events.send(SessionEvent::Presence {
             settled: ack.settled,
             own: ack.own,

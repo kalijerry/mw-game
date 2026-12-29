@@ -71,6 +71,15 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
         RemoteCmd::PasteBlocks(cells) => SessionCmd::PasteBlocks(cells),
         RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
+        RemoteCmd::PickBlock {
+            pos,
+            with_data,
+            slot,
+        } => SessionCmd::PickBlock {
+            pos,
+            with_data,
+            slot,
+        },
         RemoteCmd::Container {
             pos,
             kind,

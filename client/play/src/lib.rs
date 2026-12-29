@@ -25,6 +25,7 @@ mod booms;
 #[cfg(feature = "combat")]
 mod bow;
 mod bucket_use;
+pub mod build_qol;
 pub mod build_tool;
 mod camera_view;
 pub mod cartography;
@@ -99,6 +100,7 @@ mod dwell;
 mod dwell_tests;
 mod horn;
 mod host;
+pub mod hotbar_presets;
 mod hunger;
 pub mod i18n;
 mod keep_loaded;

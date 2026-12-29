@@ -53,16 +53,19 @@ fn player_lines(line: &str, allow_cheats: bool, players: &[String]) -> Vec<Strin
     let Some(spec) = head.first().and_then(|w| crate::spec::find(w)) else {
         return Vec::new();
     };
-    let here = matches!(
+    let msg_target = matches!((spec.name, head.len()), ("msg", 1));
+    let cheat_target = matches!(
         (spec.name, head.len()),
         ("give" | "clear" | "kill" | "heal" | "spawnpoint" | "tp", 1) | ("gamemode" | "tp", 2)
     );
-    if !allow_cheats || !here || players.is_empty() {
+    if (!msg_target && (!allow_cheats || !cheat_target)) || players.is_empty() {
         return Vec::new();
     }
     let want = partial.to_lowercase();
-    ["@a", "@s"]
-        .into_iter()
+    let selectors: &[&str] = if msg_target { &[] } else { &["@a", "@s"] };
+    selectors
+        .iter()
+        .copied()
         .chain(players.iter().map(String::as_str))
         .filter(|w| w.to_lowercase().starts_with(&want))
         .map(|w| format!("/{} {w}", head.join(" ")))

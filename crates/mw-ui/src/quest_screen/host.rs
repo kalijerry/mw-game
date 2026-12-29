@@ -10,6 +10,28 @@ impl Ui {
     /// 收下宿主给的任务书快照，返回这次新完成的任务标题（供完成提示）。
     pub fn set_quests(&mut self, snapshot: &Snapshot) -> Vec<String> {
         let lang = super::text::lang(&self.settings.locale).to_owned();
+        if let Some(adv) = &snapshot.advancements {
+            // 首份快照只建立基线，避免重进存档/重连时把历史已解锁进度重弹一遍。
+            if self.adv_loaded {
+                for node in self.adv_tree.nodes() {
+                    if adv.is_unlocked(&node.id) && !self.adv_progress.is_unlocked(&node.id) {
+                        self.pending_adv_toasts.push(node.clone());
+                    }
+                }
+            }
+            self.adv_progress = adv.clone();
+            self.adv_loaded = true;
+        }
+        if let Some(stats) = &snapshot.stats {
+            self.player_stats = stats.clone();
+        }
+        if let Screen::Menu(menu) = &mut self.screen {
+            menu.sync_advancements_stats(
+                self.adv_progress.clone(),
+                self.player_stats.clone(),
+                &lang,
+            );
+        }
         match &mut self.quests {
             Some(screen) => {
                 screen.lang = lang;
@@ -56,9 +78,28 @@ impl Ui {
     /// 换世界时丢掉上一本任务书。
     pub fn clear_quests(&mut self) {
         self.quests = None;
+        self.adv_progress = mw_quest::AdvProgress::default();
+        self.adv_loaded = false;
+        self.player_stats = mw_quest::PlayerStats::default();
+        self.pending_adv_toasts.clear();
         if matches!(self.screen, Screen::Quests) {
             self.close();
         }
+    }
+
+    /// 取出新解锁、待右上角弹窗提示的进度里程碑节点。
+    pub fn take_advancement_toasts(&mut self) -> Vec<mw_quest::AdvNode> {
+        std::mem::take(&mut self.pending_adv_toasts)
+    }
+
+    /// 只读访问当前玩家的进度里程碑账本。
+    pub fn advancements_progress(&self) -> &mw_quest::AdvProgress {
+        &self.adv_progress
+    }
+
+    /// 只读访问当前玩家的行为统计账本。
+    pub fn player_stats(&self) -> &mw_quest::PlayerStats {
+        &self.player_stats
     }
 
     /// 任务里点物品换到配方页；配方页关掉时回到任务书。

@@ -71,6 +71,7 @@ pub struct VoxelGame {
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
+    pub(crate) build_assist: crate::build_qol::BuildAssist,
     pub(crate) sculpt: mw_sculpt::SculptSession,
     pub(crate) sculpt_allowed: bool,
     pub(crate) sculpt_attack_was_held: bool,

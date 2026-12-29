@@ -163,6 +163,7 @@ impl AuthorityState {
             }
             self.announce_death(who.0, cause);
             self.story.mainline.note_death();
+            super::quest::advancements::record_death(self, who.0, cause);
             self.notify_players_changed();
         }
         if !hit_landed {

@@ -86,7 +86,6 @@ impl Play {
         if down && global.is_some_and(|k| self.global_key(k, !repeat)) {
             return;
         }
-        let keys = &self.vui.ui.ui.settings.keys;
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
             if down && chord == "Ctrl+KeyA" {
@@ -100,6 +99,10 @@ impl Play {
         if self.vui.ui.ui.keys_typing() {
             return;
         }
+        if self.handle_preset_hotkey(raw, down, repeat) {
+            return;
+        }
+        let keys = &self.vui.ui.ui.settings.keys;
         if let Some(a) = super::binds::pointer_action(keys, &chord, &at) {
             if !repeat {
                 self.pointer_button(a, down);

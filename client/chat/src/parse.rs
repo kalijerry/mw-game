@@ -95,25 +95,6 @@ fn time(args: &[&str]) -> Option<TimeOp> {
     }
 }
 
-fn weather(word: &str) -> Option<String> {
-    let lower = word.to_lowercase();
-    match lower.as_str() {
-        "clear" => Some("clear".into()),
-        w if crate::i18n::matches_alias("chat.alias.clear", w) => Some("clear".into()),
-        "rain" => Some("rain".into()),
-        w if crate::i18n::matches_alias("chat.alias.rain", w) => Some("rain".into()),
-        "thunder" => Some("thunder".into()),
-        w if crate::i18n::matches_alias("chat.alias.thunder", w) => Some("thunder".into()),
-        _ if lower
-            .split_once(':')
-            .is_some_and(|(ns, p)| !ns.is_empty() && !p.is_empty()) =>
-        {
-            Some(lower)
-        }
-        _ => None,
-    }
-}
-
 fn tp(args: &[&str]) -> Option<TpTarget> {
     match args {
         ["spawn"] => Some(TpTarget::Spawn),
@@ -121,17 +102,6 @@ fn tp(args: &[&str]) -> Option<TpTarget> {
         [x, y, z] => Some(TpTarget::Coords([coord(x)?, coord(y)?, coord(z)?])),
         [] => None,
         name if coord(name[0]).is_none() => Some(TpTarget::Waypoint(name.join(" "))),
-        _ => None,
-    }
-}
-
-fn waypoint(args: &[&str]) -> Option<WaypointOp> {
-    match args {
-        ["list"] => Some(WaypointOp::List),
-        ["add", name @ ..] if !name.is_empty() => Some(WaypointOp::Add(name.join(" "))),
-        ["remove" | "rm" | "del", name @ ..] if !name.is_empty() => {
-            Some(WaypointOp::Remove(name.join(" ")))
-        }
         _ => None,
     }
 }
@@ -181,7 +151,9 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "sethome" => no_args(Command::SetHome),
         "time" => time(&args).map(Command::Time).ok_or_else(bad),
         "weather" => match args.as_slice() {
-            [w] => weather(w).map(Command::Weather).ok_or_else(bad),
+            [w] => crate::parse_social::weather(w)
+                .map(Command::Weather)
+                .ok_or_else(bad),
             _ => Err(bad()),
         },
         "give" => targets::give(&args, bad),
@@ -241,10 +213,15 @@ pub fn parse(line: &str) -> Result<Command, String> {
             [s] => switch(s).map(|v| Command::Minimap(Some(v))).ok_or_else(bad),
             _ => Err(bad()),
         },
-        "waypoint" => waypoint(&args).map(Command::Waypoint).ok_or_else(bad),
+        "waypoint" => crate::parse_social::waypoint(&args)
+            .map(Command::Waypoint)
+            .ok_or_else(bad),
         "dock" => Command::dock(&args).ok_or_else(bad),
         "me" if !args.is_empty() => Ok(Command::Me(args.join(" "))),
         "me" => Err(bad()),
+        "msg" => crate::parse_social::msg(&args).ok_or_else(bad),
+        "teammsg" => crate::parse_social::teammsg(&args).ok_or_else(bad),
+        "friends" => no_args(Command::Friends),
         "clearchat" => no_args(Command::ClearChat),
         "kill" => match args.as_slice() {
             [] => Ok(Command::Kill),
