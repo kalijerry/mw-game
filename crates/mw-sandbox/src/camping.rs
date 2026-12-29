@@ -106,8 +106,7 @@ pub fn register_camping_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
     let mut ids = Vec::new();
     let fallback_tex = fallback_textures(reg)?;
     if reg.lookup(HAY_BALE).is_none() {
-        let mut def = BlockDef::solid(HAY_BALE, fallback_tex[0]);
-        def.textures = fallback_tex;
+        let mut def = reg.texture_slots().solid(HAY_BALE, TextureLayout::Capped)?;
         def.break_ms = 500;
         ids.push(reg.register(def)?);
     }
