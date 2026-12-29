@@ -17,7 +17,7 @@ pub const COLORS: [&str; 4] = ["", "_blue", "_green", "_yellow"];
 
 /// 自己不换外观、只等信号的方块。它们收到信号时出现在 [`crate::Output::signals`] 里，由各自的宿主处理。
 /// 新的受控方块在这里加一行即可，没登记的名字不起作用。
-pub const RECEIVERS: [&str; 20] = [
+pub const RECEIVERS: [&str; 21] = [
     "base:tnt",
     "base:hopper",
     "base:hopper_east",
@@ -38,6 +38,7 @@ pub const RECEIVERS: [&str; 20] = [
     "base:sticky_piston:west",
     "base:sticky_piston:up",
     "base:sticky_piston:down",
+    "base:note_block",
 ];
 
 const DOORS: [(&str, bool, bool); 4] = [
