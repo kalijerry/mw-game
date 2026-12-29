@@ -2,8 +2,9 @@
 
 use super::tests::remote;
 use super::*;
+use crate::{Mode, Survival};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
-use mw_player::CellVec;
+use mw_player::{CellVec, UseAction};
 
 #[test]
 fn gate_address_book_forwards_tool_use_unless_aimed_at_usable_block() {
