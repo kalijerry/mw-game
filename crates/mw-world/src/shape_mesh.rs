@@ -74,20 +74,28 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     let Some(def) = s.registry.def(id) else {
         return;
     };
-    let parts: Vec<PartBox> = match &def.shape {
-        Shape::Boxes(b) => b
-            .iter()
-            .map(|&aabb| PartBox {
-                aabb,
-                textures: def.textures,
-                tilt: Tilt::NONE,
-                glow: false,
-                flame: false,
-            })
-            .collect(),
-        Shape::Parts(_) => parts_boxes(s.world, s.registry, pos),
-        Shape::Cross(_) => return crate::cross_mesh::mesh_cross(s, pos, local, def, out),
-        Shape::Full => return,
+    let plain_box = |aabb| PartBox {
+        aabb,
+        textures: def.textures,
+        tilt: Tilt::NONE,
+        glow: false,
+        flame: false,
+    };
+    let parts: Vec<PartBox> = if def
+        .state
+        .is_some_and(|st| st.kind == crate::state::StateKind::Stairs)
+    {
+        crate::stair_boxes::stair_boxes_at(s.world, s.registry, pos)
+            .into_iter()
+            .map(plain_box)
+            .collect()
+    } else {
+        match &def.shape {
+            Shape::Boxes(b) => b.iter().copied().map(plain_box).collect(),
+            Shape::Parts(_) => parts_boxes(s.world, s.registry, pos),
+            Shape::Cross(_) => return crate::cross_mesh::mesh_cross(s, pos, local, def, out),
+            Shape::Full => return,
+        }
     };
     let mesh = if def.translucent {
         &mut out.translucent
@@ -134,7 +142,16 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 let level = !matches!(face, Face::PosY | Face::NegY);
                 let same = nb == id && (level || carries_on(s, pos, b, face));
                 let glass = def.translucent && (same || s.registry.def(nb).is_some_and(whole));
-                if s.registry.face_occludes(nb, face.opposite()) || glass {
+                let stair_hit = !def.translucent
+                    && crate::stair_boxes::box_covered_by_neighbor(
+                        s.world,
+                        s.registry,
+                        pos.neighbor(face),
+                        nb,
+                        b,
+                        (a, ua, va, positive),
+                    );
+                if s.registry.face_occludes(nb, face.opposite()) || glass || stair_hit {
                     continue;
                 }
             }
