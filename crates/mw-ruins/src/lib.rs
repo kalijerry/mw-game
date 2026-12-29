@@ -13,6 +13,9 @@ mod plot_dim;
 mod plot_layout;
 mod query;
 mod stage;
+mod surface_sites;
+mod surface_sites_query;
+mod surface_sites_themes;
 pub mod world_deep_ruins;
 pub mod world_deep_ruins_later;
 pub mod world_frontier_islands;
@@ -29,6 +32,9 @@ pub use plot_dim::*;
 pub use plot_layout::*;
 pub use query::*;
 pub use stage::*;
+pub use surface_sites::*;
+pub use surface_sites_query::*;
+pub use surface_sites_themes::*;
 
 use mw_worldgen::hash::{below, hash3};
 
