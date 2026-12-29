@@ -166,10 +166,12 @@ fn same_colored_glass_wall_culls_internal_faces_across_chunk_border() {
     }
     let m = mesh(&cells);
     // 区块 x=0 只含 x=0..=1、y=1..=3、z=4..=5 共 2×3×2=12 格：
-    // 朝 +X、±Y、±Z 的外表面保留，x=0 与 x=-1/x=1 之间的共享内面全部剔除。
+    // 朝 +X、±Y、±Z 的外表面保留，x=0/x=-1 与 x=0/x=1 之间的共享内面全部剔除。
     let all = textures(&m.translucent);
-    let inner_x = all.iter().filter(|f| (f.0 == 0 || f.0 == 1) && f.1[0] == 0);
+    let inner_x = all.iter().filter(|f| (f.0 == 0 || f.0 == 1) && f.1[0] < 2);
     assert_eq!(inner_x.count(), 0, "同色玻璃内部或跨区块共享面不应输出");
+    let outer_x = all.iter().filter(|f| f.0 == 0 && f.1[0] == 2);
+    assert_eq!(outer_x.count(), 6, "外侧 +X 面应保留 3×2 格");
 }
 
 #[test]

@@ -201,7 +201,7 @@ const OPAQUE_ALPHA = 0.99;
         if translucent { discard; }
         return vec4(flame(i), 1.);
     }
-    let tex = textureSample(images, nearest, i.uv, i.image);
+    let tex = textureSampleLevel(images, nearest, i.uv, i.image, 0.);
     if translucent {
         if tex.a <= 0. || tex.a >= OPAQUE_ALPHA { discard; }
     } else if tex.a < OPAQUE_ALPHA {

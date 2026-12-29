@@ -27,10 +27,15 @@ fn wall() -> ChunkMesh {
     mesh
 }
 
-fn hand(r: &mut Renderer, key: u64, color: [u8; 4]) {
-    // 先画近处的三角形。投影重合的绿色背板不能盖住它。
+fn hand_with_triangles(r: &mut Renderer, key: u64, color: [u8; 4], with_backing: bool) {
+    // 先画近处的三角形。开启背板时，投影重合的绿色背板在 color 不透明时不能盖住它。
     let mut vertices = Vec::new();
-    for (z, image) in [(1., 0), (2., 1)] {
+    let layers: &[_] = if with_backing {
+        &[(1., 0), (2., 1)]
+    } else {
+        &[(1., 0)]
+    };
+    for &(z, image) in layers {
         for (x, y) in [(-0.5, -0.4), (0.5, -0.4), (0., 0.5)] {
             vertices.push(HandVertex {
                 pos: [x * z, y * z, -z],
@@ -51,6 +56,10 @@ fn hand(r: &mut Renderer, key: u64, color: [u8; 4]) {
             ..Default::default()
         },
     }));
+}
+
+fn hand(r: &mut Renderer, key: u64, color: [u8; 4]) {
+    hand_with_triangles(r, key, color, true);
 }
 
 /// 返回中心、左上角和红色边缘有没有部分覆盖的像素。
@@ -171,17 +180,31 @@ fn transparent_and_translucent_hand_blend_with_the_scene() {
 
     for (name, pack) in [("direct", &fast), ("layered", &basic)] {
         r.set_shader_pack(pack).unwrap();
-        // 全透明黑色像素（如 glass.png 中心）应完全透出背景墙，不能变成纯黑。
-        hand(&mut r, 10, [0, 0, 0, 0]);
+        // 全透明黑色像素（如 glass.png 中心）在无背板时应完全透出背景蓝墙，不能变成纯黑。
+        hand_with_triangles(&mut r, 10, [0, 0, 0, 0], false);
         let (clear, _, _) = shot(&mut r);
         assert_eq!(clear, wall_rgb, "{name}: 全透明手持像素不应盖成黑块");
 
-        // 半透明红色应与背景蓝墙混合，同时保留背景蓝色分量。
-        hand(&mut r, 11, [255, 0, 0, 128]);
+        // 半透明红色在无背板时应与背景蓝墙混合，同时保留背景蓝色分量。
+        hand_with_triangles(&mut r, 11, [255, 0, 0, 128], false);
         let (tinted, _, _) = shot(&mut r);
         assert!(
             tinted[0] > 40 && tinted[2] > 40 && tinted[2] < wall_rgb[2],
             "{name}: 半透明手持像素应与背景混合：wall={wall_rgb:?} tinted={tinted:?}"
+        );
+
+        // 有不透明绿背板时，全透明前景应透出绿背板，半透明红前景应与绿背板混合。
+        hand_with_triangles(&mut r, 12, [0, 0, 0, 0], true);
+        let (behind, _, _) = shot(&mut r);
+        assert!(
+            behind[1] > 80 && behind[0] == 0 && behind[2] == 0,
+            "{name}: 全透明前景应透出绿色背板：{behind:?}"
+        );
+        hand_with_triangles(&mut r, 13, [255, 0, 0, 128], true);
+        let (over_arm, _, _) = shot(&mut r);
+        assert!(
+            over_arm[0] > 40 && over_arm[1] > 40 && over_arm[1] < behind[1] && over_arm[2] == 0,
+            "{name}: 半透明前景应与绿色背板混合：behind={behind:?} over_arm={over_arm:?}"
         );
     }
 }

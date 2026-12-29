@@ -16,10 +16,28 @@ pub(super) fn open_frame(color: &mut Vec<u8>, surface: &mut Surface, size: u32, 
     }
 }
 
-/// 最外圈一格的十六分之一是边框，画出来只留一半宽；让出来的像素取里面一圈的，开口边再避开一圈内角斜边。
+/// 仅当内角存在介于边中点与不透明边框之间的斜边像素时才加深采样，避免 32/64 原生贴图切到斜向高光。
+fn has_inner_bevel(px: &[u8], size: u32, frame: u32) -> bool {
+    if size < 4 || frame * 2 >= size {
+        return false;
+    }
+    let (hi, mid) = (size - 1 - frame, size / 2);
+    let alpha = |x: u32, y: u32| px[((y * size + x) * 4 + 3) as usize];
+    let step = |corner: u8, edge: u8| corner > edge && corner < 255;
+    step(alpha(frame, frame), alpha(mid, frame))
+        || step(alpha(hi, frame), alpha(mid, frame))
+        || step(alpha(frame, hi), alpha(mid, hi))
+        || step(alpha(hi, hi), alpha(mid, hi))
+}
+
+/// 最外圈一格的十六分之一是边框，画出来只留一半宽；让出来的像素取里面一圈的，有内角斜边时开口边再避开一圈。
 fn reframed(px: &[u8], size: u32, open: u8) -> Vec<u8> {
     let (frame, line) = ((size / 16).max(1), (size / 32).max(1));
-    let deep = (frame * 2).min((size / 4).max(frame));
+    let deep = if has_inner_bevel(px, size, frame) {
+        (frame * 2).min((size / 4).max(frame))
+    } else {
+        frame
+    };
     let last = size - 1;
     let opened = |bit: u8| open >> bit & 1 == 1;
     let shut = |bit: u8, away: u32| !opened(bit) && away < line;
@@ -109,6 +127,29 @@ mod tests {
             assert_eq!(row(31), 255, "右侧竖框应保持连续");
             for x in 1..31 {
                 assert_eq!(row(x), 88, "上下开口处 ({x}, {y}) 不应残留内角斜边");
+            }
+        }
+    }
+
+    #[test]
+    fn native_32px_open_seam_keeps_diagonal_glint_untouched() {
+        let mut px = vec![0u8; 32 * 32 * 4];
+        for y in 0..32u32 {
+            for x in 0..32u32 {
+                let border = !(2..30).contains(&x) || !(2..30).contains(&y);
+                let glint = (x == 6 && y == 4) || (x == 7 && y == 5);
+                let a = if border || glint { 255 } else { 88 };
+                let at = ((y * 32 + x) * 4) as usize;
+                px[at..at + 4].copy_from_slice(&[42, 42, 56, a]);
+            }
+        }
+        let out = reframed(&px, 32, 0b1100);
+        for y in [0u32, 1, 30, 31] {
+            let row = |x: u32| out[((y * 32 + x) * 4 + 3) as usize];
+            assert_eq!(row(0), 255);
+            assert_eq!(row(31), 255);
+            for x in 1..31 {
+                assert_eq!(row(x), 88, "原生 32px 开口处 ({x}, {y}) 不应拉长斜向高光");
             }
         }
     }
