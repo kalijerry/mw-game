@@ -239,7 +239,7 @@ def generate(out, size=16, repaint=None, changed=frozenset()):
         painted = texture_art.overlay(out, size=size, only=texture_art.block_color, changed=changed)
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
-    surfaces = maps(out / "textures" / "block", block_art.table(blocks()), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
+    surfaces = maps(out / "textures" / "block", block_art.table(blocks()), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)), script=blocks())
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(block_art.table(blocks()), surfaces)))
     write_rigs(out)

@@ -143,6 +143,12 @@ def _mineral(tile, host):
     return lambda x, y: sum(abs(art[x, y][i] - rock[x, y][i]) for i in range(3)) > 40
 
 
+def ruled(name, looks):
+    """`surface_of` 认不认得这个名字。"""
+    return bool(NO_MAP.fullmatch(name) or name in looks or name.startswith(("ore_", "vault_ore_"))
+                or any(pattern.fullmatch(name) for pattern, _ in RULES))
+
+
 def surface_of(name, tile, classic, own, by_art, looks):
     """The map of `tile`. `classic(name)` is the 16 px tile of the same pack family and `own(name)` a tile of this
     pack; `by_art` says that `tile` was painted on its own. Otherwise it shows the classic drawing, and shares its map
