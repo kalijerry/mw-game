@@ -119,17 +119,18 @@ pub(in crate::authority) fn sweep_hit_targets(
     let dmg = ((u64::from(base_damage) * u64::from(sweep_permille.min(1_000))) / 1_000)
         .max(1)
         .min(u64::from(u32::MAX)) as u32;
-    let r_sq = (SWEEP_RADIUS_MM as u128) * (SWEEP_RADIUS_MM as u128);
+    let r = SWEEP_RADIUS_MM as u128;
+    let r_sq = r * r;
     let mut hits: Vec<u64> = candidates
         .iter()
         .filter(|&&(id, pos)| {
             if id == primary_id {
                 return false;
             }
+            let dy = pos[1].abs_diff(primary_pos_mm[1]);
             let dx = pos[0].abs_diff(primary_pos_mm[0]) as u128;
             let dz = pos[2].abs_diff(primary_pos_mm[2]) as u128;
-            let dy = pos[1].abs_diff(primary_pos_mm[1]);
-            dy <= 2_000 && dx * dx + dz * dz <= r_sq
+            dy <= 2_000 && dx <= r && dz <= r && dx * dx + dz * dz <= r_sq
         })
         .map(|&(id, _)| id)
         .collect();
@@ -199,5 +200,17 @@ mod tests {
         ];
         let out = sweep_hit_targets(1, primary, &cands, 2, 10, 400);
         assert_eq!(out, vec![(2, 4), (4, 4)]);
+    }
+
+    #[test]
+    fn sweep_rejects_extreme_coords_without_overflow_or_wrap() {
+        let primary = [Coord::MIN, 64_000, 0];
+        let cands = [
+            (2, [Coord::MAX, 64_000, 6_074_001_000]),
+            (3, [Coord::MAX, 64_000, Coord::MIN]),
+            (4, [Coord::MIN + 2_500, 64_000, 0]),
+        ];
+        let out = sweep_hit_targets(1, primary, &cands, 3, 10, 400);
+        assert_eq!(out, vec![(4, 4)]);
     }
 }

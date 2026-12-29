@@ -69,10 +69,10 @@ pub fn weapon_damage_with_enchants(
     if base == 0 {
         return 0;
     }
-    let mult = 1_000i64
-        .saturating_add(i64::from(mod_.damage_bonus_permille))
+    let mult = 1_000i128
+        .saturating_add(i128::from(mod_.damage_bonus_permille))
         .max(100);
-    let mut dmg = ((i64::from(base) * mult + 500) / 1_000).max(1) as u32;
+    let mut dmg = ((i128::from(base) * mult + 500) / 1_000).clamp(1, i128::from(u32::MAX)) as u32;
     if mod_.density_level > 0 && fall_blocks > 0 {
         // 每下落 1 格按重坠压迫等级附加 1 点整数伤害（上限 40 点防止溢出）。
         let bonus = fall_blocks
@@ -87,9 +87,11 @@ pub fn weapon_damage_with_enchants(
     dmg
 }
 
-/// 计算剑类满蓄力横扫伤害千分比：未带 `arc_sweep` 时采用基础 `300‰`。
+/// 计算剑类满蓄力横扫伤害千分比：未带 `arc_sweep` 时采用基础 `300‰`，上限 `1000‰`。
 pub const fn sweep_damage_permille(arc_sweep_permille: u16) -> u16 {
-    if arc_sweep_permille > BASE_SWEEP_PERMILLE {
+    if arc_sweep_permille > 1_000 {
+        1_000
+    } else if arc_sweep_permille > BASE_SWEEP_PERMILLE {
         arc_sweep_permille
     } else {
         BASE_SWEEP_PERMILLE
@@ -106,11 +108,12 @@ pub const fn xp_mend_repair(xp_amount: u64) -> u32 {
     }
 }
 
-/// 按 `quick_draw` 等级计算弩装填时间（每级缩短 `200‰`，下限 `250 ms`）。
+/// 按 `quick_draw` 等级计算弩装填时间（每级缩短 `200‰`，下限 `min(250, base_ms)` ms）。
 pub fn crossbow_reload_ms(base_ms: u32, quick_draw_level: u8) -> u32 {
     let red = u32::from(quick_draw_level.min(3)).saturating_mul(200);
     let keep = 1_000u64.saturating_sub(u64::from(red));
-    ((u64::from(base_ms) * keep) / 1_000).max(250) as u32
+    let floor = base_ms.min(250);
+    ((u64::from(base_ms) * keep) / 1_000).max(u64::from(floor)) as u32
 }
 
 /// 基于 `(world_seed, actor_id, loot_level)` 的确定性掠夺额外掉落数量。

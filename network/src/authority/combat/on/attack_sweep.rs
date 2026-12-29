@@ -22,7 +22,7 @@ pub(super) fn effective_bonus_percent(
         .max(100) as u64;
     mult = (mult * ench_mult + 500) / 1_000;
     if fall_crit {
-        mult = u64::from(apply_fall_crit(mult as u32, true));
+        mult = u64::from(apply_fall_crit(mult.min(u64::from(u32::MAX)) as u32, true));
     }
     mult.saturating_sub(100).min(u64::from(u32::MAX)) as u32
 }

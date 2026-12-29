@@ -271,4 +271,22 @@ fn weapon_and_tool_weapon_targets_mutex_and_runtime_helpers_work() {
     assert_eq!(weapon_damage_with_enchants(8, &mm, 4, true), 8 + 12 + 4);
     assert_eq!(refund_cleanse(4), 38);
     assert_eq!(refund_cleanse(5), 52);
+    assert_eq!(sweep_damage_permille(5_000), 1_000);
+    assert_eq!(crossbow_reload_ms(100, 3), 100);
+    let brittle = WeaponEnchantMod {
+        damage_bonus_permille: 350,
+        ..WeaponEnchantMod::default()
+    };
+    assert_eq!(
+        weapon_damage_with_enchants(u32::MAX, &brittle, 0, false),
+        u32::MAX
+    );
+    let extreme = WeaponEnchantMod {
+        damage_bonus_permille: i32::MAX,
+        ..WeaponEnchantMod::default()
+    };
+    assert_eq!(
+        weapon_damage_with_enchants(u32::MAX, &extreme, 100, true),
+        u32::MAX
+    );
 }
