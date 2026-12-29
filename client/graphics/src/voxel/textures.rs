@@ -106,7 +106,7 @@ pub struct TileArray {
 }
 
 /// One page of `layers` square layers with all mip levels. An unused page is a single texel,
-/// because the shaders bind both.
+/// because the shaders bind all pages.
 pub(super) fn page(device: &Device, label: &str, size: u32, layers: usize) -> Texture {
     let size = if layers == 0 { 1 } else { size };
     device.create_texture(&TextureDescriptor {
