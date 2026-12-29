@@ -24,6 +24,10 @@ pub use super::service::optrace::MAX_OP_RECORDS;
 pub(crate) use super::service::optrace::OPTRACE_REQUEST;
 pub use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub use super::vault_query::VaultSnapshot;
+pub use super::vehicle_query::VEHICLE_RANGE;
+pub(crate) use super::vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};
+pub(crate) use super::wildlife::REQUEST as WILDLIFE_REQUEST;
+pub use super::wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
 pub use super::face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use mw_actions::chain::ChainRules;

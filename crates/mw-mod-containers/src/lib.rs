@@ -20,6 +20,7 @@
 mod changes;
 mod chest;
 mod convert;
+pub mod copper;
 pub mod crafter;
 pub mod disposal;
 pub mod dock;
@@ -51,6 +52,9 @@ pub use convert::{
     cap_of_word, cycle_rank, deepen, drawer_spec, fit_large, large_room, pairs, rank_bits,
     rank_of_word, route_slot, shown, shown_cap, DrawerSpec, Pairs, CONVERT_FLAG, DEPTH_KIT_ITEM,
     RANK_TOOL_ITEM, RATIO,
+};
+pub use copper::{
+    crafter_signal, fullness_signal, is_copper_chest, COPPER_CHEST_BLOCKS, TRAPPED_CHEST_BLOCK,
 };
 pub use domain::ContainersDomain;
 pub use furnace::{

@@ -172,11 +172,11 @@ pub(in crate::authority) fn build_state(
     let handoff = crate::authority::handoff::open_with(&cfg.save_dir, cfg.journal_retention)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
-    let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
-    let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
     let mut state = AuthorityState {
         dim: super::dim_slot::DimensionState {
+            last_terrain_rev: world.revision(TERRAIN_ID).unwrap_or(0),
+            last_drops_rev: world.revision(DROPS_ID).unwrap_or(0),
             world,
             resident: Default::default(),
             evictable: Default::default(),
@@ -189,13 +189,12 @@ pub(in crate::authority) fn build_state(
             published_drops,
             published_beams: Default::default(),
             chunk_revs: BTreeMap::new(),
-            last_terrain_rev,
-            last_drops_rev,
             encoded_chunks: 0,
             publications,
             chests,
             wildlife,
             circuit,
+            copper_golems: crate::authority::copper_golem::CopperGolemHost::open(&mut store)?,
             decks,
             drop_field,
             space_drops,

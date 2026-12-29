@@ -156,6 +156,32 @@ impl AuthorityState {
         }
     }
 
+    /// 同步容器满度、合成器占/禁槽位数与铜傀儡雕像姿势的只读比较器强度。
+    fn sync_circuit_meters(&mut self) {
+        let items = self.chests.items();
+        let names = self.block_names_near().ok();
+        let mut readings: Vec<(Cell, u8)> = Vec::new();
+        for (&pos, chest) in self.chests.containers.iter() {
+            let is_crafter = chest.slots().len() == mw_mod_containers::crafter::CRAFTER_SLOTS
+                && names
+                    .as_ref()
+                    .is_some_and(|n| n(pos) == Some(mw_mod_containers::crafter::CRAFTER_BLOCK));
+            let level = if is_crafter {
+                mw_mod_containers::crafter_signal(chest.slots(), chest.memory())
+            } else {
+                mw_mod_containers::fullness_signal(chest.slots(), items)
+            };
+            if level > 0 {
+                readings.push((pos, level));
+            }
+        }
+        for &pos in self.copper_golems.statues.keys() {
+            readings.push((pos, self.copper_golems.statue_signal(pos)));
+        }
+        drop(names);
+        self.circuit.site.sync_meters(&readings);
+    }
+
     /// 当前维度的电路推进到现在。
     pub(super) fn step_circuit(&mut self) -> Result<()> {
         let feet: Vec<Cell> = self
@@ -171,6 +197,7 @@ impl AuthorityState {
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
         self.hear_vault(now);
+        self.sync_circuit_meters();
         let senses = self.circuit_senses(&feet);
         let host = &mut self.circuit;
         host.site.sense(senses);

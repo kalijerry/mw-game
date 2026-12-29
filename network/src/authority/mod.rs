@@ -55,6 +55,7 @@ mod command_target;
 #[cfg(test)]
 mod command_tests;
 mod command_village;
+mod copper_golem;
 mod core_sample;
 mod cut_codec;
 mod death;
@@ -294,7 +295,3 @@ pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use stage::{FactoryState, Scene};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub(crate) use vault_query::VAULT_REQUEST;
-pub use vehicle_query::VEHICLE_RANGE;
-pub(crate) use vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};
-pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
-pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};

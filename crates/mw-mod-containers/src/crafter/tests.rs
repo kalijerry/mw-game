@@ -90,3 +90,30 @@ fn deliveries_go_only_where_the_recipe_asks_and_strays_can_be_pulled_out() {
     assert!(!crafter_gives(None, &slots, 0, &items));
     assert_eq!(recorded.missing(&slots, &items), Vec::new());
 }
+
+#[test]
+fn free_mode_respects_disabled_slots_and_round_trips_v5() {
+    let (items, recipes) = tables();
+    let mut m = Memory::empty();
+    for i in 1..9 {
+        assert!(m.toggle_disabled(i));
+    }
+    let mut slots = vec![None; CRAFTER_SLOTS];
+    let log = ItemStack::new(LOG, 1);
+    assert_eq!(crafter_room(Some(&m), &slots, &log, &items), Some((0, 0)));
+    slots[0] = Some(log);
+    assert_eq!(crafter_room(Some(&m), &slots, &log, &items), Some((0, 1)));
+    assert!(!crafter_gives(Some(&m), &slots, 0, &items));
+    assert!(craft(&mut slots, Some(&m), &items, &recipes));
+    assert_eq!(slots[9].map(|s| s.count), Some(4));
+    assert_eq!(crate::crafter_signal(&slots, Some(&m)), 8);
+    let items_arc = std::sync::Arc::new(items);
+    let mut c = crate::Containers::new(items_arc.clone());
+    c.insert(
+        [0, 0, 0],
+        crate::Chest::new(CRAFTER_SLOTS, items_arc.clone()).with_memory(Some(m.clone())),
+    );
+    let bytes = c.encode().unwrap();
+    let back = crate::Containers::decode(&bytes, items_arc).unwrap();
+    assert_eq!(back.get([0, 0, 0]).unwrap().memory(), Some(&m));
+}

@@ -111,6 +111,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.wildlife.save(&mut store)?;
     st.load_tickets.save(&mut store)?;
     st.circuit.save(&mut store)?;
+    st.copper_golems.save(&mut store)?;
     st.tools.area.save(&mut store)?;
     st.decks.save(&mut store, &reg)?;
     st.story.voyage.save(&mut store)?;

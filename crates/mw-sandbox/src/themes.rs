@@ -49,6 +49,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "ruins"
     "hull"
     "pistons"
+    "copper_golem"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -90,6 +91,30 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "welding_torch",
         ]),
         "pistons" => Some(&["piston", "sticky_piston", "slime_block", "honey_block"]),
+        "copper_golem" => Some(&[
+            "gold_nugget",
+            "gold_ingot",
+            "gold_block",
+            "honeycomb",
+            "carved_pumpkin",
+            "trapped_chest",
+            "copper_chest",
+            "copper_chest_exposed",
+            "copper_chest_weathered",
+            "copper_chest_oxidized",
+            "waxed_copper_chest",
+            "waxed_copper_chest_exposed",
+            "waxed_copper_chest_weathered",
+            "waxed_copper_chest_oxidized",
+            "copper_golem_statue",
+            "copper_golem_statue_exposed",
+            "copper_golem_statue_weathered",
+            "copper_golem_statue_oxidized",
+            "waxed_copper_golem_statue",
+            "waxed_copper_golem_statue_exposed",
+            "waxed_copper_golem_statue_weathered",
+            "waxed_copper_golem_statue_oxidized",
+        ]),
         _ => None,
     }
 }

@@ -102,11 +102,14 @@ impl Circuit {
         self.value[NONE as usize] = 0;
         let mut busy = 0;
         for i in 0..n {
-            let delay = t.delay[i];
+            let delay = self.drivers.delay[i];
             if delay == 0 {
                 continue;
             }
-            let [a, l, r] = t.input[i].map(|r| self.value[r as usize]);
+            let input = self.drivers.input[i];
+            let [_, l, r] = input.map(|r| self.value[r as usize]);
+            let a = self.meter_back(i, input);
+            let t = &mut self.drivers;
             let level = t.op[i].eval(a, l, r, t.goal[i]);
             busy += usize::from(level != t.goal[i]);
             t.goal[i] = level;

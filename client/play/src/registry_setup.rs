@@ -6,6 +6,10 @@ use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
+mod plan;
+#[cfg(feature = "factory")]
+pub(crate) use plan::factory_plan;
+
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let (cfg, _, _) =
@@ -213,6 +217,7 @@ pub(crate) fn build_noting(
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
     mw_sandbox::omni::register_omni_block(&mut registry)?;
     mw_circuit::register_piston_blocks(&mut registry)?;
+    mw_sandbox::copper_golem::register_copper_golem_blocks(&mut registry)?;
     mw_sandbox::deposit::register_placed_ores(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
@@ -272,29 +277,4 @@ pub fn build_physics_with(
             .map_err(|e| e.to_string())?;
     }
     builder.freeze().map_err(|e| e.to_string())
-}
-
-/// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。
-#[cfg(feature = "factory")]
-pub(crate) fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
-    // 终局与魔法随工厂开关一起装配：它们的分片物品与占位方块接在工业分片之后。
-    const FACTORY: [&str; 8] = [
-        "machine",
-        "logistics",
-        "structure",
-        "power",
-        "fluidfield",
-        "endgame",
-        "magic",
-        "blocks",
-    ];
-    let ordered = mw_packs::builtin()
-        .manifests()
-        .into_iter()
-        .filter(|m| match m.id {
-            "vault" => enable_vault,
-            id => enable_factory && FACTORY.contains(&id),
-        })
-        .collect();
-    mw_runtime::PackPlan { ordered }
 }

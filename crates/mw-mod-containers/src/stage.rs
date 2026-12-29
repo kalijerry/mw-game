@@ -134,7 +134,7 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
                 site.encode(out)?;
             }
             Write::Program(slots, m) => {
-                out.push(5);
+                out.push(6);
                 out.extend(slots.to_le_bytes());
                 out.push(u8::from(m.is_some()));
                 if let Some(m) = m {
@@ -223,14 +223,15 @@ impl Stage for ContainersStage {
                         Write::Image(slots?)
                     }
                 }
-                5 => {
+                tag @ (5 | 6) => {
                     let n = r.word()?;
                     if !(1..=MAX_SLOTS).contains(&n) {
                         return Err(format!("{pos:?} 格数不合理"));
                     }
+                    let ver = if tag == 6 { 5 } else { 4 };
                     let m = match r.take(1)?[0] {
                         0 => None,
-                        1 => Some(Box::new(r.memory()?)),
+                        1 => Some(Box::new(r.memory(ver)?)),
                         _ => return Err("无效配方记录".into()),
                     };
                     Write::Program(n, m)

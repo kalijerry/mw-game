@@ -10,6 +10,7 @@ pub mod campfire;
 pub mod casting_bed;
 pub mod charge;
 pub mod construction;
+pub mod copper_golem;
 pub mod crafter;
 pub mod deposit;
 pub mod doors;

@@ -1,0 +1,11 @@
+{
+  "base:copper_chest_oxidized": {
+    "faces": {
+      "down": "tech_hull_shell_teal",
+      "front": "chest_copper_latch",
+      "side": "dye_teal",
+      "up": "tech_hull_shell_teal"
+    },
+    "model": "faces"
+  }
+}

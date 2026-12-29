@@ -52,6 +52,10 @@ impl AuthorityState {
                 blocks.names(),
             )
             .unwrap(),
+            copper_golems: super::super::copper_golem::CopperGolemHost {
+                next_id: 1,
+                ..Default::default()
+            },
             decks: Default::default(),
             drop_field: Default::default(),
             space_drops: Default::default(),

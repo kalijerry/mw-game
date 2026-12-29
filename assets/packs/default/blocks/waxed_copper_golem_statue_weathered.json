@@ -1,0 +1,27 @@
+{
+  "base:waxed_copper_golem_statue_weathered": {
+    "faces": {
+      "all": "lime_floor_tile"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "lime_floor_tile"
+          },
+          "from": [
+            3,
+            0,
+            3
+          ],
+          "to": [
+            13,
+            14,
+            13
+          ]
+        }
+      ]
+    }
+  }
+}

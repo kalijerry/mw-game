@@ -131,7 +131,8 @@ impl Circuit {
             if delay == 0 {
                 continue;
             }
-            let [a, l, r] = self.drivers.input[i].map(|r| self.value[r as usize]);
+            let [_, l, r] = self.drivers.input[i].map(|r| self.value[r as usize]);
+            let a = self.meter_back(i, self.drivers.input[i]);
             let held = self.drivers.goal[i];
             let level = self.drivers.op[i].eval(a, l, r, held);
             if level != held {
