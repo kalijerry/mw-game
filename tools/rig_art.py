@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from gen_bodies_extent import extent
+from rig_model_export import embed
 from rig_model_import import ModelError, rig_groups
 from rig_skin import is_sheet, layout, paint
 
@@ -61,6 +62,17 @@ def sheet_sizes(model):
             for i, t in enumerate(model.get("textures", [])) if is_sheet(t["name"])}
 
 
+_SAME = {}
+
+
+def untouched(name, groups, original):
+    """工程文件转出来的造型和脚本造型导出再转回的一样：没人改过，沿用脚本原样（转换会换数字写法、丢多余字段）。"""
+    key = (name, repr(groups), repr(original["groups"]))
+    if key not in _SAME:
+        _SAME[key] = rig_groups(embed(name, original, {})) == groups
+    return _SAME[key]
+
+
 def load(path, original=None):
     """一份工程文件转成的造型；占地、料位、声音默认跟着被顶替的那台。"""
     return read(path, original)[0]
@@ -76,6 +88,8 @@ def read(path, original=None):
         rig.update({k: own[k] for k in ("size", "slot", "voice") if k in own})
         rig.setdefault("size", footprint(groups))
         rig["groups"] = groups
+        if original and not sheet_sizes(model) and untouched(path.stem, groups, original):
+            rig["groups"] = groups = original["groups"]
         for group in groups:
             for solid in [] if group.get("ops") or group.get("when") else group["solids"]:
                 if "box" not in solid or "turn" in solid:
