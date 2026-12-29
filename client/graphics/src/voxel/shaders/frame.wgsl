@@ -45,6 +45,8 @@ const FX_RAIN = 512u;
 const FX_RELIEF = 1024u;
 // 静态场景试验，默认关闭。
 const FX_SPLIT_BEAM = 2048u;
+// 天际融合雾效，由视频设置控制，默认关闭。
+const FX_IMPROVED_FOG = 4096u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;

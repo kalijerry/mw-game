@@ -82,6 +82,7 @@ pub mod tools_utility_blocks_later;
 pub mod transfer;
 pub mod weapon;
 mod work_modules;
+pub mod xp_level;
 
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
 pub use bom::{

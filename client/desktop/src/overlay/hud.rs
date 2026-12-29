@@ -216,6 +216,7 @@ impl Overlay {
             if let Some(hint) = info.prompt_hint.as_deref() {
                 draw_prompt_chip(&p, &mut stage, &pal, info.skin.as_deref(), screen, hint);
             }
+            self.draw_subtitles(&p, &mut stage, &pal, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 let xp_ratio = info.xp_total.map(|_| info.xp_ratio.clamp(0.0, 1.0));
                 self.draw_vitals(
