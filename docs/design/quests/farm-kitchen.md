@@ -8,7 +8,7 @@
 | farm:stove | 灶台 |  | 放置 stove_hub ×1 | 木板 ×8 |
 | farm:dining_table | 开饭桌 | farm:stove | 放置 dining_table ×1 | 木板 ×8 |
 | farm:cabinet | 橱柜 | farm:dining_table | 放置 cabinet ×1 | salt ×4 |
-| farm:composter | 堆肥桶 | farm:cabinet | 放置 composter ×1 | 木板 ×8 |
+| farm:composter | 堆肥桶 | farm:cabinet | 放置 堆肥桶 ×1 | 木板 ×8 |
 | farm:board | 刀板 | farm:stove | 持有 cookware_board ×1 | 木棒 ×4 |
 | farm:pan | 铁锅 | farm:stove | 持有 cookware_pan ×1 | 木棒 ×2 |
 | farm:clay_pot | 陶锅 | farm:stove | 持有 cookware_clay_pot ×1 | sugar ×2 |

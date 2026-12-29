@@ -9,7 +9,7 @@
 | sky:v_rail | 铺一段铁轨 | sky:first_order | 放置 铁轨 ×32；持有 矿车 ×1 | 铁锭 ×8 |
 | sky:b_hive | 请回一窝蜂 | sky:first_order | 持有 tool_hive_scoop ×1；持有 原野野蜂巢 ×1 | 木板 ×16 |
 | sky:p_fields | 第一茬粮 | sky:p_start | 持有 小麦 ×32 | 小麦种子 ×8 |
-| sky:p_soil | 养地 | sky:p_start | 放置 composter ×1；持有 堆肥 或 fertilizer ×24 | seed_coffee ×4 |
+| sky:p_soil | 养地 | sky:p_start | 放置 堆肥桶 ×1；持有 堆肥 或 fertilizer ×24 | seed_coffee ×4 |
 | sky:p_rod | 岛边下钩（可选） | sky:p_start | 持有 鱼竿 ×1；持有 生鱼 ×8 | 植物纤维 ×16 |
 | sky:m_distill | 蒸馏摆位 | sky:m_start、sky:p_start | 放置 herb_distillery ×1；合成 herb_bundle ×8 | herb_extract ×4 |
 | sky:m_furnace | 拆解物品 | sky:m_start | 放置 essence_furnace ×1；放置 essence_tank ×1 | 石英 ×8 |

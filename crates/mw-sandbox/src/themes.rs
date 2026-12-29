@@ -70,6 +70,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "base_saplings_core"
     "base_saplings_extra"
     "base_world_flora"
+    "tactical_arms"
     "dyes_extra"
 };
 
@@ -282,6 +283,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "sapling_frost",
             "sapling_palm",
         ]),
+        "tactical_arms" => Some(&["heavy_mace", "wind_charge", "undying_totem"]),
         "dyes_extra" => Some(&[
             "dye_light_gray",
             "dye_gray",

@@ -6,17 +6,24 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod coords;
 mod done;
 mod gamerule;
 mod parse;
+mod selector;
 mod world_opts;
 #[cfg(test)]
 mod world_opts_tests;
 
+pub use coords::{CommandPos, CoordAxis, CoordError, ExecFrame};
 pub use done::Done;
 pub use gamerule::{
     find_rule, rule_names, rules_in_group, Gamerules, RuleGroup, RuleKind, RuleSpec, RuleValue,
     GAMERULES_DOMAIN, GAMERULES_META_KEY, RULE_SPECS,
+};
+pub use selector::{
+    EntitySnapshot, RangeBound, ScoreFilter, SelectorArgs, SelectorContext, SelectorError,
+    SelectorKind, SelectorSort, StringFilter, TargetSelector,
 };
 pub use world_opts::{
     decode_fallen_players, decode_flat_layers, default_flat_layers, encode_fallen_players,
