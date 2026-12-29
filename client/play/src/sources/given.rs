@@ -162,11 +162,7 @@ given! {
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
     "echo_shard" Mob "echo_shard";
     "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world"; "ore_bauxite" World "world";
-    "raw_fish" Interact "fishing"; "raw_salmon" Interact "fishing";
-    "tropical_fish" Interact "fishing"; "pufferfish" Interact "fishing";
-    "name_tag" Interact "fishing"; "nautilus_shell" Interact "fishing";
-    "bowl" Interact "fishing"; "ink_sac" Interact "fishing";
-    "tripwire_hook" Interact "fishing"; "water_bottle" Interact "fishing";
+    "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
     "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
     "brew_dregs" Interact "cauldron";
