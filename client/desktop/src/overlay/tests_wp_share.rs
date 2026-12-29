@@ -136,3 +136,12 @@ fn share_respects_privacy_confirmation_and_receiver_masks_chat_only() {
         "基地"
     );
 }
+
+#[test]
+fn chat_calls_players_by_name_and_falls_back_to_the_number() {
+    let mut o = Overlay::new(None);
+    o.set_net_roster(1, vec![(7, "阿一".into()), (8, String::new())]);
+    assert_eq!(o.player_name(7), "阿一");
+    assert!(o.player_name(8).ends_with("#8"));
+    assert!(o.player_name(9).ends_with("#9"));
+}

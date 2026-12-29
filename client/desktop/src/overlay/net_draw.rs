@@ -7,7 +7,7 @@ use super::theme_bridge::{
 use super::Overlay;
 use egui::{Align2, Area, Color32, Id, Order, Painter, Pos2, Rect};
 use mw_hudlayout::{Layer, Stage};
-use mw_ui::i18n::tr;
+use mw_ui::i18n::{tr, tr_args};
 
 /// 联机弹窗按钮产生的动作，由窗口循环每帧取走处理。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +79,15 @@ impl Overlay {
         let state = self.net.get_or_insert_with(NetHudState::connecting);
         state.revision = revision;
         state.players = players;
+    }
+
+    /// 聊天里称呼一名玩家：名单里的名字，名单上没有就用编号。
+    pub fn player_name(&self, id: u64) -> String {
+        let rows = self.net.iter().flat_map(|n| n.players.iter());
+        rows.into_iter()
+            .find(|(p, name)| *p == id && !name.is_empty())
+            .map(|(_, name)| name.clone())
+            .unwrap_or_else(|| tr_args("desk.net.player_row", &[("id", &id.to_string())]))
     }
 
     pub fn take_net_action(&mut self) -> Option<NetAction> {

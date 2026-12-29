@@ -63,14 +63,20 @@ impl Play {
                 }
                 let line = tr_args(
                     "desk.net.chat_line",
-                    &[("id", &sender.0.to_string()), ("text", &text)],
+                    &[
+                        ("name", &self.overlay.player_name(sender.0)),
+                        ("text", &text),
+                    ],
                 );
                 self.overlay.say(Kind::Player, line);
             }
             ChatKind::Action => {
                 let line = tr_args(
                     "desk.net.chat_action",
-                    &[("id", &sender.0.to_string()), ("text", &text)],
+                    &[
+                        ("name", &self.overlay.player_name(sender.0)),
+                        ("text", &text),
+                    ],
                 );
                 self.overlay.say(Kind::Action, line);
             }

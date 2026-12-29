@@ -2,21 +2,28 @@ name: 滚动版 macOS 补传
 # macOS 机器常分不到，所以不让它挡发布：滚动版那一轮结束后在这里单独编（只出 Apple 芯片版），
 # 再补传到公开的 nightly。提交号和构建标记都从公开版读；已经有本版的包就什么也不做。
 # 新包没传上之前，页面上留着上一份（发版时由 release.sh 带过去），版本写在发布说明里。
-# 分不到机器时任务 15 分钟后被取消，由 nightly-macos-retry.yml 自动重跑失败的任务；
+# 分不到机器时任务 15 分钟后被取消。失败时另开一轮带 rerun 参数的运行，等这一轮收尾后只重跑没成功的任务，
+# 编好的部分留用；连同首次最多跑 6 次。公开版已换成新提交时，打包一步自己会放弃。
 # 打包不需要 macOS，在 Linux 上做。也可在 Actions 页面手动运行。
 on:
   workflow_run:
     workflows: [滚动测试版]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      rerun:
+        description: 要重跑失败任务的运行号（自动填，手动运行留空）
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
-  group: nightly-macos
+  group: nightly-macos${{ inputs.rerun && '-rerun' || '' }}
   cancel-in-progress: false
 
 jobs:
   check:
+    if: ${{ !inputs.rerun }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -74,3 +81,32 @@ jobs:
         with: { persist-credentials: false, ref: "${{ needs.check.outputs.sha }}" }
       - name: 打包并补传到公开版
         run: bash tools/nightly/macos.sh attach "${{ needs.check.outputs.sha }}" "${{ github.run_id }}"
+
+  retry:
+    name: 安排重跑
+    needs: [check, build, package]
+    if: ${{ !cancelled() && !inputs.rerun && github.run_attempt < 6 && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SELF: ${{ github.run_id }}
+        run: gh workflow run nightly-macos.yml --repo "$GITHUB_REPOSITORY" --ref "${GITHUB_REF#refs/heads/}" -f rerun="$SELF"
+
+  rerun:
+    name: 重跑没成功的任务
+    if: ${{ inputs.rerun }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.rerun }}
+        run: |
+          sleep 300
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun-failed-jobs"
