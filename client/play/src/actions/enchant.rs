@@ -21,30 +21,25 @@ impl ResonanceSnap {
     fn capture(world: &World, reg: &Registry, origin: ArrPos) -> Self {
         let mut cells = BTreeMap::new();
         let mut specs = BTreeMap::new();
-        for dy in -1..=2 {
-            for dz in -4..=4 {
-                for dx in -4..=4 {
-                    let pos = [origin[0] + dx, origin[1] + dy, origin[2] + dz];
-                    let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
-                        continue;
-                    };
-                    cells.insert(pos, id);
-                    specs.entry(id).or_insert_with(|| {
-                        let (name, hardness_ms) = reg.def(id).map_or_else(
-                            || (String::new(), mw_world::UNBREAKABLE),
-                            |d| (d.name.clone(), d.break_ms),
-                        );
-                        BreakSpec {
-                            name,
-                            hardness_ms,
-                            tool: None,
-                            min_tier: 0,
-                            drops: Vec::new(),
-                            container: None,
-                        }
-                    });
+        for pos in mw_actions::enchant::resonance_cube_cells(origin) {
+            let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
+                continue;
+            };
+            cells.insert(pos, id);
+            specs.entry(id).or_insert_with(|| {
+                let (name, hardness_ms) = reg.def(id).map_or_else(
+                    || (String::new(), mw_world::UNBREAKABLE),
+                    |d| (d.name.clone(), d.break_ms),
+                );
+                BreakSpec {
+                    name,
+                    hardness_ms,
+                    tool: None,
+                    min_tier: 0,
+                    drops: Vec::new(),
+                    container: None,
                 }
-            }
+            });
         }
         Self { cells, specs }
     }
