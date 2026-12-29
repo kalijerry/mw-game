@@ -50,6 +50,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "hull"
     "pistons"
     "cave_biomes"
+    "note_block"
     "paper"
     "display_frame"
     "cartography"
@@ -124,6 +125,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "brittle_ice",
             "swift_sneak_scroll",
         ]),
+        "note_block" => Some(&["note_block"]),
         "paper" => Some(&["paper"]),
         "display_frame" => Some(&["display_frame"]),
         "cartography" => Some(&[

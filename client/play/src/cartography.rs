@@ -60,13 +60,13 @@ impl ClientCartography {
     }
 }
 
-/// 统一追加底座末尾方块（铭刻设施、主线方块、实用方块、万象仪、活塞与制图方块），保持 `registry_setup.rs` 精简。
+/// 统一追加底座末尾方块（铭刻设施、主线方块、实用方块、万象仪、活塞/音符盒与制图方块），保持 `registry_setup.rs` 精简。
 pub(crate) fn register_tail_blocks(registry: &mut Registry) -> Result<(), String> {
     mw_sandbox::enchant::register_enchant_blocks(registry)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(registry)?;
     mw_sandbox::utility_blocks::register_utility_blocks(registry)?;
     mw_sandbox::omni::register_omni_block(registry)?;
-    mw_circuit::register_piston_blocks(registry)?;
+    mw_circuit::register_actuator_blocks(registry)?;
     mw_sandbox::cartography::register_cartography_blocks(registry)?;
     mw_sandbox::deposit::register_placed_ores(registry)?;
     Ok(())

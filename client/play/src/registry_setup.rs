@@ -207,7 +207,7 @@ pub(crate) fn build_noting(
     if enable_factory {
         mw_voyage::blocks::register_blocks(&mut registry)?;
     }
-    // 铭刻、主线、实用、万象仪、活塞与制图方块统一追加在末尾，不扰动既有方块编号。
+    // 铭刻、主线、实用、万象仪、活塞/音符盒与制图方块统一追加在末尾，不扰动既有方块编号。
     crate::cartography::register_tail_blocks(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
