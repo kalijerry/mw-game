@@ -1,0 +1,10 @@
+{
+  "base:jukebox": {
+    "faces": {
+      "down": "planks",
+      "side": "chest_side",
+      "up": "dark_wood"
+    },
+    "model": "faces"
+  }
+}

@@ -52,13 +52,22 @@ pub(super) fn run_act(
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
     let xp_before = super::exec_xp::capture(st, player, cmd);
     let mut dug = None;
-    let done = check_and_commit(
+    let done = match super::chests::portable_storage::handle_cmd(
         st,
         ticket,
         (player, op, now, digest),
-        (cmd, chain, sneak),
-        &mut dug,
-    );
+        cmd,
+    ) {
+        Ok(Some(receipt)) => Ok(receipt),
+        Ok(None) => check_and_commit(
+            st,
+            ticket,
+            (player, op, now, digest),
+            (cmd, chain, sneak),
+            &mut dug,
+        ),
+        Err(e) => Err(e),
+    };
     match done {
         Ok(receipt) => {
             if matches!(cmd, AuthorityCommand::Break { .. }) {

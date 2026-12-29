@@ -9,7 +9,7 @@ use crate::base::player_ops::{player_part, Book};
 use crate::base::{BasePlans, BaseViews};
 use crate::{ContainerOp, Part};
 use mw_mod_containers::{
-    fuel_burn_ms, ContainersDomain, Dir, Intent as BoxIntent, FURNACE_FUEL_SLOT,
+    fuel_burn_ms, ContainersDomain, Dir, FurnaceKind, Intent as BoxIntent, FURNACE_FUEL_SLOT,
     FURNACE_OUTPUT_SLOT,
 };
 use mw_mod_player::Op;
@@ -25,11 +25,12 @@ fn furnace_slot(
     key: &ResKey,
     cap: u32,
     fuel_only: bool,
+    kind: FurnaceKind,
 ) -> Option<(u32, u32)> {
     slots.iter().zip(0u32..).find_map(|(have, slot)| {
         let barred = slot == FURNACE_OUTPUT_SLOT
             || (slot == FURNACE_FUEL_SLOT && fuel_burn_ms(&key.item).is_none())
-            || (slot < FURNACE_FUEL_SLOT && fuel_only);
+            || (slot < FURNACE_FUEL_SLOT && (fuel_only || !kind.accepts_input(&key.item)));
         let room = match have {
             None => cap,
             Some((k, n)) if k == key => cap.saturating_sub(*n),
@@ -68,6 +69,7 @@ fn plan(
             &key,
             top,
             views.containers.fuel_only(&key.item),
+            chest.furnace_kind(),
         ) else {
             return Err(Reject::NoSpace { key, short: want });
         };

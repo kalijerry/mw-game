@@ -165,7 +165,7 @@ impl VoxelGame {
             .flatten();
         #[cfg(feature = "factory")]
         let used = used || cover.is_some();
-        let used = used || self.pick_remote_omni(&input, &out, survival.as_deref());
+        let used = used || self.pick_remote_props(&input, &out, survival.as_deref());
         let used = used || self.pick_custom_use(&input, &out);
         if !used {
             ask = self.pick_window(&input, &out, survival.as_deref());

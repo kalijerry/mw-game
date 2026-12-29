@@ -13,7 +13,7 @@ use mw_mod_environment::{EnvironmentDomain, Intent, Op as EnvOp, ENVIRONMENT_ID}
 use mw_mod_player::Op;
 use mw_mod_terrain::{chunk_of, TERRAIN_ID};
 use mw_runtime::action::{Domain, Ledger, Pin, Reject, Scope, ScopeKey};
-use mw_sandbox::bed::names as bed_names;
+use mw_sandbox::bed::{names as bed_names, STRAW_BED};
 use mw_sandbox::opening::rest_spots;
 use mw_world::state::Aabb;
 use mw_world::Coord;
@@ -29,10 +29,12 @@ pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [Coord; 3]) -> Result<(
     check_aim_within(v.base.reach(player), eye, bed, Sight::Block, &boxes)
 }
 
-/// 目标是能过夜但不绑定重生点的方块。
+/// 目标是能过夜但不绑定重生点的方块（篝火或一次性草席床）。
 fn is_rest_spot(v: &LifeViews<'_>, at: [Coord; 3]) -> bool {
     let block = v.base.terrain.block(at);
-    block.is_some() && rest_spots().any(|name| v.base.terrain.block_id(name) == block)
+    block.is_some()
+        && (rest_spots().any(|name| v.base.terrain.block_id(name) == block)
+            || v.base.terrain.block_id(STRAW_BED) == block)
 }
 
 /// 什么都不读不写的一份。
@@ -69,8 +71,9 @@ pub(crate) fn check_player(
 
 pub(crate) fn check_terrain(v: &LifeViews<'_>, bed: [Coord; 3]) -> Result<Part, Reject> {
     let block = v.base.terrain.block(bed).ok_or(Reject::Missing)?;
-    // 床头床尾点哪一半都能睡。
-    let is_bed = bed_names().any(|n| v.base.terrain.block_id(&n) == Some(block));
+    // 床头床尾点哪一半都能睡；草席床与篝火一样跳过夜晚但不绑重生点。
+    let is_bed = bed_names().any(|n| v.base.terrain.block_id(&n) == Some(block))
+        || v.base.terrain.block_id(STRAW_BED) == Some(block);
     if !is_bed && !is_rest_spot(v, bed) {
         return Err(Reject::Invalid("目标不是床"));
     }

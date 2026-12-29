@@ -13,7 +13,7 @@
 | machine:t_hot | 回送煤气 | machine:t_gas | 机器产出 木炭 ×128 | 木炭 ×32 |
 | machine:t_boiler | 木气锅炉 | machine:t_gas | 放置 gas_boiler ×1 | pipe ×8 |
 | machine:t_press | 热压机 | machine:t_veneer | 放置 hot_press ×1 | iron_plate ×8 |
-| machine:t_glue | 熬骨胶 | machine:t_press | 机器产出 glue ×32 | bone_meal ×16 |
+| machine:t_glue | 熬骨胶 | machine:t_press | 机器产出 glue ×32 | 骨粉 ×16 |
 | machine:t_kiln | 窑干房 | machine:t_gas | 放置 lumber_kiln ×1 | brick ×16 |
 | machine:t_plywood | 胶合板 | machine:t_press | 机器产出 plywood ×64 | glue ×8 |
 | machine:t_sawdust | 锯末不扔 | machine:t_press | 机器产出 fiberboard ×48 | sawdust ×32 |

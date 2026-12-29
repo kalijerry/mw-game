@@ -34,6 +34,8 @@ struct Pending {
 pub(super) struct DeferredChests {
     pub(super) containers: mw_mod_containers::Containers,
     pub(super) kinds: Vec<u8>,
+    pub(super) furnace_xp: Vec<u8>,
+    pub(super) jukebox: Option<Vec<u8>>,
     pub(super) rev: u64,
     pub(super) pages: mw_save::paged::PageLedger,
 }
@@ -53,6 +55,10 @@ impl DeferredChests {
             .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
         store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
         store.write_state(super::chests_furnace::KINDS_STATE, &self.kinds)?;
+        store.write_state(super::chests_furnace::XP_STATE, &self.furnace_xp)?;
+        if let Some(bytes) = &self.jukebox {
+            store.write_state(super::chests::jukebox::DOMAIN, bytes)?;
+        }
         let records = self
             .containers
             .disposals

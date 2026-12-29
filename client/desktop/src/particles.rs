@@ -1,12 +1,12 @@
 //! 桌面端粒子宿主：消费统一表现事件 `FxEvent`，推进纯 CPU 粒子模拟并上传渲染器。
 
 mod drops;
-
+mod jukebox;
 use mw_graphics::Renderer;
 use mw_play::{FxEvent, VoxelGame};
 use mw_scene::voxel::particles::{
     block_break, block_dig, block_place, eating_crumb, explosion_debris, explosion_smoke,
-    underwater_bubble, water_splash, Particle, ParticleLevel, ParticleSystem,
+    fishing_trail, underwater_bubble, water_splash, Particle, ParticleLevel, ParticleSystem,
 };
 use mw_ui::settings::ParticleDensity;
 use mw_world::{BlockPos, BlockRegistry};
@@ -26,6 +26,8 @@ pub struct ParticleHost {
     dig_timer: f32,
     bubble_timer: f32,
     crumb_timer: f32,
+    note_timer: f32,
+    note_phase: u8,
     /// 爆炸另有画法，这里不画。
     pub skip_booms: bool,
 }
@@ -39,6 +41,8 @@ impl Default for ParticleHost {
             dig_timer: 0.0,
             bubble_timer: 0.0,
             crumb_timer: 0.0,
+            note_timer: 0.0,
+            note_phase: 0,
             skip_booms: false,
         }
     }
@@ -66,6 +70,8 @@ impl ParticleHost {
         self.dig_timer = 0.0;
         self.bubble_timer = 0.0;
         self.crumb_timer = 0.0;
+        self.note_timer = 0.0;
+        self.note_phase = 0;
     }
 
     /// 当前活动粒子数量。
@@ -89,6 +95,7 @@ impl ParticleHost {
         self.dig_timer = (self.dig_timer - dt).max(0.0);
         self.bubble_timer = (self.bubble_timer - dt).max(0.0);
         self.crumb_timer = (self.crumb_timer - dt).max(0.0);
+        self.step_jukebox_notes(game, dt);
 
         for ev in events {
             match ev {
@@ -122,6 +129,16 @@ impl ParticleHost {
                 }
                 FxEvent::WaterEnter { at, speed } => {
                     self.sys.emit(&water_splash(*at, *speed));
+                }
+                FxEvent::FishingSplash { at, strength } => {
+                    self.sys.emit(&water_splash(*at, 3.2 * strength));
+                }
+                FxEvent::FishingTrail { at, vel } => {
+                    self.sys.emit(&fishing_trail(*at, *vel));
+                }
+                FxEvent::FishingBite { at } => {
+                    self.sys.emit(&water_splash(*at, 4.6));
+                    self.sys.emit(&underwater_bubble(*at));
                 }
                 FxEvent::UnderwaterBubble { at } => {
                     if self.bubble_timer == 0.0 {

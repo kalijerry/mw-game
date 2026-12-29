@@ -1,0 +1,46 @@
+{
+ "items": [
+  {"key": "jukebox", "name": "唱片机", "category": "block", "max_stack": 64, "color": 9331772},
+  {"key": "music_disc_hearth", "name": "唱片：暖炉余烬", "category": "other", "max_stack": 1, "color": 13537864},
+  {"key": "music_disc_moss", "name": "唱片：苔阶微雨", "category": "other", "max_stack": 1, "color": 5672276},
+  {"key": "music_disc_glacier", "name": "唱片：冰檐回响", "category": "other", "max_stack": 1, "color": 9029356},
+  {"key": "music_disc_aurora", "name": "唱片：极光低吟", "category": "other", "max_stack": 1, "color": 5232064},
+  {"key": "music_disc_stone", "name": "唱片：古廊回音", "category": "other", "max_stack": 1, "color": 9868950},
+  {"key": "music_disc_archive", "name": "唱片：封缄石册", "category": "other", "max_stack": 1, "color": 7828388},
+  {"key": "music_disc_anvil", "name": "唱片：试炼铁拍", "category": "other", "max_stack": 1, "color": 12412992},
+  {"key": "music_disc_chamber", "name": "唱片：铜钟密室", "category": "other", "max_stack": 1, "color": 13863480},
+  {"key": "music_disc_sulfur", "name": "唱片：硫烟地热", "category": "other", "max_stack": 1, "color": 14138944},
+  {"key": "music_disc_cinder", "name": "唱片：余火岩脉", "category": "other", "max_stack": 1, "color": 13256244},
+  {"key": "music_disc_prism", "name": "唱片：冰晶折射", "category": "other", "max_stack": 1, "color": 8045556},
+  {"key": "music_disc_rime", "name": "唱片：霜针夜曲", "category": "other", "max_stack": 1, "color": 6785502},
+  {"key": "music_disc_tide", "name": "唱片：暗潮钟摆", "category": "other", "max_stack": 1, "color": 3437452},
+  {"key": "music_disc_warden", "name": "唱片：界鸣断章", "category": "other", "max_stack": 1, "color": 8154312},
+  {"key": "music_disc_crown", "name": "唱片：星冕终章", "category": "other", "max_stack": 1, "color": 15254356}
+ ],
+ "recipes": [
+  {
+   "id": "jukebox",
+   "station": "workbench",
+   "shape": ["WWW", "WQW", "WWW"],
+   "key": {"W": "plank", "Q": "quartz"},
+   "output": {"item": "jukebox", "count": 1}
+  }
+ ],
+ "sources": {
+  "music_disc_hearth": "探索地牢箱子与遗迹补给获取（比较器信号 1）。",
+  "music_disc_moss": "探索地牢箱子获取（比较器信号 2）。",
+  "music_disc_glacier": "探索雪屋地下室宝箱获取（比较器信号 3）。",
+  "music_disc_aurora": "探索雪屋地下室与雪岭宝箱获取（比较器信号 4）。",
+  "music_disc_stone": "探索古城遗址宝箱获取（比较器信号 5）。",
+  "music_disc_archive": "探索古城遗址宝箱获取（比较器信号 6）。",
+  "music_disc_anvil": "探索试炼密室宝箱获取（比较器信号 7）。",
+  "music_disc_chamber": "探索试炼密室宝箱获取（比较器信号 8）。",
+  "music_disc_sulfur": "探索硫磺生态地热宝箱获取（比较器信号 9）。",
+  "music_disc_cinder": "探索硫磺生态与地下矿窟宝箱获取（比较器信号 10）。",
+  "music_disc_prism": "探索冰晶生态宝箱获取（比较器信号 11）。",
+  "music_disc_rime": "探索冰晶生态宝箱获取（比较器信号 12）。",
+  "music_disc_tide": "探索深海遗迹与沉船宝箱获取（比较器信号 13）。",
+  "music_disc_warden": "击败特殊敌怪与守卫概率掉落（比较器信号 14）。",
+  "music_disc_crown": "击败特殊敌怪或通关试炼终局掉落（比较器信号 15）。"
+ }
+}

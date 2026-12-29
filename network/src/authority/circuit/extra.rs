@@ -65,6 +65,11 @@ impl AuthorityState {
         let items = self.dim.chests.items().clone();
         let read_analog = |cell: Cell| -> Option<u8> {
             let name = name_at(&chunks, &names, cell)?;
+            // 唱片机读唱片信号，不按容器装填量算。
+            if name == "base:jukebox" {
+                let record = self.dim.chests.jukebox.records.get(&cell);
+                return Some(record.and_then(|r| r.signal()).unwrap_or(0));
+            }
             if let Some(chest) = self.dim.chests.containers.get(cell) {
                 if name == "base:crafter" {
                     let filled = chest.slots().iter().flatten().count();

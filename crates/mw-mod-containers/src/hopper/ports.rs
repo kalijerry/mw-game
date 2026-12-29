@@ -37,6 +37,8 @@ pub enum Port {
     Furnace,
     /// 自动合成器：按记住的配方补料（见 [`crate::crafter_room`]），取成品和放错的料。
     Crafter,
+    /// 唱片机：只收单张音乐唱片，播放中禁止漏斗抽走。
+    Jukebox,
 }
 
 /// 方块名对应的搬运种类；不能对接返回 `None`。
@@ -45,9 +47,12 @@ pub fn port(name: &str) -> Option<Port> {
         Some(Port::Furnace)
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)
+    } else if name == crate::jukebox::JUKEBOX_BLOCK {
+        Some(Port::Jukebox)
     } else {
         let holds = STORES.contains(&name)
             || is_copper_chest(name)
+            || crate::portable::is_portable_box_block(name)
             || HOPPER_BLOCKS.contains(&name)
             || crate::dispenser::is_emitter(name)
             || dock(name).is_some();

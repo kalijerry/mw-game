@@ -10,7 +10,7 @@
 | light:way_apiary | 蜂场：取巢勺 | light:first_order | 持有 tool_hive_scoop ×1 | 木板 ×16 |
 | light:way_expedition | 探险：深晶 | light:first_order | 持有 深晶 ×8 | 火把 ×32 |
 | light:way_voyage | 远行：控制台 | light:first_order | 持有 远行舱控制台 ×1 | copper_plate ×16 |
-| light:way_village | 村庄：邀请函 | light:first_order | 持有 村民邀请函 ×1 | bread ×8 |
+| light:way_village | 村庄：邀请函 | light:first_order | 持有 村民邀请函 ×1 | 面包 ×8 |
 | light:way_factory_move | 四档部件 | light:way_factory | 持有 actuator_t4 ×2；持有 pump_unit_large_t4 ×1 | plate_brass ×8 |
 | light:way_magic_cluster | 一矿三粉 | light:way_magic | 持有 ore_cluster_iron 或 ore_cluster_copper ×8 | 玻璃 ×16 |
 | light:way_kitchen_soup | 第一道像样的菜 | light:way_kitchen | 持有 dish_soup_pumpkin 或 dish_sweet_nut ×1 | sugar ×8 |

@@ -80,6 +80,7 @@ fn seed_two(
         stats: Vec::new(),
         advancements: Vec::new(),
         journal_rev: None,
+        bound_chest: Default::default(),
     };
     let (mut sa, mut sb) = (blank(P1), blank(P2));
     tweak_a(&items, &mut sa);

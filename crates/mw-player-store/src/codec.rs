@@ -2,9 +2,9 @@
 //! 读入旧版版本 1..=7（含 `survival` 与 `creative` 两份）时交由 `codec_legacy` 迁移，
 //! **以生存那份为准**，创造那份放不下/多余物品丢弃。服内物品号、网络身份和权限都不写入。
 
-use crate::{armor_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
+use crate::{armor_wire, bound_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
 use mw_coord::Coord;
-use mw_items::{ItemRegistry, PlayerProgress};
+use mw_items::{BoundChest, ItemRegistry, PlayerProgress};
 use mw_save::{Reader, Writer};
 use mw_session::PlayerId;
 
@@ -18,7 +18,9 @@ const MAX_DIM_NAME: usize = 128;
 /// 记住位置的维度数上限。
 pub(crate) const MAX_AT: usize = 64;
 /// 单份统一背包的分片版本号。
-pub(crate) const CURRENT_VERSION: u32 = 8;
+pub(crate) const CURRENT_VERSION: u32 = 9;
+/// 这个版本起只存一份统一背包，更早的双背包分片走迁移。
+const SINGLE_INV_VERSION: u32 = 8;
 
 pub(super) fn validate(state: &PlayerState) -> Result<(), String> {
     let valid = |pos: [f64; 3]| {
@@ -133,6 +135,12 @@ pub(crate) fn encode(
     out.u64(state.journal_rev.unwrap_or(state.revision))
         .bytes(&state.stats)
         .bytes(&state.advancements);
+    if bound_wire::is_empty(&state.bound_chest) {
+        out.u8(0);
+    } else {
+        out.u8(1);
+        bound_wire::write(&mut out, reg, &state.bound_chest, &mut remaining)?;
+    }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -179,7 +187,7 @@ pub(crate) fn decode(
         3 => Mode::Spectator,
         _ => return Err("玩家模式无效".into()),
     };
-    if version < CURRENT_VERSION {
+    if version < SINGLE_INV_VERSION {
         return super::codec_legacy::decode_legacy(
             &mut r, reg, version, player, revision, position, yaw, pitch, respawn, health, air_ms,
             diet, mode,
@@ -227,6 +235,14 @@ pub(crate) fn decode(
     if advancements.len() > MAX_ADVANCEMENTS {
         return Err("玩家进度账本超限".into());
     }
+    let mut bound_chest = BoundChest::default();
+    if version >= 9 {
+        match r.u8()? {
+            0 => {}
+            1 => bound_wire::read(&mut r, reg, &mut bound_chest)?,
+            _ => return Err("个人绑定箱标记无效".into()),
+        }
+    }
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());
     }
@@ -248,6 +264,7 @@ pub(crate) fn decode(
         stats: stats.to_owned(),
         advancements: advancements.to_owned(),
         journal_rev: (jr != revision).then_some(jr),
+        bound_chest,
     };
     validate(&state)?;
     Ok(state)

@@ -40,6 +40,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_hoppers())
         .and_then(|_| st.step_copper_golems())
         .and_then(|_| st.step_emitters())
+        .and_then(|_| st.step_jukeboxes())
 }
 
 pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
@@ -60,6 +61,7 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|()| st.step_brewing())
         .and_then(|()| st.step_cauldrons())
         .and_then(|()| st.step_campfires())
+        .and_then(|()| st.step_furnaces())
         .and_then(|()| st.step_freight())
         .and_then(|()| st.step_supply())
         .and_then(|()| super::quest::step(st))

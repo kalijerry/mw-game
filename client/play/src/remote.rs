@@ -23,6 +23,7 @@ mod fire;
 mod furnace;
 mod hive;
 mod inv;
+mod jukebox;
 mod mainline;
 mod mine;
 mod omni;
@@ -234,7 +235,7 @@ impl VoxelGame {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 mod aim_tests;

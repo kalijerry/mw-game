@@ -1,0 +1,5 @@
+item.dye_light_gray = 浅灰色染料
+item.dye_gray = 灰色染料
+item.dye_brown = 棕色染料
+item.dye_light_blue = 淡蓝色染料
+item.dye_pink = 粉色染料

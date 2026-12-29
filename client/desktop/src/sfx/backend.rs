@@ -136,6 +136,35 @@ impl Backend for AudioBackend {
             RawBackend::Custom(b) => b.take_notice(),
         }
     }
+
+    fn start_music(
+        &mut self,
+        id: &str,
+        track: u8,
+        offset_ms: u64,
+        gain: f32,
+        pan: f32,
+        cutoff_hz: Option<f32>,
+    ) {
+        match &mut self.inner {
+            RawBackend::Device(s) => s.start_music(id, track, offset_ms, gain, pan, cutoff_hz),
+            RawBackend::Custom(b) => b.start_music(id, track, offset_ms, gain, pan, cutoff_hz),
+        }
+    }
+
+    fn update_music(&mut self, gain: f32, pan: f32, cutoff_hz: Option<f32>) {
+        match &mut self.inner {
+            RawBackend::Device(s) => s.update_music(gain, pan, cutoff_hz),
+            RawBackend::Custom(b) => b.update_music(gain, pan, cutoff_hz),
+        }
+    }
+
+    fn stop_music(&mut self) {
+        match &mut self.inner {
+            RawBackend::Device(s) => s.stop_music(),
+            RawBackend::Custom(b) => b.stop_music(),
+        }
+    }
 }
 
 /// 将 `mw-audio` 六通道映射为 `mw-playtest` 通用音频频道。

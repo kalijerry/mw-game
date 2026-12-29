@@ -9,10 +9,13 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 53] = [
+pub const RENAMED: [(&str, &str, bool); 58] = [
+    ("base:iron_door_lower_closed", "iron_door", true), // 其余三个状态只用来换回物品
+    ("base:iron_door_upper_closed", "iron_door", false),
+    ("base:iron_door_lower_open", "iron_door", false),
+    ("base:iron_door_upper_open", "iron_door", false),
     ("base:lantern_hanging", "lantern", false),
-    // 空岛版合出来的入场方块，放下就是圣所门面。
-    ("base:sanctum_portal", "sanctum_gate", true),
+    ("base:sanctum_portal", "sanctum_gate", true), // 空岛版合出来的入场方块，放下就是圣所门面
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
     ("base:sapling_birch", "sapling_birch", false),
@@ -46,6 +49,7 @@ pub const RENAMED: [(&str, &str, bool); 53] = [
     ("base:campfire_zinc", "campfire", false),
     ("base:campfire_iron", "campfire", false),
     ("base:campfire_nickel", "campfire", false),
+    ("base:campfire_unlit", "campfire", false),
     ("base:shrub", "berry", false),
     ("base:fern", "fiber", false),
     ("base:dry_tuft", "fiber", false),
@@ -132,7 +136,7 @@ pub enum DropRule {
 
 /// 判断方块是否明确配置为破坏无掉落。
 pub fn is_no_drop(block: &str) -> bool {
-    NO_DROP_BLOCKS.contains(&block)
+    NO_DROP_BLOCKS.contains(&block) || crate::camping::is_cake(block)
 }
 
 pub use crate::mapping_trees::{
@@ -280,8 +284,7 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
         .iter()
         .find(|(_, i, place)| *place && *i == item)
         .map(|(b, _, _)| (*b).to_owned())
-        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned))
-        .or_else(|| crate::signal_names::extra_block_for_item(item).map(str::to_owned));
+        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned));
     let own = format!("base:{item}");
     if RENAMED
         .iter()

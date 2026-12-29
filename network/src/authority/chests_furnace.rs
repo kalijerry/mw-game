@@ -7,7 +7,9 @@
 
 pub(in crate::authority) mod furnace_kind;
 mod kinds;
+mod xp_lit;
 pub(super) use kinds::KINDS_STATE;
+pub(super) use xp_lit::XP_STATE;
 
 use self::furnace_kind::FurnaceKind;
 use super::chests::ChestHost;
@@ -38,6 +40,8 @@ pub(super) struct FurnaceSim {
     /// 各炉的方块炉型；未登记的默认按 [`FurnaceKind::Standard`] 处理。
     /// 放置路径只拿得到只读宿主，所以用锁。
     kinds: Mutex<BTreeMap<[Coord; 3], FurnaceKind>>,
+    /// 各炉待结算的熔炼历练值（取出成品或拆毁时发放）。
+    xp: BTreeMap<[Coord; 3], u64>,
     epoch: u64,
     /// 漏斗已经跑到的周期号；装载后第一刻只记下，不补跑停服期间。
     pub(super) hopper_slot: Option<u64>,
@@ -123,16 +127,23 @@ impl ChestHost {
 
     /// 把 `pos` 处的熔炉补算到 `now_ms`。
     pub(super) fn catch_up(&mut self, pos: [Coord; 3], now_ms: u64) {
-        let Some(recipes) = self.sim.recipes_for(self.furnace_kind(pos)).cloned() else {
+        let kind = self.furnace_kind(pos);
+        let Some(recipes) = self.sim.recipes_for(kind).cloned() else {
             return;
         };
         if !self.containers.get(pos).is_some_and(|c| c.is_furnace()) {
             return;
         }
+        self.containers.set_furnace_kind(pos, kind);
         let dt = self.behind(pos, now_ms);
-        if self.containers.advance_furnace(pos, &recipes, dt) {
+        let (changed, made) =
+            self.containers
+                .advance_furnace_at_rate(pos, &recipes, dt, kind.fuel_rate());
+        if changed {
             self.sim.dirty = true;
         }
+        self.sim
+            .record_produced(pos, self.containers.items(), &made);
         let at = self.sim.clock.entry(pos).or_insert(self.sim.epoch);
         *at = (*at).max(now_ms);
     }
@@ -175,11 +186,14 @@ impl ChestHost {
         for (pos, write) in written {
             match write {
                 Write::Furnace(_) => {
+                    let kind = self.furnace_kind(*pos);
+                    self.containers.set_furnace_kind(*pos, kind);
                     self.sim.clock.insert(*pos, now_ms);
                 }
                 Write::Remove => {
                     self.sim.clock.remove(pos);
                     self.sim.kinds_mut().remove(pos);
+                    self.sim.xp_map_mut().remove(pos);
                 }
                 Write::Image(_)
                 | Write::Drawer(..)
@@ -201,13 +215,16 @@ impl ChestHost {
         }
         shift(&mut self.sim.clock, moves);
         shift(self.sim.kinds_mut(), moves);
+        shift(self.sim.xp_map_mut(), moves);
     }
 
     /// `real` 处容器的副本，当成在 `shown`；熔炉已补算到 `now_ms`。
     pub(super) fn snap_as(&self, real: [Coord; 3], shown: [Coord; 3], now_ms: u64) -> ChestSnap {
         let mut snap = ChestSnap::copy_as(&self.containers, &[(real, shown)]);
-        if let Some(recipes) = self.sim.recipes_for(self.furnace_kind(real)) {
-            snap.advance(shown, recipes, self.behind(real, now_ms));
+        let kind = self.furnace_kind(real);
+        snap.set_kind(shown, kind);
+        if let Some(recipes) = self.sim.recipes_for(kind) {
+            snap.advance_at_rate(shown, recipes, self.behind(real, now_ms), kind.fuel_rate());
         }
         snap
     }
@@ -216,8 +233,10 @@ impl ChestHost {
     pub(super) fn snap_at(&self, cells: &[[Coord; 3]], now_ms: u64) -> ChestSnap {
         let mut snap = self.snap(cells);
         for &pos in cells {
-            if let Some(recipes) = self.sim.recipes_for(self.furnace_kind(pos)) {
-                snap.advance(pos, recipes, self.behind(pos, now_ms));
+            let kind = self.furnace_kind(pos);
+            snap.set_kind(pos, kind);
+            if let Some(recipes) = self.sim.recipes_for(kind) {
+                snap.advance_at_rate(pos, recipes, self.behind(pos, now_ms), kind.fuel_rate());
             }
         }
         snap

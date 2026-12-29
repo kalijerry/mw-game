@@ -63,6 +63,8 @@ pub struct BlockDef {
     pub falling: bool,
     /// 需要支撑：正下方不是整格实心方块时自己掉落成物品（花草、作物），见 [`crate::support`]。
     pub needs_support: bool,
+    /// 需要支撑的方块也能立在同种方块上（海带这类一节节往上长的植物）。
+    pub stacks: bool,
     /// 采集门槛：需要对应工具与最低等级才能按正常速度挖掘并掉落。
     pub harvest: Option<HarvestReq>,
     /// 坡面连草、蓬松树叶等附加画法，由资源包填。
@@ -99,6 +101,7 @@ impl BlockDef {
             fluid: None,
             falling: false,
             needs_support: false,
+            stacks: false,
             harvest: None,
             finish: BlockFinish::default(),
             body: None,

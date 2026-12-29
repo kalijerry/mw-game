@@ -1,0 +1,11 @@
+{
+  "base:portable_box_light_gray": {
+    "faces": {
+      "down": "chest_top",
+      "front": "chest_front",
+      "side": "chest_side",
+      "up": "chest_top"
+    },
+    "model": "faces"
+  }
+}

@@ -8,7 +8,7 @@
 | light:g_bank | 基因库 | light:g_cultures | 放置 gene_bank_t2 ×1 | iron_rod ×4 |
 | light:g_temp | 耐温驯化剂 | light:g_cultures、light:b_honey | 持有 acclimation_temp ×8 | sawdust ×8 |
 | light:g_ferment | 发酵缸（可选） | light:g_cultures | 放置 ferment_vat ×1 | sawdust ×16 |
-| light:g_sample | 取样 | light:g_bank | 放置 sampler_t2 ×1 | bone_meal ×16 |
+| light:g_sample | 取样 | light:g_bank | 放置 sampler_t2 ×1 | 骨粉 ×16 |
 | light:g_seed_bank | 种子入库（可选） | light:p_green | farm:seed_bank ×2 | 小麦种子 ×8 |
 | light:g_vat | 培养罐（可选） | light:g_ferment | 放置 culture_vat_t3 ×1 | culture_medium ×16 |
 | light:g_inject | 注入性状 | light:g_sample | 放置 injector_t2 ×1 | 桶 ×4 |

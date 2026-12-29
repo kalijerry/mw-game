@@ -197,7 +197,7 @@ pub(in crate::authority) fn build_state(
             xp: Default::default(),
             dig: Default::default(),
             armor_ench: Default::default(),
-            sleepers: BTreeMap::new(),
+            sleepers: Default::default(),
         },
         storage: super::shared::persistence(cfg.save_dir.clone(), packs.history, handoff, &store),
         online,

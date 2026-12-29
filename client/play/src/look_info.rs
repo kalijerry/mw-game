@@ -44,6 +44,7 @@ impl VoxelGame {
         rows.extend(self.factory_power_lines(pos));
         rows.extend(self.chest_lines(pos));
         rows.extend(self.furnace_lines(pos));
+        rows.extend(self.jukebox_lines(pos));
         #[cfg(feature = "factory")]
         rows.extend(self.factory_tank_lines(pos));
         #[cfg(feature = "factory")]

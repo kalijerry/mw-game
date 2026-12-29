@@ -3,7 +3,7 @@
 use crate::furnaces::Furnace;
 use crate::VoxelGame;
 use mw_mod_containers::Containers;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, BlockRegistry};
 
 impl VoxelGame {
     /// 这一格是不是熔炉方块。联机时窗口内容到了，据此选装箱子还是装熔炉。
@@ -18,11 +18,17 @@ impl VoxelGame {
         let Some(shared) = self.furnace_at(pos) else {
             return;
         };
+        let kind = self
+            .window_block(pos)
+            .and_then(|id| self.registry.def(id))
+            .and_then(|d| mw_mod_containers::FurnaceKind::from_block_name(&d.name))
+            .unwrap_or_default();
         let base = &self.dim.simulation.state().base;
+        let scaled = dt_ms.saturating_mul(kind.fuel_rate());
         shared
             .write()
             .unwrap_or_else(|e| e.into_inner())
-            .step(&base.items, &base.recipes, dt_ms);
+            .step(&base.items, &base.recipes, scaled);
     }
 
     /// 把服务端 `furnaces` v2 编码里 `pos` 处的熔炉装进本机同一位置的熔炉：四格内容与燃烧状态
@@ -85,7 +91,6 @@ impl crate::remote_life::RemoteLife {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_world::BlockRegistry as _;
     use mw_world::Chunk;
 
     #[test]

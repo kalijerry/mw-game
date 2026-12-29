@@ -1,0 +1,9 @@
+item.raw_salmon = Raw salmon
+item.cooked_salmon = Cooked salmon
+item.tropical_fish = Tropical fish
+item.pufferfish = Pufferfish
+item.name_tag = Name tag
+item.nautilus_shell = Nautilus shell
+item.leather = Leather
+item.bowl = Wooden bowl
+item.ink_sac = Ink sac

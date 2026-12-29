@@ -67,6 +67,14 @@ impl Sfx {
         if let Some(cue) = self.horn.update(dt, eye, near) {
             self.emit(cue);
         }
+        let jukeboxes = game.active_jukeboxes();
+        self.jukebox.update(
+            eye,
+            game.music_now_ms(),
+            &self.mixer,
+            &mut self.backend,
+            &jukeboxes,
+        );
         let booms: Vec<_> = out
             .fx_events
             .iter()
@@ -169,6 +177,12 @@ impl Sfx {
                 mw_play::FxEvent::WaterEnter { at, .. } => {
                     self.swim_dist = 0.0;
                     self.emit(Cue::new(Sound::Splash).at(*at));
+                }
+                mw_play::FxEvent::FishingSplash { at, .. } => {
+                    self.emit(Cue::new(Sound::Splash).volume(0.55).pitch(1.15).at(*at));
+                }
+                mw_play::FxEvent::FishingBite { at } => {
+                    self.emit(Cue::new(Sound::Splash).volume(0.7).pitch(1.38).at(*at));
                 }
                 mw_play::FxEvent::EatFinish { .. } => self.emit(Cue::new(Sound::Eat)),
                 mw_play::FxEvent::Hurt { .. } => {

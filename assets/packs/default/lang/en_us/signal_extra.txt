@@ -31,3 +31,4 @@ play.signal.resonance_crystal = Resonance crystal: relays same frequency
 play.signal.vib_freq = Vibration freq: {freq}
 desk.flow.signal_line = Signal {level}/15 · {detail}
 desk.flow.signal_vib = Freq {freq}
+ui.source.oxidize = A copper bulb oxidizes over time

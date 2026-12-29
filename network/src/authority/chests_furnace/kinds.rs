@@ -54,6 +54,7 @@ impl ChestHost {
                 _ => return Err("炉型不认识"),
             };
             self.sim.kinds().insert(pos, kind);
+            self.containers.set_furnace_kind(pos, kind);
         }
         Ok(())
     }

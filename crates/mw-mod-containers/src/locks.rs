@@ -14,6 +14,9 @@ pub fn lock_slots(name: &str) -> Option<usize> {
     if crate::dock::dock(name).is_some() {
         return Some(crate::dock::DOCK_SLOTS);
     }
+    if crate::portable::is_portable_box_block(name) {
+        return Some(mw_items::PORTABLE_BOX_SLOTS);
+    }
     Some(match name.strip_prefix("base:")? {
         "chest" | "trapped_chest" => 27,
         "copper_chest"
@@ -24,6 +27,7 @@ pub fn lock_slots(name: &str) -> Option<usize> {
         | "waxed_copper_chest_exposed"
         | "waxed_copper_chest_weathered"
         | "waxed_copper_chest_oxidized" => 27,
+        "jukebox" => 1,
         "crafter" => 10,
         "dispenser" | "dispenser:east" | "dispenser:south" | "dispenser:west" | "dispenser:up"
         | "dispenser:down" | "dropper" | "dropper:east" | "dropper:south" | "dropper:west"

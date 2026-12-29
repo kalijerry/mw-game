@@ -257,6 +257,7 @@ impl AuthorityState {
         self.hear_factory()?;
         self.hear_vault(now);
         self.sync_circuit_meters();
+        self.hear_jukeboxes(now);
         let senses = self.circuit_senses(&feet);
         let mut prev_feet = std::mem::take(&mut self.circuit.prev_feet);
         self.step_extra_circuit_inputs(&feet, &mut prev_feet)?;

@@ -101,6 +101,7 @@ fn add_flora(
     def.waving = waving;
     def.usable = usable;
     def.needs_support = needs_support;
+    def.stacks = name == FLORA_KELP;
     def.break_ms = 0;
     if let Some((level, color)) = light {
         def.emission = level;

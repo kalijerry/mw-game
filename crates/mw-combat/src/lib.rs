@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod anger;
+pub mod beacon_conduit;
 mod damage;
 mod drops;
 mod elite;
@@ -16,14 +17,23 @@ pub mod projectile;
 mod save;
 mod shield;
 mod suffocate;
+mod tactical_mace;
+mod tactical_polearm;
+mod tactical_proj;
+mod tactical_totem;
 pub mod tools_base_turrets_later;
 pub mod tools_hostile_fauna_later;
 pub mod tools_mob_variants_later;
 pub mod tools_neutral_anger_later;
 pub mod trial;
 mod turret;
+pub mod village_raid;
+mod village_raid_waves;
+pub mod wither_boss;
+mod wither_boss_summon;
 
 pub use anger::*;
+pub use beacon_conduit::*;
 pub use damage::*;
 pub use drops::*;
 pub use elite::*;
@@ -33,7 +43,13 @@ pub use mobs::*;
 use mw_coord::Coord;
 pub use shield::*;
 pub use suffocate::*;
+pub use tactical_mace::*;
+pub use tactical_polearm::*;
+pub use tactical_proj::*;
+pub use tactical_totem::*;
 pub use turret::*;
+pub use village_raid::*;
+pub use wither_boss::*;
 
 pub const JUDGE_RANGE: u32 = 10_000;
 pub fn judge(seed: u64, keys: &[u64]) -> u32 {
