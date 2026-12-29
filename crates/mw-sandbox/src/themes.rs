@@ -62,6 +62,14 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "signal_extra"
     "connectors"
     "brewing"
+    "composter"
+    "bone"
+    "bone_meal"
+    "base_wheat"
+    "base_crops"
+    "base_saplings_core"
+    "base_saplings_extra"
+    "base_world_flora"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -229,6 +237,50 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "signal_resonance_crystal",
         ]),
         "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
+        "composter" => Some(&["composter"]),
+        "bone" => Some(&["bone"]),
+        "bone_meal" => Some(&["bone_meal"]),
+        "base_wheat" => Some(&["seed_wheat", "produce_wheat", "bread"]),
+        "base_crops" => Some(&[
+            "seed_carrot",
+            "produce_carrot",
+            "seed_potato",
+            "produce_potato",
+            "seed_beet",
+            "produce_beet",
+            "seed_pumpkin",
+            "produce_pumpkin",
+            "seed_melon",
+            "produce_melon",
+            "seed_cane",
+            "produce_cane",
+            "seed_bamboo",
+            "produce_bamboo",
+        ]),
+        "base_world_flora" => Some(&[
+            "kelp",
+            "moss_block",
+            "mycelium",
+            "trunk_fungus",
+            "melon",
+            "pumpkin",
+        ]),
+        "base_saplings_core" => Some(&[
+            "sapling_oak",
+            "sapling_birch",
+            "sapling_pine",
+            "sapling_steam",
+        ]),
+        "base_saplings_extra" => Some(&[
+            "sapling_resin",
+            "sapling_nut",
+            "sapling_citrus",
+            "sapling_maple",
+            "sapling_giant",
+            "sapling_fruit",
+            "sapling_frost",
+            "sapling_palm",
+        ]),
         _ => None,
     }
 }

@@ -7,6 +7,7 @@ use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
 mod physics;
+mod tail;
 pub use physics::{build_physics_with, physics_registry};
 
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
@@ -197,14 +198,7 @@ pub(crate) fn build_noting(
         mw_voyage::blocks::register_blocks(&mut registry)?;
         mw_packs::realm_trophy::register_blocks(&mut registry)?;
     }
-    mw_sandbox::enchant::register_enchant_blocks(&mut registry)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
-    crate::chests_kinds::register_tail_blocks(&mut registry)?;
-    mw_sandbox::cartography::register_cartography_blocks(&mut registry)?;
-    mw_circuit::register_extra_signal_blocks(&mut registry)?;
-    mw_sandbox::brewing::register_brewing_blocks(&mut registry)?;
-    mw_sandbox::deposit::register_placed_ores(&mut registry)?;
+    tail::register_tail(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }

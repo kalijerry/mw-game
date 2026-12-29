@@ -3,6 +3,7 @@
 mod armor;
 mod attack;
 mod bag;
+mod base_farming;
 pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
