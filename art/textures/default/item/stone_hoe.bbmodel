@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"stone_hoe","resolution":{"width":16,"height":16},"elements":[{"uuid":"801313ab-2102-5d89-bd7b-5d9cd3124d84","name":"stone_hoe","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["801313ab-2102-5d89-bd7b-5d9cd3124d84"],"groups":[],"textures":[{"uuid":"ce05e599-5258-5cef-b324-680674cd3b75","id":"0","name":"stone_hoe.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdklEQVR4nGNgGHJgw4Z1/5H5LMQqxAUY8Rlw/PgZnBo7O9sY8boAWbOT8B2Ggycew/lt647DLWbC57zOzjZGfJoZGPB4gYGBgWFnV9h/fJrxuoAYzTgNIFYzVgNI0YxhAKmaUQwgRzOKAeRoxgBVQZZEJV+qAgDFCkzEViRJ/wAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "stone_hoe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "801313ab-2102-5d89-bd7b-5d9cd3124d84",
+			"name": "stone_hoe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"801313ab-2102-5d89-bd7b-5d9cd3124d84"
+	],
+	"textures": [
+		{
+			"uuid": "ce05e599-5258-5cef-b324-680674cd3b75",
+			"name": "stone_hoe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAx0lEQVR4nGNgGGjAiE3QwtruPzbxE0cPYahnwaZ5Qk8Dg4KcNMOZ82cZnj9/ARZ//Ow1iPqPbhAjIc1QjQwvXrwC05cu3UZxDQu6Cy5fucDw5u0LhlNnL6NoKooxZ3j64AnDJXxeOAEx9b+eniqDqZE2w65dR8HiMM3YwoIRXyCCFILY4TbSDM8fPGc49OQfRkAyYjMA2aAafw2GQ2dvYdUMAkyUaMZpgAWRmrEaYEGCZgwDLEjUjGIAOZpBAK4IOf0Tq5kqAAAkA5HWw47pEQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

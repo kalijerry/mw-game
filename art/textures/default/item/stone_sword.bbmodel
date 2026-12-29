@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"stone_sword","resolution":{"width":16,"height":16},"elements":[{"uuid":"2b6a8c49-ae5b-5498-86a2-cf6710f811dd","name":"stone_sword","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["2b6a8c49-ae5b-5498-86a2-cf6710f811dd"],"groups":[],"textures":[{"uuid":"0d1b366d-cbe3-56ce-9e11-18ec8c97fdbc","id":"0","name":"stone_sword.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuklEQVR4nL3SrQ7CMBiF4beEqwCHRs5UL6hdAHYKh17CBZBM41CzmKVmikzPTKJxcBtFtWxd2QqC4yqe068/8O9k2UF317NfsFKlLQkuMFjKiKZp7TqowMUAeX4UQQVjGGA+VSBlBODFAGJI3lGq1Ab6MIwcwcWf0iuIk9Q+k4t9u4PnCHGS6mi9CMKDCQC2qwft7RmEBxOc9xv7wy73JXVVjOLeBF28O11FXRXC3MnkBC6eQt50S77JC3vqVXf12EvxAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "stone_sword",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "2b6a8c49-ae5b-5498-86a2-cf6710f811dd",
+			"name": "stone_sword",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"2b6a8c49-ae5b-5498-86a2-cf6710f811dd"
+	],
+	"textures": [
+		{
+			"uuid": "0d1b366d-cbe3-56ce-9e11-18ec8c97fdbc",
+			"name": "stone_sword.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAz0lEQVR4nGNgGAhgZGrznyLNB3av+w8zhIlUzflZUShiLMRqBNEgzQ8ePWc4cuIyXI6JWNv9fRwZ5GUkGJ48e8Nw9txlhnOnjzCCxBmJdTbMVmTNBF1gBNUMcjY2zRgGGCFFD4iNy9nIgBFdg4KcJMPEacvgAYZPM0YYGEENAQGQRlzOxumFc6ePMG7csp/hw7XjDDJSIli9htcAI1Ob/0WeMmD2qdNXwLaDvGJspIvTEJQwAGk+e/MNw8F7P+AugmnE5w24Aec2dMHTON0AAJQDfcIvAxygAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}
