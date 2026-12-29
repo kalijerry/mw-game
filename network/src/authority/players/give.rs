@@ -21,6 +21,7 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         creative: s.creative,
         progress: s.progress,
     };
+    let (stats, advancements) = Carry::decode_ledgers(&s.stats, &s.advancements);
     let carry = Carry {
         health: s.health,
         air_ms: s.air_ms,
@@ -29,6 +30,10 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         dimension: s.dimension,
         at: s.at.into_iter().collect(),
         extra_rev: 0,
+        stats,
+        advancements,
+        last_play_ms: None,
+        last_play_flushed_ms: 0,
     };
     (core, carry)
 }
@@ -61,6 +66,8 @@ pub(super) fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> P
         },
         at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
         progress: core.progress,
+        stats: carry.stats.encode_bytes(),
+        advancements: carry.advancements.encode_bytes(),
     }
 }
 

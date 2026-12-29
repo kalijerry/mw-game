@@ -8,6 +8,8 @@ use mw_session::PlayerId;
 
 pub(crate) const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_DIET: usize = 64 * 1024;
+const MAX_STATS: usize = 512 * 1024;
+const MAX_ADVANCEMENTS: usize = 256 * 1024;
 /// 主维度标识，版本 1 的分片没有维度字段时读作它。
 pub(crate) const MAIN_DIMENSION: &str = "base:overworld";
 const MAX_DIM_NAME: usize = 128;
@@ -29,6 +31,12 @@ fn validate(state: &PlayerState) -> Result<(), String> {
     }
     if state.diet.len() > MAX_DIET {
         return Err("玩家饮食记录超限".into());
+    }
+    if state.stats.len() > MAX_STATS {
+        return Err("玩家统计账本超限".into());
+    }
+    if state.advancements.len() > MAX_ADVANCEMENTS {
+        return Err("玩家进度账本超限".into());
     }
     if state.dimension.is_empty()
         || state.dimension.len() > MAX_DIM_NAME
@@ -67,7 +75,9 @@ pub(crate) fn encode(
     state: &PlayerState,
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
-    let version = if !state.progress.is_default() {
+    let version = if !state.stats.is_empty() || !state.advancements.is_empty() {
+        7
+    } else if !state.progress.is_default() {
         6
     } else if !armor_wire::both_empty(&state.survival, &state.creative) {
         5
@@ -120,6 +130,9 @@ pub(crate) fn encode(
         let p = state.progress;
         out.u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
     }
+    if version >= 7 {
+        out.bytes(&state.stats).bytes(&state.advancements);
+    }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -137,7 +150,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1..=6) || r.u64()? != generation {
+    if !matches!(version, 1..=7) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -179,6 +192,8 @@ pub(crate) fn decode(
         dimension: String::new(),
         at: Vec::new(),
         progress: PlayerProgress::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
     };
     let mut state = state;
     state.dimension = if version >= 2 {
@@ -210,6 +225,18 @@ pub(crate) fn decode(
             total_xp_earned: r.u64()?,
             ench_nonce: r.u64()?,
         };
+    }
+    if version >= 7 {
+        let stats = r.bytes()?;
+        if stats.len() > MAX_STATS {
+            return Err("玩家统计账本超限".into());
+        }
+        let advancements = r.bytes()?;
+        if advancements.len() > MAX_ADVANCEMENTS {
+            return Err("玩家进度账本超限".into());
+        }
+        state.stats = stats.to_owned();
+        state.advancements = advancements.to_owned();
     }
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());

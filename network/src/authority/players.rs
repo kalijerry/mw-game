@@ -30,6 +30,14 @@ struct Carry {
     at: BTreeMap<String, [f64; 3]>,
     /// 换维等不经过玩家域差量的变化次数，计入稳定修订与脏判定。
     extra_rev: u64,
+    /// 玩家行为统计确定性整数账本。
+    pub(in crate::authority) stats: mw_packs::quests::PlayerStats,
+    /// 玩家进度里程碑账本。
+    pub(in crate::authority) advancements: mw_packs::quests::AdvProgress,
+    /// 上一次累计游玩时长的世界毫秒。
+    pub(in crate::authority) last_play_ms: Option<u64>,
+    /// 上一次因游玩时长递增修订的世界毫秒。
+    pub(in crate::authority) last_play_flushed_ms: u64,
 }
 
 /// 全体在场玩家。
@@ -223,5 +231,6 @@ impl Players {
 }
 
 mod dims;
+mod stats;
 #[cfg(test)]
 mod tests;
