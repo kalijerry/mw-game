@@ -33,6 +33,8 @@ pub(super) struct Peers {
     armor: BTreeMap<u64, [Option<String>; 4]>,
     /// 谁正在挖掘哪个方块及裂纹阶段。
     digs: BTreeMap<u64, mw_net::DigMark>,
+    /// 服务端下发的方位指示条开关与隐匿玩家编号。
+    locator: mw_net::LocatorState,
 }
 
 struct Track {
@@ -61,6 +63,12 @@ impl Peers {
         self.off.clear();
         self.armor.clear();
         self.digs.clear();
+        self.locator = mw_net::LocatorState::default();
+    }
+
+    /// 服务端发来的方位指示条规则与隐匿名单，整份替换。
+    pub(super) fn set_locator(&mut self, state: mw_net::LocatorState) {
+        self.locator = state;
     }
 
     /// 服务端发来的手持名单，整份替换。

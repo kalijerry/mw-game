@@ -145,6 +145,9 @@ pub struct Settings {
     /// 隐私模式（直播/录屏）：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
     #[serde(default)]
     pub privacy_mode: bool,
+    /// 是否在多人 HUD 显示同维玩家方位指示条（仍受服务端 `locatorBar` 规则与隐私模式约束）。
+    #[serde(default = "default_true")]
+    pub show_locator_bar: bool,
     /// 死亡点历史：新死亡发生时保留旧死亡点（已转为普通路标）；关闭时只留最近 3 个。
     #[serde(default)]
     pub keep_death_history: bool,
@@ -227,6 +230,7 @@ impl Default for Settings {
             light_grid: LightGrid::default(),
             minimap: Minimap::default(),
             privacy_mode: false,
+            show_locator_bar: true,
             keep_death_history: false,
             scene_hints: SceneHintMode::default(),
             advanced_tips: false,

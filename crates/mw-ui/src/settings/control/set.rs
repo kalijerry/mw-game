@@ -82,6 +82,7 @@ impl Settings {
             | Field::MapMark(_)
             | Field::MapInfo(_)
             | Field::PrivacyMode
+            | Field::ShowLocatorBar
             | Field::KeepDeathHistory => {}
             Field::Minimap(m) => self.minimap.set(m, t),
             Field::LightGrid(l) => self.light_grid.set(l, t),

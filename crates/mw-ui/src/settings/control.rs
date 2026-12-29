@@ -94,6 +94,7 @@ impl Settings {
                 | Field::ToggleAttack
                 | Field::ToggleUse
                 | Field::PrivacyMode
+                | Field::ShowLocatorBar
                 | Field::KeepDeathHistory
                 | Field::MapMark(_)
                 | Field::MapInfo(_)
@@ -138,6 +139,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => self.flip_access(f),
             Field::PrivacyMode => self.privacy_mode = !self.privacy_mode,
+            Field::ShowLocatorBar => self.show_locator_bar = !self.show_locator_bar,
             Field::KeepDeathHistory => self.keep_death_history = !self.keep_death_history,
             Field::MapMark(m) => self.map_marks.flip(m),
             Field::Minimap(m) => self.minimap.toggle(m),
@@ -217,6 +219,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::PrivacyMode => self.privacy_mode as u8 as f32,
+            Field::ShowLocatorBar => self.show_locator_bar as u8 as f32,
             Field::KeepDeathHistory => self.keep_death_history as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::Minimap(m) => self.minimap.fraction(m),

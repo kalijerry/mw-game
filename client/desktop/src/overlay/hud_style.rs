@@ -220,3 +220,28 @@ pub(super) fn paint_modal_card_skin(
     }
     paint_modal_card(p, rect, pal, top_bar);
 }
+
+/// 在右下角按避让布局绘制操作提示条（从 `hud.rs` 拆出以保持单文件 ≤ 300 行）。
+pub(super) fn draw_prompt_chip(
+    p: &Painter,
+    stage: &mut mw_hudlayout::Stage,
+    pal: &HudPalette,
+    skin: Option<&GuiSkin>,
+    screen: Rect,
+    hint: &str,
+) {
+    let pad = super::goal::LABEL_PAD;
+    let color = pal.text_secondary;
+    let g = p.layout_no_wrap(hint.to_owned(), FontId::proportional(12.0), color);
+    let sz = g.size() + pad * 2.0;
+    let min = egui::Pos2::new(screen.right() - 12.0 - sz.x, screen.bottom() - 12.0 - sz.y);
+    let want = super::stage::to_layout(Rect::from_min_size(min, sz));
+    let placed = super::stage::from_layout(stage.place(
+        "prompt_hint",
+        mw_hudlayout::Layer::Info,
+        want,
+        mw_hudlayout::Shift::Up,
+    ));
+    paint_hud_skin(p, placed, pal, skin, "panel_hud", pal.r1, None);
+    p.galley(placed.min + pad, g, color);
+}
