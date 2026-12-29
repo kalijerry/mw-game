@@ -11,6 +11,7 @@
 mod cheats;
 mod create;
 mod discovery;
+pub mod invite;
 mod lan;
 mod ticker;
 mod web;
@@ -19,6 +20,7 @@ mod world;
 pub use cheats::{load_cheats, save_cheats};
 pub use create::create;
 pub use discovery::{discover, Discovery, Found};
+pub use invite::{InviteRecord, DEFAULT_INVITE_TTL_MS, DEFAULT_INVITE_USES};
 pub use lan::{is_lan, lan_address, LanOptions, DEFAULT_PORT};
 /// 在空目录里建一个按种子生成的新世界，返回出生点。开发工具开临时世界用。
 pub use mw_network::authority::create_world;
@@ -130,6 +132,10 @@ pub struct LocalHost {
     /// 局域网开放用的认证，关着时谁也进不来。
     guests: Arc<mw_accounts::Offline>,
     lan: Option<lan::Lan>,
+    /// 房主临时邀请码账本与单调基准时刻（不修改 `mw-accounts` 认证）。
+    invites: invite::InviteBook,
+    invite_limiter: invite::RedeemLimiter,
+    started: std::time::Instant,
     /// 最后才放开。
     _lock: SaveLock,
 }
@@ -191,6 +197,9 @@ impl LocalHost {
             ticker: Some(ticker),
             guests,
             lan: None,
+            invites: invite::InviteBook::default(),
+            invite_limiter: invite::RedeemLimiter::default(),
+            started: std::time::Instant::now(),
             _lock: lock,
         })
     }
@@ -213,5 +222,57 @@ impl LocalHost {
     /// 换上连锁挖掘规则，默认关着。画面那边要设同一份。
     pub fn set_chain_rules(&self, rules: mw_network::authority::ChainRules) -> anyhow::Result<()> {
         self.service.set_chain_rules(rules)
+    }
+
+    fn now_ms(&self) -> u64 {
+        self.started.elapsed().as_millis().min(u64::MAX as u128) as u64
+    }
+
+    /// 房主在局域网开放状态下生成一条临时邀请码（有界容量、有效期与次数）。
+    pub fn generate_invite(&mut self) -> Result<InviteRecord, String> {
+        if self.lan.is_none() {
+            return Err("lan is not open".to_owned());
+        }
+        let now = self.now_ms();
+        self.invites
+            .generate(now, DEFAULT_INVITE_TTL_MS, DEFAULT_INVITE_USES)
+    }
+
+    /// 返回当前仍有效的临时邀请码与各自剩余秒数。
+    pub fn active_invites(&mut self) -> Vec<(InviteRecord, u64)> {
+        let now = self.now_ms();
+        self.invites
+            .active(now)
+            .into_iter()
+            .map(|r| {
+                let secs = r.expires_ms.saturating_sub(now).div_ceil(1000);
+                (r, secs)
+            })
+            .collect()
+    }
+
+    /// 即时吊销指定临时邀请码。
+    pub fn revoke_invite(&mut self, code: &str) -> bool {
+        self.invites.revoke(code)
+    }
+
+    /// 吊销全部临时邀请码。
+    pub fn revoke_all_invites(&mut self) {
+        self.invites.revoke_all();
+    }
+
+    /// 带防爆破限流的临时邀请码核验与消费（供宿主核对使用，不改动 `mw-accounts`）。
+    pub fn redeem_invite(&mut self, peer: &str, code: &str) -> bool {
+        let now = self.now_ms();
+        if self.invite_limiter.is_blocked(peer, now) {
+            return false;
+        }
+        if self.invites.redeem(code, now) {
+            self.invite_limiter.clear(peer);
+            true
+        } else {
+            self.invite_limiter.record_failure(peer, now);
+            false
+        }
     }
 }

@@ -145,6 +145,8 @@ fn preflight_chunks(session: &SculptSession, op: &SculptOp) -> Option<BTreeSet<C
     match op {
         SculptOp::Set { .. }
         | SculptOp::Replace { .. }
+        | SculptOp::MSet { .. }
+        | SculptOp::MReplace { .. }
         | SculptOp::Walls { .. }
         | SculptOp::Faces { .. }
         | SculptOp::Hollow { .. }
@@ -158,7 +160,16 @@ fn preflight_chunks(session: &SculptSession, op: &SculptOp) -> Option<BTreeSet<C
             if r.volume() > mw_sculpt::MAX_EDIT_CELLS as u64 {
                 return None;
             }
-            Some(chunks_between(r.min.chunk(), r.max.chunk()))
+            let mut chunks = chunks_between(r.min.chunk(), r.max.chunk());
+            if let SculptOp::MSet { axis, coord, .. } | SculptOp::MReplace { axis, coord, .. } = op
+            {
+                if let Ok(m) = mw_sculpt::MirrorAxis::parse(axis, &coord.to_string()) {
+                    if let Ok(mr) = mw_sculpt::mirror_region(r, m) {
+                        chunks.extend(chunks_between(mr.min.chunk(), mr.max.chunk()));
+                    }
+                }
+            }
+            Some(chunks)
         }
         SculptOp::BrushAt {
             center: [x, y, z],

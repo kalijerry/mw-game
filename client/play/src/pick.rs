@@ -110,6 +110,46 @@ impl VoxelGame {
         eye: [f64; 3],
         dir: [f32; 3],
     ) -> Option<String> {
+        self.pick_look_with_data(s, hit, eye, dir, false)
+    }
+
+    /// 中键选取（可选 `Ctrl+中键` 带数据复制容器载荷）。
+    ///
+    /// 联机与本地宿主均将带数据选取交由权威服务端校验创造模式权限与区块授权；
+    /// 生存模式发来 `with_data = true` 时立即拒绝，绝不泄露容器内容或凭空造物。
+    pub fn pick_look_with_data(
+        &mut self,
+        s: &mut Survival,
+        hit: Option<Hit>,
+        eye: [f64; 3],
+        dir: [f32; 3],
+        with_data: bool,
+    ) -> Option<String> {
+        if with_data && s.mode != Mode::Creative {
+            return Some(crate::i18n::tr("build_qol.pick.creative_only"));
+        }
+        if with_data && self.remote_inv_ready() {
+            let h = hit?;
+            let pos = [h.cell.x, h.cell.y, h.cell.z];
+            let block = self.block(BlockPos::new(pos[0], pos[1], pos[2]))?;
+            let _item = self.bindings().item_of(block)?;
+            let slot = if s.inv.inv.get(s.inv.selected).is_none() {
+                s.inv.selected
+            } else {
+                (0..HOTBAR)
+                    .find(|&i| s.inv.inv.get(i).is_none())
+                    .unwrap_or(s.inv.selected)
+            };
+            self.player.hotbar.select(slot);
+            s.inv.select(slot);
+            let slot_u8 = u8::try_from(slot).unwrap_or(0);
+            self.push_remote_use(RemoteCmd::PickBlock {
+                pos,
+                with_data: true,
+                slot: slot_u8,
+            });
+            return None;
+        }
         let item = self.pick_target(hit, eye, dir)?;
         self.apply_pick(s, item)
     }

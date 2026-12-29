@@ -129,6 +129,11 @@ impl AuthorityCommand {
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
             }
+            Self::PickBlock {
+                pos,
+                with_data,
+                slot,
+            } => Ok(super::exec_inv::pick::encode(*pos, *with_data, *slot)),
             Self::FillGrid { .. } => super::command_craft::fill::encode(self),
             Self::ChainCraft { .. } => super::command_craft::chain::encode(self),
             Self::Interact { pos } => {

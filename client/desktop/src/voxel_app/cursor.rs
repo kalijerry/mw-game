@@ -117,6 +117,7 @@ impl Play {
         self.using = false;
         self.use_pressed = false;
         self.pick = false;
+        self.pick_data = false;
         self.left_down = false;
     }
 

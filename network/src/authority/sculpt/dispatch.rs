@@ -115,6 +115,32 @@ pub(super) fn dispatch(
             };
             fmt_sum(session.exec_replace(sw, &mask, &Pattern::parse(reg, &to)?)?)
         }
+        SculptOp::MSet {
+            pattern,
+            axis,
+            coord,
+        } => {
+            let mirror = mw_sculpt::MirrorAxis::parse(&axis, &coord.to_string())?;
+            fmt_sum(session.exec_set_mirrored(sw, mirror, &Pattern::parse(reg, &pattern)?)?)
+        }
+        SculptOp::MReplace {
+            from,
+            to,
+            axis,
+            coord,
+        } => {
+            let mirror = mw_sculpt::MirrorAxis::parse(&axis, &coord.to_string())?;
+            let mask = match from.as_deref() {
+                Some(spec) => Mask::parse(reg, spec)?,
+                None => Mask::NonAir,
+            };
+            fmt_sum(session.exec_replace_mirrored(
+                sw,
+                mirror,
+                &mask,
+                &Pattern::parse(reg, &to)?,
+            )?)
+        }
         SculptOp::Walls { pattern } => {
             fmt_sum(session.exec_walls(sw, &Pattern::parse(reg, &pattern)?)?)
         }
