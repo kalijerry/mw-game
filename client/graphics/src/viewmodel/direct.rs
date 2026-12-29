@@ -1,9 +1,10 @@
 //! 单采样手部直接写到场景上。深度只在这次绘制里有效，手持物和手臂能彼此遮挡。
-use super::pipelines::{model, texture, Draw, Kit};
+use super::model_pipe::{model_pair, ModelPipelines};
+use super::pipelines::{texture, Draw, Kit};
 use wgpu::*;
 
 pub(super) struct Direct {
-    model: RenderPipeline,
+    models: ModelPipelines,
     depth: Option<TextureView>,
     bound: Option<(Buffer, TextureView, BindGroup)>,
 }
@@ -32,7 +33,7 @@ impl Kit {
             layered.layer = None;
         }
         let direct = self.direct.get_or_insert_with(|| Direct {
-            model: model(device, self.window, 1),
+            models: model_pair(device, self.window, 1),
             depth: None,
             bound: None,
         });
@@ -64,7 +65,7 @@ impl Kit {
             let entry = |binding, resource| BindGroupEntry { binding, resource };
             let group = device.create_bind_group(&BindGroupDescriptor {
                 label: Some("hand direct"),
-                layout: &direct.model.get_bind_group_layout(0),
+                layout: &direct.models.layout,
                 entries: &[
                     entry(0, self.uniform.as_entire_binding()),
                     entry(1, d.globals.as_entire_binding()),
@@ -88,9 +89,11 @@ impl Kit {
             depth_stencil_attachment: crate::pipeline::depth_attachment(depth, StoreOp::Discard),
             ..Default::default()
         });
-        pass.set_pipeline(&direct.model);
         pass.set_bind_group(0, &*group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
+        pass.set_pipeline(&direct.models.opaque);
+        pass.draw(0..d.count, 0..1);
+        pass.set_pipeline(&direct.models.translucent);
         pass.draw(0..d.count, 0..1);
     }
 }

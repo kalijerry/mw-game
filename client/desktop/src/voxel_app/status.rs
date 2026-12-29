@@ -78,6 +78,70 @@ pub fn hud_info<'a>(
         expedition: crate::overlay::expedition_hud_view(game.expedition_hud()),
         magic: crate::overlay::magic_hud_view(game.magic_hud(), false),
         bio: crate::overlay::bio_hud_view(game.bio_hud(), false),
+        instruments: held_instrument_view(game, ui),
+    }
+}
+
+fn held_instrument_view(
+    game: &VoxelGame,
+    ui: &GameUi,
+) -> crate::overlay::instruments::InstrumentView {
+    use crate::overlay::instruments::{HeldInstrument, InstrumentView};
+    use mw_play::cartography::{ITEM_CLOCK, ITEM_COMPASS, ITEM_FILLED_MAP, ITEM_RECOVERY_COMPASS};
+    let held = ui.player().held().and_then(|stack| {
+        let items = ui.items();
+        let key = items.get(stack.item).key.as_str();
+        match key {
+            ITEM_COMPASS => {
+                if let Some(pos_bytes) = items.entry(stack, mw_map::COMPASS_POS_KEY) {
+                    let dim_ok = items
+                        .entry(stack, mw_map::COMPASS_DIM_KEY)
+                        .and_then(|b| String::from_utf8(b).ok())
+                        .is_none_or(|d| d == game.active_dimension().as_str());
+                    let target = dim_ok
+                        .then(|| mw_map::decode_pos(&pos_bytes))
+                        .flatten()
+                        .map(|p| (p[0], p[2]));
+                    Some(HeldInstrument::Compass {
+                        target,
+                        bound: true,
+                    })
+                } else {
+                    let spawn = game.respawn_point();
+                    let target = Some((
+                        spawn.x.floor() as mw_world::Coord,
+                        spawn.z.floor() as mw_world::Coord,
+                    ));
+                    Some(HeldInstrument::Compass {
+                        target,
+                        bound: false,
+                    })
+                }
+            }
+            ITEM_RECOVERY_COMPASS => {
+                let target = game
+                    .last_death()
+                    .filter(|(d, _)| *d == game.active_dimension().as_str())
+                    .map(|(_, p)| (p[0], p[2]));
+                Some(HeldInstrument::RecoveryCompass { target })
+            }
+            ITEM_CLOCK => Some(HeldInstrument::Clock),
+            ITEM_FILLED_MAP => {
+                let id = items
+                    .entry(stack, mw_map::MAP_ID_KEY)
+                    .and_then(|b| mw_map::decode_map_id(&b))?;
+                Some(HeldInstrument::MapCard {
+                    id,
+                    scale: 0,
+                    locked: false,
+                })
+            }
+            _ => None,
+        }
+    });
+    InstrumentView {
+        held,
+        ..InstrumentView::default()
     }
 }
 

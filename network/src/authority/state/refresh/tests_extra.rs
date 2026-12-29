@@ -91,12 +91,14 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
         } else if pick == 1 {
             let cx = (next_u64() % 6) as i32;
             expected_dirty.insert(ChunkPos::new(coord(cx), 0, 0));
-            shared.lock().unwrap().drops.push(make_drop(
+            let mut drop = make_drop(
                 next_id,
                 [f64::from(cx * 16 + 2), 1.0, 2.0],
                 (next_u64() % 2) as u32,
                 (next_u64() % 8 + 1) as u32,
-            ));
+            );
+            drop.flags = mw_mod_drops::FLAG_SLEEPING;
+            shared.lock().unwrap().drops.push(drop);
             next_id += 1;
             st.world.step().unwrap();
         } else {

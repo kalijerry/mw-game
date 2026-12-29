@@ -1,26 +1,30 @@
 //! 掉落物的一步物理：复用 `mw-physics` 重力场、参考系动力学与库仑接触摩擦求解。
 //!
-//! 水流与浮力作为显式介质作用处理；真空/运动参考系下不叠加旧版 `1 - ground_friction*dt`
-//! 线性衰减。沿轴连续扫掠避免高速穿越薄台面、护栏或舱壁。
+//! 水流与浮力作为显式介质作用处理；非真空大气下仅施加温和水平阻尼，真空/运动参考系
+//! 保持零空气阻力。沿轴连续扫掠在撞面瞬间求解弹性回弹，静止满 18 步进入休眠。
+
+mod bounce;
+mod sleep;
+
+pub(crate) use bounce::{face_probe_bounds, move_swept};
 
 use crate::drops::ItemDrop;
 use crate::env::{DropEnv, DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID};
-use crate::motion_state::DropMotionState;
-use crate::shape::{probe_hit, sweep_axis, CellBox};
+use crate::motion_state::{DropMotionState, FLAG_ON_GROUND, FLAG_SLEEPING};
+use crate::shape::CellBox;
+use bounce::{find_compressed_contacts, move_swept_bounce, snap_to_contacts, FaceContact};
 use mw_coord::Coord;
-use mw_physics::contact::{
-    normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
-};
+use mw_physics::contact::{solve_contact, ContactInput};
 use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride};
 
 /// 掉落物半径（格）。
 pub const RADIUS: f32 = 0.125;
 
-/// 贴面接触探测距离（格）。
-const CONTACT_PROBE: f32 = 1e-3;
-
 /// 正向贴面防嵌入微小退让（格）。
 pub(crate) const FACE_EPS: f32 = 1e-4;
+
+/// 非真空大气下的温和水平阻尼系数（1/秒）；真空参考系下禁用。
+const AIR_DRAG_HORIZONTAL: f64 = 0.6;
 
 /// 掉落物脚下的世界（只读采样）。`cell` 是整数格坐标。
 pub trait Field {
@@ -56,22 +60,11 @@ pub trait Field {
 }
 
 fn cell_of(p: [f64; 3]) -> [Coord; 3] {
-    [
-        p[0].floor() as Coord,
-        p[1].floor() as Coord,
-        p[2].floor() as Coord,
-    ]
+    p.map(|v| v.floor() as Coord)
 }
 
-fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(super) fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-struct FaceContact {
-    normal: [f64; 3],
-    load: f32,
-    effective: MaterialDef,
-    mat_id: MaterialId,
 }
 
 /// 在给定环境中推进一个掉落物 `dt` 秒。
@@ -86,30 +79,37 @@ pub(crate) fn step_with_env(
     if !dt.is_finite() || dt <= 0.0 {
         return;
     }
-    let _ = crate::extrude::depenetrate(d, field);
+    if crate::extrude::depenetrate(d, field) {
+        sleep::wake(state);
+    }
     let here = cell_of(d.pos);
     if env.allow_medium && field.wet(here) {
+        state.flags &= !(FLAG_ON_GROUND | FLAG_SLEEPING);
+        state.rest_steps = 0;
         crate::fluid::step_fluid(d, dt, field, here, float_speed, state);
         return;
     }
+    if sleep::skip_if_sleeping(d, field, env, state) {
+        return;
+    }
 
-    let v_rel = [
-        f64::from(d.vel[0]),
-        f64::from(d.vel[1]),
-        f64::from(d.vel[2]),
-    ];
+    let v_rel = d.vel.map(f64::from);
     let dt64 = f64::from(dt);
     let accel = crate::ring_accel::accel_in(env, d.pos, v_rel, dt64);
-    let accel_f32 = [accel[0] as f32, accel[1] as f32, accel[2] as f32];
+    let accel_f32 = accel.map(|v| v as f32);
     let mass = env.mass.max(f32::EPSILON);
 
     let contacts = find_compressed_contacts(d.pos, v_rel, accel_f32, mass, field, env);
     let mut new_vel = v_rel;
-    let mut bounce = 0.0f32;
 
     if contacts.is_empty() {
         for (v, a) in new_vel.iter_mut().zip(accel) {
             *v += a * dt64;
+        }
+        if env.allow_medium {
+            let drag = (-AIR_DRAG_HORIZONTAL * dt64).exp();
+            new_vel[0] *= drag;
+            new_vel[2] *= drag;
         }
         if env.frame.is_stationary() {
             if let Some(term) = env.terminal_speed {
@@ -117,148 +117,83 @@ pub(crate) fn step_with_env(
             }
         }
     } else {
-        // 先去除各受压接触法向的侵入加速度分量，再经库仑圆锥结算切向摩擦冲量。
-        let mut constrained = accel;
-        for c in &contacts {
-            bounce = bounce.max(c.effective.restitution);
-            let vn = dot3(new_vel, c.normal);
-            if vn < 0.0 {
-                for (v, n) in new_vel.iter_mut().zip(c.normal) {
-                    *v -= n * vn;
-                }
-            }
-            let an = dot3(constrained, c.normal);
-            if an < 0.0 {
-                for (a, n) in constrained.iter_mut().zip(c.normal) {
-                    *a -= n * an;
-                }
-            }
-        }
-
-        let mut j_fric_total = [0.0f64; 3];
-        for c in &contacts {
-            let an = dot3(accel, c.normal);
-            let a_t = [
-                accel[0] - c.normal[0] * an,
-                accel[1] - c.normal[1] * an,
-                accel[2] - c.normal[2] * an,
-            ];
-            let ext_j = [
-                (f64::from(mass) * a_t[0] * dt64) as f32,
-                (f64::from(mass) * a_t[1] * dt64) as f32,
-                (f64::from(mass) * a_t[2] * dt64) as f32,
-            ];
-            let input = ContactInput {
-                contacting: true,
-                mass,
-                dt,
-                normal_local: [c.normal[0] as f32, c.normal[1] as f32, c.normal[2] as f32],
-                normal_load: c.load,
-                rel_vel_local: [new_vel[0] as f32, new_vel[1] as f32, new_vel[2] as f32],
-                external_tangent_impulse: ext_j,
-                material_a: env.drop_material_id.clone(),
-                material_b: c.mat_id.clone(),
-                effective: c.effective,
-            };
-            if let Ok(res) = solve_contact(&input) {
-                // 保持受压法向无额外切向漂移，把摩擦冲量折算为速度变化。
-                j_fric_total[0] += f64::from(res.friction_impulse[0]);
-                j_fric_total[1] += f64::from(res.friction_impulse[1]);
-                j_fric_total[2] += f64::from(res.friction_impulse[2]);
-            }
-        }
-
-        let inv_m = 1.0 / f64::from(mass);
-        for ((v, a), jf) in new_vel.iter_mut().zip(constrained).zip(j_fric_total) {
-            *v += a * dt64 + jf * inv_m;
-        }
-        // 多面同时受压时再清掉任何由摩擦累加产生的法向微分量。
-        for c in &contacts {
-            let vn = dot3(new_vel, c.normal);
-            if vn < 0.0 {
-                for (v, n) in new_vel.iter_mut().zip(c.normal) {
-                    *v -= n * vn;
-                }
-            }
-        }
+        new_vel = solve_grounded_velocity(new_vel, accel, dt64, mass, &contacts, env);
     }
 
-    d.vel = [new_vel[0] as f32, new_vel[1] as f32, new_vel[2] as f32];
-    move_swept(d, dt, field, bounce);
+    d.vel = new_vel.map(|v| v as f32);
+    let bounced = move_swept_bounce(d, dt, field, env, state);
+    if bounced || contacts.is_empty() {
+        state.flags &= !FLAG_ON_GROUND;
+        sleep::wake(state);
+    } else {
+        snap_to_contacts(d, field, &contacts);
+        state.flags |= FLAG_ON_GROUND;
+        sleep::update_rest_state(d, env, state);
+    }
 }
 
-fn find_compressed_contacts(
-    pos: [f64; 3],
-    v_rel: [f64; 3],
-    accel: [f32; 3],
+fn solve_grounded_velocity(
+    mut new_vel: [f64; 3],
+    accel: [f64; 3],
+    dt64: f64,
     mass: f32,
-    field: &dyn Field,
+    contacts: &[FaceContact],
     env: &DropEnv,
-) -> Vec<FaceContact> {
-    let mut out = Vec::new();
-    let corner = f64::from(RADIUS - FACE_EPS);
-    for axis in 0..3 {
-        for sign in [-1.0f32, 1.0f32] {
-            let mut normal = [0.0f64; 3];
-            normal[axis] = -f64::from(sign);
-            // 正在远离支撑面时不构成受压接触。
-            if dot3(v_rel, normal) > 1e-5 {
-                continue;
+) -> [f64; 3] {
+    // 先去除各受压接触法向的侵入加速度分量，再经库仑圆锥结算切向摩擦冲量。
+    let mut constrained = accel;
+    for c in contacts {
+        let vn = dot3(new_vel, c.normal);
+        if vn < 0.0 {
+            for (v, n) in new_vel.iter_mut().zip(c.normal) {
+                *v -= n * vn;
             }
-            let normal_f32 = [normal[0] as f32, normal[1] as f32, normal[2] as f32];
-            let load = normal_load_from_accel(mass, accel, normal_f32).unwrap_or(0.0);
-            if load <= 0.0 {
-                continue;
-            }
-            let mut p_min = [pos[0] - corner, pos[1] - corner, pos[2] - corner];
-            let mut p_max = [pos[0] + corner, pos[1] + corner, pos[2] + corner];
-            let reach = f64::from(RADIUS + CONTACT_PROBE);
-            if sign < 0.0 {
-                p_min[axis] = pos[axis] - reach;
-                p_max[axis] = pos[axis] - corner;
-            } else {
-                p_min[axis] = pos[axis] + corner;
-                p_max[axis] = pos[axis] + reach;
-            }
-            if let Some(cell) = probe_hit(field, p_min, p_max) {
-                let mat_id = field.material_id(cell);
-                let mat_def = field.material(cell);
-                let effective = resolve_material_pair(
-                    &env.drop_material_id,
-                    env.drop_material,
-                    &mat_id,
-                    mat_def,
-                    &env.overrides,
-                )
-                .unwrap_or(mat_def);
-                out.push(FaceContact {
-                    normal,
-                    load,
-                    effective,
-                    mat_id,
-                });
+        }
+        let an = dot3(constrained, c.normal);
+        if an < 0.0 {
+            for (a, n) in constrained.iter_mut().zip(c.normal) {
+                *a -= n * an;
             }
         }
     }
-    out
-}
 
-/// 沿三个坐标轴连续扫掠移动，碰撞后精确贴齐阻挡盒面并防止高速穿过薄台面或护栏。
-pub(crate) fn move_swept(d: &mut ItemDrop, dt: f32, field: &dyn Field, restitution: f32) {
-    for axis in 0..3 {
-        let delta = f64::from(d.vel[axis] * dt);
-        if delta == 0.0 || !delta.is_finite() {
-            continue;
-        }
-        if let Some(stop) = sweep_axis(field, d.pos, axis, delta) {
-            d.pos[axis] = stop;
-            d.vel[axis] = if restitution > 0.0 {
-                -d.vel[axis] * restitution
-            } else {
-                0.0
-            };
-        } else {
-            d.pos[axis] += delta;
+    let mut j_fric_total = [0.0f64; 3];
+    for c in contacts {
+        let an = dot3(accel, c.normal);
+        let ext_j = [0, 1, 2].map(|i| {
+            let a_t = accel[i] - c.normal[i] * an;
+            (f64::from(mass) * a_t * dt64) as f32
+        });
+        let input = ContactInput {
+            contacting: true,
+            mass,
+            dt: dt64 as f32,
+            normal_local: c.normal.map(|v| v as f32),
+            normal_load: c.load,
+            rel_vel_local: new_vel.map(|v| v as f32),
+            external_tangent_impulse: ext_j,
+            material_a: env.drop_material_id.clone(),
+            material_b: c.mat_id.clone(),
+            effective: c.effective,
+        };
+        if let Ok(res) = solve_contact(&input) {
+            for (dst, jf) in j_fric_total.iter_mut().zip(res.friction_impulse) {
+                *dst += f64::from(jf);
+            }
         }
     }
+
+    let inv_m = 1.0 / f64::from(mass);
+    for ((v, a), jf) in new_vel.iter_mut().zip(constrained).zip(j_fric_total) {
+        *v += a * dt64 + jf * inv_m;
+    }
+    for c in contacts {
+        let vn = dot3(new_vel, c.normal);
+        if vn < 0.0 {
+            for (v, n) in new_vel.iter_mut().zip(c.normal) {
+                *v -= n * vn;
+            }
+        }
+    }
+    new_vel
 }

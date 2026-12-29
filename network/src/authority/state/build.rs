@@ -1,6 +1,5 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 use super::{build_post, dim_build, AuthorityState, Built};
-use crate::authority::fishing::Angling;
 use crate::authority::{
     pack_wire::{content, Tables},
     packs::Resolved,
@@ -187,6 +186,7 @@ pub(in crate::authority) fn build_state(
             load_tickets,
             publish_dirty: BTreeSet::new(),
             published_drops,
+            published_sleeping: Default::default(),
             published_beams: Default::default(),
             chunk_revs: BTreeMap::new(),
             last_terrain_rev,
@@ -200,6 +200,7 @@ pub(in crate::authority) fn build_state(
             drop_field,
             space_drops,
             drop_sim_gate,
+            drop_feed: Default::default(),
             forced_sim_chunks: Default::default(),
             sim_cache: Default::default(),
             factory,
@@ -229,16 +230,11 @@ pub(in crate::authority) fn build_state(
         },
         storage: super::shared::persistence(cfg.save_dir.clone(), packs.history, handoff, &store),
         online,
-        tools: super::shared::Interactions {
-            bells: Default::default(),
-            campfires: Default::default(),
-            casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
-            omni: crate::authority::hand_use::omni::OmniHost::open(&mut store)?,
-            area: crate::authority::area::AreaLog::open(&mut store)?,
-            sculpt: Default::default(),
-            angling: Angling::open(save.meta.seed, pin.preset == DEFAULT_PRESET, &mut store)?,
-            relink: crate::authority::hand_use::realm_relink::RelinkHost::open(&mut store)?,
-        },
+        tools: super::shared::Interactions::open(
+            &mut store,
+            save.meta.seed,
+            pin.preset == DEFAULT_PRESET,
+        )?,
         server: super::shared::ServerWorld {
             spawn: save.meta.spawn,
             world_seed: save.meta.seed as u64,

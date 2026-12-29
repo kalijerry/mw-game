@@ -54,6 +54,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         expedition: None,
         magic: None,
         bio: None,
+        instruments: Default::default(),
     };
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
