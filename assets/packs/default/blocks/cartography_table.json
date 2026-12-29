@@ -1,0 +1,10 @@
+{
+  "base:cartography_table": {
+    "faces": {
+      "down": "planks",
+      "side": "planks",
+      "up": "bench_board"
+    },
+    "model": "faces"
+  }
+}

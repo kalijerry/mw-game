@@ -74,7 +74,7 @@ impl FactoryHost {
         work: impl FnOnce(&mut Self) -> T,
     ) -> (T, bool) {
         self.sync_chests
-            .note_source(server.changed_since(&mut self.chests_seen));
+            .note_source_stamped(server.changed_stamped(&mut self.chests_seen));
         self.sync_chests
             .clear_removed(&self.containers, &ServerChests(server));
         self.sync_chests

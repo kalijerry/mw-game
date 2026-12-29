@@ -155,4 +155,37 @@ mod tests {
         assert!(drops.pending_merged.is_empty());
         assert_eq!(drops.motion_state(b), DropMotionState::default());
     }
+
+    #[test]
+    fn prune_removes_expired_and_merged_drop_motion_entries() {
+        let mut drops = Drops::new();
+        let kept = drops.spawn([0.5, 2.0, 0.5], [0.0; 3], 1, 1, 0.0).unwrap();
+        let merged = drops.spawn([0.6, 2.0, 0.5], [0.0; 3], 1, 2, 0.0).unwrap();
+        let expired = drops.spawn([8.5, 2.0, 0.5], [0.0; 3], 2, 1, 0.0).unwrap();
+        drops.motion.insert(
+            merged,
+            DropMotionState {
+                flags: FLAG_SLEEPING | FLAG_ON_GROUND,
+                impact_speed: 0.0,
+                rest_steps: 18,
+            },
+        );
+        drops.motion.insert(
+            expired,
+            DropMotionState {
+                flags: FLAG_ON_GROUND,
+                impact_speed: 1.5,
+                rest_steps: 4,
+            },
+        );
+        if let Some(d) = drops.list.iter_mut().find(|d| d.id == expired) {
+            d.age = drops.params.lifetime;
+        }
+        drops.tick(1.0 / 120.0, &FlatFloor, &|_| 64);
+        assert!(drops.get(kept).is_some());
+        assert!(drops.get(merged).is_none());
+        assert!(drops.get(expired).is_none());
+        assert!(!drops.motion.contains_key(&merged));
+        assert!(!drops.motion.contains_key(&expired));
+    }
 }

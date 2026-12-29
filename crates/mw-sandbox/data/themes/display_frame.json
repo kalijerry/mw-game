@@ -1,0 +1,9 @@
+{
+ "items": [
+  {"key":"display_frame","name":"展示框","category":"device","max_stack":64,"color":12817266}
+ ],
+ "recipes": [
+  {"id":"display_frame","station":"workbench","shape":["SSS","SFS","SSS"],"key":{"S":"stick","F":"fiber"},"output":{"item":"display_frame","count":1}}
+ ],
+ "sources": {}
+}

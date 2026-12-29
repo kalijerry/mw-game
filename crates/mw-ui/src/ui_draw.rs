@@ -55,6 +55,7 @@ impl Ui {
             }
             Screen::Disposal(s) => s.draw(out),
             Screen::Casting(s) => s.draw(out),
+            Screen::Cartography(s) => s.draw(out),
             Screen::Enchant(s) => s.draw(data.items, player, out),
             Screen::Fleet(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, player, out),

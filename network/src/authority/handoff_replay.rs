@@ -212,6 +212,8 @@ fn redo(
             super::hand_use::casting::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::hand_use::omni::DOMAIN {
             super::hand_use::omni::redo(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::hand_use::cartography::DOMAIN {
+            super::hand_use::cartography::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::supply::DOMAIN {

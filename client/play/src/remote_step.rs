@@ -68,7 +68,7 @@ impl VoxelGame {
         self.times.finish_part("input");
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.times.finish_part("player");
-        self.carry_remote_drops();
+        self.step_remote_drops(dt);
         self.aim_at_home(&mut out);
         // 选区权杖和扳手点掉的这一下，不再挖、放、开窗。
         if self.step_hand_tools(&input, &mut out, survival.as_deref(), &mut notes) {
