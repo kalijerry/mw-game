@@ -75,7 +75,7 @@ pub use heading::Heading;
 pub use helm::{coarse, HelmAsk, HelmTell, MOST_TURNS};
 pub use hull::{dry_cells, DryMap};
 pub use lead::Scene;
-pub use loose::LOOSE_MOST;
+pub use loose::{LOOSE_CELLS, LOOSE_MOST};
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use note::{decode_note, extract_hydro, HydroNote, VehicleNote, NOTE_VERSION};

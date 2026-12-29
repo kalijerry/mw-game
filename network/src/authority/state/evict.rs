@@ -28,12 +28,13 @@ pub(super) struct Evictable {
 }
 
 impl AuthorityState {
-    /// 未落盘的改动、出生块、强制加载和船员占着的区块在任何情况下都不丢。
+    /// 未落盘的改动、出生块、强制加载、工地或驾驶中载具留住的区块不可淘汰。
     fn evict_protected(&self, p: ChunkPos) -> bool {
         self.dirty_chunks.contains(&p)
             || self.grants.is_explicit_visible(p)
             || self.is_force_loaded(p)
             || self.crew_holds(p)
+            || self.craft_holds(p)
     }
 
     pub(super) fn last_active(&self, p: ChunkPos) -> u64 {

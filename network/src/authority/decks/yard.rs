@@ -135,12 +135,14 @@ impl AuthorityState {
         }
         self.let_go_adrift();
         if !self.decks.any_craft() {
+            self.dim.decks.craft_terrain = Default::default();
             return Ok(());
         }
         self.dim.decks.ready(&self.catalog.block_names)?;
         let now = self.world.now_ms();
         self.check_drivers(now);
         self.land_gun_hits(now);
+        self.hold_craft_terrain(now);
         let (_, terrain) = self
             .dim
             .world

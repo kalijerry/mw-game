@@ -93,7 +93,7 @@ impl Craft {
                         free_surface_i: (0.0, 0.0),
                     });
                 }
-                self.holds = build_holds(rooms, &self.grid, &dense, old, None);
+                self.holds = build_holds(rooms, &dense, old, None);
                 if let Some(a) = &self.armor {
                     apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
                 }

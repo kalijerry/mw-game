@@ -9,11 +9,10 @@
 use crate::config::ArmorBudgetConfig;
 use crate::topology_anchors::{build_anchors, build_seams, update_effective_spans};
 use crate::types::{
-    AnchorId, ArmorError, CellInput, CrossPlyAnchor, LocalCell, SeamEdge, SeamId, StripAxis,
-    StripId, StripInfo,
+    AnchorId, ArmorError, CellInput, CrossPlyAnchor, LocalCell, SeamEdge, SeamId, StripId,
+    StripInfo,
 };
-use mw_physics::MaterialId;
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 /// 编译完成后的只读载具装甲拓扑。
 #[derive(Clone, Debug, PartialEq)]
@@ -21,8 +20,8 @@ pub struct ArmorTopology {
     strips: Vec<StripInfo>,
     seams: Vec<SeamEdge>,
     anchors: Vec<CrossPlyAnchor>,
-    cell_to_strip: BTreeMap<LocalCell, StripId>,
-    cell_to_seams: BTreeMap<LocalCell, Vec<SeamId>>,
+    cell_to_strip: HashMap<LocalCell, StripId>,
+    cell_to_seams: HashMap<LocalCell, Vec<SeamId>>,
 }
 
 impl ArmorTopology {
@@ -99,10 +98,13 @@ pub fn compile_topology(
         });
     }
 
-    let cells = canonicalize_cells(inputs)?;
-    let (mut strips, cell_to_strip) = build_strips(&cells);
-    let (mut seams, cell_to_seams) = build_seams(&cells, &strips, &cell_to_strip);
-    let anchors = build_anchors(&cells, &mut strips, &mut seams, &cell_to_strip);
+    let lookup = cell_lookup(inputs)?;
+    // 哈希表只按坐标查找，编号仍由排序后的格子决定。
+    let mut cells: Vec<_> = inputs.iter().collect();
+    cells.sort_unstable_by_key(|c| c.cell);
+    let (mut strips, cell_to_strip) = build_strips(&cells, &lookup);
+    let (mut seams, cell_to_seams) = build_seams(&cells, &lookup, &strips, &cell_to_strip);
+    let anchors = build_anchors(&cells, &lookup, &mut strips, &mut seams, &cell_to_strip);
     update_effective_spans(&mut strips, &anchors);
 
     Ok(ArmorTopology {
@@ -114,11 +116,11 @@ pub fn compile_topology(
     })
 }
 
-fn canonicalize_cells(inputs: &[CellInput]) -> Result<BTreeMap<LocalCell, CellInput>, ArmorError> {
-    let mut map = BTreeMap::new();
+fn cell_lookup(inputs: &[CellInput]) -> Result<HashMap<LocalCell, &CellInput>, ArmorError> {
+    let mut map = HashMap::with_capacity(inputs.len());
     for item in inputs {
         validate_cell_input(item)?;
-        if map.insert(item.cell, item.clone()).is_some() {
+        if map.insert(item.cell, item).is_some() {
             return Err(ArmorError::DuplicateCell(item.cell));
         }
     }
@@ -150,66 +152,36 @@ fn validate_cell_input(item: &CellInput) -> Result<(), ArmorError> {
     Ok(())
 }
 
-type LineKey = ([i8; 3], StripAxis, MaterialId, u32, i32, i32);
-
 fn build_strips(
-    cells: &BTreeMap<LocalCell, CellInput>,
-) -> (Vec<StripInfo>, BTreeMap<LocalCell, StripId>) {
-    let mut lines: BTreeMap<LineKey, Vec<(i32, &CellInput)>> = BTreeMap::new();
-    for input in cells.values() {
-        let axis_idx = input.axis.index();
-        let along = input.cell[axis_idx];
-        let (p1, p2) = perp_coords(input.cell, axis_idx);
-        let t_bits = canonical_f32_bits(input.thickness);
-        let key = (
-            input.plate_normal,
-            input.axis,
-            input.material.clone(),
-            t_bits,
-            p1,
-            p2,
-        );
-        lines.entry(key).or_default().push((along, input));
-    }
-
-    let mut raw_runs: Vec<Vec<&CellInput>> = Vec::new();
-    for mut line in lines.into_values() {
-        line.sort_by_key(|(along, _)| *along);
-        let mut run: Vec<&CellInput> = Vec::new();
-        for (along, input) in line {
-            let contiguous = run
-                .last()
-                .is_some_and(|prev| along == prev.cell[prev.axis.index()] + 1);
-            if !run.is_empty() && !contiguous {
-                raw_runs.push(std::mem::take(&mut run));
+    cells: &[&CellInput],
+    lookup: &HashMap<LocalCell, &CellInput>,
+) -> (Vec<StripInfo>, HashMap<LocalCell, StripId>) {
+    let mut strips = Vec::new();
+    let mut cell_to_strip = HashMap::with_capacity(cells.len());
+    // 按字典序处理，第一次遇到未归属的格子一定是其条带起点。
+    for &first in cells {
+        if cell_to_strip.contains_key(&first.cell) {
+            continue;
+        }
+        let id = StripId(strips.len() as u32);
+        let mut strip_cells = Vec::new();
+        let axis = first.axis.index();
+        let mut cell = first.cell;
+        loop {
+            strip_cells.push(cell);
+            cell_to_strip.insert(cell, id);
+            let Some(next) = cell[axis].checked_add(1) else {
+                break;
+            };
+            cell[axis] = next;
+            if !lookup.get(&cell).is_some_and(|candidate| {
+                candidate.axis == first.axis
+                    && candidate.plate_normal == first.plate_normal
+                    && candidate.material == first.material
+                    && candidate.thickness == first.thickness
+            }) {
+                break;
             }
-            run.push(input);
-        }
-        if !run.is_empty() {
-            raw_runs.push(run);
-        }
-    }
-
-    raw_runs.sort_by(|a, b| {
-        let fa = a[0];
-        let fb = b[0];
-        (fa.cell, fa.axis, fa.plate_normal, &fa.material).cmp(&(
-            fb.cell,
-            fb.axis,
-            fb.plate_normal,
-            &fb.material,
-        ))
-    });
-
-    let mut strips = Vec::with_capacity(raw_runs.len());
-    let mut cell_to_strip = BTreeMap::new();
-    for (idx, run) in raw_runs.into_iter().enumerate() {
-        let id = StripId(idx as u32);
-        let first = run[0];
-        let mut strip_cells: Vec<LocalCell> = run.iter().map(|c| c.cell).collect();
-        strip_cells.sort();
-        for &c in &strip_cells {
-            cell_to_strip.insert(c, id);
         }
         let span = strip_cells.len() as f32;
         strips.push(StripInfo {
@@ -226,20 +198,4 @@ fn build_strips(
         });
     }
     (strips, cell_to_strip)
-}
-
-const fn perp_coords(cell: LocalCell, axis_idx: usize) -> (i32, i32) {
-    match axis_idx {
-        0 => (cell[1], cell[2]),
-        1 => (cell[0], cell[2]),
-        _ => (cell[0], cell[1]),
-    }
-}
-
-fn canonical_f32_bits(value: f32) -> u32 {
-    if value == 0.0 {
-        0.0_f32.to_bits()
-    } else {
-        value.to_bits()
-    }
 }

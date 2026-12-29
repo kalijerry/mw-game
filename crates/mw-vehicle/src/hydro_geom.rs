@@ -30,6 +30,11 @@ pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> HydroCells {
     let Some(dense) = Dense::new(grid) else {
         return HydroCells::default();
     };
+    build_hydro_cells_in(grid, &dense, holds)
+}
+
+/// 重算船体时复用已经铺开的格子。
+pub(crate) fn build_hydro_cells_in(grid: &Grid, dense: &Dense, holds: &[Hold]) -> HydroCells {
     // 邻域要查几十次，按数组查比逐格翻有序表快得多。
     let mut owner = vec![u32::MAX; dense.len()];
     for (idx, h) in holds.iter().enumerate().filter(|(_, h)| !h.gas) {

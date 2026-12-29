@@ -92,6 +92,36 @@ impl Dense {
         (v[0] * self.size[1] + v[1]) * self.size[2] + v[2]
     }
 
+    /// 数组中格子所在的层（从最下面的留边开始算）。
+    pub fn layer(&self, i: usize) -> usize {
+        i / self.size[2] % self.size[1]
+    }
+
+    /// 数组中格子的原包围盒，两端都包含。
+    pub fn bounds(&self) -> (Cell3, Cell3) {
+        (
+            self.lo.map(|v| v + 1),
+            std::array::from_fn(|i| self.lo[i] + self.size[i] as i32 - 2),
+        )
+    }
+
+    /// 按六向返回相邻序号，出界一侧使用 `self.len()`。
+    pub fn neighbors(&self, i: usize) -> [usize; 6] {
+        let [_, height, width] = self.size;
+        let slab = height * width;
+        let z = i % width;
+        let y = self.layer(i);
+        let end = self.len();
+        [
+            if i + slab < end { i + slab } else { end },
+            if i >= slab { i - slab } else { end },
+            if y + 1 < height { i + width } else { end },
+            if y > 0 { i - width } else { end },
+            if z + 1 < width { i + 1 } else { end },
+            if z > 0 { i - 1 } else { end },
+        ]
+    }
+
     /// 序号对应的格子。
     pub fn at(&self, i: usize) -> Cell3 {
         let (r, z) = (i / self.size[2], i % self.size[2]);

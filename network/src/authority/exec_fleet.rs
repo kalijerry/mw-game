@@ -135,9 +135,15 @@ fn launch(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?;
     let cells = Fleet::reach(&Land(terrain), catalog, core, &holds)?;
+    let moved_chunks: BTreeSet<_> = cells.iter().map(|p| p.chunk()).collect();
+    ensure!(
+        moved_chunks
+            .iter()
+            .all(|&p| st.grants.can_edit_player(player, p)),
+        "这里不许改动"
+    );
     let mut around = BTreeSet::new();
     for p in &cells {
-        ensure!(st.grants.may_edit(player, p.chunk()), "这里不许改动");
         // 出发时还要看邻格是什么，邻格的区块也抄进来。
         around.extend((0..8).map(|i| p.offset([0, 1, 2].map(|k| (i >> k & 1) * 2 - 1)).chunk()));
     }
@@ -151,6 +157,8 @@ fn launch(
     yard.seat(key, player, now);
     let receipt = receipt(st, [core.x, core.y, core.z]);
     st.commit_landed(Some((who, &receipt.encode())), &world, &moved, 0)?;
+    // 大船归集和搬运期间模拟线程收不了驾驶员的心跳。
+    st.renew_lease(player);
     if let Some(note) = st.idle_note(&idle.into_inner(), &*blocks) {
         st.decks.tell(player, note);
     }

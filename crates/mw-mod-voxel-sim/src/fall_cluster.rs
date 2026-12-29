@@ -15,7 +15,7 @@ pub const DEFAULT_GRAVITY: [f64; 3] = [0.0, -20.0, 0.0];
 /// 环境重力模长低于此阈值（格/秒²）视作零重力，不触发重力方块下落。
 pub const MIN_GRAVITY: f64 = 0.05;
 
-/// 单个待移交悬空连通簇的格子数上限（与车队单簇上限 `mw_fleet::MOST` 对齐）。
+/// 单个待移交悬空连通簇的格子数上限（与车队单簇上限 `mw_fleet::LOOSE_CELLS` 对齐）。
 pub const MAX_CLUSTER_CELLS: usize = 4096;
 
 /// 单个待移交悬空连通簇的任一轴最大跨度（与刚体单边上限 `mw_vehicle::LONGEST` 对齐）。

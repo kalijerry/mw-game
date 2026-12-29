@@ -84,6 +84,19 @@ impl AuthorityState {
         if self.server.srv_world.staging {
             return usize::MAX;
         }
+        let ordinary = self.ordinary_resident_limit(centers);
+        ordinary
+            + self
+                .craft_held_count()
+                .min(MAX_RESIDENT_HARD.saturating_sub(ordinary))
+    }
+
+    /// 正常视野和现有加载票安排完后，船体物理还可以保留多少区块。
+    pub(in crate::authority) fn craft_chunk_budget(&self) -> usize {
+        MAX_RESIDENT_HARD.saturating_sub(self.ordinary_resident_limit(&self.active_centers()))
+    }
+
+    fn ordinary_resident_limit(&self, centers: &[ChunkPos]) -> usize {
         let active = centers.len().max(self.presence.len());
         // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
         let window = |view: [u8; 2]| {

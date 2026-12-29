@@ -81,27 +81,21 @@ pub(crate) fn loaded<W: BlockAccess + ?Sized>(
     pose: &Pose,
     (lo, hi): (Cell3, Cell3),
 ) -> bool {
-    let corners: [[f64; 3]; 8] = std::array::from_fn(|i| {
-        let pick = |k: usize| {
-            if i >> k & 1 == 0 {
-                f64::from(lo[k]) - 2.0
-            } else {
-                f64::from(hi[k]) + 3.0
-            }
-        };
-        pose.point_out([pick(0), pick(1), pick(2)])
-    });
-    let edge = |k: usize, f: fn(f64, f64) -> f64| {
-        let v = corners.iter().map(|c| c[k]).reduce(f).unwrap_or(0.0);
-        (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE))
-    };
-    let [x, y, z] = [0, 1, 2].map(|k| edge(k, f64::min)..=edge(k, f64::max));
-    x.into_iter().all(|x| {
-        y.clone().all(|y| {
-            z.clone()
-                .all(|z| world.chunk_ref(ChunkPos::new(x, y, z)).is_some())
-        })
-    })
+    required(pose, (lo, hi)).all(|at| world.chunk_ref(at).is_some())
+}
+
+fn required(pose: &Pose, (lo, hi): (Cell3, Cell3)) -> impl Iterator<Item = ChunkPos> {
+    footprint(pose, (lo.map(|v| v - 2), hi.map(|v| v + 2)))
+}
+
+impl crate::Fleet {
+    /// 按当前姿态列出解除冻结所需的区块，含船体外两格。宿主仍需自行限制加载预算。
+    pub fn physics_chunks(&self, key: crate::SpaceKey) -> impl Iterator<Item = ChunkPos> + '_ {
+        self.berths
+            .get(&key)
+            .into_iter()
+            .flat_map(|b| required(&self.pose_of(b), b.bounds))
+    }
 }
 
 /// 一个范围摆在世界里时碰到的区块。
