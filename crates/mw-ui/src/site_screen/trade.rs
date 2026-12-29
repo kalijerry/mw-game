@@ -1,7 +1,8 @@
 //! 专题五：村民交易双栏界面（`Trade`）。
 //!
-//! 顶部显示村民姓名、职业徽标与玩家当前等宽工分余额；主体为卡片式货单，
-//! 每条报价展示物品图标、名称 + 数量、买卖方向徽标、币值与可交易/缺货/售罄状态芯片。
+//! 顶部显示村民姓名、职业与阶位经验徽标、治愈/村落英雄折扣芯片与工分余额；
+//! 主体为卡片式货单，每张卡片展示物品图标、方向徽标、名称数量、剩余库存、调价读数、
+//! 可预测锚点标记以及无障碍一键补料快捷交易按钮。
 
 use super::chrome::{draw_action_button, draw_chip, draw_item_badge, draw_panel_shell, radius};
 use super::model::{tr_key, TradeSide, TradeView};
@@ -13,8 +14,10 @@ use crate::widgets::{scrollbar, ButtonVariant};
 mod draw_ops;
 pub(super) use draw_ops::draw;
 
-const HEADER_BAR_H: f32 = 30.0;
-const OFFER_H: f32 = 52.0;
+const HEADER_BAR_H: f32 = 42.0;
+const OFFER_H: f32 = 64.0;
+const QUICK_W: f32 = 68.0;
+const QUICK_H: f32 = 18.0;
 
 fn offer_cols(compact: bool, count: usize) -> usize {
     if compact || count <= 1 {
@@ -26,7 +29,7 @@ fn offer_cols(compact: bool, count: usize) -> usize {
 
 pub(super) fn panel_rect(size: (f32, f32), v: &TradeView) -> Rect {
     let compact = Breakpoint::from_size(size.0, size.1) == Breakpoint::Compact;
-    let w = (size.0 - 16.0).clamp(300.0, if compact { 600.0 } else { 580.0 });
+    let w = (size.0 - 16.0).clamp(300.0, if compact { 600.0 } else { 620.0 });
     let cols = offer_cols(compact, v.offers.len());
     let rows = v.offers.len().max(1).div_ceil(cols);
     let want_h =
@@ -66,17 +69,11 @@ fn visible_offer_range(s: &SiteScreen, v: &TradeView) -> (usize, usize) {
     (start, end)
 }
 
-pub(super) fn button_rect(s: &SiteScreen, v: &TradeView, i: usize) -> Rect {
+fn card_rect(s: &SiteScreen, v: &TradeView, pos: usize) -> Rect {
     let x0 = s.rect.x + PAD;
     let inner_w = s.rect.w - 2.0 * PAD;
-    if i >= s.buttons.len() {
-        return Rect::new(x0, s.rect.bottom() - PAD - BTN_H, inner_w, BTN_H);
-    }
     let (top, _, cols, _) = offers_bounds(s, v);
     let (start, end) = visible_offer_range(s, v);
-    let Some(pos) = v.offers.iter().position(|o| o.action_idx == i) else {
-        return Rect::new(0.0, 0.0, 0.0, 0.0);
-    };
     if pos < start || pos >= end {
         return Rect::new(0.0, 0.0, 0.0, 0.0);
     }
@@ -89,4 +86,33 @@ pub(super) fn button_rect(s: &SiteScreen, v: &TradeView, i: usize) -> Rect {
         cw,
         OFFER_H,
     )
+}
+
+pub(super) fn quick_rect(card: Rect) -> Rect {
+    Rect::new(
+        card.right() - QUICK_W - 6.0,
+        card.bottom() - QUICK_H - 6.0,
+        QUICK_W,
+        QUICK_H,
+    )
+}
+
+pub(super) fn button_rect(s: &SiteScreen, v: &TradeView, i: usize) -> Rect {
+    let x0 = s.rect.x + PAD;
+    let inner_w = s.rect.w - 2.0 * PAD;
+    if i >= s.buttons.len() {
+        return Rect::new(x0, s.rect.bottom() - PAD - BTN_H, inner_w, BTN_H);
+    }
+    if let Some(pos) = v.offers.iter().position(|o| o.quick_action_idx == Some(i)) {
+        let cr = card_rect(s, v, pos);
+        return if cr.w > 0.0 && cr.h > 0.0 {
+            quick_rect(cr)
+        } else {
+            Rect::new(0.0, 0.0, 0.0, 0.0)
+        };
+    }
+    let Some(pos) = v.offers.iter().position(|o| o.action_idx == i) else {
+        return Rect::new(0.0, 0.0, 0.0, 0.0);
+    };
+    card_rect(s, v, pos)
 }

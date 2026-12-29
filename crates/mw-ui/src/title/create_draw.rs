@@ -260,29 +260,14 @@ impl CreatePage {
             breakpoint: bp,
             ..ButtonOptions::default()
         };
-        let rules_btn = self.rules_button();
-        if rules_btn.w >= 48.0 {
-            let rules_opts = ButtonOptions {
-                variant: ButtonVariant::Secondary,
-                state: ButtonState {
-                    hover: rules_btn.contains(self.pointer.0, self.pointer.1),
-                    ..ButtonState::default()
-                },
-                reduced_motion: reduced,
-                breakpoint: bp,
-                ..ButtonOptions::default()
-            };
-            draw_button(
-                out,
-                rules_btn,
-                &crate::i18n::tr("ui.title.gamerules.button"),
-                &rules_opts,
-            );
-        }
+        self.draw_footer_extras(out, bp, reduced);
         draw_button(out, back, &crate::i18n::tr("ui.manage.back"), &back_opts);
         if self.rules_modal.open {
             self.rules_modal
                 .draw(self.size, self.pointer, &self.gamerules, out, reduced);
+        } else if self.options_modal.open {
+            self.options_modal
+                .draw(self.size, self.pointer, &self.world_options, out, reduced);
         }
     }
 }

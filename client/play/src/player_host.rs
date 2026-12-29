@@ -118,7 +118,7 @@ impl PlayerHost {
     /// 编码为 `player.json` v1 文本，并按需附加 `PlayerProgress`（全零时省略以兼容旧档）。
     pub fn encode(&self) -> String {
         let (survival, creative) = match self.mode {
-            Mode::Survival => (&self.active, &self.other),
+            Mode::Survival | Mode::Adventure | Mode::Spectator => (&self.active, &self.other),
             Mode::Creative => (&self.other, &self.active),
         };
         save::player_file_with_progress_to_json(
@@ -136,7 +136,7 @@ impl PlayerHost {
             save::player_file_with_progress_from_json(&self.items, text)?;
         let mode = Mode::from_key(&mode).ok_or(PlayerLoadError::UnknownMode)?;
         (self.active, self.other) = match mode {
-            Mode::Survival => (survival, creative),
+            Mode::Survival | Mode::Adventure | Mode::Spectator => (survival, creative),
             Mode::Creative => (creative, survival),
         };
         self.mode = mode;

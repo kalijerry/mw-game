@@ -251,8 +251,11 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
             .is_some_and(|a| a.group == arms.group);
         let def = registry.def(nb);
         blocked |= u8::from(def.is_some_and(|d| d.solid)) << i;
-        let mut linked = same || def.is_some_and(|d| d.link_groups & (1 << arms.group) != 0);
-        // 另一根轴要顺着这个方向才算接上。
+        let mut linked = if crate::connectors::is_connector_group(arms.group) {
+            crate::connectors::connector_links(registry, arms.group, *f, nb)
+        } else {
+            same || def.is_some_and(|d| d.link_groups & (1 << arms.group) != 0)
+        };
         if same && arms.group == STRAIGHT_GROUP {
             linked = straight_axis(registry, nb) & (1 << i) != 0;
         }
@@ -274,15 +277,19 @@ pub fn parts_boxes(
     registry: &dyn BlockRegistry,
     pos: BlockPos,
 ) -> Vec<PartBox> {
-    let Some(id) = world.block(pos) else {
-        return Vec::new();
-    };
-    let Some(shape) = parts_of(registry, id) else {
+    let Some(shape) = world.block(pos).and_then(|id| parts_of(registry, id)) else {
         return Vec::new();
     };
     let mut out = shape.boxes().to_vec();
     if let Some(arms) = shape.arms() {
         let mask = connection_mask(world, registry, pos);
+        if arms.group == crate::connectors::WALL_GROUP
+            && !crate::connectors::wall_has_post(world, registry, pos, mask)
+        {
+            if let Some(core) = out.first_mut() {
+                core.aabb = crate::connectors::wall_center_aabb(mask);
+            }
+        }
         for i in (0..6).filter(|i| mask & (1 << i) != 0) {
             out.extend_from_slice(&arms.boxes[i]);
         }

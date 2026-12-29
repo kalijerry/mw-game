@@ -213,6 +213,21 @@ pub struct TradeOfferView {
     pub ready: bool,
     pub sold_out: bool,
     pub action_idx: usize,
+    /// 解锁阶位（`1..=5`）。
+    pub tier: u8,
+    /// 本窗口剩余可交易手数。
+    pub remaining: u32,
+    /// 本窗口限购总手数。
+    pub daily_limit: u32,
+    /// 相对原价千分比增减（负数折扣，正数涨价）。
+    pub discount_permille: i32,
+    /// 是否为可预测锚点货单。
+    pub predictable: bool,
+    /// 可选附属标签（探险图目标或铭文类别已本地化短文）。
+    pub meta_label: Option<String>,
+    /// 一键补料快捷按钮对应的手数与动作下标（可成交时提供）。
+    pub quick_lots: u32,
+    pub quick_action_idx: Option<usize>,
 }
 
 /// 村民交易双栏界面视图模型。
@@ -222,6 +237,12 @@ pub struct TradeView {
     pub profession: String,
     pub coins_label: String,
     pub coins_value: u64,
+    /// 阶位与经验读数（如 `新手 · 经验 4/10`）。
+    pub tier_label: String,
+    /// 永久治愈折扣层数（`> 0` 时展示徽标）。
+    pub cured_stacks: u8,
+    /// 是否激活村落英雄折扣。
+    pub hero_active: bool,
     pub offers: Vec<TradeOfferView>,
 }
 
