@@ -88,6 +88,7 @@ mod game_edit;
 mod game_edit_finish;
 mod game_step;
 mod game_stream;
+mod glide;
 mod gravity;
 #[cfg(feature = "factory")]
 mod hall_print;

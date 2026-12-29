@@ -51,6 +51,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "pistons"
     "cave_biomes"
     "note_block"
+    "glide"
     "paper"
     "display_frame"
     "cartography"
@@ -126,6 +127,15 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "swift_sneak_scroll",
         ]),
         "note_block" => Some(&["note_block"]),
+        "glide" => Some(&[
+            "wing_membrane",
+            "aero_glider",
+            "gunpowder",
+            "firework_star",
+            "firework_rocket_1",
+            "firework_rocket_2",
+            "firework_rocket_3",
+        ]),
         "paper" => Some(&["paper"]),
         "display_frame" => Some(&["display_frame"]),
         "cartography" => Some(&[

@@ -34,6 +34,7 @@ impl VoxelGame {
         self.player.cfg.glide = survival
             .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
             .and_then(|held| held.then_some(GLIDE));
+        self.player.cfg.aero_glide = self.has_usable_aero_glider(survival);
         let stock = mw_player::PlayerConfig::default();
         let firm = survival.is_some_and(|s| s.inv.loadout(s.items).sure_footed());
         let plain = mw_player::SurfaceFeel {
