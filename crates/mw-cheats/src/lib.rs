@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod bulk_cmd;
 mod coords;
 pub mod creator_blocks;
 pub mod datapack;
