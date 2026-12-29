@@ -8,7 +8,9 @@ use winit::keyboard::KeyCode as Key;
 fn mode_line(now: crate::survival::Mode) -> String {
     let next = match now {
         crate::survival::Mode::Creative => GameMode::Survival,
-        crate::survival::Mode::Survival => GameMode::Creative,
+        crate::survival::Mode::Survival
+        | crate::survival::Mode::Adventure
+        | crate::survival::Mode::Spectator => GameMode::Creative,
     };
     Cheat::Gamemode(next).line()
 }

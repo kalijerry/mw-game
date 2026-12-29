@@ -80,9 +80,16 @@ impl TitleScene {
                             packs,
                             edition,
                             gamerules,
+                            world_options,
                         } => {
                             match create::launch(
-                                &seed_text, profile, creative, flat, packs, edition, gamerules,
+                                &seed_text,
+                                profile,
+                                creative,
+                                flat,
+                                packs,
+                                edition,
+                                (gamerules, world_options),
                             ) {
                                 Some(new) => launch = Some(new),
                                 None => self.push_toast(
@@ -108,6 +115,7 @@ impl TitleScene {
                         TitleAction::SettingsChanged(s) => {
                             storage::sync_locale(&s.locale);
                             self.sync_sfx_settings(&s);
+                            self.shell.sfx.preview_slider_change(&s);
                             // 玩家可能直接关闭窗口重启，不再经过“完成”。
                             if s.graphics_backend != previous_backend {
                                 self.save_title_settings();

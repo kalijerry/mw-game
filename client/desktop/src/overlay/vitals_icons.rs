@@ -22,6 +22,20 @@ pub(super) const HEART: Sprite = [
     "....k....",
 ];
 
+/// 极限硬核模式专属心形点阵：保留锐利斜纹裂痕高光以区分常规生命值。
+#[cfg_attr(not(test), allow(dead_code))]
+pub(super) const HARDCORE_HEART: Sprite = [
+    ".kk...kk.",
+    "kdfk.kfdk",
+    "kfdfkfhfk",
+    "kffdfkffk",
+    "kfdfffdfk",
+    ".kfffffk.",
+    "..kdfdk..",
+    "...kdk...",
+    "....k....",
+];
+
 pub(super) const DRUMSTICK: Sprite = [
     ".kkkk....",
     "kffffk...",
@@ -144,7 +158,7 @@ mod tests {
 
     #[test]
     fn sprites_are_square_and_use_known_marks() {
-        for sprite in [HEART, DRUMSTICK, BUBBLE, ARMOR] {
+        for sprite in [HEART, HARDCORE_HEART, DRUMSTICK, BUBBLE, ARMOR] {
             for row in sprite {
                 assert_eq!(row.len(), CELLS, "{row}");
                 assert!(row.bytes().all(|c| b".kfhdb".contains(&c)), "{row}");

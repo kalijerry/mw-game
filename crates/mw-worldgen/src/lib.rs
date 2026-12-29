@@ -13,6 +13,10 @@ pub mod cave_basalt;
 mod cave_basalt_tube;
 pub mod cave_blocks_v2;
 mod cave_corridor;
+pub mod cave_ecology_blocks;
+pub mod cave_ecology_city;
+mod cave_ecology_dress;
+pub mod cave_ecology_pass;
 pub mod cave_flora;
 pub mod cave_geode;
 mod cave_geode_spec;
@@ -67,6 +71,7 @@ pub mod palette_rock;
 pub mod portal_carve;
 mod portal_geom;
 pub mod portals;
+pub mod presets;
 pub mod province;
 pub mod rare_ore;
 pub mod realm;
@@ -141,6 +146,11 @@ pub use newworld::{
     decode_overrides, encode_overrides, new_world, new_world_with, restore_world, NewWorld,
 };
 pub use palette::Palette;
+pub use presets::{
+    flat_surface_y, palette_block, parse_flat_layers, parse_flat_preset, parse_single_biome,
+    AmplifiedTerrain, FlatLayerSpec, FlatLayersStage, SingleBiomeClimate, AMPLIFIED_PRESET,
+    FLAT_PRESET_PREFIX, LARGE_BIOMES_PRESET, SINGLE_BIOME_PREFIX,
+};
 pub use skyblock::SKYBLOCK_PRESET;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};
 pub use starter::{check_starter_v2, starter_ores_v2, starter_sites, StarterOre, StarterV2Report};

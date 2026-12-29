@@ -30,6 +30,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Glow),
             Cell::Field(Field::GlobalLight),
             Cell::Field(Field::DepthBlur),
+            Cell::Field(Field::ImprovedFog),
             // ③ 超分与帧生成
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
@@ -57,6 +58,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::InvertPadY),
             Cell::Field(Field::Comfort),
             Cell::Field(Field::ReducedMotion),
+            Cell::Field(Field::Subtitles),
             Cell::Field(Field::SprintFov),
             Cell::Field(Field::VehicleTilt),
             Cell::Field(Field::BlastShake),
@@ -73,6 +75,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::MuteUnfocused),
             Cell::Field(Field::SpatialAudio),
             Cell::Field(Field::AudioMusic),
+            Cell::Field(Field::MusicGap),
             Cell::Field(Field::AudioAmbient),
             Cell::Field(Field::AudioBlocks),
             Cell::Field(Field::AudioMovement),

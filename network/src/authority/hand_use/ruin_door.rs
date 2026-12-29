@@ -67,6 +67,17 @@ pub(in crate::authority) fn plan_use(
             placements: t.placements,
         })));
     }
+    if core.mode == mw_mod_player::Mode::Adventure {
+        let allowed = core
+            .active()
+            .held()
+            .is_some_and(|s| views.player.registry().can_destroy(s, name));
+        if !allowed {
+            bail!(crate::authority::Refusal::of(
+                crate::authority::RefuseRule::NoAccess
+            ));
+        }
+    }
     st.online.chat.tell(player, "已切开遗迹封门".into())?;
     let mut stages = BaseStages::default();
     stages.terrain.set(pos, AIR);

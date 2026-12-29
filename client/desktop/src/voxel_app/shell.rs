@@ -65,6 +65,8 @@ pub enum Launch {
         preset: Option<&'static str>,
         /// 新建时选定的初始游戏规则。
         gamerules: Option<Box<mw_ui::GameruleSelection>>,
+        /// 新建时选定的模式、难度、极限、奖励箱与世界预设。
+        world_options: Option<Box<mw_ui::WorldOptionsSelection>>,
     },
     OpenWorld {
         slug: String,

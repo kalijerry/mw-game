@@ -63,7 +63,68 @@ pub(super) fn apply(mixer: &mut Mixer, settings: &mw_ui::Settings) {
     mixer.set_muted_sounds(settings.audio.muted_sounds.iter());
 }
 
+fn volume_snapshot(settings: &mw_ui::Settings) -> [f32; 7] {
+    [
+        settings.master_volume,
+        settings.audio.music,
+        settings.audio.ambient,
+        settings.audio.blocks,
+        settings.audio.movement,
+        settings.audio.creatures,
+        settings.audio.ui,
+    ]
+}
+
+fn slider_preview_id(ch: SoundChannel) -> &'static str {
+    match ch {
+        SoundChannel::Music => "base:music.day",
+        SoundChannel::Ambient => "base:ambient.desert_wind",
+        SoundChannel::Blocks => "base:break.stone",
+        SoundChannel::Movement => "base:step.stone",
+        SoundChannel::Creatures => "base:hurt",
+        SoundChannel::Ui => "base:click.tick",
+    }
+}
+
 impl Sfx {
+    /// 同步完整音频设置（纯状态同步，不隐式触发试听音）。
+    pub(super) fn sync_full_settings(&mut self, settings: &mw_ui::Settings) {
+        apply(&mut self.mixer, settings);
+        self.music.set_gap_secs(settings.audio.music_gap_secs);
+        self.subtitles.set_enabled(settings.audio.subtitles);
+        let cur = volume_snapshot(settings);
+        if self.last_vols.is_none() {
+            self.last_vols = Some(cur);
+        }
+    }
+
+    /// 玩家在设置页拖动音量滑块时，限频试听变更通道对应的代表音效。
+    pub fn preview_slider_change(&mut self, settings: &mw_ui::Settings) {
+        let cur = volume_snapshot(settings);
+        if let Some(prev) = self.last_vols {
+            if self.preview_cooldown_ms == 0 {
+                let mut preview = None;
+                for (idx, ch) in SoundChannel::ALL.into_iter().enumerate() {
+                    if (cur[idx + 1] - prev[idx + 1]).abs() > 0.005 {
+                        preview = Some(ch);
+                        break;
+                    }
+                }
+                if preview.is_none() && (cur[0] - prev[0]).abs() > 0.005 {
+                    preview = Some(SoundChannel::Ui);
+                }
+                if let Some(ch) = preview {
+                    let _ = self.mixer.preview_id(
+                        slider_preview_id(ch),
+                        audio_channel(ch),
+                        &mut self.backend,
+                    );
+                    self.preview_cooldown_ms = 180;
+                }
+            }
+        }
+        self.last_vols = Some(cur);
+    }
     /// 返回全部内置声音的清单，供单独静音列表展示。
     pub fn sound_catalog() -> Vec<SoundCatalogItem> {
         all_sounds()
@@ -153,5 +214,39 @@ mod tests {
         assert!(sfx
             .preview_sound("base:step.stone", SoundChannel::Movement)
             .is_some());
+    }
+
+    #[test]
+    fn preview_slider_change_fires_once_per_cooldown_and_ignores_non_volume_fields() {
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let mut sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
+        let mut s = Settings::default();
+        sfx.apply_settings(&s);
+        sfx.preview_slider_change(&s);
+        assert!(log.borrow().is_empty());
+
+        s.audio.music_gap_secs = 45;
+        s.audio.subtitles = true;
+        sfx.apply_settings(&s);
+        sfx.preview_slider_change(&s);
+        assert!(log.borrow().is_empty());
+
+        s.audio.set_channel_volume(SoundChannel::Music, 0.5);
+        sfx.apply_settings(&s);
+        sfx.preview_slider_change(&s);
+        assert_eq!(log.borrow().len(), 1);
+        assert_eq!(log.borrow()[0].id, "base:music.day");
+
+        // 冷却内再次拖动不连响，推进 200ms 后恢复即时试听。
+        s.audio.set_channel_volume(SoundChannel::Blocks, 0.6);
+        sfx.apply_settings(&s);
+        sfx.preview_slider_change(&s);
+        assert_eq!(log.borrow().len(), 1);
+        sfx.tick_ui(200);
+        s.audio.set_channel_volume(SoundChannel::Blocks, 0.4);
+        sfx.apply_settings(&s);
+        sfx.preview_slider_change(&s);
+        assert_eq!(log.borrow().len(), 2);
+        assert_eq!(log.borrow()[1].id, "base:break.stone");
     }
 }

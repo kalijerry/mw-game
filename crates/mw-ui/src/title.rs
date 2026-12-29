@@ -17,6 +17,9 @@ mod crash_banner_draw;
 mod crash_banner_tests;
 mod create;
 mod create_draw;
+mod create_options;
+mod create_options_draw;
+mod create_options_draw_sub;
 mod create_packs;
 mod create_rules;
 mod create_rules_draw;
@@ -36,6 +39,7 @@ mod pad;
 mod polish_tests;
 mod trials;
 mod trials_draw;
+mod world_options;
 
 pub use action::{
     ConnectMode, EditionChoice, PackSelection, TitleAction, TrialGroup, WorldProfileKind,
@@ -46,6 +50,10 @@ pub use gamerules::{
     GameruleGroup, GameruleKind, GameruleSelection, GameruleSpec, GameruleValue, GAMERULE_SPECS,
 };
 pub use manage_types::{WorldEntry, WorldHealthBadge};
+pub use world_options::{
+    CreateModeChoice, DifficultyChoice, FlatLayersSelection, WorldOptionsSelection,
+    WorldPresetChoice, BIOME_SLUGS,
+};
 
 use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
@@ -145,17 +153,6 @@ impl Title {
             || self.in_connect
             || (self.in_manage && self.manage.is_typing())
             || (self.in_settings && self.menu.typing())
-    }
-
-    pub fn set_size(&mut self, size: (f32, f32)) {
-        self.size = size;
-        self.menu.set_size(size);
-        self.manage.set_size(size);
-        self.create.set_size(size);
-        self.connect.set_size(size);
-        self.credits.set_size(size);
-        self.trials.set_size(size);
-        self.crash.set_size(size);
     }
 
     pub fn settings(&self) -> &Settings {

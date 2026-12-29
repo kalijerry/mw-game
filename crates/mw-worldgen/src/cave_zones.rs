@@ -3,6 +3,7 @@
 //! 全部噪声层均绑定 `version = 2`（salt `0xE01..=0xE06`）并使用纯整数运算，
 //! 与 `v1` 洞穴和熔岩阶段完全隔离。
 
+use crate::hash::{below, hash2_versioned, hash3_versioned};
 use crate::lattice::Layer;
 
 const ZONE_VERSION: u32 = 2;
@@ -19,6 +20,12 @@ pub const SALT_ZONE_WARP_X: u32 = 0xE04;
 pub const SALT_ZONE_WARP_Z: u32 = 0xE05;
 /// 局域 `deep_y` 转换线盐值（范围 `22..=26`）。
 pub const SALT_ZONE_DEEP_Y: u32 = 0xE06;
+/// 地下特色洞穴生态选择盐值（`version = 2`）。
+pub const SALT_ZONE_BIOME_ROLL: u32 = 0xE07;
+/// 地表地下入口线索散布盐值（`version = 2`）。
+pub const SALT_ZONE_SURFACE_CLUE: u32 = 0xE08;
+/// 深暗古城宏区域锚点盐值（`version = 2`）。
+pub const SALT_ZONE_CITY_ANCHOR: u32 = 0xE09;
 
 const LAYER_HEAT: Layer = Layer::new_versioned(ZONE_VERSION, SALT_ZONE_HEAT, 448, 100);
 const LAYER_HYDRO: Layer = Layer::new_versioned(ZONE_VERSION, SALT_ZONE_HYDRO, 448, 100);
@@ -108,6 +115,131 @@ pub const fn dominant_deep_domain(p: ZoneParams) -> DeepDomain {
         i += 1;
     }
     best
+}
+
+/// 六大地下特色洞穴生态（均受温度、湿度、地表气候与深度带确定性驱动）。
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CaveBiome {
+    /// 繁茂洞窟：高湿浅中层，粘土浅池、苔藓、孢子花、发光浆果垂藤与垂滴叶。
+    Lush = 0,
+    /// 钟乳溶洞：温湿溶蚀带，可竖向拼接的钟乳/石笋与滴落水源。
+    Dripstone = 1,
+    /// 晶洞密室：玄武岩与方解石外壳、晶簇母岩与 4 阶段发光晶簇。
+    Geode = 2,
+    /// 深暗洞窟：深层低热静音域，魂页岩、振动传感与古城遗址。
+    DeepDark = 3,
+    /// 硫磺洞窟：高热域，硫岩、朱砂石、硫晶刺与强效硫池。
+    Sulfur = 4,
+    /// 冰晶洞窟：寒冷群系地下，浮冰、方解石、最长 5 格冰锥、冰晶簇与脆冰。
+    IceCrystal = 5,
+}
+
+impl CaveBiome {
+    /// 全部六种特色洞穴生态。
+    pub const ALL: [Self; 6] = [
+        Self::Lush,
+        Self::Dripstone,
+        Self::Geode,
+        Self::DeepDark,
+        Self::Sulfur,
+        Self::IceCrystal,
+    ];
+
+    /// 稳定的英文短名标识。
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Lush => "lush",
+            Self::Dripstone => "dripstone",
+            Self::Geode => "geode",
+            Self::DeepDark => "deep_dark",
+            Self::Sulfur => "sulfur",
+            Self::IceCrystal => "ice_crystal",
+        }
+    }
+
+    /// 生态中文显示名。
+    pub const fn name_zh(self) -> &'static str {
+        match self {
+            Self::Lush => "繁茂洞窟",
+            Self::Dripstone => "钟乳溶洞",
+            Self::Geode => "晶洞密室",
+            Self::DeepDark => "深暗洞窟",
+            Self::Sulfur => "硫磺洞窟",
+            Self::IceCrystal => "冰晶洞窟",
+        }
+    }
+}
+
+/// 指向地下特色洞穴入口的地表线索。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceClue {
+    /// 繁茂洞窟上方地表的杜鹃灌丛/杜鹃树线索。
+    AzaleaTree,
+    /// 硫磺洞窟上方地表的硫泉线索。
+    SulfurSpring,
+}
+
+/// 依据地质域参数、地表是否寒冷、深度与坐标确定性划分六大地下洞穴生态。
+pub fn cave_biome_at(
+    seed: i64,
+    cold_surface: bool,
+    surface: i64,
+    y: i64,
+    p: ZoneParams,
+    x: i64,
+    z: i64,
+) -> CaveBiome {
+    let zone = zone_at(surface, y, p);
+    let roll = below(
+        hash3_versioned(
+            ZONE_VERSION,
+            seed,
+            SALT_ZONE_BIOME_ROLL,
+            x >> 4,
+            y >> 4,
+            z >> 4,
+        ),
+        100,
+    );
+    if roll < 6 && matches!(zone, CaveZone::MidKarst | CaveZone::Deep) {
+        return CaveBiome::Geode;
+    }
+    if cold_surface && zone != CaveZone::Deep {
+        return CaveBiome::IceCrystal;
+    }
+    if p.heat >= 40 {
+        return CaveBiome::Sulfur;
+    }
+    if zone == CaveZone::Deep && p.heat < 20 {
+        return CaveBiome::DeepDark;
+    }
+    if p.hydro >= 35 {
+        return CaveBiome::Lush;
+    }
+    CaveBiome::Dripstone
+}
+
+/// 依据地表气候与地下域参数确定性给出地表线索（杜鹃树 / 地表硫泉）。
+pub fn surface_clue_at(seed: i64, cold_surface: bool, x: i64, z: i64) -> Option<SurfaceClue> {
+    if cold_surface {
+        return None;
+    }
+    let roll = below(
+        hash2_versioned(ZONE_VERSION, seed, SALT_ZONE_SURFACE_CLUE, x, z),
+        256,
+    );
+    if roll != 0 {
+        return None;
+    }
+    let p = ZoneParams::sample(seed, x, z);
+    if p.heat >= 40 {
+        Some(SurfaceClue::SulfurSpring)
+    } else if p.hydro >= 35 {
+        Some(SurfaceClue::AzaleaTree)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
