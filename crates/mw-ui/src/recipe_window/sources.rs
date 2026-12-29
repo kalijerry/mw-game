@@ -84,6 +84,7 @@ pub(crate) fn card(origin: &Origin<'_>, reg: &ItemRegistry) -> Card {
         shapeless: false,
         process: None,
         craftable: None,
+        from_nearby: false,
         min_tier: None,
         note: Some(crate::i18n::tr(origin.note)),
         details: origin

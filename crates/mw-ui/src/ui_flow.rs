@@ -79,14 +79,15 @@ impl Ui {
         )));
     }
 
-    /// 当打开库网终端时返回虚拟仓快照（供连锁合成规划纳入库网库存）。
-    pub(crate) fn vault_container_snaps(
+    /// 返回当前界面可纳入填料预览与连锁规划的额外虚拟容器快照（库网终端或附近可用箱子；机器窗口不混入）。
+    pub(crate) fn extra_container_snaps(
         &self,
         items: &mw_items::ItemRegistry,
     ) -> Vec<mw_items::fill_plan::ContainerSnap> {
         match &self.screen {
             Screen::Vault(v) => vec![v.vault_container_snap(items)],
-            _ => Vec::new(),
+            Screen::Machine(_) => Vec::new(),
+            _ => crate::card_stock::virtual_nearby(&self.nearby_stock),
         }
     }
 
@@ -138,7 +139,7 @@ impl Ui {
         player: &mw_items::PlayerInv,
     ) -> Vec<crate::action::UiAction> {
         let book = FlowBook::new(data.items, data.recipes, &[]);
-        let extra = self.vault_container_snaps(data.items);
+        let extra = self.extra_container_snaps(data.items);
         let snap = mw_items::fill_plan::FillSnapshot::from_player(player, &extra);
         let tier = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
         let targets = [mw_items::bom::BomTarget::new(item_key, count.max(1))];

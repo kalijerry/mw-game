@@ -15,6 +15,7 @@ pub(crate) fn fill_previews_for(
     data: &Data,
     player: &PlayerInv,
     page: &crate::recipe_window::Page,
+    extra: &[mw_items::fill_plan::ContainerSnap],
 ) -> Vec<Option<FillPreview>> {
     match screen {
         crate::ui::Screen::Pattern(_) => page
@@ -37,7 +38,9 @@ pub(crate) fn fill_previews_for(
         crate::ui::Screen::Inventory(s) => page
             .cards
             .iter()
-            .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
+            .map(|c| {
+                s.fill_preview_with(data, player, data.recipes.get(c.recipe.as_ref()?)?, extra)
+            })
             .collect(),
         crate::ui::Screen::Machine(_) => {
             let Some(pick) = machine.and_then(|m| m.recipes()) else {
@@ -63,6 +66,7 @@ pub(crate) fn fill_card_action(
     mode: FillMode,
     data: &Data,
     player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
 ) -> (bool, Vec<UiAction>) {
     let Some(card) = page.cards.get(i) else {
         return (false, Vec::new());
@@ -85,7 +89,7 @@ pub(crate) fn fill_card_action(
             (!actions.is_empty(), actions)
         }
         crate::ui::Screen::Inventory(s) => {
-            let actions = s.fill(data, player, recipe, mode);
+            let actions = s.fill_with(data, player, recipe, mode, extra);
             (!actions.is_empty() || s.ghost_recipe().is_some(), actions)
         }
         _ => (false, Vec::new()),

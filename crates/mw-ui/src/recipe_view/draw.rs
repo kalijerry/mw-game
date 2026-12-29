@@ -15,6 +15,17 @@ use crate::Data;
 impl RecipeScreen {
     /// 绘制全屏配方查询页（零发声）。
     pub fn draw(&self, data: &Data, inv: &dyn Stock, out: &mut DrawList) {
+        self.draw_with_stock(data, inv, inv, out);
+    }
+
+    /// 同 [`Self::draw`]，另传不含附近箱子的 `own` 库存以标注“附近箱子里有”。
+    pub(crate) fn draw_with_stock(
+        &self,
+        data: &Data,
+        inv: &dyn Stock,
+        own: &dyn Stock,
+        out: &mut DrawList,
+    ) {
         let reg = data.items;
         let tokens = out.look.tokens();
         out.fill(
@@ -162,11 +173,14 @@ impl RecipeScreen {
                         Align::Right,
                     );
                     if let Some((recipe, avail)) = list.get(page) {
-                        crate::recipe_card::draw(
+                        let from_nearby = avail.craftable
+                            && !mw_items::lookup::availability(recipe, own).craftable;
+                        crate::recipe_card::draw_with_nearby(
                             out,
                             reg,
                             recipe,
                             avail,
+                            from_nearby,
                             self.book.tier(&recipe.station),
                             x,
                             self.rect.y + 88.0,
