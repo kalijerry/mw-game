@@ -35,6 +35,14 @@ impl Sfx {
         if let Some(cue) = self.horn.update(dt, eye, near) {
             self.emit(cue);
         }
+        let jukeboxes = game.active_jukeboxes();
+        self.jukebox.update(
+            eye,
+            game.global_time_ms(),
+            &self.mixer,
+            &mut self.backend,
+            &jukeboxes,
+        );
         let booms: Vec<_> = out
             .fx_events
             .iter()

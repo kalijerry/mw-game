@@ -67,6 +67,9 @@ fn apply(
     if system == super::hand_use::omni::SYSTEM {
         return super::hand_use::omni::apply(st, player, verb, arg, now);
     }
+    if system == super::chests::jukebox::SYSTEM {
+        return super::chests::jukebox::apply(st, player, verb, arg, now);
+    }
     let core = st
         .players
         .state

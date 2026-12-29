@@ -16,6 +16,18 @@ const RECONNECT_MAX_COOLDOWN: Duration = Duration::from_secs(30);
 pub(crate) trait OutputStreamPort {
     fn play(&mut self, play: &Play);
     fn take_stream_error(&self) -> Option<String>;
+    fn start_music(
+        &mut self,
+        _id: &str,
+        _track: u8,
+        _offset_ms: u64,
+        _gain: f32,
+        _pan: f32,
+        _cutoff_hz: Option<f32>,
+    ) {
+    }
+    fn update_music(&mut self, _gain: f32, _pan: f32, _cutoff_hz: Option<f32>) {}
+    fn stop_music(&mut self) {}
 }
 
 /// 输出流打开器抽象（便于单元测试模拟断开、重试失败与恢复）。
@@ -32,6 +44,26 @@ impl OutputStreamPort for Speaker {
 
     fn take_stream_error(&self) -> Option<String> {
         Speaker::take_stream_error(self)
+    }
+
+    fn start_music(
+        &mut self,
+        id: &str,
+        track: u8,
+        offset_ms: u64,
+        gain: f32,
+        pan: f32,
+        cutoff_hz: Option<f32>,
+    ) {
+        <Speaker as Backend>::start_music(self, id, track, offset_ms, gain, pan, cutoff_hz);
+    }
+
+    fn update_music(&mut self, gain: f32, pan: f32, cutoff_hz: Option<f32>) {
+        <Speaker as Backend>::update_music(self, gain, pan, cutoff_hz);
+    }
+
+    fn stop_music(&mut self) {
+        <Speaker as Backend>::stop_music(self);
     }
 }
 

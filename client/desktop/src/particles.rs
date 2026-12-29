@@ -4,7 +4,7 @@ use mw_graphics::Renderer;
 use mw_play::{FxEvent, VoxelGame};
 use mw_scene::voxel::particles::{
     block_break, block_dig, block_place, eating_crumb, explosion_debris, explosion_smoke,
-    underwater_bubble, water_splash, Particle, ParticleLevel, ParticleSystem,
+    music_note, underwater_bubble, water_splash, Particle, ParticleLevel, ParticleSystem,
 };
 use mw_ui::settings::ParticleDensity;
 use mw_world::{BlockPos, BlockRegistry};
@@ -13,6 +13,7 @@ use mw_world::{BlockPos, BlockRegistry};
 const DIG_EVERY: f32 = 0.12;
 const BUBBLE_EVERY: f32 = 0.16;
 const CRUMB_EVERY: f32 = 0.18;
+const NOTE_EVERY: f32 = 0.65;
 /// 一次爆炸最多在几处冒通用的烟和碎屑。
 const PARTICLE_SPOTS: usize = 4;
 
@@ -23,6 +24,8 @@ pub struct ParticleHost {
     dig_timer: f32,
     bubble_timer: f32,
     crumb_timer: f32,
+    note_timer: f32,
+    note_phase: u8,
     /// 爆炸另有画法，这里不画。
     pub skip_booms: bool,
 }
@@ -35,6 +38,8 @@ impl Default for ParticleHost {
             dig_timer: 0.0,
             bubble_timer: 0.0,
             crumb_timer: 0.0,
+            note_timer: 0.0,
+            note_phase: 0,
             skip_booms: false,
         }
     }
@@ -58,6 +63,8 @@ impl ParticleHost {
         self.dig_timer = 0.0;
         self.bubble_timer = 0.0;
         self.crumb_timer = 0.0;
+        self.note_timer = 0.0;
+        self.note_phase = 0;
     }
 
     /// 当前活动粒子数量。
@@ -80,6 +87,28 @@ impl ParticleHost {
         self.dig_timer = (self.dig_timer - dt).max(0.0);
         self.bubble_timer = (self.bubble_timer - dt).max(0.0);
         self.crumb_timer = (self.crumb_timer - dt).max(0.0);
+        self.note_timer = (self.note_timer - dt).max(0.0);
+        if self.note_timer == 0.0 {
+            let jukeboxes = game.active_jukeboxes();
+            if jukeboxes.iter().any(|j| j.playing) {
+                self.note_timer = NOTE_EVERY;
+                let eye = game.player().body.pos;
+                for jb in jukeboxes.into_iter().filter(|j| j.playing) {
+                    let at = [
+                        jb.pos.x as f64 + 0.5,
+                        jb.pos.y as f64 + 1.15,
+                        jb.pos.z as f64 + 0.5,
+                    ];
+                    let d2 =
+                        (at[0] - eye.x).powi(2) + (at[1] - eye.y).powi(2) + (at[2] - eye.z).powi(2);
+                    if d2 <= 32.0 * 32.0 {
+                        let phase = self.note_phase.wrapping_add(jb.track);
+                        self.sys.emit(&music_note(at, phase));
+                    }
+                }
+                self.note_phase = self.note_phase.wrapping_add(1);
+            }
+        }
 
         for ev in events {
             match ev {

@@ -127,6 +127,14 @@ impl Mixer {
         clamp_unit(self.master) * clamp_unit(self.channel_volume(channel))
     }
 
+    /// 计算 3D 空间音乐（如唱片机）的实时增益、左右声像与可选水下低通截止频率。
+    pub fn spatial_music(&self, at: [f64; 3], max_distance: f32) -> (f32, f32, Option<f32>) {
+        let dist = attenuation(Some(at), self.spatial.listener, Some(max_distance));
+        let (space, space_gain) = place_spatial(&self.spatial, Channel::Music, Some(at));
+        let gain = (self.effective_gain(Channel::Music) * dist * space_gain).min(1.0);
+        (gain, space.pan, space.cutoff_hz)
+    }
+
     /// 替换资源包音效对应表。
     pub fn set_table(&mut self, table: SoundTable) {
         self.table = table;

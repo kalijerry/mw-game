@@ -14,8 +14,8 @@ use std::collections::BTreeMap;
 
 mod staged;
 pub use staged::{
-    craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_with_output, running_crafters,
-    HopperMove,
+    craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_observed_with_jukeboxes,
+    hopper_stage_with_output, running_crafters, HopperMove,
 };
 
 /// 漏斗的格数。
@@ -55,6 +55,8 @@ pub enum Port {
     Furnace,
     /// 自动合成器：按记住的配方补料（见 [`crate::crafter_room`]），取成品和放错的料。
     Crafter,
+    /// 唱片机：只收单张音乐唱片，播放中禁止漏斗抽走。
+    Jukebox,
 }
 
 /// 方块名对应的搬运种类；不能对接返回 `None`。
@@ -63,6 +65,8 @@ pub fn port(name: &str) -> Option<Port> {
         Some(Port::Furnace)
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)
+    } else if name == crate::jukebox::JUKEBOX_BLOCK {
+        Some(Port::Jukebox)
     } else {
         let holds = STORES.contains(&name) || HOPPER_BLOCKS.contains(&name) || dock(name).is_some();
         holds.then_some(Port::Store)
@@ -96,6 +100,10 @@ pub trait HopperWorld {
     /// 这种物品是否只能当燃料：是的话从上方进不了熔炉原料槽，默认都不是。
     fn fuel_only(&self, _item: &str) -> bool {
         false
+    }
+    /// 唱片机当前是否允许漏斗抽走唱片（播放中拒绝抽走，停止后允许）。
+    fn jukebox_can_extract(&self, _pos: [Coord; 3]) -> bool {
+        true
     }
 }
 
@@ -218,6 +226,7 @@ fn transfer(
             Port::Store => false,
             Port::Furnace => i != FURNACE_OUTPUT_SLOT as usize,
             Port::Crafter => !crafter_gives(source_memory.as_ref(), &a, i, items),
+            Port::Jukebox => !world.jukebox_can_extract(from),
         };
         if locked {
             continue;
@@ -271,6 +280,7 @@ pub fn room(
     let range = match kind {
         Port::Store => 0..slots.len(),
         Port::Crafter => return None,
+        Port::Jukebox => return crate::jukebox::can_insert_disc(slots, stack, items).then_some(0),
         Port::Furnace if down => 0..fuel.min(slots.len()),
         Port::Furnace => {
             fuel_burn_ms(&items.get(stack.item).key)?;

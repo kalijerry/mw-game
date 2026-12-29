@@ -65,6 +65,7 @@ impl VaultNet {
                 .map(|i| match kind {
                     Port::Furnace => i == FURNACE_OUTPUT_SLOT as usize,
                     Port::Crafter => crafter_gives(memory.as_ref(), &slots, i, items),
+                    Port::Jukebox => world.jukebox_can_extract(near),
                     Port::Store => true,
                 })
                 .collect();

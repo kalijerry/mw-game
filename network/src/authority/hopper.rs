@@ -10,8 +10,8 @@ use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{
-    craft_stage, hopper_stage_observed, running_crafters, HopperMove, HOPPER_PERIOD_MS,
-    HOPPER_SLOTS,
+    craft_stage, hopper_stage_observed_with_jukeboxes, running_crafters, HopperMove,
+    HOPPER_PERIOD_MS, HOPPER_SLOTS,
 };
 use mw_mod_containers::ContainersStage;
 use mw_mod_factory::FactoryStage;
@@ -160,11 +160,20 @@ impl AuthorityState {
             None => {
                 let held = |pos| stops.get(&at).is_some_and(|s| s.contains(&pos));
                 let recipes = self.chests.sim.recipes();
-                hopper_stage_observed(state, name, held, docks, recipes, &mut |pos, fits| {
-                    self.factory
-                        .as_ref()?
-                        .stage_output(pos, state.items(), &mut output, fits)
-                })
+                let playing = self.chests.jukebox.playing_cells();
+                hopper_stage_observed_with_jukeboxes(
+                    state,
+                    name,
+                    held,
+                    docks,
+                    recipes,
+                    &playing,
+                    &mut |pos, fits| {
+                        self.factory
+                            .as_ref()?
+                            .stage_output(pos, state.items(), &mut output, fits)
+                    },
+                )
             }
             Some(pos) => match self.chests.sim.recipes() {
                 Some(recipes) => (craft_stage(state, name, &[pos], recipes), Vec::new()),

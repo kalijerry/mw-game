@@ -19,6 +19,7 @@ mod stepper;
 pub mod synth;
 mod synth_dsp;
 mod synth_machine;
+pub mod synth_music;
 mod synth_surface;
 mod synth_turbine;
 mod synth_ui;

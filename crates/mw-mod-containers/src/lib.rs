@@ -30,6 +30,7 @@ mod furnace_port;
 mod furnace_save;
 mod furnace_sim;
 pub mod hopper;
+pub mod jukebox;
 pub use furnace_port::{FurnacePort, FurnaceRules, FurnaceSlots};
 mod intent;
 mod lock_codec;

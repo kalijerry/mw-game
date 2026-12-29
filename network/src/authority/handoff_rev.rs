@@ -51,6 +51,9 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.tools.casting.rev)
     } else if name == super::hand_use::omni::DOMAIN {
         Ok(st.tools.omni.rev)
+    } else if super::state::split_qualified(name)?.0 == super::chests::jukebox::DOMAIN {
+        let (_, dim) = super::state::split_qualified(name)?;
+        st.in_dim(&dim, |st| st.chests.jukebox.rev)
     } else if name == ENV_JOURNAL_DOMAIN {
         // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，
         // 等于提交后的值算已含，其余一律当作未含而重做（绝对写入），不因环境偏离而拒绝开服。

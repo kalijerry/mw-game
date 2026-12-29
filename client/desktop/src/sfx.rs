@@ -14,6 +14,7 @@ mod anomaly;
 mod backend;
 mod blast;
 mod horn;
+mod jukebox;
 mod machines;
 mod mining;
 mod naval;
@@ -42,6 +43,7 @@ pub struct Sfx {
     mining: mining::MiningSound,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
+    jukebox: jukebox::JukeboxSound,
     turbine: turbine::TurbineSound,
     machines: machines::MachineSounds,
     blast: blast::BlastSound,
@@ -149,6 +151,7 @@ impl Sfx {
             mining: mining::MiningSound::default(),
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            jukebox: jukebox::JukeboxSound::default(),
             turbine: turbine::TurbineSound::default(),
             machines: machines::MachineSounds::default(),
             blast: blast::BlastSound::default(),

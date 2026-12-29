@@ -19,6 +19,7 @@ mod glass;
 pub mod hopper;
 mod hull;
 mod ice;
+pub mod jukebox;
 pub mod layout_card;
 pub mod mainline_blocks;
 pub mod mapping;

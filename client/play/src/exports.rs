@@ -70,6 +70,7 @@ pub use crate::spaces::{
     FleetEntryView, Gauge, NavalFxCue, NavalFxKind, RemoteDecks, RingPlan, RingSpinMode,
     SpaceBlockAction, SpaceBlockCue, Stance, VehicleCenterMarks,
 };
+pub use crate::spectacle_view::JukeboxView;
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]

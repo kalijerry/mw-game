@@ -10,7 +10,7 @@ mod tests;
 use mw_world::Coord;
 pub use presets::{
     block_break, block_dig, block_place, death_smoke, eating_crumb, explosion_debris,
-    explosion_smoke, hit_spark, underwater_bubble, water_splash,
+    explosion_smoke, hit_spark, music_note, underwater_bubble, water_splash,
 };
 pub use spec::{EmitterShape, EmitterSpec, ParticleRng, ParticleSprite};
 
