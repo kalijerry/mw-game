@@ -135,6 +135,7 @@ pub fn firework_burst(
             sky_light: 15,
             spin: rng.range(0.0, TAU),
             uv: [0.0, 0.0, 1.0, 1.0],
+            flat: false,
         });
     }
     out

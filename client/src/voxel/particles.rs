@@ -90,6 +90,8 @@ pub struct Particle {
     pub spin: f32,
     /// 采样矩形 `[u0, v0, u1, v1]`。
     pub uv: [f32; 4],
+    /// 是否以水平 XZ 贴地圆盘绘制；`false` 表示面向相机的公告板。
+    pub flat: bool,
 }
 
 impl Particle {
@@ -111,6 +113,7 @@ impl Particle {
             sky_light: 15,
             spin: 0.0,
             uv: [0.0, 0.0, 1.0, 1.0],
+            flat: false,
         }
     }
 

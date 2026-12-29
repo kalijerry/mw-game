@@ -166,6 +166,7 @@ impl ParticleHost {
                         sky_light: 15,
                         spin: 0.0,
                         uv: [0.0, 0.0, 1.0, 1.0],
+                        flat: false,
                     });
                 }
                 FxEvent::Naval(cue) => {

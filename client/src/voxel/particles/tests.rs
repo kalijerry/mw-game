@@ -84,6 +84,7 @@ fn single_33ms_step_matches_three_11ms_steps() {
             sky_light: 15,
             spin: 0.0,
             uv: [0.0, 0.0, 1.0, 1.0],
+            flat: false,
         });
         sys
     };
@@ -163,4 +164,31 @@ fn debris_flies_the_same_far_from_the_origin() {
     for (a, b) in near.iter().zip(&far) {
         assert!((0..3).all(|i| (a[i] - b[i]).abs() < 1e-2), "{a:?} {b:?}");
     }
+}
+
+#[test]
+fn shadow_sprite_and_flat_flag_match_contract() {
+    assert_eq!(ParticleSprite::COUNT, 6);
+    assert_eq!(ParticleSprite::Shadow.layer(), 5);
+    assert!(!Particle::empty().flat);
+
+    let mut sys = ParticleSystem::new(8, 17);
+    sys.emit(&block_break([0.0; 3], 1, 1));
+    assert!(!sys.active().next().unwrap().flat);
+
+    sys.push(Particle {
+        pos: [2.0, 1.01, -3.0],
+        max_life: 1.0,
+        source: ParticleSource::Sprite(ParticleSprite::Shadow),
+        flat: true,
+        ..Particle::empty()
+    });
+    sys.step(0.05, no_solid, bright);
+    let mut out = Vec::new();
+    sys.collect_into(&mut out);
+    let shadow = out
+        .iter()
+        .find(|p| p.source == ParticleSource::Sprite(ParticleSprite::Shadow))
+        .expect("shadow particle retained");
+    assert!(shadow.flat);
 }
