@@ -45,7 +45,7 @@ pub(super) fn run_life_cmd(
             .players
             .state
             .core(player.0)
-            .and_then(|c| c.survival.inv.get(usize::from(slot)))
+            .and_then(|c| c.inv.inv.get(usize::from(slot)))
             .is_some_and(|s| {
                 mw_sandbox::brewing_recipes::is_milk_bucket(&st.players.registry().get(s.item).key)
             });
@@ -126,9 +126,9 @@ fn commit(
     }
     // 回执首字节是操作表给的类别，与命令一一对应。
     let head = match cmd {
-        AuthorityCommand::Door { .. } => 11,
-        AuthorityCommand::Sleep { .. } => 12,
-        _ => 14,
+        AuthorityCommand::Door { .. } => mw_actions::life::TAG_DOOR,
+        AuthorityCommand::Sleep { .. } => mw_actions::life::TAG_SLEEP,
+        _ => mw_actions::life::TAG_EAT,
     };
     if out.output.first() != Some(&head) || out.handoff.is_some() {
         bail!("unexpected life receipt");

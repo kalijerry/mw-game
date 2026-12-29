@@ -171,7 +171,7 @@ impl AuthorityState {
             .players
             .state
             .core(player.0)
-            .and_then(|c| c.survival.inv.get(usize::from(slot)))
+            .and_then(|c| c.inv.inv.get(usize::from(slot)))
             .map(|s| self.players.registry().get(s.item).key.clone())
             .ok_or_else(|| anyhow!("missing milk bucket slot"))?;
         ensure!(is_milk_bucket(&key), "slot item is not a milk bucket");

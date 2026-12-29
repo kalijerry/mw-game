@@ -24,6 +24,8 @@ pub enum Write {
     Drawer(u32, Vec<Slot>),
     /// 合成器记下或清掉配方，不动格子；还没有容器时按给定格数新建一个空的。
     Program(u32, Option<Box<crate::Memory>>),
+    /// 合成器同时改槽位和配方记录（换配方退料时避免槽位写入盖掉配方记录）。
+    Reprogram(Vec<Slot>, Option<Box<crate::Memory>>),
 }
 
 type AccessUpdate = ([Coord; 3], Option<std::sync::Arc<crate::Access>>);
@@ -141,6 +143,17 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
                     memory(out, m)?;
                 }
             }
+            Write::Reprogram(slots, m) => {
+                out.push(6);
+                out.extend(len(slots.len())?);
+                for s in slots {
+                    slot(out, s)?;
+                }
+                out.push(u8::from(m.is_some()));
+                if let Some(m) = m {
+                    memory(out, m)?;
+                }
+            }
             Write::Drawer(word, slots) => {
                 out.push(4);
                 out.extend(word.to_le_bytes());
@@ -208,19 +221,27 @@ impl Stage for ContainersStage {
             let write = match r.take(1)?[0] {
                 0 => Write::Remove,
                 3 => Write::Disposal(crate::disposal::Disposal::read(&mut r)?),
-                tag @ (1 | 2 | 4) => {
+                tag @ (1 | 2 | 4 | 6) => {
                     let word = if tag == 4 { r.word()? } else { 0 };
                     let n = r.word()?;
                     if !(1..=MAX_SLOTS).contains(&n) || n as usize > r.0.len() / 2 {
                         return Err(format!("{pos:?} 格数不合理或数据被截断"));
                     }
-                    let slots: Result<Vec<Slot>, String> = (0..n).map(|_| r.slot()).collect();
-                    if tag == 4 {
-                        Write::Drawer(word, slots?)
+                    let slots: Vec<Slot> =
+                        (0..n).map(|_| r.slot()).collect::<Result<Vec<_>, _>>()?;
+                    if tag == 6 {
+                        let m = match r.take(1)?[0] {
+                            0 => None,
+                            1 => Some(Box::new(r.memory()?)),
+                            _ => return Err("无效配方记录".into()),
+                        };
+                        Write::Reprogram(slots, m)
+                    } else if tag == 4 {
+                        Write::Drawer(word, slots)
                     } else if tag == 2 {
-                        Write::Furnace(slots?)
+                        Write::Furnace(slots)
                     } else {
-                        Write::Image(slots?)
+                        Write::Image(slots)
                     }
                 }
                 5 => {

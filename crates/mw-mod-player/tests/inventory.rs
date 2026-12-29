@@ -4,18 +4,18 @@ mod common;
 use common::*;
 use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag, quick_move_within};
 use mw_items::{player::HOTBAR, PlayerInv};
-use mw_mod_player::{InvKind, Mode, Op, PlayerCore};
+use mw_mod_player::{InvKind, Op, PlayerCore};
 use mw_runtime::ResKey;
 
 fn seeded() -> (mw_mod_player::PlayersState, PlayerInv) {
     let mut st = state_with(&[]);
     let r = st.registry();
     let mut core = PlayerCore::new(pose());
-    core.survival.inv.set(0, Some(stack(r, "log", 60)));
-    core.survival.inv.set(1, Some(stack(r, "log", 10)));
-    core.survival.inv.set(2, Some(stack(r, "stone", 5)));
-    core.survival.inv.set(12, Some(stack(r, "stone", 20)));
-    let direct = core.survival.clone();
+    core.inv.inv.set(0, Some(stack(r, "log", 60)));
+    core.inv.inv.set(1, Some(stack(r, "log", 10)));
+    core.inv.inv.set(2, Some(stack(r, "stone", 5)));
+    core.inv.inv.set(12, Some(stack(r, "stone", 20)));
+    let direct = core.inv.clone();
     st.insert(7, core, 0);
     (st, direct)
 }
@@ -42,15 +42,11 @@ fn clicks_match_transfer_functions() {
         } else {
             click_right(&r, s, &mut d.cursor);
         }
-        assert_eq!(
-            st.core(7).unwrap().survival,
-            d,
-            "after click {slot}/{button}"
-        );
+        assert_eq!(st.core(7).unwrap().inv, d, "after click {slot}/{button}");
     }
     run(&mut st, &intent(7, inv(InvKind::Click, 0, 0, 2))).unwrap();
     collect_to_cursor(&r, &mut d.inv, &mut d.cursor);
-    assert_eq!(st.core(7).unwrap().survival, d);
+    assert_eq!(st.core(7).unwrap().inv, d);
 }
 
 #[test]
@@ -62,7 +58,7 @@ fn drag_matches_transfer_function() {
         click_left(&r, d.inv.slot_mut(0), &mut d.cursor);
         run(&mut st, &intent(7, inv(InvKind::Drag, 3, 8, button))).unwrap();
         drag(&r, &mut d.inv, &[3, 4, 5, 6, 7, 8], &mut d.cursor, one_each);
-        assert_eq!(st.core(7).unwrap().survival, d);
+        assert_eq!(st.core(7).unwrap().inv, d);
         assert_eq!(total(&st, 7, "log"), 70);
     }
 }
@@ -79,12 +75,12 @@ fn quick_move_and_select_match() {
             0..HOTBAR
         };
         quick_move_within(&r, &mut d.inv, usize::from(slot), to);
-        assert_eq!(st.core(7).unwrap().survival, d);
+        assert_eq!(st.core(7).unwrap().inv, d);
     }
     run(&mut st, &intent(7, inv(InvKind::Select, 4, 0, 0))).unwrap();
     d.select(4);
-    assert_eq!(st.core(7).unwrap().survival.selected, 4);
-    assert_eq!(st.core(7).unwrap().survival, d);
+    assert_eq!(st.core(7).unwrap().inv.selected, 4);
+    assert_eq!(st.core(7).unwrap().inv, d);
 }
 
 #[test]
@@ -105,17 +101,6 @@ fn invalid_slots_and_buttons_reject_without_change() {
     assert_eq!(st.rev(7), 1);
 }
 
-#[test]
-fn inv_ops_act_on_the_active_mode_only() {
-    let (mut st, _) = seeded();
-    run(&mut st, &intent(7, Op::SwitchMode(Mode::Creative))).unwrap();
-    run(&mut st, &intent(7, inv(InvKind::Click, 0, 0, 0))).unwrap();
-    let c = st.core(7).unwrap();
-    assert_eq!(c.mode, Mode::Creative);
-    assert!(c.creative.cursor.0.is_none() && c.survival.cursor.0.is_none());
-    assert_eq!(c.survival.inv.get(0).unwrap().count, 60);
-}
-
 /// 整理规则：按物品标识（log 在 stone 前）合并并把空格落在末尾，锁定的格不动；
 /// 数量多的在前时 stone 25 排在 log 之前。期望值手算。
 #[test]
@@ -124,18 +109,18 @@ fn sort_rules_merge_and_respect_locks() {
         let mut st = state_with(&[]);
         let r = st.registry();
         let mut core = PlayerCore::new(pose());
-        core.survival.inv.set(10, Some(stack(r, "stone", 5)));
-        core.survival.inv.set(12, Some(stack(r, "log", 20)));
-        core.survival.inv.set(15, Some(stack(r, "log", 3)));
-        core.survival.inv.set(20, Some(stack(r, "stone", 20)));
-        core.survival.locked = vec![12];
+        core.inv.inv.set(10, Some(stack(r, "stone", 5)));
+        core.inv.inv.set(12, Some(stack(r, "log", 20)));
+        core.inv.inv.set(15, Some(stack(r, "log", 3)));
+        core.inv.inv.set(20, Some(stack(r, "stone", 20)));
+        core.inv.locked = vec![12];
         st.insert(7, core, 0);
         st
     };
     let held = |st: &mw_mod_player::PlayersState, i: usize| {
         st.core(7)
             .unwrap()
-            .survival
+            .inv
             .inv
             .get(i)
             .map(|s| (st.registry().get(s.item).key.clone(), s.count))
@@ -165,13 +150,13 @@ fn trinket_slots_are_reachable_through_the_section_op() {
     let r = st.registry_arc();
     let belt = stack(&r, "base:trinket_swift_belt_1", 1);
     let mut core = PlayerCore::new(pose());
-    core.survival.cursor.0 = Some(belt);
+    core.inv.cursor.0 = Some(belt);
     st.insert(7, core, 0);
     // 4 号格是腰带槽。
     run(&mut st, &intent(7, inv(InvKind::Section, 4, 6, 0))).unwrap();
-    assert_eq!(st.core(7).unwrap().survival.trinkets.get(4), Some(belt));
+    assert_eq!(st.core(7).unwrap().inv.trinkets.get(4), Some(belt));
     run(&mut st, &intent(7, inv(InvKind::Section, 4, 6, 2))).unwrap();
-    let after = &st.core(7).unwrap().survival;
+    let after = &st.core(7).unwrap().inv;
     assert_eq!(after.trinkets.get(4), None);
     assert_eq!(total(&st, 7, "base:trinket_swift_belt_1"), 1);
 }
@@ -193,31 +178,31 @@ fn armor_slots_section_quick_move_and_damage_op_work() {
     let mut st = PlayersState::new(reg.clone());
     let helm = ItemStack::new(reg.id("iron_helmet").unwrap(), 1);
     let mut core = PlayerCore::new(pose());
-    core.survival.inv.set(0, Some(helm));
+    core.inv.inv.set(0, Some(helm));
     st.insert(7, core, 0);
 
     // QuickMove 自动穿戴到头盔槽（区域 7、格 0）。
     run(&mut st, &intent(7, inv(InvKind::QuickMove, 0, 0, 0))).unwrap();
-    assert_eq!(st.core(7).unwrap().survival.armor.get(0), Some(helm));
-    assert_eq!(st.core(7).unwrap().survival.inv.get(0), None);
+    assert_eq!(st.core(7).unwrap().inv.armor.get(0), Some(helm));
+    assert_eq!(st.core(7).unwrap().inv.inv.get(0), None);
 
     // 受损 20 点原始伤害 -> 扣 5 点耐久。
     run(&mut st, &intent(7, Op::DamageArmor { raw_damage: 20 })).unwrap();
-    let worn = st.core(7).unwrap().survival.armor.get(0).unwrap();
+    let worn = st.core(7).unwrap().inv.armor.get(0).unwrap();
     assert_eq!(reg.armor_durability(worn), Some((5, 10)));
 
     // 经 Section 7 button=2 卸回主背包，保留耐久。
     run(&mut st, &intent(7, inv(InvKind::Section, 0, 7, 2))).unwrap();
-    assert_eq!(st.core(7).unwrap().survival.armor.get(0), None);
+    assert_eq!(st.core(7).unwrap().inv.armor.get(0), None);
     assert_eq!(
-        reg.armor_durability(st.core(7).unwrap().survival.inv.get(0).unwrap()),
+        reg.armor_durability(st.core(7).unwrap().inv.inv.get(0).unwrap()),
         Some((5, 10))
     );
 
     // 穿回并损毁。
     run(&mut st, &intent(7, inv(InvKind::QuickMove, 0, 0, 0))).unwrap();
     run(&mut st, &intent(7, Op::DamageArmor { raw_damage: 20 })).unwrap();
-    assert_eq!(st.core(7).unwrap().survival.armor.get(0), None);
+    assert_eq!(st.core(7).unwrap().inv.armor.get(0), None);
 }
 
 #[test]
@@ -228,12 +213,7 @@ fn taking_uses_the_held_stack_first() {
         count,
     };
     let at = |st: &mw_mod_player::PlayersState, i: usize| {
-        st.core(7)
-            .unwrap()
-            .survival
-            .inv
-            .get(i)
-            .map_or(0, |s| s.count)
+        st.core(7).unwrap().inv.inv.get(i).map_or(0, |s| s.count)
     };
     // 手上是第 0 格的 60 个，后面第 1 格还有 10 个同种。
     run(&mut st, &intent(7, take(1))).unwrap();
@@ -263,13 +243,13 @@ fn removing_a_core_cannot_make_a_legacy_expedition_stack_unsavable() {
         let mut st = PlayersState::new(r.clone());
         let mut player = PlayerCore::new(pose());
         let packs = stack(&r, "pack_expedition", n);
-        player.survival.upgrades.set(STRAP_SLOTS, Some(core));
-        player.survival.inv.set(1, Some(packs));
-        assert!(player.survival.sync(&r).is_empty());
+        player.inv.upgrades.set(STRAP_SLOTS, Some(core));
+        player.inv.inv.set(1, Some(packs));
+        assert!(player.inv.sync(&r).is_empty());
         st.insert(7, player, 0);
         let allowed = n <= 64;
         assert_eq!(run(&mut st, &op).is_ok(), allowed);
-        let p = &st.core(7).unwrap().survival;
+        let p = &st.core(7).unwrap().inv;
         assert_eq!(p.upgrades.get(STRAP_SLOTS), (!allowed).then_some(core));
         assert_eq!(p.cursor.held(), allowed.then_some(core));
         assert_eq!(p.inv.get(1), Some(packs));

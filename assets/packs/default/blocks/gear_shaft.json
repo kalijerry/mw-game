@@ -1,0 +1,9 @@
+{
+  "base:gear_shaft": {
+    "faces": {
+      "all": "shaft_rod"
+    },
+    "feature": "factory",
+    "model": "faces"
+  }
+}

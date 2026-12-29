@@ -86,10 +86,10 @@ pub struct HudInfo<'a> {
     pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
-    /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
     /// 当前生效中的定时状态效果列表（空时不绘制）。
     pub status_effects: Vec<mw_play::StatusEffectHud>,
+    pub instruments: super::instruments::InstrumentView,
 }
 
 impl HudInfo<'_> {
@@ -159,8 +159,7 @@ impl Overlay {
         super::stage::reserve_touch(&mut stage, &info.touch_rects);
         if self.shown {
             let mut y = 12.;
-            let show_mini = self.minimap && !self.window_open && !self.limits.no_minimap;
-            if show_mini {
+            if self.minimap && !self.window_open && !self.limits.no_minimap {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {
@@ -248,6 +247,7 @@ impl Overlay {
             self.draw_magic_warp_banner(ctx, &mut stage, info);
             self.draw_bio_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
+            super::instruments::draw_instruments(&p, &mut stage, &pal, screen, info);
             self.draw_locator_bar(&p, &pal, hotbar, info);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
             self.draw_advancement_toasts(&p, &mut stage, &pal, info.reduced_motion);

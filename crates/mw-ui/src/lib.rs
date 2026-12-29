@@ -11,6 +11,7 @@ pub mod bookmark_rail;
 pub mod brewing_screen;
 pub mod cabinet_screen;
 mod card_stock;
+pub mod cartography_screen;
 mod casting_screen;
 pub mod combat_hud;
 pub(crate) mod console_frame;
@@ -66,6 +67,7 @@ mod quest_entry;
 mod quest_screen;
 pub mod quick;
 pub mod recipe_card;
+pub mod recipe_planner;
 pub mod recipe_view;
 pub mod recipe_window;
 pub mod route_screen;
@@ -127,6 +129,7 @@ pub mod casting {
     };
 }
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
+pub use cartography_screen::{CartographyCmd, CartographyScreen, CartographyView};
 pub use diet_panel::{DietBuffsView, DietView};
 pub use draw::{
     Corners, DrawCmd, DrawList, FontStyle, GradientDir, IconKind, Painter, Rect, Shadow,

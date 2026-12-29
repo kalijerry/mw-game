@@ -181,6 +181,9 @@ fn themes(b: &mut Book<'_>) {
             "将普通箭浸入盛有药水的炼药锅" => {
                 b.add(item, Way::Interact, &[], "brewing_arrow")
             }
+            h if h.starts_with("手持空白地图") => {
+                b.add(item, Way::Interact, &["empty_map"], "filled_map")
+            }
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             // 合成方式还没定的件不算有来历。
             "地下遗迹宝箱" | "" | "世界里用剪刀采集" | "钓鱼" => {}

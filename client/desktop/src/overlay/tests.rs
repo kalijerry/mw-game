@@ -123,6 +123,7 @@ pub(super) fn hud_for(
         magic: None,
         bio: None,
         status_effects: Vec::new(),
+        instruments: Default::default(),
     }
 }
 

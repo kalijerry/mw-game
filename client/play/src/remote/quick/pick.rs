@@ -32,7 +32,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
         ask: &mut WindowAsk,
     ) {
-        if let Some(pos) = ask.opened {
+        if let Some(pos) = ask.opened.or(ask.chest) {
             self.forget_quick(pos);
         }
         if !input.use_held {
@@ -60,6 +60,30 @@ impl VoxelGame {
             if let Some(edits) = self.remote_edits.as_mut().filter(|_| !swept) {
                 edits.sync.quick.insert(pos, Ask::Arrow { spec, note });
                 ask.opened = Some(pos);
+            }
+            return;
+        }
+        if self.is_crafter_at(pos) {
+            if !wrench {
+                return;
+            }
+            let want = if sneak && !swept {
+                Ask::Copy
+            } else if !sneak && (self.copied_crafter.is_some() || self.copied_recipe.is_some()) {
+                Ask::Use {
+                    upgrade: false,
+                    hand: None,
+                    wrench: true,
+                    face: None,
+                    swept,
+                }
+            } else {
+                return;
+            };
+            if let Some(edits) = self.remote_edits.as_mut() {
+                edits.sync.quick.insert(pos, want);
+                edits.sync.chest_queries.push([pos.x, pos.y, pos.z]);
+                ask.chest = None;
             }
             return;
         }
@@ -166,6 +190,19 @@ impl VoxelGame {
                 return super::apply_lines(&[]);
             }
             _ => {}
+        }
+        if matches!(ask, Ask::Copy) {
+            self.copied_crafter = None;
+        }
+        if matches!(ask, Ask::Use { wrench: true, .. })
+            && self.copied_recipe.is_none()
+            && self.copied_crafter.is_some()
+            && window.is_some()
+        {
+            return QuickReply::Done {
+                cmds: Vec::new(),
+                notes: vec![crate::i18n::tr("play.quick.paste_refused")],
+            };
         }
         resolve(ask, window.as_ref(), &mut self.copied_recipe)
     }

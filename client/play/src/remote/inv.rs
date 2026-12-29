@@ -248,6 +248,9 @@ pub(crate) struct Sync {
     /// 这一帧要发的机器查询。
     #[cfg(feature = "factory")]
     pub(super) queries: Vec<[Coord; 3]>,
+    /// 这一帧要发的容器查询（自动合成器扳手复制粘贴与蓝图读写配方）。
+    #[cfg(feature = "factory")]
+    pub(super) chest_queries: Vec<[Coord; 3]>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

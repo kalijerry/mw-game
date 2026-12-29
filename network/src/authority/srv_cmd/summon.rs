@@ -116,15 +116,21 @@ fn resolve_pos(
     Ok(resolved)
 }
 
+/// 校验当前难度下是否允许生成指定生物（供 `/summon` 与召唤卵共用）。
+pub(in crate::authority) fn check_allowed(st: &AuthorityState, kind: &str) -> Result<()> {
+    ensure!(
+        !st.server.srv_world.peaceful() || !crate::authority::combat::is_hostile(kind),
+        "和平难度下不能召唤敌对生物"
+    );
+    Ok(())
+}
+
 pub(in crate::authority) fn run(
     st: &mut AuthorityState,
     player: PlayerId,
     cmd: &SummonCmd,
 ) -> Result<ServerCommandReceipt> {
-    ensure!(
-        !st.server.srv_world.peaceful() || !crate::authority::combat::is_hostile(&cmd.kind),
-        "和平难度下不能召唤敌对生物"
-    );
+    check_allowed(st, &cmd.kind)?;
     let resolved = resolve_pos(cmd.pos, || {
         st.player_feet(player).context("player position unknown")
     })?;

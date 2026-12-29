@@ -52,7 +52,8 @@ impl VoxelGame {
                 for x in 0..bp.size[0] {
                     let pos = BlockPos::new(area.min[0], area.min[1], area.min[2])
                         .offset([x as i32, y as i32, z as i32]);
-                    if let Some(index) = bp.index([x, y, z]).filter(|_| self.may_be_machine(pos)) {
+                    let wanted = self.may_be_machine(pos) || self.is_crafter_at(pos);
+                    if let Some(index) = bp.index([x, y, z]).filter(|_| wanted) {
                         reads.push(Job::Read {
                             pos,
                             index: index as u32,
@@ -158,12 +159,18 @@ impl VoxelGame {
     /// 给框里每台可能的机器排一条套设置。返回排了几台。
     pub(crate) fn queue_remote_setup(&mut self, a: BlockPos, b: BlockPos, lines: &[String]) -> u32 {
         let area = Selection::from_markers([a.x, a.y, a.z], [b.x, b.y, b.z]);
+        let crafter = super::quick::is_crafter_lines(lines);
         let mut jobs = Vec::new();
         for x in area.min[0]..=area.max[0] {
             for y in area.min[1]..=area.max[1] {
                 for z in area.min[2]..=area.max[2] {
                     let pos = BlockPos::new(x, y, z);
-                    if self.may_be_machine(pos) {
+                    let wanted = if crafter {
+                        self.is_crafter_at(pos)
+                    } else {
+                        self.may_be_machine(pos)
+                    };
+                    if wanted {
                         jobs.push(Job::Setup {
                             pos,
                             lines: lines.to_vec(),
@@ -243,13 +250,24 @@ impl VoxelGame {
                         lines: lines.clone(),
                         tries: *tries,
                     };
-                    if self.in_sight(feet, at) && self.ask_machine(pos, ask) {
+                    let asked = self.in_sight(feet, at)
+                        && if super::quick::is_crafter_lines(lines) {
+                            self.ask_chest(pos, ask)
+                        } else {
+                            self.ask_machine(pos, ask)
+                        };
+                    if asked {
                         continue;
                     }
                 }
                 Job::Read { index, .. } => {
                     let ask = super::quick::Ask::Read { index: *index };
-                    if self.ask_machine(pos, ask) {
+                    let asked = if self.is_crafter_at(pos) {
+                        self.ask_chest(pos, ask)
+                    } else {
+                        self.ask_machine(pos, ask)
+                    };
+                    if asked {
                         continue;
                     }
                 }

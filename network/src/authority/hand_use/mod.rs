@@ -6,6 +6,7 @@ pub(super) mod brewing;
 mod brewing_save;
 pub(super) mod bucket;
 pub(super) mod campfire;
+pub(super) mod cartography;
 pub(super) mod casting;
 pub(super) mod cauldron;
 mod cauldron_drip;
@@ -22,5 +23,13 @@ pub(super) mod realm_relink;
 mod realm_relink_save;
 #[cfg(test)]
 mod realm_relink_tests;
+pub(super) mod realm_trophy;
+#[cfg(test)]
+mod realm_trophy_tests;
 pub(super) mod ruin_door;
+pub(super) mod spawn_egg;
+#[cfg(test)]
+mod spawn_egg_complete_tests;
+#[cfg(test)]
+mod spawn_egg_tests;
 pub(super) mod wrench;

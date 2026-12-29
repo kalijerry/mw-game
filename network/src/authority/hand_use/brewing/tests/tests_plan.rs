@@ -91,7 +91,7 @@ fn plan_use_handles_payload_potion_quiet_inspect_deferred_write_fuel_cap_and_bre
 
     // 带载荷成品药水放入炼药台：提交前工作站表不得被脏写。
     let mut core = st.players.state.core(1).unwrap().clone();
-    core.survival.inv.set(0, Some(carried));
+    core.inv.inv.set(0, Some(carried));
     st.players.state.insert(1, core, 0);
     let snap2 = st.players.snap(PlayerId(1), Some([0.5, 1.0, 0.5]));
     let views2 = BaseViews {

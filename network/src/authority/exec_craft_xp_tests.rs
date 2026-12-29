@@ -44,10 +44,10 @@ fn first_craft_xp_keeps_receipt_revision_aligned_for_chained_inv() {
     let stick = ItemStack::new(reg.id("stick").unwrap(), 1);
     let mut core = st.players.core(player).unwrap().clone();
     for slot in [0, 1, 2] {
-        core.survival.grid.set(slot, Some(plank));
+        core.inv.grid.set(slot, Some(plank));
     }
     for slot in [4, 7] {
-        core.survival.grid.set(slot, Some(stick));
+        core.inv.grid.set(slot, Some(stick));
     }
     st.players.state.insert(player.0, core, 0);
 

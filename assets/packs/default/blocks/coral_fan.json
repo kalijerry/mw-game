@@ -1,0 +1,8 @@
+{
+  "base:coral_fan": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "bloom_pink"
+  }
+}

@@ -55,6 +55,7 @@ impl PowerBlocks {
     pub fn free_changes(&self, grid: &Grid, ms: u64) -> Vec<(usize, Power)> {
         let mut last = None;
         let mut out = Vec::new();
+        let mut sky_power = BTreeMap::new();
         for (pos, open) in self.sky.panels() {
             let Some(&Terminal::Source(i, block)) = self.at.get(&pos) else {
                 continue;
@@ -81,9 +82,15 @@ impl PowerBlocks {
                 0
             };
             let power = self.drive.boost(pos, power);
+            if self.in_gear_train(pos) {
+                sky_power.insert(pos, power);
+            }
             if grid.free_output(i) != power {
                 out.push((i, power));
             }
+        }
+        if !sky_power.is_empty() {
+            self.apply_sky_train_changes(grid, &sky_power, &mut out);
         }
         let tide = crate::tide::tide_permille(ms);
         for (&pos, &cap) in &self.tides {

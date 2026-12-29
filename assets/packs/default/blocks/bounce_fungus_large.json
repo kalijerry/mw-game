@@ -1,0 +1,8 @@
+{
+  "base:bounce_fungus_large": {
+    "model": "faces",
+    "faces": {
+      "all": "cloth_orange"
+    }
+  }
+}

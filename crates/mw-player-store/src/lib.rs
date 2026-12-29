@@ -8,6 +8,7 @@
 
 mod armor_wire;
 mod codec;
+mod codec_legacy;
 #[cfg(test)]
 mod codec_tests;
 mod grid_wire;
@@ -29,16 +30,16 @@ use mw_save::{DirStore, SaveError, StateStore};
 use mw_session::PlayerId;
 use std::fmt;
 
-/// 单维权威端上的当前模式，两套背包不随切换交换存档身份。
+/// 单维权威端上的当前模式；所有模式共用同一份背包，模式只决定规则。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     /// 生存。
     Survival,
     /// 创造。能否进入该模式由宿主授权。
     Creative,
-    /// 冒险：共用生存背包，仅允许带白名单标签的操作。
+    /// 冒险：共用同一份背包，仅允许带白名单标签的操作。
     Adventure,
-    /// 旁观：共用生存背包，穿墙飞行与观察。
+    /// 旁观：共用同一份背包，穿墙飞行与观察。
     Spectator,
 }
 
@@ -68,10 +69,8 @@ pub struct PlayerState {
     pub respawn: Option<Respawn>,
     /// 权威模式。
     pub mode: Mode,
-    /// 生存背包和装备。
-    pub survival: PlayerInv,
-    /// 创造背包和装备。
-    pub creative: PlayerInv,
+    /// 玩家随身的唯一背包和装备（所有模式共用）。
+    pub inv: PlayerInv,
     /// 当前生命值，死亡时保留零值。
     pub health: u32,
     /// 剩余氧气毫秒数。

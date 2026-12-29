@@ -28,6 +28,7 @@ mod bucket_use;
 pub mod build_qol;
 pub mod build_tool;
 mod camera_view;
+pub mod cartography;
 pub mod casting;
 #[cfg(feature = "factory")]
 mod charge_api;
@@ -63,6 +64,7 @@ pub mod disposal;
 pub mod docks;
 mod doors;
 mod drop_look;
+mod drop_smooth;
 mod dropped;
 mod environment;
 #[cfg(feature = "factory")]
@@ -234,6 +236,7 @@ mod vault_pocket;
 mod vault_port;
 #[cfg(feature = "vault")]
 mod vault_region;
+#[cfg(feature = "vault")]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;

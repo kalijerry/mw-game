@@ -136,7 +136,7 @@ fn splash_and_lingering_respect_dim_caps_and_milk_validates_before_clear() {
     assert!(st.status_effects(PlayerId(1)).is_some());
 
     let mut core = st.players.state.core(1).unwrap().clone();
-    core.survival.inv.set(0, Some(ItemStack::new(milk_id, 1)));
+    core.inv.inv.set(0, Some(ItemStack::new(milk_id, 1)));
     st.players.state.insert(1, core, 0);
     st.drink_milk_bucket(PlayerId(1), 0).unwrap();
     assert!(st.status_effects(PlayerId(1)).is_none());
@@ -145,7 +145,7 @@ fn splash_and_lingering_respect_dim_caps_and_milk_validates_before_clear() {
             .state
             .core(1)
             .unwrap()
-            .survival
+            .inv
             .inv
             .get(0)
             .unwrap()
@@ -155,7 +155,7 @@ fn splash_and_lingering_respect_dim_caps_and_milk_validates_before_clear() {
 
     // 死亡校验。
     let mut core = st.players.state.core(2).unwrap().clone();
-    core.survival.inv.set(0, Some(ItemStack::new(milk_id, 1)));
+    core.inv.inv.set(0, Some(ItemStack::new(milk_id, 1)));
     st.players.state.insert(2, core, 0);
     let kill = VitalsIntent {
         player: 2,

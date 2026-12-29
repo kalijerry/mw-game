@@ -41,12 +41,24 @@ pub struct Animal {
     pub weight: u32,
     /// 类群：记录所在数据文件的名字（`hoofed`、`ground_birds` 等）。
     pub group: &'static str,
+    /// 中文显示名（取自数据记录，只读）。
+    pub zh: String,
+    /// 英文显示名（取自数据记录，只读）。
+    pub en: String,
+    /// 六个配色槽位名（对应资源包动物色板，只读）。
+    pub colors: Vec<String>,
 }
 
-/// 文件里的一条记录；造型相关字段（名字、配色、体型）由生成脚本读，这里忽略。
+/// 文件里的一条记录；造型细节由生成脚本读，这里只保留规则与召唤卵需要的字段。
 #[derive(Deserialize)]
 struct Record {
     key: String,
+    #[serde(default)]
+    zh: String,
+    #[serde(default)]
+    en: String,
+    #[serde(default)]
+    colors: Vec<String>,
     half_width_mm: i32,
     height_mm: i32,
     speed_mm_s: i32,
@@ -89,6 +101,9 @@ impl Animal {
             habitats,
             weight: r.weight,
             group,
+            zh: r.zh,
+            en: r.en,
+            colors: r.colors,
         })
     }
 }

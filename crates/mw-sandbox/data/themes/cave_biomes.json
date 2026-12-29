@@ -2,7 +2,7 @@
  "items": [
   {"key":"moss_layer","name":"苔藓铺层","category":"block","max_stack":64,"color":5933368},
   {"key":"azalea_bush","name":"杜鹃灌丛","category":"block","max_stack":64,"color":10506088},
-  {"key":"spore_blossom","name":"孢子花","category":"block","max_stack":64,"color":11767704},
+  {"key":"spore_blossom","name":"洞穴孢子花","category":"block","max_stack":64,"color":11767704},
   {"key":"glow_vine","name":"发光浆果垂藤","category":"block","max_stack":64,"color":13878868},
   {"key":"glow_berry","name":"发光浆果","category":"other","max_stack":64,"color":16236624,"food":{"satiety":2,"groups":["produce"]}},
   {"key":"dripleaf","name":"垂滴叶","category":"block","max_stack":64,"color":6918716},

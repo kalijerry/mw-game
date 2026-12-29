@@ -60,6 +60,7 @@ pub(super) fn info_at(pos: DVec3) -> HudInfo<'static> {
         magic: None,
         bio: None,
         status_effects: Vec::new(),
+        instruments: Default::default(),
     }
 }
 

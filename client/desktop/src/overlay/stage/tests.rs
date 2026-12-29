@@ -72,6 +72,7 @@ fn base_info() -> HudInfo<'static> {
         magic: None,
         bio: None,
         status_effects: Vec::new(),
+        instruments: Default::default(),
     }
 }
 
