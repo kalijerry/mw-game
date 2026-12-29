@@ -125,6 +125,25 @@ impl AuthorityState {
         self.ignite(Owner::Signal, sites, fuse_ms)
     }
 
+    /// 炸药矿车触发的单点起爆：复用与信号点火相同的权限与冲击波结算通道。
+    pub(in crate::authority) fn detonate_cart_blast(&mut self, pos: Pos) -> Result<bool> {
+        if self.grants.blast_access() != BlastAccess::Everyone {
+            return Ok(false);
+        }
+        let now = self.world.now_ms();
+        let speed = self.wildlife.blast.speed;
+        self.wildlife
+            .blast
+            .groups
+            .entry(Owner::Signal)
+            .or_insert_with(|| speed::fresh(now, speed));
+        let ok = self.with_ground(Owner::Signal, |state, ground| {
+            state.detonate_at(ground, pos)
+        })?;
+        self.wildlife.blast.groups.retain(|_, g| !g.state.is_idle());
+        Ok(ok)
+    }
+
     fn ignite(&mut self, owner: Owner, sites: &[Pos], fuse_ms: u64) -> Result<usize> {
         let now = self.world.now_ms();
         let blast = &mut self.wildlife.blast;
