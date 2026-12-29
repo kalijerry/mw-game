@@ -10,7 +10,7 @@ use super::{chunk_at, idx, origin, N3};
 use crate::block::BlockRegistry;
 use crate::coords::{ChunkPos, CHUNK_VOLUME};
 use crate::rows::{ROW, ROWS};
-use crate::world::World;
+use crate::world::{BlockAccess, World};
 
 /// `compute_region` 复用的一组临时数组与 BFS 队列。
 pub(super) struct LightScratch {
@@ -82,6 +82,17 @@ impl LightScratch {
                 opaque.fill(first.0);
                 emit.fill(first.1);
                 filter.fill(first.2);
+            }
+        }
+        if let Some(wl) = world.waterlog_chunk(chunk_at(base, n)) {
+            for (&lin, &info) in wl.iter() {
+                if let Some(kind) = registry.fluid_kind(info.kind) {
+                    let r = usize::from(lin) / ROW;
+                    let x = usize::from(lin) % ROW;
+                    let cell = row_start(n, r) + x;
+                    self.emit[cell] = self.emit[cell].max(kind.emission);
+                    self.filter[cell] = self.filter[cell].max(kind.light_filter);
+                }
             }
         }
     }

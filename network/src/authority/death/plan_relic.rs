@@ -17,7 +17,8 @@ impl AuthorityState {
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
         // 开了死亡不掉落时和创造一样：不放箱、不散落，只标记已办。
-        let loses = core.mode == Mode::Survival && !self.server.srv_world.keeps_inventory();
+        let loses = matches!(core.mode, Mode::Survival | Mode::Adventure)
+            && !self.server.srv_world.keeps_inventory();
         // 权威位姿：在线位置验证过的脚底位置，没有则用玩家表里的位姿；掉出世界改在出生点。
         let feet = self.player_feet(player).unwrap_or(core.pose.pos);
         let base = if feet[1] < 1.0 {

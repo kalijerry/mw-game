@@ -21,9 +21,11 @@ fn lit_surface(i: Out, tex: vec4<f32>, visibility: f32) -> vec3<f32> {
 
 fn haze(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let d = length(to);
-    let f = smoothstep(g.range.x, g.range.y, d);
-    // 雾带之前先有一层薄霭，远山发淡，近处不受影响。
-    let thin = 0.22 * smoothstep(0.15, 1., d / g.range.y);
+    let improved = on(FX_IMPROVED_FOG);
+    let start = select(g.range.x, g.range.x * 0.72, improved);
+    let f = smoothstep(start, g.range.y, d);
+    // 雾带之前先有一层薄霭，开启天际融合雾效后更柔和地混入天空背景色。
+    let thin = select(0.22, 0.42, improved) * smoothstep(select(0.15, 0.08, improved), 1., d / max(g.range.y, 1e-3));
     let amount = max(f, thin);
     if amount <= 0. { return c; }
     return mix(c, sky_glow(to / max(d, 1e-3)), amount);

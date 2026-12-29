@@ -89,6 +89,9 @@ impl AuthorityState {
             .tend_villagers(&cells, dt_ms, sim.as_ref());
         self.dim
             .wildlife
+            .tend_wandering(&cells, dt_ms, sim.as_ref());
+        self.dim
+            .wildlife
             .fall(&cells, dt_ms, sim.as_ref(), skip_husbandry);
         self.step_adrift()
     }

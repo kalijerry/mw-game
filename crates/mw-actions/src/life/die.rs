@@ -73,8 +73,8 @@ pub(crate) fn check_vitals(
     }
     let core = v.base.player.core(player).ok_or(Reject::Missing)?;
     let mode = match core.mode {
-        Mode::Creative => DieMode::Creative,
-        Mode::Survival => DieMode::Survival,
+        Mode::Creative | Mode::Spectator => DieMode::Creative,
+        Mode::Survival | Mode::Adventure => DieMode::Survival,
     };
     let intent = VitalsIntent {
         player,

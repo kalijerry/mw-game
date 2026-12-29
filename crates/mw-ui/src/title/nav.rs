@@ -9,6 +9,17 @@ use crate::tokens::{Breakpoint, Radius, FONT_CAPTION};
 use crate::widgets::draw_focus_ring;
 
 impl Title {
+    pub fn set_size(&mut self, size: (f32, f32)) {
+        self.size = size;
+        self.menu.set_size(size);
+        self.manage.set_size(size);
+        self.create.set_size(size);
+        self.connect.set_size(size);
+        self.credits.set_size(size);
+        self.trials.set_size(size);
+        self.crash.set_size(size);
+    }
+
     /// 手机上该不该叫出软键盘。新建页随时收字，但多数人不填种子，点了输入框才叫。
     pub fn wants_keyboard(&self) -> bool {
         self.is_text_editing()
