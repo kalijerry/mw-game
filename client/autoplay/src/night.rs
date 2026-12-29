@@ -4,7 +4,7 @@ use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::make::boxed;
 use mw_world::{BlockPos, ToolKind};
-mod grave;
+pub(crate) mod grave;
 
 /// 下矿带几根原木。
 const SPARE_WOOD: u32 = 6;
