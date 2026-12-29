@@ -26,13 +26,15 @@ mod site_capture;
 mod site_chip;
 mod site_hold;
 mod site_look;
+mod site_observer;
 mod site_port;
 mod site_save;
 mod site_switch;
 mod tone;
 
 pub use blocks::{
-    register_actuator_blocks, register_blocks, register_note_block, register_piston_blocks, Pieces,
+    register_actuator_blocks, register_blocks, register_note_block, register_observer_blocks,
+    register_piston_blocks, Pieces,
 };
 pub use mw_signal::{
     offset_cell_checked, piston_face_from_block_name, plan_sticky_piston_push, Cell, Change,
