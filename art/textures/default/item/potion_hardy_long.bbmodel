@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"potion_hardy_long","resolution":{"width":16,"height":16},"elements":[{"uuid":"2d57c4b4-274a-5277-ba39-9f05b29b6120","name":"potion_hardy_long","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["2d57c4b4-274a-5277-ba39-9f05b29b6120"],"groups":[],"textures":[{"uuid":"b0c28341-3fe3-506b-a889-f3c190b5d848","id":"0","name":"potion_hardy_long.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAd0lEQVR4nGNgoBAw4pKYlev6H5mfNnk3VrU4Ddhy5QGKAT46CljVMuF3IGEwkgxAD1S8BuBSjA2wYBO0ezIDpyvQoxPDBfhsZ5kSgyGP4QKWKTEMx3CZgAWguIAYv6O7AsUAXMkVGfzJWYKiDsMLf3KWEDKDugAAOfwrMVKIJiYAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_hardy_long",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "2d57c4b4-274a-5277-ba39-9f05b29b6120",
+			"name": "potion_hardy_long",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"2d57c4b4-274a-5277-ba39-9f05b29b6120"
+	],
+	"textures": [
+		{
+			"uuid": "b0c28341-3fe3-506b-a889-f3c190b5d848",
+			"name": "potion_hardy_long.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/klEQVR4nGNgoBAw4pLoCjD/j8wv23ASq1omXJoNDGQYwqPMGUA0CERaePwn2oBtF/8wfGNyZ+CTTALTDAw2DM9fvmYg2oAD98/CnXvr3E2GbRcPoIgRNAAGtlRMZyAEmLAJOiga/7d3NAOzJV9/YfDSdwCLEWWAg6Lx/4LEdDCb192Y4bkoD5iNyxAWbKaCbOe6cJjBP16DgSFeESzWnb+DeC+AAJufBpgu9JjC8HLxVYY4E1kGkgOx0GMKAyHAgk3w4P5TDJ93nmXo35EDth0EOpbuJ80F9z5+YrjbegKuWUpdBas6rIkDFhOgwAS5Bl9iwpmZ0KMMV0qkGAAAIVxZf7ZZ538AAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

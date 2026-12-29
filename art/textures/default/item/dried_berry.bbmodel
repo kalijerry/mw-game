@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"dried_berry","resolution":{"width":16,"height":16},"elements":[{"uuid":"ca47f024-22b5-5fd2-a6f6-567ca61fe7e9","name":"dried_berry","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["ca47f024-22b5-5fd2-a6f6-567ca61fe7e9"],"groups":[],"textures":[{"uuid":"2fffff55-7e0a-5677-aead-59eece586cf1","id":"0","name":"dried_berry.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgklEQVR4nGNgGP5gXWraf3zyjLgkLq9Z/5+BgYHh9s7tcLGg2bMw1GMIwDQiA2RD0A1iwec8ZHD35D2s4gQN2NE0Fa88EzIH3fm4NHfrucDVYbgAm6Zzf/4R5wLdkECMQMWmefm1fXB1TOiSpZf2wCXx2QwDONNBpJYT1gSEbPswAQD8MC8T0xUzmQAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "dried_berry",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "ca47f024-22b5-5fd2-a6f6-567ca61fe7e9",
+			"name": "dried_berry",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ca47f024-22b5-5fd2-a6f6-567ca61fe7e9"
+	],
+	"textures": [
+		{
+			"uuid": "2fffff55-7e0a-5677-aead-59eece586cf1",
+			"name": "dried_berry.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABHUlEQVR4nGNgGGjAiE/SXN7oP4x98uE5rGqZ8GkuN9Zj2NWXxxClrIBiGEEDzOWN/oM0SUkIM7S2LmdIyPZjABmGzRAWBgLAQkESbIi0ADdWeRZ0m0E0yPanH76CxZyjHRgeT90E5suz8zAwQNXAwoQF3dmyAnxgPkjDuhNXGIIYGBiOPnkDFovQUQJ7q2/PabBBIEOYkDWbaygyGFqpg22FAZDihz+/gDWDxMWVRBgUeDixe0FcSYTh/LGbDI+3ncbq33f3nzNMX3aA4eDb13AvMMEkQU7etO002AUgNnqgPf7wieHlvTfYA/Ek2DSj//YMDGAXgDSDDHnw5TvY+fbComDvwbyDnKgYscUCOgAZADMMV4okCHAZPvAAALqDfsDGNRIUAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

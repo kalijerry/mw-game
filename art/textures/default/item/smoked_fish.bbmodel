@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"smoked_fish","resolution":{"width":16,"height":16},"elements":[{"uuid":"c8b7ab36-0dd3-566a-a0f7-3860f9ee41a5","name":"smoked_fish","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["c8b7ab36-0dd3-566a-a0f7-3860f9ee41a5"],"groups":[],"textures":[{"uuid":"76ddd687-394b-5493-9551-2374b6ce802e","id":"0","name":"smoked_fish.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaElEQVR4nGNgGAVDAEQ6Wv/HJ8+ET3Jtc+x/QoZgNWBtc+z/y3tWoWiKdLT+j80gDANgtt46vhmf4/C7AAbULH0ZDMX/oIihuwLFAJjtMLB9Ti9BFzDCGEbqqnhDGx2cu3mbkbCqIQEA4jMgvJLiwLQAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "smoked_fish",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "c8b7ab36-0dd3-566a-a0f7-3860f9ee41a5",
+			"name": "smoked_fish",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"c8b7ab36-0dd3-566a-a0f7-3860f9ee41a5"
+	],
+	"textures": [
+		{
+			"uuid": "76ddd687-394b-5493-9551-2374b6ce802e",
+			"name": "smoked_fish.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/0lEQVR4nGNgGGjASKxCczXV/zD2yVu34fpYiNVY5y7NYGAux/D+2RuG5DkM/2GGsBDSnGogwGBhIsogb6rP4JK+hkGBjw1FDRMhzZLi3AyCUiIMD09fZJibooqhjgWfs0Ga5WW5GPikpRm2b7oOlnvw6RdKGDDic/bC3S8YHDT4GJ6//Mpw8/1fhkMPP6NoxukCSXFuhoePv4HZIM27733DsBklDMyhTobZDtIEA/g0ww1Q4GNjKHU1gsczCBy48Ynh0fufeDVjeCHVQADsV5BGbAGGDTDCGCDn28nzMqgLMjPMvvABLEZIM9wLMG+ANIP8TKxmDAByBXKapwsAAFx/dqN5ghi/AAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}
