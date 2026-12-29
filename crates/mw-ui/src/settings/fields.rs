@@ -78,6 +78,8 @@ pub enum Field {
     ShowFps,
     /// 准星信息面板。
     LookPanel,
+    /// 朝向虚影预览。
+    BuildGhostPreview,
     UiStyle,
     UiBrightness,
     /// 切场景按键提示的档位。
@@ -130,6 +132,8 @@ pub enum Field {
     LightGrid(LightField),
     /// 隐私模式：隐藏界面上的路标/地图坐标与服务器地址。
     PrivacyMode,
+    /// 是否显示多人玩家方位指示条。
+    ShowLocatorBar,
     /// 保留死亡点历史（旧死亡点转普通路标后不自动清理）。
     KeepDeathHistory,
 }
@@ -179,6 +183,10 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (
+        Field::BuildGhostPreview,
+        "settings.field.build_ghost_preview",
+    ),
     (Field::SceneHints, "settings.field.scene_hints"),
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),
@@ -285,5 +293,6 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.light_max",
     ),
     (Field::PrivacyMode, "settings.field.privacy_mode"),
+    (Field::ShowLocatorBar, "settings.field.show_locator_bar"),
     (Field::KeepDeathHistory, "settings.field.keep_death_history"),
 ];

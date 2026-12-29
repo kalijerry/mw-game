@@ -228,6 +228,8 @@ mod tests {
             count: 3,
             age: 0.0,
             delay: 0.0004,
+            flags: 0,
+            impact_speed: 0.0,
         };
         assert!(stack_of(&DropView { data: 1, ..view(0) }, &names, &items).is_none());
         let pile = stack_of(&view(0), &names, &items).unwrap();

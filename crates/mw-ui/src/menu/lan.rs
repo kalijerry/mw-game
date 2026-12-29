@@ -280,8 +280,8 @@ mod tests {
     #[test]
     fn the_entry_only_shows_for_a_hosted_world() {
         let mut m = menu(None);
-        assert!(m.main_items().contains(&"ui.menu.lan"));
+        assert!(m.flat_main_keys().contains(&"ui.menu.lan"));
         m.set_lan(None);
-        assert!(!m.main_items().contains(&"ui.menu.lan"));
+        assert!(!m.flat_main_keys().contains(&"ui.menu.lan"));
     }
 }

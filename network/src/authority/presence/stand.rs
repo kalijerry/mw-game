@@ -26,6 +26,7 @@ impl AuthorityState {
             told: Default::default(),
             told_armor: Default::default(),
             told_dig: Default::default(),
+            told_locator: Default::default(),
             dig: None,
             walk: Default::default(),
             rel_vel: [0.0; 3],

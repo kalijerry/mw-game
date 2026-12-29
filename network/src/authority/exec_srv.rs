@@ -157,6 +157,10 @@ fn run_inner(
         ServerCommand::Gamerule { rule, value } => {
             super::srv_cmd::gamerule::run(st, player, rule, *value)
         }
+        ServerCommand::Msg { target, text } => {
+            super::srv_cmd::msg::run_msg(st, player, target, text)
+        }
+        ServerCommand::TeamMsg { text } => super::srv_cmd::msg::run_teammsg(st, player, text),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .server

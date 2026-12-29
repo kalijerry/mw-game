@@ -89,6 +89,7 @@ impl SessionCmd {
             | Self::Enchant(_)
             | Self::Throw { .. }
             | Self::Palette { .. }
+            | Self::PickBlock { .. }
             | Self::UseBlock { .. }) => craft.craft_authority(),
         }
     }

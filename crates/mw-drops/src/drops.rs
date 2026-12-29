@@ -3,6 +3,7 @@
 use crate::bytes::{decode, encode, DecodeError};
 use crate::env::DropEnv;
 use crate::loc::DropLocation;
+use crate::motion_state::{DropMerged, DropMotionState};
 use crate::physics::{step_with_env, Field};
 use mw_coord::Coord;
 use mw_physics::DEFAULT_BASE_GRAVITY;
@@ -72,6 +73,10 @@ pub struct Drops {
     pub(crate) data: BTreeMap<u64, u32>,
     /// 掉落物编号到所属维度、附着空间与参考系。普通世界默认位置不在表里，保持 v1/v2 字节兼容。
     pub(crate) locs: BTreeMap<u64, DropLocation>,
+    /// 掉落物编号到运行期运动状态（稀疏保存，不落盘，读档默认空表即唤醒态）。
+    pub(crate) motion: BTreeMap<u64, DropMotionState>,
+    /// 本调度步内待上层消费的合并事件（不落盘）。
+    pub(crate) pending_merged: Vec<DropMerged>,
     pub params: Params,
 }
 
@@ -139,6 +144,38 @@ impl Drops {
         self.tick_with_env(dt, &env, field, max_stack);
     }
 
+    /// 清除所有掉落物的单调度步脉冲位与最大撞击速率（保留接触、流体、休眠与静止计数）。
+    pub fn clear_step_pulses(&mut self) {
+        self.motion.retain(|_, s| {
+            s.clear_pulses();
+            !s.is_default()
+        });
+    }
+
+    /// 取出并清空本调度步内累积的合并事件。
+    pub fn drain_merged(&mut self) -> Vec<DropMerged> {
+        std::mem::take(&mut self.pending_merged)
+    }
+
+    /// 唤醒指定掉落物（清除 `FLAG_SLEEPING` 并归零静止计数）。
+    pub fn wake_drop(&mut self, id: u64) {
+        let remove = if let Some(s) = self.motion.get_mut(&id) {
+            s.flags &= !crate::motion_state::FLAG_SLEEPING;
+            s.rest_steps = 0;
+            s.is_default()
+        } else {
+            false
+        };
+        if remove {
+            self.motion.remove(&id);
+        }
+    }
+
+    /// 只读查询指定掉落物的运行期运动状态；未记录时返回默认唤醒空态。
+    pub fn motion_state(&self, id: u64) -> DropMotionState {
+        self.motion.get(&id).copied().unwrap_or_default()
+    }
+
     /// 以显式物理环境推进全部掉落物 `dt` 秒。
     pub fn tick_with_env(
         &mut self,
@@ -148,10 +185,17 @@ impl Drops {
         max_stack: &dyn Fn(u32) -> u32,
     ) {
         let p = self.params;
+        let motion = &mut self.motion;
         for d in &mut self.list {
             d.age += dt;
             d.delay = (d.delay - dt).max(0.0);
-            step_with_env(d, dt, field, env, p.float_speed);
+            let mut state = motion.get(&d.id).copied().unwrap_or_default();
+            step_with_env(d, dt, field, env, p.float_speed, &mut state);
+            if state.is_default() {
+                motion.remove(&d.id);
+            } else {
+                motion.insert(d.id, state);
+            }
         }
         self.list.retain(|d| d.age < p.lifetime);
         self.merge(max_stack);
@@ -182,6 +226,7 @@ impl Drops {
     ) {
         let p = self.params;
         let locs = &self.locs;
+        let motion = &mut self.motion;
         let is_target = |d: &ItemDrop| {
             let in_space = match locs.get(&d.id) {
                 Some(l) => l.same_space(loc),
@@ -193,7 +238,13 @@ impl Drops {
             if is_target(d) {
                 d.age += dt;
                 d.delay = (d.delay - dt).max(0.0);
-                step_with_env(d, dt, field, env, p.float_speed);
+                let mut state = motion.get(&d.id).copied().unwrap_or_default();
+                step_with_env(d, dt, field, env, p.float_speed, &mut state);
+                if state.is_default() {
+                    motion.remove(&d.id);
+                } else {
+                    motion.insert(d.id, state);
+                }
             }
         }
         self.list.retain(|d| !is_target(d) || d.age < p.lifetime);
@@ -213,6 +264,8 @@ impl Drops {
         self.next = next;
         self.data = data;
         self.locs = locs;
+        self.motion.clear();
+        self.pending_merged.clear();
         Ok(())
     }
 }

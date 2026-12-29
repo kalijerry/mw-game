@@ -137,6 +137,11 @@ fn settle_warden(
     }
     if hit.defeated {
         st.wildlife.kill(actor_id);
+        crate::authority::quest::advancements::record_event(
+            st,
+            player,
+            mw_packs::quests::AdvEvent::Signal("mainline:warden_defeated", 1),
+        );
         let _ = st
             .online
             .chat
