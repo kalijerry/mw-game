@@ -6,7 +6,9 @@ use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockRegistry};
 use std::collections::BTreeMap;
 
+mod contract;
 mod dense;
+pub(crate) use contract::contract_ways;
 pub(crate) use dense::dense_ways;
 
 /// 平均要花多久才找到并挖下一块这种方块，秒。只用来比较做法，按地形里的稀疏程度粗估。
@@ -223,27 +225,18 @@ mod tests {
 
     #[test]
     fn is_wild_excludes_cross_dim_and_vault_ores() {
-        for name in [
-            "base:stone",
-            "ore_iron",
-            "base:ore_copper",
-            "log_birch",
-            "bloom_gold",
-            "clay",
-            "vault_ore_resonite",
-            "base:vault_ore_resonite_charged",
-        ] {
+        let wild = [
+            "base:stone", "ore_iron", "base:ore_copper", "log_birch", "bloom_gold", "clay",
+            "vault_ore_resonite", "base:vault_ore_resonite_charged",
+        ];
+        for name in wild {
             assert!(is_wild(name), "{name} should be wild");
         }
-        for name in [
-            "ore_tungsten",
-            "base:ore_tungsten",
-            "far_uranium",
-            "stellar_particle",
-            "base:far_tungsten",
-            "base:ore_realm_1",
-            "base:ore_complex_controller_t3",
-        ] {
+        let non_wild = [
+            "ore_tungsten", "base:ore_tungsten", "far_uranium", "stellar_particle",
+            "base:far_tungsten", "base:ore_realm_1", "base:ore_complex_controller_t3",
+        ];
+        for name in non_wild {
             assert!(!is_wild(name), "{name} must not be wild");
         }
     }
