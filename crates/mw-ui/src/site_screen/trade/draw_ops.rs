@@ -1,6 +1,7 @@
-//! 从 `trade` 拆出：`draw`。
+//! 从 `trade` 拆出：`draw`（支持阶位经验、折扣徽标、库存与一键快捷交易按钮）。
 
 use super::*;
+use crate::i18n::tr_args;
 
 pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) {
     let t = out.look.tokens();
@@ -15,7 +16,7 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
     out.frame_rounded(bar_r, rad, t.border_subtle, 1.0);
     out.styled_text(
         bar_r.x + 10.0,
-        bar_r.y + 8.0,
+        bar_r.y + 5.0,
         &v.villager_name,
         FONT_TITLE.min(13.0),
         FontStyle::Semibold,
@@ -23,15 +24,50 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
         t.text_primary,
         Align::Left,
     );
-    let coin_pill = Rect::new(bar_r.right() - 134.0, bar_r.y + 5.0, 126.0, 20.0);
+    out.styled_text(
+        bar_r.x + 10.0,
+        bar_r.y + 23.0,
+        &v.tier_label,
+        FONT_MICRO,
+        FontStyle::Regular,
+        Some((bar_r.w - 260.0).max(60.0)),
+        t.text_secondary,
+        Align::Left,
+    );
+    let mut chip_right = bar_r.right() - 8.0;
+    let coin_w = 122.0;
     draw_chip(
         out,
-        coin_pill,
+        Rect::new(chip_right - coin_w, bar_r.y + 11.0, coin_w, 20.0),
         &v.coins_label,
         t.func_power.fg,
         t.func_power.bg,
         t.func_power.border,
     );
+    chip_right -= coin_w + 6.0;
+    if v.hero_active {
+        let w = 64.0;
+        draw_chip(
+            out,
+            Rect::new(chip_right - w, bar_r.y + 12.0, w, 18.0),
+            &tr_key("ui.site.trade.hero"),
+            t.func_logistics.fg,
+            t.func_logistics.bg,
+            t.func_logistics.border,
+        );
+        chip_right -= w + 4.0;
+    }
+    if v.cured_stacks > 0 {
+        let w = 64.0;
+        draw_chip(
+            out,
+            Rect::new(chip_right - w, bar_r.y + 12.0, w, 18.0),
+            &tr_key("ui.site.trade.cured"),
+            t.func_fluid.fg,
+            t.func_fluid.bg,
+            t.func_fluid.border,
+        );
+    }
 
     if v.offers.is_empty() {
         out.styled_text(
@@ -55,8 +91,9 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
         (offers_bottom - offers_top).max(0.0),
     );
     out.with_clip(clip_r, |out| {
-        for offer in v.offers.iter().take(end).skip(start) {
-            let cr = button_rect(s, v, offer.action_idx);
+        for pos in start..end {
+            let offer = &v.offers[pos];
+            let cr = card_rect(s, v, pos);
             if cr.w <= 0.0 || cr.h <= 0.0 {
                 continue;
             }
@@ -91,15 +128,14 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
                 },
             );
 
-            let icon_r = Rect::new(cr.x + 8.0, cr.y + 10.0, 32.0, 32.0);
+            let icon_r = Rect::new(cr.x + 8.0, cr.y + 16.0, 32.0, 32.0);
             draw_item_badge(out, icon_r, offer.item, offer.color);
 
-            // 买卖方向徽标。
             let (side_txt, side_sem) = match offer.side {
                 TradeSide::Sell => (tr_key("ui.site.trade.sell"), t.func_logistics),
                 TradeSide::Buy => (tr_key("ui.site.trade.buy"), t.func_fluid),
             };
-            let dir_r = Rect::new(icon_r.right() + 8.0, cr.y + 8.0, 26.0, 16.0);
+            let dir_r = Rect::new(icon_r.right() + 8.0, cr.y + 7.0, 26.0, 16.0);
             draw_chip(
                 out,
                 dir_r,
@@ -109,15 +145,17 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
                 side_sem.border,
             );
 
-            // 物品名与数量。
-            let item_txt = format!("{} ×{}", offer.name, offer.count);
+            let title = match &offer.meta_label {
+                Some(meta) => format!("{} ×{} · {meta}", offer.name, offer.count),
+                None => format!("{} ×{}", offer.name, offer.count),
+            };
             out.styled_text(
                 dir_r.right() + 6.0,
-                cr.y + 8.0,
-                item_txt,
+                cr.y + 7.0,
+                title,
                 FONT_CAPTION,
                 FontStyle::Semibold,
-                Some((cr.right() - dir_r.right() - 16.0).max(40.0)),
+                Some((cr.right() - dir_r.right() - 48.0).max(40.0)),
                 if active {
                     t.text_primary
                 } else {
@@ -125,21 +163,51 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
                 },
                 Align::Left,
             );
+            if offer.predictable {
+                draw_chip(
+                    out,
+                    Rect::new(cr.right() - 42.0, cr.y + 7.0, 36.0, 15.0),
+                    &tr_key("ui.site.trade.anchor"),
+                    t.func_fluid.fg,
+                    t.func_fluid.bg,
+                    t.func_fluid.border,
+                );
+            }
 
-            // 币值交换箭头读数。
-            let coin_txt = match offer.side {
+            let stock_txt = tr_args(
+                "ui.site.trade.stock",
+                &[
+                    ("left", &offer.remaining.to_string()),
+                    ("limit", &offer.daily_limit.to_string()),
+                ],
+            );
+            let mut coin_txt = match offer.side {
                 TradeSide::Sell => {
                     format!("→ +{} {}", offer.coins, tr_key("ui.site.trade.unit"))
                 }
                 TradeSide::Buy => format!("← -{} {}", offer.coins, tr_key("ui.site.trade.unit")),
             };
+            if offer.discount_permille != 0 {
+                let pct = offer.discount_permille / 10;
+                coin_txt.push_str(&format!(" ({pct:+}%)"));
+            }
             out.styled_text(
                 icon_r.right() + 8.0,
-                cr.bottom() - 19.0,
+                cr.y + 26.0,
+                stock_txt,
+                FONT_MICRO,
+                FontStyle::MonoNumeric,
+                Some((cr.w - 130.0).max(40.0)),
+                t.text_secondary,
+                Align::Left,
+            );
+            out.styled_text(
+                icon_r.right() + 8.0,
+                cr.bottom() - 20.0,
                 coin_txt,
                 FONT_MICRO,
                 FontStyle::MonoNumeric,
-                Some((cr.w - 116.0).max(40.0)),
+                Some((cr.w - 130.0).max(40.0)),
                 if active {
                     t.func_power.fg
                 } else {
@@ -148,37 +216,58 @@ pub(in super::super) fn draw(s: &SiteScreen, v: &TradeView, out: &mut DrawList) 
                 Align::Left,
             );
 
-            // 状态芯片（售罄 / 不足 / 可成交）。
-            let (st_txt, st_fg, st_bg, st_bd) = if offer.sold_out {
-                (
-                    tr_key("ui.site.trade.sold_out"),
-                    t.func_danger.fg,
-                    t.func_danger.bg,
-                    t.func_danger.border,
-                )
-            } else if !offer.ready {
-                (
-                    tr_key("ui.site.trade.short"),
-                    t.func_power.fg,
-                    t.func_power.bg,
-                    t.func_power.border,
-                )
+            if let Some(qidx) = offer.quick_action_idx {
+                let qr = quick_rect(cr);
+                let qtxt = if offer.quick_lots > 1 {
+                    tr_args(
+                        "ui.site.trade.quick_batch",
+                        &[("n", &offer.quick_lots.to_string())],
+                    )
+                } else {
+                    tr_key("ui.site.trade.quick")
+                };
+                draw_action_button(
+                    out,
+                    qr,
+                    &qtxt,
+                    ButtonVariant::Primary,
+                    qr.contains(s.pointer.0, s.pointer.1),
+                    active,
+                    s.focus == Some(qidx),
+                    bp,
+                );
             } else {
-                (
-                    tr_key("ui.site.trade.ready"),
-                    t.func_logistics.fg,
-                    t.func_logistics.bg,
-                    t.func_logistics.border,
-                )
-            };
-            draw_chip(
-                out,
-                Rect::new(cr.right() - 56.0, cr.bottom() - 22.0, 48.0, 16.0),
-                &st_txt,
-                st_fg,
-                st_bg,
-                st_bd,
-            );
+                let (st_txt, st_fg, st_bg, st_bd) = if offer.sold_out {
+                    (
+                        tr_key("ui.site.trade.sold_out"),
+                        t.func_danger.fg,
+                        t.func_danger.bg,
+                        t.func_danger.border,
+                    )
+                } else if !offer.ready {
+                    (
+                        tr_key("ui.site.trade.short"),
+                        t.func_power.fg,
+                        t.func_power.bg,
+                        t.func_power.border,
+                    )
+                } else {
+                    (
+                        tr_key("ui.site.trade.ready"),
+                        t.func_logistics.fg,
+                        t.func_logistics.bg,
+                        t.func_logistics.border,
+                    )
+                };
+                draw_chip(
+                    out,
+                    Rect::new(cr.right() - 56.0, cr.bottom() - 23.0, 48.0, 16.0),
+                    &st_txt,
+                    st_fg,
+                    st_bg,
+                    st_bd,
+                );
+            }
         }
     });
     if max_scroll(s, v) > 0 && vis_rows > 0 {

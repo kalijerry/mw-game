@@ -24,6 +24,7 @@ fn sky_world(gaps: &[ChunkPos], roofs: &[ChunkPos]) -> World {
                     light: Some(Arc::clone(&old)),
                     light_revision: 1,
                     cuts: None,
+                    waterlog: None,
                 });
             }
         }

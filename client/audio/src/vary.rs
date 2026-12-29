@@ -27,6 +27,7 @@ pub(crate) fn voice_ms(family: &str) -> u64 {
         "thunder" => 5_000,
         "bell" | "music" => 4_000,
         "horn_call" | "ambient" => 3_000,
+        "note" => 180,
         "blast" => 1_500,
         "death" | "break" => 600,
         "click" => 120,
@@ -42,6 +43,7 @@ pub(crate) fn cooldown_ms(key: &str) -> u32 {
         _ => match family(key) {
             "blast" => 180,
             "click" => 50,
+            "note" => 10,
             "music" | "horn_call" => 250,
             "ambient" => 500,
             _ => crate::mixer::DEFAULT_COOLDOWN_MS,
@@ -57,6 +59,7 @@ pub(crate) fn jitter(family: &str, seed: u64) -> (f32, f32) {
             | "horn"
             | "horn_call"
             | "bell"
+            | "note"
             | "rain"
             | "turbine"
             | "machine"

@@ -67,6 +67,18 @@ impl CavePipelineSlots {
         Self::new(blocks).with_slot(CavePassSlot::Graph4a, p)
     }
 
+    /// 创建同时挂载 `4a` 主干廊道与 `6a` 微结构/六大特色洞穴生态的装配器。
+    pub fn standard_with_ecology(
+        blocks: CaveBlocksV2,
+        eco: crate::cave_ecology_blocks::CaveEcologyBlocks,
+        portals: Arc<dyn PortalSource>,
+    ) -> Self {
+        Self::standard(blocks, portals).with_slot(
+            CavePassSlot::Decor6a,
+            Box::new(crate::cave_ecology_pass::DecorEcologyPass::new(eco)),
+        )
+    }
+
     /// 注册子阶段至指定固定槽位（重复注册覆盖旧值）。
     pub fn with_slot(mut self, slot: CavePassSlot, pass: Box<dyn CavePass>) -> Self {
         self.slots[slot as usize] = Some(pass);

@@ -102,6 +102,8 @@ impl VoxelGame {
         core.mode = match mode {
             Mode::Survival => DomainMode::Survival,
             Mode::Creative => DomainMode::Creative,
+            Mode::Adventure => DomainMode::Adventure,
+            Mode::Spectator => DomainMode::Spectator,
         };
         *core.inv_mut(core.mode) = inv.clone();
         core.progress = self.player_progress();

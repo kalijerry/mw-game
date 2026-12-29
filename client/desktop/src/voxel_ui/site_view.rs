@@ -23,8 +23,10 @@ pub(super) fn classify(kind: &str, actions: &[SiteAction]) -> SiteLayout {
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
         | "rain_catcher" | "planter" | "lab" => SiteLayout::BioFarm,
         "altar" | "infusion" | "furnace" | "essence_terminal" | "essence_tank" | "essence_port"
-        | "essence_bench" | "beam" | "charger" | "brew" | "distill" | "life_core" | "reactor"
-        | "lattice" | "research" | "industry_research" => SiteLayout::EssenceResearch,
+        | "essence_bench" | "beam" | "charger" | "augment_pod" | "brew" | "distill"
+        | "life_core" | "reactor" | "lattice" | "research" | "industry_research" => {
+            SiteLayout::EssenceResearch
+        }
         _ => SiteLayout::General,
     }
 }
@@ -122,7 +124,8 @@ pub(super) fn default_legend() -> [String; 4] {
     ]
 }
 
-/// 构造村民交易专题视图。
+/// 构造村民交易专题视图（保留兼容入口）。
+#[allow(dead_code)]
 pub(super) fn build_trade(
     villager_name: String,
     profession: String,
@@ -149,6 +152,14 @@ pub(super) fn build_trade(
                 ready: o.ready,
                 sold_out: o.sold_out,
                 action_idx,
+                tier: o.tier,
+                remaining: o.remaining,
+                daily_limit: o.daily_limit,
+                discount_permille: o.discount_permille,
+                predictable: o.predictable,
+                meta_label: o.meta_tag.clone(),
+                quick_lots: o.quick_lots,
+                quick_action_idx: None,
             }
         })
         .collect();
@@ -157,6 +168,9 @@ pub(super) fn build_trade(
         profession,
         coins_label,
         coins_value,
+        tier_label: String::new(),
+        cured_stacks: 0,
+        hero_active: false,
         offers: cards,
     })
 }
