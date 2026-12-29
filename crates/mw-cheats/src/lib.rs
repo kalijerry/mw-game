@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod coords;
+pub mod datapack;
 mod done;
 /// `/execute` 逻辑链求值框架与预算保护。
 pub mod exec_chain;
