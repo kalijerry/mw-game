@@ -276,7 +276,7 @@ ALLOWED = {
     "gen_modern_pack": {"pack_palette", "pack_hd", "pack_hd_chunky", "pack_hd_materials"},
     "pack_real_kit": set(),
     "pack_hd": {"pack_hd_detail", "pack_hd_height", "pack_hd_sward"}, "pack_hd_height": set(), "pack_hd_detail": {"pack_real_kit"},
-    "pack_hd_sward": {"pack_real_kit"}, "pack_hd_chunky": {"pack_real_kit"}, "pack_hd_materials": set(),
+    "pack_hd_sward": {"pack_real_kit"}, "pack_hd_chunky": {"pack_real_kit"}, "pack_hd_materials": set(), "pack_spawn_eggs": {"pack_fauna"},
 }
 for user in ("pack_manifest", "gen_default_pack"):
     ALLOWED[user] |= {"pack_charge", "pack_farm_blocks", "pack_glass"}

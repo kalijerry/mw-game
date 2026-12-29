@@ -33,9 +33,9 @@ fn every_registered_creature_has_egg_icon_lang_and_no_recipe() {
     let pack = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
 
     for spec in &expected {
-        let id = items
-            .id(&spec.item_key)
-            .unwrap_or_else(|| panic!("missing spawn egg item {} for {}", spec.item_key, spec.kind));
+        let id = items.id(&spec.item_key).unwrap_or_else(|| {
+            panic!("missing spawn egg item {} for {}", spec.item_key, spec.kind)
+        });
         let def = items.get(id);
         assert_eq!(def.category, Category::SpawnEgg, "{}", spec.item_key);
         assert!(

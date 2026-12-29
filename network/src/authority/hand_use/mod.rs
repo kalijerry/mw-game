@@ -19,5 +19,7 @@ mod realm_relink_tests;
 pub(super) mod ruin_door;
 pub(super) mod spawn_egg;
 #[cfg(test)]
+mod spawn_egg_complete_tests;
+#[cfg(test)]
 mod spawn_egg_tests;
 pub(super) mod wrench;

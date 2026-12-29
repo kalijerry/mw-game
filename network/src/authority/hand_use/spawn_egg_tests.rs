@@ -160,68 +160,6 @@ fn use_at(st: &mut AuthorityState, op: u64, pos: [Coord; 3], face: u8) -> anyhow
 }
 
 #[test]
-fn every_registered_creature_has_a_spawn_egg() {
-    let (mut cat, enabled) = (Catalog::default(), ["husbandry", "combat"]);
-    mw_packs::spawn_eggs::append_for_ids(&mut cat, &enabled).unwrap();
-    let (items, recipes) = cat.build().unwrap();
-    assert!(recipes.all().is_empty(), "召唤卵不得有合成配方");
-
-    let reg = mw_packs::builtin();
-    let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
-    let pack_kinds: Vec<_> = reg
-        .actor_kinds(&plan)
-        .into_iter()
-        .map(|k| (k.kind, k.spec))
-        .collect();
-    let base_kinds = [
-        mw_transport::BOAT_KIND,
-        mw_transport::CART_KIND,
-        mw_crew::DRONE_KIND,
-        mw_crew::TRUCK_KIND,
-        mw_transport::MOUNT_KIND,
-        mw_village::PACK_BEAST_KIND,
-        mw_mainline::ENTITY_RIFT_SENTINEL,
-        mw_mainline::ENTITY_SANCTUM_WARDEN,
-        mw_village::VILLAGER_KIND,
-        "base:wanderer",
-        mw_village::WANDERING_TRADER_KIND,
-    ];
-    let home = ChunkPos::new(0, 4, 0);
-    let loaded = BTreeSet::from([home]);
-    let mut wildlife = Wildlife::open_with(
-        &mut MemoryStore::default(),
-        0,
-        0,
-        &loaded,
-        Default::default(),
-        &pack_kinds,
-    )
-    .unwrap();
-    for kind in base_kinds
-        .into_iter()
-        .chain(pack_kinds.iter().map(|(k, _)| *k))
-    {
-        if !mw_packs::spawn_eggs::is_spawnable_creature(kind) {
-            assert_eq!(mw_packs::spawn_eggs::item_key_for_kind(kind), None);
-            continue;
-        }
-        let key = mw_packs::spawn_eggs::item_key_for_kind(kind).unwrap();
-        let id = items
-            .id(&key)
-            .unwrap_or_else(|| panic!("生物 {kind} 缺少召唤卵 {key}"));
-        assert_eq!(
-            mw_packs::spawn_eggs::kind_for_item(&key).as_deref(),
-            Some(kind)
-        );
-        assert!(recipes.makers(id).is_empty(), "{key} 不应有配方");
-        assert!(
-            wildlife.summon(kind, [500, 64_000, 500], None).is_some(),
-            "召唤卵 {key} 对应的生物 {kind} 未在权威端登记"
-        );
-    }
-}
-
-#[test]
 fn creative_spawns_on_ground_and_side_without_consuming() {
     let (mut st, items, _) = build_state(true);
     set_held(&mut st, Mode::Creative, &items, "spawn_egg_fauna_boar", 1);
@@ -283,6 +221,24 @@ fn player_without_creative_perm_is_rejected_without_consuming() {
     assert!(use_at(&mut st, 1, [2, 65, 0], 2).is_err());
     assert!(st.wildlife.active_actors().is_empty());
     assert_eq!(held_count(&st, &items, "spawn_egg_villager"), 3);
+
+    // 非房主即使处于创造模式，没有 CommandPerm::Creative 也必须拒绝。
+    set_held(&mut st, Mode::Creative, &items, "spawn_egg_villager", 3);
+    assert!(use_at(&mut st, 2, [2, 65, 0], 2).is_err());
+    assert!(st.wildlife.active_actors().is_empty());
+    assert_eq!(held_count(&st, &items, "spawn_egg_villager"), 3);
+}
+
+#[test]
+fn host_in_creative_without_cheats_may_place_without_consuming() {
+    let (mut st, items, _) = build_state(false);
+    st.grants.set_host(PLAYER, false);
+    set_held(&mut st, Mode::Creative, &items, "spawn_egg_villager", 1);
+    use_at(&mut st, 1, [2, 65, 0], 2).unwrap();
+    assert_eq!(held_count(&st, &items, "spawn_egg_villager"), 1);
+    let spawned = st.wildlife.active_actors();
+    assert_eq!(spawned.len(), 1);
+    assert_eq!(spawned[0].1, "base:villager");
 }
 
 #[test]

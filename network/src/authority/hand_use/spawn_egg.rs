@@ -89,7 +89,8 @@ pub(in crate::authority) fn plan_use(
     let Some(kind) = kind_for_item(&held_key) else {
         return Ok(None);
     };
-    if !st.grants.has_command(player, CommandPerm::Creative) {
+    let hosting = st.grants.is_host(player) && st.creative(player);
+    if !hosting && !st.grants.has_command(player, CommandPerm::Creative) {
         bail!(Refusal::of(RefuseRule::NoAccess));
     }
     let name_at = |p: [Coord; 3]| {

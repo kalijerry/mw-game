@@ -29,7 +29,7 @@ const BASE_CREATURES: [(&str, &str, u32); 6] = [
     ("base:rift_sentinel", "裂隙守卫召唤卵", 0x342c35),
     ("base:sanctum_warden", "界核守卫召唤卵", 0xc3bcb6),
     ("base:villager", "村民召唤卵", 0x2b7269),
-    ("base:wanderer", "游荡者召唤卵", 0x5a3c25),
+    ("base:wanderer", "游荡者召唤卵", 0x6d5a3c),
     ("base:wandering_trader", "流浪商人召唤卵", 0x355c7d),
 ];
 
