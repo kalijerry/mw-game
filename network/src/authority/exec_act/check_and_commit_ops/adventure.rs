@@ -1,7 +1,7 @@
 //! 冒险模式在扩展右键钩子（水桶、扳手、搬迁器、谐导棒、封门、农耕、畜牧）前的白名单校验。
 
 use super::*;
-use crate::authority::{exec_act_commit, factory, farm, fishing, husbandry};
+use crate::authority::{exec_act_commit, factory, fishing, husbandry};
 use mw_mod_player::Mode;
 use mw_mod_terrain::TerrainStage;
 use mw_packs::server::PendingTx;
@@ -99,7 +99,9 @@ pub(super) fn run_use_hooks(
         return Ok(Some(receipt));
     }
     let now_ms = st.world.now_ms();
-    if let Some(p) = farm::plan::plan_use(st, views, player, pos, expect_rev, now_ms)? {
+    if let Some(p) = crate::authority::hand_use::base_farming::plan_use_any(
+        st, views, player, pos, expect_rev, now_ms,
+    )? {
         check_use_terrain(st, views, player, (pos, 0), &p.outcome.stages.terrain)?;
         let receipt = exec_act_commit::commit(st, who, cmd, p)?;
         if let Some(tx) = use_tx.take() {

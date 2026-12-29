@@ -3,11 +3,13 @@
 mod bodies;
 mod cave_sim;
 mod codec;
+mod composter;
 mod domain;
 mod falling;
 mod far;
 mod flood;
 mod gravity_cluster;
+mod growth;
 mod leaves;
 mod notice;
 mod parity;

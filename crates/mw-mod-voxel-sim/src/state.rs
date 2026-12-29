@@ -2,11 +2,13 @@
 
 use crate::cave_sim::{CaveSimOut, CaveSimState, DripFluid, DripleafTilt};
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
+use crate::composter::ComposterMap;
 use crate::fall::{key_of, FallMode, FallQueue};
 use crate::fall_cluster::GravityVec;
 use crate::flood::Flood;
 use crate::fluid::FluidQueue;
 use crate::leaves::LeafQueue;
+use crate::random_tick::RandomTickState;
 use crate::{FALL_STEP_MS, FLUID_STEP_MS};
 use mw_world::{coord, BlockPos, Coord, CHUNK_SIZE};
 mod notify_changed_many;
@@ -25,6 +27,8 @@ pub struct PhysicsState {
     pub(crate) flood: Flood,
     pub(crate) leaves: LeafQueue,
     pub(crate) cave: CaveSimState,
+    pub(crate) random: RandomTickState,
+    pub(crate) composters: ComposterMap,
     pub(crate) rev: u64,
     pub(crate) fire_disabled: bool,
     pub(crate) rod_pulses: mw_world::RodPulses,
@@ -43,6 +47,7 @@ impl PhysicsState {
             now_ms,
             fluid_steps: now_ms / FLUID_STEP_MS,
             fall_steps: now_ms / FALL_STEP_MS,
+            random: RandomTickState::at(now_ms),
             ..Self::default()
         }
     }
@@ -56,6 +61,7 @@ impl PhysicsState {
         self.now_ms = now_ms;
         self.fluid_steps = self.fluid_steps.max(now_ms / FLUID_STEP_MS);
         self.fall_steps = self.fall_steps.max(now_ms / FALL_STEP_MS);
+        self.random.skip_to(now_ms);
     }
 
     /// 放弃欠下的步数，从当下接着走，队列原样保留。
@@ -63,6 +69,7 @@ impl PhysicsState {
     pub fn drop_backlog(&mut self) {
         self.fluid_steps = self.fluid_steps.max(self.now_ms / FLUID_STEP_MS);
         self.fall_steps = self.fall_steps.max(self.now_ms / FALL_STEP_MS);
+        self.random.skip_to(self.now_ms);
     }
 
     /// 已收到的最晚游戏毫秒。

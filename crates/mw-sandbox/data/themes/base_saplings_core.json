@@ -1,0 +1,39 @@
+{
+ "items": [
+  {
+   "key": "sapling_oak",
+   "name": "橡树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5212224
+  },
+  {
+   "key": "sapling_birch",
+   "name": "桦树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7323722
+  },
+  {
+   "key": "sapling_pine",
+   "name": "松树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 3107386
+  },
+  {
+   "key": "sapling_steam",
+   "name": "蒸汽树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10135722
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "sapling_oak": "清理橡树叶掉落",
+  "sapling_birch": "清理桦树叶掉落",
+  "sapling_pine": "清理松树叶掉落",
+  "sapling_steam": "清理蒸汽树叶掉落"
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "items": [
+  {
+   "key": "kelp",
+   "icon": "leaf_vine",
+   "name": "海带",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5146432
+  },
+  {
+   "key": "moss_block",
+   "name": "苔藓块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6267712
+  },
+  {
+   "key": "mycelium",
+   "name": "菌丝土",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8154756
+  },
+  {
+   "key": "trunk_fungus",
+   "name": "树干木耳",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9268568
+  },
+  {
+   "key": "melon",
+   "name": "甜瓜块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7516468
+  },
+  {
+   "key": "pumpkin",
+   "name": "南瓜块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14122524
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "kelp": "水下采集海带获得",
+  "moss_block": "洞穴与林地采集或骨粉扩散获得",
+  "mycelium": "菌丝地表采集获得",
+  "trunk_fungus": "树干采集获得",
+  "melon": "甜瓜藤结果获得",
+  "pumpkin": "南瓜藤结果获得"
+ }
+}

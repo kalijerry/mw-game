@@ -143,14 +143,16 @@ fn a_fraction_of_grass_hides_the_first_seed() {
     assert!((90..160).contains(&count("base:tall_grass")));
     assert_eq!(count("base:stone"), 0);
     // 确定坐标对照：[6,70,3] 命中麦种，[0,70,3] 不命中，纤维均保留。
-    for block in ["base:grass_tuft", "base:tall_grass"] {
-        assert_eq!(clear_drop(&items, block), Some("fiber"));
-        assert_eq!(bonus_drop(&items, block, [6, 70, 3]), Some("seed_wheat"));
-        assert_eq!(bonus_drop(&items, block, [0, 70, 3]), None);
-    }
     let bare = mw_sandbox::builtin().unwrap().0;
-    assert_eq!(bonus_drop(&bare, "base:grass_tuft", [6, 70, 3]), None);
-    assert_eq!(clear_drop(&bare, "base:grass_tuft"), Some("fiber"));
+    for (r, block) in [
+        (&items, "base:grass_tuft"),
+        (&items, "base:tall_grass"),
+        (&bare, "base:grass_tuft"),
+    ] {
+        assert_eq!(clear_drop(r, block), Some("fiber"));
+        assert_eq!(bonus_drop(r, block, [6, 70, 3]), Some("seed_wheat"));
+        assert_eq!(bonus_drop(r, block, [0, 70, 3]), None);
+    }
 }
 
 #[test]

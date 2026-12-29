@@ -21,6 +21,7 @@ pub mod deposit;
 pub mod doors;
 pub mod emitter;
 pub mod enchant;
+pub mod farming_blocks;
 pub mod fishing;
 mod glass;
 pub mod glide;

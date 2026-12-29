@@ -46,6 +46,7 @@ pub(super) fn run_act(
         );
     }
     super::farm::plan::begin(st);
+    super::hand_use::base_farming::begin(st);
     super::husbandry::plan::begin(st);
     let broken = super::farm::plan::peek_break(st, cmd);
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
@@ -80,6 +81,7 @@ pub(super) fn run_act(
                 super::exec_act_commit::after_dig(st, player, dug)?;
             }
             super::farm::plan::settle(st, broken, st.world.now_ms());
+            super::hand_use::base_farming::settle(st);
             super::farm::plan::adopt_saplings(st, cmd, st.world.now_ms());
             super::husbandry::plan::settle(st, player, pen_broken);
             let saved = st
