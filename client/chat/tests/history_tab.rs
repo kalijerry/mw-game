@@ -175,7 +175,7 @@ fn backtab_from_lcp_or_initial_starts_at_last_candidate() {
 
     let mut c2 = Chat::default();
     c2.open("/t");
-    for want in ["/tp", "/tntspeed", "/time", "/tp"] {
+    for want in ["/tp", "/tntspeed", "/time", "/teammsg", "/tp"] {
         c2.key(ChatKey::BackTab);
         assert_eq!(c2.line.text(), want);
     }
@@ -224,14 +224,14 @@ fn mid_line_multi_candidate_completion_keeps_suffix_across_cycles() {
     chat.open("/t 123");
     chat.line.set_with_cursor("/t 123", 2);
     chat.key(ChatKey::Tab);
-    assert_eq!(chat.line.text(), "/time 123");
-    assert_eq!(chat.line.cursor(), 5);
+    assert_eq!(chat.line.text(), "/teammsg 123");
+    assert_eq!(chat.line.cursor(), 8);
     chat.key(ChatKey::Tab);
-    assert_eq!(chat.line.text(), "/tntspeed 123");
-    assert_eq!(chat.line.cursor(), 9);
-    chat.key(ChatKey::BackTab);
     assert_eq!(chat.line.text(), "/time 123");
     assert_eq!(chat.line.cursor(), 5);
+    chat.key(ChatKey::BackTab);
+    assert_eq!(chat.line.text(), "/teammsg 123");
+    assert_eq!(chat.line.cursor(), 8);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 item.moss_layer = 苔藓铺层
 item.azalea_bush = 杜鹃灌丛
-item.spore_blossom = 孢子花
+item.spore_blossom = 洞穴孢子花
 item.glow_vine = 发光浆果垂藤
 item.glow_berry = 发光浆果
 item.dripleaf = 垂滴叶
