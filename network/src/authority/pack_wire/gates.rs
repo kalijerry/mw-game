@@ -184,12 +184,18 @@ pub(in crate::authority) fn run(
             .context("gates snapshot missing")?
             .1;
         let payload_line = resolve_dial(line, snap)?;
+        let payload_line = if payload_line.starts_with("pass ") {
+            format!("{payload_line} {}", player.0)
+        } else {
+            payload_line
+        };
+        let op = rev.checked_add(1).context("gates revision exhausted")?;
         let receipt = s
             .world
             .submit(RawCmd {
                 target: GATES_ID.into(),
-                player: player.0,
-                op: rev.saturating_add(1),
+                player: crate::authority::writers::GATES,
+                op,
                 expected_revision: rev,
                 payload: payload_line.as_bytes().to_vec(),
             })

@@ -196,3 +196,67 @@ fn gate_book_ignores_other_items() {
     };
     assert!(plan_use(&mut st, &views, p, [0, 64, 0]).unwrap().is_none());
 }
+
+#[test]
+fn gate_writes_do_not_conflict_with_player_terrain_ops_and_record_passages() {
+    use mw_runtime::{MemoryStore, RawCmd};
+
+    let noop_terrain = |st: &mut AuthorityState, p: PlayerId| {
+        let rev = st
+            .world
+            .revision(crate::authority::terrain::TERRAIN_ID)
+            .unwrap();
+        st.world
+            .submit(RawCmd {
+                target: crate::authority::terrain::TERRAIN_ID.into(),
+                player: p.0,
+                op: 1,
+                expected_revision: rev,
+                payload: b"place 0 1 0 base:stone".to_vec(),
+            })
+            .unwrap();
+    };
+
+    // 先写地形（player, op=1），再执行 /gate add 不应触发 CommandLog 冲突。
+    let mut st = test_state(true);
+    let p = PlayerId(7);
+    noop_terrain(&mut st, p);
+    let added = gates::run(&mut st, p, "gate 3 alpha", true).unwrap();
+    let alpha = added.message.strip_prefix("ok: ").unwrap().to_owned();
+    assert_eq!(alpha.len(), 8);
+
+    // 反向顺序：先执行 /gate add，再由同一玩家写地形（player, op=1）同样不冲突。
+    let mut st2 = test_state(true);
+    let added2 = gates::run(&mut st2, p, "gate 3 beta", true).unwrap();
+    let beta = added2.message.strip_prefix("ok: ").unwrap().to_owned();
+    noop_terrain(&mut st2, p);
+
+    // pass 经独立写者提交后，passages 仍应记录真实玩家编号，且读档后条目保留。
+    gates::run(&mut st2, p, "supply 9000 20 20", true).unwrap();
+    gates::run(&mut st2, p, &format!("dial {beta} 1"), true).unwrap();
+    st2.world.advance(5000).unwrap();
+    gates::run(&mut st2, p, "pass 3", true).unwrap();
+    let snap = st2.world.snapshot_of::<GatesSnapshot>(GATES_ID).unwrap().1;
+    assert!(snap.passages.contains_key(&p.0), "{:?}", snap.passages);
+    assert!(!snap
+        .passages
+        .contains_key(&crate::authority::writers::GATES));
+    for _ in 0..3 {
+        if st2.world.awaited_events() == 0 {
+            break;
+        }
+        st2.world.step().unwrap();
+    }
+    let mut store = MemoryStore::default();
+    st2.world.save_at_boundary(&mut store).unwrap();
+    let mut reopened = test_state(true);
+    reopened.world.load(&mut store).unwrap();
+    let rs = reopened
+        .world
+        .snapshot_of::<GatesSnapshot>(GATES_ID)
+        .unwrap()
+        .1;
+    assert_eq!(rs.entries.len(), 1);
+    assert_eq!(rs.entries[0].1, "beta");
+    assert!(rs.passages.contains_key(&p.0));
+}

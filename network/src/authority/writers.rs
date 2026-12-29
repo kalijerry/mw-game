@@ -38,6 +38,8 @@ pub(super) const MAINLINE: u64 = u64::MAX - 14;
 pub(super) const OMNI: u64 = u64::MAX - 15;
 /// 库网之间的物料胶囊。
 pub(super) const SUPPLY: u64 = u64::MAX - 16;
+/// 门网络命令。
+pub(super) const GATES: u64 = u64::MAX - 17;
 
 #[cfg(test)]
 mod tests {
@@ -61,6 +63,7 @@ mod tests {
             super::MAINLINE,
             super::OMNI,
             super::SUPPLY,
+            super::GATES,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

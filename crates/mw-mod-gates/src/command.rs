@@ -104,7 +104,11 @@ impl Gates {
                 Ok(vec![])
             }
             ["entrance"] => Ok(self.activate_entrance()),
-            ["pass", level] => {
+            ["pass", level] | ["pass", level, _] => {
+                let who = match args.get(2) {
+                    Some(raw) => num(raw)?,
+                    None => player,
+                };
                 let l = self
                     .link
                     .as_ref()
@@ -117,7 +121,7 @@ impl Gates {
                     .find(|(a, _)| *a == l.target())
                     .ok_or("未知地址")?;
                 check_clearance(num(level)?, Clearance(*min)).map_err(|_| "区域通行等级不足")?;
-                self.view.passages.insert(player, l.target());
+                self.view.passages.insert(who, l.target());
                 Ok(address_text(l.target()).into_bytes())
             }
             ["trial", z, qty] => {
