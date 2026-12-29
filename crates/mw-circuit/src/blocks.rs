@@ -119,6 +119,32 @@ pub fn register_piston_blocks(reg: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
+/// 登记音符盒方块；追加在末尾且跳过已登记项，不扰动旧编号。
+pub fn register_note_block(reg: &mut Registry) -> Result<(), String> {
+    use mw_sandbox::signal_names::NOTE_BLOCK;
+    use mw_world::{HarvestReq, ToolKind};
+    if reg.lookup(NOTE_BLOCK).is_some() {
+        return Ok(());
+    }
+    let mut def = reg.texture_slots().solid(NOTE_BLOCK, TextureLayout::Cube)?;
+    def.solid = true;
+    def.opaque = true;
+    def.usable = true;
+    def.break_ms = 800;
+    def.harvest = Some(HarvestReq {
+        kind: ToolKind::Axe,
+        min_tier: 0,
+    });
+    reg.register(def)?;
+    Ok(())
+}
+
+/// 依次登记活塞族方块与音符盒方块；追加在末尾且跳过已登记项，不扰动旧编号。
+pub fn register_actuator_blocks(reg: &mut Registry) -> Result<(), String> {
+    register_piston_blocks(reg)?;
+    register_note_block(reg)
+}
+
 /// 一张方块表里的电路方块，按编号直接查。
 #[derive(Clone, Debug, Default)]
 pub struct Pieces {
