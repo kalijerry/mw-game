@@ -135,7 +135,7 @@ fn run_local_chain(
         yaw: 0.0,
         pitch: 0.0,
     });
-    core.survival = initial;
+    core.inv = initial;
     players.insert(1, core, 0);
     let mut boxes = Containers::new(reg.clone());
     if let Some((pos, n)) = chest_logs {
@@ -183,7 +183,7 @@ async fn chain_craft_wire_matches_local_with_chest_xp_crash_and_lock_rejection()
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(9, Some(stack(reg, "log", 1)));
+        s.inv.inv.set(9, Some(stack(reg, "log", 1)));
     })?;
     seed_chests(&dir, &blocks)?;
     let u = up(&dir, &id).await?;
@@ -272,7 +272,7 @@ async fn chain_craft_wire_matches_local_with_chest_xp_crash_and_lock_rejection()
     assert_eq!(inv(&u).await?.1, before_bad);
     u.auth.save_at_boundary(&dir)?;
     let disk = player_on_disk(&dir, &blocks)?;
-    assert_eq!(disk.survival.inv.slots(), local_after.inv.slots());
+    assert_eq!(disk.inv.inv.slots(), local_after.inv.slots());
     assert_eq!(disk.progress.xp, local_xp);
     assert_eq!(disk.progress.total_xp_earned, local_xp);
     let chests_after = stored(&dir, &blocks)?;

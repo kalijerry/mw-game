@@ -41,7 +41,7 @@ fn adventure_blocks_bare_hand_and_untagged_break_and_allows_can_destroy() {
     // 无标签镐挖石拒绝
     let pick = w.stack("pick_stone", 1);
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.inv.set(0, Some(pick));
+    core.inv.inv.set(0, Some(pick));
     w.players.insert(ME, core, 0);
     assert!(matches!(
         try_act(
@@ -57,7 +57,7 @@ fn adventure_blocks_bare_hand_and_untagged_break_and_allows_can_destroy() {
     // 仅带 CanDestroy(dirt) 不能挖 stone
     let wrong = w.reg.with_can_destroy(pick, &["dirt"]).unwrap();
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.inv.set(0, Some(wrong));
+    core.inv.inv.set(0, Some(wrong));
     w.players.insert(ME, core, 0);
     assert!(matches!(
         try_act(
@@ -73,7 +73,7 @@ fn adventure_blocks_bare_hand_and_untagged_break_and_allows_can_destroy() {
     // 带 CanDestroy(stone) 允许挖 stone
     let right = w.reg.with_can_destroy(pick, &["base:stone"]).unwrap();
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.inv.set(0, Some(right));
+    core.inv.inv.set(0, Some(right));
     w.players.insert(ME, core, 0);
     assert!(try_act(
         &mut w,
@@ -94,7 +94,7 @@ fn adventure_requires_can_place_on_and_spectator_forbids_mutations() {
     // 无标签方块不能放在石头上
     let block = w.stack("dirt", 2);
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.inv.set(0, Some(block));
+    core.inv.inv.set(0, Some(block));
     w.players.insert(ME, core, 0);
     let place = Action::UseBlock {
         pos: AHEAD,
@@ -110,7 +110,7 @@ fn adventure_requires_can_place_on_and_spectator_forbids_mutations() {
     // 带 CanPlaceOn(stone) 允许放在石头上
     let tagged = w.reg.with_can_place_on(block, &["stone"]).unwrap();
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.inv.set(0, Some(tagged));
+    core.inv.inv.set(0, Some(tagged));
     w.players.insert(ME, core, 0);
     assert!(try_act(&mut w, place.clone()).is_ok());
 

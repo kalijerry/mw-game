@@ -81,7 +81,9 @@ impl VoxelGame {
         out.extend(self.rocket_stands(now_ms));
         #[cfg(feature = "factory")]
         self.apply_gate_tools(&mut out, now_ms);
+        #[cfg(feature = "factory")]
         out.extend(self.tether_stands(now_ms));
+        #[cfg(feature = "factory")]
         out.extend(self.wire_stands(now_ms));
         // 指挥视角切开时，立在切面以上的整台不画。
         if let Some(top) = self.cutaway() {

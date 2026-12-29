@@ -41,6 +41,7 @@ impl Site {
             self.links.forget(cell);
         }
         let part = self.chips.seat(cell, piece);
+        self.observers.seat(cell, piece, old);
         self.circuit.place(cell, part);
         if matches!(piece, Some(Piece::Sensor(Sensor::Clock(_)))) {
             self.clocks.insert(cell);
@@ -98,6 +99,9 @@ impl Site {
             self.release_vibrations(done);
             self.tick_clocks(done);
             self.deliver(done);
+            for cell in self.observers.tick(&mut self.circuit) {
+                self.enqueue(cell);
+            }
             let changes = self.circuit.step();
             let bulb_flips: Vec<Change> = if self.extra.bulbs.is_empty() {
                 Vec::new()
@@ -156,6 +160,7 @@ impl Site {
             && self.links.is_quiet()
             && self.chips.is_quiet()
             && self.extra.is_quiet()
+            && self.observers.is_quiet()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()
     }

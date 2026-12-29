@@ -1108,6 +1108,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-demo-scene"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-items",
+ "mw-machine",
+ "mw-power",
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
@@ -1307,6 +1320,13 @@ dependencies = [
  "mw-coord",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-geartrain"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -1515,6 +1535,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-core",
+ "mw-geartrain",
  "mw-industry",
  "mw-items",
  "mw-logistics",

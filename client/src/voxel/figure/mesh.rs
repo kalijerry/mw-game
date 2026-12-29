@@ -231,6 +231,7 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw, motion: &mut Dres
     }
     let light = [d.block_light, d.sky_light];
     super::armor::push_armor(out, root, &frame, p.armor, light);
+    super::wings::push_wings(out, root, &frame, p.wing_tile, p.gliding, light);
     let right = (p.held, d.held_outline.as_slice(), 1.);
     let forearm = root * frame.world[Bone::ForeR as usize];
     push_held(out, forearm, right, p.draw, light);

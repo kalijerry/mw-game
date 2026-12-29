@@ -104,6 +104,11 @@ impl Progress {
         self.entries.get(id).map_or(0, |e| e.rounds)
     }
 
+    /// 某个任务本轮完成时的游戏毫秒；未完成或没有记录时为 `None`。
+    pub fn done_at(&self, id: &str) -> Option<u64> {
+        self.entries.get(id).and_then(|e| e.done_at)
+    }
+
     /// 某条条件现在的数量。
     pub fn count(&self, quest: &Quest, task: &Task) -> u32 {
         let have = self
@@ -133,7 +138,7 @@ impl Progress {
         done
     }
 
-    fn put(&mut self, quest: &Quest, task: &Task, value: u32) {
+    pub(crate) fn put(&mut self, quest: &Quest, task: &Task, value: u32) {
         let e = self.entries.entry(quest.id.clone()).or_default();
         e.counts.insert(task.key(), value.min(task.target()));
     }

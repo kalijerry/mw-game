@@ -9,6 +9,10 @@ use std::time::Duration;
 const DWELL: Duration = Duration::from_millis(1000);
 /// 脚离台中心水平、竖直各多少格内算站在台上。
 const REACH: (f64, f64) = (0.8, 1.2);
+/// 多少格以内的传送台挂牌子。
+const SIGHT: f64 = 64.0;
+/// 牌子离台面多高。低于眼睛，站着往远处看时各排的牌子才错得开。
+const SIGN_HEIGHT: f64 = 0.9;
 
 struct Pad {
     /// 去哪；回大厅的台是 [`MAP_ID`]。
@@ -16,6 +20,16 @@ struct Pad {
     feet: [f64; 3],
     /// 踩上去是把这一区重来一遍，而不是过去。
     again: bool,
+}
+
+/// 一个传送台上方该挂的牌子。
+pub struct Sign {
+    /// 牌子中心。
+    pub at: [f64; 3],
+    /// 通往哪个场景；回大厅时是大地图本身。
+    pub to: &'static Trial,
+    /// 踩上去是把这一区重来一遍。
+    pub again: bool,
 }
 
 /// 这一帧的结果。
@@ -121,6 +135,20 @@ impl Tour {
         // 进场物品重新发一份，先清掉上一局剩下的。
         trip.commands.insert(0, "/clear".into());
         Step::Go(trip)
+    }
+
+    /// `eye` 附近各传送台的牌子，画面由客户端装。
+    pub fn signs(&self, eye: [f64; 3]) -> impl Iterator<Item = Sign> + '_ {
+        self.pads.iter().filter_map(move |p| {
+            let [x, y, z] = p.feet;
+            let at = [x, y + SIGN_HEIGHT, z];
+            let far: f64 = (0..3).map(|i| (at[i] - eye[i]).powi(2)).sum();
+            (far <= SIGHT * SIGHT).then(|| find(p.to))?.map(|to| Sign {
+                at,
+                to,
+                again: p.again,
+            })
+        })
     }
 
     /// 撤掉到过 `id` 的记录：下次过去重新搭、重新发物品。

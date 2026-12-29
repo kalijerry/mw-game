@@ -1,6 +1,19 @@
 //! 斜杠命令补全候选，从 [`crate::spec`] 拆出以控制单文件行数。
 
-use crate::spec::{allowed_specs, find};
+use crate::spec::{Spec, SPECS};
+
+/// 按名字或别名找命令。
+pub fn find(name: &str) -> Option<&'static Spec> {
+    let name = name.to_lowercase();
+    SPECS
+        .iter()
+        .find(|s| s.name == name || s.aliases.contains(&name.as_str()))
+}
+
+/// 按是否允许作弊过滤后的命令列表。
+pub fn allowed_specs(allow_cheats: bool) -> impl Iterator<Item = &'static Spec> {
+    SPECS.iter().filter(move |s| allow_cheats || !s.privileged)
+}
 
 const MODES: &[&str] = &["survival", "creative"];
 const TIMES: &[&str] = &["set", "add", "query", "stop", "start"];

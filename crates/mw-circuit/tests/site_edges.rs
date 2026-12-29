@@ -265,8 +265,9 @@ fn a_save_from_before_ports_still_opens() {
     site.advance(0, &[]);
     site.advance(500, &[]);
     let mut old = site.save().unwrap();
-    // 第 1 版：外层版本为 1（末尾没有 links/chips/extra 九张空表），核心版本为 1（末尾没有附加状态空表）。
-    old.truncate(old.len() - 9 * 4);
+    // 第 1 版：外层与核心版本号为 1，末尾没有端口(1)、芯片(2)、侦测/发射器(3)与扩展信号(6)
+    // 共 12 个 u32 空表头；核心末尾也没有附加状态空表。
+    old.truncate(old.len() - 12 * 4);
     old[0] = 1;
     let core = 1 + 8 + 3 * 4 + 4;
     let core_len = u32::from_le_bytes(old[core - 4..core].try_into().unwrap());

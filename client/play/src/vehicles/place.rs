@@ -5,7 +5,7 @@ use super::VoxelGame;
 use glam::DVec3;
 use mw_player::{cell_at, CellVec};
 use mw_player::{Hit, WorldView};
-use mw_transport::{Boat, BoatParams, RailView, CART_ITEM};
+use mw_transport::{is_cart_item, Boat, BoatParams, RailView};
 
 /// 手持 `item` 时视线指着的放置点；那里放不下返回 `None`。矿车返回铁轨格的底面中心。
 pub(crate) fn place_spot(
@@ -14,7 +14,7 @@ pub(crate) fn place_spot(
     eye: DVec3,
     target: Option<Hit>,
 ) -> Option<DVec3> {
-    if item == CART_ITEM {
+    if is_cart_item(item) {
         let cell = target?.cell;
         Rails(game).rail(CellVec::new(cell.x, cell.y, cell.z))?;
         return Some(cell.as_dvec3() + DVec3::new(0.5, 0.125, 0.5));

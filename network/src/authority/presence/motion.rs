@@ -15,9 +15,18 @@ const SEGMENT: f64 = 8.;
 /// 站立时的身体碰撞高度（格）。
 pub(super) const STAND_HEIGHT: f64 = 1.7999;
 /// 潜行时的身体碰撞高度（格）。
-pub(super) const CROUCH_HEIGHT: f64 = 1.4999;
+pub(in crate::authority) const CROUCH_HEIGHT: f64 = 1.4999;
 /// 匍匐和放平游泳时的身体碰撞高度（格）。
-pub(super) const PRONE_HEIGHT: f64 = 0.5999;
+pub(in crate::authority) const PRONE_HEIGHT: f64 = 0.5999;
+/// 身体水平半宽：客户端 `f64::from(0.3_f32) - EPS`（0.29990001）再留出协议 `1/65536` 格量化半格误差（7.63e-6）。
+const HALF_WIDTH: f64 = 0.29988;
+
+fn body_bounds(height: f64) -> ([f64; 3], [f64; 3]) {
+    (
+        [-HALF_WIDTH, 0.0001, -HALF_WIDTH],
+        [HALF_WIDTH, height, HALF_WIDTH],
+    )
+}
 
 /// 上报的姿态。
 pub(in crate::authority) fn posture(pose: &PlayerPose) -> Posture {
@@ -92,12 +101,12 @@ pub(super) fn clear_for(st: &AuthorityState, player: PlayerId, feet: [f64; 3]) -
     clear_where(st, &may, feet, feet, STAND_HEIGHT)
 }
 
-fn clear_where(
+fn with_blocks(
     st: &AuthorityState,
     may: &dyn Fn(ChunkPos) -> bool,
     from: [f64; 3],
     to: [f64; 3],
-    height: f64,
+    check: impl FnOnce(&mut Blocks<'_>) -> bool,
 ) -> bool {
     if !in_world(from) || !in_world(to) {
         return false;
@@ -107,19 +116,40 @@ fn clear_where(
     };
     let view = TerrainView(&terrain.chunks);
     let mut last_chunk = None;
-    path_clear_with_height(
-        &mut |p| {
-            if last_chunk != Some(p.chunk()) {
-                may(p.chunk()).then_some(())?;
-                last_chunk = Some(p.chunk());
-            }
-            terrain.chunks.get(&p.chunk())?;
-            Some(st.catalog.block_table.walk_boxes(&view, p))
-        },
-        from,
-        to,
-        height,
-    )
+    check(&mut |p| {
+        if last_chunk != Some(p.chunk()) {
+            may(p.chunk()).then_some(())?;
+            last_chunk = Some(p.chunk());
+        }
+        terrain.chunks.get(&p.chunk())?;
+        Some(st.catalog.block_table.walk_boxes(&view, p))
+    })
+}
+
+fn clear_where(
+    st: &AuthorityState,
+    may: &dyn Fn(ChunkPos) -> bool,
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
+) -> bool {
+    with_blocks(st, may, from, to, |blocks| {
+        path_clear_with_height(blocks, from, to, height)
+    })
+}
+
+/// 检查短线段从 `from` 到 `to` 沿途区块已载入且已授权，且不新碰 `from` 尚未压住的实心盒。
+pub(super) fn no_new_overlap(
+    st: &AuthorityState,
+    ticket: &[u8; 32],
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
+) -> bool {
+    let may = |p| st.grants.authorize(ticket, p).is_some();
+    with_blocks(st, &may, from, to, |blocks| {
+        segment_ok(blocks, from, to, height, Some(from))
+    })
 }
 
 /// 沿 `from` 到 `to` 走过的格子里有什么：阻挡身体的盒子，`None` 表示这一格不许进。
@@ -180,8 +210,17 @@ fn clear_step(blocks: &mut Blocks<'_>, from: [f64; 3], to: [f64; 3], height: f64
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
 /// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
 fn straight(blocks: &mut Blocks<'_>, from: [f64; 3], to: [f64; 3], height: f64) -> bool {
-    let lo = [-0.2999, 0.0001, -0.2999];
-    let hi = [0.2999, height, 0.2999];
+    segment_ok(blocks, from, to, height, None)
+}
+
+fn segment_ok(
+    blocks: &mut Blocks<'_>,
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
+    ignore_at: Option<[f64; 3]>,
+) -> bool {
+    let (lo, hi) = body_bounds(height);
     let span = |i: usize| {
         (from[i].min(to[i]) + lo[i]).floor() as Coord
             ..=(from[i].max(to[i]) + hi[i]).floor() as Coord
@@ -197,11 +236,10 @@ fn straight(blocks: &mut Blocks<'_>, from: [f64; 3], to: [f64; 3], height: f64) 
                 let Some(boxes) = blocks(p) else {
                     return false;
                 };
-                if boxes
-                    .as_slice()
-                    .iter()
-                    .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
-                {
+                if boxes.as_slice().iter().any(|&b| {
+                    sweeps(from, to, [x, y, z], b, lo, hi)
+                        && !ignore_at.is_some_and(|at| sweeps(at, at, [x, y, z], b, lo, hi))
+                }) {
                     return false;
                 }
             }

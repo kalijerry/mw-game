@@ -1,0 +1,10 @@
+{
+  "base:mangrove_root": {
+    "model": "faces",
+    "faces": {
+      "up": "log_redwood_top",
+      "down": "log_redwood_top",
+      "side": "log_redwood_side"
+    }
+  }
+}

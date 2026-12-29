@@ -71,6 +71,7 @@ fn base_info() -> HudInfo<'static> {
         expedition: None,
         magic: None,
         bio: None,
+        instruments: Default::default(),
     }
 }
 

@@ -19,27 +19,55 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
             pos: r.position,
             bed: r.bed,
         }),
-        survival: s.survival,
-        creative: s.creative,
+        inv: s.inv,
         progress: s.progress,
     };
+    let base_rev = s.revision.max(1);
+    let base_journal_rev = s.journal_rev.unwrap_or(s.revision).max(1);
+    let (stats, advancements) = Carry::decode_ledgers(&s.stats, &s.advancements);
     let carry = Carry {
         health: s.health,
         air_ms: s.air_ms,
         diet: s.diet,
-        base_rev: s.revision.max(1),
+        base_rev,
+        base_journal_rev,
         dimension: s.dimension,
         at: s.at.into_iter().collect(),
         extra_rev: 0,
+        ledger_rev: 0,
+        stats,
+        advancements,
+        last_play_ms: None,
+        last_play_flushed_ms: 0,
     };
     (core, carry)
 }
 
-pub(super) fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> PlayerState {
-    PlayerState {
+pub(super) fn to_store(
+    id: u64,
+    core: &PlayerCore,
+    carry: &Carry,
+    rev: u64,
+) -> Result<PlayerState, String> {
+    let delta = rev.saturating_sub(1);
+    // 分片修订含未进交接日志的统计/进度脏标以防 `shards.rs` 同修订异文冲突；
+    // `journal_rev` 单独记录交接日志对应的稳定修订，保障崩溃重放不失配。
+    let shard_rev = carry
+        .base_rev
+        .max(1)
+        .saturating_add(delta)
+        .saturating_add(carry.extra_rev)
+        .saturating_add(carry.ledger_rev);
+    let journal_rev = carry
+        .base_journal_rev
+        .max(1)
+        .saturating_add(delta)
+        .saturating_add(carry.extra_rev);
+    let stats = carry.stats.encode_bytes()?;
+    let advancements = carry.advancements.encode_bytes()?;
+    Ok(PlayerState {
         player: PlayerId(id),
-        // 读入时 insert 把本进程修订记为 1，所以存盘修订 = 分片修订 + 本进程修订 - 1。
-        revision: carry.base_rev.max(1) + rev.saturating_sub(1) + carry.extra_rev,
+        revision: shard_rev,
         position: core.pose.pos,
         yaw: core.pose.yaw,
         pitch: core.pose.pitch,
@@ -53,8 +81,7 @@ pub(super) fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> P
             Mode::Adventure => StoreMode::Adventure,
             Mode::Spectator => StoreMode::Spectator,
         },
-        survival: core.survival.clone(),
-        creative: core.creative.clone(),
+        inv: core.inv.clone(),
         health: carry.health,
         air_ms: carry.air_ms,
         diet: carry.diet.clone(),
@@ -65,7 +92,10 @@ pub(super) fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> P
         },
         at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
         progress: core.progress,
-    }
+        stats,
+        advancements,
+        journal_rev: (journal_rev != shard_rev).then_some(journal_rev),
+    })
 }
 
 impl Players {
@@ -81,18 +111,21 @@ impl Players {
         Ok(self.commit_player(player, stage, now_ms))
     }
 
-    /// 自上次落盘以来变化的玩家快照。
-    pub(in super::super) fn dirty(&self) -> Vec<(PlayerState, u64)> {
-        self.state
-            .ids()
-            .filter(|id| self.saved.get(id) != Some(&self.mark(*id)))
-            .filter_map(|id| {
-                let core = self.state.core(id)?;
-                let carry = self.carry.get(&id)?;
-                let rev = self.state.rev(id);
-                Some((to_store(id, core, carry, rev), self.mark(id)))
-            })
-            .collect()
+    /// 自上次落盘以来变化的玩家快照；编码越界或失败时显式报错，绝不覆盖为空字节。
+    pub(in super::super) fn dirty(&self) -> Result<Vec<(PlayerState, u64)>, String> {
+        let mut out = Vec::new();
+        for id in self.state.ids() {
+            let mark = self.mark(id);
+            if self.saved.get(&id) == Some(&mark) {
+                continue;
+            }
+            let (Some(core), Some(carry)) = (self.state.core(id), self.carry.get(&id)) else {
+                continue;
+            };
+            let rev = self.state.rev(id);
+            out.push((to_store(id, core, carry, rev)?, mark));
+        }
+        Ok(out)
     }
 
     /// 落盘成功后登记已存修订。

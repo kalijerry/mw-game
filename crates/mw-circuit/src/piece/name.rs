@@ -98,6 +98,11 @@ impl Piece {
                 FACINGS[usize::from(front & 3)]
             ),
             Self::ResonanceCrystal => crate::extra_blocks::RESONANCE_CRYSTAL.to_owned(),
+            Self::Observer { on, front } => format!(
+                "base:observer{}{}",
+                if on { "_on" } else { "" },
+                FACINGS6[usize::from(front) % FACINGS6.len()]
+            ),
         }
     }
 
@@ -130,6 +135,14 @@ impl Piece {
                 let (op, delay) = g.op();
                 let dir = Dir::ALL[usize::from((front + 2) & 3)];
                 Part::Gate { op, dir, delay }
+            }
+            Self::Observer { front, .. } => {
+                let face = mw_signal::facing6_to_face(front)?;
+                let back = mw_signal::opposite_face(face)?;
+                Part::Port {
+                    outs: 1 << back,
+                    ins: 0,
+                }
             }
         })
     }

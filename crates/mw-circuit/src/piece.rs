@@ -18,7 +18,7 @@ pub const COLORS: [&str; 4] = ["", "_blue", "_green", "_yellow"];
 
 /// 自己不换外观、只等信号的方块。它们收到信号时出现在 [`crate::Output::signals`] 里，由各自的宿主处理。
 /// 新的受控方块在这里加一行即可，没登记的名字不起作用。
-pub const RECEIVERS: [&str; 25] = [
+pub const RECEIVERS: [&str; 37] = [
     "base:tnt",
     "base:hopper",
     "base:hopper_east",
@@ -44,6 +44,18 @@ pub const RECEIVERS: [&str; 25] = [
     "base:fence_gate_wood_open",
     "base:bronze_bell",
     "base:desk_bell",
+    "base:dispenser",
+    "base:dispenser:east",
+    "base:dispenser:south",
+    "base:dispenser:west",
+    "base:dispenser:up",
+    "base:dispenser:down",
+    "base:dropper",
+    "base:dropper:east",
+    "base:dropper:south",
+    "base:dropper:west",
+    "base:dropper:up",
+    "base:dropper:down",
 ];
 
 const DOORS: [(&str, bool, bool); 4] = [
@@ -53,6 +65,7 @@ const DOORS: [(&str, bool, bool); 4] = [
     (WOODEN_DOOR_UPPER_OPEN, true, true),
 ];
 const FACINGS: [&str; 4] = ["", ":east", ":south", ":west"];
+const FACINGS6: [&str; 6] = ["", ":east", ":south", ":west", ":up", ":down"];
 const LOOKS: [(Look, &str); 3] = [(Look::Off, ""), (Look::On, "_on"), (Look::Busy, "_busy")];
 
 /// 灯与元件的外观。
@@ -238,6 +251,13 @@ pub enum Piece {
     },
     /// 共鸣晶块：相邻转发同频振动。
     ResonanceCrystal,
+    /// 六向侦测器：正面监听相邻格变化，背面输出单步满强度脉冲。
+    Observer {
+        /// 当前是否处于输出脉冲外观。
+        on: bool,
+        /// 侦测正面朝向（0 北、1 东、2 南、3 西、4 上、5 下）。
+        front: u8,
+    },
 }
 
 impl Piece {
@@ -260,6 +280,9 @@ impl Piece {
         let chips = [false, true]
             .into_iter()
             .flat_map(|set| (0..4).map(move |front| Self::Chip { set, front }));
+        let observers = [false, true]
+            .into_iter()
+            .flat_map(|on| (0..6).map(move |front| Self::Observer { on, front }));
         let tones = Tone::ALL.iter().map(|&(t, _)| Self::Indicator(t));
         let sensors = Sensor::ALL.iter().map(|&(s, _)| Self::Sensor(s));
         wires
@@ -271,6 +294,7 @@ impl Piece {
             .chain(doors)
             .chain(receivers)
             .chain(chips)
+            .chain(observers)
             .chain(crate::extra_blocks::extra_pieces())
     }
 }

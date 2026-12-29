@@ -71,6 +71,7 @@ pub mod palette_rock;
 pub mod portal_carve;
 mod portal_geom;
 pub mod portals;
+pub mod preset_spawn;
 pub mod presets;
 pub mod province;
 pub mod rare_ore;
@@ -88,6 +89,7 @@ mod starter_flora;
 mod strata;
 pub mod support;
 pub mod surface_ctx;
+pub mod surface_v2;
 pub mod terrain;
 pub mod tree_growth;
 pub mod tree_shapes;
@@ -146,6 +148,7 @@ pub use newworld::{
     decode_overrides, encode_overrides, new_world, new_world_with, restore_world, NewWorld,
 };
 pub use palette::Palette;
+pub use preset_spawn::find_preset_spawn;
 pub use presets::{
     flat_surface_y, palette_block, parse_flat_layers, parse_flat_preset, parse_single_biome,
     AmplifiedTerrain, FlatLayerSpec, FlatLayersStage, SingleBiomeClimate, AMPLIFIED_PRESET,

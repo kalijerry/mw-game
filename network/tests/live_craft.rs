@@ -47,7 +47,7 @@ fn craft(dim: u8, mode: u8) -> AuthorityCommand {
 }
 
 fn log_in_grid(items: &ItemRegistry, state: &mut mw_player_store::PlayerState) {
-    state.survival.grid.set(0, Some(stack(items, "log", 1)));
+    state.inv.grid.set(0, Some(stack(items, "log", 1)));
 }
 
 #[tokio::test]
@@ -94,7 +94,7 @@ async fn crafting_over_the_wire_from_a_grid_filled_by_section_clicks() -> Result
     assert_eq!(send(&u, 7, AuthorityCommand::GridClear).await?, cleared);
     u.auth.save_at_boundary(&dir)?;
     let disk = player_on_disk(&dir, &blocks)?;
-    assert!(disk.survival.grid.slots().iter().all(Option::is_none));
+    assert!(disk.inv.grid.slots().iter().all(Option::is_none));
     u.handle.abort();
     Ok(())
 }
@@ -108,7 +108,7 @@ async fn a_rejected_craft_changes_nothing_and_a_crash_replays_a_good_one() -> Re
     let dir = home.path().join("a");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.grid.set(0, Some(stack(reg, "berry", 1)));
+        s.inv.grid.set(0, Some(stack(reg, "berry", 1)));
     })?;
     let u = up(&dir, &id).await?;
     for (op, cmd) in [(1, craft(2, 0)), (2, craft(4, 0)), (3, craft(2, 9))] {
@@ -118,7 +118,7 @@ async fn a_rejected_craft_changes_nothing_and_a_crash_replays_a_good_one() -> Re
     assert_eq!(inv(&u).await?.1.cursor.held(), None);
     u.auth.save_at_boundary(&dir)?;
     let disk = player_on_disk(&dir, &blocks)?;
-    assert_eq!(disk.survival.grid.get(0), Some(stack(&items(), "berry", 1)));
+    assert_eq!(disk.inv.grid.get(0), Some(stack(&items(), "berry", 1)));
     u.handle.abort();
 
     // 合成后不存盘就崩溃：重启由日志重放，木板在光标上、格已空。
@@ -134,11 +134,8 @@ async fn a_rejected_craft_changes_nothing_and_a_crash_replays_a_good_one() -> Re
     assert_eq!(send(&u, 1, craft(2, 0)).await?, made, "回执跟着日志回来");
     u.auth.save_at_boundary(&dir)?;
     let disk = player_on_disk(&dir, &blocks)?;
-    assert!(disk.survival.grid.slots().iter().all(Option::is_none));
-    assert_eq!(
-        disk.survival.cursor.held(),
-        Some(stack(&items(), "plank", 4))
-    );
+    assert!(disk.inv.grid.slots().iter().all(Option::is_none));
+    assert_eq!(disk.inv.cursor.held(), Some(stack(&items(), "plank", 4)));
     u.handle.abort();
     Ok(())
 }
@@ -194,7 +191,7 @@ async fn throw_takes_from_the_held_slot_once_and_rejects_more_than_held() -> Res
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(0, Some(stack(reg, "berry", 3)));
+        s.inv.inv.set(0, Some(stack(reg, "berry", 3)));
     })?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let u = up(&dir, &id).await?;
@@ -224,7 +221,7 @@ async fn use_with_a_look_picks_the_state_variant_and_without_one_places_the_held
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(0, Some(stack(reg, "torch", 3)));
+        s.inv.inv.set(0, Some(stack(reg, "torch", 3)));
     })?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let u = up(&dir, &id).await?;

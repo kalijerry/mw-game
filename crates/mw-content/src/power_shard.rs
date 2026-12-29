@@ -66,6 +66,8 @@ impl Content {
             }
         }
         let d = serde_json::from_value(doc).map_err(|e| ContentError(e.to_string()))?;
-        Self::from_def(d, items, recipes, blocks, POWER_FLUID_RECIPE_BASE)
+        let mut out = Self::from_def(d, items, recipes, blocks, POWER_FLUID_RECIPE_BASE)?;
+        out.lines.geartrain(blocks);
+        Ok(out)
     }
 }

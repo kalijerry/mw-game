@@ -29,6 +29,20 @@ impl Play {
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
+            UiAction::Cartography(cmd) => {
+                let verb = match cmd {
+                    mw_ui::CartographyCmd::ScaleUp => "scale",
+                    mw_ui::CartographyCmd::Clone => "clone",
+                    mw_ui::CartographyCmd::Lock => "lock",
+                };
+                if let (Some(session), Some(pos)) = (&self.net, self.game.cartography_table_pos()) {
+                    session.send(mw_net::SessionCmd::Intent {
+                        system: "cartography".into(),
+                        verb: verb.into(),
+                        arg: format!("{} {} {}", pos[0], pos[1], pos[2]),
+                    });
+                }
+            }
             UiAction::Enchant(cmd) => self.vui.apply_enchant(&mut self.game, cmd),
             UiAction::Fleet(cmd) => self.handle_fleet_cmd(cmd),
             UiAction::RunAction(id) => self.run_action(&id),

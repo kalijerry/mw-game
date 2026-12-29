@@ -29,6 +29,7 @@ mod site_chip;
 mod site_extra;
 mod site_hold;
 mod site_look;
+mod site_observer;
 mod site_port;
 mod site_save;
 mod site_switch;
@@ -37,7 +38,8 @@ mod tone;
 mod tripwire;
 
 pub use blocks::{
-    register_actuator_blocks, register_blocks, register_note_block, register_piston_blocks, Pieces,
+    register_actuator_blocks, register_blocks, register_note_block, register_observer_blocks,
+    register_piston_blocks, Pieces,
 };
 pub use compare::{container_level, crafter_level, reading_level, CompareReading};
 pub use extra_blocks::{

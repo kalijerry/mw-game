@@ -9,11 +9,11 @@
 | machine:era_grid_transformers | 电网第二期：变压器 | machine:era_grid_insulators | contract:phase:era_electric:2 ×1 | 铜锭 ×32 |
 | machine:era_steam_engines | 动力站第二期：机房 | machine:era_steam_boiler | contract:phase:era_steam:2 ×1 |  |
 | machine:era_grid_done | 区域电网合龙 | machine:era_grid_transformers | contract:done:era_electric ×1 | 玻璃 ×32 |
-| machine:era_print_info | 加印信息图纸 | machine:era_grid_done | contract:done:era_plan_info_print ×1 | paper ×8 |
+| machine:era_print_info | 加印信息图纸 | machine:era_grid_done | contract:done:era_plan_info_print ×1 | 纸张 ×8 |
 | machine:era_steam_done | 蒸汽动力站落成 | machine:era_steam_engines | contract:done:era_steam ×1 | plate_brass ×16 |
 | machine:era_fab_chips | 晶圆厂第一期：水和真空 | machine:era_grid_done | contract:phase:era_info:1 ×1 | circuit ×8 |
 | machine:era_cable_winder | 装一台绕缆机 | machine:era_steam_done | 持有 cable_winder ×1 | wire ×16 |
-| machine:era_print_electric | 加印电气图纸 | machine:era_steam_done | contract:done:era_plan_electric_print ×1 | paper ×8 |
+| machine:era_print_electric | 加印电气图纸 | machine:era_steam_done | contract:done:era_plan_electric_print ×1 | 纸张 ×8 |
 | machine:era_fab_masks | 晶圆厂第二期：光学和芯片 | machine:era_fab_chips | contract:phase:era_info:2 ×1 | 玻璃 ×48 |
 | machine:era_first_cable | 第一批电缆 | machine:era_cable_winder | 持有 cable ×32 |  |
 | machine:era_fab_done | 晶圆厂投产 | machine:era_fab_masks | contract:done:era_info ×1 | cable_t4 ×16 |

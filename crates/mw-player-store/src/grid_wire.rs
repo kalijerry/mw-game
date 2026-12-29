@@ -10,11 +10,9 @@ use mw_items::player::GRID_SLOTS;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_save::{Reader, Writer};
 
-/// 两套背包的合成格是否都是空的。
-pub(crate) fn both_empty(survival: &PlayerInv, creative: &PlayerInv) -> bool {
-    [survival, creative]
-        .iter()
-        .all(|p| p.grid.slots().iter().all(Option::is_none))
+/// 合成格是否全部为空。
+pub(crate) fn is_empty(p: &PlayerInv) -> bool {
+    p.grid.slots().iter().all(Option::is_none)
 }
 
 /// 写一套背包的合成格。`remaining` 是整份分片剩余的物品数据额度。

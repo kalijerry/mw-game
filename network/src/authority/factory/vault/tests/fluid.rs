@@ -237,7 +237,7 @@ fn a_full_bag_with_one_empty_bucket_swaps_it_in_place() {
     });
     let host = st.factory.as_mut().unwrap();
     assert!(host.vault_apply([1, 1, 1], &insert));
-    let slots = st.players.core(ME).unwrap().survival.inv.len();
+    let slots = st.players.core(ME).unwrap().inv.inv.len();
     for (item, count) in [("bucket", 1), ("plank", 64 * (slots as u32 - 1))] {
         let stage = st.players.plan_give(ME, item, count).unwrap();
         st.players.commit_stage(stage, 0);

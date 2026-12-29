@@ -77,6 +77,8 @@ pub struct Site {
     /// 石/轻/重压力板坐标。
     pub(crate) extra_plates: BTreeSet<Cell>,
     pub(crate) extra: crate::site_extra::ExtraState,
+    /// 六向侦测器状态与发射器/投掷器轮询游标。
+    pub(crate) observers: crate::site_observer::Observers,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {

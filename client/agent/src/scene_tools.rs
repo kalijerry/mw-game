@@ -205,7 +205,11 @@ pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
             } => format!("note_play {voice} pitch={pitch} @{at:?}"),
             FxEvent::DigProgress { .. }
             | FxEvent::UnderwaterBubble { .. }
-            | FxEvent::EatingCrumb { .. } => continue,
+            | FxEvent::EatingCrumb { .. }
+            | FxEvent::FireworkTrail { .. } => continue,
+            FxEvent::FireworkBurst { at, shape, .. } => {
+                format!("firework_burst shape={shape} @{at:?}")
+            }
         };
         s.events.push(t_ms, "fx", text);
     }

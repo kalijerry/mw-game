@@ -55,9 +55,13 @@ pub(crate) const STICKY_PISTON_KEY: &str = "sticky_piston";
 #[allow(dead_code)]
 pub(crate) const OBSERVER_KEY: &str = "observer";
 
-/// 投掷器标准键名。
+/// 发射器标准键名。
 #[allow(dead_code)]
 pub(crate) const DISPENSER_KEY: &str = "dispenser";
+
+/// 投掷器标准键名。
+#[allow(dead_code)]
+pub(crate) const DROPPER_KEY: &str = "dropper";
 
 /// 音符盒标准键名。
 #[allow(dead_code)]
@@ -84,13 +88,14 @@ pub const SLIME_BLOCK: &str = "base:slime_block";
 /// 蜂蜜块方块全名。
 pub const HONEY_BLOCK: &str = "base:honey_block";
 
-/// 全部 5 类信号执行器标准键名。
+/// 全部 6 类信号执行器标准键名。
 #[allow(dead_code)]
-pub(crate) const ACTUATOR_KEYS: [&str; 5] = [
+pub(crate) const ACTUATOR_KEYS: [&str; 6] = [
     PISTON_KEY,
     STICKY_PISTON_KEY,
     OBSERVER_KEY,
     DISPENSER_KEY,
+    DROPPER_KEY,
     NOTE_BLOCK_KEY,
 ];
 
@@ -154,6 +159,8 @@ mod tests {
         assert!(is_actuator_key("sticky_piston:up"));
         assert!(is_actuator_key("observer_on:east"));
         assert!(is_actuator_key("dispenser_busy:south"));
+        assert!(is_actuator_key("dropper:up"));
+        assert!(is_actuator_key("dropper_on:down"));
         assert!(is_actuator_key("note_block_on"));
         assert!(is_note_block(NOTE_BLOCK));
         assert!(!is_note_block("base:note_block_on"));

@@ -47,6 +47,7 @@ fn connector_groups_avoid_reserved_signal_and_rail_bits() {
         .register(BlockDef {
             opaque: false,
             translucent: true,
+            link_groups: 1 << PANE_GROUP,
             ..BlockDef::solid("base:glass", 5)
         })
         .unwrap();

@@ -1,0 +1,4 @@
+item.gear_shaft = Gear Shaft
+item.gear_small = Small Gear
+item.gear_large = Large Gear
+item.gear_corner = Corner Gear

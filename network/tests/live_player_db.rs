@@ -31,7 +31,7 @@ fn selected(dir: &Path, blocks: &mw_world::Registry) -> Result<usize> {
     let state = players.load(PlayerId(9))?;
     Ok(state
         .ok_or_else(|| anyhow::anyhow!("no shard"))?
-        .survival
+        .inv
         .selected)
 }
 
@@ -106,6 +106,6 @@ async fn worlds_with_file_shards_keep_using_files() -> Result<()> {
     let mut store = mw_save::DirStore::open_readonly(&save_dir, &blocks)?;
     assert!(store.read_state(BACKEND_DOMAIN)?.is_none());
     let state = load_saved_player(&mut store, &items, PlayerId(9))?;
-    assert_eq!(state.expect("player").survival.selected, 5);
+    assert_eq!(state.expect("player").inv.selected, 5);
     Ok(())
 }

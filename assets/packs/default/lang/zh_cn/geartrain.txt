@@ -1,0 +1,4 @@
+item.gear_shaft = 齿轮传动轴
+item.gear_small = 小齿轮
+item.gear_large = 大齿轮
+item.gear_corner = 转角齿轮

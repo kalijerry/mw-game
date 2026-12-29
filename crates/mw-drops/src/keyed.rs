@@ -7,6 +7,17 @@ use crate::drops::{Drops, ItemDrop};
 use crate::loc::DropLocation;
 use std::collections::BTreeSet;
 
+/// 基于掉落编号的确定性抛射初速：黄金角分布并带径向与竖直幅度差异。
+pub(crate) fn scatter_vel(id: u64) -> [f32; 3] {
+    let a = (id as f32) * 2.399_963;
+    let mut h = id.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h ^= h >> 27;
+    let r = 0.85 + ((h & 0xFFFF) as f32 / 65535.0) * 0.75;
+    let vy = 2.4 + (((h >> 16) & 0xFFFF) as f32 / 65535.0) * 1.1;
+    [a.cos() * r, vy, a.sin() * r]
+}
+
 impl Drops {
     /// 同 [`Drops::spawn`]，并带数据号（0 为没有）。场上满时最老的先消失，连同它的数据号。
     pub fn spawn_with(
@@ -91,14 +102,11 @@ impl Drops {
         max_stack: u32,
         delay: f32,
     ) {
-        let max = max_stack.max(1);
-        let mut left = count;
+        let (max, mut left) = (max_stack.max(1), count);
         while left > 0 {
             let n = left.min(max);
             left -= n;
-            let id = self.next;
-            let a = (id as f32) * 2.399_963;
-            let v = [a.cos() * 1.2, 3.0, a.sin() * 1.2];
+            let v = scatter_vel(self.next);
             self.spawn_with_in(loc.clone(), pos, v, item, data, n, delay);
         }
     }
@@ -181,6 +189,7 @@ impl Drops {
             self.list.swap_remove(at);
             self.data.remove(&id);
             self.locs.remove(&id);
+            self.motion.remove(&id);
         }
         taken
     }
@@ -204,18 +213,21 @@ impl Drops {
             .map(|(d, v)| (d.id, *v))
             .collect();
         self.locs.clear();
+        self.motion.clear();
+        self.pending_merged.clear();
         self.list = entries.into_iter().map(|(d, _)| d).collect();
         self.next = next;
         Ok(())
     }
 
-    /// 清掉已不存在的掉落物留下的数据号与空间归属记录。
+    /// 清掉已不存在的掉落物留下的数据号、空间归属与运动状态记录。
     pub(crate) fn prune(&mut self) {
-        if self.data.is_empty() && self.locs.is_empty() {
+        if self.data.is_empty() && self.locs.is_empty() && self.motion.is_empty() {
             return;
         }
         let live: BTreeSet<u64> = self.list.iter().map(|d| d.id).collect();
         self.data.retain(|id, _| live.contains(id));
         self.locs.retain(|id, _| live.contains(id));
+        self.motion.retain(|id, _| live.contains(id));
     }
 }
