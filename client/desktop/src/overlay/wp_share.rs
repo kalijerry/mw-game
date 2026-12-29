@@ -159,8 +159,8 @@ impl Overlay {
             tr_args(
                 "desk.wp.share_chat_line",
                 &[
-                    ("id", &sender.to_string()),
-                    ("name", &wp.name),
+                    ("name", &self.player_name(sender)),
+                    ("point", &wp.name),
                     ("dim", &dim),
                     ("x", &sx),
                     ("y", &sy),
@@ -171,8 +171,8 @@ impl Overlay {
             tr_args(
                 "desk.wp.share_chat_line_group",
                 &[
-                    ("id", &sender.to_string()),
-                    ("name", &wp.name),
+                    ("name", &self.player_name(sender)),
+                    ("point", &wp.name),
                     ("dim", &dim),
                     ("group", &wp.group),
                     ("x", &sx),
