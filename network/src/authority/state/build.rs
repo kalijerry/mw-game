@@ -1,7 +1,7 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 use super::{build_post, dim_build, AuthorityState, Built};
-use crate::authority::fishing::Angling;
 use crate::authority::{
+    fishing::Angling,
     pack_wire::{content, Tables},
     packs::Resolved,
     pool::prepare_world,
@@ -110,7 +110,7 @@ pub(in crate::authority) fn build_state(
         world.now_ms(),
     )?;
     content::learn_blocks(&mut block_table, &own_blocks, &item_reg);
-    let wildlife = Wildlife::open_with(
+    let mut wildlife = Wildlife::open_with(
         &mut store,
         save.meta.seed,
         world.now_ms(),
@@ -118,10 +118,14 @@ pub(in crate::authority) fn build_state(
         cfg.wildlife,
         &content::actor_kinds(&packs.plan, &custom),
     )?;
-    let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
-    let main = mw_worldgen::dimension::DimensionId::main();
-    let decks = crate::authority::decks::Decks::open_in(&mut store, &save.blocks, main.as_str())?;
-    let mainline = crate::authority::mainline::MainlineHost::open(&mut store, save.meta.seed)?;
+    let (circuit, decks, mainline, load_tickets) = build_post::open_main_wildlife_carts(
+        &mut store,
+        &mut wildlife,
+        &item_reg,
+        (&block_names, &save.blocks),
+        (save.meta.seed, save.meta.spawn, cfg.spawn_load_radius),
+        cfg.grants.positions(),
+    )?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -135,12 +139,6 @@ pub(in crate::authority) fn build_state(
         (save.meta.seed, world.now_ms()),
         &tables,
         &mut store,
-    )?;
-    let load_tickets = crate::authority::load_tickets::TicketHost::open(
-        &mut store,
-        save.meta.spawn,
-        cfg.spawn_load_radius,
-        cfg.grants.positions(),
     )?;
     let legacy = order.is_empty().then_some(&save.drops);
     let names = content::item_names(&custom, &save.item_names)?;

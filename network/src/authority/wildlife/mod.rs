@@ -5,6 +5,7 @@ mod adrift;
 pub mod base_ecology;
 mod blast;
 mod cadence;
+pub(super) mod carts;
 #[cfg(test)]
 pub(in crate::authority) use blast::fuses::pick_fuses;
 mod client;
@@ -111,6 +112,8 @@ pub(super) struct Wildlife {
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
+    /// 功能矿车扩展状态（容器、锁定、燃煤与引信）。
+    pub(super) carts: carts::CartStore,
     /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
     passengers: mw_passengers::Passengers,
     adrift: adrift::Adrift,
@@ -210,6 +213,7 @@ impl Wildlife {
             down_actors: BTreeSet::new(),
             deaths: Default::default(),
             village: village::Village::open(store)?,
+            carts: carts::CartStore::default(),
             passengers: mw_passengers::Passengers::new(seed as u64),
             adrift: adrift::Adrift::default(),
             cadence,
@@ -226,6 +230,7 @@ impl Wildlife {
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
         self.village.save(store)?;
+        self.carts.save(store)?;
         self.physics.save(store)?;
         self.blast.save(store)?;
         self.crews.save(store)

@@ -1,6 +1,9 @@
 # 世界交互与其他：用途写在代码里的物品和接手它的文件。
 boat network/src/authority/command_codec/decode.rs
-cart network/src/authority/cart_codec.rs
+cart_chest network/src/authority/exec_vehicle/cart_ops.rs
+cart_furnace network/src/authority/exec_vehicle/cart_ops.rs
+cart_hopper network/src/authority/exec_vehicle/cart_ops.rs
+cart_tnt network/src/authority/exec_vehicle/cart_ops.rs
 container_lock crates/mw-actions/src/base/locks.rs
 cover_meter client/play/src/sorter_api/cover.rs
 cover_readout client/play/src/sorter_api/cover.rs
