@@ -69,7 +69,9 @@ def untouched(name, groups, original):
     """工程文件转出来的造型和脚本造型导出再转回的一样：没人改过，沿用脚本原样（转换会换数字写法、丢多余字段）。"""
     key = (name, repr(groups), repr(original["groups"]))
     if key not in _SAME:
-        _SAME[key] = rig_groups(embed(name, original, {})) == groups
+        # 导出会把同名文件夹的部件排到一起；顺序变了的照旧用工程文件里的那份。
+        names = [g.get("name") for g in original["groups"]]
+        _SAME[key] = [g.get("name") for g in groups] == names and rig_groups(embed(name, original, {})) == groups
     return _SAME[key]
 
 
