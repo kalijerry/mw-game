@@ -23,7 +23,18 @@ pub fn tiles_at(
 ) -> (TileSet, Vec<String>) {
     match load_stack_at(size) {
         Ok(stack) => {
-            let (mut set, log) = stack.build_tiles_named(blocks, named, (0.6, 0.5));
+            let (mut set, mut log) = stack.build_tiles_named(blocks, named, (0.6, 0.5));
+            let pack_images = crate::fitting::player_pack_images(named);
+            if !pack_images.is_empty() {
+                for (slot, img) in pack_images {
+                    let idx = usize::from(slot);
+                    if idx > 0 && idx < set.layers.len() {
+                        set.layers[idx] = img.resized(set.size).px;
+                        set.surfaces[idx] = Default::default();
+                    }
+                }
+                log.retain(|line| !line.contains("player_pack/"));
+            }
             // 槽位 0 留给缺失贴图。编号超出一页的面也落在这里，不能被它们的贴图占掉。
             if let Some(first) = set.layers.first_mut() {
                 *first = compose::missing(set.size).px;

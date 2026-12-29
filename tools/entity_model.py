@@ -13,6 +13,7 @@ from entity_art import ART, FOLDERS, PLAYER_SLOTS, baseline, read
 from entity_model_export import project
 import outfit_art
 import outfit_model_export
+from player_pack_check import check_pack
 from rig_model_import import ModelError
 
 
@@ -47,9 +48,18 @@ def main(args):
         for name in args[1:]:
             export(name, folder)
     elif len(args) > 1 and args[0] == "check":
-        base = baseline()
+        base = None
         for path in map(Path, args[1:]):
             try:
+                if path.suffix.lower() == ".zip":
+                    info = check_pack(path)
+                    print(
+                        f"{path.name}：可以导入，{info['parts']} 个部件，{info['joints']} 个关节，"
+                        f"贴图 {info['textures']} 张（{info['name']} / {info['author']}）"
+                    )
+                    continue
+                if base is None:
+                    base = baseline()
                 if outfit_art.is_outfit(base, path):
                     _, entry, warnings = outfit_art.read(base, path)
                     said = [f"{len(entry.get('joints', []))} 个关节", *warnings]
