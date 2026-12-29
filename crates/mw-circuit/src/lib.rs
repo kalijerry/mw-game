@@ -30,8 +30,11 @@ mod site_save;
 mod site_switch;
 mod tone;
 
-pub use blocks::{register_blocks, Pieces};
-pub use mw_signal::{Cell, Change};
+pub use blocks::{register_blocks, register_piston_blocks, Pieces};
+pub use mw_signal::{
+    offset_cell_checked, piston_face_from_block_name, plan_sticky_piston_push, Cell, Change,
+    PistonAction, StickyKind, FACES,
+};
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
 pub use sensor::{Senses, Sensor, MOB_RADIUS, PLAYER_RADIUS, PULSE_STEPS};
 pub use sheet::{SheetError, SHEET_CELLS, SHEET_SIDE};
