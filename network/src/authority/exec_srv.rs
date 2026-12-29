@@ -154,6 +154,9 @@ fn run_inner(
         ServerCommand::Shell(power) => super::exec_deck::plate::run_shell(st, player, *power),
         ServerCommand::Locate(target) => super::srv_cmd::extra::run_locate(st, player, *target),
         ServerCommand::Difficulty(diff) => super::srv_cmd::extra::run_difficulty(st, *diff),
+        ServerCommand::Gamerule { rule, value } => {
+            super::srv_cmd::gamerule::run(st, player, rule, *value)
+        }
         ServerCommand::Tp { pos } => {
             let rev = st
                 .server

@@ -71,7 +71,9 @@ impl AuthorityState {
             .state
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
-        if core.mode == Mode::Creative && cause != DamageSource::Command {
+        if (core.mode == Mode::Creative && cause != DamageSource::Command)
+            || super::srv_cmd::gamerule::damage_blocked(self, cause)
+        {
             return Ok(HurtPlan::default());
         }
         if let Some(fx) = self.status_effects(player) {

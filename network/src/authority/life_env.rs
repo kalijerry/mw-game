@@ -81,6 +81,7 @@ impl AuthorityState {
             env.head_in_water = false;
         }
         env.regen_percent = self.diet_buffs(player).regen_percent();
+        super::srv_cmd::gamerule::apply_env_rules(self, &mut env);
         env
     }
 

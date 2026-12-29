@@ -55,6 +55,9 @@ pub(super) fn settle(
 impl AuthorityState {
     /// 将倒下的敌怪战利品作为掉落物落在原地。
     pub(super) fn land_mob_spoils(&mut self, spoils: Vec<SuffocationSpoil>) -> Result<()> {
+        if !self.server.srv_world.gamerules.do_mob_loot {
+            return Ok(());
+        }
         for (pos_mm, items) in spoils {
             let at = pos_mm.map(|v| v.div_euclid(1_000));
             for (key, count) in items {
