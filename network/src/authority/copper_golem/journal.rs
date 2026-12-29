@@ -114,12 +114,21 @@ pub(super) fn build_drop_payload(
         .id(&key.item)
         .map_or(1, |id| items.max_stack(id))
         .max(1);
+    let piles = st
+        .world
+        .snapshot_of::<DropsSnapshot>(DROPS_ID)
+        .map_or(DROP_CAP, |(_, s)| s.drop_count);
+    let need = u64::from(held.count).div_ceil(u64::from(max_stack));
+    ensure!(
+        need <= DROP_CAP.saturating_sub(piles) as u64,
+        "drop cap reached for copper golem drop"
+    );
     let pos = [
         pos_mm[0] as f64 / 1000.0,
         pos_mm[1] as f64 / 1000.0 + 0.5,
         pos_mm[2] as f64 / 1000.0,
     ];
-    let mut lines = Vec::new();
+    let mut lines = Vec::with_capacity(need as usize);
     let mut left = held.count;
     while left > 0 {
         let take = left.min(max_stack);
@@ -131,14 +140,6 @@ pub(super) fn build_drop_payload(
         ));
         left -= take;
     }
-    let piles = st
-        .world
-        .snapshot_of::<DropsSnapshot>(DROPS_ID)
-        .map_or(DROP_CAP, |(_, s)| s.drop_count);
-    ensure!(
-        DROP_CAP.saturating_sub(piles) >= lines.len(),
-        "drop cap reached for copper golem drop"
-    );
     Ok(lines.join("\n").into_bytes())
 }
 
@@ -255,11 +256,7 @@ pub(in crate::authority) fn commit_block_use(
     let terrain_bytes = (!edits.is_empty()).then(|| terrain_payload(&edits));
     let expected = CommandReceipt {
         chunk,
-        revision: if terrain_bytes.is_some() {
-            st.world.revision(TERRAIN_ID).unwrap_or(0) + 1
-        } else {
-            st.world.revision(TERRAIN_ID).unwrap_or(0)
-        },
+        revision: st.world.revision(TERRAIN_ID).unwrap_or(0) + u64::from(terrain_bytes.is_some()),
         placements: placed + edits.len() as u64,
     };
     let mut parts = Vec::new();

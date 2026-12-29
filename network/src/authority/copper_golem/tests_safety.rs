@@ -56,6 +56,15 @@ fn extreme_coords_and_bounded_decode_never_overflow_or_accept_corrupt_state() {
         count: 0,
     });
     assert!(CopperGolemHost::decode(&bad_golem.encode().unwrap()).is_err());
+    bad_golem.golems.get_mut(&id).unwrap().held = Some(HeldItem {
+        item: "gold_ingot".into(),
+        data: vec![],
+        count: u32::MAX,
+    });
+    assert!(CopperGolemHost::decode(&bad_golem.encode().unwrap()).is_err());
+    bad_golem.golems.get_mut(&id).unwrap().held = None;
+    bad_golem.next_id = id;
+    assert!(CopperGolemHost::decode(&bad_golem.encode().unwrap()).is_err());
 }
 
 #[test]
@@ -77,6 +86,12 @@ fn drop_payload_rejects_extra_data_unknown_item_and_drop_cap_without_losing_gole
     };
     assert!(build_drop_payload(&st, [500, 2000, 500], &held_missing).is_err());
 
+    let held_huge = HeldItem {
+        item: "gold_ingot".into(),
+        data: vec![],
+        count: u32::MAX,
+    };
+    assert!(build_drop_payload(&st, [500, 2000, 500], &held_huge).is_err());
     // 凝固时若手持带附加数据物品，必须报错且不得删除傀儡或放置雕像。
     let g = st.copper_golems.golems.get_mut(&gid).unwrap();
     g.held = Some(held_data);

@@ -192,7 +192,7 @@ impl CopperGolemHost {
             );
             if let Some(held) = &rec.held {
                 ensure!(
-                    held.count > 0 && !held.item.is_empty(),
+                    held.count > 0 && held.count <= MAX_CARRY && !held.item.is_empty(),
                     "{DOMAIN} invalid held item for golem {id}"
                 );
             }
@@ -200,13 +200,20 @@ impl CopperGolemHost {
         for (&pos, &pose) in &host.statues {
             ensure!(pose <= 3, "{DOMAIN} invalid statue pose {pose} at {pos:?}");
         }
-        if host.next_id == 0 {
-            host.next_id = match host.golems.keys().next_back() {
-                Some(&k) => k
+        if let Some(&max_id) = host.golems.keys().next_back() {
+            if host.next_id == 0 {
+                host.next_id = max_id
                     .checked_add(1)
-                    .ok_or_else(|| anyhow!("{DOMAIN} next_id overflow"))?,
-                None => 1,
-            };
+                    .ok_or_else(|| anyhow!("{DOMAIN} next_id overflow"))?;
+            } else {
+                ensure!(
+                    host.next_id > max_id,
+                    "{DOMAIN} next_id {} <= max golem id {max_id}",
+                    host.next_id
+                );
+            }
+        } else if host.next_id == 0 {
+            host.next_id = 1;
         }
         Ok(host)
     }
