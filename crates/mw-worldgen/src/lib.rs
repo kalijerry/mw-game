@@ -83,6 +83,7 @@ mod starter_flora;
 mod strata;
 pub mod support;
 pub mod surface_ctx;
+pub mod surface_v2;
 pub mod terrain;
 pub mod tree_growth;
 pub mod tree_shapes;

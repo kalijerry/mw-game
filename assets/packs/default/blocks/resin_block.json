@@ -1,0 +1,8 @@
+{
+  "base:resin_block": {
+    "model": "faces",
+    "faces": {
+      "all": "cloth_orange"
+    }
+  }
+}
