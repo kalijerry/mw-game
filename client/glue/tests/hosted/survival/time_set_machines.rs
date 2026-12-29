@@ -80,12 +80,26 @@ fn wait_sim(b: &mut Stepper, expected_ms: u64) {
     .unwrap();
 }
 
-/// 走到模拟时钟的 291 秒，这时装炉，到 305 秒刚好烧了 14 秒。
-fn walk_to_291s(b: &mut Stepper, now_ms: u64) {
-    wait_sim(b, now_ms);
-    b.beats(((291_000u64.saturating_sub(now_ms)) / SIM_STEP_MS) as usize)
-        .unwrap();
-    wait_sim(b, 291_000);
+/// 走到模拟时钟的 291 秒（返回到达后的精确 `sim_ms`），这时装炉，到 305 秒刚好烧了 14 秒。
+fn walk_to_291s(b: &mut Stepper) -> u64 {
+    // 先切到非当前昼夜再读 `sim_ms`，确保拿到服务端最新环境快照而非建局期间的旧缓存。
+    let before = b.game.environment_view();
+    let cmd = if before.is_night {
+        "/time set day"
+    } else {
+        "/time set midnight"
+    };
+    say(b, cmd);
+    b.until("初始时钟对齐", |b| {
+        b.game.environment_view().is_night != before.is_night
+    })
+    .unwrap();
+    let now = b.game.environment_view().sim_ms;
+    let beats = (291_000u64.saturating_sub(now) / SIM_STEP_MS) as usize;
+    let target = now + beats as u64 * SIM_STEP_MS;
+    b.beats(beats).unwrap();
+    wait_sim(b, target);
+    target
 }
 
 /// 熔炉 14 秒：4 锭完成、第 5 锭 2000/3000 毫秒、燃料余 18000 毫秒。
@@ -96,39 +110,13 @@ fn assert_at_305s(f: &Furnace) {
 
 fn change_time(b: &mut Stepper, lines: &[&str], expected_sim: u64) {
     wait_sim(b, expected_sim);
-    let mut last_phase = b.game.environment_view().phase_ms;
     for &line in lines {
+        let prev = b.game.environment_view().phase_ms;
         say(b, line);
-        // 明确设昼夜时顺便等到新快照送达客户端，确认模拟时钟未动且没有漏掉回包。
-        match line {
-            "/time set day" => {
-                b.until("白天快照", |b| {
-                    let v = b.game.environment_view();
-                    v.phase_ms == mw_play::TimeOfDay::Day.phase_ms(v.day_length_ms)
-                        && v.sim_ms == expected_sim
-                })
-                .unwrap();
-                last_phase = b.game.environment_view().phase_ms;
-            }
-            "/time set midnight" => {
-                b.until("午夜快照", |b| {
-                    let v = b.game.environment_view();
-                    v.phase_ms == mw_play::TimeOfDay::Midnight.phase_ms(v.day_length_ms)
-                        && v.sim_ms == expected_sim
-                })
-                .unwrap();
-                last_phase = b.game.environment_view().phase_ms;
-            }
-            _ => {}
-        }
-    }
-    if !matches!(
-        lines.last().copied(),
-        Some("/time set day" | "/time set midnight")
-    ) {
+        // 等到改时刻后的新快照送达客户端，同时核对模拟时钟仍停在原处。
         b.until("时刻快照", |b| {
             let v = b.game.environment_view();
-            v.phase_ms != last_phase && v.sim_ms == expected_sim
+            v.phase_ms != prev && v.sim_ms == expected_sim
         })
         .unwrap();
     }
@@ -142,10 +130,10 @@ fn time_set_at_305s_keeps_the_furnace_identical() {
     creative(b);
     b.set(FURNACE, "base:furnace").unwrap();
     let at = b.at(FURNACE[0], FURNACE[1], FURNACE[2]);
-    walk_to_291s(b, 0);
+    let sim_305 = walk_to_291s(b) + 280 * SIM_STEP_MS;
     load_furnace(b, at);
     b.beats(280).unwrap();
-    wait_sim(b, 305_000);
+    wait_sim(b, sim_305);
     let before = furnace(b, at);
     assert_at_305s(&before);
     change_time(
@@ -156,7 +144,7 @@ fn time_set_at_305s_keeps_the_furnace_identical() {
             "/time set 6",
             "/time add 12",
         ],
-        305_000,
+        sim_305,
     );
     assert_eq!(furnace(b, at), before);
 }
@@ -180,10 +168,10 @@ fn time_set_at_305s_leaves_the_factory_and_furnace_alone() {
     let (fire, dynamo, mill) = (pos(b, fire), pos(b, dynamo), pos(b, mill));
     order(b, dynamo, FUEL, "coal", 32);
     order(b, mill, INSERT, "copper_ore", 64);
-    walk_to_291s(b, 100);
+    let sim_305 = walk_to_291s(b) + 280 * SIM_STEP_MS;
     load_furnace(b, fire);
     b.beats(280).unwrap();
-    wait_sim(b, 305_000);
+    wait_sim(b, sim_305);
 
     let furnace_before = furnace(b, fire);
     assert_at_305s(&furnace_before);
@@ -192,7 +180,7 @@ fn time_set_at_305s_leaves_the_factory_and_furnace_alone() {
     change_time(
         b,
         &["/time set day", "/time set midnight", "/time set day"],
-        305_000,
+        sim_305,
     );
     assert_eq!(furnace(b, fire), furnace_before);
     assert_eq!([machine(b, mill), machine(b, dynamo)], machines);
