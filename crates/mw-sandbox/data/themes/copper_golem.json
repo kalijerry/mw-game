@@ -3,7 +3,6 @@
   {"key": "gold_nugget", "name": "金粒", "category": "material", "max_stack": 64, "color": 15912780},
   {"key": "gold_ingot", "name": "金锭", "category": "material", "max_stack": 64, "color": 15648048},
   {"key": "gold_block", "name": "金储块", "category": "block", "max_stack": 64, "color": 15582504},
-  {"key": "honeycomb", "name": "蜂蜡块", "category": "material", "max_stack": 64, "color": 14922548},
   {"key": "carved_pumpkin", "name": "雕纹南瓜", "category": "block", "max_stack": 64, "color": 13533472},
   {"key": "copper_chest", "name": "铜箱", "category": "device", "max_stack": 64, "color": 12809552},
   {"key": "copper_chest_exposed", "name": "斑驳铜箱", "category": "device", "max_stack": 64, "color": 10912104},
@@ -35,7 +34,6 @@
   {"id": "waxed_copper_chest_oxidized", "station": "hand", "shapeless": ["copper_chest_oxidized", "honeycomb"], "output": {"item": "waxed_copper_chest_oxidized", "count": 1}}
  ],
  "sources": {
-  "honeycomb": "铜傀儡：涂蜡材料，野外采集与蜂箱产出尚未接线",
   "copper_chest_exposed": "铜傀儡：未涂蜡铜箱随时间氧化",
   "copper_chest_weathered": "铜傀儡：未涂蜡铜箱随时间氧化",
   "copper_chest_oxidized": "铜傀儡：未涂蜡铜箱随时间氧化",
