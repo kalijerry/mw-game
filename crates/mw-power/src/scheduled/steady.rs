@@ -7,13 +7,14 @@
 //! 停电原因例外：完整求解报的是轮到它时的瓶颈，这里报的是名单上的都分完之后的瓶颈，
 //! 才不随先后变。结果不取决于上次算过什么，读档或换推进步长都一样。
 
+mod supply;
+
 use super::tree::{GrantsScratch, ServedScratch, Tree};
 use super::ScheduledFlow;
 use crate::solve::Partition;
-use crate::{
-    Allocation, Allocator, Grid, LoadReq, LoadResult, PageExecutor, Power, TermStatus, Wait,
-};
+use crate::{Allocation, Allocator, Grid, LoadReq, LoadResult, PageExecutor, Power, Wait};
 use std::sync::Weak;
+use supply::{fill_supply, splits};
 
 /// 电源少的电网重算很便宜，照旧整张求解。
 const MIN_SOURCES: usize = 64;
@@ -38,6 +39,10 @@ pub struct SteadyFlow {
     asked_scratch: Vec<usize>,
     results_scratch: Vec<LoadResult>,
     last: Option<Last>,
+    /// `last` 内容是否仍对应当前供给；置假只作废语义，保留底层缓冲供下次复用。
+    last_valid: bool,
+    /// 最近一次 `allocate` 是否走分叉森林且全部申请无端口容量冲突地获批。
+    all_granted_invariant: bool,
     whole: Option<Whole>,
 }
 
@@ -66,6 +71,12 @@ impl Last {
 }
 
 impl SteadyFlow {
+    /// 最近一次 [`Self::allocate`] 是否已证明：电网为无多端口储能的森林、全部有效申请均获批
+    /// （拓扑拒绝项 `Wait::Status` 不占电也不受顺序影响），且同 `(node, seq)` 未出现不同端口容量。
+    pub fn all_granted_invariant(&self) -> bool {
+        self.all_granted_invariant
+    }
+
     /// 分一次电。`loads` 按先后排列，前面的先得。
     /// 同一个实例须一直传同一种 `allocator`：沿用上次结果时不再问它。
     pub fn allocate(
@@ -75,6 +86,7 @@ impl SteadyFlow {
         loads: &[LoadReq],
         pool: &impl PageExecutor,
     ) -> Allocation {
+        self.all_granted_invariant = false;
         // 没有申请也要算：光伏给电池充电时，每台电池都可能要问遍全部电源。
         if allocator.supports_scheduled_flow() && allocator.supports_ranked_trees() {
             if let Some(out) = self.settle(grid, loads, pool) {
@@ -155,7 +167,7 @@ impl SteadyFlow {
         if stale || !self.source.ptr_eq(&source) {
             fill_supply(grid, &mut self.supply_scratch);
             if stale || self.supply_scratch != self.supply {
-                self.last = None;
+                self.last_valid = false;
                 self.source = Weak::new();
                 self.supply.clear();
                 tree.fill_supply(&grid.allocation_input(&[]), &mut self.offered)?;
@@ -193,10 +205,11 @@ impl SteadyFlow {
             self.results_scratch = granted_loads;
             return None;
         }
-        let known = self.last.as_ref().is_some_and(|last| {
-            let known = |&i: &usize| last.reason(loads[i].port.node).is_some();
-            last.served == self.scratch.served && self.scratch.short.iter().all(known)
-        });
+        let known = self.last_valid
+            && self.last.as_ref().is_some_and(|last| {
+                let known = |&i: &usize| last.reason(loads[i].port.node).is_some();
+                last.served == self.scratch.served && self.scratch.short.iter().all(known)
+            });
         if !known {
             let prev = self.last.take();
             let solved = Last::solve(
@@ -210,10 +223,12 @@ impl SteadyFlow {
                 pool,
             );
             let Some(solved) = solved else {
+                self.last_valid = false;
                 self.results_scratch = granted_loads;
                 return None;
             };
             self.last = Some(solved);
+            self.last_valid = true;
             self.lost.clear();
             self.lost.resize(grid.spec().nodes, false);
             for &i in &self.scratch.short {
@@ -227,6 +242,7 @@ impl SteadyFlow {
         for &i in &self.scratch.short {
             granted_loads[i].wait = last.reason(loads[i].port.node).expect("solved");
         }
+        self.all_granted_invariant = self.scratch.all_ok;
         Some(Allocation {
             loads: granted_loads,
             ..last.flows.clone()
@@ -272,29 +288,4 @@ impl Last {
             reasons,
         })
     }
-}
-
-/// 各电源此刻能出多少；各储能此刻能放多少、还能收多少。
-fn fill_supply(grid: &Grid, out: &mut Vec<(Power, Power)>) {
-    out.clear();
-    let spec = grid.spec();
-    out.reserve((spec.sources.len() + spec.stores.len()).saturating_sub(out.capacity()));
-    for (i, s) in spec.sources.iter().enumerate() {
-        let most = s.max_output.min(s.port.capacity());
-        out.push((grid.source_available(i).min(most), 0));
-    }
-    for (i, s) in spec.stores.iter().enumerate() {
-        let (held, most) = (grid.stored(i), s.port.capacity());
-        out.push((held.min(most), (s.capacity - held).min(most)));
-    }
-}
-
-/// 只数还接着的电源和储能：拆掉的只留编号，重开存档后就没有了，不能影响走哪条规则。
-/// 多端口储能的几个口共用限额，名单要靠完整求解。
-fn splits(grid: &Grid) -> bool {
-    let (spec, topo) = (grid.spec(), grid.topology());
-    let live = topo.source_status.iter();
-    live.filter(|&&s| s == TermStatus::Ok).count() >= MIN_SOURCES
-        && !(spec.stores.iter().zip(&topo.store_status))
-            .any(|(s, &status)| s.shared.is_some() && status == TermStatus::Ok)
 }
