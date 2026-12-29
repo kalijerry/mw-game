@@ -18,7 +18,7 @@ pub fn lock_slots(name: &str) -> Option<usize> {
         return Some(mw_items::PORTABLE_BOX_SLOTS);
     }
     Some(match name.strip_prefix("base:")? {
-        "chest" => 27,
+        "chest" | "trapped_chest" => 27,
         "jukebox" => 1,
         "crafter" => 10,
         "dispenser" | "dispenser:east" | "dispenser:south" | "dispenser:west" | "dispenser:up"

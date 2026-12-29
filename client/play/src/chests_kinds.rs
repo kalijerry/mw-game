@@ -6,7 +6,7 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 42] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 43] = [
     ("base:crafter", 10),
     ("base:jukebox", 1),
     ("base:dispenser", 9),
@@ -22,6 +22,7 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 42] = [
     ("base:dropper:up", 9),
     ("base:dropper:down", 9),
     ("base:chest", CHEST_SLOTS),
+    ("base:trapped_chest", CHEST_SLOTS),
     ("base:work_depot", CHEST_SLOTS),
     ("base:hopper", 5),
     ("base:hopper_east", 5),
@@ -82,6 +83,5 @@ pub(crate) fn register_tail_blocks(registry: &mut mw_world::Registry) -> Result<
     mw_sandbox::omni::register_omni_block(registry)?;
     mw_circuit::register_actuator_blocks(registry)?;
     mw_sandbox::emitter::register_emitter_blocks(registry)?;
-    mw_circuit::register_observer_blocks(registry)?;
-    mw_sandbox::cartography::register_cartography_blocks(registry).map(|_| ())
+    mw_circuit::register_observer_blocks(registry)
 }

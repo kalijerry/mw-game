@@ -34,8 +34,9 @@ pub const HOPPER_BLOCKS: [&str; 5] = [
 ];
 
 /// 漏斗能对接的普通存储方块。抽屉柜、储罐等有自己的存取规则，不对接。
-const STORES: [&str; 10] = [
+const STORES: [&str; 11] = [
     "base:chest",
+    "base:trapped_chest",
     "base:chest_copper",
     "base:chest_iron",
     "base:chest_t1",

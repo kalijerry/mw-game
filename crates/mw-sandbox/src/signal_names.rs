@@ -35,14 +35,6 @@ pub(crate) fn signal_item(name: &str) -> Option<&str> {
     Some(mode.map_or(name, |(_, item)| item))
 }
 
-/// 扩展信号物品到默认放置方块的特殊映射（例如 `iron_door` -> 下半关门）。
-pub(crate) fn extra_block_for_item(item: &str) -> Option<&'static str> {
-    match item {
-        "iron_door" => Some("base:iron_door_lower_closed"),
-        _ => None,
-    }
-}
-
 /// 普通活塞标准键名。
 #[allow(dead_code)]
 pub(crate) const PISTON_KEY: &str = "piston";
