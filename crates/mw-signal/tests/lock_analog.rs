@@ -125,3 +125,63 @@ fn comparator_back_analog_and_save_v3_roundtrip() {
     assert_eq!(restored.back_analog([1, 0, 0]), 9);
     assert_eq!(restored.level([2, 0, 0]), 5);
 }
+
+#[test]
+fn locked_delay_short_pulse_discards_stale_wheel_entry_and_matches_chip() {
+    use mw_signal::{Chip, Design};
+    use std::sync::Arc;
+
+    // 布局：(0,0,0) 数据源 -> (1,0,0) 延时 5 元件朝东 -> (2,0,0) 受控端；
+    //       (1,0,-1) 延时 1 锁源朝南 <- (1,0,-2) 锁控制源。
+    // t=0 数据 15 入队 t=5；t=1 数据 0 入队 t=6、拉高锁源；t=2 锁生效（cur==0 == goal==0）；
+    // 随即撤锁，t=4 解锁，t=5 时已解锁但陈旧的 t=5 脉冲 15 必须已被 gen 递增丢弃。
+    let parts = [
+        ([0, 0, 0], Part::Source),
+        ([1, 0, 0], gate(Op::Pass, Dir::East, 5)),
+        ([2, 0, 0], Part::Sink),
+        ([1, 0, -2], Part::Source),
+        ([1, 0, -1], gate(Op::Pass, Dir::South, 1)),
+    ];
+    let mut c = Circuit::new();
+    for (cell, part) in parts {
+        c.place(cell, Some(part));
+    }
+    let design = Arc::new(Design::compile(&parts).unwrap());
+    let mut chip = Chip::new(design);
+    let set_data = |c: &mut Circuit, chip: &mut Chip, v: u8| {
+        c.set_source([0, 0, 0], v);
+        chip.set_input(0, v);
+    };
+    let set_lock = |c: &mut Circuit, chip: &mut Chip, v: u8| {
+        c.set_source([1, 0, -2], v);
+        chip.set_input(1, v);
+    };
+
+    // t=0: 数据 15 入队 t=5
+    set_data(&mut c, &mut chip, 15);
+    c.step();
+    chip.run(1);
+    // t=1: 数据 0 入队 t=6，锁源拉高（t=2 到达锁端）
+    set_data(&mut c, &mut chip, 0);
+    set_lock(&mut c, &mut chip, 15);
+    c.step();
+    chip.run(1);
+    // t=2: 侧锁生效（此刻 cur==0 == goal==0）
+    c.step();
+    chip.run(1);
+    assert!(c.is_locked([1, 0, 0]));
+    // 撤锁：t=3 锁端仍高，t=4 解锁，t=5 若未递增 gen 将误放行 15。
+    set_lock(&mut c, &mut chip, 0);
+    c.step();
+    chip.run(1);
+    c.step();
+    chip.run(1);
+    assert!(!c.is_locked([1, 0, 0]));
+    for tick in 5..=8 {
+        c.step();
+        chip.run(1);
+        assert_eq!(c.level([1, 0, 0]), 0, "sparse leaked at tick {tick}");
+        assert_eq!(c.level([2, 0, 0]), 0, "sink leaked at tick {tick}");
+        assert_eq!(chip.output(0), 0, "chip leaked at tick {tick}");
+    }
+}

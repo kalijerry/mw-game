@@ -153,11 +153,13 @@ impl Circuit {
             }
             if op == Op::Pass {
                 let mask = self.drivers.side_lock_mask[i];
+                let was_locked = self.drivers.locked[i];
                 let now_locked = (mask & 1 != 0 && l > 0) || (mask & 2 != 0 && r > 0);
                 self.drivers.locked[i] = now_locked;
                 if now_locked {
                     let cur = self.value[driver_ref(d) as usize];
-                    if self.drivers.goal[i] != cur {
+                    // 进入锁定时无条件递增代数，使时间轮中 cur == goal 的陈旧脉冲一并失效。
+                    if !was_locked || self.drivers.goal[i] != cur {
                         self.drivers.goal[i] = cur;
                         self.drivers.gen[i] = self.drivers.gen[i].wrapping_add(1);
                     }
