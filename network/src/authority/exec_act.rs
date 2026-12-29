@@ -25,6 +25,8 @@ use mw_runtime::action::{Pin, Scope};
 use mw_session::{Digest, OpId, PlayerId};
 mod check_and_commit_ops;
 use check_and_commit_ops::check_and_commit;
+#[cfg(test)]
+pub(in crate::authority) use check_and_commit_ops::check_use_terrain;
 
 /// 已通过票据与会话准入的挖掘、使用与拾取命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_act(
@@ -35,6 +37,14 @@ pub(super) fn run_act(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    if st.spectator(player) {
+        return super::exec_life::settle(
+            st,
+            who,
+            now,
+            Err(anyhow!(Refusal::of(RefuseRule::NoAccess))),
+        );
+    }
     super::farm::plan::begin(st);
     super::hand_use::base_farming::begin(st);
     super::husbandry::plan::begin(st);

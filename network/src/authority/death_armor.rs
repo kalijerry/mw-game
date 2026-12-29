@@ -24,7 +24,7 @@ pub(super) fn mitigate_damage(
     let Some(core) = state.players.state.core(player.0) else {
         return (amount, None);
     };
-    if core.mode != Mode::Survival || cause.bypasses_armor() {
+    if !matches!(core.mode, Mode::Survival | Mode::Adventure) || cause.bypasses_armor() {
         return (amount, None);
     }
     let reg = state.players.registry();

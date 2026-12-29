@@ -5,6 +5,7 @@
 
 pub mod compat;
 mod glass;
+mod high_contrast;
 pub mod metrics;
 #[cfg(test)]
 mod tests;
@@ -221,6 +222,7 @@ impl ThemeTokens {
             Look::Light => &Self::LIGHT,
             Look::Classic => &Self::CLASSIC,
             Look::Glass => &Self::GLASS,
+            Look::HighContrast => &Self::HIGH_CONTRAST,
         }
     }
 

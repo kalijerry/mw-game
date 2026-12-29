@@ -87,6 +87,7 @@ fn banner_text_has_high_contrast_under_every_look() {
         Look::Light,
         Look::Dark,
         Look::Glass,
+        Look::HighContrast,
     ] {
         let (bg, _edge, ink) = banner_palette(look);
         let (la, lb) = (lum(bg), lum(ink));

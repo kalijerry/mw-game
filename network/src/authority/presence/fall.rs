@@ -108,7 +108,7 @@ impl AuthorityState {
         if under == Under::Ground && fell >= 0.5 && !self.creative(id) {
             self.trample_under_feet(pose.feet);
         }
-        if amount == 0 || self.creative(id) || !self.server.srv_world.gamerules.fall_damage {
+        if amount == 0 || self.mode_flight(id) || !self.server.srv_world.gamerules.fall_damage {
             return;
         }
         // 已经死了或刚进场还没有体征时不算。
@@ -143,7 +143,11 @@ impl AuthorityState {
 
     fn under(&self, id: PlayerId, ticket: &[u8; 32], pose: &PlayerPose) -> Under {
         let feet = pose.feet;
-        if pose.aboard.is_some() || self.allowance(id).fly || self.wildlife.rides(id.0) {
+        if pose.aboard.is_some()
+            || self.mode_flight(id)
+            || self.allowance(id).fly
+            || self.wildlife.rides(id.0)
+        {
             return Under::Soft;
         }
         if self.soft_at(id, pose) {

@@ -14,6 +14,7 @@ mod notice;
 mod parity;
 mod schedule;
 mod sim_freeze;
+mod waterlog;
 mod weather_sim;
 
 use crate::cells::bp;
@@ -45,6 +46,17 @@ impl PhysicsRead for Host {
     fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
         let at = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
         self.world.chunk(at).map(|c| c.palette().to_vec())
+    }
+
+    fn waterlog(&self, pos: Pos) -> Option<mw_world::FluidInfo> {
+        self.world.waterlog(bp(pos))
+    }
+
+    fn chunk_waterlog(&self, chunk: Pos) -> Option<Vec<(usize, mw_world::FluidInfo)>> {
+        let at = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        self.world
+            .waterlog_chunk(at)
+            .map(|m| m.iter().map(|(&k, &v)| (usize::from(k), v)).collect())
     }
 }
 
