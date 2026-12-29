@@ -71,7 +71,7 @@
   {"id":"portable_box_purple","station":"workbench","shapeless":["portable_box","dye_violet"],"output":{"item":"portable_box_purple","count":1}},
   {"id":"portable_box_magenta","station":"workbench","shapeless":["portable_box","dye_violet","dye_red"],"output":{"item":"portable_box_magenta","count":1}},
   {"id":"portable_box_pink","station":"workbench","shapeless":["portable_box","dye_red","dye_white"],"output":{"item":"portable_box_pink","count":1}},
-  {"id":"bound_chest","station":"workbench","shape":["SSS","SCS","SSS"],"key":{"S":"rift_stone","C":"deep_crystal"},"output":{"item":"bound_chest","count":1}}
+  {"id":"bound_chest","station":"workbench","shape":["SSS","SCS","SSS"],"key":{"S":"cooled_basalt","C":"deep_crystal"},"output":{"item":"bound_chest","count":1}}
  ],
  "sources": {}
 }

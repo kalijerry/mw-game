@@ -184,7 +184,7 @@ fn comparator_pack_unpack_and_dispenser_work_accurately() {
 fn bound_chest_drops_and_transfers_conserve_items() {
     let items = reg();
     assert_eq!(bound_chest_break_drops(true), vec![("bound_chest", 1)]);
-    assert_eq!(bound_chest_break_drops(false), vec![("rift_stone", 8)]);
+    assert_eq!(bound_chest_break_drops(false), vec![("cooled_basalt", 8)]);
 
     let mut inv = Inventory::new(2);
     inv.set(0, Some(stack(&items, "stone", 50)));

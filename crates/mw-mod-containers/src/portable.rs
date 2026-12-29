@@ -98,12 +98,12 @@ pub fn dispenser_place_box(
     Ok(Some((block, slots)))
 }
 
-/// 破坏跨维个人绑定储物箱时的掉落表：精准采集工具掉箱体自身，否则返还 8 块裂隙石。
+/// 破坏跨维个人绑定储物箱时的掉落表：精准采集工具掉箱体自身，否则返还 8 块冷却玄武岩。
 pub fn bound_chest_break_drops(silk_shape: bool) -> Vec<(&'static str, u32)> {
     if silk_shape {
         vec![("bound_chest", 1)]
     } else {
-        vec![("rift_stone", 8)]
+        vec![("cooled_basalt", 8)]
     }
 }
 
