@@ -16,6 +16,6 @@
 | machine:paper_slow | 慢速烘缸 | machine:paper_press | 放置 paper_dryer_slow_t5 ×1 | bleached_pulp ×8 |
 | machine:paper_cable | 纸绝缘电缆 | machine:paper_mould | 交付 insulation_paper ×24 | circuit ×2 |
 | machine:paper_carton | 纸箱装箱 | machine:paper_board、machine:paper_print | 持有 kraft_board ×16 | printed_label ×8 |
-| machine:paper_bulk | 成卷供纸 | machine:paper_fast | 交付 paper ×64 | 原木 ×32 |
+| machine:paper_bulk | 成卷供纸 | machine:paper_fast | 交付 纸张 ×64 | 原木 ×32 |
 | machine:paper_blueprint | 出图纸 | machine:paper_slow | 交付 drawing_paper ×18 | circuit ×2 |
 | machine:paper_print | 印刷机 | machine:paper_fast | 放置 paper_printer_t5 ×1 | 蓝色染料 ×4 |
