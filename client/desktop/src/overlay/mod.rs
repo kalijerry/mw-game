@@ -3,17 +3,20 @@
 //! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
 //! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。聊天命令经联机会话转发，不在这里执行。
 
-pub(crate) use map_draw::mini_side;
 use mw_chat::Chat;
 use mw_map::MapCache;
 use mw_mod_waypoints::PlayerView;
 use mw_ui::i18n::tr_args;
 use std::cell::RefCell;
 use std::path::PathBuf;
+pub(crate) use {
+    bio::bio_hud_view, exec_edit::sculpt_request, expedition::hud_view as expedition_hud_view,
+    hud::facing, magic::hud_view as magic_hud_view, mainline::hud_view as mainline_hud_view,
+    map_draw::mini_side, map_limits::MapLimits, peek::Peeker, remote_words::server_words,
+};
 
 mod alert_hint;
 mod bio;
-pub(crate) use bio::bio_hud_view;
 mod chat_draw;
 mod chat_hints;
 mod chat_layout;
@@ -34,9 +37,7 @@ mod edition_victory;
 mod exec;
 mod exec_boxlist;
 mod exec_edit;
-pub(crate) use exec_edit::sculpt_request;
 mod expedition;
-pub(crate) use expedition::hud_view as expedition_hud_view;
 mod factory_victory;
 mod gen_test;
 mod goal;
@@ -48,9 +49,7 @@ mod init;
 mod keys;
 mod light_grid;
 mod magic;
-pub(crate) use magic::hud_view as magic_hud_view;
 mod mainline;
-pub(crate) use mainline::hud_view as mainline_hud_view;
 mod map_aerial;
 mod map_cave;
 mod map_claims;
@@ -63,7 +62,6 @@ mod map_heads;
 mod map_info;
 mod map_layers;
 mod map_limits;
-pub(crate) use map_limits::MapLimits;
 mod map_menu;
 mod map_menu_draw;
 mod map_menu_widgets;
@@ -82,12 +80,10 @@ mod permissions;
 mod persist;
 mod pin;
 mod points_io;
+mod probe_panel;
+pub mod realm_relink;
 mod remote_done;
 mod remote_words;
-pub(crate) use hud::facing;
-pub(crate) use peek::Peeker;
-pub(crate) use remote_words::server_words;
-mod probe_panel;
 mod sampling;
 mod say;
 mod scene_hint_draw;
@@ -219,6 +215,8 @@ pub struct Overlay {
     pub map_menu: map_menu::MenuState,
     /// B 键新建路标弹窗与 U 键路标管理列表。
     pub wp_ui: wp_ui::WpUiState,
+    /// 门路重连器六厅选择弹窗。
+    pub realm_relink: realm_relink::RealmRelinkState,
     /// 隐私模式：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
     pub privacy: bool,
     /// 保留死亡点历史：新死亡发生时旧死亡点转普通路标并保留；关闭时只留最近 3 个。

@@ -17,5 +17,5 @@
 | machine:realm_camo | 门基覆甲 | machine:realm_trial_3 | 持有 门基覆甲 ×1 | wire ×2 |
 | machine:realm_trial_5 | 暮辉厅试炼 | machine:realm_trial_4 | 交付 cable_t2 ×12 | 玻璃 ×2；煤块 ×2 |
 | machine:realm_trial_6 | 星髓厅试炼 | machine:realm_trial_5 | 交付 control_board_t3 ×8 | 玻璃 ×2；煤块 ×2 |
-| machine:realm_relink | 交付重连器 | machine:realm_trial_6、machine:realm_camo | 交付 门路重连器 ×1 | plate_steel ×4 |
+| machine:realm_relink | 持有重连器 | machine:realm_trial_6、machine:realm_camo | 持有 门路重连器 ×1 | plate_steel ×4 |
 | machine:realm_offering | 六厅供奉（可选） | machine:realm_trial_6 | 交付 plate_steel ×12 | 赤砂精华 ×2；霜脉精华 ×2；青岚精华 ×2；雷纹精华 ×2；暮辉精华 ×2；星髓精华 ×2 |
