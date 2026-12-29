@@ -142,6 +142,10 @@ fn commit(
         st.grants.can_edit(ticket, chunk).is_some(),
         "chunk access denied"
     );
+    ensure!(
+        st.claims_allow_edit(player, *pos),
+        "claim permission denied"
+    );
     for at in chunks(from) {
         ensure!(
             st.grants.authorize(ticket, at).is_some(),

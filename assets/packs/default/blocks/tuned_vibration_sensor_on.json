@@ -1,0 +1,15 @@
+{
+  "base:tuned_vibration_sensor_on": {
+    "faces": {
+      "down": "tech_stone_top",
+      "front": "tech_stone_shell_violet",
+      "side": "tech_stone_shell_violet",
+      "up": "tech_hull_control_chip_violet"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#9c7ce8",
+      "level": 4
+    }
+  }
+}

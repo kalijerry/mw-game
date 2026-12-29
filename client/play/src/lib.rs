@@ -124,6 +124,7 @@ mod look_pack;
 mod look_pin;
 #[cfg(feature = "factory")]
 mod look_probe;
+mod look_signal;
 pub use look_pin::AimTarget;
 pub mod bio_hud;
 pub mod expedition_hud;

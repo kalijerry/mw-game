@@ -33,7 +33,9 @@ impl Site {
                     }
                     match piece {
                         Some(Piece::Chip { .. }) => return Err(SheetError::Nested(cell)),
-                        Some(Piece::Switch(Switch::Lever, true)) => lit.push(local(cell)),
+                        Some(Piece::Switch(Switch::Lever, true) | Piece::SignalBlock) => {
+                            lit.push(local(cell))
+                        }
                         _ => {}
                     }
                     let Some(part @ (Part::Wire { .. } | Part::Gate { .. })) =
