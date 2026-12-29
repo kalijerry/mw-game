@@ -6,7 +6,7 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 41] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 42] = [
     ("base:crafter", 10),
     ("base:dispenser", 9),
     ("base:dispenser:east", 9),
@@ -21,6 +21,7 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 41] = [
     ("base:dropper:up", 9),
     ("base:dropper:down", 9),
     ("base:chest", CHEST_SLOTS),
+    ("base:trapped_chest", CHEST_SLOTS),
     ("base:work_depot", CHEST_SLOTS),
     ("base:hopper", 5),
     ("base:hopper_east", 5),
