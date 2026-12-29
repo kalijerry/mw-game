@@ -9,6 +9,7 @@ pub struct EnvironmentState {
     pub(crate) weather: WeatherRegistry,
     pub(crate) seed: u64,
     pub(crate) frozen: bool,
+    pub(crate) fire_disabled: bool,
     pub(crate) rev: u64,
 }
 
@@ -20,6 +21,7 @@ impl EnvironmentState {
             weather,
             seed,
             frozen: false,
+            fire_disabled: false,
             rev: 0,
         }
     }

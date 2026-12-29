@@ -107,6 +107,23 @@ impl VitalsHost {
         self.state.rec(player)
     }
 
+    /// 读取玩家当前累计的冻伤毫秒数（不存在返回 `0`）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn freeze_ms(&self, player: u64) -> u32 {
+        self.state.rec(player).map_or(0, |r| r.snap.freeze_ms)
+    }
+
+    /// 读取玩家当前冻伤计量槽千分比（`0..=1000`）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn freeze_permille(&self, player: u64) -> u32 {
+        let full = self.state.config().freeze_full_ms;
+        if full == 0 {
+            return 0;
+        }
+        let ms = self.freeze_ms(player);
+        (u64::from(ms) * 1_000 / u64::from(full)).min(1_000) as u32
+    }
+
     /// 跨重启稳定的修订，新玩家为 1。
     pub(super) fn stable_rev(&self, player: u64) -> u64 {
         let base = self.base.get(&player).copied().unwrap_or(1);

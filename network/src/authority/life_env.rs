@@ -11,10 +11,14 @@ use mw_coord::Coord;
 use mw_mod_diet::Ward;
 use mw_mod_player::Mode;
 use mw_mod_terrain::TerrainRead;
-use mw_mod_vitals::{StatusEffects, StatusKind, Surroundings};
+use mw_mod_vitals::{ColdSensitivity, StatusEffects, StatusKind, Surroundings};
 use mw_player::Posture;
 use mw_session::PlayerId;
 use mw_world::BlockRegistry;
+
+mod hazard;
+use hazard::apply_effect_tick_hp;
+pub(super) use hazard::{adjusted_fall_damage, adjusted_fire_damage, should_drown};
 
 /// 脚低于此高度算掉进虚空，与单机相同。
 pub(super) const VOID_Y: f32 = -32.0;
@@ -57,6 +61,7 @@ impl AuthorityState {
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
+        env.freeze_immune = hazard::has_light_leather_armor(self, player);
         let base_fire_resist = self.players.state.core(player.0).map_or(0, |c| {
             c.active().loadout(self.players.registry()).fire_resist()
         });
@@ -106,20 +111,22 @@ impl AuthorityState {
             LocalTerrain::gather(snap, &self.catalog.block_table, &self.chunk_revs, lo, hi);
         let kind = |dy: f64| {
             let at = [feet[0], feet[1] + dy, feet[2]].map(|c| c.floor() as Coord);
-            let id = terrain
+            let name = terrain
                 .block(at)
                 .and_then(|b| self.catalog.block_names.get(b.0 as usize))
-                .and_then(|name| reg.lookup(name));
+                .map(String::as_str);
+            let id = name.and_then(|n| reg.lookup(n));
             let class = id.and_then(|id| reg.fluid_class(id));
             let def = id.and_then(|id| reg.def(id));
             (
                 class == Some(mw_world::FluidClass::Lava),
                 class == Some(mw_world::FluidClass::Water),
                 def.is_some_and(|d| d.solid && d.opaque),
+                hazard::is_powder_snow_name(name),
             )
         };
-        let (lava, water, _) = kind(f64::from(0.4_f32));
-        let (_, head_water, head_solid) = kind(eye);
+        let (lava, water, _, body_snow) = kind(f64::from(0.4_f32));
+        let (_, head_water, head_solid, head_snow) = kind(eye);
         Some(Surroundings {
             in_lava: lava,
             in_water: water,
@@ -132,6 +139,9 @@ impl AuthorityState {
             starving: false,
             max_air_ms: 0,
             fire_resist: 0,
+            in_powder_snow: body_snow || head_snow,
+            freeze_immune: false,
+            cold_sensitivity: ColdSensitivity::Normal,
         })
     }
 }
@@ -243,57 +253,7 @@ impl AuthorityState {
     }
 }
 
-/// 按定时状态效果修正火焰与岩浆伤害：防火生效时免疫（返回 `0`），否则原样返回。
-pub(super) fn adjusted_fire_damage(raw_dmg: u32, effects: &StatusEffects) -> u32 {
-    if effects.fire_damage_multiplier() == 0.0 {
-        0
-    } else {
-        raw_dmg
-    }
-}
-
-/// 按定时状态效果修正跌落伤害：缓降生效时免摔伤（返回 `0`），否则原样返回。
-pub(super) fn adjusted_fall_damage(raw_dmg: u32, effects: &StatusEffects) -> u32 {
-    if effects.fall_damage_negated() {
-        0
-    } else {
-        raw_dmg
-    }
-}
-
-/// 判断氧气耗尽后是否应当溺水：水下呼吸生效时免溺水，否则仅在 `air == 0` 时溺水。
-pub(super) fn should_drown(air: u32, effects: &StatusEffects) -> bool {
-    air == 0 && !effects.has(StatusKind::WaterBreathing)
-}
-
-/// 推进定时状态效果容器并返回 `(new_hp, delta)`：
-/// - 再生回复封顶到 `max_hp`（不压低已有超出上限的生命值）；
-/// - 中毒扣血对存活目标（`hp > 0`）最低保留 `1` HP，不直接致死；
-/// - `hp == 0` 时仍推进效果计时但不改变生命值；
-/// - `delta` 为相对入参 `hp` 的有符号净变化量。
-pub(super) fn apply_effect_tick_hp(
-    hp: u32,
-    max_hp: u32,
-    elapsed_ms: u64,
-    effects: &mut StatusEffects,
-) -> (u32, i64) {
-    let tick = effects.tick(elapsed_ms);
-    if hp == 0 {
-        return (0, 0);
-    }
-    let healed = if tick.heal > 0 {
-        hp.saturating_add(tick.heal).min(max_hp.max(hp))
-    } else {
-        hp
-    };
-    let after_poison = if tick.poison_damage > 0 {
-        healed.saturating_sub(tick.poison_damage).max(1)
-    } else {
-        healed
-    };
-    let delta = i64::from(after_poison) - i64::from(hp);
-    (after_poison, delta)
-}
-
+#[cfg(test)]
+mod hazard_tests;
 #[cfg(test)]
 mod tests;
