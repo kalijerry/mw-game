@@ -1,0 +1,8 @@
+{
+  "base:wildflower_cluster": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "bloom_gold"
+  }
+}

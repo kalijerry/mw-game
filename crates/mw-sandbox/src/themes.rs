@@ -58,6 +58,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "transport_auto"
     "mobility"
     "emitters"
+    "surface_biomes"
     "connectors"
 };
 
@@ -170,6 +171,42 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
         ]),
         "mobility" => Some(&["warp_pearl"]),
         "emitters" => Some(&["observer", "dispenser", "dropper"]),
+        "surface_biomes" => Some(&[
+            "coral_block_live",
+            "coral_block_dead",
+            "coral_fan",
+            "sea_lantern_bud",
+            "bamboo_stalk",
+            "mangrove_root",
+            "mud_block",
+            "water_lily_pad",
+            "firefly_shrub",
+            "terracotta_red",
+            "terracotta_ochre",
+            "terracotta_umber",
+            "leaves_blossom",
+            "petal_carpet",
+            "mycelium_turf",
+            "giant_shroom_cap",
+            "giant_shroom_stem",
+            "log_pale",
+            "leaves_pale",
+            "pale_moss",
+            "pale_hanging_moss",
+            "pale_eyebloom",
+            "pale_heart",
+            "resin_block",
+            "leaves_autumn_red",
+            "leaves_autumn_orange",
+            "leaves_autumn_yellow",
+            "bounce_fungus_small",
+            "bounce_fungus_large",
+            "bounce_fungus_stew",
+            "red_shrub",
+            "leaf_litter",
+            "wildflower_cluster",
+            "tall_dry_grass",
+        ]),
         "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
         _ => None,
     }

@@ -63,6 +63,8 @@ use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 #[cfg(feature = "factory")]
+pub(crate) use quick::crafter_item;
+#[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
 pub use tell::Tell;
@@ -171,6 +173,8 @@ impl VoxelGame {
             hide_production: std::env::var_os("MW_VISIBLE").is_some_and(|v| v == "0"),
             #[cfg(feature = "factory")]
             copied_recipe: None,
+            #[cfg(feature = "factory")]
+            copied_crafter: None,
             swept: None,
             build: Default::default(),
             build_assist: Default::default(),

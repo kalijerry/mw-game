@@ -157,3 +157,64 @@ fn replay_matches_across_1_2_4_8_threads_and_midway_reload() {
         }
     }
 }
+
+#[test]
+fn shared_life_tags_and_resonance_bounds_match_contract() {
+    use mw_actions::enchant::{
+        resonance_bounds, resonance_cube_cells, SCAN_CELL_COUNT, SCAN_DY_MAX, SCAN_DY_MIN,
+        SCAN_RADIUS_XZ,
+    };
+    use mw_actions::life::{LifeKind, TAG_DAMAGE, TAG_DIE, TAG_DOOR, TAG_EAT, TAG_SLEEP, TAG_TICK};
+
+    assert_eq!(LifeKind::Door.tag(), TAG_DOOR);
+    assert_eq!(TAG_DOOR, 11);
+    assert_eq!(LifeKind::Sleep.tag(), TAG_SLEEP);
+    assert_eq!(TAG_SLEEP, 12);
+    assert_eq!(LifeKind::Die.tag(), TAG_DIE);
+    assert_eq!(TAG_DIE, 13);
+    assert_eq!(LifeKind::Eat.tag(), TAG_EAT);
+    assert_eq!(TAG_EAT, 14);
+    assert_eq!(LifeKind::Damage.tag(), TAG_DAMAGE);
+    assert_eq!(TAG_DAMAGE, 15);
+    assert_eq!(LifeKind::Tick.tag(), TAG_TICK);
+    assert_eq!(TAG_TICK, 16);
+
+    let origin = [10, 64, -5];
+    let (lo, hi) = resonance_bounds(origin);
+    assert_eq!(lo, [6, 63, -9]);
+    assert_eq!(hi, [14, 66, -1]);
+    let cells: Vec<_> = resonance_cube_cells(origin).collect();
+    assert_eq!(cells.len(), SCAN_CELL_COUNT + 1);
+    assert!(cells.contains(&origin));
+    assert_eq!(cells.first().copied(), Some(lo));
+    assert_eq!(cells.last().copied(), Some(hi));
+    for c in &cells {
+        assert!((lo[0]..=hi[0]).contains(&c[0]));
+        assert!((lo[1]..=hi[1]).contains(&c[1]));
+        assert!((lo[2]..=hi[2]).contains(&c[2]));
+    }
+    assert_eq!(
+        (2 * SCAN_RADIUS_XZ + 1) * (2 * SCAN_RADIUS_XZ + 1) * (SCAN_DY_MAX - SCAN_DY_MIN + 1),
+        (SCAN_CELL_COUNT + 1) as i32
+    );
+
+    // 极值坐标下不溢出、不 panic，且落在饱和包围盒内。
+    let (max_lo, max_hi) = resonance_bounds([Coord::MAX, Coord::MAX, Coord::MAX]);
+    assert_eq!(max_hi, [Coord::MAX, Coord::MAX, Coord::MAX]);
+    assert!(resonance_cube_cells([Coord::MAX, Coord::MAX, Coord::MAX])
+        .all(|c| (max_lo[0]..=max_hi[0]).contains(&c[0])));
+    let (min_lo, min_hi) = resonance_bounds([Coord::MIN, Coord::MIN, Coord::MIN]);
+    assert_eq!(min_lo, [Coord::MIN, Coord::MIN, Coord::MIN]);
+    assert!(resonance_cube_cells([Coord::MIN, Coord::MIN, Coord::MIN])
+        .all(|c| (min_lo[0]..=min_hi[0]).contains(&c[0])));
+    assert_eq!(
+        resonance_cube_cells([Coord::MAX, 0, 0]).count(),
+        ((SCAN_RADIUS_XZ + 1) * (2 * SCAN_RADIUS_XZ + 1) * (SCAN_DY_MAX - SCAN_DY_MIN + 1))
+            as usize
+    );
+    assert_eq!(
+        resonance_cube_cells([Coord::MIN, 0, 0]).count(),
+        ((SCAN_RADIUS_XZ + 1) * (2 * SCAN_RADIUS_XZ + 1) * (SCAN_DY_MAX - SCAN_DY_MIN + 1))
+            as usize
+    );
+}

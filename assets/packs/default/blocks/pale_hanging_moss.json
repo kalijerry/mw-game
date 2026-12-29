@@ -1,0 +1,8 @@
+{
+  "base:pale_hanging_moss": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "leaf_vine"
+  }
+}
