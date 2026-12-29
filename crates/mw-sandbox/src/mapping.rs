@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 42] = [
+pub const RENAMED: [(&str, &str, bool); 53] = [
     ("base:lantern_hanging", "lantern", false),
     // 空岛版合出来的入场方块，放下就是圣所门面。
     ("base:sanctum_portal", "sanctum_gate", true),
@@ -58,6 +58,18 @@ pub const RENAMED: [(&str, &str, bool); 42] = [
     ("base:wooden_door_upper_open", "wooden_door", false),
     // 床头拆了掉整张床；放置只能放床尾。
     ("base:bed_head", "bed", false),
+    // 拐角齿轮其余 11 个正交面变体拆下来都是 gear_corner；放置走默认 base:gear_corner。
+    ("base:gear_corner_nx_ny", "gear_corner", false),
+    ("base:gear_corner_nx_py", "gear_corner", false),
+    ("base:gear_corner_nx_nz", "gear_corner", false),
+    ("base:gear_corner_nx_pz", "gear_corner", false),
+    ("base:gear_corner_px_ny", "gear_corner", false),
+    ("base:gear_corner_px_nz", "gear_corner", false),
+    ("base:gear_corner_px_pz", "gear_corner", false),
+    ("base:gear_corner_ny_nz", "gear_corner", false),
+    ("base:gear_corner_ny_pz", "gear_corner", false),
+    ("base:gear_corner_py_nz", "gear_corner", false),
+    ("base:gear_corner_py_pz", "gear_corner", false),
 ];
 
 /// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。
@@ -84,7 +96,7 @@ pub const DROP_OVERRIDES: [(&str, &str); 15] = [
 
 /// 生存模式破坏时不产出任何掉落的方块（优先于同名物品回退，保留物品查找与放置能力）。
 // 活格会自己生出新格，挖了掉物品就是凭空造料；主线传送门、已点亮门座与晶柱同样不掉物品。
-pub const NO_DROP_BLOCKS: [&str; 7] = [
+pub const NO_DROP_BLOCKS: [&str; 13] = [
     mw_world::SNOW_LAYER,
     "base:lattice_cell",
     "base:cinder_portal",
@@ -92,6 +104,12 @@ pub const NO_DROP_BLOCKS: [&str; 7] = [
     "base:sanctum_portal",
     "base:sanctum_crystal",
     "base:return_portal",
+    "base:piston_head",
+    "base:piston_head:east",
+    "base:piston_head:south",
+    "base:piston_head:west",
+    "base:piston_head:up",
+    "base:piston_head:down",
 ];
 
 /// 方块破坏时的掉落来源分类。
@@ -119,24 +137,8 @@ pub fn is_no_drop(block: &str) -> bool {
 
 pub use crate::mapping_trees::{
     floor_sapling, graft_native, graft_sapling, leaf_bonus, LEAF_FRUIT, LEAF_SAPLINGS,
-    NATIVE_SAPLING, SHEARS_HARVEST,
+    NATIVE_SAPLING, SEED_GRASS, SHEARS_HARVEST, WILD_SEEDS,
 };
-
-/// 能藏着野生麦种的草。
-pub const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
-
-/// 草里另外藏着的其他作物种子。
-#[rustfmt::skip]
-pub const WILD_SEEDS: [&str; 32] = [
-    "seed_rye", "seed_rice", "seed_maize", "seed_carrot",
-    "seed_cabbage", "seed_potato", "seed_bean", "seed_pumpkin",
-    "seed_tomato", "seed_chili", "seed_melon", "seed_berry",
-    "seed_coffee", "seed_tea", "seed_hops", "seed_grape",
-    "seed_cane", "seed_flax", "seed_bamboo", "seed_cactus",
-    "seed_glowcap", "seed_cocoa", "seed_peanut", "seed_cucumber",
-    "seed_garlic", "seed_leek", "seed_beet", "seed_barley",
-    "seed_cotton", "seed_sunseed", "seed_herb", "seed_shroom",
-];
 
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
 ///
@@ -278,7 +280,8 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
         .iter()
         .find(|(_, i, place)| *place && *i == item)
         .map(|(b, _, _)| (*b).to_owned())
-        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned));
+        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned))
+        .or_else(|| crate::signal_names::extra_block_for_item(item).map(str::to_owned));
     let own = format!("base:{item}");
     if RENAMED
         .iter()

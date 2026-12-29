@@ -13,9 +13,8 @@ mod command;
 mod later;
 use mw_gates::world_gate_network_later::GateSignal;
 use mw_gates::world_gated_realm_later::{Entrance, RecordPanel};
-use mw_gates::{
-    Address, AddressBook, Ends, Link, LinkPhase, Rules, Trial, TrialProgress, TrialState,
-};
+pub use mw_gates::{address_text, parse_address, Address, Ends, LinkPhase};
+use mw_gates::{AddressBook, Link, Rules, Trial, TrialProgress, TrialState};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -71,6 +70,8 @@ pub enum GateEvent {
 pub struct GatesSnapshot {
     /// 按建造序号保存目的地与通行门槛。
     pub destinations: Vec<(Address, u8)>,
+    /// 按建造序号保存的地址簿条目（地址与名称标签）。
+    pub entries: Vec<(Address, String)>,
     /// 拨号中的或最后一次成功拨通的目的地及阶段。
     pub link: Option<(Address, LinkPhase)>,
     /// 调用端可用能量。
@@ -191,6 +192,7 @@ impl System for Gates {
 
     fn snapshot(&self) -> GatesSnapshot {
         let mut v = self.view.clone();
+        v.entries = self.book.entries().to_vec();
         v.link = self.link.as_ref().map(|l| (l.target(), l.phase()));
         v.records = self.records.iter().map(|(z, r)| (*z, r.best())).collect();
         v.entrance_open = self.entrance.is_open();

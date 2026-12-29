@@ -166,6 +166,11 @@ impl Play {
         self.gpu.set_breach(self.vui.site_gaps());
         self.gpu.apply_peek(&mut self.overlay.peek);
         let touch = (!self.vui.ui.open() && !self.overlay.captures()).then_some(&self.touch);
+        let external_quest_tracker = self.overlay.shows_quest_goal(&hud);
+        self.vui
+            .ui
+            .ui
+            .set_quest_tracker_external(external_quest_tracker);
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);

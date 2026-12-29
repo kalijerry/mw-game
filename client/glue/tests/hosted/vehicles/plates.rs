@@ -70,6 +70,26 @@ fn a_placed_plate_runs_the_way_it_was_extended() {
     );
 }
 
+/// 等客户端载具镜像姿态稳定（不推进世界、不发输入），避免读到旧的轮询帧。
+fn settle_pose(b: &mut Stepper) {
+    let key = b.game.vehicles()[0];
+    let mut prev = b.game.vehicle_pose(key).unwrap().at;
+    let mut steady = std::time::Instant::now();
+    let deadline = steady + std::time::Duration::from_secs(3);
+    while steady.elapsed() < std::time::Duration::from_millis(320)
+        && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        b.net.receive(&mut b.game, &b.items, &mut b.inv);
+        let now = b.game.vehicle_pose(key).unwrap().at;
+        let moved = (0..3).any(|i| (now[i] - prev[i]).abs() > 1e-4);
+        if moved {
+            prev = now;
+            steady = std::time::Instant::now();
+        }
+    }
+}
+
 #[test]
 fn a_hull_floats_takes_a_hit_leaks_and_is_welded() {
     let World {
@@ -94,6 +114,7 @@ fn a_hull_floats_takes_a_hit_leaks_and_is_welded() {
         .expect("能出发");
     b.until("船出现了", |b| b.game.vehicles().len() == 1)
         .unwrap();
+    b.net.enable_virtual_clock();
     let ship = b.game.vehicles()[0];
     // 出发那一刻船还没动：记下前舷下层一块板在船上的位置。
     let pose = b.game.vehicle_pose(ship).unwrap();
@@ -101,18 +122,29 @@ fn a_hull_floats_takes_a_hit_leaks_and_is_welded() {
     let front = [o.x as f64 + 0.5, o.y as f64 + 2.5, o.z as f64 - 2.5];
     let plate = pose.point_in(front);
     b.beats(200).unwrap();
+    settle_pose(&mut b);
     let afloat = height(&b);
     println!("浮着：{afloat:.3}，损伤 {:?}", b.game.hull_damage(ship));
     for _ in 0..3 {
         look_at(&mut b, plate);
+        // 推进 2 拍（100ms > TURN 60ms）并同步冲刷位姿，确保服务端按最新视线开炮。
+        b.beats(2).unwrap();
+        let n = b.net.replies.len();
         b.net.server_command("/shell 10".to_owned());
-        b.beats(20).unwrap();
+        b.until("/shell 10", |b| b.net.replies.len() > n).unwrap();
+        let (ok, msg) = &b.net.replies[n];
+        assert!(*ok, "/shell 10: {msg}");
+        b.beats(18).unwrap();
     }
     let hit = b.game.hull_damage(ship);
     assert!(hit.0 > 0 && hit.1 > 0, "炮弹要留下凹痕、打裂接缝：{hit:?}");
     b.beats(200).unwrap();
+    settle_pose(&mut b);
     let flooded = height(&b);
-    assert!(flooded < afloat - 0.5, "进水要下沉：{afloat} → {flooded}");
+    assert!(
+        flooded < afloat - 0.5,
+        "进水要下沉：{afloat} → {flooded}（损伤 {hit:?}）"
+    );
 
     // 换上补焊枪，对着挨打的那块板右键。
     b.hold("welding_torch", 1).unwrap();

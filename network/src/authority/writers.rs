@@ -46,8 +46,10 @@ pub(super) const CARTOGRAPHY: u64 = u64::MAX - 18;
 pub(super) const CARTS: u64 = u64::MAX - 19;
 /// 掉落物穿过维度门。
 pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
+/// 门网络命令。
+pub(super) const GATES: u64 = u64::MAX - 21;
 /// 纯底座生物生态战利品掉落。
-pub(super) const ECOLOGY: u64 = u64::MAX - 21;
+pub(super) const ECOLOGY: u64 = u64::MAX - 22;
 
 #[cfg(test)]
 mod tests {
@@ -75,6 +77,7 @@ mod tests {
             super::CARTOGRAPHY,
             super::CARTS,
             super::PORTAL_DROPS,
+            super::GATES,
             super::ECOLOGY,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
