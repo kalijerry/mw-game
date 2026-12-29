@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"potion_light_splash","resolution":{"width":16,"height":16},"elements":[{"uuid":"f49223d3-aa95-5c1a-9f4d-98ba3487f125","name":"potion_light_splash","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["f49223d3-aa95-5c1a-9f4d-98ba3487f125"],"groups":[],"textures":[{"uuid":"f671feb0-7ead-5abb-8ff1-eecf0a1d4a32","id":"0","name":"potion_light_splash.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdklEQVR4nGNgoBAw4pKYlev6H5mfNnk3VrU4Ddhy5QGKAT46CljVMuF3IGEwkgxAD1S8BuBSjA1gjZr/D7qwGrD1SxhGdGK4AJ/tOtucMORZsCl6iMsELADFBcT4Hd0VKAbgSq7I4IrXPhR1GF644rWPkBnUBQBfyCu/0lDRagAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_light_splash",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "f49223d3-aa95-5c1a-9f4d-98ba3487f125",
+			"name": "potion_light_splash",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"f49223d3-aa95-5c1a-9f4d-98ba3487f125"
+	],
+	"textures": [
+		{
+			"uuid": "f671feb0-7ead-5abb-8ff1-eecf0a1d4a32",
+			"name": "potion_light_splash.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABRElEQVR4nGNgoCfoCjD/D8LIYiykaDYwkGFQ15IGcf+XbTjJCGIwEaN519Ku/4WzJzFcuPAEzD//QhAux0RIs6eDLdzJHAZWDBV9txg+cHwlzgueDrb/XT9yMlzp2cOgfOAKw/nDjxgYBDhQ1DDh01yY6gtm+5tIgGnDCEOw7dsPHAb7HwQYsWnctLoHzN6/6yCYvnH7OZjefuAMimYML3hCNbMI8ID5lobvIbY83stw/YczVpcyYXPy9/PdYJpHNYbhxKatYLYmx14GTwcTlEDFCANHN3uGu/taGI7uOwc3xKV4OVye/dMZ3C6A+fnx/YdgNrIh1k5GDIcvsDNgA0wwBihw+mdvZvgvG8Nw7xU/3JDqiDQwW0TDhmHDOYg6ZANQAhEqCQ4LBzd7sNh/2YMMc7Y9xxoDIIAhAALoAYVkOPUBAENPg0+E+E1rAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

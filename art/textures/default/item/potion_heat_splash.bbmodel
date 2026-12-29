@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"potion_heat_splash","resolution":{"width":16,"height":16},"elements":[{"uuid":"b1e3f864-f32c-5b43-b8b3-c2c2140b799f","name":"potion_heat_splash","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["b1e3f864-f32c-5b43-b8b3-c2c2140b799f"],"groups":[],"textures":[{"uuid":"4ad11fb9-3dce-535f-affd-eb30be09f4da","id":"0","name":"potion_heat_splash.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAd0lEQVR4nGNgoBAw4pKYlev6H5mfNnk3VrU4Ddhy5QGKAT46CljVMuF3IGEwkgxAD1S8BuBSjA2wYBP0PnMCpyvQoxPDBfhs54vJwZDHcAFfTA7DYVwmYAEoLiDG7+iuQDEAV3JFBp+WTEFRh+GFT0umEDKDugAALhArNeweKE4AAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_heat_splash",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "b1e3f864-f32c-5b43-b8b3-c2c2140b799f",
+			"name": "potion_heat_splash",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"b1e3f864-f32c-5b43-b8b3-c2c2140b799f"
+	],
+	"textures": [
+		{
+			"uuid": "4ad11fb9-3dce-535f-affd-eb30be09f4da",
+			"name": "potion_heat_splash.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMklEQVR4nGNgoCfoCjD/D8LIYiykaDYwkGFQ15IGcf+XbTjJCGIwEaP5cE/N/9LeWoYLF56A+edfCMLlmAhpDlQ1hDtZkEWLoaLvFsOPty+J80KgquF/Wx5RhtNLTzFI3XzEcOzKIwYGAQ4UNUz4NBele4PZ/iYSYNpKRxFs+/rb58H+BwFGbBrX7WgGs4+sPwGmb5x4Cqa3XbyAohnDBYFImhkubGawSRZlsFF8zaD4/QJObzJhczJI89vTpyFsngdgCmSIl74BSqBiuMAm0ILh7ew6sKYLlxHqTj9jh/j3yUXcLoD5GabROU8MTDOYeTFUdPAzHH7Mz4ANMCJzYN64uWYbQ3KjKFy8o+Ijg4iyJtZAREkHYMmZDJCwULGAu0pE+SlWzRguQHYJuhg2zVQBANskfhojFtK+AAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}
