@@ -8,15 +8,20 @@ use mw_world::Coord;
 pub(in crate::authority) type ActiveActor = (u64, String, [Coord; 3]);
 
 impl Wildlife {
-    /// 全部活动个体，按编号有序。停放的个体不在内。
-    #[cfg_attr(not(feature = "husbandry"), allow(dead_code))]
-    pub(in crate::authority) fn active_actors(&self) -> Vec<ActiveActor> {
+    /// 全部活动个体（纯底座生态共用），按编号有序。停放的个体不在内。
+    pub(in crate::authority) fn active_actors_all(&self) -> Vec<ActiveActor> {
         let names = self.actors.names();
         self.actors
             .book()
             .active()
             .filter_map(|rec| Some((rec.id, names.name(rec.kind)?.to_owned(), rec.pose.pos_mm)))
             .collect()
+    }
+
+    /// 全部活动个体，按编号有序。停放的个体不在内。
+    #[cfg_attr(not(feature = "husbandry"), allow(dead_code))]
+    pub(in crate::authority) fn active_actors(&self) -> Vec<ActiveActor> {
+        self.active_actors_all()
     }
 
     /// 让 `walk` 接手一批个体的走动：它返回新脚位和朝向的个体按此摆放，原有的直线游走停掉。
@@ -61,16 +66,15 @@ impl Wildlife {
     }
 
     /// 移除个体（卸载/普通销毁，不记入近期击杀）。
-    #[cfg_attr(not(any(feature = "combat", feature = "husbandry")), allow(dead_code))]
     pub(in crate::authority) fn despawn(&mut self, id: u64) {
         self.hurt_seqs.remove(&id);
         self.down_actors.remove(&id);
         self.cadence.remove(id);
+        self.ecology.remove(id);
         self.run_actor_op(ActorOp::Despawn { id });
     }
 
     /// 击杀并移除个体，写入近期击杀表以区分死亡与卸载。
-    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
     pub(in crate::authority) fn kill(&mut self, id: u64) {
         if let Some(rec) = self.actors.book().get(id) {
             self.deaths.record(id, super::wire::chunk(rec.pose.pos_mm));
