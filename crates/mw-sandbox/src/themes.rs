@@ -70,6 +70,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "base_saplings_core"
     "base_saplings_extra"
     "base_world_flora"
+    "dyes_extra"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -280,6 +281,16 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "sapling_fruit",
             "sapling_frost",
             "sapling_palm",
+        ]),
+        "dyes_extra" => Some(&[
+            "dye_light_gray",
+            "dye_gray",
+            "dye_brown",
+            "dye_lime",
+            "dye_cyan",
+            "dye_light_blue",
+            "dye_magenta",
+            "dye_pink",
         ]),
         _ => None,
     }

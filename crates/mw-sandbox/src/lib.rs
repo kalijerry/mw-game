@@ -8,6 +8,8 @@ pub mod blocks;
 pub mod brewing;
 pub mod brewing_recipes;
 pub mod bucket;
+pub mod building_palette;
+mod building_palette_rules;
 pub mod campfire;
 pub mod cartography;
 pub mod casting_bed;
