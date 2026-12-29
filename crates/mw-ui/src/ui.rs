@@ -39,6 +39,8 @@ pub enum Screen {
     Site(Box<SiteScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Casting(Box<crate::casting_screen::CastingScreen>),
+    /// 制图台专用界面（放大比例 / 复制分身 / 锁定副本）。
+    Cartography(Box<crate::cartography_screen::CartographyScreen>),
     /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
     Enchant(Box<crate::enchant_screen::EnchantScreen>),
     /// 载具蓝图工坊与车队/停靠管理面板。

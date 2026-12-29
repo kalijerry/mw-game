@@ -6,7 +6,7 @@ use mw_coord::Coord;
 use mw_factory_host::{ChestSource, Lane, SourceSlot};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::crafter::CRAFTER_OUTPUT;
-use mw_mod_containers::{crafter_gives, Chest, Containers, RATIO};
+use mw_mod_containers::{crafter_gives, Containers, RATIO};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -40,6 +40,10 @@ impl ChestSource for ServerChests<'_> {
                 })
                 .collect(),
         )
+    }
+
+    fn has_chest(&self, pos: [Coord; 3]) -> bool {
+        self.0.get(pos).is_some_and(|c| !c.is_furnace())
     }
 
     fn slot_cap(&self, pos: [Coord; 3]) -> Option<u32> {
@@ -83,40 +87,51 @@ impl ChestSource for ServerChests<'_> {
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {
-        let mut slots: Vec<Option<ItemStack>> = match self.0.get(pos) {
-            Some(c) => c.slots().to_vec(),
-            None => vec![None; len],
-        };
-        let cap_of = self.0.get(pos).and_then(Chest::slot_cap);
-        let converting = self.0.get(pos).is_some_and(Chest::converting);
+        self.write_stamped(pos, len, changes).0
+    }
+
+    fn write_stamped(
+        &mut self,
+        pos: [Coord; 3],
+        len: usize,
+        changes: &[(usize, Option<(u32, u32)>)],
+    ) -> (Vec<(u32, u32)>, Option<u64>) {
+        let existed = self.0.get(pos).is_some_and(|c| !c.is_furnace());
         let mut overflow = Vec::new();
-        for &(i, new) in changes {
-            let Some(slot) = slots.get_mut(i) else {
-                if let Some((item, count)) = new {
-                    overflow.push((item, count));
-                }
-                continue;
-            };
-            match new {
-                None => *slot = None,
-                Some((mut item, mut count)) => {
-                    // 换算抽屉里只存小件。
-                    let small = self.0.pairs().get(&ItemId(item)).filter(|_| converting);
-                    if let Some(small) = small {
-                        (item, count) = (small.0, count.saturating_mul(RATIO));
+        let mut converting = false;
+        let seq = self.0.modify_slots(pos, len, |chest, items, pairs| {
+            let cap_of = chest.slot_cap();
+            converting = chest.converting();
+            let slots = chest.slots_mut();
+            for &(i, new) in changes {
+                let Some(slot) = slots.get_mut(i) else {
+                    if let Some((item, count)) = new {
+                        overflow.push((item, count));
                     }
-                    let cap = cap_of
-                        .unwrap_or_else(|| self.0.items().max_stack(ItemId(item)))
-                        .max(1);
-                    let kept = count.min(cap);
-                    *slot = Some(ItemStack::new(ItemId(item), kept));
-                    if count > kept {
-                        overflow.push((item, count - kept));
+                    continue;
+                };
+                match new {
+                    None => *slot = None,
+                    Some((mut item, mut count)) => {
+                        // 换算抽屉里只存小件。
+                        if converting {
+                            if let Some(small) = pairs.get(&ItemId(item)) {
+                                (item, count) = (small.0, count.saturating_mul(RATIO));
+                            }
+                        }
+                        let cap = cap_of
+                            .unwrap_or_else(|| items.max_stack(ItemId(item)))
+                            .max(1);
+                        let kept = count.min(cap);
+                        *slot = Some(ItemStack::new(ItemId(item), kept));
+                        if count > kept {
+                            overflow.push((item, count - kept));
+                        }
                     }
                 }
             }
-        }
-        self.0.set_slots(pos, slots);
-        overflow
+        });
+        let stamp = (existed && !converting && overflow.is_empty()).then_some(seq);
+        (overflow, stamp)
     }
 }
