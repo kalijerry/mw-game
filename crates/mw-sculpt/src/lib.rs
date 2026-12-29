@@ -7,6 +7,7 @@
 
 pub mod clipboard;
 pub mod history;
+pub mod mirror;
 pub mod ops;
 pub mod ops_move;
 pub mod pattern;
@@ -21,6 +22,7 @@ pub mod world_ops;
 
 pub use clipboard::Clipboard;
 pub use history::{Change, EditRecord, History, DEFAULT_MAX_HISTORY};
+pub use mirror::{mirror_pos, mirror_region, plan_replace_mirrored, plan_set_mirrored, MirrorAxis};
 pub use ops::{distr, plan_faces, plan_hollow, plan_overlay, plan_replace, plan_set, plan_walls};
 pub use ops_move::{plan_line, plan_move, plan_stack};
 pub use pattern::{resolve_block, Mask, Pattern};

@@ -26,6 +26,7 @@ pub(super) const INTERFACE: &[Cell] = &[
     Cell::Field(Field::UiBrightness),
     Cell::Field(Field::Language),
     Cell::Field(Field::LookPanel),
+    Cell::Field(Field::BuildGhostPreview),
     Cell::Field(Field::SceneHints),
     Cell::Field(Field::AdvancedTips),
     Cell::Field(Field::PrivacyMode),

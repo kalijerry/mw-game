@@ -78,6 +78,7 @@ impl Settings {
             Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
+            Field::BuildGhostPreview => on_off(self.build_ghost_preview),
             Field::DevTools => on_off(self.dev_tools),
             Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
                 "settings.val.auto"
