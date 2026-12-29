@@ -7,6 +7,8 @@ use mw_world::{BlockPos, Coord};
 /// 岛的水平范围和树能长到的高度。
 const SPAN: Coord = 8;
 const HEIGHTS: std::ops::RangeInclusive<Coord> = 64..=76;
+/// 查挡光时比树高再往上看几格。
+const SKY: Coord = 16;
 /// 同时种几棵。
 const PLOTS: usize = 3;
 /// 敲树叶时最多收这么多棵苗。
@@ -70,11 +72,17 @@ impl Bot {
 
     /// 没树可砍：补种几棵。树苗从树叶里敲。
     fn replant(&mut self) -> Result<(), Stuck> {
-        let planted = self.growing("base:sapling_oak").len();
+        // 头顶被挡住的苗不长（多半是自己垫脚留下的方块），不算数。
+        let planted = self.saplings_in_light();
         if planted >= PLOTS {
             return Ok(());
         }
         let need = (PLOTS - planted) as u32;
+        // 枯叶自己掉的苗躺在地上，先去捡。
+        if self.free("sapling_oak") < need {
+            let had = self.have("sapling_oak");
+            self.pick_up("sapling_oak", had);
+        }
         self.fetch("sapling_oak", need);
         if self.free("sapling_oak") < need {
             self.harvest("base:leaves", "sapling_oak", need);
@@ -83,14 +91,19 @@ impl Bot {
         for p in self.growing("base:grass") {
             let up = p.offset([0, 1, 0]);
             // 离水和边上留一格，树冠别盖住出生点的工位。
-            if !self.is_solid(up) && !self.wet(up) && p.x.abs() <= 3 && p.z.abs() <= 3 {
+            if !self.is_solid(up)
+                && !self.wet(up)
+                && self.sunlit(up)
+                && p.x.abs() <= 3
+                && p.z.abs() <= 3
+            {
                 spots.push(up);
             }
         }
         // 种在远离出生点的角上。
         spots.sort_by_key(|p| std::cmp::Reverse(p.x.abs() + p.z.abs()));
         for at in spots {
-            if self.free("sapling_oak") == 0 || self.growing("base:sapling_oak").len() >= PLOTS {
+            if self.free("sapling_oak") == 0 || self.saplings_in_light() >= PLOTS {
                 break;
             }
             let near = |q: &BlockPos| (q.x - at.x).abs() + (q.z - at.z).abs() < 4;
@@ -103,5 +116,18 @@ impl Bot {
             return Err("树砍完了，树叶也没敲出能种的树苗".into());
         }
         Ok(())
+    }
+
+    fn saplings_in_light(&self) -> usize {
+        let all = self.growing("base:sapling_oak").into_iter();
+        all.filter(|&p| self.sunlit(p)).count()
+    }
+
+    /// 头顶一直到树能长到的高处都没有挡光的方块。
+    fn sunlit(&self, at: BlockPos) -> bool {
+        (at.y + 1..=*HEIGHTS.end() + SKY).all(|y| {
+            let p = BlockPos::new(at.x, y, at.z);
+            !self.is_solid(p) || self.name(p) == "base:leaves"
+        })
     }
 }
