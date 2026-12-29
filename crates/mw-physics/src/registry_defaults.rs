@@ -45,12 +45,28 @@ const DEFAULT_MATERIALS: &[(&str, MaterialDef)] = &[
         },
     ),
     ("base:player", PLAIN_MATERIAL),
+    (
+        "base:pack_ice",
+        MaterialDef {
+            static_friction: 0.04,
+            kinetic_friction: 0.02,
+            restitution: 0.0,
+        },
+    ),
+    (
+        "base:blue_ice",
+        MaterialDef {
+            static_friction: 0.008,
+            kinetic_friction: 0.004,
+            restitution: 0.0,
+        },
+    ),
 ];
 
 const DEFAULT_BLOCK_BINDINGS: &[(&str, &str)] = &[
     ("base:ice", "base:ice"),
-    ("base:pack_ice", "base:ice"),
-    ("base:blue_ice", "base:ice"),
+    ("base:pack_ice", "base:pack_ice"),
+    ("base:blue_ice", "base:blue_ice"),
     ("base:sand", "base:sand"),
     ("base:red_sand", "base:sand"),
     ("base:gravel", "base:sand"),
@@ -254,7 +270,10 @@ pub(crate) fn register_defaults(builder: &mut PhysicsRegistryBuilder) {
         let _ = builder.register_armor_material(MaterialId(id.to_owned()), def, "base");
     }
     let player = MaterialId("base:player".to_owned());
-    for &(id, def) in &DEFAULT_MATERIALS[1..5] {
+    for &(id, def) in DEFAULT_MATERIALS[1..5]
+        .iter()
+        .chain(DEFAULT_MATERIALS[6..8].iter())
+    {
         let _ = builder.register_pair_override(MaterialPairOverride {
             pair: (player.clone(), MaterialId(id.to_owned())),
             effective: def,

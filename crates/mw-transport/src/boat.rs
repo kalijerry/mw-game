@@ -25,6 +25,18 @@ pub struct BoatParams {
     pub reverse_speed: f32,
     /// 在陆地上用桨撑着走的最高速度。
     pub land_speed: f32,
+    /// 在普通冰上划行的目标高速。
+    pub ice_speed: f32,
+    /// 在浮冰上划行的目标高速。
+    pub pack_ice_speed: f32,
+    /// 在蓝冰干线上划行的目标超高速。
+    pub blue_ice_speed: f32,
+    /// 冰道划桨驱动加速度，每单位质量。
+    pub ice_accel: f32,
+    /// 冰道高速气动阻尼，每秒。
+    pub ice_drag: f32,
+    /// 冰道转向时的侧向龙骨阻力，每秒（保持可控漂移）。
+    pub ice_side_grip: f32,
     /// 往前划的推力，每单位质量。
     pub accel: f32,
     /// 往后划的最大推力，每单位质量。
@@ -52,6 +64,12 @@ impl Default for BoatParams {
             water_speed: 8.0,
             reverse_speed: 2.5,
             land_speed: 0.8,
+            ice_speed: 24.0,
+            pack_ice_speed: 40.0,
+            blue_ice_speed: 72.0,
+            ice_accel: 12.0,
+            ice_drag: 0.02,
+            ice_side_grip: 2.5,
             accel: 6.0,
             back_accel: 4.0,
             drag: 0.35,

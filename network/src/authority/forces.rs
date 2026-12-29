@@ -79,7 +79,9 @@ pub(super) fn block_material(physics: &PhysicsRegistry, name: &str) -> (Material
         mat.clone()
     } else {
         let key = match name.strip_prefix("base:").unwrap_or(name) {
-            "ice" | "pack_ice" | "blue_ice" => "base:ice",
+            "ice" => "base:ice",
+            "pack_ice" => "base:pack_ice",
+            "blue_ice" => "base:blue_ice",
             "sand" | "red_sand" | "gravel" => "base:sand",
             "clay" | "silt" => "base:mud",
             "snow" => "base:snow",
