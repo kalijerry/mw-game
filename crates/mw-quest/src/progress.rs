@@ -133,7 +133,7 @@ impl Progress {
         done
     }
 
-    fn put(&mut self, quest: &Quest, task: &Task, value: u32) {
+    pub(crate) fn put(&mut self, quest: &Quest, task: &Task, value: u32) {
         let e = self.entries.entry(quest.id.clone()).or_default();
         e.counts.insert(task.key(), value.min(task.target()));
     }
