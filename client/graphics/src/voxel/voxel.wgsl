@@ -8,7 +8,7 @@ struct Globals {
     inv_view_proj: mat4x4<f32>,
     eye_time: vec4<f32>,    // xyz eye, w seconds
     sun: vec4<f32>,         // xyz direction to the sun, w daylight 0..1
-    fog: vec4<f32>,         // rgb fog colour, w unused
+    fog: vec4<f32>,         // rgb fog colour, w effect bitmask (4096 = improved sky-blended fog)
     range: vec4<f32>,       // x fog start, y fog end, z 1 when target is sRGB, w mip bias
     zenith: vec4<f32>,
     horizon: vec4<f32>,
@@ -26,12 +26,14 @@ struct Globals {
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
+@group(1) @binding(7) var tiles_third: texture_2d_array<f32>;
 @group(1) @binding(15) var atlas: texture_2d_array<f32>; // 手画机器的整张贴图，见 atlas.wgsl
 
-// 层号到 2048 换到第二页。层号整个三角形都一样，分支里取样的导数仍然对。
+// 层号每 2048 换一页。层号整个三角形都一样，分支里取样的导数仍然对。
 const PAGE: u32 = 2048u;
 fn tile_color(uv: vec2<f32>, tile: u32) -> vec4<f32> {
     if tile >= ATLAS { return textureSampleBias(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), g.range.w); }
+    if tile >= PAGE * 2u { return textureSampleBias(tiles_third, tile_sampler, uv, tile - PAGE * 2u, g.range.w); }
     if tile >= PAGE { return textureSampleBias(tiles_more, tile_sampler, uv, tile - PAGE, g.range.w); }
     return textureSampleBias(tiles, tile_sampler, uv, tile, g.range.w);
 }
@@ -174,6 +176,18 @@ fn encode(c: vec3<f32>) -> vec4<f32> {
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 1.);
 }
 
+fn fog_target(world: vec3<f32>) -> vec3<f32> {
+    if (u32(g.fog.w) & 4096u) == 0u { return g.fog.rgb; }
+    let delta = world - g.eye_time.xyz;
+    let d = length(delta);
+    let dir = delta / max(d, 1e-3);
+    let up = clamp(dir.y, 0., 1.);
+    var c = mix(g.horizon.rgb, g.zenith.rgb, pow(up, 0.55));
+    let sun = max(dot(dir, g.sun.xyz), 0.);
+    c += vec3(1., 0.85, 0.6) * (pow(sun, 12.) * 0.18 * g.sun.w);
+    return mix(c, g.fog.rgb, smoothstep(0., 0.15, -dir.y));
+}
+
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     // 手里的光源离眼睛很近，用到眼睛的距离算。
     let block = max(i.light.x, g.held.w - i.dist / 15.);
@@ -182,7 +196,7 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     let warm = vec3(1., 0.93, 0.82) * block + vec3(1.) * (1. - block);
     let colour = tex.rgb * lit * i.shade * mix(vec3(1.), warm, 0.5);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
-    return mix(colour, g.fog.rgb, f);
+    return mix(colour, fog_target(i.world), f);
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
@@ -190,7 +204,7 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     if is_flame(i.flags) {
         let f = flame_color(i.uv, i.tile, i.world);
         if f.a <= 0. { discard; }
-        return encode(mix(f.rgb, g.fog.rgb, smoothstep(g.range.x, g.range.y, i.dist)));
+        return encode(mix(f.rgb, fog_target(i.world), smoothstep(g.range.x, g.range.y, i.dist)));
     }
     if tex.a < 0.5 { discard; }
     return encode(shade(i, vec4(tex.rgb * mix(vec3(1.), vec3(1., 0.35, 0.35), i.hurt), tex.a)));

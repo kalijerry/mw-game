@@ -109,7 +109,7 @@ impl AuthorityState {
         if amount > 0 && hay {
             amount = mw_sandbox::camping::hay_bale_fall_damage(amount);
         }
-        if amount == 0 || self.creative(id) || !self.server.srv_world.gamerules.fall_damage {
+        if amount == 0 || self.mode_flight(id) || !self.server.srv_world.gamerules.fall_damage {
             return;
         }
         // 已经死了或刚进场还没有体征时不算。
@@ -143,7 +143,11 @@ impl AuthorityState {
 
     fn under(&self, id: PlayerId, ticket: &[u8; 32], pose: &PlayerPose) -> Under {
         let feet = pose.feet;
-        if pose.aboard.is_some() || self.allowance(id).fly || self.wildlife.rides(id.0) {
+        if pose.aboard.is_some()
+            || self.mode_flight(id)
+            || self.allowance(id).fly
+            || self.wildlife.rides(id.0)
+        {
             return Under::Soft;
         }
         if self.soft_at(id, pose) {
@@ -166,7 +170,7 @@ impl AuthorityState {
                 .held()
                 .map(|s| self.players.registry().get(s.item));
             held.is_some_and(|d| d.key == "glider")
-        });
+        }) || (pose.prone && !pose.crouching && self.wearing_usable_aero_glider(id));
         // 滑翔只看手上拿的，潜行与否都算，和客户端的下落物理一致。
         if gliding {
             return true;
@@ -194,14 +198,17 @@ impl AuthorityState {
             let def = world.block(c).and_then(|b| reg.def(b));
             def.is_some_and(|d| is_climbable(&d.name))
         });
-        // 脚下或脚所在的格是弹跳垫或粘液块（非潜行）；贴着蜂蜜块侧壁时缓滑免摔伤。
-        let under_slime = !pose.crouching
-            && [cell(x, y, z), cell(x, y - 0.05, z), cell(x, y - 1.0, z)]
-                .iter()
-                .any(|&c| {
-                    let def = world.block(c).and_then(|b| reg.def(b));
-                    def.is_some_and(|d| mw_sandbox::signal_names::is_slime_block(&d.name))
-                });
+        let mobility_soft = [
+            cell(x, y, z),
+            cell(x, y + 1.0, z),
+            cell(x, y - 0.05, z),
+            cell(x, y - 1.0, z),
+        ]
+        .iter()
+        .any(|&c| {
+            let def = world.block(c).and_then(|b| reg.def(b));
+            def.is_some_and(|d| mw_player::is_mobility_fall_safe(&d.name, pose.crouching))
+        });
         let honey_wall = [
             (HALF + 0.06, 0.0),
             (-(HALF + 0.06), 0.0),
@@ -222,7 +229,7 @@ impl AuthorityState {
                 let def = world.block(c).and_then(|b| reg.def(b));
                 def.is_some_and(|d| d.name.strip_prefix("base:") == Some(BOUNCE_PAD))
             });
-        liquid || climbing || pad || under_slime || honey_wall || ladder_near(&world, reg, feet)
+        liquid || climbing || pad || mobility_soft || honey_wall || ladder_near(&world, reg, feet)
     }
 }
 

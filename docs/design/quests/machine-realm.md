@@ -11,7 +11,7 @@
 | machine:realm_map | 六厅西口 | machine:realm_dial、machine:realm_address | 持有 六厅引路图 ×1 | 火把 ×2 |
 | machine:realm_trial_1 | 赤砂厅试炼 | machine:realm_map | 交付 plate_steel ×60 | 玻璃 ×2；煤块 ×2 |
 | machine:realm_trial_2 | 霜脉厅试炼 | machine:realm_trial_1 | 交付 gear_steel ×40 | 玻璃 ×2；煤块 ×2 |
-| machine:realm_memorial | 为矿厅立碑（可选） | machine:realm_trial_1 | 交付 赤砂纪念台 或 霜脉纪念台 或 青岚纪念台 或 雷纹纪念台 或 暮辉纪念台 或 星髓纪念台 ×1 | 铁锭 ×4 |
+| machine:realm_memorial | 为矿厅立碑（可选） | machine:realm_trial_1 | 放置 赤砂纪念台 或 霜脉纪念台 或 青岚纪念台 或 雷纹纪念台 或 暮辉纪念台 或 星髓纪念台 ×1 | 铁锭 ×4 |
 | machine:realm_trial_3 | 青岚厅试炼 | machine:realm_trial_2 | 交付 control_board_t1 ×30 | 玻璃 ×2；煤块 ×2 |
 | machine:realm_trial_4 | 雷纹厅试炼 | machine:realm_trial_3 | 交付 drive_t2 ×20 | 玻璃 ×2；煤块 ×2 |
 | machine:realm_camo | 门基覆甲 | machine:realm_trial_3 | 持有 门基覆甲 ×1 | wire ×2 |

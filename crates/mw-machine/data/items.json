@@ -599,6 +599,38 @@
    "category": "block",
    "max_stack": 64,
    "color": 8026746
+  },
+  {
+   "key": "gear_shaft",
+   "name": "齿轮传动轴",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10132122,
+   "icon": "drive_shaft"
+  },
+  {
+   "key": "gear_small",
+   "name": "小齿轮",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12095322,
+   "icon": "gear_brass"
+  },
+  {
+   "key": "gear_large",
+   "name": "大齿轮",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10516546,
+   "icon": "gear_brass"
+  },
+  {
+   "key": "gear_corner",
+   "name": "转角齿轮",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12095322,
+   "icon": "gearbox"
   }
  ]
 }

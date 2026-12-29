@@ -96,6 +96,25 @@ fn own_team(st: &AuthorityState, player: PlayerId) -> Result<(String, bool)> {
     Ok((name, owner))
 }
 
+/// 返回发令人所在队伍名称与全部成员编号（不含无队伍或未启用领地时的情况）。
+pub(in crate::authority) fn team_members(
+    st: &AuthorityState,
+    player: PlayerId,
+) -> Result<(String, Vec<PlayerId>)> {
+    let (name, _) = own_team(st, player)?;
+    let claims = st.packs.claims.as_ref().context("claims are not enabled")?;
+    let registry = claims.state.permissions();
+    let id = registry
+        .team_of(player.0)
+        .context("you are not in a team")?;
+    let members = registry
+        .roster(id)
+        .into_iter()
+        .map(|(who, _)| PlayerId(who))
+        .collect();
+    Ok((name, members))
+}
+
 /// `team roster 队名: owner=甲; member=乙, 丙; guest=丁`，客户端按这个格式翻译。
 fn roster(st: &AuthorityState, player: PlayerId) -> Result<String> {
     let (team, _) = own_team(st, player)?;

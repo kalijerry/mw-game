@@ -1,12 +1,20 @@
 # 世界交互与其他：用途写在代码里的物品和接手它的文件。
 boat network/src/authority/command_codec/decode.rs
-cart network/src/authority/cart_codec.rs
+cart_chest network/src/authority/exec_vehicle/cart_ops.rs
+cart_furnace network/src/authority/exec_vehicle/cart_ops.rs
+cart_hopper network/src/authority/exec_vehicle/cart_ops.rs
+cart_tnt network/src/authority/exec_vehicle/cart_ops.rs
+clock client/play/src/cartography.rs
 container_lock crates/mw-actions/src/base/locks.rs
 cover_meter client/play/src/sorter_api/cover.rs
 cover_readout client/play/src/sorter_api/cover.rs
 cover_signal client/play/src/sorter_api/cover.rs
 cover_switch client/play/src/sorter_api/cover.rs
 dispatch_disk client/play/src/survival/drop_of.rs
+empty_map network/src/authority/hand_use/cartography/world_use.rs
+firework_rocket_1 client/play/src/glide.rs
+firework_rocket_2 client/play/src/glide.rs
+firework_rocket_3 client/play/src/glide.rs
 fire_starter network/src/authority/hand_use/campfire_cook.rs
 flow_tool client/play/src/arrow_use.rs
 freq_pouch client/play/src/frequency.rs
@@ -16,6 +24,7 @@ labeler client/play/src/labeler_use.rs
 measure_tape client/play/src/measure.rs
 plot_door_relink network/src/authority/hand_use/realm_relink.rs
 realm_map network/src/authority/hand_use/realm_map.rs
+recovery_compass client/play/src/cartography.rs
 rocket_reusable client/play/src/rig_stands/rockets.rs
 rod_silicon crates/mw-machine/src/industry_materials_6.rs
 route_remote_orderer client/play/src/survival/drop_of.rs
@@ -23,6 +32,7 @@ ruin_compass network/src/authority/ruin_sense.rs
 saddle network/src/authority/exec_vehicle.rs
 sanctum_key client/play/src/remote/mainline.rs
 sanctum_locator client/play/src/remote/mainline.rs
+spyglass client/play/src/cartography.rs
 tool_grafter crates/mw-actions/src/base/brk.rs
 tool_hive_locator client/play/src/hive_locator.rs
 tool_hive_scoop client/play/src/remote/hive.rs

@@ -64,7 +64,10 @@ pub fn port(name: &str) -> Option<Port> {
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)
     } else {
-        let holds = STORES.contains(&name) || HOPPER_BLOCKS.contains(&name) || dock(name).is_some();
+        let holds = STORES.contains(&name)
+            || HOPPER_BLOCKS.contains(&name)
+            || crate::dispenser::is_emitter(name)
+            || dock(name).is_some();
         holds.then_some(Port::Store)
     }
 }

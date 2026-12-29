@@ -1,0 +1,12 @@
+{
+  "base:leaves_autumn_orange": {
+    "model": "faces",
+    "render": "cutout",
+    "faces": {
+      "all": "leaves_golden"
+    },
+    "bushy": {
+      "texture": "leaves_golden_clump"
+    }
+  }
+}

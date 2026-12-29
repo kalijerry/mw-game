@@ -176,6 +176,11 @@ impl Chest {
         &self.slots
     }
 
+    /// 原位修改全部槽位（供宿主同步写入，避免整箱拷贝）。
+    pub fn slots_mut(&mut self) -> &mut [Option<ChestStack>] {
+        &mut self.slots
+    }
+
     /// 本箱使用的物品登记表。
     pub fn items(&self) -> &Arc<ItemRegistry> {
         &self.items

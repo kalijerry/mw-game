@@ -70,9 +70,9 @@ async fn fill_grid_over_wire_replays_after_crash_and_rolls_back_on_shortage() ->
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(9, Some(stack(reg, "plank", 10)));
-        s.survival.inv.set(0, Some(stack(reg, "log", 2)));
-        s.survival.cursor.0 = Some(stack(reg, "berry", 1));
+        s.inv.inv.set(9, Some(stack(reg, "plank", 10)));
+        s.inv.inv.set(0, Some(stack(reg, "log", 2)));
+        s.inv.cursor.0 = Some(stack(reg, "berry", 1));
     })?;
     let u = up(&dir, &id).await?;
     let bench = bench_recipe_id();
@@ -126,7 +126,7 @@ async fn fill_grid_over_wire_replays_after_crash_and_rolls_back_on_shortage() ->
     assert_eq!(inv(&u).await?.1, expected);
     u.auth.save_at_boundary(&dir)?;
     let disk = player_on_disk(&dir, &blocks)?;
-    assert_eq!(disk.survival.inv.count(plank), expected.inv.count(plank));
+    assert_eq!(disk.inv.inv.count(plank), expected.inv.count(plank));
     u.handle.abort();
     Ok(())
 }

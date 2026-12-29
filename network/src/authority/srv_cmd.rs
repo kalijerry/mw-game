@@ -18,10 +18,13 @@ pub(super) mod gamerule;
 #[cfg(test)]
 mod gamerule_tests;
 pub(super) mod hold;
+pub(super) mod msg;
 pub(super) mod quests;
 mod receipt;
 pub(super) mod summon;
 pub(super) mod target;
+#[cfg(test)]
+mod world_opts_tests;
 pub use receipt::{ServerCommandOutcome, ServerCommandReceipt};
 pub use target::{Destination, Target};
 pub(crate) const SERVER_CMD_REQUEST: &[u8; 4] = b"MWX1";
@@ -151,6 +154,18 @@ pub enum ServerCommand {
         /// `None` 为查询，`Some` 为新取值。
         value: Option<mw_cheats::RuleValue>,
     },
+    /// 向指定在线玩家发送私聊消息（`/msg`、`/tell`、`/whisper`、`/w`）。
+    Msg {
+        /// 目标玩家名或 `#编号`。
+        target: String,
+        /// 私聊正文。
+        text: String,
+    },
+    /// 向所在队伍成员发送队伍消息（`/teammsg`、`/tm`）。
+    TeamMsg {
+        /// 队伍消息正文。
+        text: String,
+    },
 }
 
 impl ServerCommand {
@@ -208,6 +223,8 @@ impl ServerCommand {
             "locate" => parse_locate(&parts[1..]),
             "difficulty" => parse_difficulty(&parts[1..]),
             "gamerule" => gamerule::parse(&parts[1..]),
+            "msg" | "tell" | "whisper" | "w" => msg::parse_msg(&parts[1..]),
+            "teammsg" | "tm" => msg::parse_teammsg(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -221,9 +238,11 @@ impl ServerCommand {
             Self::For { cmd, .. } => cmd.required_perm(),
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
             Self::Cheat(_) | Self::Tick(_) | Self::Quests(_) => CommandPerm::Player,
-            Self::Locate(_) | Self::Difficulty(None) | Self::Gamerule { value: None, .. } => {
-                CommandPerm::Player
-            }
+            Self::Locate(_)
+            | Self::Difficulty(None)
+            | Self::Gamerule { value: None, .. }
+            | Self::Msg { .. }
+            | Self::TeamMsg { .. } => CommandPerm::Player,
             Self::Summon(_) | Self::Difficulty(Some(_)) | Self::Gamerule { value: Some(_), .. } => {
                 CommandPerm::Creative
             }

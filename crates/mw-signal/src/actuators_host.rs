@@ -4,7 +4,7 @@
 
 use crate::{Cell, DispenserState, ObserverState, FACES};
 
-/// 信号执行器种类，对应底座登记的 5 类标准键名。
+/// 信号执行器种类，对应底座登记的 6 类标准键名。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ActuatorKind {
     /// 普通活塞。
@@ -13,19 +13,22 @@ pub enum ActuatorKind {
     StickyPiston,
     /// 侦测器。
     Observer,
-    /// 投掷器。
+    /// 发射器。
     Dispenser,
+    /// 投掷器。
+    Dropper,
     /// 音符盒。
     NoteBlock,
 }
 
 impl ActuatorKind {
     /// 全部执行器种类，顺序固定。
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Piston,
         Self::StickyPiston,
         Self::Observer,
         Self::Dispenser,
+        Self::Dropper,
         Self::NoteBlock,
     ];
 
@@ -36,6 +39,7 @@ impl ActuatorKind {
             Self::StickyPiston => "sticky_piston",
             Self::Observer => "observer",
             Self::Dispenser => "dispenser",
+            Self::Dropper => "dropper",
             Self::NoteBlock => "note_block",
         }
     }
@@ -47,6 +51,7 @@ impl ActuatorKind {
             "sticky_piston" => Some(Self::StickyPiston),
             "observer" => Some(Self::Observer),
             "dispenser" => Some(Self::Dispenser),
+            "dropper" => Some(Self::Dropper),
             "note_block" => Some(Self::NoteBlock),
             _ => None,
         }
@@ -83,6 +88,28 @@ pub const fn face_index_from_name(name: &str) -> Option<usize> {
         b"south" | b"+z" => Some(4),
         b"north" | b"-z" => Some(5),
         _ => None,
+    }
+}
+
+/// 将六向方块状态序（0 北/-z、1 东/+x、2 南/+z、3 西/-x、4 上/+y、5 下/-y）映射为 [`FACES`] 面索引。
+pub const fn facing6_to_face(facing: u8) -> Option<usize> {
+    match facing {
+        0 => Some(5),
+        1 => Some(0),
+        2 => Some(4),
+        3 => Some(1),
+        4 => Some(2),
+        5 => Some(3),
+        _ => None,
+    }
+}
+
+/// 返回 [`FACES`] 面索引对应的反面索引（0..6）；越界返回 `None`。
+pub const fn opposite_face(face: usize) -> Option<usize> {
+    if face < FACES.len() {
+        Some(face ^ 1)
+    } else {
+        None
     }
 }
 
@@ -136,7 +163,7 @@ pub fn step_observer_cell(
     Some(state.observe(block_id))
 }
 
-/// 驱动投掷器按轮询顺序挑选非空槽位，并同时返回其面向的目标 64 位坐标。
+/// 驱动发射器按轮询顺序挑选非空槽位，并同时返回其面向的目标 64 位坐标。
 ///
 /// 面索引越界、槽位为空切片或全部槽位数量为 0 时返回 `None`。
 pub fn step_dispenser_slot(
@@ -150,126 +177,17 @@ pub fn step_dispenser_slot(
     Some((slot, target))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::MAX_LEVEL;
-    use mw_coord::Coord;
-
-    #[test]
-    fn actuator_kind_key_roundtrip_and_suffixes() {
-        for kind in ActuatorKind::ALL {
-            let key = kind.as_key();
-            assert_eq!(ActuatorKind::from_key(key), Some(kind));
-            assert_eq!(ActuatorKind::from_block_name(key), Some(kind));
-        }
-        assert_eq!(
-            ActuatorKind::from_block_name("piston:north"),
-            Some(ActuatorKind::Piston)
-        );
-        assert_eq!(
-            ActuatorKind::from_block_name("sticky_piston_on:up"),
-            Some(ActuatorKind::StickyPiston)
-        );
-        assert_eq!(
-            ActuatorKind::from_block_name("observer_on:east"),
-            Some(ActuatorKind::Observer)
-        );
-        assert_eq!(
-            ActuatorKind::from_block_name("dispenser_busy:west"),
-            Some(ActuatorKind::Dispenser)
-        );
-        assert_eq!(
-            ActuatorKind::from_block_name("note_block_on"),
-            Some(ActuatorKind::NoteBlock)
-        );
-        assert_eq!(ActuatorKind::from_key("piston:north"), None);
-        assert_eq!(ActuatorKind::from_key("unknown"), None);
-        assert!(ActuatorKind::Piston.is_piston());
-        assert!(!ActuatorKind::Piston.is_sticky_piston());
-        assert!(ActuatorKind::StickyPiston.is_piston());
-        assert!(ActuatorKind::StickyPiston.is_sticky_piston());
-        assert!(!ActuatorKind::Observer.is_piston());
-    }
-
-    #[test]
-    fn face_offset_supports_large_64bit_coords() {
-        assert_eq!(face_index_from_name("east"), Some(0));
-        assert_eq!(face_index_from_name("-x"), Some(1));
-        assert_eq!(face_index_from_name("up"), Some(2));
-        assert_eq!(face_index_from_name("down"), Some(3));
-        assert_eq!(face_index_from_name("south"), Some(4));
-        assert_eq!(face_index_from_name("north"), Some(5));
-        assert_eq!(face_index_from_name("diagonal"), None);
-        assert_eq!(face_offset(6), None);
-
-        let large: Cell = [Coord::MAX, 0, Coord::MIN];
-        assert_eq!(offset_cell(large, 0), Some([Coord::MIN, 0, Coord::MIN]));
-        assert_eq!(offset_cell_checked(large, 0), None);
-        assert_eq!(offset_cell_checked(large, 5), None);
-        assert_eq!(
-            offset_cell_checked(large, 2),
-            Some([Coord::MAX, 1, Coord::MIN])
-        );
-
-        let far: Cell = [1_000_000_000_000, -5_000_000_000, 9_000_000_000_000];
-        assert_eq!(
-            offset_cell(far, 4),
-            Some([1_000_000_000_000, -5_000_000_000, 9_000_000_000_001])
-        );
-        assert_eq!(offset_cell(far, 99), None);
-    }
-
-    #[test]
-    fn step_observer_cell_detects_edge_and_invalid_face() {
-        let origin: Cell = [10_000_000_000, 64, -20_000_000_000];
-        let target: Cell = [10_000_000_001, 64, -20_000_000_000];
-        let mut observer = ObserverState::new(0);
-
-        assert_eq!(
-            step_observer_cell(&mut observer, origin, 0, |c| {
-                assert_eq!(c, target);
-                None
-            }),
-            Some(0)
-        );
-        assert_eq!(
-            step_observer_cell(&mut observer, origin, 0, |_| Some(42)),
-            Some(MAX_LEVEL)
-        );
-        assert_eq!(
-            step_observer_cell(&mut observer, origin, 0, |_| Some(42)),
-            Some(0)
-        );
-        assert_eq!(
-            step_observer_cell(&mut observer, origin, 6, |_| Some(99)),
-            None
-        );
-    }
-
-    #[test]
-    fn step_dispenser_slot_polls_non_empty_with_target_cell() {
-        let origin: Cell = [Coord::MAX - 1, 12, -3_000_000_000];
-        let expected_target: Cell = [Coord::MAX, 12, -3_000_000_000];
-        let mut dispenser = DispenserState::new();
-        let slots = [0, 3, 0, 1];
-
-        assert_eq!(
-            step_dispenser_slot(&mut dispenser, origin, 0, &slots),
-            Some((1, expected_target))
-        );
-        assert_eq!(
-            step_dispenser_slot(&mut dispenser, origin, 0, &slots),
-            Some((3, expected_target))
-        );
-        assert_eq!(
-            step_dispenser_slot(&mut dispenser, origin, 0, &slots),
-            Some((1, expected_target))
-        );
-        assert_eq!(
-            step_dispenser_slot(&mut dispenser, origin, 0, &[0, 0, 0]),
-            None
-        );
-        assert_eq!(step_dispenser_slot(&mut dispenser, origin, 7, &slots), None);
-    }
+/// 驱动投掷器按轮询顺序挑选非空槽位，并同时返回其面向的目标 64 位坐标。
+///
+/// 面索引越界、槽位为空切片或全部槽位数量为 0 时返回 `None`。
+pub fn step_dropper_slot(
+    state: &mut DispenserState,
+    origin: Cell,
+    face: usize,
+    slot_counts: &[u32],
+) -> Option<(usize, Cell)> {
+    step_dispenser_slot(state, origin, face, slot_counts)
 }
+
+#[cfg(test)]
+mod tests;

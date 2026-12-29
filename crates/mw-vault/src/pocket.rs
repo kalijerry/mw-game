@@ -128,6 +128,53 @@ impl Pocket {
     pub fn recharge(&mut self) {
         self.battery = BATTERY_FULL;
     }
+
+    pub(crate) fn bound(&self) -> Option<(NetId, PlayerId)> {
+        self.bound
+    }
+
+    pub(crate) fn replay_lookup(&self, op: u64, fingerprint: u64) -> Option<Result<u64, ()>> {
+        self.done.get(&op).map(|&(fp, result)| {
+            if fp == fingerprint {
+                Ok(result)
+            } else {
+                Err(())
+            }
+        })
+    }
+
+    pub(crate) fn replay_record(&mut self, op: u64, fingerprint: u64, result: u64, cost: u32) {
+        if self.done.insert(op, (fingerprint, result)).is_none() {
+            self.battery = self.battery.saturating_sub(cost);
+            self.order.push_back(op);
+            if self.order.len() > DONE_KEPT {
+                if let Some(old) = self.order.pop_front() {
+                    self.done.remove(&old);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn replay_entries(&self) -> impl Iterator<Item = (u64, u64, u64)> + '_ {
+        self.order
+            .iter()
+            .filter_map(|op| self.done.get(op).map(|&(fp, res)| (*op, fp, res)))
+    }
+
+    pub(crate) fn restore_replay(&mut self, entries: impl IntoIterator<Item = (u64, u64, u64)>) {
+        self.done.clear();
+        self.order.clear();
+        for (op, fp, res) in entries {
+            if self.done.insert(op, (fp, res)).is_none() {
+                self.order.push_back(op);
+                if self.order.len() > DONE_KEPT {
+                    if let Some(old) = self.order.pop_front() {
+                        self.done.remove(&old);
+                    }
+                }
+            }
+        }
+    }
 }
 
 impl Default for Pocket {

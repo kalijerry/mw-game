@@ -195,6 +195,25 @@ impl CombatHost {
         Some((arrow, pose_of(&shot)))
     }
 
+    /// 发射器等方块发射箭矢：沿用满蓄力弓速与伤害，不计玩家冷却，`owner` 固定为 0。
+    pub fn loose_from_block(
+        &mut self,
+        tier: ArrowTier,
+        origin_mm: [Coord; 3],
+        dir: [i64; 3],
+    ) -> (Arrow, ActorPose) {
+        let (speed, damage) =
+            release(Launcher::Bow, tier, u64::MAX).expect("full bow release always succeeds");
+        let shot = Shot::new(origin_mm, dir, speed);
+        let arrow = Arrow {
+            shot,
+            owner: 0,
+            tier,
+            damage,
+        };
+        (arrow, pose_of(&shot))
+    }
+
     /// 离下一次能出手还差多少毫秒；现在就能出手是 `None`。
     pub fn shot_wait(&self, now_ms: u64, owner: u64) -> Option<u64> {
         let at = *self.arrows.ready_at.get(&owner)?;

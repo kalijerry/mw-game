@@ -83,6 +83,26 @@ impl Play {
         self.tour = Some(state);
     }
 
+    /// 本帧各传送台上方的牌子：位置和去处。
+    pub(in crate::voxel_app) fn tour_signs(&self, eye: glam::DVec3) -> Vec<(glam::DVec3, String)> {
+        let Some(state) = &self.tour else {
+            return Vec::new();
+        };
+        let signs = state.tour.signs(eye.to_array());
+        signs
+            .map(|s| {
+                let text = if s.again {
+                    mw_ui::i18n::tr_args("desk.trial.sign_again", &[("name", &name(s.to.id))])
+                } else if s.to.id == mw_trials::MAP_ID {
+                    mw_ui::i18n::tr("desk.trial.sign_home")
+                } else {
+                    name(s.to.id)
+                };
+                (s.at.into(), text)
+            })
+            .collect()
+    }
+
     fn raise_zone(&mut self, state: &mut TourState, trip: mw_trials::Trip) {
         let Some(host) = &self.host else {
             return;

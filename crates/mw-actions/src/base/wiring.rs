@@ -1,6 +1,5 @@
 //! `Wiring` 的实现：按操作与域分派到各操作模块。
 
-use crate::base::player_ops::player_part;
 use crate::base::{
     apply, brk, chain_craft, fill_grid, inv, locks, output, pickup, recipe_memory, throw, use_block,
 };
@@ -36,9 +35,35 @@ impl<'a> Wiring for BaseWiring<'a> {
     type Plans = BasePlans;
 
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
+        if views.spectator(req.player)
+            && matches!(
+                req.action,
+                Action::Break { .. }
+                    | Action::UseBlock { .. }
+                    | Action::Container { .. }
+                    | Action::Pickup { .. }
+                    | Action::FillGrid { .. }
+                    | Action::ChainCraft(_)
+            )
+        {
+            return Err(Reject::Invalid("旁观模式无法交互或修改世界"));
+        }
         let (target, mode, clicked) = match &req.action {
             Action::Break { pos, .. } => {
                 let home = mw_mod_terrain::home(views.terrain, *pos);
+                if views.adventure(req.player) {
+                    let block = views.terrain.block(home).ok_or(Reject::Missing)?;
+                    let spec = views
+                        .terrain
+                        .break_spec(block)
+                        .ok_or(Reject::Invalid("方块未登记"))?;
+                    let allowed = views
+                        .held(req.player)
+                        .is_some_and(|s| views.player.registry().can_destroy(s, &spec.name));
+                    if !allowed {
+                        return Err(Reject::Invalid("冒险模式无法破坏该方块"));
+                    }
+                }
                 if views.containers.access(home).is_some_and(|a| a.locked()) {
                     return Err(Reject::Invalid("须由所有者先取下容器锁"));
                 }
@@ -54,7 +79,22 @@ impl<'a> Wiring for BaseWiring<'a> {
                 }
                 (*pos, Sight::Block, *pos)
             }
-            Action::UseBlock { pos, face, .. } => {
+            Action::UseBlock {
+                pos, face, hand, ..
+            } => {
+                if views.adventure(req.player) {
+                    let block = views.terrain.block(*pos).ok_or(Reject::Missing)?;
+                    let spec = views
+                        .terrain
+                        .break_spec(block)
+                        .ok_or(Reject::Invalid("方块未登记"))?;
+                    let allowed = views
+                        .held_in(req.player, *hand)
+                        .is_some_and(|s| views.player.registry().can_place_on(s, &spec.name));
+                    if !allowed {
+                        return Err(Reject::Invalid("冒险模式无法在此方块上放置"));
+                    }
+                }
                 let target = use_block::offset(*pos, *face)?;
                 // 放进可替换且可点选的方块（草丛、花之类，射线会停在它身上）时，首个命中就是目标格。
                 let mode = if views.terrain.replaceable(target) && views.terrain.selectable(target)
@@ -171,10 +211,10 @@ impl<'a> Wiring for BaseWiring<'a> {
                 }
             }
             (CONTAINERS, Action::Container { pos, op }) if recipe_memory::handles(op.kind) => {
-                recipe_memory::check(v, *pos, op, plans)
+                recipe_memory::check_containers(v, who, *pos, op, plans)
             }
-            (PLAYER, Action::Container { op, .. }) if recipe_memory::handles(op.kind) => {
-                player_part(v, who, vec![], plans)
+            (PLAYER, Action::Container { pos, op }) if recipe_memory::handles(op.kind) => {
+                recipe_memory::check_player(v, who, *pos, op, plans)
             }
             (CONTAINERS, Action::Container { pos, op }) => {
                 inv::check_boxes(v, who, *pos, op, plans)

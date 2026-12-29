@@ -3,7 +3,7 @@
 use super::*;
 use crate::voxel::{pack::ShaderPack, textures::TileSet};
 use crate::Renderer;
-use mw_scene::voxel::particles::{block_break, hit_spark, ParticleSystem};
+use mw_scene::voxel::particles::{block_break, drop_contact_shadow, hit_spark, ParticleSystem};
 
 #[test]
 fn zero_particles_skips_pipeline_and_clear_empties_instances() {
@@ -69,4 +69,42 @@ fn four_thousand_particles_upload_within_cpu_budget() {
     voxels.prepare_particles(device, out, true);
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
     eprintln!("particle_4000_cpu_prep_ms={ms:.3}");
+}
+
+#[test]
+fn flat_flag_and_shadow_atlas_layer_preserve_contract() {
+    assert_eq!(std::mem::size_of::<Instance>(), 64);
+    assert!(SOURCE.contains("1u << 16u"));
+
+    let side = 32usize;
+    let px = atlas::layer_pixels(u32::from(
+        mw_scene::voxel::particles::ParticleSprite::Shadow.layer(),
+    ));
+    assert_eq!(px.len(), side * side * 4);
+    for (i, c) in px.chunks_exact(4).enumerate() {
+        assert_eq!(&c[..3], &[0, 0, 0]);
+        let (x, y) = (i % side, i / side);
+        if x == 0 || x + 1 == side || y == 0 || y + 1 == side {
+            assert_eq!(c[3], 0, "edge pixel ({x},{y}) must have zero alpha");
+        }
+    }
+    let center = px[((side / 2) * side + (side / 2)) * 4 + 3];
+    assert!(center > 200, "center shadow alpha too faint: {center}");
+
+    let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+        return;
+    };
+    gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+        .expect("着色器包");
+    let (voxels, _) = gpu.voxels().expect("voxel renderer");
+    let shadow = drop_contact_shadow([1.0, 2.0, 3.0], 2.0, 0.3, 0.5, 11, 14);
+    let mut regular = shadow;
+    regular.flat = false;
+    voxels.set_particles(&[shadow, regular]);
+    assert_eq!(voxels.particles.instances.len(), 2);
+    assert_eq!(
+        voxels.particles.instances[0].meta[2],
+        (1u32 << 16) | (11 << 8) | 14
+    );
+    assert_eq!(voxels.particles.instances[1].meta[2], (11 << 8) | 14);
 }

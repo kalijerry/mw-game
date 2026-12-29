@@ -175,9 +175,9 @@ fn campfire_cook_and_extinguish_defer_memory_mutation_until_commit() {
     let shovel = st.players.reg.id("iron_shovel").unwrap();
     let mut core = st.players.core(p).unwrap().clone();
     core.mode = Mode::Survival;
-    core.survival.inv.set(0, Some(ItemStack::new(fish, 1)));
-    core.survival.inv.set(1, Some(ItemStack::new(shovel, 1)));
-    core.survival.selected = 0;
+    core.inv.inv.set(0, Some(ItemStack::new(fish, 1)));
+    core.inv.inv.set(1, Some(ItemStack::new(shovel, 1)));
+    core.inv.selected = 0;
     let mut pstate = mw_mod_player::PlayersState::new(st.players.reg.clone());
     pstate.insert(p.0, core, 0);
 
@@ -230,7 +230,7 @@ fn campfire_cook_and_extinguish_defer_memory_mutation_until_commit() {
 
     // 切到铁铲熄灭：同样在提交前不清空 color，提交后才清空。
     let mut core = pstate.core(p.0).unwrap().clone();
-    core.survival.selected = 1;
+    core.inv.selected = 1;
     pstate.insert(p.0, core, 1);
     let views = BaseViews {
         player: &pstate,
@@ -250,7 +250,7 @@ fn campfire_cook_and_extinguish_defer_memory_mutation_until_commit() {
     // 站远超出触达导致 check_aim 失败：零污染。
     let mut core = pstate.core(p.0).unwrap().clone();
     core.pose.pos = [40.0, 5.0, 40.0];
-    core.survival.selected = 0;
+    core.inv.selected = 0;
     pstate.insert(p.0, core, 2);
     let views = BaseViews {
         player: &pstate,

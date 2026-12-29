@@ -100,6 +100,7 @@ pub(super) fn commit(
         diet,
         player: stage,
         feet,
+        hardcore_spectator,
     } = planned;
     let placements = st.terrain_snapshot().map_or(0, |t| t.placements);
     let expected = CommandReceipt {
@@ -121,6 +122,9 @@ pub(super) fn commit(
     // 日志已落：玩家、体征与饮食的提交对已核对的修订不可失败。
     let at = st.world.now_ms();
     st.players.commit_stage(stage, at);
+    if hardcore_spectator {
+        st.presence.3.entry(player).or_default().fly = true;
+    }
     st.life.vitals.commit(player.0, vitals, None, at);
     st.life.vitals.clear_hurts(player.0);
     st.life.diets.commit(diet, at);

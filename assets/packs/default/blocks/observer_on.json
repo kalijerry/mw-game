@@ -1,0 +1,12 @@
+{
+  "base:observer_on": {
+    "faces": {
+      "down": "plate",
+      "front": "signal_lamp_on",
+      "north": "hull_iron_end",
+      "side": "deco_aged_cobble",
+      "up": "plate"
+    },
+    "model": "faces"
+  }
+}

@@ -1,9 +1,11 @@
-//! 单机 `player.json` v1 的外层：模式名加生存、创造两份玩家物品。
+//! 单机 `player.json` v2 的外层：模式名加一份统一的玩家物品。
 //!
-//! 内层沿用 [`player_to_json`]，外层字段不变，旧档直接可读。模式名是否合法由调用方判断。
+//! 内层沿用 [`player_to_json`]。读取旧版 v1（含 `survival` 与 `creative` 两份）时，
+//! **以生存那份为准**，保留其全部槽位、选中格、锁定格与光标；创造那份里的物品按生存背包自身
+//! 堆叠上限尝试放入剩余空位或同类未满堆，放不下或多余的物品直接丢弃。模式名是否合法由调用方判断。
 
 use super::{player_from_json, player_to_json};
-use crate::{ItemRegistry, PlayerInv, PlayerProgress};
+use crate::{Inventory, ItemRegistry, ItemStack, PlayerInv, PlayerProgress};
 use serde_json::{json, Value};
 
 /// 外层读取失败的原因。
@@ -17,29 +19,83 @@ pub enum PlayerFileError {
     MissingItem(String),
 }
 
-/// 编码外层。`mode` 是当前模式的稳定名字。
-pub fn player_file_to_json(
+fn put_legacy_stack(
     reg: &ItemRegistry,
-    mode: &str,
-    survival: &PlayerInv,
-    creative: &PlayerInv,
-) -> String {
-    player_file_with_progress_to_json(reg, mode, survival, creative, PlayerProgress::default())
+    inv: &mut Inventory,
+    mut stack: ItemStack,
+    factor: u32,
+) -> Option<ItemStack> {
+    let base = reg.get(stack.item).max_stack;
+    let scale = if base == 1 { 1 } else { factor };
+    let cap = base.saturating_mul(scale).max(1);
+    for i in 0..inv.len() {
+        if stack.count == 0 {
+            break;
+        }
+        if let Some(s) = inv.get(i) {
+            if s.same_kind(&stack) && s.count < cap {
+                let moved = (cap - s.count).min(stack.count);
+                inv.set(i, Some(s.with_count(s.count + moved)));
+                stack.count -= moved;
+            }
+        }
+    }
+    for i in 0..inv.len() {
+        if stack.count == 0 {
+            break;
+        }
+        if inv.get(i).is_none() {
+            let moved = cap.min(stack.count);
+            inv.set(i, Some(stack.with_count(moved)));
+            stack.count -= moved;
+        }
+    }
+    (stack.count > 0).then_some(stack)
 }
 
-/// 编码外层并按需写入可选的 [`PlayerProgress`]（全零时省略该字段以保持旧档格式）。
+/// 合并旧双背包存档：**以 `survival` 为准**保留全部格位、选中格、锁定格与光标；
+/// `creative` 中的非空物品按 `survival` 自身堆叠上限试放入空位/同类未满堆，放不下的丢弃。
+/// 不修改 [`ItemRegistry`] 的全局堆叠倍数。
+pub fn merge_legacy_creative(
+    reg: &ItemRegistry,
+    mut survival: PlayerInv,
+    creative: &PlayerInv,
+) -> PlayerInv {
+    let factor = survival.stack_factor(reg);
+    for stack in creative.saved_stacks() {
+        let packable = reg.get(stack.item).expand.is_none();
+        let rest = if packable && survival.pack.count(stack.item) > 0 {
+            put_legacy_stack(reg, &mut survival.pack, stack, factor)
+        } else {
+            Some(stack)
+        };
+        let Some(rest) = rest else { continue };
+        let Some(rest) = put_legacy_stack(reg, &mut survival.inv, rest, factor) else {
+            continue;
+        };
+        if packable {
+            let _ = put_legacy_stack(reg, &mut survival.pack, rest, factor);
+        }
+    }
+    survival
+}
+
+/// 编码外层。`mode` 是当前模式的稳定名字。
+pub fn player_file_to_json(reg: &ItemRegistry, mode: &str, inv: &PlayerInv) -> String {
+    player_file_with_progress_to_json(reg, mode, inv, PlayerProgress::default())
+}
+
+/// 编码外层并按需写入可选的 [`PlayerProgress`]（全零时省略以保持紧凑格式）。
 pub fn player_file_with_progress_to_json(
     reg: &ItemRegistry,
     mode: &str,
-    survival: &PlayerInv,
-    creative: &PlayerInv,
+    inv: &PlayerInv,
     progress: PlayerProgress,
 ) -> String {
     let mut obj = json!({
-        "version": 1,
+        "version": 2,
         "mode": mode,
-        "survival": player_to_json(reg, survival),
-        "creative": player_to_json(reg, creative),
+        "inv": player_to_json(reg, inv),
     });
     if !progress.is_default() {
         obj["progress"] = serde_json::to_value(progress).expect("玩家历练进度可序列化");
@@ -47,20 +103,21 @@ pub fn player_file_with_progress_to_json(
     obj.to_string()
 }
 
-/// 解码外层，返回模式名、生存背包和创造背包。
+/// 解码外层，返回模式名与统一背包（兼容旧版 v1 双背包，以生存那份为准）。
 pub fn player_file_from_json(
     reg: &ItemRegistry,
     text: &str,
-) -> Result<(String, PlayerInv, PlayerInv), PlayerFileError> {
-    let (mode, survival, creative, _) = player_file_with_progress_from_json(reg, text)?;
-    Ok((mode, survival, creative))
+) -> Result<(String, PlayerInv), PlayerFileError> {
+    let (mode, inv, _) = player_file_with_progress_from_json(reg, text)?;
+    Ok((mode, inv))
 }
 
 /// 解码外层并返回可选的 [`PlayerProgress`]（旧档无 `progress` 字段时读作全零）。
+/// 兼容旧版 v1（`survival` + `creative`）：以 `survival` 为准，放不下的 `creative` 物品丢弃。
 pub fn player_file_with_progress_from_json(
     reg: &ItemRegistry,
     text: &str,
-) -> Result<(String, PlayerInv, PlayerInv, PlayerProgress), PlayerFileError> {
+) -> Result<(String, PlayerInv, PlayerProgress), PlayerFileError> {
     let v: Value =
         serde_json::from_str(text).map_err(|e| PlayerFileError::Corrupt(e.to_string()))?;
     let field = |name: &str| {
@@ -78,13 +135,24 @@ pub fn player_file_with_progress_from_json(
             )
         })
     };
-    let (survival, creative) = (load("survival")?, load("creative")?);
+    let inv = if v.get("inv").is_some() {
+        load("inv")?
+    } else {
+        // 旧版 v1 双背包：以生存那份为准，创造那份试放进剩余空位，放不下的丢弃。
+        let survival = load("survival")?;
+        let creative = if v.get("creative").is_some() {
+            load("creative")?
+        } else {
+            PlayerInv::new()
+        };
+        merge_legacy_creative(reg, survival, &creative)
+    };
     let progress = match v.get("progress") {
         None | Some(Value::Null) => PlayerProgress::default(),
         Some(raw) => serde_json::from_value(raw.clone())
             .map_err(|e| PlayerFileError::Corrupt(e.to_string()))?,
     };
-    Ok((mode, survival, creative, progress))
+    Ok((mode, inv, progress))
 }
 
 // 只在反序列化失败时检查实际槽位，避免解析或匹配底层错误文案。

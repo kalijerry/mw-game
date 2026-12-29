@@ -11,7 +11,6 @@ use mw_coord::Coord;
 use mw_mod_combat::host::{
     count_mobs_within_cap, sky_penalty, MobCandidate, Target, MAX_HOSTILE_MOBS, MOB_KINDS,
 };
-use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
 
@@ -43,9 +42,9 @@ impl AuthorityState {
         }
         let now = self.world.now_ms();
         let sim = self.sim_range();
-        // 每个维度各推各的：别的维度的玩家不是这里的目标。
+        // 每个维度各推各的：别的维度与旁观模式的玩家不是这里的目标。
         let players: Vec<_> = self
-            .online_feet()
+            .online_targetable_feet()
             .into_iter()
             .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .collect();
@@ -59,7 +58,7 @@ impl AuthorityState {
                         .players
                         .state
                         .core(id.0)
-                        .is_some_and(|c| c.mode == Mode::Creative)
+                        .is_some_and(|c| c.mode.has_flight())
             })
             .collect();
         let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());

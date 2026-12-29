@@ -108,7 +108,12 @@ impl Support {
                 continue;
             };
             if !supports(reg, under) {
-                world.set_block(at, reg.submerged_in(block).unwrap_or(AIR));
+                let back = world
+                    .waterlog(at)
+                    .and_then(|f| reg.fluid_block(f.kind, f.level))
+                    .or_else(|| reg.submerged_in(block))
+                    .unwrap_or(AIR);
+                world.set_block(at, back);
                 out.push(Broke { at, block });
                 self.notice(at);
             }

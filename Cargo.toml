@@ -122,6 +122,7 @@ mw-fauna = { path = "crates/mw-fauna" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-coord = { path = "crates/mw-coord" }
 mw-millrace = { path = "crates/mw-millrace" }
+mw-geartrain = { path = "crates/mw-geartrain" }
 mw-works = { path = "crates/mw-works" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }

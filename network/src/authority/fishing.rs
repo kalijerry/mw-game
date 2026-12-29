@@ -1,7 +1,7 @@
 //! 服务端的钓鱼：记着每个玩家抛出去的线，咬钩时私下提醒，提竿时发渔获。
 //! 时间规则在 `mw_sandbox::fishing`，与单机同一份。线随安全边界存档，重连与重启后恢复。
 
-use super::command::{AuthorityCommand, CommandReceipt};
+use super::command::CommandReceipt;
 use super::exec_act::Planned;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -12,10 +12,13 @@ use mw_coord::{coord, Coord};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::fishing::{Line, CATCH_ITEM, ROD_ITEM};
-use mw_session::{Digest, OpId, PlayerId};
+use mw_session::PlayerId;
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use mw_worldgen::dimension::{derive_seed, DimensionId};
 use std::collections::BTreeMap;
+
+mod used;
+pub(super) use used::Used;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::authority) struct Cast {
@@ -74,44 +77,6 @@ impl Angling {
     }
 }
 
-/// 被这里接手的右键：只回个话，或要提交一份改动。
-pub(super) enum Used {
-    Quiet(CommandReceipt),
-    Commit(Box<Planned>),
-    /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
-    Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
-    /// 提交成功后才更新内存态的篝火效果（避免校验/提交失败时刷物品或丢火色）。
-    Campfire(Box<Planned>, super::hand_use::campfire_cook::CampfireEffect),
-}
-
-impl Used {
-    pub(super) fn terrain(&self) -> Option<&mw_mod_terrain::TerrainStage> {
-        match self {
-            Used::Commit(p) | Used::Campfire(p, _) => Some(&p.outcome.stages.terrain),
-            Used::Move(m) => Some(&m.0.outcome.stages.terrain),
-            Used::Quiet(_) => None,
-        }
-    }
-
-    pub(super) fn finish(
-        self,
-        st: &mut AuthorityState,
-        who: (PlayerId, OpId, u64, Digest),
-        cmd: &AuthorityCommand,
-    ) -> Result<CommandReceipt> {
-        match self {
-            Used::Quiet(receipt) => Ok(receipt),
-            Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
-            Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
-            Used::Campfire(p, effect) => {
-                let receipt = super::exec_act_commit::commit(st, who, cmd, *p)?;
-                super::hand_use::campfire_cook::apply_effect(st, effect);
-                Ok(receipt)
-            }
-        }
-    }
-}
-
 /// 舀水倒水、抽屉加深件、篝火认矿、档案柜与指南针、封存宝箱、取芯和钓鱼这几种右键；其余返回 `None`。
 pub(super) fn hook(
     st: &mut AuthorityState,
@@ -126,6 +91,11 @@ pub(super) fn hook(
     if let Some(p) = super::hand_use::bucket::plan_use(st, views, player, (pos, face), expect_rev)?
     {
         return Ok(Some(Used::Commit(Box::new(p))));
+    }
+    if let Some(used) =
+        super::hand_use::spawn_egg::plan_use(st, views, player, (pos, face), expect_rev)?
+    {
+        return Ok(Some(used));
     }
     // 普通放置带朝向，潜行贴着砂轮搭建时不能扣掉手上的方块。
     if look == mw_world::LOOK_NONE {
@@ -144,8 +114,16 @@ pub(super) fn hook(
     if let Some(used) = super::hand_use::realm_map::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::hand_use::cartography::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(used) = super::hand_use::realm_relink::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
+    }
+    if look == mw_world::LOOK_NONE {
+        if let Some(used) = super::hand_use::realm_trophy::plan_use(st, views, player, pos)? {
+            return Ok(Some(used));
+        }
     }
     if let Some(used) = super::factory::layout_card::plan_use(st, views, player, pos)? {
         return Ok(Some(used));

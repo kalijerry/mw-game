@@ -35,6 +35,8 @@ use crate::water_fx::WaterFxPass;
 use crate::weather::WeatherPass;
 use crate::world_voxel::WorldVoxelStore;
 
+#[cfg(test)]
+pub(crate) use self::pass::make_scene_pass as make_scene_pass_for_test;
 use self::pass::{compute_render_size, copy_texture, make_scene_pass};
 
 /// macOS 原生 Metal 渲染后端状态。

@@ -120,7 +120,7 @@ pub struct FactoryState {
     pub(crate) circuit_ahead: i64,
     pub(crate) signal_sent: crate::site_signal::Ports,
     pub(crate) pending: Option<residency::Pending>,
-    pub(crate) site_pages: mw_save::paged::PageLedger,
+    pub(crate) site_pages: residency::SiteLedger,
     pub(crate) recalled: Vec<(BlockPos, BlockId)>,
 }
 

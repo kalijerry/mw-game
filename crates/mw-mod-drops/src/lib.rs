@@ -6,9 +6,9 @@
 //! ## 公开项清单
 //! - 清单与标识：[`MANIFEST`]、[`DROPS_ID`]
 //! - 模块入口：[`DropsModule`]、[`HostDrops`]、[`SpaceResolver`]、[`SimGate`]
-//! - 状态域与动作接口：[`DropsSystem`]、[`DropsDomain`]、[`DropsRead`]、[`DropStack`]、[`DropsStage`]、[`Spawned`]、[`Intent`]、[`Plan`]、[`commit`]
-//! - 只读快照与事件：[`DropsSnapshot`]、[`DropView`]、[`DropCollected`]
-//! - 复用规则库类型与常量：[`CellBox`]、[`DropEnv`]、[`DropLocation`]、[`Field`]、[`FrameSample`]、[`ItemDrop`]、[`MaterialDef`]、[`MaterialId`]、[`DEFAULT_DIM`]、[`DEFAULT_FRAME`]、[`RADIUS`]、[`outside_vehicle_bounds`]、[`release_to_outer_vel`]
+//! - 状态域与动作接口：[`DropsSystem`]、[`DropsDomain`]、[`DropsRead`]、[`DropStack`]、[`DropsStage`]、[`Spawned`]、[`Intent`]、[`Plan`]、[`commit`]、[`commit_as`]
+//! - 只读快照与事件：[`DropsSnapshot`]、[`DropView`]、[`DropCollected`]、[`DropMerged`]、[`DropMotionState`]
+//! - 复用规则库类型与常量：[`CellBox`]、[`DropEnv`]、[`DropLocation`]、[`Field`]、[`FrameSample`]、[`ItemDrop`]、[`MaterialDef`]、[`MaterialId`]、[`DEFAULT_DIM`]、[`DEFAULT_FRAME`]、[`RADIUS`]、[`FLAG_ON_GROUND`]、[`FLAG_IN_FLUID`]、[`FLAG_BOUNCED`]、[`FLAG_SLEEPING`]、[`FLAG_MERGED`]、[`outside_vehicle_bounds`]、[`release_to_outer_vel`]
 //!
 //! v2 接口（动作契约 B4）：
 //! - [`DropsDomain`] 实现 `mw_runtime::action::Domain`，意图见 [`Intent`]：`Spawn`、`Scatter`、`Take { id, max }`。
@@ -27,6 +27,7 @@ mod codec_keyed;
 mod commands;
 mod commit;
 mod domain;
+mod events;
 mod intent;
 mod items;
 mod motion;
@@ -41,13 +42,14 @@ mod wire;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use commit::commit;
+pub use commit::{commit, commit_as};
 pub use domain::DropsDomain;
 pub use intent::{Intent, Plan};
 pub use motion::SimGate;
 pub use mw_drops::{
-    outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
-    FrameSample, ItemDrop, MaterialDef, MaterialId, DEFAULT_DIM, DEFAULT_FRAME, RADIUS,
+    outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, DropMerged,
+    DropMotionState, Field, FrameSample, ItemDrop, MaterialDef, MaterialId, DEFAULT_DIM,
+    DEFAULT_FRAME, FLAG_BOUNCED, FLAG_IN_FLUID, FLAG_MERGED, FLAG_ON_GROUND, FLAG_SLEEPING, RADIUS,
 };
 pub use snapshot::{DropCollected, DropView, DropsSnapshot};
 pub use space::{HostDrops, SpaceResolver};

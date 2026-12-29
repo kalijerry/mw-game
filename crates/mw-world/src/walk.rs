@@ -10,16 +10,33 @@ use crate::{BlockAccess, BlockPos, BlockRegistry};
 /// 栅栏的挡人高度（1/32 格）：跳不过去。
 const BARRIER: u8 = UNITS + UNITS / 2;
 
-/// 挡人高度超过一格的方块：栅栏与关着的栅栏门。
+/// 挡人高度超过一格的方块：栅栏、关着的栅栏门与矮石墙。
 pub fn is_barrier(name: &str) -> bool {
-    name.starts_with("base:fence_") && !name.ends_with("_open")
+    crate::connectors::is_barrier_name(name)
 }
 
-/// 可以顺着爬的方块。
+/// 可以顺着爬的方块：脚手架、绳梯、木梯及各类藤蔓。
 pub fn is_climbable(name: &str) -> bool {
     matches!(name, SCAFFOLD | "base:rope_ladder")
         || name == "base:ladder_wood"
         || name.starts_with("base:ladder_wood:")
+        || is_vine(name)
+}
+
+/// 判断方块是否为脚手架。
+pub fn is_scaffold(name: &str) -> bool {
+    name == SCAFFOLD
+}
+
+/// 判断方块是否为可攀爬藤蔓（普通藤蔓、发光垂藤、垂藤、缠怨藤及其朝向变体）。
+pub fn is_vine(name: &str) -> bool {
+    let bare = name.split(':').take(2).collect::<Vec<_>>();
+    let key = match bare.as_slice() {
+        ["base", k] => *k,
+        [k] => *k,
+        _ => return false,
+    };
+    matches!(key, "vine" | "glow_vine" | "weeping_vine" | "twisting_vine")
 }
 
 /// 脚手架：不挡身体，从里面爬上爬下。
@@ -73,13 +90,31 @@ pub fn walk_boxes(
 
 #[cfg(test)]
 mod tests {
-    use super::is_climbable;
+    use super::{is_climbable, is_scaffold, is_vine};
 
     #[test]
-    fn scaffold_and_rope_ladder_are_climbable() {
-        for name in ["base:ladder_wood", "base:scaffold", "base:rope_ladder"] {
+    fn scaffold_ladders_and_all_vines_are_climbable() {
+        for name in [
+            "base:ladder_wood",
+            "base:ladder_wood:north",
+            "base:scaffold",
+            "base:rope_ladder",
+            "base:vine",
+            "base:vine:east",
+            "base:glow_vine",
+            "base:weeping_vine",
+            "base:weeping_vine:tip",
+            "base:twisting_vine",
+            "base:twisting_vine:plant",
+        ] {
             assert!(is_climbable(name), "{name}");
         }
+        assert!(is_scaffold("base:scaffold"));
+        assert!(!is_scaffold("base:rope_ladder"));
+        assert!(is_vine("base:glow_vine"));
+        assert!(is_vine("base:twisting_vine"));
+        assert!(!is_vine("base:ladder_wood"));
         assert!(!is_climbable("base:rope_bridge"));
+        assert!(!is_climbable("base:vine_sap"));
     }
 }

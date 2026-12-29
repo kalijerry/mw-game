@@ -66,8 +66,7 @@ fn plan(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .ok_or_else(|| anyhow!("terrain unavailable"))?
         .1;
-    let lo = [pos[0] - 4, pos[1] - 1, pos[2] - 4];
-    let hi = [pos[0] + 4, pos[1] + 2, pos[2] + 4];
+    let (lo, hi) = mw_actions::enchant::resonance_bounds(pos);
     let terrain = LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, lo, hi);
     let op = cmd.into_op(offer_seed(st.server.world_seed));
     let outcome = run_enchant(&st.players.state, player.0, &terrain, &op, None)

@@ -21,6 +21,20 @@ pub enum LifeKind {
     Tick,
 }
 
+impl LifeKind {
+    /// 本操作种类对应的回执首字节。
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::Door => super::output::TAG_DOOR,
+            Self::Sleep => super::output::TAG_SLEEP,
+            Self::Die => super::output::TAG_DIE,
+            Self::Eat => super::output::TAG_EAT,
+            Self::Damage => super::output::TAG_DAMAGE,
+            Self::Tick => super::output::TAG_TICK,
+        }
+    }
+}
+
 /// 生命与世界类操作。作用对象的玩家取自 [`LifeRequest::player`]。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LifeAction {

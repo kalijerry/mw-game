@@ -97,7 +97,7 @@ fn a_failed_write_keeps_everything_for_the_next_save() {
     place(&mut st, a, "base:stone");
     let (batch, marks) = boundary::stage(&mut st, &dir).unwrap();
     drop(batch);
-    assert!(boundary::settle(&mut st, marks, Err(anyhow!("disk full"))).is_err());
+    assert!(boundary::settle(&mut st, marks, Err(anyhow!("disk full")), None).is_err());
     assert!(st.dirty_chunks.contains(&a.chunk()));
     assert!(!st.chests.clone_clean(), "没写成的容器被当成已存");
     boundary::save_boundary(&mut st, &dir).unwrap();

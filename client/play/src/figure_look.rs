@@ -40,6 +40,8 @@ impl VoxelGame {
                     .as_deref()
                     .and_then(|key| self.armor_tile_of(key))
             }),
+            wing_tile: self.wing_tile_from_armor(self.worn_armor[1].as_deref()),
+            gliding: body.gliding,
             ..Person::standing(0, stance.feet, stance.yaw)
         }
     }

@@ -24,12 +24,24 @@ struct Carry {
     diet: Vec<u8>,
     /// 读入分片的修订。本进程的修订在其上累加，保证存盘修订不倒退。
     base_rev: u64,
+    /// 读入分片记录的日志修订（不含未进交接日志的统计/进度脏标）。
+    base_journal_rev: u64,
     /// 所在维度标识；空串读作主维度。
     dimension: String,
     /// 各维度的上次离开位置，随分片存盘。
     at: BTreeMap<String, [f64; 3]>,
-    /// 换维等不经过玩家域差量的变化次数，计入稳定修订与脏判定。
+    /// 换维等进交接日志但不经过玩家域差量的变化次数，计入 `stable_rev` 与分片修订。
     extra_rev: u64,
+    /// 仅用于触发分片落盘的统计/进度脏标，绝不计入 `stable_rev`。
+    pub(in crate::authority) ledger_rev: u64,
+    /// 玩家行为统计确定性整数账本。
+    pub(in crate::authority) stats: mw_packs::quests::PlayerStats,
+    /// 玩家进度里程碑账本。
+    pub(in crate::authority) advancements: mw_packs::quests::AdvProgress,
+    /// 上一次累计游玩时长的世界毫秒。
+    pub(in crate::authority) last_play_ms: Option<u64>,
+    /// 上一次因游玩时长递增修订的世界毫秒。
+    pub(in crate::authority) last_play_flushed_ms: u64,
 }
 
 /// 全体在场玩家。
@@ -64,11 +76,28 @@ impl Players {
         records: &BTreeMap<String, String>,
     ) -> Self {
         let mut players = Self::new(reg, recipes);
-        if records
-            .get(super::new_world::GAMEMODE_KEY)
-            .is_some_and(|v| v == super::new_world::CREATIVE_MODE)
-        {
-            players.default_mode = Mode::Creative;
+        if let Some(raw) = records.get(mw_cheats::WORLD_OPTIONS_META_KEY) {
+            if let Ok(opts) = mw_cheats::WorldOptions::decode_text(raw) {
+                players.default_mode = if opts.hardcore {
+                    Mode::Survival
+                } else {
+                    match opts.initial_mode {
+                        mw_cheats::GameMode::Survival => Mode::Survival,
+                        mw_cheats::GameMode::Creative => Mode::Creative,
+                        mw_cheats::GameMode::Adventure => Mode::Adventure,
+                        mw_cheats::GameMode::Spectator => Mode::Spectator,
+                    }
+                };
+                return players;
+            }
+        }
+        if let Some(raw) = records.get(super::new_world::GAMEMODE_KEY) {
+            players.default_mode = match raw.as_str() {
+                "creative" => Mode::Creative,
+                "adventure" => Mode::Adventure,
+                "spectator" => Mode::Spectator,
+                _ => Mode::Survival,
+            };
         }
         players
     }
@@ -180,18 +209,22 @@ impl Players {
         self.state.rev(player.0)
     }
 
-    /// 跨重启稳定的修订：分片修订加本进程内的增量，交接日志用它判断“已含/未含”。
+    /// 跨重启稳定的修订：仅含入账交接日志的玩家域与换维修订，不受统计/进度脏标影响。
     pub(super) fn stable_rev(&self, player: PlayerId) -> u64 {
         let (base, extra) = self
             .carry
             .get(&player.0)
-            .map_or((1, 0), |c| (c.base_rev.max(1), c.extra_rev));
+            .map_or((1, 0), |c| (c.base_journal_rev.max(1), c.extra_rev));
         base + self.state.rev(player.0).saturating_sub(1) + extra
     }
 
-    /// 脏判定用的标记：玩家域修订加换维次数。
+    /// 脏判定用的标记：玩家域修订、换维次数与统计/进度脏标之和。
     fn mark(&self, id: u64) -> u64 {
-        self.state.rev(id) + self.carry.get(&id).map_or(0, |c| c.extra_rev)
+        self.state.rev(id).saturating_add(
+            self.carry
+                .get(&id)
+                .map_or(0, |c| c.extra_rev.saturating_add(c.ledger_rev)),
+        )
     }
 
     /// 发放物品的差量，不改状态。
@@ -223,5 +256,6 @@ impl Players {
 }
 
 mod dims;
+mod stats;
 #[cfg(test)]
 mod tests;

@@ -195,7 +195,11 @@ impl ChestHost {
                     self.sim.kinds_mut().remove(pos);
                     self.sim.xp_map_mut().remove(pos);
                 }
-                Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) | Write::Program(..) => {}
+                Write::Image(_)
+                | Write::Drawer(..)
+                | Write::Disposal(_)
+                | Write::Program(..)
+                | Write::Reprogram(..) => {}
             }
         }
     }

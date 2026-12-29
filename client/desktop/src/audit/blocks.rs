@@ -205,11 +205,13 @@ impl Audit {
             let station = self.game.recipes().all().iter().any(|r| {
                 !r.station.starts_with("vault_") && format!("base:{}", r.station) == *name
             });
+            #[cfg(feature = "factory")]
+            let status_only = mw_play::is_status_only(name);
+            #[cfg(not(feature = "factory"))]
+            let status_only = false;
             if missing {
                 self.fail(&format!("{name} 右键前整机主格已丢失"));
-            } else if name != "base:creative_source"
-                && !mw_play::is_status_only(name)
-                && (machine || station)
+            } else if name != "base:creative_source" && !status_only && (machine || station)
                 || name == "base:generator"
             {
                 // 创造电源右键直接换档，没有窗口。

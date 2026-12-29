@@ -48,6 +48,8 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
                 .chat
                 .tell(player, format!("{VICTORY_PREFIX}{at}"))?;
         }
+        let world_ms = st.world.now_ms();
+        super::advancements::step_player(st, player, world_ms, dim.as_str());
     }
     Ok(())
 }

@@ -9,14 +9,16 @@ import json
 import sys
 from pathlib import Path
 
-from entity_art import ART, FOLDERS, PLAYER_SLOTS, baseline, read
-from entity_model_export import project
-import outfit_art
-import outfit_model_export
+from player_pack_check import check_pack
 from rig_model_import import ModelError
 
 
 def export(name, folder=None):
+    from entity_art import ART, FOLDERS, PLAYER_SLOTS, baseline
+    from entity_model_export import project
+    import outfit_art
+    import outfit_model_export
+
     base, outfits = baseline(), outfit_art.wardrobe()
     kind = next((k for k in FOLDERS if name in base.models[k]), None)
     if not kind and name not in outfits:
@@ -47,9 +49,21 @@ def main(args):
         for name in args[1:]:
             export(name, folder)
     elif len(args) > 1 and args[0] == "check":
-        base = baseline()
+        base = None
         for path in map(Path, args[1:]):
             try:
+                if path.suffix.lower() == ".zip":
+                    info = check_pack(path)
+                    print(
+                        f"{path.name}：可以导入，{info['parts']} 个部件，{info['joints']} 个关节，"
+                        f"贴图 {info['textures']} 张（{info['name']} / {info['author']}）"
+                    )
+                    continue
+                from entity_art import baseline, read
+                import outfit_art
+
+                if base is None:
+                    base = baseline()
                 if outfit_art.is_outfit(base, path):
                     _, entry, warnings = outfit_art.read(base, path)
                     said = [f"{len(entry.get('joints', []))} 个关节", *warnings]

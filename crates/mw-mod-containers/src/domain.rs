@@ -22,9 +22,12 @@ pub(crate) fn scope(pos: [Coord; 3]) -> Scope {
 fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [Coord; 3]) -> Option<Vec<Slot>> {
     match stage.write(pos) {
         Some(Write::Remove | Write::Disposal(_)) => None,
-        Some(Write::Image(slots) | Write::Furnace(slots) | Write::Drawer(_, slots)) => {
-            Some(slots.clone())
-        }
+        Some(
+            Write::Image(slots)
+            | Write::Furnace(slots)
+            | Write::Drawer(_, slots)
+            | Write::Reprogram(slots, _),
+        ) => Some(slots.clone()),
         Some(Write::Program(..)) | None => view.chest(pos).map(|c| c.keyed()),
     }
 }

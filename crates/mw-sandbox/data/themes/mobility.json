@@ -1,0 +1,32 @@
+{
+ "items": [
+  {
+   "key": "warp_pearl",
+   "name": "跃迁珍珠",
+   "category": "other",
+   "max_stack": 16,
+   "color": 3320988
+  }
+ ],
+ "recipes": [
+  {
+   "id": "warp_pearl",
+   "station": "workbench",
+   "shape": [
+    " Q ",
+    "QGQ",
+    " I "
+   ],
+   "key": {
+    "Q": "quartz",
+    "G": "glass",
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "warp_pearl",
+    "count": 2
+   }
+  }
+ ],
+ "sources": {}
+}

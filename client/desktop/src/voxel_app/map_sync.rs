@@ -24,6 +24,10 @@ impl super::Play {
         if self.overlay.mini.sync(&mut settings.minimap) {
             self.save_settings_now();
         }
+        let (loc_enabled, loc_samples) = self.peers.locator_samples();
+        let show_loc = self.vui.ui.ui.settings.show_locator_bar;
+        self.overlay.set_locator(loc_enabled, show_loc, loc_samples);
+        self.sync_social();
         let rules = self.net.as_ref().map(|n| n.map_rules()).unwrap_or_default();
         let ui = &self.vui.ui;
         let limits = MapLimits::of(&rules, ui.player(), ui.items());

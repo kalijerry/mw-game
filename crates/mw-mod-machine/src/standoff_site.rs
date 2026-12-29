@@ -74,8 +74,17 @@ impl StandoffSite {
                     let Some(chunk) = world.chunk(at) else {
                         continue;
                     };
-                    for (p, _) in chunk.iter() {
-                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
+                    if chunk.present().any(|id| factory.machines.is_machine(id)) {
+                        for (p, id) in chunk.iter() {
+                            if factory.machines.is_machine(id) {
+                                let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
+                                if needs_room(factory, pos) {
+                                    self.hazards.insert(pos);
+                                }
+                            }
+                        }
+                    }
+                    for pos in factory.machines.body_cells_in(at) {
                         if needs_room(factory, pos) {
                             self.hazards.insert(pos);
                         }
@@ -139,3 +148,6 @@ fn needs_room(factory: &Factory, pos: BlockPos) -> bool {
         .machine_at(pos)
         .is_some_and(|id| factory.plant.machine(id).has_standoff())
 }
+
+#[cfg(test)]
+mod tests;

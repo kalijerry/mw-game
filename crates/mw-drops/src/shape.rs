@@ -98,8 +98,23 @@ pub(crate) fn probe_hit(field: &dyn Field, p_min: [f64; 3], p_max: [f64; 3]) -> 
     None
 }
 
-/// 沿 `axis` 连续扫掠位移 `delta`；若命中阻挡面，返回停下的中心坐标。
-pub(crate) fn sweep_axis(field: &dyn Field, pos: [f64; 3], axis: usize, delta: f64) -> Option<f64> {
+/// 单轴连续扫掠命中的停下位置、命中格坐标与单位接触法线。
+pub(crate) struct SweepHit {
+    /// 停下时的掉落物中心坐标（沿扫掠轴）。
+    pub(crate) stop: f64,
+    /// 命中阻挡盒所属的世界整数格坐标。
+    pub(crate) cell: [Coord; 3],
+    /// 指向掉落物受力侧的单位法线。
+    pub(crate) normal: [f64; 3],
+}
+
+/// 沿 `axis` 连续扫掠位移 `delta`；若命中阻挡面，返回停下坐标、命中格与接触法线。
+pub(crate) fn sweep_axis(
+    field: &dyn Field,
+    pos: [f64; 3],
+    axis: usize,
+    delta: f64,
+) -> Option<SweepHit> {
     let b_min = [pos[0] - R, pos[1] - R, pos[2] - R];
     let b_max = [pos[0] + R, pos[1] + R, pos[2] + R];
     let mut lo = b_min;
@@ -116,11 +131,12 @@ pub(crate) fn sweep_axis(field: &dyn Field, pos: [f64; 3], axis: usize, delta: f
     let a2 = (axis + 2) % 3;
 
     let mut best_gap: Option<f64> = None;
-    let mut best_pos: Option<f64> = None;
+    let mut best_hit: Option<SweepHit> = None;
     for x in x0..=x1 {
         for y in y0..=y1 {
             for z in z0..=z1 {
-                for_each_world_box(field, [x, y, z], |s_min, s_max| {
+                let cell = [x, y, z];
+                for_each_world_box(field, cell, |s_min, s_max| {
                     let cross = b_min[a1] < s_max[a1] - EPS
                         && b_max[a1] > s_min[a1] + EPS
                         && b_min[a2] < s_max[a2] - EPS
@@ -131,14 +147,26 @@ pub(crate) fn sweep_axis(field: &dyn Field, pos: [f64; 3], axis: usize, delta: f
                     if delta > 0.0 {
                         let gap = s_min[axis] - b_max[axis];
                         if gap >= -EPS && gap <= delta && best_gap.is_none_or(|prev| gap < prev) {
+                            let mut normal = [0.0; 3];
+                            normal[axis] = -1.0;
                             best_gap = Some(gap);
-                            best_pos = Some(s_min[axis] - R - EPS);
+                            best_hit = Some(SweepHit {
+                                stop: s_min[axis] - R - EPS,
+                                cell,
+                                normal,
+                            });
                         }
                     } else {
                         let gap = s_max[axis] - b_min[axis];
                         if gap <= EPS && gap >= delta && best_gap.is_none_or(|prev| gap > prev) {
+                            let mut normal = [0.0; 3];
+                            normal[axis] = 1.0;
                             best_gap = Some(gap);
-                            best_pos = Some(s_max[axis] + R);
+                            best_hit = Some(SweepHit {
+                                stop: s_max[axis] + R,
+                                cell,
+                                normal,
+                            });
                         }
                     }
                     false
@@ -146,5 +174,5 @@ pub(crate) fn sweep_axis(field: &dyn Field, pos: [f64; 3], axis: usize, delta: f
             }
         }
     }
-    best_pos
+    best_hit
 }

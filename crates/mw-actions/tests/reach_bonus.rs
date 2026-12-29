@@ -47,7 +47,7 @@ fn world_with_charm() -> World {
     let reg = Arc::new(ItemRegistry::from_json(ITEMS).unwrap());
     let mut players = PlayersState::new(reg.clone());
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival
+    core.inv
         .inv
         .set(0, Some(ItemStack::new(reg.id("stone").unwrap(), 4)));
     players.insert(ME, core, 0);
@@ -59,7 +59,7 @@ fn world_with_charm() -> World {
 fn wear_reach_charm(w: &mut World) {
     let mut core = w.players.core(ME).unwrap().clone();
     let charm = w.reg.id("charm_reach").unwrap();
-    core.survival
+    core.inv
         .trinkets
         .set(CHARM_SLOT, Some(ItemStack::new(charm, 1)));
     w.players.insert(ME, core, 0);

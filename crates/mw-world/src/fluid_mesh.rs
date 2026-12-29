@@ -20,7 +20,10 @@ fn seen(s: &Sampler, pos: BlockPos, home: ChunkPos) -> Option<BlockId> {
 
 fn same(s: &Sampler, pos: BlockPos, home: ChunkPos, kind: u8) -> Option<FluidInfo> {
     let id = seen(s, pos, home)?;
-    s.registry.fluid(id).filter(|f| f.kind == kind)
+    s.registry
+        .fluid(id)
+        .or_else(|| s.world.waterlog(pos))
+        .filter(|f| f.kind == kind)
 }
 
 /// 正上方压着会让液面贴上去的方块。
@@ -68,6 +71,10 @@ impl BlockAccess for Seen<'_, '_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         seen(self.0, pos, self.1)
     }
+
+    fn waterlog(&self, pos: BlockPos) -> Option<FluidInfo> {
+        self.0.world.waterlog(pos)
+    }
 }
 
 /// 顶面在 (cx, cz) 角往哪边流、多快：共用这个角的同类流体格的 [`drift`] 取平均，流向因此连续。
@@ -114,7 +121,12 @@ pub(crate) fn mesh_cell(
         flags |= FLAG_EMISSIVE;
     }
     let tint = s.tint.at(pos);
+    let own_id = s.block(pos);
+    let own_waterlogged = s.registry.fluid(own_id).is_none();
     for (fi, &face) in Face::ALL.iter().enumerate() {
+        if own_waterlogged && s.registry.face_occludes(own_id, face) {
+            continue;
+        }
         let front = pos.neighbor(face);
         let n = match seen(s, front, home) {
             Some(n) => n,

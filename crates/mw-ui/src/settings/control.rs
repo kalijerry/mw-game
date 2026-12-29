@@ -69,15 +69,18 @@ impl Settings {
                 | Field::Glow
                 | Field::DepthBlur
                 | Field::GlobalLight
+                | Field::ImprovedFog
                 | Field::Upscale
                 | Field::FrameGen
                 | Field::ShowFps
                 | Field::BushyLeaves
                 | Field::LookPanel
+                | Field::BuildGhostPreview
                 | Field::AdvancedTips
                 | Field::DevTools
                 | Field::ThreadAuto
                 | Field::MuteUnfocused
+                | Field::Subtitles
                 | Field::SpatialAudio
                 | Field::Language
                 | Field::SneakMode
@@ -92,6 +95,7 @@ impl Settings {
                 | Field::ToggleAttack
                 | Field::ToggleUse
                 | Field::PrivacyMode
+                | Field::ShowLocatorBar
                 | Field::KeepDeathHistory
                 | Field::MapMark(_)
                 | Field::MapInfo(_)
@@ -104,16 +108,19 @@ impl Settings {
             Field::Vsync => self.vsync = !self.vsync,
             Field::Glow => self.glow = !self.glow,
             Field::GlobalLight => self.global_light = !self.global_light,
+            Field::ImprovedFog => self.improved_fog = !self.improved_fog,
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
             Field::Upscale => self.upscale.toggle(),
             Field::FrameGen => self.upscale.toggle_generate(),
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
+            Field::BuildGhostPreview => self.build_ghost_preview = !self.build_ghost_preview,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevTools => self.dev_tools = !self.dev_tools,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
+            Field::Subtitles => self.audio.subtitles = !self.audio.subtitles,
             Field::SpatialAudio => self.audio.spatial_mode = self.audio.spatial_mode.next(),
             Field::Language => {
                 self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
@@ -134,6 +141,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => self.flip_access(f),
             Field::PrivacyMode => self.privacy_mode = !self.privacy_mode,
+            Field::ShowLocatorBar => self.show_locator_bar = !self.show_locator_bar,
             Field::KeepDeathHistory => self.keep_death_history = !self.keep_death_history,
             Field::MapMark(m) => self.map_marks.flip(m),
             Field::Minimap(m) => self.minimap.toggle(m),
@@ -166,10 +174,19 @@ impl Settings {
             Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
+            Field::Subtitles => self.audio.subtitles as u8 as f32,
+            Field::MusicGap => {
+                (self
+                    .audio
+                    .music_gap_secs
+                    .min(super::audio::MAX_MUSIC_GAP_SECS) as f32)
+                    / super::audio::MAX_MUSIC_GAP_SECS as f32
+            }
             Field::SpatialAudio => self.audio.spatial_mode.fraction(),
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
             Field::GlobalLight => self.global_light as u8 as f32,
+            Field::ImprovedFog => self.improved_fog as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GraphicsBackend => self.graphics_backend.fraction(),
@@ -186,6 +203,7 @@ impl Settings {
             Field::ShowFps => self.show_fps as u8 as f32,
             Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
+            Field::BuildGhostPreview => self.build_ghost_preview as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevTools => self.dev_tools as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
@@ -204,6 +222,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::PrivacyMode => self.privacy_mode as u8 as f32,
+            Field::ShowLocatorBar => self.show_locator_bar as u8 as f32,
             Field::KeepDeathHistory => self.keep_death_history as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::Minimap(m) => self.minimap.fraction(m),

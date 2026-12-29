@@ -37,7 +37,7 @@ fn replaying_a_logged_order_runs_it_once_and_aligns_the_revision() {
 pub(super) fn bag(st: &AuthorityState, item: &str) -> u32 {
     let id = st.players.registry().id(item).unwrap();
     let core = st.players.core(ME).unwrap();
-    core.inv(mw_mod_player::Mode::Survival).inv.count(id)
+    core.active().inv.count(id)
 }
 
 #[test]

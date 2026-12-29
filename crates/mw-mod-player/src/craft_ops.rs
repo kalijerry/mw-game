@@ -18,16 +18,19 @@ fn make_once(
     player: u64,
     l: &mut Ledger,
 ) -> Option<ItemStack> {
+    let is_recipe = g.find(recipes).is_some();
     for i in 0..g.cells.len() {
         if let Some(s) = g.cells.get(i) {
             let key = res_key(reg, s.with_count(1));
             l.push(key.clone(), Place::Inventory(player), -1);
             l.push(key, Place::Burn(Reason::Consume), 1);
-            // 合成手具磨损后换了附加数据：旧的记为消耗，新的记为产出。
-            if let Some(kept) = reg.after_craft(s).filter(|_| reg.is_grid_tool(s.item)) {
-                let key = res_key(reg, kept);
-                l.push(key.clone(), Place::Mint(Reason::Spawn), -1);
-                l.push(key, Place::Inventory(player), 1);
+            // 合成手具磨损后换了附加数据：旧的记为消耗，新的记为产出（双件合修时不保留源工具）。
+            if is_recipe {
+                if let Some(kept) = reg.after_craft(s).filter(|_| reg.is_grid_tool(s.item)) {
+                    let key = res_key(reg, kept);
+                    l.push(key.clone(), Place::Mint(Reason::Spawn), -1);
+                    l.push(key, Place::Inventory(player), 1);
+                }
             }
         }
     }
@@ -52,13 +55,13 @@ pub(crate) fn run(
     let p = core.active_mut();
     let mut g = p.grid_view(dim);
     let mut l = Ledger::default();
-    let Some(out) = g.preview(recipes) else {
+    let Some(out) = g.preview_with(reg, recipes) else {
         return Err(Reject::Invalid("摆放没有对应配方"));
     };
     if mode == 0 {
         let fits = match p.cursor.0 {
             None => true,
-            Some(c) => c.item == out.item && c.count + out.count <= reg.max_stack(c.item),
+            Some(c) => c.same_kind(&out) && c.count + out.count <= reg.max_stack(c.item),
         };
         if !fits {
             return Err(Reject::Invalid("光标上放不下成品"));
@@ -70,7 +73,7 @@ pub(crate) fn run(
         });
     } else {
         let mut n = 0;
-        while let Some(out) = g.preview(recipes) {
+        while let Some(out) = g.preview_with(reg, recipes) {
             if n >= MAX_REPEAT || !p.inv.can_fit(reg, out) {
                 break;
             }

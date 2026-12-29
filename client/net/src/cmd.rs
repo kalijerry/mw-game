@@ -176,6 +176,15 @@ pub enum SessionCmd {
         /// 按键，见 [`AuthorityCommand::Palette`]。
         button: u8,
     },
+    /// 中键选取方块（可请求复制容器载荷，服务端严格校验创造模式）。
+    PickBlock {
+        /// 目标方块的世界坐标。
+        pos: [Coord; 3],
+        /// 是否请求复制容器载荷。
+        with_data: bool,
+        /// 创造模式写入的快捷栏格号（`0..9`）。
+        slot: u8,
+    },
     /// 库网终端上的操作。
     Vault {
         /// 终端方块的世界坐标。

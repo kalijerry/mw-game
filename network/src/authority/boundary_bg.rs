@@ -3,11 +3,13 @@
 //! 同一时刻至多一个。写完后写盘线程往控制队列投一条 [`SimRequest::SaveWritten`]，
 //! 由模拟线程登记结果；同步存档、备份和停服先等它写完。
 
-use super::boundary::{self, Marks};
+use super::boundary::{self, Marks, Reused};
 use super::queue::Queue;
 use super::state::{AuthorityState, SimRequest};
 use anyhow::{anyhow, Result};
-use std::path::PathBuf;
+use mw_save::DirStore;
+use mw_world::BlockRegistry;
+use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
 
@@ -23,9 +25,72 @@ pub(super) struct Saving {
 
 struct Pending {
     serial: u64,
-    writer: JoinHandle<Result<()>>,
+    writer: JoinHandle<(Result<()>, Option<Reused>)>,
     marks: Marks,
     done: mpsc::Sender<Result<()>>,
+}
+
+/// 已在模拟线程完成快照、留待后台写盘线程编码并分页写入的容器状态。
+pub(super) struct DeferredChests {
+    pub(super) containers: mw_mod_containers::Containers,
+    pub(super) kinds: Vec<u8>,
+    pub(super) furnace_xp: Vec<u8>,
+    pub(super) rev: u64,
+    pub(super) pages: mw_save::paged::PageLedger,
+}
+
+impl DeferredChests {
+    /// 在写盘线程编码熔炉、容器、锁、弃置记录并写入分页批次，成功时交回页账本。
+    pub(super) fn write(
+        mut self,
+        store: &mut dyn mw_save::StateStore,
+    ) -> Result<mw_save::paged::PageLedger> {
+        let Ok(chests) = self.containers.encode_records() else {
+            anyhow::bail!("容器无法编码，保持脏状态");
+        };
+        let furnaces = self
+            .containers
+            .encode_furnaces()
+            .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
+        store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
+        store.write_state(super::chests_furnace::KINDS_STATE, &self.kinds)?;
+        store.write_state(super::chests_furnace::XP_STATE, &self.furnace_xp)?;
+        let records = self
+            .containers
+            .disposals
+            .encode()
+            .map_err(anyhow::Error::msg)?;
+        store.write_state(mw_mod_containers::disposal::DISPOSAL_STATE, &records)?;
+        let locks = self.containers.locks.encode().map_err(|e| anyhow!(e))?;
+        store.write_state(mw_mod_containers::LOCKS_STATE, &locks)?;
+        let chests: Vec<_> = chests
+            .into_iter()
+            .map(|([x, y, z], bytes)| (mw_world::BlockPos::new(x, y, z), bytes))
+            .collect();
+        mw_save::paged_entries::write_records(
+            store,
+            super::chests::CHESTS_STATE,
+            mw_mod_containers::VERSION,
+            &chests,
+            &mut self.pages,
+        )?;
+        store.write_state(super::chests::CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
+        Ok(self.pages)
+    }
+}
+
+/// 复用已校验且代数未变的代文件存储，否则按常规路径重新打开。
+pub(super) fn open_or_reuse_store(
+    st: &mut AuthorityState,
+    dir: &Path,
+    reg: &dyn BlockRegistry,
+) -> Result<DirStore> {
+    if let Some((saved_dir, store)) = st.storage.store.take() {
+        if saved_dir == dir && store.matches_dir_generation(dir) {
+            return Ok(store);
+        }
+    }
+    Ok(DirStore::open(dir, reg)?)
 }
 
 /// 发起后台存档的请求。
@@ -59,7 +124,8 @@ fn start(st: &mut AuthorityState, dir: PathBuf, queue: Arc<Queue>) -> Result<Opt
     let writer = match spawned {
         Ok(writer) => writer,
         Err(e) => {
-            return boundary::settle(st, marks, Err(anyhow!("save thread: {e}"))).map(|()| None)
+            return boundary::settle(st, marks, Err(anyhow!("save thread: {e}")), None)
+                .map(|()| None)
         }
     };
     let (done, outcome) = mpsc::channel();
@@ -84,11 +150,11 @@ pub(super) fn finish(st: &mut AuthorityState) {
     let Some(p) = st.storage.saving.pending.take() else {
         return;
     };
-    let res = p
+    let (res, reused) = p
         .writer
         .join()
-        .unwrap_or_else(|_| Err(anyhow!("save thread panicked")));
-    let _ = p.done.send(boundary::settle(st, p.marks, res));
+        .unwrap_or_else(|_| (Err(anyhow!("save thread panicked")), None));
+    let _ = p.done.send(boundary::settle(st, p.marks, res, reused));
 }
 
 #[cfg(test)]

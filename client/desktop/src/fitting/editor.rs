@@ -99,6 +99,9 @@ fn part_label(i: usize, part: &Value) -> String {
 
 impl Editor {
     fn new(catalog: &Catalog, id: &str) -> Result<Self, String> {
+        if catalog.packs.contains_key(id) {
+            return Err(tr("desk.model_pack.read_only"));
+        }
         let mut model = match catalog.sources.get(id) {
             Some(source) => source.clone(),
             None => json!({"name":id, "style":id, "parts":[]}),
