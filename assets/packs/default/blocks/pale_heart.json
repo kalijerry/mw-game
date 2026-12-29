@@ -1,0 +1,14 @@
+{
+  "base:pale_heart": {
+    "model": "faces",
+    "light": {
+      "color": "#ff8822",
+      "level": 5
+    },
+    "faces": {
+      "up": "log_resin_top",
+      "down": "log_resin_top",
+      "side": "log_resin_side"
+    }
+  }
+}

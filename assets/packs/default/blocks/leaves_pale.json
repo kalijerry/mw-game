@@ -1,0 +1,12 @@
+{
+  "base:leaves_pale": {
+    "model": "faces",
+    "render": "cutout",
+    "faces": {
+      "all": "leaves_frost"
+    },
+    "bushy": {
+      "texture": "leaves_frost_clump"
+    }
+  }
+}

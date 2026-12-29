@@ -1,0 +1,12 @@
+{
+  "base:leaves_blossom": {
+    "model": "faces",
+    "render": "cutout",
+    "faces": {
+      "all": "leaves_violet"
+    },
+    "bushy": {
+      "texture": "leaves_violet_clump"
+    }
+  }
+}

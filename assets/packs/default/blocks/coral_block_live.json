@@ -1,0 +1,8 @@
+{
+  "base:coral_block_live": {
+    "model": "faces",
+    "faces": {
+      "all": "cloth_red"
+    }
+  }
+}
