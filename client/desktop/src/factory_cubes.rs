@@ -11,9 +11,11 @@ const MATERIAL_SIDE: f32 = 0.25;
 /// 单机读本机工厂线，联机读服务端回来的。
 #[cfg(feature = "factory")]
 pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
+    let show_hopper = game.visible_production();
     let marks: Vec<_> = game
         .pipe_cargo()
         .into_iter()
+        .filter(|c| show_hopper || (c.from != Some(c.cell) && c.to != Some(c.cell)))
         .map(|c| CargoMark {
             cell: c.cell,
             from: c.from,

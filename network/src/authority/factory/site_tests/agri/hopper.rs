@@ -111,3 +111,53 @@ fn locked_or_full_hopper_leaves_the_tray_intact() {
     assert_eq!(counts(&st), (2, 0, 0));
     assert_eq!(st.factory.as_ref().unwrap().rev(), 0);
 }
+
+#[test]
+fn hopper_cargo_marks_advance_with_game_time_and_expire() {
+    let (_dir, mut st) = ready();
+    let logs = tempfile::tempdir().unwrap();
+    st.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    let fish_color = mw_factory_host::item_color("fish_raw");
+    assert!(st.hopper_cargo_marks().is_empty());
+
+    beat(&mut st);
+    assert_eq!(counts(&st), (1, 1, 0));
+    let first = st.hopper_cargo_marks();
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].cell, HOP);
+    assert_eq!(first[0].from, Some([5, 4, 5]));
+    assert_eq!(first[0].to, Some(HOP));
+    assert_eq!(first[0].permille, 0);
+    assert_eq!(first[0].rate, 2500);
+    assert_eq!(first[0].color, fish_color);
+
+    st.world.advance(HOPPER_PERIOD_MS / 2).unwrap();
+    let mid = st.hopper_cargo_marks();
+    assert_eq!(mid.len(), 1);
+    assert_eq!(mid[0].permille, 500);
+
+    let player = PlayerId(12);
+    admit_near(&mut st, player, TRAP);
+    let ticket = [7u8; 32];
+    let digest = crate::authority::grants::hash_ticket(&ticket);
+    st.grants
+        .grant(digest, player, 1, ChunkPos::new(0, 0, 0))
+        .unwrap();
+    let reply = crate::authority::cargo_query::answer(&st, &ticket, HOP).unwrap();
+    assert_eq!(reply.cargo, mid);
+
+    st.world.advance(HOPPER_PERIOD_MS / 2).unwrap();
+    st.step_hoppers().unwrap();
+    assert_eq!(counts(&st), (0, 1, 1));
+    let second = st.hopper_cargo_marks();
+    assert_eq!(second.len(), 2, "一推一拉各自对应一件不同的货");
+    assert!(second
+        .iter()
+        .any(|m| m.from == Some(HOP) && m.to == Some([5, 2, 5])));
+    assert!(second
+        .iter()
+        .any(|m| m.from == Some([5, 4, 5]) && m.to == Some(HOP)));
+
+    st.world.advance(HOPPER_PERIOD_MS).unwrap();
+    assert!(st.hopper_cargo_marks().is_empty(), "过期后不留残影");
+}

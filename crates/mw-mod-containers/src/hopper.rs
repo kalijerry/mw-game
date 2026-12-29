@@ -13,7 +13,10 @@ use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
 
 mod staged;
-pub use staged::{craft_stage, hopper_stage, hopper_stage_with_output, running_crafters};
+pub use staged::{
+    craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_with_output, running_crafters,
+    HopperMove,
+};
 
 /// 漏斗的格数。
 pub const HOPPER_SLOTS: usize = 5;
@@ -117,6 +120,16 @@ fn step_with_output(
     items: &ItemRegistry,
     take: &mut TakeOutput<'_>,
 ) -> bool {
+    step_observed(world, hoppers, items, take, &mut |_| {})
+}
+
+fn step_observed(
+    world: &mut dyn HopperWorld,
+    hoppers: &[[Coord; 3]],
+    items: &ItemRegistry,
+    take: &mut TakeOutput<'_>,
+    on_move: &mut dyn FnMut(HopperMove),
+) -> bool {
     let mut fresh = Fresh::new();
     let mut moved = false;
     for &pos in hoppers {
@@ -128,12 +141,28 @@ fn step_with_output(
         }
         let front = shift(pos, out);
         let above = [pos[0], pos[1] + 1, pos[2]];
-        moved |= transfer(world, pos, (pos, front), out[1] < 0, items, &mut fresh);
+        if let Some(item) = transfer(world, pos, (pos, front), out[1] < 0, items, &mut fresh) {
+            on_move(HopperMove {
+                hopper: pos,
+                from: pos,
+                to: front,
+                item,
+            });
+            moved = true;
+        }
         let Some(name) = world.block_name(above) else {
             continue;
         };
         if port(name).is_some() {
-            moved |= transfer(world, pos, (above, pos), true, items, &mut fresh);
+            if let Some(item) = transfer(world, pos, (above, pos), true, items, &mut fresh) {
+                on_move(HopperMove {
+                    hopper: pos,
+                    from: above,
+                    to: pos,
+                    item,
+                });
+                moved = true;
+            }
         } else if name != "base:air" && world.allows(pos, above) && world.allows(pos, pos) {
             let Some(mut slots) = world.slots(pos) else {
                 continue;
@@ -144,6 +173,12 @@ fn step_with_output(
                 slots[j] = Some(one.with_count(slots[j].map_or(1, |s| s.count + 1)));
                 *fresh.entry((pos, j)).or_default() += 1;
                 world.set_slots(pos, slots);
+                on_move(HopperMove {
+                    hopper: pos,
+                    from: above,
+                    to: pos,
+                    item: one.item,
+                });
                 moved = true;
             }
         }
@@ -151,7 +186,7 @@ fn step_with_output(
     moved
 }
 
-/// 从 `from` 搬一件到 `to`；`down` 表示从上往下送（决定进熔炉的哪个槽）。
+/// 从 `from` 搬一件到 `to`；`down` 表示从上往下送（决定进熔炉的哪个槽），成功返回物品编号。
 fn transfer(
     world: &mut dyn HopperWorld,
     hopper: [Coord; 3],
@@ -159,16 +194,16 @@ fn transfer(
     down: bool,
     items: &ItemRegistry,
     fresh: &mut Fresh,
-) -> bool {
+) -> Option<mw_items::ItemId> {
     let kind = |w: &dyn HopperWorld, p| w.block_name(p).and_then(port);
     let (Some(source), Some(target)) = (kind(world, from), kind(world, to)) else {
-        return false;
+        return None;
     };
     if !world.allows(hopper, from) || !world.allows(hopper, to) {
-        return false;
+        return None;
     }
     let (Some(mut a), Some(mut b)) = (world.slots(from), world.slots(to)) else {
-        return false;
+        return None;
     };
     // 漏斗出口对着合成器时只取它缺的料，免得一种料把漏斗塞满、别的进不来。
     let feeds = spout(world.block_name(hopper).unwrap_or_default())
@@ -211,15 +246,15 @@ fn transfer(
             best = Some((i, j, held));
         }
     }
-    let Some((i, j, _)) = best else { return false };
-    let Some(stack) = a[i] else { return false };
+    let (i, j, _) = best?;
+    let stack = a[i]?;
     let count = b[j].map_or(0, |s| s.count) + 1;
     b[j] = Some(stack.with_count(count));
     a[i] = (stack.count > 1).then(|| stack.with_count(stack.count - 1));
     *fresh.entry((to, j)).or_default() += 1;
     world.set_slots(from, a);
     world.set_slots(to, b);
-    true
+    Some(stack.item)
 }
 
 /// `slots` 里能再收一件 `stack` 的格：先补同种，再用空格。`down` 只对熔炉有意义：

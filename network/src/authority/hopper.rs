@@ -10,7 +10,8 @@ use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{
-    craft_stage, hopper_stage_with_output, running_crafters, HOPPER_PERIOD_MS, HOPPER_SLOTS,
+    craft_stage, hopper_stage_observed, running_crafters, HopperMove, HOPPER_PERIOD_MS,
+    HOPPER_SLOTS,
 };
 use mw_mod_containers::ContainersStage;
 use mw_mod_factory::FactoryStage;
@@ -81,7 +82,7 @@ impl AuthorityState {
                 self.chests.catch_up([x, y, z - 1], at);
                 self.chests.catch_up([x, y, z + 1], at);
             }
-            let (stage, output) = self.automation_stage(at, crafter, &stops, &docks)?;
+            let (stage, output, moves) = self.automation_stage(at, crafter, &stops, &docks)?;
             let Some(part) = self.chest_part(&stage) else {
                 continue;
             };
@@ -102,8 +103,45 @@ impl AuthorityState {
             if let Some(held) = held {
                 self.count_haul(&docks, &held);
             }
+            self.record_hopper_moves(at, moves);
         }
         Ok(())
+    }
+
+    /// 漏斗最近一个周期内完成搬运的画面标记；过期自动剔除，不参与存档与库存账本。
+    pub(super) fn hopper_cargo_marks(&self) -> Vec<mw_factory_host::CargoMark> {
+        let now = self.world.now_ms();
+        self.chests
+            .sim
+            .hopper_moves
+            .iter()
+            .filter_map(|(&(hopper, from, to), &(color, moved_at))| {
+                let elapsed = now.checked_sub(moved_at)?;
+                (elapsed < HOPPER_PERIOD_MS).then_some(mw_factory_host::CargoMark {
+                    cell: hopper,
+                    from: Some(from),
+                    to: Some(to),
+                    permille: (elapsed * 1000 / HOPPER_PERIOD_MS) as u32,
+                    rate: (1_000_000 / HOPPER_PERIOD_MS) as u32,
+                    count: 1,
+                    color,
+                })
+            })
+            .collect()
+    }
+
+    fn record_hopper_moves(&mut self, at: u64, moves: Vec<HopperMove>) {
+        let now = self.world.now_ms();
+        let items = self.chests.items().clone();
+        let sim = &mut self.chests.sim.hopper_moves;
+        sim.retain(|_, &mut (_, moved_at)| moved_at <= now && now - moved_at < HOPPER_PERIOD_MS);
+        if at > now || now - at >= HOPPER_PERIOD_MS {
+            return;
+        }
+        for m in moves {
+            let color = mw_factory_host::item_color(&items.get(m.item).key);
+            sim.insert((m.hopper, m.from, m.to), (color, at));
+        }
     }
 
     /// 一个时刻的差量：`crafter` 为空是全部漏斗搬运一次，否则是那台合成器做一份。
@@ -113,27 +151,27 @@ impl AuthorityState {
         crafter: Option<[Coord; 3]>,
         stops: &BTreeMap<u64, std::collections::BTreeSet<[Coord; 3]>>,
         docks: &[([Coord; 3], [Coord; 3])],
-    ) -> Result<(ContainersStage, FactoryStage)> {
+    ) -> Result<(ContainersStage, FactoryStage, Vec<HopperMove>)> {
         let names = self.block_names_near()?;
         let name = |at| names(at);
         let state = &self.chests.containers;
         let mut output = FactoryStage::default();
-        let stage = match crafter {
+        let (stage, moves) = match crafter {
             None => {
                 let held = |pos| stops.get(&at).is_some_and(|s| s.contains(&pos));
                 let recipes = self.chests.sim.recipes();
-                hopper_stage_with_output(state, name, held, docks, recipes, &mut |pos, fits| {
+                hopper_stage_observed(state, name, held, docks, recipes, &mut |pos, fits| {
                     self.factory
                         .as_ref()?
                         .stage_output(pos, state.items(), &mut output, fits)
                 })
             }
             Some(pos) => match self.chests.sim.recipes() {
-                Some(recipes) => craft_stage(state, name, &[pos], recipes),
-                None => ContainersStage::default(),
+                Some(recipes) => (craft_stage(state, name, &[pos], recipes), Vec::new()),
+                None => (ContainersStage::default(), Vec::new()),
             },
         };
-        Ok((stage, output))
+        Ok((stage, output, moves))
     }
 
     /// 地上或载具上某一格的方块名；区块没加载时没有。
