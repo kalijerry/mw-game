@@ -6,6 +6,9 @@ use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockRegistry};
 use std::collections::BTreeMap;
 
+mod dense;
+pub(crate) use dense::dense_ways;
+
 /// 平均要花多久才找到并挖下一块这种方块，秒。只用来比较做法，按地形里的稀疏程度粗估。
 fn dig_secs(name: &str) -> f64 {
     match name.trim_start_matches("base:") {
