@@ -26,6 +26,8 @@ pub mod tools_mob_variants_later;
 pub mod tools_neutral_anger_later;
 pub mod trial;
 mod turret;
+pub mod village_raid;
+mod village_raid_waves;
 
 pub use anger::*;
 pub use damage::*;
@@ -42,6 +44,7 @@ pub use tactical_polearm::*;
 pub use tactical_proj::*;
 pub use tactical_totem::*;
 pub use turret::*;
+pub use village_raid::*;
 
 pub const JUDGE_RANGE: u32 = 10_000;
 pub fn judge(seed: u64, keys: &[u64]) -> u32 {
