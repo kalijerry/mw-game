@@ -54,9 +54,9 @@ pub struct MosaicGroup {
 fn wall_axes(pos: [Coord; 3], facing: u8) -> (Coord, Coord, Coord) {
     match facing & 3 {
         // 面朝 -Z：面对墙站立时右侧为 -X，上方为 +Y，平面固定在 z。
-        0 => (-pos[0], pos[1], pos[2]),
+        0 => (pos[0].wrapping_neg(), pos[1], pos[2]),
         // 面朝 +X：面对墙站立时右侧为 -Z，上方为 +Y，平面固定在 x。
-        1 => (-pos[2], pos[1], pos[0]),
+        1 => (pos[2].wrapping_neg(), pos[1], pos[0]),
         // 面朝 +Z：面对墙站立时右侧为 +X，上方为 +Y，平面固定在 z。
         2 => (pos[0], pos[1], pos[2]),
         // 面朝 -X：面对墙站立时右侧为 +Z，上方为 +Y，平面固定在 x。
@@ -86,7 +86,10 @@ pub fn mosaic_groups(tiles: &[WallTile]) -> Vec<MosaicGroup> {
             while let Some((u, v)) = queue.pop_front() {
                 comp.push((u, v));
                 for (du, dv) in [(-1_i64, 0), (1, 0), (0, -1), (0, 1)] {
-                    let n = (u + du, v + dv);
+                    let (Some(nu), Some(nv)) = (u.checked_add(du), v.checked_add(dv)) else {
+                        continue;
+                    };
+                    let n = (nu, nv);
                     if cells.contains_key(&n) && seen.insert(n) {
                         queue.push_back(n);
                     }
@@ -98,16 +101,16 @@ pub fn mosaic_groups(tiles: &[WallTile]) -> Vec<MosaicGroup> {
             let min_v = comp.iter().map(|&(_, v)| v).min().unwrap_or(start_v);
             let mut placed = BTreeMap::new();
             for (u, v) in comp {
-                let col = (u - min_u) as usize;
-                let row = (max_v - v) as usize;
+                let col = (i128::from(u) - i128::from(min_u)) as usize;
+                let row = (i128::from(max_v) - i128::from(v)) as usize;
                 if let Some(&tile) = cells.get(&(u, v)) {
                     placed.insert((col, row), tile);
                 }
             }
             groups.push(MosaicGroup {
                 facing,
-                cols: (max_u - min_u + 1) as usize,
-                rows: (max_v - min_v + 1) as usize,
+                cols: (i128::from(max_u) - i128::from(min_u) + 1) as usize,
+                rows: (i128::from(max_v) - i128::from(min_v) + 1) as usize,
                 tiles: placed,
             });
         }
@@ -256,6 +259,9 @@ impl WallFrameStore {
             let z = i64::from_le_bytes(take(8)?.try_into().ok()?);
             let facing = take(1)?[0];
             let rotation = take(1)?[0];
+            if facing >= 4 || rotation >= 4 {
+                return None;
+            }
             let has_map = take(1)?[0];
             let map_id = match has_map {
                 0 => None,

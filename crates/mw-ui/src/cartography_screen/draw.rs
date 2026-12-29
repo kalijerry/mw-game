@@ -5,6 +5,7 @@ use crate::console_frame::{
     draw_console_button, draw_console_card, draw_console_panel, draw_console_scrim,
 };
 use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
+use crate::i18n::{tr, tr_args};
 use crate::theme::PAD;
 use crate::tokens::{FONT_BODY, FONT_CAPTION, FONT_MICRO};
 use crate::widgets::ButtonVariant;
@@ -14,7 +15,12 @@ impl CartographyScreen {
     pub fn draw(&self, out: &mut DrawList) {
         let tokens = out.look.tokens();
         draw_console_scrim(out, self.size);
-        draw_console_panel(out, self.rect, "制图台", Some(tokens.accent_primary.fg));
+        draw_console_panel(
+            out,
+            self.rect,
+            &tr("ui.cartography.title"),
+            Some(tokens.accent_primary.fg),
+        );
 
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         let card = self.preview_card();
@@ -22,8 +28,8 @@ impl CartographyScreen {
 
         let v = &self.view;
         let heading = match v.map_id {
-            Some(id) => format!("地图 #{id}"),
-            None => "请手持编号地图打开制图台".to_owned(),
+            Some(id) => tr_args("ui.cartography.map_title", &[("id", &id.to_string())]),
+            None => tr("ui.cartography.hold_map"),
         };
         out.styled_text(
             card.x + 12.0,
@@ -35,11 +41,11 @@ impl CartographyScreen {
             tokens.text_primary,
             Align::Left,
         );
-        let badge = if v.locked {
-            "已锁定"
+        let badge = tr(if v.locked {
+            "ui.cartography.locked"
         } else {
-            "动态更新"
-        };
+            "ui.cartography.dynamic"
+        });
         let badge_color = if v.locked {
             tokens.func_power.fg
         } else {
@@ -65,12 +71,17 @@ impl CartographyScreen {
             Align::Right,
         );
 
-        let pct = (v.explored_pixels as f32 / (128.0 * 128.0) * 100.0).clamp(0.0, 100.0);
-        let meta = format!(
-            "比例 {}  ·  已探索 {:.0}%  ·  旗帜地标 {}",
-            v.scale_text(),
-            pct,
-            v.banner_count
+        let pct = format!(
+            "{:.0}",
+            (v.explored_pixels as f32 / (128.0 * 128.0) * 100.0).clamp(0.0, 100.0)
+        );
+        let meta = tr_args(
+            "ui.cartography.meta",
+            &[
+                ("scale", &v.scale_text()),
+                ("pct", &pct),
+                ("banners", &v.banner_count.to_string()),
+            ],
         );
         out.styled_text(
             card.x + 12.0,
@@ -82,11 +93,20 @@ impl CartographyScreen {
             tokens.text_secondary,
             Align::Left,
         );
-        let mats = format!(
-            "材料：纸张 {}  ·  空白地图 {}  ·  玻璃板 {}",
-            if v.has_paper { "就绪" } else { "缺少" },
-            if v.has_empty_map { "就绪" } else { "缺少" },
-            if v.has_glass_pane { "就绪" } else { "缺少" },
+        let ready = |ok: bool| {
+            tr(if ok {
+                "ui.cartography.ready"
+            } else {
+                "ui.cartography.missing"
+            })
+        };
+        let mats = tr_args(
+            "ui.cartography.mats",
+            &[
+                ("paper", &ready(v.has_paper)),
+                ("empty", &ready(v.has_empty_map)),
+                ("glass", &ready(v.has_glass_pane)),
+            ],
         );
         out.styled_text(
             card.x + 12.0,
@@ -100,21 +120,16 @@ impl CartographyScreen {
         );
 
         let scale_label = match v.next_scale_text() {
-            Some(next) => format!("1. 纸张放大（{} → {}）", v.scale_text(), next),
-            None => "1. 纸张放大（已达最大 1:16）".to_owned(),
+            Some(next) => tr_args(
+                "ui.cartography.scale_next",
+                &[("from", &v.scale_text()), ("to", &next)],
+            ),
+            None => tr("ui.cartography.scale_max"),
         };
         let specs = [
             (scale_label, IconKind::ArrowUp, v.can_scale_up()),
-            (
-                "2. 空白地图复制（共享编号动态更新）".to_owned(),
-                IconKind::Copy,
-                v.can_clone(),
-            ),
-            (
-                "3. 玻璃板锁定（生成冻结副本）".to_owned(),
-                IconKind::Lock,
-                v.can_lock(),
-            ),
+            (tr("ui.cartography.clone"), IconKind::Copy, v.can_clone()),
+            (tr("ui.cartography.lock"), IconKind::Lock, v.can_lock()),
         ];
         let btns = self.op_buttons();
         for (i, ((label, icon, enabled), rect)) in specs.into_iter().zip(btns).enumerate() {
@@ -130,7 +145,7 @@ impl CartographyScreen {
         draw_console_button(
             out,
             close,
-            "关闭 (Esc)",
+            &tr("ui.cartography.close"),
             ButtonVariant::Secondary,
             Some(IconKind::Close),
             hover(close),
@@ -139,7 +154,7 @@ impl CartographyScreen {
         out.styled_text(
             self.rect.x + PAD,
             close.y + 6.0,
-            "支持快捷键 1 / 2 / 3 执行",
+            tr("ui.cartography.hint"),
             FONT_MICRO,
             FontStyle::Regular,
             None,

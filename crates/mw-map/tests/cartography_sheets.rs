@@ -31,7 +31,9 @@ fn five_scales_snap_paint_lock_and_round_trip() {
     let mut store = MapSheetStore::default();
     let base_x: Coord = 1_000_000_010;
     let base_z: Coord = -2_000_000_005;
-    let id = store.create_sheet("base:overworld", base_x, base_z, 0);
+    let id = store
+        .create_sheet("base:overworld", base_x, base_z, 0)
+        .unwrap();
     let grass = FlatSource {
         color: [96, 148, 64],
         water: 0,
@@ -102,7 +104,9 @@ fn wall_mosaic_2x2_stitches_borderlessly_and_persists() {
     let colors = [[200, 30, 30], [30, 200, 30], [30, 30, 200], [220, 200, 40]];
     let coords = [[10_i64, 66, 0], [11, 66, 0], [10, 65, 0], [11, 65, 0]];
     for (idx, pos) in coords.into_iter().enumerate() {
-        let id = sheets.create_sheet("base:overworld", pos[0] * 128, 0, 0);
+        let id = sheets
+            .create_sheet("base:overworld", pos[0] * 128, 0, 0)
+            .unwrap();
         let sheet = sheets.get_mut(id).unwrap();
         let c = colors[idx];
         sheet.set_pixel(0, 0, [c[0], c[1], c[2], 255]);
@@ -171,4 +175,46 @@ fn instruments_compute_compass_clock_spyglass_and_data_keys() {
     }
     assert!((spy.fov_scale() - 1.0).abs() < 0.01);
     assert!(!spy.active());
+}
+
+#[test]
+fn sheet_store_and_wall_reject_corrupt_overflow_and_invalid_facings() {
+    let mut store = MapSheetStore::default();
+    let id = store.create_sheet("base:overworld", 0, 0, 0).unwrap();
+    let mut bytes = store.encode();
+    // 篡改 next_id <= max_id 必须拒绝解码。
+    bytes[5..13].copy_from_slice(&id.to_le_bytes());
+    assert!(MapSheetStore::decode(&bytes).is_none());
+    // 篡改 count 超过上限必须拒绝解码。
+    let mut huge = store.encode();
+    huge[13..17].copy_from_slice(&(u32::MAX).to_le_bytes());
+    assert!(MapSheetStore::decode(&huge).is_none());
+
+    // ID 耗尽时拒绝新建/放大/锁定，不得静默覆盖。
+    let mut full = MapSheetStore::default();
+    let _ = full.create_sheet("base:overworld", 0, 0, 0).unwrap();
+    let raw = full.encode();
+    let mut bad = raw.clone();
+    bad[5..13].copy_from_slice(&u64::MAX.to_le_bytes());
+    let mut maxed = MapSheetStore::decode(&bad).unwrap();
+    assert!(maxed.create_sheet("base:overworld", 1, 1, 0).is_err());
+
+    // 墙面坐标极端值 i64::MIN 不溢出，非法 facing/rotation 拒绝解码。
+    let mut walls = WallFrameStore::default();
+    walls.set(
+        [Coord::MIN, 0, Coord::MIN],
+        FrameEntry {
+            facing: 0,
+            item_key: "filled_map".into(),
+            map_id: Some(1),
+            rotation: 0,
+        },
+    );
+    assert_eq!(walls.mosaics().len(), 1);
+    let mut wbytes = walls.encode();
+    wbytes[9 + 24] = 4; // 非法 facing
+    assert!(WallFrameStore::decode(&wbytes).is_none());
+    wbytes[9 + 24] = 0;
+    wbytes[9 + 25] = 4; // 非法 rotation
+    assert!(WallFrameStore::decode(&wbytes).is_none());
 }

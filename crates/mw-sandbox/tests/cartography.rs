@@ -2,8 +2,8 @@
 
 use mw_items::{Grid, ItemStack};
 use mw_sandbox::cartography::{
-    banner_info, is_cartography_table, is_item_frame, is_lodestone, register_cartography_blocks,
-    CartographyOp, BANNERS, CARTOGRAPHY_TABLE, ITEM_FRAME, LODESTONE,
+    banner_info, is_cartography_table, is_display_frame, is_lodestone, register_cartography_blocks,
+    CartographyOp, BANNERS, CARTOGRAPHY_TABLE, DISPLAY_FRAME, LODESTONE,
 };
 use mw_world::{BlockRegistry, Registry};
 
@@ -13,7 +13,7 @@ fn cartography_blocks_register_without_conflict_and_identify_correctly() {
     let added = register_cartography_blocks(&mut reg).unwrap();
     assert!(!added.is_empty());
     assert!(reg.lookup(CARTOGRAPHY_TABLE).is_some());
-    assert!(reg.lookup(ITEM_FRAME).is_some());
+    assert!(reg.lookup(DISPLAY_FRAME).is_some());
     assert!(reg.lookup(LODESTONE).is_some());
     for (name, label, _) in BANNERS {
         assert!(reg.lookup(name).is_some());
@@ -21,8 +21,8 @@ fn cartography_blocks_register_without_conflict_and_identify_correctly() {
     }
     assert!(is_cartography_table(CARTOGRAPHY_TABLE));
     assert!(is_lodestone(LODESTONE));
-    assert!(is_item_frame(ITEM_FRAME));
-    assert!(is_item_frame("base:item_frame:east"));
+    assert!(is_display_frame(DISPLAY_FRAME));
+    assert!(is_display_frame("base:display_frame:east"));
     // 幂等重复登记不会报错或重复增加。
     assert!(register_cartography_blocks(&mut reg).unwrap().is_empty());
 }

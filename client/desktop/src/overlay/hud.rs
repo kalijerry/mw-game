@@ -86,7 +86,6 @@ pub struct HudInfo<'a> {
     pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
-    /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
     pub instruments: super::instruments::InstrumentView,
 }
@@ -175,8 +174,7 @@ impl Overlay {
         super::stage::reserve_touch(&mut stage, &info.touch_rects);
         if self.shown {
             let mut y = 12.;
-            let show_mini = self.minimap && !self.window_open && !self.limits.no_minimap;
-            if show_mini {
+            if self.minimap && !self.window_open && !self.limits.no_minimap {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {

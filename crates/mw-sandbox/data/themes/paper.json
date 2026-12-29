@@ -1,0 +1,9 @@
+{
+ "items": [
+  {"key":"paper","name":"纸张","category":"material","max_stack":64,"color":15525592}
+ ],
+ "recipes": [
+  {"id":"paper","station":"workbench","shape":["FFF"],"key":{"F":"fiber"},"output":{"item":"paper","count":3}}
+ ],
+ "sources": {}
+}

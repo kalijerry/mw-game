@@ -118,10 +118,11 @@ pub(super) fn commit_host(
     );
     st.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
     st.tools.cartography.rev = next_rev;
+    st.tools.cartography.dirty = true;
     st.tools.cartography.sheets = sheets;
     st.tools.cartography.walls = walls;
     st.players.commit_player(player, stage, now);
-    st.online.chat.tell(player, note.into())?;
+    let _ = st.online.chat.tell(player, note.into());
     Ok(())
 }
 
@@ -142,7 +143,7 @@ pub(super) fn activate_blank_map(
     let [x, y, z] = feet.map(|v| v.floor() as Coord);
     let dim = st.route.dims.current(player).dim.as_str().to_owned();
     let mut sheets = st.tools.cartography.sheets.clone();
-    let id = sheets.create_sheet(dim, x, z, 0);
+    let id = sheets.create_sheet(dim, x, z, 0).map_err(|e| anyhow!(e))?;
     if let Ok(snap) = terrain(st) {
         let src = TerrainSource {
             snap,
@@ -192,7 +193,8 @@ pub(super) fn explore_held_map(st: &mut AuthorityState, player: PlayerId) -> Res
     };
     if sheet.paint_around(&src, x, z, y as i32, EXPLORE_RADIUS) {
         st.tools.cartography.sheets.insert(sheet);
-        st.tools.cartography.rev = st.tools.cartography.rev.saturating_add(1);
+        // 探索像素增量不推进日志修订号 rev，避免夹在两条日志之间破坏重放。
+        st.tools.cartography.dirty = true;
     }
     Ok(())
 }
@@ -282,6 +284,6 @@ pub(super) fn cartography_craft(
     let walls = st.tools.cartography.walls.clone();
     commit_host(st, player, stage, sheets, walls, now, &note)?;
     let payload = super::world_use::cartography_ui_payload(st, player, pos);
-    st.online.chat.tell(player, payload)?;
+    let _ = st.online.chat.tell(player, payload);
     Ok(())
 }

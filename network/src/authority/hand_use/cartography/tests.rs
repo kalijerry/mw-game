@@ -12,7 +12,7 @@ use mw_map::{decode_map_id, decode_pos, COMPASS_DIM_KEY, COMPASS_POS_KEY, MAP_ID
 use mw_mod_player::Op;
 use mw_runtime::action::ResKey;
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_sandbox::cartography::{BANNERS, CARTOGRAPHY_TABLE, ITEM_FRAME, LODESTONE};
+use mw_sandbox::cartography::{BANNERS, CARTOGRAPHY_TABLE, DISPLAY_FRAME, LODESTONE};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, LocalPos, NameTable};
 use std::collections::BTreeMap;
@@ -24,15 +24,15 @@ fn test_state() -> AuthorityState {
         "base:grass".into(),
         CARTOGRAPHY_TABLE.into(),
         LODESTONE.into(),
-        format!("{ITEM_FRAME}:south"),
+        DISPLAY_FRAME.into(),
         BANNERS[2].0.into(),
         "base:water".into(),
     ]);
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::new(1, 0, 1), BlockId(2)); // cartography table
     chunk.set(LocalPos::new(2, 0, 1), BlockId(3)); // lodestone
-    chunk.set(LocalPos::new(3, 0, 1), BlockId(4)); // item frame south
-    chunk.set(LocalPos::new(4, 0, 1), BlockId(5)); // red banner
+    chunk.set(LocalPos::new(2, 0, 0), BlockId(4)); // display frame (unobstructed LOS)
+    chunk.set(LocalPos::new(0, 0, 2), BlockId(5)); // red banner (unobstructed LOS)
     chunk.set(LocalPos::new(0, 0, 0), BlockId(1)); // grass
     let chunks = BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]);
     let mut set = ModuleSet::new();
@@ -135,7 +135,7 @@ fn clone_shares_live_sheet_and_persists_with_death_pos_and_banners() {
         drops: &drops,
         gate: &rules.as_ref(),
     };
-    assert!(plan_use(&mut st, &views, p, [4, 0, 1]).unwrap().is_some());
+    assert!(plan_use(&mut st, &views, p, [0, 0, 2]).unwrap().is_some());
     assert!(st.tools.cartography.sheet(map_id).unwrap().version > rev_before);
     assert_eq!(st.tools.cartography.sheet(map_id).unwrap().banners.len(), 1);
 
@@ -150,7 +150,7 @@ fn clone_shares_live_sheet_and_persists_with_death_pos_and_banners() {
         .unwrap();
     assert_eq!(st.tools.cartography.sheet(scaled_id).unwrap().scale, 1);
 
-    // 锁定剩余原图并记录死亡坐标，验证序列化重放与重启无损恢复。
+    // 锁定剩余原图并记录死亡坐标，验证 rev 仅随日志推进且序列化重放无损恢复。
     apply(&mut st, p, "lock", "1 0 1", 4).unwrap();
     let held_locked = st.players.core(p).unwrap().active().held().unwrap();
     let locked_id = decode_map_id(
@@ -161,9 +161,35 @@ fn clone_shares_live_sheet_and_persists_with_death_pos_and_banners() {
     )
     .unwrap();
     assert!(st.tools.cartography.sheet(locked_id).unwrap().locked);
+    let rev_after_lock = st.tools.cartography.rev;
+    // 对已锁定地图右键旗帜不得修改地标也不得推进 rev。
+    {
+        let snap = st.players.snap_pose(p, st.player_pose(p));
+        let terrain = LocalTerrain::empty(&st.catalog.block_table);
+        let drops = DropsSnap::new(None, 0);
+        let chests = st.chests.snap_at(&[], 0);
+        let rules = st.place_rules();
+        let views = BaseViews {
+            player: &snap,
+            terrain: &terrain,
+            containers: &chests,
+            drops: &drops,
+            gate: &rules.as_ref(),
+        };
+        assert!(plan_use(&mut st, &views, p, [0, 0, 2]).unwrap().is_some());
+    }
+    assert_eq!(st.tools.cartography.rev, rev_after_lock);
+    assert_eq!(
+        st.tools.cartography.sheet(locked_id).unwrap().banners.len(),
+        1
+    );
+    // 探索与死亡记录只置 dirty，不推进参与 handoff_rev 校验的 rev。
+    apply(&mut st, p, "explore", "", 5).unwrap();
     st.tools
         .cartography
         .record_death(p.0, "base:overworld", [1_000_000_005.5, 64.0, -99.2]);
+    assert_eq!(st.tools.cartography.rev, rev_after_lock);
+    assert!(st.tools.cartography.dirty);
 
     let bytes = st.tools.cartography.encode(st.tools.cartography.rev);
     let mut restored = CartographyHost::default();
@@ -178,9 +204,33 @@ fn clone_shares_live_sheet_and_persists_with_death_pos_and_banners() {
 }
 
 #[test]
-fn lodestone_binds_compass_and_item_frame_accepts_map() {
+fn lodestone_binds_compass_and_display_frame_checks_reach() {
     let mut st = test_state();
     let p = PlayerId(2);
+    let ticket = [2u8; 32];
+    st.server.spawn = Some([0, 1, 0]);
+    st.grants
+        .grant(
+            crate::authority::grants::hash_ticket(&ticket),
+            p,
+            1,
+            ChunkPos::new(0, 0, 0),
+        )
+        .unwrap();
+    let scope = crate::dimension::DimScope::main();
+    let joined = st
+        .update_presence(&ticket, &scope, Default::default())
+        .unwrap();
+    st.update_presence(
+        &ticket,
+        &scope,
+        crate::authority::PlayerMove {
+            lease: joined.lease,
+            sequence: 1,
+            pose: Some(joined.pose),
+        },
+    )
+    .unwrap();
     st.admit_player(p, None, [0.5, 1.0, 0.5], 0);
     give(&mut st, p, "compass", 1);
     let snap = st.players.snap_pose(p, st.player_pose(p));
@@ -196,6 +246,9 @@ fn lodestone_binds_compass_and_item_frame_accepts_map() {
         gate: &rules.as_ref(),
     };
     assert!(plan_use(&mut st, &views, p, [2, 0, 1]).unwrap().is_some());
+    assert!(plan_use(&mut st, &views, p, [100, 0, 100])
+        .unwrap()
+        .is_none());
     let bound = st.players.core(p).unwrap().active().held().unwrap();
     let reg = st.players.registry();
     assert_eq!(
@@ -206,4 +259,19 @@ fn lodestone_binds_compass_and_item_frame_accepts_map() {
         decode_pos(&reg.entry(bound, COMPASS_POS_KEY).unwrap()),
         Some([2, 0, 1])
     );
+    // 非实心展示框也可在无遮挡触及距离内右键挂物。
+    let snap = st.players.snap_pose(p, st.player_pose(p));
+    let terrain = LocalTerrain::empty(&st.catalog.block_table);
+    let drops = DropsSnap::new(None, 0);
+    let chests = st.chests.snap_at(&[], 0);
+    let rules = st.place_rules();
+    let views = BaseViews {
+        player: &snap,
+        terrain: &terrain,
+        containers: &chests,
+        drops: &drops,
+        gate: &rules.as_ref(),
+    };
+    assert!(plan_use(&mut st, &views, p, [2, 0, 0]).unwrap().is_some());
+    assert!(st.tools.cartography.walls.get([2, 0, 0]).is_some());
 }

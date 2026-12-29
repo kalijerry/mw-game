@@ -11,12 +11,12 @@ use mw_map::{decode_map_id, encode_pos, FrameEntry, COMPASS_DIM_KEY, COMPASS_POS
 use mw_mod_player::Op;
 use mw_runtime::action::ResKey;
 use mw_sandbox::cartography::{
-    banner_info, is_cartography_table, is_item_frame, is_lodestone, ITEM_COMPASS, ITEM_EMPTY_MAP,
-    ITEM_FILLED_MAP, ITEM_GLASS_PANE, ITEM_PAPER,
+    banner_info, is_cartography_table, is_display_frame, is_lodestone, ITEM_COMPASS,
+    ITEM_EMPTY_MAP, ITEM_FILLED_MAP, ITEM_GLASS_PANE, ITEM_PAPER,
 };
 use mw_session::PlayerId;
 
-/// 右键世界方块时拦截制图域交互。
+/// 右键世界方块时拦截制图域交互；所有方块交互均执行 `in_reach` 触及与视线校验。
 pub(super) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
@@ -28,30 +28,25 @@ pub(super) fn plan_use(
         .cloned();
     let now = st.world.now_ms();
     if let Some(name) = block_name.as_deref() {
+        let is_target = banner_info(name).is_some()
+            || is_cartography_table(name)
+            || is_lodestone(name)
+            || is_display_frame(name);
+        if is_target && !in_reach_selectable(st, player, pos) {
+            return Ok(None);
+        }
         if let Some((color, label)) = banner_info(name) {
-            if let Some((_, _, id)) = held_map_id(st, player) {
-                if let Some(sheet) = st.tools.cartography.sheets.get_mut(id) {
-                    let added = sheet.toggle_banner(pos[0], pos[2], color, label.to_owned());
-                    st.tools.cartography.rev = st.tools.cartography.rev.saturating_add(1);
-                    let msg = if added {
-                        format!("已在地图 #{id} 添加{label}地标")
-                    } else {
-                        format!("已从地图 #{id} 移除{label}地标")
-                    };
-                    st.online.chat.tell(player, msg)?;
-                    return Ok(Some(Used::Quiet(receipt_for(st, pos)?)));
-                }
-            }
+            return toggle_banner(st, player, pos, color, label, now);
         }
         if is_cartography_table(name) {
             let payload = cartography_ui_payload(st, player, pos);
-            st.online.chat.tell(player, payload)?;
+            let _ = st.online.chat.tell(player, payload);
             return Ok(Some(Used::Quiet(receipt_for(st, pos)?)));
         }
         if is_lodestone(name) {
             return bind_lodestone(st, views, player, pos, now);
         }
-        if is_item_frame(name) {
+        if is_display_frame(name) {
             return frame_interact(st, player, pos, name, now).map(Some);
         }
     }
@@ -65,6 +60,70 @@ pub(super) fn plan_use(
         return Ok(Some(Used::Quiet(receipt_for(st, pos)?)));
     }
     Ok(None)
+}
+
+fn in_reach_selectable(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
+    let Some(feet) = crate::authority::factory_query::feet_of(st, player) else {
+        return false;
+    };
+    let Ok(snap) = terrain(st) else {
+        return false;
+    };
+    mw_actions::factory::check_frequency_chest(feet, pos, &|[x, y, z]| {
+        let p = mw_world::BlockPos::new(x, y, z);
+        let Some(chunk) = snap.chunks.get(&p.chunk()) else {
+            return Vec::new();
+        };
+        let id = chunk.get(p.local());
+        if [x, y, z] == pos && st.catalog.block_table.is_selectable(id) {
+            return vec![mw_world::state::Aabb::FULL];
+        }
+        let view = crate::authority::presence::TerrainView(&snap.chunks);
+        st.catalog.block_table.sight_at(&view, p)
+    })
+    .is_ok()
+}
+
+fn toggle_banner(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    pos: [Coord; 3],
+    color: [u8; 3],
+    label: &str,
+    now: u64,
+) -> Result<Option<Used>> {
+    let Some((_, _, id)) = held_map_id(st, player) else {
+        return Ok(None);
+    };
+    let dim = st.route.dims.current(player).dim.as_str().to_owned();
+    let mut sheets = st.tools.cartography.sheets.clone();
+    let Some(sheet) = sheets.get_mut(id) else {
+        return Ok(None);
+    };
+    if sheet.dim != dim {
+        let _ = st
+            .online
+            .chat
+            .tell(player, format!("地图 #{id} 属于其他维度，无法标注地标"));
+        return Ok(Some(Used::Quiet(receipt_for(st, pos)?)));
+    }
+    if sheet.locked {
+        let _ = st
+            .online
+            .chat
+            .tell(player, format!("地图 #{id} 已锁定，无法修改旗帜地标"));
+        return Ok(Some(Used::Quiet(receipt_for(st, pos)?)));
+    }
+    let added = sheet.toggle_banner(pos[0], pos[2], color, label.to_owned());
+    let msg = if added {
+        format!("已在地图 #{id} 添加{label}地标")
+    } else {
+        format!("已从地图 #{id} 移除{label}地标")
+    };
+    let stage = st.players.plan_all(player, Vec::new())?;
+    let walls = st.tools.cartography.walls.clone();
+    commit_host(st, player, stage, sheets, walls, now, &msg)?;
+    Ok(Some(Used::Quiet(receipt_for(st, pos)?)))
 }
 
 fn bind_lodestone(

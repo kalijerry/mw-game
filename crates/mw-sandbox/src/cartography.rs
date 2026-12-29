@@ -2,12 +2,12 @@
 //!
 //! 全部方块追加在既有方块表之后，不扰动任何历史编号；纯底座零玩法包即可完整使用。
 
-use mw_world::{BlockId, BlockRegistry, HarvestReq, Registry, StateKind, TextureLayout, ToolKind};
+use mw_world::{BlockId, BlockRegistry, HarvestReq, Registry, TextureLayout, ToolKind};
 
 /// 制图台方块名。
 pub const CARTOGRAPHY_TABLE: &str = "base:cartography_table";
-/// 物品展示框方块名（4 向朝向族）。
-pub const ITEM_FRAME: &str = "base:item_frame";
+/// 物品展示框方块名（无状态贴墙件，与既有资源包定义保持一致）。
+pub const DISPLAY_FRAME: &str = "base:display_frame";
 /// 磁石方块名（右键指南针绑定目标位置）。
 pub const LODESTONE: &str = "base:lodestone";
 
@@ -92,8 +92,8 @@ pub fn is_lodestone(name: &str) -> bool {
 }
 
 /// 判断方块名是否为物品展示框（含任意朝向变体）。
-pub fn is_item_frame(name: &str) -> bool {
-    name == ITEM_FRAME || name.starts_with("base:item_frame:")
+pub fn is_display_frame(name: &str) -> bool {
+    name == DISPLAY_FRAME || name.starts_with("base:display_frame:")
 }
 
 /// 若方块是旗帜，返回其地图地标颜色与显示名。
@@ -118,15 +118,14 @@ pub fn register_cartography_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, S
         });
         ids.push(reg.register(def)?);
     }
-    if reg.lookup(ITEM_FRAME).is_none() {
-        let mut def = slots.solid(ITEM_FRAME, TextureLayout::Cube)?;
+    if reg.lookup(DISPLAY_FRAME).is_none() {
+        let mut def = slots.solid(DISPLAY_FRAME, TextureLayout::Cube)?;
         def.solid = false;
         def.opaque = false;
         def.usable = true;
         def.needs_support = true;
         def.break_ms = 400;
-        let first = reg.register_stateful(def, StateKind::Facing4)?;
-        ids.extend((0..StateKind::Facing4.variants()).map(|i| BlockId(first.0 + u32::from(i))));
+        ids.push(reg.register(def)?);
     }
     if reg.lookup(LODESTONE).is_none() {
         let mut def = slots.solid(LODESTONE, TextureLayout::Capped)?;

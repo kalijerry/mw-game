@@ -5,8 +5,8 @@ use super::theme_bridge::HudPalette;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_map::{clock_phase, needle_angle_rad};
+use mw_ui::i18n::{tr, tr_args};
 use mw_world::Coord;
-use std::f32::consts::TAU;
 
 /// 手持探索仪表的只读 HUD 快照。
 #[derive(Clone, Debug, PartialEq)]
@@ -147,22 +147,33 @@ pub fn draw_instruments(
             } else {
                 Color32::from_rgb(220, 74, 74)
             };
-            let label = if *bound { "磁石" } else { "出生点" };
-            draw_compass_dial(p, placed, info, *target, color, label);
+            let label = tr(if *bound {
+                "desk.instrument.lodestone"
+            } else {
+                "desk.instrument.spawn"
+            });
+            draw_compass_dial(p, placed, info, *target, color, &label);
         }
         HeldInstrument::RecoveryCompass { target } => {
+            let label = tr("desk.instrument.recovery");
             draw_compass_dial(
                 p,
                 placed,
                 info,
                 *target,
                 Color32::from_rgb(80, 224, 216),
-                "追溯死亡",
+                &label,
             );
         }
         HeldInstrument::Clock => draw_clock_dial(p, placed, info.instruments.day_fraction),
         HeldInstrument::MapCard { id, scale, locked } => {
-            let text = format!("地图 #{id}  1:{}", 1_u32 << scale.min(&4));
+            let text = tr_args(
+                "desk.instrument.map_title",
+                &[
+                    ("id", &id.to_string()),
+                    ("scale", &(1_u32 << scale.min(&4)).to_string()),
+                ],
+            );
             p.text(
                 Pos2::new(placed.left() + 10.0, placed.top() + 14.0),
                 Align2::LEFT_CENTER,
@@ -170,7 +181,11 @@ pub fn draw_instruments(
                 FontId::proportional(12.5),
                 pal.text_primary,
             );
-            let sub = if *locked { "已锁定" } else { "动态更新" };
+            let sub = tr(if *locked {
+                "desk.instrument.locked"
+            } else {
+                "desk.instrument.dynamic"
+            });
             let c = if *locked {
                 Color32::from_rgb(235, 178, 72)
             } else {
@@ -260,5 +275,4 @@ fn draw_clock_dial(p: &Painter, rect: Rect, day_fraction: f32) {
         FontId::monospace(11.0),
         Color32::from_rgb(228, 224, 212),
     );
-    let _ = TAU;
 }

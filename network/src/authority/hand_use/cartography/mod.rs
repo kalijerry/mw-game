@@ -29,7 +29,10 @@ const WRITER: u64 = crate::authority::writers::CARTOGRAPHY;
 /// 全服共享的持久地图画、展示框墙面与玩家最近死亡坐标。
 #[derive(Default)]
 pub(in crate::authority) struct CartographyHost {
+    /// 仅随交接日志 `log_parts` 推进的修订号（供 `handoff_rev` 严格校验）。
     pub(in crate::authority) rev: u64,
+    /// 不涉及物品搬运的探索像素与死亡坐标变更标记，供落盘检查。
+    pub(in crate::authority) dirty: bool,
     pub(in crate::authority) sheets: MapSheetStore,
     pub(in crate::authority) walls: WallFrameStore,
     pub(in crate::authority) last_deaths: BTreeMap<u64, (String, [Coord; 3])>,
@@ -47,7 +50,7 @@ impl CartographyHost {
 
     /// 若本域发生过改动，写出 `authority-cartography` 域。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        if self.rev > 0 {
+        if self.rev > 0 || self.dirty {
             store.write_state(DOMAIN, &self.encode(self.rev))?;
         }
         Ok(())
@@ -75,7 +78,8 @@ impl CartographyHost {
     ) {
         let pos = at.map(|v| v.into().floor() as Coord);
         self.last_deaths.insert(player, (dim.to_owned(), pos));
-        self.rev = self.rev.saturating_add(1);
+        // 不推进参与交接日志校验的 rev，避免崩溃重放出现修订号漂移。
+        self.dirty = true;
     }
 
     /// 读取玩家最近一次死亡的维度与坐标。

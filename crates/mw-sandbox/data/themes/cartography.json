@@ -1,15 +1,13 @@
 {
  "items": [
-  {"key":"paper","name":"纸张","category":"material","max_stack":64,"color":15525592},
   {"key":"cartography_table","name":"制图台","category":"device","max_stack":64,"color":10516818},
-  {"key":"item_frame","name":"物品展示框","category":"device","max_stack":64,"color":12817266},
   {"key":"lodestone","name":"磁石","category":"block","max_stack":64,"color":7897224},
-  {"key":"compass","name":"指南针","category":"tool","max_stack":1,"color":13255754},
-  {"key":"recovery_compass","name":"追溯指南针","category":"tool","max_stack":1,"color":3846818},
-  {"key":"clock","name":"时钟","category":"tool","max_stack":1,"color":14989642},
-  {"key":"spyglass","name":"望远镜","category":"tool","max_stack":1,"color":13142848},
-  {"key":"empty_map","name":"空白地图","category":"other","max_stack":64,"color":14602158},
-  {"key":"filled_map","name":"地图","category":"other","max_stack":64,"color":13483672},
+  {"key":"compass","name":"指南针","category":"tool","max_stack":1,"color":13255754,"icon":"compass"},
+  {"key":"recovery_compass","name":"追溯指南针","category":"tool","max_stack":1,"color":3846818,"icon":"death_compass"},
+  {"key":"clock","name":"时钟","category":"tool","max_stack":1,"color":14989642,"icon":"clock_block"},
+  {"key":"spyglass","name":"望远镜","category":"tool","max_stack":1,"color":13142848,"icon":"beam_lens_long"},
+  {"key":"empty_map","name":"空白地图","category":"other","max_stack":64,"color":14602158,"icon":"blank_scroll"},
+  {"key":"filled_map","name":"地图","category":"other","max_stack":64,"color":13483672,"icon":"map_chart"},
   {"key":"banner_white","name":"白色旗帜","category":"device","max_stack":16,"color":15921906},
   {"key":"banner_black","name":"黑色旗帜","category":"device","max_stack":16,"color":2763310},
   {"key":"banner_red","name":"红色旗帜","category":"device","max_stack":16,"color":13255748},
@@ -20,9 +18,7 @@
   {"key":"banner_violet","name":"紫色旗帜","category":"device","max_stack":16,"color":9063112}
  ],
  "recipes": [
-  {"id":"paper","station":"workbench","shape":["FFF"],"key":{"F":"fiber"},"output":{"item":"paper","count":3}},
   {"id":"cartography_table","station":"workbench","shape":["PP","WW","WW"],"key":{"P":"paper","W":"plank"},"output":{"item":"cartography_table","count":1}},
-  {"id":"item_frame","station":"workbench","shape":["SSS","SFS","SSS"],"key":{"S":"stick","F":"fiber"},"output":{"item":"item_frame","count":1}},
   {"id":"lodestone","station":"workbench","shape":["SSS","SIS","SSS"],"key":{"S":"stone","I":"iron_ingot"},"output":{"item":"lodestone","count":1}},
   {"id":"compass","station":"workbench","shape":[" I ","IQI"," I "],"key":{"I":"iron_ingot","Q":"quartz"},"output":{"item":"compass","count":1}},
   {"id":"recovery_compass","station":"workbench","shape":["EEE","ECE","EEE"],"key":{"E":"echo_shard","C":"compass"},"output":{"item":"recovery_compass","count":1}},

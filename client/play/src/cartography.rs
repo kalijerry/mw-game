@@ -73,7 +73,7 @@ pub(crate) fn register_tail_blocks(registry: &mut Registry) -> Result<(), String
 }
 
 impl crate::game::VoxelGame {
-    /// 步进望远镜平滑变焦；仅当主手或副手持有 `spyglass` 且按住右键时拉近焦距。
+    /// 步进望远镜平滑变焦；仅当主手持有 `spyglass` 且按住右键时拉近焦距。
     pub fn step_spyglass(&mut self, held_key: Option<&str>, use_held: bool, dt: f32) -> f32 {
         let active = use_held && held_key == Some(mw_sandbox::cartography::ITEM_SPYGLASS);
         self.cartography.step_spyglass(dt, active)
