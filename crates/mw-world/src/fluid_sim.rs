@@ -16,6 +16,7 @@ use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, ChunkPos};
 use crate::fluid::replaceable;
 use crate::fluid_def::FluidInfo;
+use crate::waterlog::{fluid_at_cell, fluid_passes};
 use crate::world::{BlockAccess, World, WorldEvent};
 
 const HORIZONTAL: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
@@ -50,10 +51,7 @@ impl FluidSim {
     /// 仅当某格及其 6 邻都不含流体时跳过入队，与现有流动语义等价。
     pub fn notify(&mut self, world: &World, registry: &dyn BlockRegistry, pos: BlockPos, now: u64) {
         let above = pos.offset([0, 1, 0]);
-        let perched = world
-            .block(above)
-            .and_then(|id| registry.fluid(id))
-            .is_some_and(|f| f.is_source());
+        let perched = fluid_at_cell(world, registry, above).is_some_and(|f| f.is_source());
         let beside = HORIZONTAL.iter().filter(|_| perched);
         let beside = beside.map(|&d| above.offset(d));
         let around = ALL6.iter().map(|&d| pos.offset(d)).chain(beside);
@@ -107,10 +105,10 @@ impl FluidSim {
         }
         let origin = chunk.origin();
         for (lp, id) in c.iter() {
-            let Some(info) = registry.fluid(id) else {
+            let pos = origin.offset([lp.x as i32, lp.y as i32, lp.z as i32]);
+            let Some(info) = registry.fluid(id).or_else(|| world.waterlog(pos)) else {
                 continue;
             };
-            let pos = origin.offset([lp.x as i32, lp.y as i32, lp.z as i32]);
             let delay = registry
                 .fluid_kind(info.kind)
                 .map_or(1, |k| k.tick_interval) as u64;
@@ -136,10 +134,7 @@ impl FluidSim {
         std::iter::once(pos)
             .chain(ALL6.iter().map(|&d| pos.offset(d)))
             .filter_map(|p| {
-                world
-                    .block(p)
-                    .and_then(|id| registry.fluid(id))
-                    .and_then(|f| registry.fluid_kind(f.kind))
+                fluid_at_cell(world, registry, p).and_then(|f| registry.fluid_kind(f.kind))
             })
             .map(|k| k.tick_interval as u64)
             .min()
@@ -185,19 +180,23 @@ impl FluidSim {
 /// 格子 `pos` 的下一状态。不变时返回 `None`。
 fn next_state(world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Option<BlockId> {
     let cur = world.block(pos)?;
+    // 伴生含水方块不会被流动更新覆盖为普通水或空气。
+    if world.waterlog(pos).is_some() {
+        return None;
+    }
     let cur_fluid = registry.fluid(cur);
     if cur_fluid.is_none() && !replaceable(registry, cur) {
         return None;
     }
     let at = |d: [i32; 3]| world.block(pos.offset(d));
+    let fat = |d: [i32; 3]| fluid_at_cell(world, registry, pos.offset(d));
     // 接触反应只作用于已有的流体。
     if let Some(info) = cur_fluid {
         if let Some(def) = registry.fluid_kind(info.kind) {
             for c in &def.contacts {
                 let touched = ALL6
                     .iter()
-                    .filter_map(|&d| at(d))
-                    .filter_map(|id| registry.fluid(id))
+                    .filter_map(|&d| fat(d))
                     .any(|f| f.kind == c.other);
                 if touched {
                     let to = if info.is_source() {
@@ -220,19 +219,26 @@ fn next_state(world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Opt
             best = Some(FluidInfo { kind, level });
         }
     };
-    if let Some(f) = at([0, 1, 0]).and_then(|id| registry.fluid(id)) {
-        let max = registry.fluid_kind(f.kind).map_or(0, |k| k.max_flow);
-        consider(f.kind, max);
+    let above = pos.offset([0, 1, 0]);
+    if let Some(f) = fluid_at_cell(world, registry, above) {
+        if fluid_passes(world, registry, above, [0, -1, 0]) {
+            let max = registry.fluid_kind(f.kind).map_or(0, |k| k.max_flow);
+            consider(f.kind, max);
+        }
     }
     for d in HORIZONTAL {
-        let Some(f) = at(d).and_then(|id| registry.fluid(id)) else {
+        let n = pos.offset(d);
+        let Some(f) = fluid_at_cell(world, registry, n) else {
             continue;
         };
-        let n = pos.offset(d);
+        if !fluid_passes(world, registry, n, [-d[0], 0, -d[2]]) {
+            continue;
+        }
         // 邻居下方还能往下流时，它不再水平扩散；源压在同类源上是静止水体，照样向旁边流。
-        let below = world.block(n.offset([0, -1, 0])).unwrap_or(BlockId(0));
-        let column = registry.fluid(below).filter(|b| b.kind == f.kind);
-        let falls = replaceable(registry, below)
+        let below_pos = n.offset([0, -1, 0]);
+        let below = world.block(below_pos).unwrap_or(BlockId(0));
+        let column = fluid_at_cell(world, registry, below_pos).filter(|b| b.kind == f.kind);
+        let falls = (replaceable(registry, below) && world.waterlog(below_pos).is_none())
             || column.is_some_and(|b| !(f.is_source() && b.is_source()));
         if falls {
             continue;
@@ -240,7 +246,7 @@ fn next_state(world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Opt
         let max = registry.fluid_kind(f.kind).map_or(0, |k| k.max_flow);
         consider(f.kind, if f.is_source() { max } else { f.level - 1 });
     }
-    // 取之不尽：两个相邻的源夹住、下方稳固的格子成为源。
+    // 取之不尽：仅统计普通流体源（伴生含水方块不触发额外无限水源柱）。
     if let Some(b) = best {
         let infinite = registry.fluid_kind(b.kind).is_some_and(|k| k.infinite);
         if infinite {
@@ -249,10 +255,10 @@ fn next_state(world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Opt
                 .filter_map(|&d| at(d).and_then(|id| registry.fluid(id)))
                 .filter(|f| f.kind == b.kind && f.is_source())
                 .count();
-            let below = world.block(pos.offset([0, -1, 0])).unwrap_or(BlockId(0));
+            let below_pos = pos.offset([0, -1, 0]);
+            let below = world.block(below_pos).unwrap_or(BlockId(0));
             let firm = registry.is_solid(below)
-                || registry
-                    .fluid(below)
+                || fluid_at_cell(world, registry, below_pos)
                     .is_some_and(|f| f.kind == b.kind && f.is_source());
             if sources >= 2 && firm {
                 best = Some(FluidInfo {

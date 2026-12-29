@@ -29,10 +29,7 @@ impl FluidQueue {
     /// 头顶是源时，源四周的格子也要重算：它能不能向旁边流取决于脚下这一格。
     pub(crate) fn notify(&mut self, cells: &Cells, pos: BlockPos, now: u64) {
         let above = pos.offset([0, 1, 0]);
-        let perched = cells
-            .block(above)
-            .and_then(|id| cells.reg().fluid(id))
-            .is_some_and(|f| f.is_source());
+        let perched = cells.fluid_at(above).is_some_and(|f| f.is_source());
         let beside = HORIZONTAL.iter().filter(|_| perched);
         let beside = beside.map(|&d| above.offset(d));
         let around = ALL6.iter().map(|&d| pos.offset(d)).chain(beside);
@@ -45,17 +42,17 @@ impl FluidQueue {
         }
     }
 
-    /// 新载入区块里真正会变化的格子：流体格本身和紧邻它的可替换空位。
+    /// 新载入区块里真正会变化的格子：流体格本身（含伴生含水格）和紧邻它的可替换空位。
     pub(crate) fn notify_chunk(&mut self, cells: &Cells, chunk: Pos, now: u64) {
         let reg = cells.reg();
-        if !cells.chunk_may_have(chunk, |id| reg.fluid(id).is_some()) {
+        let wl = cells.chunk_waterlog(chunk);
+        if wl.as_ref().is_none_or(Vec::is_empty)
+            && !cells.chunk_may_have(chunk, |id| reg.fluid(id).is_some())
+        {
             return;
         }
         let origin = chunk.map(|c| c * coord(CHUNK_SIZE));
-        cells.each_block(chunk, &mut |lin, block| {
-            let Some(info) = reg.fluid(block) else {
-                return;
-            };
+        let mut seed_pos = |lin: usize, info: FluidInfo| {
             let lin = lin as i32;
             let (x, y, z) = (
                 lin % CHUNK_SIZE,
@@ -78,7 +75,17 @@ impl FluidQueue {
                     self.due.insert((now + delay, arr(n)));
                 }
             }
+        };
+        cells.each_block(chunk, &mut |lin, block| {
+            if let Some(info) = reg.fluid(block) {
+                seed_pos(lin, info);
+            }
         });
+        if let Some(list) = wl {
+            for (lin, info) in list {
+                seed_pos(lin, info);
+            }
+        }
     }
 
     /// 推进一个流体刻 `now`：到期的至多 `budget` 格一起更新，超出的与不在 `active` 内的留在队列里。
@@ -129,12 +136,7 @@ fn interval_at(cells: &Cells, pos: BlockPos) -> Option<u64> {
     let reg = cells.reg();
     std::iter::once(pos)
         .chain(ALL6.iter().map(|&d| pos.offset(d)))
-        .filter_map(|p| {
-            cells
-                .block(p)
-                .and_then(|id| reg.fluid(id))
-                .and_then(|f| reg.fluid_kind(f.kind))
-        })
+        .filter_map(|p| cells.fluid_at(p).and_then(|f| reg.fluid_kind(f.kind)))
         .map(|k| k.tick_interval as u64)
         .min()
 }
@@ -143,6 +145,9 @@ fn interval_at(cells: &Cells, pos: BlockPos) -> Option<u64> {
 pub(crate) fn next_state(cells: &Cells, pos: BlockPos) -> Option<BlockId> {
     let reg = cells.reg();
     let cur = cells.block(pos)?;
+    if cells.waterlog(pos).is_some() {
+        return None;
+    }
     let cur_fluid = reg.fluid(cur);
     if cur_fluid.is_none() && !replaceable(reg, cur) {
         return None;
@@ -180,7 +185,7 @@ fn resolve_contact(
     for c in &def.contacts {
         if ALL6
             .iter()
-            .filter_map(|&d| cells.block(pos.offset(d)).and_then(|id| reg.fluid(id)))
+            .filter_map(|&d| cells.fluid_at(pos.offset(d)))
             .any(|f| f.kind == c.other)
         {
             let to = if info.is_source() {
@@ -197,7 +202,7 @@ fn resolve_contact(
 /// 邻居供给的最大液位，两个相邻的源夹住且下方稳固时升为源。
 fn best_supply(cells: &Cells, pos: BlockPos, reg: &dyn BlockRegistry) -> Option<FluidInfo> {
     let at = |p: BlockPos| cells.block(p);
-    let fluid_at = |d: [i32; 3]| at(pos.offset(d)).and_then(|id| reg.fluid(id));
+    let fat = |d: [i32; 3]| cells.fluid_at(pos.offset(d));
     let mut best: Option<FluidInfo> = None;
     let mut consider = |kind: u8, level: u8| {
         if level > 0 && best.is_none_or(|b| level > b.level || (level == b.level && kind < b.kind))
@@ -205,15 +210,25 @@ fn best_supply(cells: &Cells, pos: BlockPos, reg: &dyn BlockRegistry) -> Option<
             best = Some(FluidInfo { kind, level });
         }
     };
-    if let Some(f) = fluid_at([0, 1, 0]) {
-        consider(f.kind, reg.fluid_kind(f.kind).map_or(0, |k| k.max_flow));
+    let above = pos.offset([0, 1, 0]);
+    if let Some(f) = cells.fluid_at(above) {
+        if cells.fluid_passes(above, [0, -1, 0]) {
+            consider(f.kind, reg.fluid_kind(f.kind).map_or(0, |k| k.max_flow));
+        }
     }
     for d in HORIZONTAL {
-        let Some(f) = fluid_at(d) else { continue };
+        let n = pos.offset(d);
+        let Some(f) = fat(d) else { continue };
+        if !cells.fluid_passes(n, [-d[0], 0, -d[2]]) {
+            continue;
+        }
         // 邻居下方还能往下流时，它不再水平扩散；源压在同类源上是静止水体，照样向旁边流。
-        let below = at(pos.offset(d).offset([0, -1, 0])).unwrap_or(BlockId(0));
-        let column = reg.fluid(below).filter(|b| b.kind == f.kind);
-        if replaceable(reg, below) || column.is_some_and(|b| !(f.is_source() && b.is_source())) {
+        let below_pos = n.offset([0, -1, 0]);
+        let below = at(below_pos).unwrap_or(BlockId(0));
+        let column = cells.fluid_at(below_pos).filter(|b| b.kind == f.kind);
+        let falls = (replaceable(reg, below) && cells.waterlog(below_pos).is_none())
+            || column.is_some_and(|b| !(f.is_source() && b.is_source()));
+        if falls {
             continue;
         }
         let max = reg.fluid_kind(f.kind).map_or(0, |k| k.max_flow);
@@ -223,13 +238,14 @@ fn best_supply(cells: &Cells, pos: BlockPos, reg: &dyn BlockRegistry) -> Option<
     if reg.fluid_kind(b.kind).is_some_and(|k| k.infinite) {
         let sources = HORIZONTAL
             .iter()
-            .filter_map(|&d| fluid_at(d))
+            .filter_map(|&d| at(pos.offset(d)).and_then(|id| reg.fluid(id)))
             .filter(|f| f.kind == b.kind && f.is_source())
             .count();
-        let below = at(pos.offset([0, -1, 0])).unwrap_or(BlockId(0));
+        let below_pos = pos.offset([0, -1, 0]);
+        let below = at(below_pos).unwrap_or(BlockId(0));
         let firm = reg.is_solid(below)
-            || reg
-                .fluid(below)
+            || cells
+                .fluid_at(below_pos)
                 .is_some_and(|f| f.kind == b.kind && f.is_source());
         if sources >= 2 && firm {
             return Some(FluidInfo {

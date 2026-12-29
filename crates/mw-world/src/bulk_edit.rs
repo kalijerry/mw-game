@@ -83,6 +83,8 @@ impl World {
         let data = Arc::make_mut(slot);
         // 只有存着断面的区块才需要记下改了哪些格。
         let mut uncut = self.cuts.contains_key(&chunk).then(Vec::new);
+        let has_wl = self.waterlog.contains_key(&chunk);
+        let mut wl_ops = Vec::new();
         let (mut reach, mut changed) = (Reach::default(), 0);
         // 连续相同的一对新旧方块只比较一次光学属性。
         let (mut relight, mut last) = (false, None);
@@ -95,21 +97,41 @@ impl World {
         };
         for &(p, id) in edits {
             let old = data.get(p);
-            if old == id || refused(p, old) {
+            let old_wl = has_wl
+                .then(|| self.waterlog.get(&chunk)?.get(&(p.index() as u16)).copied())
+                .flatten();
+            let target = if id == AIR {
+                old_wl
+                    .and_then(|f| registry.fluid_block(f.kind, f.level))
+                    .unwrap_or(AIR)
+            } else {
+                id
+            };
+            if old == target || refused(p, old) {
                 continue;
             }
-            data.set(p, id);
+            let next_wl = if let Some(f) = old_wl {
+                (target != AIR && registry.can_waterlog(target, f)).then_some(f)
+            } else {
+                crate::waterlog::water_source_of(registry, old)
+                    .filter(|&f| registry.can_waterlog(target, f))
+            };
+            if next_wl != old_wl {
+                wl_ops.push((at(p), next_wl));
+                relight = true;
+            }
+            data.set(p, target);
             self.events.push(WorldEvent::BlockChanged {
                 pos: at(p),
                 old,
-                new: id,
+                new: target,
             });
-            if last != Some((old, id)) {
-                relight = relight || light(old) != light(id);
-                if recoloured(registry, old, id) {
+            if last != Some((old, target)) {
+                relight = relight || light(old) != light(target);
+                if recoloured(registry, old, target) {
                     reach = Reach::all();
                 }
-                last = Some((old, id));
+                last = Some((old, target));
             }
             reach.add(p);
             uncut.iter_mut().for_each(|list| list.push(at(p)));
@@ -117,6 +139,12 @@ impl World {
         }
         if changed == 0 {
             return 0;
+        }
+        for (pos, wl) in wl_ops {
+            match wl {
+                Some(f) => self.set_waterlog_raw(pos, f),
+                None => self.clear_waterlog_raw(pos),
+            }
         }
         for pos in uncut.into_iter().flatten() {
             self.set_cut(pos, 0);
