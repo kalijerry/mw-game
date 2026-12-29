@@ -89,6 +89,7 @@ mw-actions = { path = "../crates/mw-actions" }
 mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
 mw-fleet = { path = "../crates/mw-fleet" }
+mw-enemy-ship = { path = "../crates/mw-enemy-ship" }
 mw-gun-deck = { path = "../crates/mw-gun-deck" }
 mw-gunnery = { path = "../crates/mw-gunnery" }
 mw-vehicle-plan = { path = "../crates/mw-vehicle-plan" }

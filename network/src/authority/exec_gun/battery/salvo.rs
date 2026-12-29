@@ -1,13 +1,13 @@
 //! 车队在下一物理步按船号重算射线。若首发打断了船，后续命中必须先认回原来的钢板。
 
+use super::Shooter;
 use mw_fleet::Outcome;
 use mw_gunnery::ShellImpact;
-use mw_session::PlayerId;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_world::{BlockPos, AIR};
 use std::collections::BTreeSet;
 
-type Hit = (SpaceKey, BlockPos, ShellImpact, PlayerId);
+type Hit = (SpaceKey, BlockPos, ShellImpact, Shooter);
 
 #[derive(Default)]
 pub(in crate::authority) struct Salvo {
@@ -22,9 +22,9 @@ impl Salvo {
         key: SpaceKey,
         p: BlockPos,
         load: ShellImpact,
-        player: PlayerId,
+        shooter: Shooter,
     ) {
-        self.waiting.push((key, p, load, player));
+        self.waiting.push((key, p, load, shooter));
     }
 
     /// 新步先重验积压命中。不同船并行，同船按原顺序。
@@ -91,7 +91,7 @@ mod tests {
             blast_radius: 0.,
         };
         let mut salvo = Salvo::default();
-        let player = PlayerId(1);
+        let player = Shooter::Player(mw_session::PlayerId(1));
         salvo.queue(old, p, shot, player);
         salvo.queue(other, p, shot, player);
         salvo.queue(old, p, shot, player);
