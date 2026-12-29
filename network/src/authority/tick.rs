@@ -38,6 +38,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_packs())
         .and_then(|_| st.step_factory())
         .and_then(|_| st.step_hoppers())
+        .and_then(|_| st.step_copper_golems())
         .and_then(|_| st.step_emitters())
         .and_then(|_| st.step_jukeboxes())
 }

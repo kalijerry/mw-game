@@ -232,7 +232,7 @@ impl Stage for ContainersStage {
                     if tag == 6 {
                         let m = match r.take(1)?[0] {
                             0 => None,
-                            1 => Some(Box::new(r.memory()?)),
+                            1 => Some(Box::new(r.memory(crate::save::VERSION)?)),
                             _ => return Err("无效配方记录".into()),
                         };
                         Write::Reprogram(slots, m)
@@ -251,7 +251,7 @@ impl Stage for ContainersStage {
                     }
                     let m = match r.take(1)?[0] {
                         0 => None,
-                        1 => Some(Box::new(r.memory()?)),
+                        1 => Some(Box::new(r.memory(crate::save::VERSION)?)),
                         _ => return Err("无效配方记录".into()),
                     };
                     Write::Program(n, m)

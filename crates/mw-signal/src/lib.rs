@@ -18,6 +18,7 @@ mod actuators;
 mod actuators_host;
 mod cells;
 mod chip;
+mod meter;
 mod part;
 mod port;
 mod save;
@@ -211,6 +212,8 @@ pub struct Circuit {
     pub(crate) sweeping: bool,
     pub(crate) busy_steps: u8,
     pub(crate) evaluated: usize,
+    /// 容器与雕像提供给比较器/相减器背面的只读强度，不驱动导线或受控端。
+    pub(crate) meters: CellMap<u8>,
 }
 
 impl Circuit {

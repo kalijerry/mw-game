@@ -20,6 +20,7 @@ pub mod cave_biomes;
 mod cave_biomes_rules;
 pub mod charge;
 pub mod construction;
+pub mod copper_golem;
 pub mod crafter;
 pub mod decor_props;
 pub mod decor_storage;

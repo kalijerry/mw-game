@@ -284,6 +284,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "bowl",
             "ink_sac",
         ]),
+        "copper_golem" => Some(crate::copper_golem::TOOL_GROUP),
         _ => None,
     }
 }

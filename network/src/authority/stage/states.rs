@@ -54,6 +54,7 @@ impl Scene<'_> {
         st.wildlife.save(store)?;
         st.load_tickets.save(store)?;
         st.circuit.save(store)?;
+        st.copper_golems.save(store)?;
         st.tools.area.save(store)?;
         st.decks.save(store, &reg)?;
         st.story.voyage.save(store)?;
