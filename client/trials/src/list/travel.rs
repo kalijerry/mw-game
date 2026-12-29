@@ -13,6 +13,31 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Hosted(Hosted::standing(scenes::vehicles, -2, 0)),
     },
     Trial {
+        id: "naval",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("shell_heavy_ap", 32),
+            ("shell_heavy_he", 16),
+            ("shell_light_ap", 32),
+            ("shell_light_he", 16),
+            ("hull_hammer", 1),
+            ("welding_torch", 1),
+            ("iron_hull_riveted", 32),
+        ],
+        look: (0., -0.15),
+        scene: Scene::Hosted(Hosted {
+            build: crate::naval::naval,
+            feet: [
+                0.5,
+                crate::hosted::DECK_FEET + crate::naval::PIER as f32,
+                1.5,
+            ],
+            sweep: false,
+        }),
+    },
+    Trial {
         id: "voyage",
         creative: false,
         flying: false,

@@ -13,6 +13,9 @@ use std::path::Path;
 /// 地面最上面一层实心方块的 y。
 const GROUND: i32 = FLAT_SURFACE as i32;
 
+/// 站在地面最上层方块上的脚高。
+pub(crate) const DECK_FEET: f32 = GROUND as f32 + 1.05;
+
 /// 一个在服务端布景的场景。
 #[derive(Clone, Copy)]
 pub(crate) struct Hosted {
@@ -30,7 +33,7 @@ impl Hosted {
         x: i32,
         z: i32,
     ) -> Self {
-        let feet = [x as f32 + 0.5, GROUND as f32 + 1.05, z as f32 + 0.5];
+        let feet = [x as f32 + 0.5, DECK_FEET, z as f32 + 0.5];
         Self {
             build,
             feet,
