@@ -122,18 +122,7 @@ fn third_page_mapping_and_slice_split_cover_all_three_pages() {
     let raw: Vec<u32> = (0..5).collect();
     assert_eq!(pages(&raw, 2), [&[0, 1][..], &[2, 3][..], &[4][..]]);
     assert_eq!(pages(&raw[..2], 2), [&[0, 1][..], &[][..], &[][..]]);
-    let table = LayerTable(vec![
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        ATLAS as u16,
-        (ATLAS + 1) as u16,
-    ])
-    .paged(2);
+    let table = LayerTable(vec![0, 1, 2, 3, 4, 5, 6, ATLAS as u16, (ATLAS + 1) as u16]).paged(2);
     let mapped: Vec<usize> = (0..9).map(|s| usize::from(table.layer(s))).collect();
     assert_eq!(
         mapped,
