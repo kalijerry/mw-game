@@ -16,13 +16,16 @@ mod apply_rail_lookup;
 
 impl Ui {
     /// 配方窗口开着时的输入。返回 `None` 表示交由左收藏栏或右查询栏处理。
-    pub(crate) fn window_event(
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn window_event<'m>(
         &mut self,
         lay: Layout3Col,
         place: Option<Placement>,
         ev: &UiEvent,
         data: &Data,
+        full_recipes: &mw_items::RecipeRegistry,
         player: &mut PlayerInv,
+        machine: Option<&mut (dyn MachineModel + 'm)>,
     ) -> Option<Vec<UiAction>> {
         if !self.dock.window.is_open() {
             return None;
@@ -121,7 +124,16 @@ impl Ui {
                 self.dock.window.act(&Hit::Page(d.signum()), false, &page);
             }
             UiEvent::Press { .. } => {
-                return Some(self.handle_window_press(&page, hit, ev, at, data, player));
+                return Some(self.handle_window_press(
+                    &page,
+                    hit,
+                    ev,
+                    at,
+                    data,
+                    full_recipes,
+                    player,
+                    machine,
+                ));
             }
             UiEvent::Move { .. } | UiEvent::Char(_) => return None,
             _ => {}

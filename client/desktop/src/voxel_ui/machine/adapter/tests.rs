@@ -204,3 +204,59 @@ fn shift_click_only_moves_ingredients_into_a_machine() {
     assert!(!a.quick_accepts(0, chest), "配方用不上的东西不自动塞进去");
     assert!(a.accepts(0, chest), "手动摆放不受限");
 }
+
+#[test]
+fn chosen_recipe_drives_ghosts_and_narrows_quick_accepts() {
+    let (items, _) = default_items().unwrap();
+    let ingot = items.id("iron_ingot").unwrap();
+    let coal = items.id("coal").unwrap();
+    let mut w = window(WindowState::Idle);
+    w.recipes = vec![
+        RecipeRow {
+            id: 7,
+            inputs: vec![("iron_ingot".into(), 2), ("coal".into(), 1)],
+            outputs: vec![("gear".into(), 1)],
+            fluid_inputs: vec![],
+            fluid_outputs: vec![],
+        },
+        RecipeRow {
+            id: 8,
+            inputs: vec![("chest".into(), 1)],
+            outputs: vec![("gear".into(), 1)],
+            fluid_inputs: vec![],
+            fluid_outputs: vec![],
+        },
+    ];
+    w.choice = Some(7);
+    let chest = items.id("chest").unwrap();
+    let mut a = Adapter::new(&items, &w, "装配机");
+    assert_eq!(a.ghost(0), Some(ingot));
+    assert_eq!(a.ghost(1), Some(coal));
+    assert!(a.quick_accepts(0, ingot));
+    assert!(!a.quick_accepts(0, chest), "另一条配方的料不自动塞入");
+
+    a.choose_recipe(Some(8));
+    assert_eq!(a.ghost(0), Some(chest));
+    assert_eq!(a.ghost(1), None);
+    assert!(a.quick_accepts(0, chest));
+    assert!(!a.quick_accepts(0, ingot));
+
+    // 第 0 格放进煤炭后，空格只提示仍缺的铁锭。
+    w.inputs = vec![("coal".into(), 2)];
+    let a = Adapter::new(&items, &w, "装配机");
+    assert_eq!(a.ghost(0), None);
+    assert_eq!(a.ghost(1), Some(ingot));
+
+    // 纯流体配方：Shift 点击拒绝所有固体物品。
+    w.recipes.push(RecipeRow {
+        id: 9,
+        inputs: vec![],
+        outputs: vec![],
+        fluid_inputs: vec![("water".into(), 100)],
+        fluid_outputs: vec![],
+    });
+    w.choice = Some(9);
+    let a = Adapter::new(&items, &w, "电解槽");
+    assert!(!a.quick_accepts(0, ingot));
+    assert_eq!(a.ghost(0), None);
+}

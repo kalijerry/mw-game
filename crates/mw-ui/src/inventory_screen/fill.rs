@@ -37,6 +37,8 @@ pub struct FillPreview {
     pub slot_deficits: Vec<SlotDeficit>,
     /// 缺失但可由当前库存直出子配方连锁合成的槽位下标。
     pub chain_craftable_slots: Vec<usize>,
+    /// 打开加工机器时，`Some(true)` 表示已选中此配方，`Some(false)` 表示点击直接选中。
+    pub machine_selected: Option<bool>,
 }
 
 impl FillPreview {
@@ -47,6 +49,15 @@ impl FillPreview {
             batches: 1,
             slot_deficits: Vec::new(),
             chain_craftable_slots: Vec::new(),
+            machine_selected: None,
+        }
+    }
+
+    /// 供加工机器窗口复用的“选为配方”预览。
+    pub fn for_machine(selected: bool) -> Self {
+        Self {
+            machine_selected: Some(selected),
+            ..Self::ready()
         }
     }
 }
@@ -115,6 +126,7 @@ impl InventoryScreen {
                     batches: 0,
                     slot_deficits: Vec::new(),
                     chain_craftable_slots: Vec::new(),
+                    machine_selected: None,
                 });
             }
             Err(_) => return None,
@@ -125,12 +137,14 @@ impl InventoryScreen {
                 batches,
                 slot_deficits: Vec::new(),
                 chain_craftable_slots: Vec::new(),
+                machine_selected: None,
             }),
             Err(FillError::InventoryFull { .. }) => Some(FillPreview {
                 state: FillState::InventoryFull,
                 batches,
                 slot_deficits: Vec::new(),
                 chain_craftable_slots: Vec::new(),
+                machine_selected: None,
             }),
             Err(FillError::MissingIngredients { deficits }) => {
                 let partial_ok =
@@ -145,6 +159,7 @@ impl InventoryScreen {
                     batches: 0,
                     slot_deficits: deficits,
                     chain_craftable_slots: chain,
+                    machine_selected: None,
                 })
             }
             Err(FillError::NeedsWorkbench) => Some(FillPreview {
@@ -152,6 +167,7 @@ impl InventoryScreen {
                 batches: 0,
                 slot_deficits: Vec::new(),
                 chain_craftable_slots: Vec::new(),
+                machine_selected: None,
             }),
             Err(FillError::UnsupportedRecipe) => None,
         }
@@ -204,9 +220,11 @@ impl InventoryScreen {
     }
 }
 
-/// 为当前界面计算配方页每张卡片的填料预览（兼容编码终端、库网终端与背包合成界面）。
+/// 为当前界面计算配方页每张卡片的填料预览（兼容编码终端、库网终端、背包与加工机器）。
 pub(crate) fn fill_previews_for(
     screen: &crate::ui::Screen,
+    machine: Option<&dyn crate::machine::MachineModel>,
+    full_recipes: &mw_items::RecipeRegistry,
     data: &Data,
     player: &PlayerInv,
     page: &crate::recipe_window::Page,
@@ -231,6 +249,18 @@ pub(crate) fn fill_previews_for(
             .iter()
             .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
             .collect(),
+        crate::ui::Screen::Machine(_) => {
+            let Some(pick) = machine.and_then(|m| m.recipes()) else {
+                return Vec::new();
+            };
+            page.cards
+                .iter()
+                .map(|c| {
+                    let id = crate::machine_recipe::match_card(full_recipes, c, &pick)?;
+                    Some(FillPreview::for_machine(pick.current == Some(id)))
+                })
+                .collect()
+        }
         _ => Vec::new(),
     }
 }
