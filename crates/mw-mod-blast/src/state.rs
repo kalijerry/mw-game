@@ -159,6 +159,22 @@ impl BlastState {
         self.lit.len() - before
     }
 
+    /// 在指定位置立即注入一发单点冲击波（例如炸药矿车起爆），不要求该格是炸药方块。
+    pub fn detonate_at(&mut self, view: &dyn BlastRead, pos: Pos) -> bool {
+        if self.wave.as_ref().is_some_and(Wave::is_full) || view.cell(pos).is_none() {
+            return false;
+        }
+        if self.is_idle() {
+            self.origins.clear();
+        }
+        let wave = self.wave.get_or_insert_with(|| {
+            self.waves += 1;
+            Wave::new(self.waves)
+        });
+        wave.burst(view, pos, strength(1));
+        true
+    }
+
     fn light(&mut self, p: Pos, at: u64) {
         match self.lit.get(&p) {
             Some(&old) if old <= at => return,

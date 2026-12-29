@@ -5,7 +5,7 @@ use mw_runtime::Coord;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// 玩家当前模式，两套背包不随切换交换。
+/// 玩家当前模式；所有模式共用同一份背包，模式只决定规则。
 ///
 /// 现有 `Mode` 在 `client/play`、`mw-player-store` 各有一份，#1204 的 `PlayerHost`
 /// 还会再带一份。本包先定义自己的一份，字段与取值与前者一致；
@@ -16,6 +16,10 @@ pub enum Mode {
     Survival,
     /// 创造。能否进入由宿主授权，本域不判。
     Creative,
+    /// 冒险：默认禁止拆放方块，仅允许携带白名单标签的物品对目标操作。
+    Adventure,
+    /// 旁观：穿墙飞行、隐身、免伤、不可改世界或触发机关。
+    Spectator,
 }
 
 impl Mode {
@@ -24,6 +28,8 @@ impl Mode {
         match self {
             Mode::Survival => 0,
             Mode::Creative => 1,
+            Mode::Adventure => 2,
+            Mode::Spectator => 3,
         }
     }
 
@@ -32,8 +38,40 @@ impl Mode {
         match code {
             0 => Some(Mode::Survival),
             1 => Some(Mode::Creative),
+            2 => Some(Mode::Adventure),
+            3 => Some(Mode::Spectator),
             _ => None,
         }
+    }
+
+    /// 规范名称。
+    pub const fn word(self) -> &'static str {
+        match self {
+            Mode::Survival => "survival",
+            Mode::Creative => "creative",
+            Mode::Adventure => "adventure",
+            Mode::Spectator => "spectator",
+        }
+    }
+
+    /// 是否处于创造模式。
+    pub const fn is_creative(self) -> bool {
+        matches!(self, Mode::Creative)
+    }
+
+    /// 是否处于冒险模式。
+    pub const fn is_adventure(self) -> bool {
+        matches!(self, Mode::Adventure)
+    }
+
+    /// 是否处于旁观模式。
+    pub const fn is_spectator(self) -> bool {
+        matches!(self, Mode::Spectator)
+    }
+
+    /// 是否自带飞行能力（创造与旁观）。
+    pub const fn has_flight(self) -> bool {
+        matches!(self, Mode::Creative | Mode::Spectator)
     }
 }
 
@@ -76,10 +114,8 @@ pub struct PlayerCore {
     pub pose: Pose,
     /// 个人重生点，无则用世界出生点。
     pub respawn: Option<Respawn>,
-    /// 生存背包，含光标物品与选中的快捷栏格。
-    pub survival: PlayerInv,
-    /// 创造背包。
-    pub creative: PlayerInv,
+    /// 玩家随身的唯一背包（所有模式共用），含光标物品与选中的快捷栏格。
+    pub inv: PlayerInv,
     /// 玩家历练与铭刻候选池推进序号（不占背包区域槽位）。
     pub progress: PlayerProgress,
 }
@@ -91,36 +127,19 @@ impl PlayerCore {
             mode: Mode::Survival,
             pose,
             respawn: None,
-            survival: PlayerInv::new(),
-            creative: PlayerInv::new(),
+            inv: PlayerInv::new(),
             progress: PlayerProgress::default(),
         }
     }
 
-    /// 指定模式的背包。
-    pub fn inv(&self, mode: Mode) -> &PlayerInv {
-        match mode {
-            Mode::Survival => &self.survival,
-            Mode::Creative => &self.creative,
-        }
-    }
-
-    /// 指定模式的背包，可写。
-    pub fn inv_mut(&mut self, mode: Mode) -> &mut PlayerInv {
-        match mode {
-            Mode::Survival => &mut self.survival,
-            Mode::Creative => &mut self.creative,
-        }
-    }
-
-    /// 当前模式的背包。
+    /// 玩家唯一背包的只读引用（所有模式共用同一份背包）。
     pub fn active(&self) -> &PlayerInv {
-        self.inv(self.mode)
+        &self.inv
     }
 
-    /// 当前模式的背包，可写。
+    /// 玩家唯一背包的可写引用（所有模式共用同一份背包）。
     pub fn active_mut(&mut self) -> &mut PlayerInv {
-        self.inv_mut(self.mode)
+        &mut self.inv
     }
 }
 

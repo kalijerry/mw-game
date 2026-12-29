@@ -22,6 +22,7 @@ mod materials;
 mod mining;
 mod music;
 mod naval;
+mod notes;
 mod settings;
 mod subtitles;
 mod surroundings;
@@ -53,6 +54,7 @@ pub struct Sfx {
     machines: machines::MachineSounds,
     blast: blast::BlastSound,
     naval: naval::NavalSound,
+    notes: notes::NoteSound,
     music: music::MusicHost,
     ambient: ambient::AmbientHost,
     subtitles: subtitles::SubtitleHost,
@@ -142,6 +144,7 @@ impl Sfx {
     pub fn new(table: SoundTable, backend: Box<dyn Backend>) -> Self {
         let mut mixer = Mixer::new(table);
         naval::register(&mut mixer);
+        notes::register(&mut mixer);
         music::register(&mut mixer);
         ambient::register(&mut mixer);
         materials::register(&mut mixer);
@@ -164,6 +167,7 @@ impl Sfx {
             machines: machines::MachineSounds::default(),
             blast: blast::BlastSound::default(),
             naval: naval::NavalSound,
+            notes: notes::NoteSound,
             music: music::MusicHost::default(),
             ambient: ambient::AmbientHost::default(),
             subtitles: subtitles::SubtitleHost::default(),

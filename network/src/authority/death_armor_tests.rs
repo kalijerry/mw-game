@@ -145,7 +145,7 @@ fn authority_feather_drop_not_double_reduced_and_magma_and_ward_shell_work() {
         )
         .unwrap();
     let mut core = st.players.state.core(P.0).unwrap().clone();
-    core.survival.armor.set(3, Some(boots));
+    core.inv.armor.set(3, Some(boots));
     st.players.state.insert(P.0, core, 1);
 
     // 坠落伤害不在 mitigate_damage 中再次乘以 feather_drop 750‰，由 note_fall 单次结算。

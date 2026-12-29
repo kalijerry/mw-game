@@ -176,6 +176,11 @@ impl MainlineLedger {
 
     /// 幂等记录界核守卫被击败、奖杯发放与归途星门开启指令。
     pub fn record_warden_defeat(&mut self) -> WardenDefeatOutcome {
+        self.record_warden_defeat_for(true)
+    }
+
+    /// 幂等记录界核守卫被击败；`allow_trophy` 为 `false` 时（如发射器箭矢击杀）不消耗一次性奖杯资格。
+    pub fn record_warden_defeat_for(&mut self, allow_trophy: bool) -> WardenDefeatOutcome {
         let newly_defeated = !self.warden_defeated;
         self.warden_defeated = true;
         self.milestones_mask |= MS_WARDEN_DEFEATED;
@@ -183,7 +188,7 @@ impl MainlineLedger {
             warden.hp = 0;
             warden.phase = crate::boss::WardenPhase::Defeated;
         }
-        let grant_trophy = !self.trophy_granted;
+        let grant_trophy = allow_trophy && !self.trophy_granted;
         if grant_trophy {
             self.trophy_granted = true;
             self.milestones_mask |= MS_TROPHY_GRANTED;

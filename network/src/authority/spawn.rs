@@ -76,11 +76,88 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
         {
             st.note_approach(player);
         }
-        chunks.insert(BlockPos::new(x as Coord, y as Coord, z as Coord).chunk());
+        for dy in [-1, 0, 2] {
+            chunks.insert(
+                BlockPos::new(x as Coord, (y as Coord).saturating_add(dy), z as Coord).chunk(),
+            );
+        }
     }
     for chunk in chunks {
         if st.grants.authorize(ticket, chunk).is_some() {
             let _ = st.ensure_resident(chunk);
+        }
+    }
+    let remembered = st.players.remembered(player, st.route.cur_dim.as_str());
+    let remembered_clear = remembered.is_some_and(|p| super::presence::clear(st, ticket, p, p))
+        || saved_low_clear(st, ticket, player);
+    if !remembered_clear {
+        if let Some([x, y, z]) = st.spawn_point().filter(|p| usable(*p)) {
+            if find_spawn(st, ticket).is_err() {
+                recover_spawn_column(st, ticket, player, [x, y, z]);
+            }
+        }
+    }
+}
+
+/// 与 `presence::persist::resolve_restore` 对齐：同维度、无附着且已保存脚底位置
+/// 能按潜行或匍匐体高放下时，跳过出生列恢复以免挪走原视距窗口。
+fn saved_low_clear(st: &AuthorityState, ticket: &[u8; 32], player: PlayerId) -> bool {
+    st.decks
+        .saved_players
+        .get(&player)
+        .filter(|s| s.dim == st.route.cur_dim.as_str() && s.aboard.is_none())
+        .is_some_and(|s| {
+            let low = |h| super::presence::motion::clear_with_height(st, ticket, s.feet, s.feet, h);
+            low(super::presence::motion::CROUCH_HEIGHT)
+                || low(super::presence::motion::PRONE_HEIGHT)
+        })
+}
+
+/// 既有存档的出生点高度若与实际地形错位，只在开放/区域授权允许时沿出生列垂向寻找安全落点。
+fn recover_spawn_column(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    player: PlayerId,
+    [x, y, z]: [i64; 3],
+) {
+    if !st.grants.approach(player, [x as f64, y as f64, z as f64]) {
+        return;
+    }
+    if !st.presence.has_lease(player) {
+        st.note_approach(player);
+    }
+    let col = BlockPos::new(x as Coord, y as Coord, z as Coord).chunk();
+    let mut ys: Vec<Coord> = (0..=16).collect();
+    ys.sort_by_key(|cy| cy.abs_diff(col.y));
+    for cy in ys {
+        if st
+            .grants
+            .approach(player, [x as f64, (cy * 16) as f64, z as f64])
+            && !st.presence.has_lease(player)
+        {
+            st.note_approach(player);
+        }
+        for chunk in [
+            ChunkPos::new(col.x, cy, col.z),
+            ChunkPos::new(col.x, cy + 1, col.z),
+        ] {
+            if st.grants.authorize(ticket, chunk).is_some() {
+                let _ = st.ensure_resident(chunk);
+            }
+        }
+        if let Ok(found) = find_spawn(st, ticket) {
+            let feet = standing(found);
+            if st.grants.approach(player, feet) && !st.presence.has_lease(player) {
+                st.note_approach(player);
+            }
+            let mut ensure_chunks = super::presence::body_chunks(feet);
+            ensure_chunks.insert(found.offset([0, -1, 0]).chunk());
+            for chunk in ensure_chunks {
+                if st.grants.authorize(ticket, chunk).is_some() {
+                    let _ = st.ensure_resident(chunk);
+                }
+            }
+            return;
         }
     }
 }
@@ -139,6 +216,39 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         if let Some(floor) = [at, at.offset([0, -1, 0])].into_iter().find(|f| safe(*f)) {
             return Ok(floor.offset([0, 1, 0]));
         }
+        // 优先在已驻留且已授权的出生列里寻找最近安全地面，避免错位存档落到远处。
+        let spawn_col = at.chunk();
+        let mut best_col = None;
+        for (&pos, chunk) in &terrain.chunks {
+            if pos.x != spawn_col.x
+                || pos.z != spawn_col.z
+                || st.grants.authorize(ticket, pos).is_none()
+                || !searchable(pos)
+            {
+                continue;
+            }
+            for (local, id) in chunk.iter() {
+                if id == AIR {
+                    continue;
+                }
+                let floor = pos
+                    .origin()
+                    .offset([local.x.into(), local.y.into(), local.z.into()]);
+                let rank = (
+                    floor.x != x || floor.z != z,
+                    floor.x.abs_diff(x) + floor.z.abs_diff(z),
+                    floor.y.abs_diff(y),
+                    -floor.y,
+                    floor,
+                );
+                if best_col.is_none_or(|prev| rank < prev) && safe(floor) {
+                    best_col = Some(rank);
+                }
+            }
+        }
+        if let Some((_, _, _, _, floor)) = best_col {
+            return Ok(floor.offset([0, 1, 0]));
+        }
     }
     // 只从开服时已挂载的授权块选地面，绝不为未授权出生请求生成地形。
     let mut best = None;
@@ -171,84 +281,6 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::authority::{hash_ticket, TerrainModule};
-    use mw_runtime::{ModuleSet, WorldConfig};
-    use mw_session::PlayerId;
-    use mw_world::{BlockId, Chunk, LocalPos, NameTable};
-    use std::sync::Arc;
-
-    #[test]
-    fn stored_spawn_and_fallback_require_real_ground() -> Result<()> {
-        let ticket = [41; 32];
-        let pos = ChunkPos::new(0, 0, 0);
-        // 存档编号有意与生成器不同。前五列都应跳过，最后一列才有落脚点。
-        let names = Arc::new(NameTable::from_names(vec![
-            "base:air".into(),
-            "base:water".into(),
-            "base:lava".into(),
-            "base:water_flow1".into(),
-            "base:lava_flow1".into(),
-            "base:grass_tuft".into(),
-            "base:stone".into(),
-        ]));
-        for with_ground in [false, true] {
-            let mut chunk = Chunk::default();
-            for x in 0..if with_ground { 6 } else { 5 } {
-                chunk.set(LocalPos::new(x, 0, 0), BlockId(u32::from(x) + 1));
-            }
-            let mut modules = ModuleSet::new();
-            modules.add(TerrainModule::new((*names).clone(), [(pos, chunk)].into()));
-            let mut st = AuthorityState::for_test(
-                modules.build(WorldConfig::default()).unwrap(),
-                names.clone(),
-                names.clone(),
-                Default::default(),
-                Default::default(),
-            );
-            st.server.spawn = Some([0, 0, 0]);
-            st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
-            if with_ground {
-                assert_eq!(find_spawn(&st, &ticket)?, BlockPos::new(5, 1, 0));
-            } else {
-                assert!(find_spawn(&st, &ticket).is_err());
-            }
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn content_floors_and_shallow_water_are_standable() -> Result<()> {
-        let ticket = [42; 32];
-        let pos = ChunkPos::new(0, 0, 0);
-        let names = Arc::new(NameTable::from_names(vec![
-            "base:air".into(),
-            "base:water".into(),
-            "base:cleanroom_panel".into(),
-            "base:sand".into(),
-        ]));
-        // 厂房地板不在地形表里；沙地上一格静水要能站，两格深不行。
-        let cases: [(&[u32], bool); 3] = [(&[2], true), (&[3, 1], true), (&[3, 1, 1], false)];
-        for (column, stands) in cases {
-            let mut chunk = Chunk::default();
-            for (y, id) in column.iter().enumerate() {
-                chunk.set(LocalPos::new(0, y as u8, 0), BlockId(*id));
-            }
-            let mut modules = ModuleSet::new();
-            modules.add(TerrainModule::new((*names).clone(), [(pos, chunk)].into()));
-            let mut st = AuthorityState::for_test(
-                modules.build(WorldConfig::default()).unwrap(),
-                names.clone(),
-                names.clone(),
-                Default::default(),
-                Default::default(),
-            );
-            st.server.spawn = Some([0, 0, 0]);
-            st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
-            let found = find_spawn(&st, &ticket);
-            assert_eq!(found.is_ok(), stands, "{column:?}");
-        }
-        Ok(())
-    }
-}
+mod boundary_tests;
+#[cfg(test)]
+mod tests;

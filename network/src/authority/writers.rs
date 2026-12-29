@@ -38,8 +38,16 @@ pub(super) const MAINLINE: u64 = u64::MAX - 14;
 pub(super) const OMNI: u64 = u64::MAX - 15;
 /// 库网之间的物料胶囊。
 pub(super) const SUPPLY: u64 = u64::MAX - 16;
+/// 发射器与投掷器动作。
+pub(super) const EMITTER: u64 = u64::MAX - 17;
+/// 制图台、编号地图与展示框墙面。
+pub(super) const CARTOGRAPHY: u64 = u64::MAX - 18;
+/// 漏斗矿车吸物与站台卸货。
+pub(super) const CARTS: u64 = u64::MAX - 19;
+/// 掉落物穿过维度门。
+pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
 /// 唱片机播放与箱体联动轮播。
-pub(super) const JUKEBOX: u64 = u64::MAX - 17;
+pub(super) const JUKEBOX: u64 = u64::MAX - 21;
 
 #[cfg(test)]
 mod tests {
@@ -63,6 +71,10 @@ mod tests {
             super::MAINLINE,
             super::OMNI,
             super::SUPPLY,
+            super::EMITTER,
+            super::CARTOGRAPHY,
+            super::CARTS,
+            super::PORTAL_DROPS,
             super::JUKEBOX,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();

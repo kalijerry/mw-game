@@ -36,21 +36,20 @@ fn pixel_of(p: vec3<f32>) -> vec2<f32> {
     return floor(on_screen(p).xy * vec2<f32>(textureDimensions(depth_map)) + 0.01);
 }
 
-fn pixel_clamped(uv: vec2<f32>) -> vec2<i32> {
-    let size = vec2<i32>(textureDimensions(depth_map));
-    return clamp(vec2<i32>(uv * vec2<f32>(size)), vec2(0), size - 1);
+fn pixel_clamped(uv: vec2<f32>, size_f: vec2<f32>, last: vec2<i32>) -> vec2<i32> {
+    return clamp(vec2<i32>(uv * size_f), vec2(0), last);
 }
 
 // 朝向判断、会动的模型排除和打光共用同一个像素。位置用命中点的原始深度还原。
-struct ReflectedPixel {
-    p: vec2<i32>,
-    to: vec3<f32>,
-    lit: vec4<f32>,
-    shape: vec4<f32>,
+struct ReflectedPixel { p: vec2<i32>, to: vec3<f32>, lit: vec4<f32>, shape: vec4<f32> }
+struct DepthTap { p: vec2<i32>, d: f32, s: f32 }
+
+fn depth_tap(p: vec2<i32>) -> DepthTap {
+    let d = textureLoad(depth_map, p, 0);
+    return DepthTap(p, d, ahead_of(d));
 }
 
-fn reflected_pixel(uv: vec2<f32>, depth: f32) -> ReflectedPixel {
-    let p = pixel_clamped(uv);
+fn reflected_pixel(uv: vec2<f32>, depth: f32, p: vec2<i32>) -> ReflectedPixel {
     let lit = textureLoad(light_map, p, 0);
     // 叶片不挑朝向，只有真正打光时才读它的法线和遮蔽。
     var shape = vec4(0.);
@@ -62,11 +61,13 @@ fn reflected_pixel(uv: vec2<f32>, depth: f32) -> ReflectedPixel {
 fn lit_at(pixel: ReflectedPixel, start: vec3<f32>) -> vec3<f32> {
     let p = pixel.p;
     let lit = pixel.lit;
+    let raw = textureLoad(albedo_map, p, 0).rgb;
+    if all(raw == vec3(0.)) { return vec3(0.); }
     var shape = pixel.shape;
     if lit.w > 0. { shape = textureLoad(shape_map, p, 0); }
     let to = pixel.to;
     let world = to + g.eye_time.xyz;
-    let c = albedo(textureLoad(albedo_map, p, 0).rgb);
+    let c = albedo(raw);
     let n = unfold(shape.xy);
     // 树冠和直接看它时用同一份散光，不然水洼里的树是黑的。
     let mat = textureLoad(material_map, p, 0);
@@ -75,7 +76,10 @@ fn lit_at(pixel: ReflectedPixel, start: vec3<f32>) -> vec3<f32> {
         return c * canopy_room(c) * max(received(world, n, lit, ao), leaked_in(c, lit.x) * ao);
     }
     let glow = min(shining(lit.z), PLAIN_GLOW);
-    if mat.y > 0.5 { return metal_seen(c, n, normalize(to - start), lit, shape.z) + c * glow; }
+    if mat.y > 0.5 {
+        if lit.x * lit.x * shape.z != 0. { return metal_seen(c, n, normalize(to - start), lit, shape.z) + c * glow; }
+        return min(c * 1.7, vec3(1.)) * surrounding(n, lit, shape.z) + c * glow;
+    }
     return c * (received(world, n, lit, shape.z) + glow);
 }
 
@@ -85,65 +89,80 @@ fn lit_at(pixel: ReflectedPixel, start: vec3<f32>) -> vec3<f32> {
 // 不然栏杆、电线旁边会拖出一条假影子。
 fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     if SEEK_STEPS == 0 { return vec4(0.); }
+    let last = vec2<i32>(textureDimensions(depth_map)) - 1;
+    let size_f = vec2<f32>(last + 1);
     var low = 0.;
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
     var hiding = 1e6; // 上一步那里的东西有多远
+    var prev = DepthTap(vec2(-1), 0., 0.);
     var grazed = vec4(0.); // 擦过的东西在画面哪里，z 是把握，w 是原始深度
+    var grazed_pixel = ReflectedPixel(vec2(0), vec3(0.), vec4(0.), vec4(0.));
+    var grazed_cached = false;
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
         let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
         high = min(0.06 + SEEK_FAR * part * part, limit);
         let s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
-        let depth = textureLoad(depth_map, pixel_clamped(s.xy), 0);
-        let surface = ahead_of(depth);
-        let behind = s.z > surface;
+        let p_s = pixel_clamped(s.xy, size_f, last);
+        var tap = prev;
+        if any(p_s != prev.p) { tap = depth_tap(p_s); }
+        let behind = s.z > tap.s;
         if behind && in_front {
             var near = low;
             var far = high;
+            var near_tap = prev;
+            var far_tap = tap;
             // 远端始终是已经读过深度的点。即使六次都只移动近端，也要保留起初的远端。
-            var hit = vec4(s, depth);
+            var hit = vec4(s, tap.d);
             for (var j = 0; j < 6; j++) {
                 let half = (near + far) * 0.5;
                 let q = on_screen(from_here + dir * half);
-                let d = textureLoad(depth_map, pixel_clamped(q.xy), 0);
-                if q.z > ahead_of(d) {
-                    far = half;
-                    hit = vec4(q, d);
-                } else {
-                    near = half;
-                }
+                let p_q = pixel_clamped(q.xy, size_f, last);
+                var qt = far_tap;
+                if all(p_q == near_tap.p) { qt = near_tap; }
+                else if any(p_q != far_tap.p) { qt = depth_tap(p_q); }
+                if q.z > qt.s { far = half; far_tap = qt; hit = vec4(q, qt.d); }
+                else { near = half; near_tap = qt; }
             }
             if any(hit.xy <= vec2(0.)) || any(hit.xy >= vec2(1.)) { break; }
             // 还差得远，说明是从它背后经过，接着找。
-            let past = hit.z - ahead_of(hit.w);
+            let past = hit.z - far_tap.s;
             let thick = 0.12 + (far - near) * 2. + hit.z * 0.006;
             let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
             let sure = smoothstep(0., 0.08, edge) * (1. - smoothstep(0.7, 1., far / SEEK_FAR));
             let close = sure * (1. - smoothstep(0., max(high - low - 0.6, 0.) * GRAZE + 1e-4, past - thick));
-            if past < thick || close > grazed.z {
-                let pixel = reflected_pixel(hit.xy, hit.w);
+            let is_hit = past < thick;
+            // 同一步湿地覆盖会换掉擦过候选（close <= 0.9 时连把握也不保留），跳过无用读取。
+            let overwritten = !is_hit && soaked_ground > 0. && high < limit && tap.s > hiding + 1. && close <= 0.9;
+            if (is_hit || close > grazed.z) && !overwritten {
+                let pixel = reflected_pixel(hit.xy, hit.w, far_tap.p);
                 // 挡掉掠角自相交和细柱背面。会动的模型由 mover_ahead 单独判断。
                 let facing = pixel.lit.w > 0. || dot(unfold(pixel.shape.xy), dir) <= 0.2;
                 if facing && (!any_movers() || !on_mover(pixel.to)) {
-                    if past < thick { return vec4(lit_at(pixel, from_here), sure); }
+                    if is_hit { return vec4(lit_at(pixel, from_here), sure); }
                     grazed = vec4(hit.xy, close, hit.w);
+                    grazed_pixel = pixel;
+                    grazed_cached = true;
                 }
             }
         }
         if high >= limit { break; }
         // 贴着地的射线多半先从近处的花茎、草叶背后走，一直没露过面，后面那片草木就当没碰上，映出一块亮天空。
         // 挡着它的东西一下子退远了，就是换成了后面那片，记下来；一直没换，就先算映着挡它的那样东西。
-        if soaked_ground > 0. && behind && (surface > hiding + 1. || grazed.z <= 0.) {
-            grazed = vec4(s.xy, max(grazed.z, 0.9), depth);
+        if soaked_ground > 0. && behind && (tap.s > hiding + 1. || grazed.z <= 0.) {
+            grazed = vec4(s.xy, max(grazed.z, 0.9), tap.d);
+            grazed_cached = false;
         }
-        hiding = surface;
+        hiding = tap.s;
+        prev = tap;
         in_front = !behind;
         low = high;
     }
     if grazed.z <= 0. { return vec4(0.); }
-    return vec4(lit_at(reflected_pixel(grazed.xy, grazed.w), from_here), grazed.z);
+    if !grazed_cached { grazed_pixel = reflected_pixel(grazed.xy, grazed.w, pixel_clamped(grazed.xy, size_f, last)); }
+    return vec4(lit_at(grazed_pixel, from_here), grazed.z);
 }
 
 // 天空和地面在反射方向上的样子。越粗糙，天空和地平线都越模糊。
@@ -181,9 +200,9 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     for (var k = 0.; k < rays; k += 1.) {
         var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k, rays)), face, flat_side);
         let seen = mover_ahead(start, ray, wide, tracing.reach);
-        if seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
+        if alpha > 0. && seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
         let one = trace_grid(start, ray, wide, seen);
-        sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays;
+        if one.found > 0. { sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays; }
         sum.found += one.found / rays;
         sum.open += one.open / rays;
     }
@@ -199,59 +218,74 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     // 凹凸的法线会让反射方向钻进方块里，那里什么也看不见，压回到表面以上。
     let under = 0.03 - dot(r, face);
     if under > 0. && lit.w == 0. { r = normalize(r + face * under); }
-    // 积水近乎镜面，环境贴图不够细，云单独算。
-    var far = outside(r, s.rough);
-    if s.rough < 0.16 && r.y > 0.02 {
-        far = mix(reflected_clouds(to + g.eye_time.xyz, r, far), far, smoothstep(0.1, 0.16, s.rough));
-    }
-    // 屋里四周不是白墙，映出来比照在面上的光暗。
-    var seen = mix(around * 0.5, far, lit.x * lit.x * ao);
     let rough_cap = SEEK_ROUGH + SOAKED_SEEK * soaked_ground;
     var sure = 1. - smoothstep(rough_cap * 0.6, rough_cap, s.rough);
     // 磨砂金属的倒影由网格里散开的射线给出。画面里那份清清楚楚的只剩两三成，叠上去是一层重影，还要白找几十步。
     if tracing.steps > 0. { sure = mix(sure, smoothstep(MATTE, 1., sure), s.metal); }
     var hit = vec4(0.);
     if sure > 0. {
-        let start = to + select(s.n, face, lit.w == 0.) * (0.01 + length(to) * 0.002);
+        let finds_mover = tracing.steps > 0. && lens.planes.z == 0.;
+        var start = vec3(0.);
+        if SEEK_STEPS > 0 || finds_mover { start = to + select(s.n, face, lit.w == 0.) * (0.01 + length(to) * 0.002); }
         var limit = SEEK_FAR * 2.;
-        if tracing.steps > 0. && lens.planes.z == 0. {
+        if finds_mover {
             let body = mover_ahead(start, r, 0.002, SEEK_FAR).body;
             if body.t >= 0. { limit = body.t; }
         }
-        if soaked_ground > 0. && s.rough > SEEK_ROUGH * 0.6 {
-            // 水膜填平了细小的坑洼，照原样的法线、只找一条，倒影会碎成一粒粒黑白点。
-            let film = normalize(mix(s.n, face, 0.75));
-            for (var k = 0.; k < SOAKED_RAYS; k += 1.) {
-                let bent = scattered(film, s.rough * s.rough * BRUSHED, pixel_of(to), k, SOAKED_RAYS);
-                let one = seek(start, above(reflect(-v, bent), face, true), limit);
-                hit += vec4(one.rgb * one.a, one.a) / SOAKED_RAYS;
-            }
-            hit = vec4(hit.rgb / max(hit.a, 1e-4), hit.a);
-        } else {
-            hit = seek(start, r, limit);
+        if SEEK_STEPS > 0 {
+            if soaked_ground > 0. && s.rough > SEEK_ROUGH * 0.6 {
+                // 水膜填平了细小的坑洼，照原样的法线、只找一条，倒影会碎成一粒粒黑白点。
+                let film = normalize(mix(s.n, face, 0.75));
+                let pixel = pixel_of(to);
+                let alpha = s.rough * s.rough * BRUSHED;
+                for (var k = 0.; k < SOAKED_RAYS; k += 1.) {
+                    let bent = scattered(film, alpha, pixel, k, SOAKED_RAYS);
+                    let one = seek(start, above(reflect(-v, bent), face, true), limit);
+                    hit += vec4(one.rgb * one.a, one.a) / SOAKED_RAYS;
+                }
+                hit = vec4(hit.rgb / max(hit.a, 1e-4), hit.a);
+            } else { hit = seek(start, r, limit); }
         }
     }
+    let hit_mix = hit.a * sure;
     // 画面里没有把握的部分在体素网格和会动的模型里找。画水中倒影时用的是另一台相机，省掉。
     var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
-    // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面
-    // 不省：不找时只能按露天多少来估，暗屋里会偏亮。
-    if s.thin > 0. {
+    let check_trace = tracing.steps > 0. && trust > 0. && hit_mix < 0.99 && lens.planes.z == 0.;
+    var gloss_top = -1.;
+    // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面不省。
+    if check_trace && s.thin > 0. {
         let gloss = glossiness(s, v);
-        trust *= smoothstep(FAINT, FAINT * 2., trust * max(gloss.r, max(gloss.g, gloss.b)));
+        gloss_top = max(gloss.r, max(gloss.g, gloss.b));
+        trust *= smoothstep(FAINT, FAINT * 2., trust * gloss_top);
     }
-    if tracing.steps > 0. && trust > 0. && hit.a * sure < 0.99 && lens.planes.z == 0. {
-        let traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around));
+    var known = 0.;
+    var traced = Traced(vec3(0.), 0., 0.);
+    if check_trace && trust > 0. {
+        traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around));
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
-        let known = trust * (traced.found + traced.open);
-        seen = seen * (1. - known) + (traced.light + far * traced.open) * trust;
+        known = trust * (traced.found + traced.open);
     }
     // 反光弱到看不出映着什么的面照常累积。
     if mover_brushed {
-        let gloss = glossiness(s, v);
-        mirror_wary = MIRROR_FRESH * smoothstep(0.03, 0.12, max(gloss.r, max(gloss.g, gloss.b)));
+        if gloss_top < 0. {
+            let gloss = glossiness(s, v);
+            gloss_top = max(gloss.r, max(gloss.g, gloss.b));
+        }
+        mirror_wary = MIRROR_FRESH * smoothstep(0.03, 0.12, gloss_top);
     }
-    // 散开得比材质该有的窄（见 BRUSHED），一束射线只映着一样东西：正对着暗方块的那片发黑，隔壁正对着灯的那片发亮。
-    // 没散到的那部分按照在面上的光补，同一面墙上的明暗才接得上。
+    // 散开得比材质该有的窄（见 BRUSHED），没散到的那部分按照在面上的光补，同一面墙上的明暗才接得上。
     let blunt = BLUNT * s.metal * smoothstep(0.1, 0.25, s.rough);
-    return mix(mix(seen, hit.rgb, hit.a * sure), around, blunt);
+    if hit_mix >= 1. { return mix(hit.rgb, around, blunt); }
+    let sky_weight = lit.x * lit.x * ao;
+    var far = vec3(0.);
+    if (sky_weight > 0. && known != 1.) || (traced.open > 0. && trust > 0.) {
+        // 积水近乎镜面，环境贴图不够细，云单独算。
+        far = outside(r, s.rough);
+        if s.rough < 0.16 && r.y > 0.02 {
+            far = mix(reflected_clouds(to + g.eye_time.xyz, r, far), far, smoothstep(0.1, 0.16, s.rough));
+        }
+    }
+    // 屋里四周不是白墙，映出来比照在面上的光暗。
+    let seen = mix(around * 0.5, far, sky_weight) * (1. - known) + (traced.light + far * traced.open) * trust;
+    return mix(mix(seen, hit.rgb, hit_mix), around, blunt);
 }

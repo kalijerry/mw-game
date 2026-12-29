@@ -104,16 +104,37 @@ impl FactoryHost {
 
     /// 写出全部工厂域，返回失败的域与原因。
     pub(in super::super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
-        let mut failed = self.state.save_domains(store);
+        let deferred = self.save_deferred(store)?;
+        let saved = deferred
+            .write(store)
+            .map_err(|errs| anyhow!("工厂状态没写成：{}", errs.join("、")))?;
+        self.restore_block_pages(saved);
+        Ok(())
+    }
+
+    /// 写出轻量工厂域与区块清单，并采集机器/电力快照供后台线程编码落盘。
+    pub(in super::super) fn save_deferred(
+        &mut self,
+        store: &mut dyn StateStore,
+    ) -> Result<mw_factory_host::DeferredBlocks> {
+        let (mut failed, deferred) = self.state.save_domains_deferred(store);
         failed.extend(self.save_vault(store));
         domain::save_rev(self.rev, store)?;
         clock::save(self.last_ms, store)?;
         self.save_chunks(store)?;
         self.save_returns(store)?;
         if failed.is_empty() {
-            Ok(())
+            Ok(deferred)
         } else {
             Err(anyhow!("工厂状态没写成：{}", failed.join("、")))
         }
+    }
+
+    /// 后台存档成功后收回机器与电力分页账本。
+    pub(in super::super) fn restore_block_pages(
+        &mut self,
+        saved: mw_factory_host::SavedBlockPages,
+    ) {
+        self.state.restore_block_pages(saved);
     }
 }

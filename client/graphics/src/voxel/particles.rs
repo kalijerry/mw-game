@@ -15,6 +15,9 @@ use wgpu::*;
 #[cfg(test)]
 pub(super) const SOURCE: &str = parts::SOURCE;
 
+/// 粒子实例 `meta[2]` 中的水平贴地标志位（低 16 位保留给方块光与天空光）。
+const META_FLAT_BIT: u32 = 1u32 << 16;
+
 #[derive(Default)]
 pub(super) struct Particles {
     instances: Vec<Instance>,
@@ -42,7 +45,11 @@ impl VoxelRenderer {
             let (kind, layer) = match p.source {
                 ParticleSource::BlockTile(slot) => {
                     let mapped = usize::from(self.layers.layer(slot));
-                    if mapped >= layers::PAGE {
+                    if mapped >= layers::ATLAS {
+                        (0u32, 0u32)
+                    } else if mapped >= layers::PAGE * 2 {
+                        (3u32, (mapped - layers::PAGE * 2) as u32)
+                    } else if mapped >= layers::PAGE {
                         (1u32, (mapped - layers::PAGE) as u32)
                     } else {
                         (0u32, mapped as u32)
@@ -50,7 +57,9 @@ impl VoxelRenderer {
                 }
                 ParticleSource::Sprite(sprite) => (2u32, u32::from(sprite.layer())),
             };
-            let packed_light = (u32::from(p.block_light) << 8) | u32::from(p.sky_light);
+            let packed_light = (u32::from(p.block_light) << 8)
+                | u32::from(p.sky_light)
+                | if p.flat { META_FLAT_BIT } else { 0 };
             self.particles.instances.push(Instance {
                 pos_size: [local.x, local.y, local.z, p.current_size()],
                 uv_rect: p.uv,

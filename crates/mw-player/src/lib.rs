@@ -15,6 +15,7 @@ pub mod config;
 pub mod cruise;
 mod ease;
 pub mod flight;
+pub mod glide;
 mod gravity;
 pub mod hotbar;
 mod inertia;
@@ -22,7 +23,9 @@ pub mod input;
 pub mod interact;
 pub mod look;
 pub mod mining;
+pub mod mobility;
 pub mod movement;
+pub mod pearl;
 pub mod player;
 mod posture;
 pub mod ray;
@@ -39,11 +42,21 @@ pub use clock::FixedClock;
 pub use collide::Aabb;
 pub use config::{LiquidFeel, PlayerConfig, SurfaceFeel};
 pub use cruise::{Cruise, CruiseConfig, CruiseLimit, Drive};
+pub use glide::{
+    can_toggle_glide, step_aero_glide, wall_impact_damage, AeroGlideConfig, FireworkBoost,
+    WallImpact, MAX_AERO_BOOST_SPEED, MAX_AERO_GLIDE_SPEED,
+};
 pub use hotbar::Hotbar;
 pub use input::{FrameInput, MoveInput};
 pub use interact::{right_click, RepeatTimer, UseAction};
 pub use look::Look;
 pub use mining::{crack_stage, Mining, MiningEvent};
+pub use mobility::{
+    bounce_kind, bounce_profile, bubble_column_kind, is_cobweb, is_honey_block,
+    is_mobility_fall_safe, is_soul_sand, resolve_bounce, BounceKind, BounceProfile, BubbleColumn,
+    DragZone,
+};
+pub use pearl::{PearlEvent, PearlState, WarpPearl};
 pub use player::{Camera, Carried, FrameOutput, Player};
 pub use posture::Posture;
 pub use ray::{raycast, Hit};

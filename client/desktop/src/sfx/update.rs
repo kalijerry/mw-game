@@ -170,6 +170,8 @@ impl Sfx {
             .update(&out.fx_events, dt, &mut self.mixer, &mut self.backend);
         self.naval
             .update(&out.fx_events, &mut self.mixer, &mut self.backend);
+        self.notes
+            .update(&out.fx_events, &mut self.mixer, &mut self.backend);
         for ev in &out.fx_events {
             match ev {
                 mw_play::FxEvent::WaterEnter { at, .. } => {

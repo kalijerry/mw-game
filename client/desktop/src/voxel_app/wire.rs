@@ -40,6 +40,10 @@ impl Wire<'_> {
             }
             SessionEvent::ChestContents { pos, data, .. } => {
                 let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                #[cfg(feature = "factory")]
+                if self.run_quick_chest(pos, data.as_deref()) {
+                    return Handled::Done;
+                }
                 let shown = self.vui.open_box_pos();
                 let inv = &mut self.inv;
                 if inv.looked_arrived(self.game, pos, shown, data.as_deref()) {
@@ -80,6 +84,8 @@ impl Wire<'_> {
             }
             SessionEvent::ChestQueryFailed { pos, error } => {
                 let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                #[cfg(feature = "factory")]
+                self.game.remote_quick_failed(at);
                 let shown = self.vui.open_box_pos();
                 let inv = &mut self.inv;
                 if inv.looked_arrived(self.game, at, shown, None) {
@@ -187,5 +193,35 @@ impl Wire<'_> {
         self.inv.settle(prediction);
         self.game.await_remote_snapshot(prediction.0);
         respawned
+    }
+
+    #[cfg(feature = "factory")]
+    fn run_quick_chest(&mut self, pos: mw_world::BlockPos, data: Option<&[u8]>) -> bool {
+        let reply = self.game.remote_quick_chest(pos, data);
+        if matches!(reply, mw_play::QuickReply::Open) {
+            return false;
+        }
+        self.inv.chest_arrived(pos, None);
+        match reply {
+            mw_play::QuickReply::Open => unreachable!(),
+            mw_play::QuickReply::Done { notes, .. } => self.notices.extend(notes),
+            mw_play::QuickReply::Container { op, notes } => {
+                self.notices.extend(notes);
+                let cmd = mw_net::SessionCmd::Container {
+                    pos: [pos.x, pos.y, pos.z],
+                    kind: op.kind,
+                    slot: op.slot,
+                    count: op.count,
+                    expect_rev: 0,
+                };
+                if let Some(key) = self.session.send(cmd) {
+                    self.inv.note_sent(key, Tell::Fail);
+                }
+                if self.vui.open_box_pos() == Some(pos) {
+                    self.inv.chest_dirty = true;
+                }
+            }
+        }
+        true
     }
 }

@@ -6,6 +6,34 @@ use anyhow::{bail, Context, Result};
 use mw_world::{Chunk, ChunkPos};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 装配主维度功能矿车与电路/甲板/主线宿主，保持 `build.rs` 精简。
+pub(super) fn open_main_wildlife_carts(
+    store: &mut mw_save::DirStore,
+    wildlife: &mut crate::authority::wildlife::Wildlife,
+    items: &std::sync::Arc<mw_items::ItemRegistry>,
+    (block_names, blocks): (&[String], &mw_world::Registry),
+    (seed, spawn, spawn_radius): (i64, Option<[i64; 3]>, u8),
+    fallback_spawn: impl IntoIterator<Item = ChunkPos>,
+) -> Result<(
+    crate::authority::circuit::CircuitHost,
+    crate::authority::decks::Decks,
+    crate::authority::mainline::MainlineHost,
+    crate::authority::load_tickets::TicketHost,
+)> {
+    wildlife.open_carts(store, items)?;
+    let circuit = crate::authority::circuit::CircuitHost::open(store, block_names)?;
+    let main = mw_worldgen::dimension::DimensionId::main();
+    let decks = crate::authority::decks::Decks::open_in(store, blocks, main.as_str())?;
+    let mainline = crate::authority::mainline::MainlineHost::open(store, seed)?;
+    let tickets = crate::authority::load_tickets::TicketHost::open(
+        store,
+        spawn,
+        spawn_radius,
+        fallback_spawn,
+    )?;
+    Ok((circuit, decks, mainline, tickets))
+}
+
 pub(super) fn attach_and_recover(
     state: &mut AuthorityState,
     dimensions: &[mw_worldgen::dimension::DimensionDef],
@@ -37,6 +65,7 @@ pub(super) fn attach_and_recover(
     state.enable_loose_bodies()?;
     let gamerules = state.server.srv_world.gamerules;
     state.wildlife.apply_gamerules(&gamerules)?;
+    super::bonus_chest::ensure_bonus_chest(state)?;
     for dim in state.extra_dims() {
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }

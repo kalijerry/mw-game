@@ -206,16 +206,21 @@ impl ObserverState {
     }
 }
 
-/// 投掷器轮询状态：按固定顺序在非空槽位间确定性轮转选择待投掷槽位。
+/// 发射器/投掷器轮询状态：按固定顺序在非空槽位间确定性轮转选择待动作槽位。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct DispenserState {
     next_slot: usize,
 }
 
 impl DispenserState {
-    /// 创建从 0 号槽位开始轮询的投掷器状态。
+    /// 创建从 0 号槽位开始轮询的状态。
     pub const fn new() -> Self {
         Self { next_slot: 0 }
+    }
+
+    /// 以指定的起始轮询槽位索引创建状态（用于存档恢复）。
+    pub const fn with_next_slot(next_slot: usize) -> Self {
+        Self { next_slot }
     }
 
     /// 当前起始轮询槽位索引。

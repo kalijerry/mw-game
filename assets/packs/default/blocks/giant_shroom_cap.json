@@ -1,0 +1,8 @@
+{
+  "base:giant_shroom_cap": {
+    "model": "faces",
+    "faces": {
+      "all": "cloth_red"
+    }
+  }
+}

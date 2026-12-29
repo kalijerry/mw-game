@@ -63,28 +63,59 @@ fn digest(bytes: &[u8]) -> u64 {
     })
 }
 
+type Revs = Vec<(u64, u64)>;
+type Pages = BTreeMap<u64, Vec<u8>>;
+type ResidentRev = (u64, u64, u64, u64);
+
+/// 常驻索引分页账本，附带上次成功写入时的布局序号与页摘要，布局未变时免全量重排编码。
+#[derive(Default)]
+pub(crate) struct SiteLedger {
+    ledger: PageLedger,
+    cached: Option<(ResidentRev, Revs)>,
+}
+
 pub(super) fn save(
     factory: &Factory,
     store: &mut dyn StateStore,
-    ledger: &mut PageLedger,
+    state: &mut SiteLedger,
 ) -> Result<(), String> {
     // 只有代文件布局能保证索引、地形、在制和电量原子提交。
     if !store.immutable_generations() {
         return Ok(());
     }
-    let mut pages = page_bytes(factory);
-    let revs: Vec<(u64, u64)> = pages.iter().map(|(k, b)| (*k, digest(b))).collect();
+    let rev = factory.resident_rev();
+    let (revs, mut lazy): (Revs, Option<Pages>) =
+        match state.cached.as_ref().filter(|(r, _)| *r == rev) {
+            Some((_, cached)) => (cached.clone(), None),
+            None => {
+                let pages = page_bytes(factory);
+                let revs = pages.iter().map(|(k, b)| (*k, digest(b))).collect();
+                (revs, Some(pages))
+            }
+        };
     let mut root = Writer::new();
     root.u8(VERSION).u64(factory.plant.now_ms());
     let opened = store.begin_group();
-    let written = write_paged(store, DOMAIN, &root.finish(), &revs, ledger, &mut |key| {
-        pages.remove(&key).expect("只为列出的页取一次内容")
-    });
+    let written = write_paged(
+        store,
+        DOMAIN,
+        &root.finish(),
+        &revs,
+        &mut state.ledger,
+        &mut |key| {
+            lazy.get_or_insert_with(|| page_bytes(factory))
+                .remove(&key)
+                .expect("只为列出的页取一次内容")
+        },
+    );
     let ended = store.end_group(opened, written.is_ok());
-    written
-        .map(|_| ())
-        .and(ended)
-        .map_err(|e| format!("{DOMAIN}：{e}"))
+    let res = written.map(|_| ()).and(ended);
+    if res.is_ok() {
+        state.cached = Some((rev, revs));
+    } else {
+        state.cached = None;
+    }
+    res.map_err(|e| format!("{DOMAIN}：{e}"))
 }
 
 #[derive(Debug, Default)]
@@ -151,8 +182,9 @@ impl Pending {
         store: &DirStore,
         factory: &Factory,
         ready: bool,
-        ledger: &mut PageLedger,
+        state: &mut SiteLedger,
     ) -> Result<Option<Self>, String> {
+        let ledger = &mut state.ledger;
         if !store.is_generational() {
             return Ok(None);
         }
@@ -170,6 +202,7 @@ impl Pending {
             .map_err(|e| e.to_string())?;
         let index = Index::decode(&saved.root, saved.pages.iter().map(|p| p.2.as_slice()))?;
         *ledger = saved.ledger;
+        state.cached = None;
         // 仍先拒绝未来版本，避免其它域降级恢复时覆盖尚不认识的索引。
         if !ready || index.positions.is_empty() || store.domain_file_name("runtime_local").is_none()
         {

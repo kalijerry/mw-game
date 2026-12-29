@@ -45,7 +45,7 @@ pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     pub(crate) generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
-    lines: LineParts,
+    pub(crate) lines: LineParts,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     /// 水渠方块和它是否衬砌。

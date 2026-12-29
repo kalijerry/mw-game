@@ -93,7 +93,7 @@ fn format_offset(from: [Coord; 3], to: [Coord; 3]) -> String {
     }
 }
 
-fn item_label(st: &AuthorityState, key: &str) -> String {
+pub(super) fn item_label(st: &AuthorityState, key: &str) -> String {
     let reg = st.players.registry();
     reg.id(key)
         .map(|id| reg.get(id).name.as_str())

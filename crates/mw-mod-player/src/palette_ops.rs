@@ -88,3 +88,60 @@ pub(crate) fn run(
     p.cursor.0 = new;
     Ok(l)
 }
+
+/// 创造模式中键选取直写快捷栏格：仅在创造模式允许，写前核对槽号、物品键与数量上限，
+/// 产出与 [`crate::PlayerDomain::apply`] 一致的绝对写入差量。
+pub fn creative_pick_stage(
+    reg: &ItemRegistry,
+    base: &PlayerCore,
+    player: u64,
+    slot: u8,
+    key: &ResKey,
+    count: u32,
+) -> Result<crate::PlayerStage, Reject> {
+    if base.mode != Mode::Creative {
+        return Err(Reject::Invalid("只有创造模式能凭空选取物品"));
+    }
+    let idx = usize::from(slot);
+    if idx >= mw_items::player::HOTBAR {
+        return Err(Reject::Invalid("快捷栏格号越界"));
+    }
+    let one = stack(reg, key, 1)?;
+    let max = reg.max_stack(one.item);
+    if count == 0 || count > max {
+        return Err(Reject::Invalid("选取数量越界"));
+    }
+    let mut after = base.clone();
+    let p = after.active_mut();
+    p.inv.set(idx, Some(one.with_count(count)));
+    p.select(idx);
+    let mut stage = crate::PlayerStage::default();
+    stage.record(reg, player, base, &after);
+    Ok(stage)
+}
+
+/// 生存模式中键选取：仅在玩家既有背包内切格或将主背包既有物品换到当前手持格，绝不造物或拷贝附加数据。
+pub fn survival_pick_stage(
+    reg: &ItemRegistry,
+    base: &PlayerCore,
+    player: u64,
+    item: mw_items::ItemId,
+) -> crate::PlayerStage {
+    let mut after = base.clone();
+    let inv = after.active_mut();
+    if let Some(i) =
+        (0..mw_items::player::HOTBAR).find(|&i| inv.inv.get(i).is_some_and(|s| s.item == item))
+    {
+        inv.select(i);
+    } else if let Some(from) = (mw_items::player::HOTBAR..inv.inv.len())
+        .find(|&i| inv.inv.get(i).is_some_and(|s| s.item == item))
+    {
+        let sel = inv.selected;
+        let (a, b) = (inv.inv.get(from), inv.inv.get(sel));
+        inv.inv.set(from, b);
+        inv.inv.set(sel, a);
+    }
+    let mut stage = crate::PlayerStage::default();
+    stage.record(reg, player, base, &after);
+    stage
+}

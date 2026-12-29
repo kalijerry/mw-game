@@ -4,7 +4,6 @@
 
 use crate::replay::sim_tick_from_ms;
 use crate::session::Session;
-use mw_play::Mode;
 use mw_playtest::{CrosshairTarget, EgocentricState};
 use mw_world::{BlockPos, Coord};
 use serde_json::{json, Value};
@@ -78,10 +77,7 @@ pub fn mainline_hud_json(s: &Session) -> Value {
 pub fn authentic_state_json(s: &Session) -> Value {
     let ego = snapshot(s);
     let env = s.game.environment_view();
-    let mode = match s.mode {
-        Mode::Survival => "survival",
-        Mode::Creative => "creative",
-    };
+    let mode = s.mode.key();
     let screen = ego.active_screen.as_deref().unwrap_or("playing").to_owned();
     let mut v = json!({
         "mode": mode,

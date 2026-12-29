@@ -11,7 +11,6 @@ use crate::{fuel_burn_ms, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
-
 mod staged;
 pub use staged::{
     craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_observed_with_jukeboxes,
@@ -68,7 +67,10 @@ pub fn port(name: &str) -> Option<Port> {
     } else if name == crate::jukebox::JUKEBOX_BLOCK {
         Some(Port::Jukebox)
     } else {
-        let holds = STORES.contains(&name) || HOPPER_BLOCKS.contains(&name) || dock(name).is_some();
+        let holds = STORES.contains(&name)
+            || HOPPER_BLOCKS.contains(&name)
+            || crate::dispenser::is_emitter(name)
+            || dock(name).is_some();
         holds.then_some(Port::Store)
     }
 }
@@ -101,7 +103,7 @@ pub trait HopperWorld {
     fn fuel_only(&self, _item: &str) -> bool {
         false
     }
-    /// 唱片机当前是否允许漏斗抽走唱片（播放中拒绝抽走，停止后允许）。
+    /// 唱片机里的唱片现在能否抽走（播放中不行）。
     fn jukebox_can_extract(&self, _pos: [Coord; 3]) -> bool {
         true
     }

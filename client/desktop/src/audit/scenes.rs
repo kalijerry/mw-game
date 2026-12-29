@@ -17,6 +17,7 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
         "beyond" => return super::beyond::scene(a),
         "parts" => return super::parts::scene(a),
         "blocks" => return a.usable_blocks(BlockSet::All),
+        #[cfg(feature = "factory")]
         "chain" => return super::chain::scene(a),
         "blocks-a" | "blocks-b" => {
             // 独立运行时也从空手生存模式开始，先让界面完成第一次排版。

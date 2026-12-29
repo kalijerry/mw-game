@@ -1,0 +1,7 @@
+{
+  "base:petal_carpet": {
+    "model": "cross",
+    "render": "cutout",
+    "texture": "bloom_pink"
+  }
+}

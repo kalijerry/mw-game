@@ -58,6 +58,8 @@ pub mod quests;
 mod quiet;
 #[cfg(feature = "blocks")]
 pub mod rack;
+#[cfg(feature = "machine")]
+pub mod realm_trophy;
 mod registry;
 pub mod server;
 mod site_page;
@@ -118,6 +120,11 @@ pub use mw_mod_magic::garden::{Garden, GARDEN_ID};
 pub use mw_mod_magic::{
     AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
     BEAM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
+};
+/// 改装舱。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{
+    AugmentPodView, AUGMENT_BLOCK, AUGMENT_ESSENCES, AUGMENT_ESSENCE_CAP, AUGMENT_ID, AUGMENT_SLOTS,
 };
 /// 充谐台。
 #[cfg(feature = "magic")]
@@ -259,3 +266,5 @@ pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]
 pub use sites::RESEARCH_BOARD_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};
+/// 生物召唤卵清单与物品登记（单机与独立服务端共用）。
+pub mod spawn_eggs;

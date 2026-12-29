@@ -1,0 +1,9 @@
+{
+  "base:gear_corner_px_nz": {
+    "faces": {
+      "all": "rig_brass"
+    },
+    "feature": "factory",
+    "model": "faces"
+  }
+}

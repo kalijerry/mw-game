@@ -109,3 +109,26 @@
 - 传送带和机械臂以后再做；快慢两档等有了传送带再加。
 
 实现：接线在 `mw-machine` 的 `cables/drive.rs`，出力在 `power_blocks/drive.rs`。
+
+### 齿轮传动网络契约（#5673）
+
+在已有直传规则基础上，新增纯规则解算包 `crates/mw-geartrain`（仅依赖 `mw-coord`，64 位 `Coord`，零墙钟、零线程、零图形库），供后续接线（#5674）、造型与动画（#5675）、准星显示与联机同步（#5676）共用：
+
+- **零件（`Part`）**：`Shaft(Axis)`、`Small(Axis)`（8 齿，节圆半径 `7.6/16` 格）、`Large(Axis)`（16 齿，节圆半径 `15.1/16` 格）、`Corner(Side, Side)`（一对正交伞齿轮）、`Source { rpm, capacity }`、`Load { impact }`。
+- **咬合与转速**：
+  - 同轴出轴口相接同速、同相位；转角齿轮绕两个出轴口朝外方向反向。
+  - 两个小齿轮正交并排（轴平行、紧挨）反向同速。
+  - 大小齿轮斜对角咬合（轴平行、偏移 `(±1, ±1)`），小齿轮转速翻倍并反向。
+  - 解算时按啮合点“齿对齿缝”算出零时刻相位 `phase`；渲染侧按游戏时间 `angle_turns(game_seconds) = phase + rpm * (game_seconds / 60.0)` 求角度。
+  - 机器 `Load` 只接收动力并计入最先触达的传动串，不往外传；相邻动力源/负载不直接耦合。
+- **负载与停因（`Fault`）**：
+  - 动力源总容量为本串 `capacity` 之和；总需求为 `sum(impact * |rpm|)`。
+  - 最高允许转速 `MAX_RPM = 256.0` 转每分；超过后该格停在结果中并标记停因，不再向外传播。
+  - 停因按优先级 `Jam`（路径转速/方向冲突或非法参数）> `Crowded`（大齿轮与任意齿轮正交紧挨，或两个大齿轮斜对角重叠）> `TooFast`（超速）> `Overload`（超载）取唯一值；任一停因导致整串 `effective_rpm` 归零，不炸方块。
+  - `Fault::as_key` 返回稳定短键 `jam`、`crowded`、`too_fast`、`overload`。
+- **方块与配方登记**：
+  - `crates/mw-machine/src/machine_blocks.rs` 末尾新增 21 个方块编号（不改变既有编号与纹理槽）：`gear_shaft`、`gear_small`、`gear_large` 各按 `StateKind::Axis` 注册 Y（默认）、`:x`、`:z` 三个变体；`gear_corner` 默认表示 `+X/+Y`，其余 11 个正交面组合为 `gear_corner_{nx,px,ny,py,nz,pz}_{...}`。
+  - `assets/packs/default/blocks/gear_*.json` 先沿用既有 `shaft_rod` 与 `rig_brass` 贴图占位；立体造型与转动归 #5675。
+  - 物品与工作台配方写在 `crates/mw-machine/data/{items,recipes}.json`：`drive_shaft -> gear_shaft`；4 木板围 1 `gear_shaft` 出 2 `gear_small`；8 木板围 1 `gear_small` 出 1 `gear_large`；2 `gear_small` 配 1 `gear_shaft` 出 1 `gear_corner`。
+  - 多语言词条位于 `assets/packs/default/lang/{zh_cn,en_us}/geartrain.txt`。
+- **本单范围外**：接进 `mw-machine` 电网出力（#5674）、客户端立体造型与转动（#5675）、准星显示与联机同步（#5676）。

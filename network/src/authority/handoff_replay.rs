@@ -213,16 +213,17 @@ fn redo(
         } else if d.name == super::hand_use::omni::DOMAIN {
             super::hand_use::omni::redo(st, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == super::chests::jukebox::DOMAIN {
-            let (_, dim) = split_qualified(&d.name)?;
-            st.in_dim(&dim, |st| {
-                super::chests::jukebox::redo(st, &d.stage, d.post_rev)
-            })??;
+            super::chests::jukebox::redo_in(st, &d.name, &d.stage, d.post_rev)?;
+        } else if d.name == super::hand_use::cartography::DOMAIN {
+            super::hand_use::cartography::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::supply::DOMAIN {
             super::supply::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::quest::DOMAIN {
             super::quest::redo(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::quest::advancements::REWARD_DOMAIN {
+            super::quest::advancements::redo(st, PlayerId(rec.player), &d.stage, d.post_rev)?;
         } else if d.name == super::mainline::ledger::DOMAIN {
             super::mainline::ledger::redo(st, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {

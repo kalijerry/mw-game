@@ -72,6 +72,8 @@ pub struct Site {
     pub(crate) senses: Senses,
     pub(crate) clocks: BTreeSet<Cell>,
     pub(crate) hits: BTreeMap<Cell, u32>,
+    /// 六向侦测器状态与发射器/投掷器轮询游标。
+    pub(crate) observers: crate::site_observer::Observers,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {

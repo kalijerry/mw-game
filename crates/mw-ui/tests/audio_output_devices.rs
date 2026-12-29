@@ -166,12 +166,11 @@ fn keyboard_navigation_selects_output_device() {
     ui.set_audio_devices(vec!["Speakers".to_owned(), "Headphones".to_owned()]);
     open_audio_tab(&mut ui, &data, &mut player);
 
-    // 声音页共 10 个静态控件（含单独静音按钮）+ 默认设备(idx 10) + Speakers(idx 11) + Headphones(idx 12)，
-    // 双列下 5 次 Down 到默认设备，再 1 次 Right 到 Speakers。
-    for _ in 0..5 {
+    // 声音页共 11 个静态控件（含 #6302 的音乐间隔与单独静音按钮）+ 默认设备(11) + Speakers(12) + Headphones(13)，
+    // 双列平坦网格下从 idx 0 按 6 次 Down 到达 Speakers(idx 12)。
+    for _ in 0..6 {
         ui.event(&UiEvent::Key(Key::Down), &data, &mut player, None);
     }
-    ui.event(&UiEvent::Key(Key::Right), &data, &mut player, None);
     let actions = ui.event(&UiEvent::Key(Key::Enter), &data, &mut player, None);
     assert!(matches!(
         actions.as_slice(),

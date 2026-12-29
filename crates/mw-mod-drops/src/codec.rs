@@ -72,7 +72,13 @@ pub(crate) fn restore_state(
     for _ in 0..q_len {
         let item = r.u32()?;
         let count = r.u32()?;
-        queued.push(DropCollected { item, count });
+        queued.push(DropCollected {
+            drop_id: 0,
+            collector_id: 0,
+            from_pos: [0.0; 3],
+            item,
+            count,
+        });
     }
     if !r.is_empty() {
         return Err("掉落物存档存在多余字节".into());
@@ -86,6 +92,7 @@ pub(crate) fn restore_state(
         dirty: dirty_flag == 1,
         drops,
         queued,
+        events: crate::events::DropEvents::default(),
         items: template.items.clone(),
         field: template.field.clone(),
         space_resolver: template.space_resolver.clone(),
@@ -97,4 +104,37 @@ pub(crate) fn restore_state(
         sys.normalize_legacy_locs();
     }
     Ok(sys)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_runtime::System;
+
+    #[test]
+    fn legacy_v1_backfills_collected_event_and_omits_event_ring() {
+        let mut sys = DropsSystem::empty();
+        sys.queued.push(DropCollected {
+            drop_id: 9,
+            collector_id: 42,
+            from_pos: [1.5, 2.5, 3.5],
+            item: 3,
+            count: 5,
+        });
+        sys.events.push_collected(100, sys.queued[0]);
+        let saved = sys.save();
+        let restored = sys.restore(1, &saved).unwrap();
+        assert_eq!(
+            restored.queued,
+            vec![DropCollected {
+                drop_id: 0,
+                collector_id: 0,
+                from_pos: [0.0; 3],
+                item: 3,
+                count: 5,
+            }]
+        );
+        assert_eq!(restored.events.seq(), 0);
+        assert_eq!(restored.save(), saved);
+    }
 }

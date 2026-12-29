@@ -122,11 +122,11 @@ pub fn stored_count(
         .id(item.trim_start_matches("base:"))
         .ok_or_else(|| anyhow::anyhow!("item"))?;
     Ok(state
-        .survival
+        .inv
         .inv
         .slots()
         .iter()
-        .chain(state.survival.pack.slots())
+        .chain(state.inv.pack.slots())
         .flatten()
         .filter(|s| s.item == id)
         .map(|s| s.count)
@@ -141,7 +141,7 @@ pub fn stored_selected(dir: &Path, blocks: &Registry, player: u64) -> anyhow::Re
     let state = mw_network::authority::load_saved_player(&mut store, &reg, PlayerId(player))
         .map_err(|e| anyhow::anyhow!("{e}"))?
         .ok_or_else(|| anyhow::anyhow!("no shard"))?;
-    Ok(state.survival.selected)
+    Ok(state.inv.selected)
 }
 
 /// 经服务端斜杠命令给发令玩家发物品。`op` 在管理命令回执表里唯一即可。

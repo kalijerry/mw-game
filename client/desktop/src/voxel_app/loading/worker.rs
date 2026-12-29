@@ -29,6 +29,7 @@ pub(in crate::voxel_app) enum WorkerJob {
         edition: mw_play::Edition,
         preset: Option<&'static str>,
         gamerules: Option<Box<mw_ui::GameruleSelection>>,
+        world_options: Option<Box<mw_ui::WorldOptionsSelection>>,
     },
     OpenWorld {
         slug: String,
@@ -164,6 +165,7 @@ fn run_worker(
             edition,
             preset,
             gamerules,
+            world_options,
         } => {
             if is_cancelled(&cancel) {
                 return;
@@ -187,7 +189,7 @@ fn run_worker(
                 packs,
                 edition,
                 preset,
-                gamerules,
+                (gamerules, world_options),
                 &cancel,
                 &mut emit,
             );
@@ -218,7 +220,7 @@ fn run_worker(
                 None,
                 mw_play::Edition::default(),
                 None,
-                None,
+                (None, None),
                 &cancel,
                 &mut emit,
             );
@@ -241,7 +243,7 @@ fn run_worker(
                 packs,
                 mw_play::Edition::default(),
                 preset,
-                None,
+                (None, None),
                 &cancel,
                 &mut emit,
             );

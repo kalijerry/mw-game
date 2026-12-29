@@ -20,14 +20,21 @@ pub fn selection_boxes(
         return Some(boxes);
     }
     let def = registry.def(world.block(pos)?)?;
-    let boxes: Vec<Aabb> = match &def.shape {
-        Shape::Full => return None,
-        Shape::Boxes(b) => b.to_vec(),
-        Shape::Cross(b) => vec![*b],
-        Shape::Parts(_) => parts_boxes(world, registry, pos)
-            .iter()
-            .map(|p| p.tilt.bounds(&p.aabb))
-            .collect(),
+    let boxes: Vec<Aabb> = if def
+        .state
+        .is_some_and(|s| s.kind == crate::state::StateKind::Stairs)
+    {
+        crate::stair_boxes::stair_boxes_at(world, registry, pos)
+    } else {
+        match &def.shape {
+            Shape::Full => return None,
+            Shape::Boxes(b) => b.to_vec(),
+            Shape::Cross(b) => vec![*b],
+            Shape::Parts(_) => parts_boxes(world, registry, pos)
+                .iter()
+                .map(|p| p.tilt.bounds(&p.aabb))
+                .collect(),
+        }
     };
     if def.solid {
         return (!boxes.is_empty()).then_some(boxes);

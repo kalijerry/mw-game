@@ -10,12 +10,36 @@ const SPRINT_SPEED: f32 = 4.9;
 const SPRINT_GRACE_MS: u64 = 250;
 
 impl AuthorityState {
+    /// 在线且位置已通过校验、非旁观模式的玩家与脚底位置（供机关与生物索敌排除旁观者）。
+    pub(in crate::authority) fn online_targetable_feet(&self) -> Vec<(PlayerId, [f64; 3])> {
+        self.online_feet()
+            .into_iter()
+            .filter(|(id, _)| !self.spectator(*id))
+            .collect()
+    }
+
     /// 身份取服务端的记录。
     pub(in crate::authority) fn creative(&self, id: PlayerId) -> bool {
         self.players
             .state
             .core(id.0)
             .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
+    }
+
+    /// 玩家是否处于旁观模式。
+    pub(in crate::authority) fn spectator(&self, id: PlayerId) -> bool {
+        self.players
+            .state
+            .core(id.0)
+            .is_some_and(|c| c.mode == mw_mod_player::Mode::Spectator)
+    }
+
+    /// 玩家是否具备模式自带飞行能力（创造或旁观）。
+    pub(in crate::authority) fn mode_flight(&self, id: PlayerId) -> bool {
+        self.players
+            .state
+            .core(id.0)
+            .is_some_and(|c| c.mode.has_flight())
     }
 
     /// 这名玩家被指令放宽了多少。
@@ -28,14 +52,22 @@ impl AuthorityState {
         let mut pose = step.pose;
         // 方向只用于核对本次移动，不留在位姿里转发给别人。
         pose.lift = None;
-        let creative = self.creative(id);
+        let creative = self.mode_flight(id);
         let in_water = self.surroundings(id).in_water;
+        let riding_mob = self.wildlife.rides(id.0);
+        let holding_glider = self.players.state.core(id.0).is_some_and(|c| {
+            c.active()
+                .held()
+                .map(|s| self.players.registry().get(s.item))
+                .is_some_and(|d| d.key == "glider")
+        });
         let mut act = mw_mod_diet::Activity::default();
+        let mut adv_move: Option<(mw_packs::quests::MoveKind, u64, bool)> = None;
         let prev_chunk = self.presence.0.get(&id).map(|p| super::chunk(p.pose.feet));
         let prev_state = self.presence.0.get(&id).map(|p| (p.published, p.pose));
         if let Some(p) = self.presence.0.get_mut(&id) {
             let dt_ms = ms.saturating_sub(p.last_time_ms);
-            if !creative && p.pose.aboard.is_none() && pose.aboard.is_none() && dt_ms > 0 {
+            if dt_ms > 0 {
                 let d = [
                     pose.feet[0] - p.pose.feet[0],
                     pose.feet[1] - p.pose.feet[1],
@@ -47,16 +79,34 @@ impl AuthorityState {
                     let speed = horiz / (dt_ms as f32 * 0.001);
                     let mm = (horiz * 1000.0).round() as u32;
                     let sprinting = speed > SPRINT_SPEED;
-                    if in_water {
-                        act.swim_mm = mm;
+                    let riding = riding_mob || p.pose.aboard.is_some() || pose.aboard.is_some();
+                    let jumped = d[1] > 0.12 && p.rel_vel[1] <= 0.1;
+                    let move_kind = if riding {
+                        mw_packs::quests::MoveKind::Ride
+                    } else if in_water {
+                        mw_packs::quests::MoveKind::Swim
+                    } else if holding_glider && d[1] < -0.01 {
+                        mw_packs::quests::MoveKind::Glide
                     } else if sprinting {
-                        act.sprint_mm = mm;
+                        mw_packs::quests::MoveKind::Sprint
+                    } else {
+                        mw_packs::quests::MoveKind::Walk
+                    };
+                    if mm > 0 || jumped {
+                        adv_move = Some((move_kind, u64::from(mm), jumped));
                     }
-                    if d[1] > 0.12 && p.rel_vel[1] <= 0.1 {
-                        if sprinting {
-                            act.sprint_jumps = 1;
-                        } else {
-                            act.jumps = 1;
+                    if !creative && !riding {
+                        if in_water {
+                            act.swim_mm = mm;
+                        } else if sprinting {
+                            act.sprint_mm = mm;
+                        }
+                        if jumped {
+                            if sprinting {
+                                act.sprint_jumps = 1;
+                            } else {
+                                act.jumps = 1;
+                            }
                         }
                     }
                 }
@@ -64,6 +114,9 @@ impl AuthorityState {
             (p.pose, p.budget, p.published) = (pose, step.budget, true);
             (p.rel_vel, p.mode, p.last_time_ms) = (step.rel_vel, step.mode, ms);
             p.version = p.version.saturating_add(1);
+        }
+        if let Some((kind, mm, jumped)) = adv_move {
+            crate::authority::quest::advancements::record_movement(self, id, kind, mm, jumped);
         }
         self.life.diets.record_activity(id.0, act);
         self.grants.track_position(id, pose.feet);
@@ -89,7 +142,7 @@ impl AuthorityState {
             || entry.pose.crouching
             || entry.pose.prone
             || entry.mode != MotionMode::Active
-            || self.creative(id)
+            || self.mode_flight(id)
             || self.life.diets.sprint_blocked(id.0)
             || self.wildlife.rides(id.0)
             || self.surroundings(id).in_water

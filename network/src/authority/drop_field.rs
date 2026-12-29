@@ -12,6 +12,8 @@ use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, LocalPos, CHUNK_
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
+pub(super) mod fluid;
+
 /// 普通世界真实地形与流体碰撞场快照（由模拟线程在地形变动时同步）。
 struct GridState {
     rev: u64,
@@ -102,14 +104,11 @@ fn is_solid_in(g: &GridState, id: BlockId) -> bool {
 
 fn is_wet_in(g: &GridState, id: BlockId) -> bool {
     if let Some(table) = &g.table {
-        return table
-            .name(id)
-            .is_some_and(|name| name == "base:water" || name.ends_with(":water"))
-            || table.submerged_in(id).is_some();
+        return fluid::is_wet(table, id);
     }
     g.solid_names
         .get(id.0 as usize)
-        .is_some_and(|name| name == "base:water" || name.ends_with(":water"))
+        .is_some_and(|name| fluid::is_water_name(name))
 }
 
 fn block_at(g: &GridState, cell: [Coord; 3]) -> Option<BlockId> {
@@ -177,8 +176,27 @@ impl Field for ServerDropField {
         block_at(&g, cell).is_some_and(|id| is_wet_in(&g, id))
     }
 
-    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
-        [0.0; 2]
+    fn flow(&self, cell: [Coord; 3]) -> [f32; 2] {
+        let Ok(g) = self.0.read() else {
+            return [0.0; 2];
+        };
+        let Some(table) = g.table.as_ref() else {
+            return [0.0; 2];
+        };
+        fluid::cell_flow(&TerrainView(&g.chunks), table, cell)
+    }
+
+    fn fluid_surface_y(&self, cell: [Coord; 3]) -> Option<f64> {
+        let g = self.0.read().ok()?;
+        let table = g.table.as_ref()?;
+        fluid::cell_surface_y(&TerrainView(&g.chunks), table, cell)
+    }
+
+    fn material_overrides(&self) -> Vec<mw_physics::MaterialPairOverride> {
+        self.0
+            .read()
+            .map(|g| g.physics.overrides().to_vec())
+            .unwrap_or_default()
     }
 
     fn material_id(&self, cell: [Coord; 3]) -> mw_mod_drops::MaterialId {
@@ -214,5 +232,7 @@ impl Field for ServerDropField {
     }
 }
 
+#[cfg(test)]
+mod fluid_tests;
 #[cfg(test)]
 mod shape_tests;

@@ -50,10 +50,12 @@ impl AuthorityState {
         let id = match end {
             ShotEnd::Target { id, .. } => id,
             ShotEnd::Block { cell, .. } => {
-                // 射中靶块：接通信号，把累计次数告诉射手。
+                // 射中靶块：接通信号；若是玩家射出则把累计次数告诉射手。
                 if let Some(hits) = self.circuit.site_mut().strike(cell) {
-                    let text = format!("靶块中箭，累计 {hits} 次");
-                    self.online.chat.tell(PlayerId(flight.arrow.owner), text)?;
+                    if flight.arrow.owner != 0 {
+                        let text = format!("靶块中箭，累计 {hits} 次");
+                        self.online.chat.tell(PlayerId(flight.arrow.owner), text)?;
+                    }
                 }
                 return Ok(());
             }
@@ -84,21 +86,27 @@ impl AuthorityState {
         if !MOB_KINDS.iter().any(|k| self.wildlife.is_kind(id, k)) {
             let kind = self.wildlife.kind_name(id);
             self.arrow_hunt(id, rec.pose.pos_mm)?;
-            quest::shot(self, PlayerId(flight.arrow.owner), id, kind);
+            if flight.arrow.owner != 0 {
+                quest::shot(self, PlayerId(flight.arrow.owner), id, kind);
+            }
             return Ok(());
         }
         let Some(combat) = self.combat.as_mut() else {
             return Ok(());
         };
-        combat.host.player_struck(now, flight.arrow.owner);
+        if flight.arrow.owner != 0 {
+            combat.host.player_struck(now, flight.arrow.owner);
+        }
         match combat.host.arrow_strike(now, id, &rec.pose, &flight.arrow) {
             (Strike::Killed { loot, affixes, .. }, _) => {
                 let spoils = super::super::suffocate::spoils_of(&self.wildlife, id, loot);
                 let (owner, kind) = (PlayerId(flight.arrow.owner), self.wildlife.kind_name(id));
                 self.wildlife.kill(id);
-                quest::shot(self, owner, id, kind);
-                if affixes > 0 {
-                    quest::signal(self, owner, "combat:elite_killed", 1);
+                if flight.arrow.owner != 0 {
+                    quest::shot(self, owner, id, kind);
+                    if affixes > 0 {
+                        quest::signal(self, owner, "combat:elite_killed", 1);
+                    }
                 }
                 self.land_mob_spoils(vec![(rec.pose.pos_mm, spoils)])?;
             }

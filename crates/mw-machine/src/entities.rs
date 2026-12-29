@@ -74,6 +74,7 @@ pub struct BlockEntities {
     pub(crate) daylight_machines: std::collections::BTreeSet<BlockPos>,
     /// 新放置或重建、尚未核对世界条件的机器位置。
     pub(crate) pending_world: std::collections::BTreeSet<BlockPos>,
+    pub(crate) resident_rev: u64,
 }
 
 impl BlockEntities {
@@ -177,15 +178,10 @@ impl BlockEntities {
     pub fn keep_on_swap(&mut self, pos: BlockPos) {
         self.swapping.insert(pos);
     }
-
-    // Plant ids increase on attachment and are never recycled. Avoid taking
-    // a machine lock or reading its inventory to reconstruct that order.
     pub(crate) fn attachments(&self) -> impl Iterator<Item = (usize, BlockPos)> + '_ {
         self.at.iter().map(|(&pos, &id)| (id, pos))
     }
-
-    /// Positions of all machine blocks, ascending. Pass them to
-    /// [`crate::CableMap::network`] as terminals.
+    /// Positions of all machine blocks, ascending.
     pub fn positions(&self) -> Vec<BlockPos> {
         self.at.keys().copied().collect()
     }
@@ -229,6 +225,7 @@ impl BlockEntities {
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
+                    self.resident_rev = self.resident_rev.wrapping_add(1);
                     self.observed.remove(pos);
                     self.untrack_world_machine(pos);
                     if keep {
@@ -291,6 +288,7 @@ impl BlockEntities {
                 self.track_world_machine(pos, world_input);
                 self.track_outfall(pos, base);
                 self.at.insert(pos, id);
+                self.resident_rev = self.resident_rev.wrapping_add(1);
                 self.observed.insert(pos, new);
             }
         }

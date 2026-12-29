@@ -22,13 +22,13 @@ pub fn lifts_surface(registry: &dyn BlockRegistry, above: BlockId) -> bool {
         && registry.fluid(above).is_none()
 }
 
-/// 该格的流体，非流体或未加载时为 `None`。
+/// 该格的流体（含伴生含水方块），非流体或未加载时为 `None`。
 pub fn fluid_at(
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
     pos: BlockPos,
 ) -> Option<FluidInfo> {
-    world.block(pos).and_then(|id| registry.fluid(id))
+    crate::waterlog::fluid_at_cell(world, registry, pos)
 }
 
 /// 上方同类流体覆盖时，这一格被填满。
@@ -89,7 +89,7 @@ pub fn flow_vector(
     for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
         let n = pos.offset([dx, 0, dz]);
         let Some(id) = world.block(n) else { continue };
-        let other = match registry.fluid(id) {
+        let other = match fluid_at(world, registry, n) {
             Some(f) if f.kind == info.kind => f.level as i32,
             Some(_) => continue,
             None if registry.is_solid(id) => continue,

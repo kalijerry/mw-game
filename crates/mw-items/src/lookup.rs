@@ -47,7 +47,26 @@ pub fn availability(recipe: &Recipe, inv: &dyn Stock) -> Availability {
     }
 }
 
-/// 按名称（含拼音全拼与首字母）或标识搜索，忽略大小写。
+fn match_aliases(aliases: &[String], q: &str) -> Option<crate::pinyin::NameMatch> {
+    aliases
+        .iter()
+        .filter_map(|alias| {
+            crate::pinyin::match_name(alias, q).map(|m| m.max(crate::pinyin::NameMatch::Literal))
+        })
+        .min()
+}
+
+fn best_match(
+    a: Option<crate::pinyin::NameMatch>,
+    b: Option<crate::pinyin::NameMatch>,
+) -> Option<crate::pinyin::NameMatch> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (x, y) => x.or(y),
+    }
+}
+
+/// 按名称（含拼音全拼与首字母）、搜索别名或标识搜索，忽略大小写。
 /// 排序优先顺序：完全匹配 > 字面子串 > 拼音全拼 > 拼音首字母，再按类别、标识排序。空查询返回全部。
 pub fn search(reg: &ItemRegistry, query: &str) -> Vec<ItemId> {
     let q = query.trim();
@@ -58,7 +77,10 @@ pub fn search(reg: &ItemRegistry, query: &str) -> Vec<ItemId> {
             let rank = if q.is_empty() {
                 Some(crate::pinyin::NameMatch::Exact)
             } else {
-                crate::pinyin::match_name_or_key(&d.name, &d.key, q)
+                best_match(
+                    crate::pinyin::match_name_or_key(&d.name, &d.key, q),
+                    match_aliases(&d.aliases, q),
+                )
             };
             rank.map(|r| (r, id))
         })
@@ -70,7 +92,7 @@ pub fn search(reg: &ItemRegistry, query: &str) -> Vec<ItemId> {
     found.into_iter().map(|(_, id)| id).collect()
 }
 
-/// 按外部本地化显示名与定义名/标识共同搜索（均支持拼音全拼与首字母），取最高优先级排序。
+/// 按外部本地化显示名、定义名、搜索别名与标识共同搜索（均支持拼音全拼与首字母），取最高优先级排序。
 pub fn search_with_names(
     reg: &ItemRegistry,
     query: &str,
@@ -87,10 +109,8 @@ pub fn search_with_names(
                 let disp = display_of(id);
                 let a = crate::pinyin::match_name_or_key(&disp, &d.key, q);
                 let b = crate::pinyin::match_name(&d.name, q);
-                match (a, b) {
-                    (Some(x), Some(y)) => Some(x.min(y)),
-                    (x, y) => x.or(y),
-                }
+                let c = match_aliases(&d.aliases, q);
+                best_match(best_match(a, b), c)
             };
             rank.map(|r| (r, id))
         })

@@ -65,14 +65,16 @@ pub fn seed_player(
         pitch: 0.0,
         respawn: None,
         mode: Mode::Survival,
-        survival: PlayerInv::new(),
-        creative: PlayerInv::new(),
+        inv: PlayerInv::new(),
         health: 20,
         air_ms: 10_000,
         diet: Vec::new(),
         dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     };
     tweak(&items, &mut state);
     let mut world = DirStore::open(dir, blocks)?;

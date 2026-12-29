@@ -1,0 +1,10 @@
+{
+ "offers": [
+  {"id": "farmer_wheat", "profession": "farmer", "side": "sell", "item": "produce_wheat", "count": 16, "price": 4, "daily_limit": 8, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": true},
+  {"id": "farmer_egg", "profession": "farmer", "side": "sell", "item": "egg", "count": 8, "price": 4, "daily_limit": 6, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": true},
+  {"id": "farmer_meat", "profession": "farmer", "side": "sell", "item": "raw_meat", "count": 8, "price": 5, "daily_limit": 6, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": true},
+  {"id": "farmer_seed", "profession": "farmer", "side": "buy", "item": "seed_wheat", "count": 8, "price": 3, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": true},
+  {"id": "farmer_sapling", "profession": "farmer", "side": "buy", "item": "sapling_oak", "count": 4, "price": 4, "daily_limit": 4, "gate": {"from": 0}, "tier": 2, "xp": 4, "predictable": true},
+  {"id": "farmer_bread", "profession": "farmer", "side": "buy", "item": "bread", "count": 4, "price": 4, "daily_limit": 6, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": true}
+ ]
+}

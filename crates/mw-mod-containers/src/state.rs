@@ -81,6 +81,11 @@ impl Containers {
         self.changes.since(seen)
     }
 
+    /// 同 [`Self::changed_since`]，另附每个坐标最后一次改动时的清单序号，供宿主识别自己刚写回的箱子。
+    pub fn changed_stamped(&self, seen: &mut crate::Seen) -> Option<Vec<([Coord; 3], u64)>> {
+        self.changes.since_stamped(seen)
+    }
+
     /// 容器个数。
     pub fn len(&self) -> usize {
         self.chests.len()
@@ -114,6 +119,25 @@ impl Containers {
         self.chests.insert(pos, chest);
         let rev = self.revs.entry(pos).or_insert(0);
         *rev = rev.saturating_add(1);
+    }
+
+    /// 宿主（工厂线）原位修改一个容器的槽位，避免整箱拷贝与克隆燃烧/记忆状态；
+    /// 没有该容器时按 `len` 格新建。该坐标修订加一，返回本次改动在变化清单中的序号。
+    pub fn modify_slots(
+        &mut self,
+        pos: [Coord; 3],
+        len: usize,
+        edit: impl FnOnce(&mut Chest, &ItemRegistry, &crate::Pairs),
+    ) -> u64 {
+        let items = &self.items;
+        let chest = self
+            .chests
+            .entry(pos)
+            .or_insert_with(|| Chest::new(len, items.clone()));
+        edit(chest, items, &self.pairs);
+        let rev = self.revs.entry(pos).or_insert(0);
+        *rev = rev.saturating_add(1);
+        self.changes.mark_seq(pos)
     }
 
     pub(crate) fn restore(&mut self, pos: [Coord; 3], chest: Chest) {
@@ -179,17 +203,12 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
             }
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);
-                // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
-                let word = old.as_ref().map_or(0, Chest::cap_word);
-                let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
-                chest.burn = old.as_ref().and_then(|o| o.burn.clone());
-                chest.memory = old.as_ref().and_then(|o| o.memory.clone());
-                for (i, s) in slots.iter().enumerate() {
-                    let Some((key, count)) = s else { continue };
-                    let kept = state.stack_of(key, *count);
-                    chest.slots[i] = kept.or_else(|| old.as_ref()?.slots.get(i).copied()?);
-                }
-                state.chests.insert(pos, chest);
+                let memory = old.as_ref().and_then(|o| o.memory.clone());
+                restore_image(state, pos, old, slots, memory);
+            }
+            Write::Reprogram(slots, memory) => {
+                let old = state.chests.remove(&pos);
+                restore_image(state, pos, old, slots, memory);
             }
         }
         let rev = state.revs.entry(pos).or_insert(0);
@@ -230,4 +249,24 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
             *rev = rev.saturating_add(1);
         }
     }
+}
+
+fn restore_image(
+    state: &mut Containers,
+    pos: [Coord; 3],
+    old: Option<Chest>,
+    slots: Vec<crate::Slot>,
+    memory: Option<Box<crate::Memory>>,
+) {
+    // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
+    let word = old.as_ref().map_or(0, Chest::cap_word);
+    let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
+    chest.burn = old.as_ref().and_then(|o| o.burn.clone());
+    chest.memory = memory;
+    for (i, s) in slots.iter().enumerate() {
+        let Some((key, count)) = s else { continue };
+        let kept = state.stack_of(key, *count);
+        chest.slots[i] = kept.or_else(|| old.as_ref()?.slots.get(i).copied()?);
+    }
+    state.chests.insert(pos, chest);
 }

@@ -87,14 +87,20 @@ impl System for PlayerSystem {
         }
     }
 
+    fn version(&self) -> u32 {
+        2
+    }
+
     fn save(&self) -> Vec<u8> {
         codec::save_state(&self.state)
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        if version != self.version() {
-            return Err(format!("不支持的玩家系统版本 {version}"));
-        }
-        codec::restore_state(self.state.reg.clone(), bytes).map(Self::with_state)
+        let legacy_dual = match version {
+            1 => true,
+            2 => false,
+            _ => return Err(format!("不支持的玩家系统版本 {version}")),
+        };
+        codec::restore_state(self.state.reg.clone(), bytes, legacy_dual).map(Self::with_state)
     }
 }

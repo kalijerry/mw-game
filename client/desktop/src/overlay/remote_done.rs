@@ -66,13 +66,20 @@ impl Overlay {
         };
         match cheat {
             Cheat::Gamemode(m) => {
-                if m == GameMode::Survival {
+                if matches!(m, GameMode::Survival | GameMode::Adventure) {
                     self.remote_fly = false;
                 }
                 let mode = match m {
                     GameMode::Survival => crate::survival::Mode::Survival,
                     GameMode::Creative => crate::survival::Mode::Creative,
+                    GameMode::Adventure => crate::survival::Mode::Adventure,
+                    GameMode::Spectator => crate::survival::Mode::Spectator,
                 };
+                if m == GameMode::Spectator {
+                    self.remote_fly = true;
+                    game.allow_flight(true);
+                    game.set_flying(true);
+                }
                 tr_args("desk.exec.mode_set", &[("mode", &tr(mode.label_key()))])
             }
             Cheat::Fly(on) => {

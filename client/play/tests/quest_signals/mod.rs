@@ -208,9 +208,13 @@ fn rail_signal(key: &str) -> bool {
         .is_some_and(|name| !name.is_empty())
 }
 
-/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
+/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表（含可选扩展表）里。
 fn trade_signal(key: &str) -> bool {
-    let book = mw_village::OfferBook::from_json(mw_village::OFFERS_JSON).expect("货单表");
+    let book = mw_village::OfferBook::with_optional(
+        mw_village::OFFERS_JSON,
+        mw_village::OPTIONAL_OFFERS_JSON,
+    )
+    .expect("货单表");
     key.strip_prefix("village:traded/")
         .is_some_and(|id| book.get(id).is_some())
 }

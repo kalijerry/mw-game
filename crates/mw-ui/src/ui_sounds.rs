@@ -22,6 +22,7 @@ impl Ui {
             Screen::Site(s) => s.take_sounds(),
             Screen::Disposal(s) => s.take_sounds(),
             Screen::Casting(s) => s.take_sounds(),
+            Screen::Cartography(s) => s.take_sounds(),
             Screen::Enchant(s) => s.take_sounds(),
             Screen::Fleet(s) => s.take_sounds(),
             Screen::Vault(s) => s.take_sounds(),

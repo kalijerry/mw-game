@@ -1,24 +1,21 @@
-// 各档共用的方块顶点和入口。受光与雾在 light.wgsl，水面在 water.wgsl。
-// 每档自己的文件提供三个函数，档位之间只差在这里：
-//   sunlit(s, world)               太阳照到多少，s 是阴影图坐标，world 是世界位置
-//   cloud_layer(at, dir, back)     沿视线叠上云
-//   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
-// 空气里的光柱不在这里算，见 top/air.wgsl。
-// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
-const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
+// 各档共用的方块顶点和入口。受光与雾在 light.wgsl，水面在 water.wgsl。每档提供：sunlit(s, world) 太阳照到多少、cloud_layer(at, dir, back) 沿视线叠上云、mirrored_clouds(at, dir, back) 水面里的云。空气里的光柱见 top/air.wgsl。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.); // 草叶和液面摆动的空间频率，每 4096 格整数个周期
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
+@group(1) @binding(7) var tiles_third: texture_2d_array<f32>;
 @group(1) @binding(15) var atlas: texture_2d_array<f32>; // 手画机器的整张贴图，见 atlas.wgsl
 
-const PAGE: u32 = 2048u; // 层号到这里换到第二页；整个三角形都一样，分支里取样的导数仍然对
+const PAGE: u32 = 2048u; // 层号每到这里换一页；整个三角形都一样，分支里取样的导数仍然对
 fn tile_color(uv: vec2<f32>, tile: u32) -> vec4<f32> {
     if tile >= ATLAS { return textureSampleBias(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), g.range.w); }
+    if tile >= PAGE * 2u { return textureSampleBias(tiles_third, tile_sampler, uv, tile - PAGE * 2u, g.range.w); }
     if tile >= PAGE { return textureSampleBias(tiles_more, tile_sampler, uv, tile - PAGE, g.range.w); }
     return textureSampleBias(tiles, tile_sampler, uv, tile, g.range.w);
 }
 fn tile_alpha(uv: vec2<f32>, tile: u32) -> f32 {
     if tile >= ATLAS { return textureSampleLevel(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), 0.).a; }
+    if tile >= PAGE * 2u { return textureSampleLevel(tiles_third, tile_sampler, uv, tile - PAGE * 2u, 0.).a; }
     if tile >= PAGE { return textureSampleLevel(tiles_more, tile_sampler, uv, tile - PAGE, 0.).a; }
     return textureSampleLevel(tiles, tile_sampler, uv, tile, 0.).a;
 }

@@ -1,0 +1,160 @@
+{
+ "items": [
+  {
+   "key": "wing_membrane",
+   "name": "翼膜片",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13418940
+  },
+  {
+   "key": "aero_glider",
+   "name": "气动滑翔翼",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9213860,
+   "armor": {
+    "slot": "chest",
+    "defense": 0,
+    "toughness": 0,
+    "knockback_resistance_permille": 0,
+    "max_durability": 432
+   }
+  },
+  {
+   "key": "gunpowder",
+   "name": "火药",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5921370
+  },
+  {
+   "key": "firework_star",
+   "name": "烟花之星",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15241832
+  },
+  {
+   "key": "firework_rocket_1",
+   "name": "烟花火箭（一档）",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 15027512
+  },
+  {
+   "key": "firework_rocket_2",
+   "name": "烟花火箭（二档）",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 15955752
+  },
+  {
+   "key": "firework_rocket_3",
+   "name": "烟花火箭（三档）",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 16216370
+  }
+ ],
+ "recipes": [
+  {
+   "id": "wing_membrane",
+   "station": "workbench",
+   "shape": [
+    "FFF",
+    " S "
+   ],
+   "key": {
+    "F": "fiber",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wing_membrane",
+    "count": 2
+   }
+  },
+  {
+   "id": "aero_glider",
+   "station": "workbench",
+   "shape": [
+    "MIM",
+    "MSM",
+    "M M"
+   ],
+   "key": {
+    "M": "wing_membrane",
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "aero_glider",
+    "count": 1
+   }
+  },
+  {
+   "id": "gunpowder",
+   "station": "hand",
+   "shapeless": [
+    "sulfur",
+    "charcoal"
+   ],
+   "output": {
+    "item": "gunpowder",
+    "count": 2
+   }
+  },
+  {
+   "id": "firework_star",
+   "station": "hand",
+   "shapeless": [
+    "gunpowder",
+    "dye_red"
+   ],
+   "output": {
+    "item": "firework_star",
+    "count": 1
+   }
+  },
+  {
+   "id": "firework_rocket_1",
+   "station": "hand",
+   "shapeless": [
+    "blank_scroll",
+    "gunpowder"
+   ],
+   "output": {
+    "item": "firework_rocket_1",
+    "count": 3
+   }
+  },
+  {
+   "id": "firework_rocket_2",
+   "station": "workbench",
+   "shapeless": [
+    "blank_scroll",
+    "gunpowder",
+    "gunpowder"
+   ],
+   "output": {
+    "item": "firework_rocket_2",
+    "count": 3
+   }
+  },
+  {
+   "id": "firework_rocket_3",
+   "station": "workbench",
+   "shapeless": [
+    "blank_scroll",
+    "gunpowder",
+    "gunpowder",
+    "gunpowder"
+   ],
+   "output": {
+    "item": "firework_rocket_3",
+    "count": 3
+   }
+  }
+ ],
+ "sources": {}
+}

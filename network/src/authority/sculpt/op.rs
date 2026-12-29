@@ -38,6 +38,17 @@ pub(super) enum SculptOp {
         from: Option<String>,
         to: String,
     },
+    MSet {
+        pattern: String,
+        axis: String,
+        coord: Coord,
+    },
+    MReplace {
+        from: Option<String>,
+        to: String,
+        axis: String,
+        coord: Coord,
+    },
     Walls {
         pattern: String,
     },

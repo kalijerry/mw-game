@@ -75,7 +75,7 @@ fn settle_warden(
     let (mut terrain_payload, mut touched, mut trophy_stage) = (None, BTreeSet::new(), None);
     let mut added = 0u64;
     if hit.defeated {
-        let out = next_ledger.record_warden_defeat();
+        let out = next_ledger.record_warden_defeat_for(player.0 != 0);
         if out.grant_trophy {
             trophy_stage = Some(st.players.plan_all(
                 player,
@@ -137,10 +137,17 @@ fn settle_warden(
     }
     if hit.defeated {
         st.wildlife.kill(actor_id);
-        let _ = st
-            .online
-            .chat
-            .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
+        if player.0 != 0 {
+            crate::authority::quest::advancements::record_event(
+                st,
+                player,
+                mw_packs::quests::AdvEvent::Signal("mainline:warden_defeated", 1),
+            );
+            let _ = st
+                .online
+                .chat
+                .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
+        }
     } else {
         st.wildlife.mark_hurt(actor_id);
     }

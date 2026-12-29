@@ -54,6 +54,13 @@ impl Ui {
         menu.set_scale(self.scale);
         menu.lab = self.lab.clone();
         menu.set_lan(self.lan.clone());
+        let lang = self
+            .settings
+            .locale
+            .split(['_', '-'])
+            .next()
+            .unwrap_or("zh");
+        menu.sync_advancements_stats(self.adv_progress.clone(), self.player_stats.clone(), lang);
         menu
     }
 

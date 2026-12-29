@@ -58,12 +58,10 @@ impl JukeboxHost {
         })
     }
 
-    pub(in crate::authority) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
-        if self.rev > 0 || !self.records.is_empty() {
-            store.write_state(DOMAIN, &encode_records(self.rev, &self.records))?;
-        }
+    /// 交出要写盘的字节并清脏标记；从未用过唱片机时不写这个域。
+    pub(in crate::authority) fn take_save(&mut self) -> Option<Vec<u8>> {
         self.dirty = false;
-        Ok(())
+        (self.rev > 0 || !self.records.is_empty()).then(|| encode_records(self.rev, &self.records))
     }
 
     fn apply_stage(&mut self, bytes: &[u8]) -> Result<()> {
@@ -83,12 +81,19 @@ impl JukeboxHost {
     }
 }
 
-/// 交接日志重放。
-pub(in crate::authority) fn redo(
+/// 按带维度的域名切到对应维度后重放。
+pub(in crate::authority) fn redo_in(
     st: &mut AuthorityState,
+    name: &str,
     stage: &[u8],
     post_rev: u64,
 ) -> Result<()> {
+    let (_, dim) = crate::authority::state::split_qualified(name)?;
+    st.in_dim(&dim, |st| redo(st, stage, post_rev))?
+}
+
+/// 交接日志重放。
+fn redo(st: &mut AuthorityState, stage: &[u8], post_rev: u64) -> Result<()> {
     st.chests.jukebox.apply_stage(stage)?;
     if st.chests.jukebox.rev != post_rev {
         bail!(
@@ -239,9 +244,5 @@ impl ChestHost {
     pub(super) fn load_jukebox(&mut self, store: &mut dyn StateStore) -> Result<()> {
         self.jukebox = JukeboxHost::load(store)?;
         Ok(())
-    }
-
-    pub(super) fn save_jukebox(&mut self, store: &mut dyn StateStore) -> Result<()> {
-        self.jukebox.save(store)
     }
 }

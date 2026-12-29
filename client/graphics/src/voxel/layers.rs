@@ -1,7 +1,7 @@
 //! 贴图槽位到纹理数组层的映射：图像和材质都相同的槽位共用一层。
 //!
-//! 网格里带的是槽位号，上传顶点时按表换成层号。一个纹理数组装不下时接着放第二页，层号从
-//! [`PAGE`] 起算，着色器按层号选页。两页都满时，多出来的图像
+//! 网格里带的是槽位号，上传顶点时按表换成层号。一个纹理数组装不下时依次放到后续页，每页层号从
+//! `page * `[`PAGE`] 起算，着色器按层号选页。所有页都满时，多出来的图像
 //! 画成缺失贴图（第 0 层），让玩家仍能进世界。
 
 use super::surface::Surface;
@@ -10,17 +10,21 @@ use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
-/// 第二页的第一个层号，也是一页最多的层数，与着色器里的 `PAGE` 相同。
+/// 相邻两页层号的间距，也是一页最多的层数，与着色器里的 `PAGE` 相同。
 pub const PAGE: usize = 2048;
 /// 每种贴图有几页。
-pub const PAGES: usize = 2;
-/// 整张贴图（手画机器）的块从这个号起，不占上面两页的层，见 [`super::atlas`]。与着色器里的 `ATLAS` 相同。
+pub const PAGES: usize = 3;
+/// 整张贴图（手画机器）的块从这个号起，不占上面各页的层，见 [`super::atlas`]。与着色器里的 `ATLAS` 相同。
 pub const ATLAS: usize = PAGE * PAGES;
 
 /// 按页切开；`per_page` 是显卡一个纹理数组能装的层数。
 pub(super) fn pages<T>(layers: &[T], per_page: usize) -> [&[T]; PAGES] {
-    let (first, second) = layers.split_at(per_page.min(layers.len()));
-    [first, second]
+    let mut rest = layers;
+    std::array::from_fn(|_| {
+        let (head, tail) = rest.split_at(per_page.min(rest.len()));
+        rest = tail;
+        head
+    })
 }
 
 /// 一套贴图去重后的结果。
@@ -45,11 +49,17 @@ impl LayerTable {
         self.0.get(usize::from(slot)).copied().unwrap_or(0)
     }
 
-    /// 第 `per_page` 层起挪到第二页的层号上。
+    /// 按显卡单页上限 `per_page` 把层号换算到各页（每页从 `page * PAGE` 起算）。
     pub fn paged(mut self, per_page: usize) -> Self {
+        let cap = per_page.saturating_mul(PAGES).min(ATLAS);
         for layer in &mut self.0 {
-            if (per_page..ATLAS).contains(&usize::from(*layer)) {
-                *layer = (usize::from(*layer) - per_page + PAGE) as u16;
+            let idx = usize::from(*layer);
+            if idx < ATLAS {
+                *layer = if idx < cap {
+                    ((idx / per_page) * PAGE + idx % per_page) as u16
+                } else {
+                    0
+                };
             }
         }
         self
@@ -130,7 +140,7 @@ fn contents<'a>(set: &'a TileSet, plain: &'a Surface) -> Vec<Content<'a>> {
     })
 }
 
-/// 去重以后两页里要上传几层，整张贴图的块不算（它自己按显存降档）。只数不复制，估显存用。
+/// 去重以后各页里要上传几层，整张贴图的块不算（它自己按显存降档）。只数不复制，估显存用。
 pub fn distinct(set: &TileSet) -> usize {
     let plain = Surface::default();
     contents(set, &plain)

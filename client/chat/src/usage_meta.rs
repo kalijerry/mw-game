@@ -126,6 +126,18 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     ),
     su("dock", &[p("number", "[number]", "chat.arg.dock.number")]),
     su("me", &[pv("action", "<action>", "chat.arg.me.action")]),
+    su(
+        "msg",
+        &[
+            p("player", "<player>", "chat.arg.msg.player"),
+            pv("message", "<message>", "chat.arg.msg.message"),
+        ],
+    ),
+    su(
+        "teammsg",
+        &[pv("message", "<message>", "chat.arg.teammsg.message")],
+    ),
+    su("friends", &[]),
     su("clearchat", &[]),
     su("kill", &[player("chat.arg.kill.player")]),
     su(

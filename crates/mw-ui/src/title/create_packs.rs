@@ -138,4 +138,32 @@ impl CreatePage {
             }
         }
     }
+
+    /// 绘制建档页底栏的「游戏规则…」与「世界选项…」两个子面板入口按钮。
+    pub(super) fn draw_footer_extras(
+        &self,
+        out: &mut DrawList,
+        bp: crate::tokens::Breakpoint,
+        reduced: bool,
+    ) {
+        use crate::widgets::{draw_button, ButtonOptions, ButtonState, ButtonVariant};
+        for (rect, key) in [
+            (self.rules_button(), "ui.title.gamerules.button"),
+            (self.options_button(), "ui.title.options.button"),
+        ] {
+            if rect.w >= 48.0 {
+                let opts = ButtonOptions {
+                    variant: ButtonVariant::Secondary,
+                    state: ButtonState {
+                        hover: rect.contains(self.pointer.0, self.pointer.1),
+                        ..ButtonState::default()
+                    },
+                    reduced_motion: reduced,
+                    breakpoint: bp,
+                    ..ButtonOptions::default()
+                };
+                draw_button(out, rect, &crate::i18n::tr(key), &opts);
+            }
+        }
+    }
 }
