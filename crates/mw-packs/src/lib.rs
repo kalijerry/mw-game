@@ -58,6 +58,8 @@ pub mod quests;
 mod quiet;
 #[cfg(feature = "blocks")]
 pub mod rack;
+#[cfg(feature = "machine")]
+pub mod realm_trophy;
 mod registry;
 pub mod server;
 mod site_page;

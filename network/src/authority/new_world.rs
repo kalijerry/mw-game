@@ -132,6 +132,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     packs.register_blocks_at(plan, BlockStage::Tail, &mut blocks)?;
     if plan.contains("machine") {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
+        mw_packs::realm_trophy::register_blocks(&mut blocks)?;
     }
     mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;

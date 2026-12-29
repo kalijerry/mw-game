@@ -16,5 +16,8 @@ pub(super) mod realm_relink;
 mod realm_relink_save;
 #[cfg(test)]
 mod realm_relink_tests;
+pub(super) mod realm_trophy;
+#[cfg(test)]
+mod realm_trophy_tests;
 pub(super) mod ruin_door;
 pub(super) mod wrench;

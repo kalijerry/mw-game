@@ -202,10 +202,11 @@ pub(crate) fn build_noting(
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Tail, &mut registry)?;
     #[cfg(feature = "factory")]
     let tail_end = registry.len() as u32;
-    // 远行方块排在最后，前面的编号都不动。
+    // 远行方块与六厅纪念台排在最后，前面的编号都不动。
     #[cfg(feature = "factory")]
     if enable_factory {
         mw_voyage::blocks::register_blocks(&mut registry)?;
+        mw_packs::realm_trophy::register_blocks(&mut registry)?;
     }
     // 铭刻附魔设施与典籍书架追加在末尾，不扰动既有方块编号。
     mw_sandbox::enchant::register_enchant_blocks(&mut registry)?;
