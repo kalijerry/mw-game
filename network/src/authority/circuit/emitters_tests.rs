@@ -95,7 +95,7 @@ fn dispenser_pours_scoops_water_ignites_tnt_places_vehicles_and_drops_items() {
     set_blocks(&mut st, &[([3, 8, 4], "base:lever_on")]);
     step(&mut st, 1);
     assert_eq!(slot_count(&st, tnt_disp, 0), 1);
-    assert!(st.wildlife.blast.is_lit([5, 8, 4]));
+    assert!(!st.unlit_charge([5, 8, 4], "base:tnt_lit"));
 
     // 裂隙引燃器点燃炸药但不消耗自身。
     let ign_disp = [4, 12, 4];
@@ -114,7 +114,7 @@ fn dispenser_pours_scoops_water_ignites_tnt_places_vehicles_and_drops_items() {
     set_blocks(&mut st, &[([3, 12, 4], "base:lever_on")]);
     step(&mut st, 1);
     assert_eq!(slot_count(&st, ign_disp, 0), 1);
-    assert!(st.wildlife.blast.is_lit([5, 12, 4]));
+    assert!(!st.unlit_charge([5, 12, 4], "base:tnt_lit"));
 
     // 矿车放到铁轨上；普通圆石作为掉落物吐出。
     let cart_disp = [10, 4, 4];

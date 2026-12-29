@@ -81,6 +81,14 @@ pub(super) fn make_host() -> (AuthorityState, Arc<ItemRegistry>) {
     );
     st.catalog.explicit_items = true;
     st.chests.containers = Containers::new(item_reg.clone());
+    st.grants
+        .grant(
+            crate::authority::hash_ticket(&[1; 32]),
+            mw_session::PlayerId(1),
+            1,
+            ChunkPos::new(0, 0, 0),
+        )
+        .unwrap();
     st.grants.set_blast_access(BlastAccess::Everyone);
     (st, item_reg)
 }
@@ -135,11 +143,13 @@ pub(super) fn put_emitter(
     slots: &[(usize, &str, u32)],
 ) {
     set_blocks(st, &[(pos, block)]);
-    let mut chest = Chest::new(EMITTER_SLOTS, reg.clone());
+    let mut raw = vec![None; EMITTER_SLOTS];
     for &(i, key, count) in slots {
-        chest.slots_mut()[i] = Some(ItemStack::new(reg.id(key).unwrap(), count));
+        raw[i] = Some(ItemStack::new(reg.id(key).unwrap(), count));
     }
-    st.chests.containers.insert(pos, chest);
+    st.chests
+        .containers
+        .insert(pos, Chest::from_slots(raw, reg.clone()));
 }
 
 pub(super) fn slot_key(
