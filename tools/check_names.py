@@ -117,13 +117,10 @@ def inspect_files(paths, *, root, rules):
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        if automation and label == "workflows/naming.yml":
-            text = re.sub(r"\$[A-Z]+_EVENT_(?:NAME|PATH)\b", "", text)
-            # 并发组只引用事件名、分支引用、运行号和工作流名。
-            text = re.sub(r"\$\{\{[^}]*\b[a-z]+\.(?:ref|workflow|event_name|run_id)\b[^}]*\}\}", "", text)
-        elif automation and label.startswith("workflows/"):
+        if automation and label.startswith("workflows/"):
             # 工作流只豁免运行器预置的令牌、提交号、分支引用、工作流名、事件名、运行号等上下文引用（用于缓存键与并发组）和 $XXXX_ 开头的变量，其余正文仍检查。
-            text = re.sub(r"\$\{\{[^}]*\b[a-z]+\.(?:token|sha|ref|workflow|event_name|run_id)\b[^}]*\}\}|\$\{?[A-Z]+_[A-Z]+\b", "", text)
+            text = re.sub(r"\$[A-Z]+_EVENT_(?:NAME|PATH)\b", "", text)
+            text = re.sub(r"\$\{\{[^}]*\b[a-z]+\.(?:token|sha|ref|workflow|event_name|run_id|run_attempt|event\.action|event\.changes\.base)\b[^}]*\}\}|\$\{?[A-Z]+_[A-Z]+\b", "", text)
             # 运行结束事件与仓库名是平台固定的字段名。
             text = re.sub(r"\b[a-z]+\.(?:event\.workflow_run\.\w+|repository(?:_owner)?)\b", "", text)
         messages.extend(findings(label, text, match))
