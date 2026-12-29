@@ -17,6 +17,7 @@ mod search;
 mod side;
 mod text;
 pub(crate) mod tracker;
+pub use tracker::QuestGoalView;
 
 use mw_items::ItemId;
 use mw_quest::{Book, Layer, Progress, Snapshot};
