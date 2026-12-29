@@ -12,11 +12,13 @@ pub mod codec;
 mod error;
 mod hooks;
 pub mod modifiers;
+mod modifiers_combat;
 pub mod ops;
 mod ops_disenchant;
 pub mod resonance;
 pub mod rng;
 pub mod runtime;
+mod runtime_combat;
 pub mod runtime_effects;
 pub mod synergy;
 pub mod types;
@@ -53,8 +55,11 @@ pub use runtime::{
     THORN_SHOCK_RADIUS, WIND_GLIDE_FALL_CAP_MM_S, WIND_GLIDE_SAFE_FALL_BONUS,
 };
 pub use runtime_effects::{
-    apply_feather_drop_damage, apply_magma_damage, area_work_offsets,
-    effective_mine_speed_permille, stride_offsets, thorn_shock_pulse_damage, vein_chain_bfs,
+    apply_feather_drop_damage, apply_magma_damage, area_work_offsets, crossbow_reload_ms,
+    effective_mine_speed_permille, effective_mine_speed_with_aqua_dig, plunder_extra_drops,
+    stride_offsets, sweep_damage_permille, thorn_shock_pulse_damage, vein_chain_bfs,
+    ward_damage_after, weapon_damage_with_enchants, xp_mend_repair, WardKind, BASE_SWEEP_PERMILLE,
+    MEND_WEAR_PER_XP, WARD_MAX_PERMILLE, WARD_PER_LEVEL_PERMILLE,
 };
 pub use synergy::{
     active_synergies, active_synergies_across, has_synergy, SynergyDef, SynergyId, SYNERGIES,

@@ -18,6 +18,12 @@
     "tier": 4,
     "speed_pct": 800,
     "max_durability": 1000
+   },
+   "weapon": {
+    "kind": "pickaxe",
+    "base_damage": 5,
+    "attack_cooldown_ms": 833,
+    "reach_mm": 3000
    }
   },
   {
@@ -26,7 +32,14 @@
    "category": "tool",
    "max_stack": 1,
    "color": 5428464,
-   "durability": 1000
+   "durability": 1000,
+   "weapon": {
+    "kind": "sword",
+    "base_damage": 10,
+    "attack_cooldown_ms": 625,
+    "reach_mm": 3000,
+    "sweep": true
+   }
   },
   {
    "key": "crystal_helmet",

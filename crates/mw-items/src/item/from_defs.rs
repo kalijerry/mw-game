@@ -29,6 +29,17 @@ impl ItemRegistry {
             if def.grid_tool && def.durability.is_none() {
                 return Err(DataError(format!("合成手具 {} 必须写明耐久", def.key)));
             }
+            if let Some(spec) = def.weapon {
+                if def.max_stack != 1 {
+                    return Err(DataError(format!("武器 {} 的堆叠上限必须为 1", def.key)));
+                }
+                if spec.attack_cooldown_ms == 0 {
+                    return Err(DataError(format!("武器 {} 的攻速冷却必须大于 0", def.key)));
+                }
+                if spec.reach_mm == 0 {
+                    return Err(DataError(format!("武器 {} 的射程必须大于 0", def.key)));
+                }
+            }
             if let Some(spec) = def.armor {
                 if def.max_stack != 1 {
                     return Err(DataError(format!("护甲 {} 的堆叠上限必须为 1", def.key)));
