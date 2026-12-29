@@ -99,6 +99,8 @@ pub(crate) fn encode(
     out.u8(match state.mode {
         Mode::Survival => 0,
         Mode::Creative => 1,
+        Mode::Adventure => 2,
+        Mode::Spectator => 3,
     });
     // 先逐项约束可变长物品数据，再对含固定槽位头的整份快照计费。
     let mut remaining = MAX_BYTES;
@@ -177,6 +179,8 @@ pub(crate) fn decode(
         mode: match r.u8()? {
             0 => Mode::Survival,
             1 => Mode::Creative,
+            2 => Mode::Adventure,
+            3 => Mode::Spectator,
             _ => return Err("玩家模式无效".into()),
         },
         survival: inventory::read(&mut r, reg)?,

@@ -63,6 +63,20 @@ impl BaseViews<'_> {
             .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
     }
 
+    /// 玩家是否处于冒险模式：默认禁止徒手拆放，仅允许带白名单标签的操作。
+    pub(crate) fn adventure(&self, player: u64) -> bool {
+        self.player
+            .core(player)
+            .is_some_and(|c| c.mode == mw_mod_player::Mode::Adventure)
+    }
+
+    /// 玩家是否处于旁观模式：禁止拆放、拾取与修改容器。
+    pub(crate) fn spectator(&self, player: u64) -> bool {
+        self.player
+            .core(player)
+            .is_some_and(|c| c.mode == mw_mod_player::Mode::Spectator)
+    }
+
     /// 指定手的持有堆：0 主手，1 副手。
     pub(crate) fn held_in(&self, player: u64, hand: u8) -> Option<ItemStack> {
         let inv = self.player.core(player)?.active();

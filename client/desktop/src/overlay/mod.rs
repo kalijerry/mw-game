@@ -91,6 +91,7 @@ mod space_hud;
 mod space_hud_env;
 mod stage;
 mod status_draw;
+mod subtitles_draw;
 pub(crate) mod theme_bridge;
 mod time_hold;
 mod toast_draw;

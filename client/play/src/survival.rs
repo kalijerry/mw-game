@@ -9,11 +9,13 @@ use mw_world::{BlockId, BlockRegistry};
 use std::collections::{HashMap, HashSet};
 mod drop_of;
 
-/// 游戏模式。生存里放置消耗物品、拆除掉落；创造里放置不消耗、拆除没有掉落。
+/// 游戏模式。生存消耗/掉落；创造不消耗/无掉落；冒险限制拆放；旁观穿墙观察。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Survival,
     Creative,
+    Adventure,
+    Spectator,
 }
 
 impl Mode {
@@ -21,6 +23,8 @@ impl Mode {
         match self {
             Self::Survival => "play.mode.survival",
             Self::Creative => "play.mode.creative",
+            Self::Adventure => "play.mode.adventure",
+            Self::Spectator => "play.mode.spectator",
         }
     }
 
@@ -32,18 +36,29 @@ impl Mode {
         match self {
             Self::Survival => "survival",
             Self::Creative => "creative",
+            Self::Adventure => "adventure",
+            Self::Spectator => "spectator",
         }
     }
 
     pub fn from_key(key: &str) -> Option<Self> {
-        [Self::Survival, Self::Creative]
-            .into_iter()
-            .find(|m| m.key() == key)
+        [
+            Self::Survival,
+            Self::Creative,
+            Self::Adventure,
+            Self::Spectator,
+        ]
+        .into_iter()
+        .find(|m| m.key() == key)
+    }
+
+    pub fn has_flight(self) -> bool {
+        matches!(self, Self::Creative | Self::Spectator)
     }
 
     pub fn other(self) -> Self {
         match self {
-            Self::Survival => Self::Creative,
+            Self::Survival | Self::Adventure | Self::Spectator => Self::Creative,
             Self::Creative => Self::Survival,
         }
     }

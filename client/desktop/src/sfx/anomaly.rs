@@ -115,7 +115,10 @@ impl AnomalyState {
             self.expected_silent_ms = 0;
             self.silence_reported_ms = None;
         }
-        if play.file.is_none() {
+        let procedural = play.key.starts_with("music.")
+            || play.key.starts_with("ambient.")
+            || play.key.starts_with("horn_call.");
+        if play.file.is_none() && !procedural {
             self.totals[2] += 1;
             if self.missing_keys.insert(play.key.clone()) {
                 let d = json!({

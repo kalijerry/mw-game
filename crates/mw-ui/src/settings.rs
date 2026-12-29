@@ -120,6 +120,9 @@ pub struct Settings {
     pub depth_blur: bool,
     /// 光追全局光照，只有最高档光影有。
     pub global_light: bool,
+    /// 天际融合雾效：将天空背景色自然混入地形视距边缘雾气。
+    #[serde(default)]
+    pub improved_fog: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
     /// 界面风格与明暗。
@@ -213,6 +216,7 @@ impl Default for Settings {
             glow: false,
             depth_blur: false,
             global_light: true,
+            improved_fog: false,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),
             fps_cap: 0,

@@ -1,0 +1,4 @@
+settings.val.ui_high_contrast = 高对比度
+ui.manage.action.export = 导出
+desk.title.exported = 已导出存档 {name}
+desk.title.export_failed = 导出失败：{error}

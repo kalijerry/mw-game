@@ -38,6 +38,7 @@ impl World {
                     light_revision: self.light_revision(pos),
                     lit: self.lit_chunk(pos).cloned(),
                     cuts: None,
+                    waterlog: self.waterlog.get(&pos).cloned(),
                 });
             }
         }

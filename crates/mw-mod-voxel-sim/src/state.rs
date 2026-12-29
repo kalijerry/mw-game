@@ -1,5 +1,6 @@
 //! 物理域状态：两类待查队列、已走的步数与游戏毫秒时钟。
 
+use crate::cave_sim::{CaveSimOut, CaveSimState, DripFluid, DripleafTilt};
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
 use crate::fall::{key_of, FallMode, FallQueue};
 use crate::fall_cluster::GravityVec;
@@ -23,6 +24,7 @@ pub struct PhysicsState {
     pub(crate) fall: FallQueue,
     pub(crate) flood: Flood,
     pub(crate) leaves: LeafQueue,
+    pub(crate) cave: CaveSimState,
     pub(crate) rev: u64,
     pub(crate) fire_disabled: bool,
     pub(crate) rod_pulses: mw_world::RodPulses,
@@ -209,5 +211,66 @@ impl PhysicsState {
     /// 宿主改了某格（玩家挖放、地形提交）：本格和邻格排入待查。
     pub fn notify_changed(&mut self, view: &dyn PhysicsRead, pos: Pos) {
         self.observe(&Cells::new(view), &[bp(pos)]);
+    }
+
+    /// 实体踩上垂滴叶时登记或刷新倾斜状态。
+    pub fn step_on_dripleaf(&mut self, pos: Pos, now_ms: u64) -> DripleafTilt {
+        self.cave.step_on_dripleaf(pos, now_ms)
+    }
+
+    /// 实体离开垂滴叶后开始自动复位计时。
+    pub fn leave_dripleaf(&mut self, pos: Pos, now_ms: u64) {
+        self.cave.leave_dripleaf(pos, now_ms);
+    }
+
+    /// 查询指定位置垂滴叶的当前倾斜状态。
+    pub fn dripleaf_tilt(&self, pos: Pos) -> DripleafTilt {
+        self.cave.dripleaf_tilt(pos)
+    }
+
+    /// 实体踩上脆冰时触发开裂（`immune == true` 如寒袭者免疫）。
+    pub fn step_on_brittle_ice(&mut self, pos: Pos, now_ms: u64, immune: bool) -> bool {
+        self.cave.step_on_brittle_ice(pos, now_ms, immune)
+    }
+
+    /// 查询指定位置脆冰的当前开裂阶段（0 表示完整）。
+    pub fn brittle_ice_stage(&self, pos: Pos) -> u8 {
+        self.cave.brittle_ice_stage(pos)
+    }
+
+    /// 登记待监测光照融落与暗处生长的冰锥顶端坐标。
+    pub fn track_icicle(&mut self, top_pos: Pos, now_ms: u64) {
+        self.cave.track_icicle(top_pos, now_ms);
+    }
+
+    /// 登记待催熟四阶段晶簇的晶簇母岩坐标。
+    pub fn track_budding_crystal(&mut self, pos: Pos, now_ms: u64) {
+        self.cave.track_budding_crystal(pos, now_ms);
+    }
+
+    /// 显式将失支撑或触发融落的尖刺顶端排入坠落队列。
+    pub fn queue_spike_collapse(&mut self, top_pos: Pos) {
+        self.cave.queue_spike_collapse(top_pos);
+    }
+
+    /// 查询滴水石锥上方是否存在水源或熔岩滴落源。
+    pub fn drip_fluid_above(view: &dyn PhysicsRead, pos: Pos) -> Option<DripFluid> {
+        CaveSimState::drip_fluid_above(view, pos)
+    }
+
+    /// 推进洞穴动态机制至 `now_ms`，返回拟议写入及坠落/碎冰/风铃事件。
+    pub fn advance_cave(
+        &mut self,
+        view: &dyn PhysicsRead,
+        now_ms: u64,
+        light_at: impl Fn(Pos) -> u8,
+        in_cinder_rift: impl Fn(Pos) -> bool,
+    ) -> CaveSimOut {
+        self.cave.advance(view, now_ms, light_at, in_cinder_rift)
+    }
+
+    /// 返回当前待推进的洞穴动态机制条目总数。
+    pub fn cave_pending_count(&self) -> usize {
+        self.cave.pending_count()
     }
 }

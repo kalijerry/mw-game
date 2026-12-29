@@ -116,6 +116,12 @@ fn copy_backup_and_restore_pick_latest_or_selected_backup() {
             backup: "b.200".into()
         }]
     );
+    assert_eq!(
+        click(&mut t, "导出"),
+        vec![TitleAction::ExportWorld {
+            slug: "alpha".into()
+        }]
+    );
 
     click(&mut t, "上一份");
     assert_eq!(

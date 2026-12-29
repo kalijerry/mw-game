@@ -66,11 +66,28 @@ impl Players {
         records: &BTreeMap<String, String>,
     ) -> Self {
         let mut players = Self::new(reg, recipes);
-        if records
-            .get(super::new_world::GAMEMODE_KEY)
-            .is_some_and(|v| v == super::new_world::CREATIVE_MODE)
-        {
-            players.default_mode = Mode::Creative;
+        if let Some(raw) = records.get(mw_cheats::WORLD_OPTIONS_META_KEY) {
+            if let Ok(opts) = mw_cheats::WorldOptions::decode_text(raw) {
+                players.default_mode = if opts.hardcore {
+                    Mode::Survival
+                } else {
+                    match opts.initial_mode {
+                        mw_cheats::GameMode::Survival => Mode::Survival,
+                        mw_cheats::GameMode::Creative => Mode::Creative,
+                        mw_cheats::GameMode::Adventure => Mode::Adventure,
+                        mw_cheats::GameMode::Spectator => Mode::Spectator,
+                    }
+                };
+                return players;
+            }
+        }
+        if let Some(raw) = records.get(super::new_world::GAMEMODE_KEY) {
+            players.default_mode = match raw.as_str() {
+                "creative" => Mode::Creative,
+                "adventure" => Mode::Adventure,
+                "spectator" => Mode::Spectator,
+                _ => Mode::Survival,
+            };
         }
         players
     }
