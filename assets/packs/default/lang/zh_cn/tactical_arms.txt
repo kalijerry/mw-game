@@ -1,0 +1,3 @@
+item.heavy_mace = 重锤
+item.wind_charge = 风弹
+item.undying_totem = 不死图腾
