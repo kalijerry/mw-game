@@ -1,6 +1,6 @@
 // 手画机器的整张贴图（图集，见 voxel/atlas.rs）。一个编号是一块，4×4 张展开小层大小，
 // 每一大层排 8×8 块。块里的贴图坐标 0..4 是整块，和一张普通贴图的像素密度相同。
-const ATLAS: u32 = 4096u;
+const ATLAS: u32 = 6144u;
 const ATLAS_STEP = 1. / 32.; // 贴图坐标走 1，在大层上走多远
 fn atlas_layer(tile: u32) -> u32 { return (tile - ATLAS) >> 6u; }
 fn atlas_uv(uv: vec2<f32>, tile: u32) -> vec2<f32> {

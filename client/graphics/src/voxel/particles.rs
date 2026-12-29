@@ -42,7 +42,11 @@ impl VoxelRenderer {
             let (kind, layer) = match p.source {
                 ParticleSource::BlockTile(slot) => {
                     let mapped = usize::from(self.layers.layer(slot));
-                    if mapped >= layers::PAGE {
+                    if mapped >= layers::ATLAS {
+                        (0u32, 0u32)
+                    } else if mapped >= layers::PAGE * 2 {
+                        (3u32, (mapped - layers::PAGE * 2) as u32)
+                    } else if mapped >= layers::PAGE {
                         (1u32, (mapped - layers::PAGE) as u32)
                     } else {
                         (0u32, mapped as u32)
