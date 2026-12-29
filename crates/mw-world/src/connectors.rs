@@ -66,16 +66,15 @@ pub fn connector_links(
         (own_group, nb_group),
         (BARS_GROUP, Some(PANE_GROUP)) | (PANE_GROUP, Some(BARS_GROUP))
     );
-    if pair_bars_pane || def.link_groups & (1 << own_group) != 0 {
+    let solid_bits = match own_group {
+        WALL_GROUP => (1 << WALL_GROUP) | (1 << FENCE_GROUP),
+        BARS_GROUP => (1 << BARS_GROUP) | (1 << PANE_GROUP),
+        _ => 1 << own_group,
+    };
+    if pair_bars_pane || def.link_groups & solid_bits != 0 {
         return true;
     }
-    if matches!(own_group, FENCE_GROUP | WALL_GROUP) && is_fence_gate_name(&def.name) {
-        return true;
-    }
-    if own_group == PANE_GROUP && def.solid && def.translucent && matches!(def.shape, Shape::Full) {
-        return true;
-    }
-    def.solid && registry.face_occludes(nb, face.opposite())
+    matches!(own_group, FENCE_GROUP | WALL_GROUP) && is_fence_gate_name(&def.name)
 }
 
 /// 判断石墙在 `pos`（水平连接掩码为 `mask`）是否需要突出立柱。
