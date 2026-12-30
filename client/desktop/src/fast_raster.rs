@@ -27,6 +27,7 @@ fn requested(args: &[OsString], alternate_backend: bool) -> Result<bool, String>
         "--bench",
         "--snapshot",
         "--gpu-compare",
+        "--gpu-light-bench",
         "--lab",
         "--lab-bench",
         "--lab-list",

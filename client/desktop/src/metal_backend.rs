@@ -22,6 +22,7 @@ pub(crate) enum RenderBackend {
 pub(crate) fn reject_offline_tools(args: &[OsString]) -> Result<(), String> {
     const WGPU_ONLY: &[&str] = &[
         "--gpu-bench",
+        "--gpu-light-bench",
         "--gpu-compare",
         "--bench",
         "--frame-bench",

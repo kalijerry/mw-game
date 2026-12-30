@@ -2,7 +2,6 @@
 use super::*;
 use crate::voxel::lamp_maps::{cube, pick::Roster};
 use crate::voxel::{arena::Slice, chunk_table::GpuChunk};
-use glam::Mat4;
 
 fn chunk(revision: u64) -> GpuChunk {
     GpuChunk {
@@ -28,11 +27,12 @@ fn lamp(at: [f32; 3], level: u8) -> Lamp {
 
 fn compare(table: &ChunkTable, lamp: Lamp) {
     let mut casters = Casters::default();
-    casters.update(table, &lamp);
+    let projections = cube::projections();
+    casters.update(table, &lamp, &projections);
     let at = Vec3::from(lamp.at);
-    for face in cube::projections() {
+    for (index, face) in projections.into_iter().enumerate() {
         let sees = Frustum::from_view_proj(face * Mat4::from_translation(-at));
-        let mut actual: Vec<_> = casters.visible(&sees).collect();
+        let mut actual: Vec<_> = casters.visible(index).collect();
         actual.sort_unstable();
         let reference: Vec<_> = (0..table.len() as u32)
             .filter(|&slot| {
@@ -60,7 +60,7 @@ fn all_faces_match_the_linear_scan_including_tangencies() {
     }
     // 灯在八块交界，半径 15 加上越界的 1，六个方向都恰好碰到再外一层。
     let mut casters = Casters::default();
-    casters.update(&table, &lamp([0.; 3], 14));
+    casters.update(&table, &lamp([0.; 3], 14), &cube::projections());
     assert_eq!(6 * table.len(), 29_478);
     assert_eq!(keys(Vec3::ZERO, 15.).count(), 64);
     assert_eq!(casters.near.len(), 8 + 6 * 4);
@@ -83,35 +83,43 @@ fn all_faces_match_the_linear_scan_including_tangencies() {
 fn moving_a_slot_is_free_but_edits_to_overhanging_geometry_invalidate_the_map() {
     let mut table = ChunkTable::default();
     let mut casters = Casters::default();
-    let lamp = lamp([0.; 3], 14);
+    let lamp = lamp([0., 8., 8.], 14);
     let touch = [-2, 0, 0];
     table.insert([9; 3], chunk(1));
     table.insert(touch, chunk(2));
-    let drawn = casters.update(&table, &lamp);
-    assert_eq!(casters.near[0].slot, 1);
+    let projections = cube::projections();
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, 1 << 1);
+    assert_eq!(casters.visible(1).collect::<Vec<_>>(), [1]);
+    casters.dirty = 0;
     table.remove(&[9; 3]);
-    assert_eq!(casters.update(&table, &lamp), drawn);
-    assert_eq!(casters.near[0].slot, 0);
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, 0);
+    assert_eq!(casters.visible(1).collect::<Vec<_>>(), [0]);
     table.insert(touch, chunk(3));
-    let changed = casters.update(&table, &lamp);
-    assert_ne!(changed, drawn);
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, 1 << 1);
+    casters.dirty = 0;
     table.remove(&touch);
-    assert_ne!(casters.update(&table, &lamp), changed);
-    assert!(casters.near.is_empty());
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, 1 << 1);
+    assert_eq!(casters.visible(1).count(), 0);
 }
 
 #[test]
 fn deferred_updates_survive_unchanged_frames_and_lamp_slot_moves() {
     let mut table = ChunkTable::default();
     let mut roster = Roster::default();
+    let projections = cube::projections();
     let lights = |revision| GpuChunk {
         lamps: (0..3).map(|x| lamp([x as f32, 6., 6.], 14)).collect(),
         ..chunk(revision)
     };
     let draw = |roster: &mut Roster, table: &ChunkTable| {
-        let due = roster.choose(table, Vec3::ZERO);
-        for &(slot, stamp) in &due {
-            roster.held[slot].as_mut().unwrap().drawn = Some(stamp);
+        let due = roster.choose(table, Vec3::ZERO, &projections);
+        for &(slot, mask) in &due {
+            assert_eq!(mask, ALL_FACES);
+            roster.held[slot].as_mut().unwrap().recorded();
         }
         due.len()
     };
@@ -125,10 +133,56 @@ fn deferred_updates_survive_unchanged_frames_and_lamp_slot_moves() {
     assert_eq!(draw(&mut roster, &table), 1);
     assert_eq!(draw(&mut roster, &table), 0);
     // 走出范围再走回时没有任何区块变更，但占图的灯要重新选。
-    assert!(roster.choose(&table, Vec3::splat(100.)).is_empty());
+    assert!(roster
+        .choose(&table, Vec3::splat(100.), &projections)
+        .is_empty());
     assert!(roster.held.iter().all(Option::is_none));
     assert_eq!(draw(&mut roster, &table), 3);
     table.insert([0; 3], chunk(3));
     assert_eq!(draw(&mut roster, &table), 0);
     assert!(roster.held.iter().all(Option::is_none));
+}
+
+#[test]
+fn an_unpainted_face_stays_dirty_after_its_last_caster_moves_away() {
+    let mut table = ChunkTable::default();
+    let mut casters = Casters::default();
+    let lamp = lamp([0., 8., 8.], 14);
+    let projections = cube::projections();
+    casters.update(&table, &lamp, &projections);
+    table.insert([-2, 0, 0], chunk(1));
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, 1 << 1);
+    table.remove(&[-2, 0, 0]);
+    table.insert([1, 0, 0], chunk(2));
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, (1 << 0) | (1 << 1));
+    assert_eq!(casters.visible(0).count(), 1);
+    assert_eq!(casters.visible(1).count(), 0);
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, (1 << 0) | (1 << 1));
+}
+
+#[test]
+fn high_altitude_falls_back_to_float_bounds_without_dirtying_relocated_slots() {
+    let mut table = ChunkTable::default();
+    let lamp = lamp([8., 9_600_008., 8.], 14);
+    let projections = cube::projections();
+    table.insert([6, 600_000, 6], chunk(1));
+    table.insert([1, 600_000, 0], chunk(2));
+    compare(&table, lamp);
+
+    let mut casters = Casters::default();
+    casters.update(&table, &lamp, &projections);
+    let affected_faces = casters.dirty;
+    assert_ne!(affected_faces, 0);
+    casters.dirty = 0;
+    table.remove(&[6, 600_000, 6]);
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, 0);
+    compare(&table, lamp);
+
+    table.remove(&[1, 600_000, 0]);
+    casters.update(&table, &lamp, &projections);
+    assert_eq!(casters.dirty, affected_faces);
 }

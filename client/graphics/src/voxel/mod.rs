@@ -22,6 +22,7 @@ pub(crate) mod creatures;
 pub mod cull;
 mod deferred;
 pub mod detail;
+pub mod diagnostic_light;
 mod dry_hulls;
 mod dynamic;
 pub mod effects;
@@ -62,6 +63,7 @@ mod quads;
 mod rain;
 mod range_alloc;
 mod rebase;
+mod reflection_history;
 mod select;
 #[cfg(test)]
 mod select_tests;
@@ -134,6 +136,7 @@ pub struct VoxelRenderer {
     wide: Option<pipeline_set::PipelineSet>,
     /// 这一帧用哪一套。
     use_wide: bool,
+    diagnostic_light: Option<diagnostic_light::DiagnosticPipeline>,
     /// 正在用的着色器包，换输出格式时按它重编管线。
     pack: ShaderPack,
     globals: Buffer,
@@ -160,6 +163,7 @@ pub struct VoxelRenderer {
     unseen: DynamicRing,
     /// 上面两份模型在金属、积水、玻璃这些反光面里的样子。
     movers: movers::Movers,
+    reflection_history: reflection_history::History,
     parts: parts::Parts,
     creatures: creatures::Creatures,
     groups: [BindGroup; 3],

@@ -1,5 +1,6 @@
 //! #6012 反射追踪等价早退与去重取样的离线确定性验证（不依赖 GPU）。
 mod cases;
+mod hiz;
 mod mirrored;
 mod model;
 mod seek;
@@ -79,6 +80,7 @@ fn assert_same(
 
 fn base_cfg() -> Config {
     Config {
+        hiz: false,
         seek_steps: 36,
         soaked_rays: 2,
         soaked_ground: 0.0,

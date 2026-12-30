@@ -40,3 +40,42 @@ fn mapped_texels_cover_inclusive_edges_and_match_the_first_suitable_level() {
         }
     }
 }
+
+#[test]
+fn grouped_tests_preserve_the_two_pass_union_across_workgroups() {
+    const SEGMENT: usize = 8;
+    const SAME_SLOT: Option<bool> = None;
+    let group = crate::GROUP as usize;
+    let mut slots = vec![0; group - 1];
+    // 槽位 1 跨工作组，槽位 0 在尾组再出现，末尾还有未启用的线程。
+    slots.extend([1, 1, 1, 2, 2, 0, 0, 3]);
+    let previous = [true, false, true, false];
+    let current = [false, true, true, false];
+    let first: Vec<_> = slots.iter().map(|&slot| previous[slot]).collect();
+    let expected: Vec<_> = slots
+        .iter()
+        .zip(&first)
+        .map(|(&slot, &drawn)| current[slot] && !drawn)
+        .collect();
+
+    let mut checks = Vec::new();
+    let mut second = Vec::new();
+    let mut history = previous;
+    for (slots, first) in slots.chunks(group).zip(first.chunks(group)) {
+        let mut tested = vec![SAME_SLOT; slots.len()];
+        for (lane, &slot) in slots.iter().enumerate() {
+            if lane % SEGMENT == 0 || slots[lane - 1] != slot {
+                tested[lane] = Some(current[slot]);
+                history[slot] = current[slot];
+                checks.push(slot);
+            }
+        }
+        for (lane, &drawn) in first.iter().enumerate() {
+            let now = tested[..=lane].iter().rev().find_map(|&seen| seen).unwrap();
+            second.push(now && !drawn);
+        }
+    }
+    assert_eq!(second, expected);
+    assert_eq!(history, current);
+    assert_eq!(checks, [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 0, 3]);
+}

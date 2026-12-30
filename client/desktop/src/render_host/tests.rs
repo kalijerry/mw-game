@@ -186,6 +186,8 @@ fn wgpu_host_type_mappings_preserve_fields() {
         }
     );
     let dt = DrawTimes {
+        slot_wait: 0.125,
+        turn_wait: 0.75,
         acquire: 1.0,
         scene: 2.0,
         hud: 0.5,
@@ -202,6 +204,9 @@ fn wgpu_host_type_mappings_preserve_fields() {
         },
     };
     let mapped_dt = wgpu_map::map_draw_times(dt);
+    assert_eq!(mapped_dt.slot_wait, 0.125);
+    assert_eq!(mapped_dt.turn_wait, 0.75);
+    assert_eq!(mapped_dt.acquire, 1.0);
     assert_eq!(mapped_dt.scene, 2.0);
     assert_eq!(mapped_dt.detail.hud_record, 0.07);
     let stats = VoxelStats::from_counts(100, 80, 120, 2, 4096).with_shadow_redraws(7);

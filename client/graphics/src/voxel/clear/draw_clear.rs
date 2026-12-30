@@ -105,9 +105,6 @@ impl VoxelRenderer {
                 t.close(&mut pass);
             }
         }
-        if probe.is_some() {
-            clear.beyond.resolve(encoder);
-        }
         if let Some(t) = timer {
             t.mark(encoder, "glass");
         }

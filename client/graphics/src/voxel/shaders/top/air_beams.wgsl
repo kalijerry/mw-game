@@ -44,7 +44,7 @@ fn beam_span(lamp: LocalLamp, o: vec3<f32>, dir: vec3<f32>, reach: f32) -> vec2<
 fn beam_hit(cell: vec3<i32>, o: vec3<f32>, start: vec3<f32>, require_ready: bool) -> Met {
     let aim = -o - start;
     let d = length(aim);
-    return walk_grid_checked(start, aim / max(d, 1e-5), 0., d, cell, require_ready);
+    return walk_grid_visibility(start, aim / max(d, 1e-5), d, cell, require_ready);
 }
 
 // x 管近半段，y 管远半段。任一条射线遇到网格缺口或走完步数，整段沿用原来的中点判断。

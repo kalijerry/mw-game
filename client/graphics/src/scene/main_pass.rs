@@ -23,6 +23,7 @@ impl Renderer {
         target: &TextureView,
     ) {
         let tracing = self.tracing();
+        let method = self.stage.method();
         let s = &self.screen;
         let fixed = Fixed {
             passes: &self.pipelines,
@@ -31,12 +32,20 @@ impl Renderer {
             structures: &self.structures,
             moving: &self.moving,
         };
+        let culler = &mut self.culler;
+        let mut first = None;
         let images = &self.stage.targets;
         let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let eye = frame.eye.as_vec3();
-        let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
+        let stable_reflection = self.voxel.as_mut().is_some_and(|v| {
             v.use_wide_pipelines(wide);
+            let history = method.filter(|_| !self.stage.history.cut());
+            let sizes = [images.render, images.display];
+            let grid = (self.grid.as_ref(), tracing);
+            v.prepare_reflection_history(history, frame, view, sizes, &sky, grid)
+        });
+        let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.set_far_sea(far_sea);
             v.prepare(
                 (&s.device, &s.queue),
@@ -46,6 +55,19 @@ impl Renderer {
                 &sky,
                 fixed.any(),
             );
+            // 首轮只读区块输入和上一帧可见性。这里先写好间接参数，等主通道再读。
+            first = culler.as_mut().and_then(|culler| {
+                let input = v.cull_frame(view.eye_proj, eye)?;
+                let trace = s.timer.as_ref().filter(|_| mw_trace::recording());
+                if let Some(t) = trace {
+                    t.mark(encoder, "scene_setup");
+                }
+                let first = culler.first(&s.device, &s.queue, encoder, &input);
+                if let Some(t) = trace {
+                    t.mark(encoder, "cull_first");
+                }
+                Some(first)
+            });
             v.paint_heavens(encoder);
             if let Some(day) = v.daylight() {
                 let lit = Lit::by_day(day);
@@ -53,7 +75,8 @@ impl Renderer {
                     .write_buffer(&self.pipelines.camera, Lit::OFFSET, bytes_of(&lit));
             }
             v.draw_shadow(encoder, s.timer.as_ref());
-            v.draw_lamps(encoder, eye, s.timer.as_ref());
+            let lamp_rays = self.grid.is_some() && tracing.steps > 0 && tracing.lamps > 0;
+            v.draw_lamps(encoder, eye, view, lamp_rays, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
             let late = v.caps().deferred;
             v.draw_shade(encoder);
@@ -68,6 +91,7 @@ impl Renderer {
                 }
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
+                    v.poll_visibility(&s.device);
                     v.prepare_clear(&s.device, read);
                     v.water_grid(self.grid.as_ref());
                     v.prepare_movers(eye, tracing.steps > 0);
@@ -99,8 +123,8 @@ impl Renderer {
             daylight: sky.daylight,
         };
         if let Some(grid) = &mut self.grid {
-            let history = self.stage.method().is_some();
-            grid.write_tracing(&s.queue, tracing, history);
+            grid.stable_reflection = stable_reflection;
+            grid.write_tracing(&s.queue, tracing, method.is_some());
         }
         for (name, effect) in &mut self.effects {
             effect.prepare(&s.device, &s.queue, encoder, &inputs);
@@ -115,11 +139,14 @@ impl Renderer {
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
         let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || self.peek.on();
-        let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
-            let input = v.cull_frame(view.eye_proj, eye)?;
-            let first = culler.first(&s.device, &s.queue, encoder, &input);
-            Some((v, culler, input, first))
-        });
+        let mut culled =
+            voxels
+                .zip(self.culler.as_mut())
+                .zip(first)
+                .and_then(|((v, culler), first)| {
+                    let input = v.cull_frame(view.eye_proj, eye)?;
+                    Some((v, culler, input, first))
+                });
         let cull_depth = CullDepth {
             view: &images.depth.view,
             size: images.render,
@@ -137,6 +164,10 @@ impl Renderer {
             }
             if let Some(t) = timer {
                 t.mark(encoder, "opaque");
+            }
+            let built_reflection_depth = v.build_reflection_depth(encoder);
+            if let (Some(t), true) = (timer, built_reflection_depth) {
+                t.mark(encoder, "reflection depth");
             }
             v.draw_clouds(encoder);
             if let Some(t) = timer {

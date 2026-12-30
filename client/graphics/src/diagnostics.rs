@@ -48,6 +48,12 @@ impl Renderer {
         last.map_or(&[], |r| &r.passes)
     }
 
+    /// 取走最近的 GPU 计时与分段结果。离屏基准逐帧等待并消费读数，避免复用上一帧。
+    pub fn take_gpu_timings(&mut self) -> Option<(f32, Vec<crate::PassTime>)> {
+        let timing = self.screen.timer.as_mut()?.take_last()?;
+        Some((timing.total_ms, timing.passes))
+    }
+
     /// 开关每个步骤的顶点、三角形、像素数量统计。会拖慢画面，只在分析时打开，
     /// 打开时的耗时不能当成绩。返回现在是否在统计；显卡或后端不支持时恒为假。
     pub fn set_gpu_counting(&mut self, on: bool) -> bool {
