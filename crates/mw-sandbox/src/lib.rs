@@ -3,6 +3,7 @@
 #![warn(missing_docs)]
 
 pub mod assay;
+pub mod banner_placement;
 pub mod bed;
 pub mod blocks;
 pub mod brewing;
