@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "tech_pearl_machine_egg_gold_t2_m",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 128,
+		"height": 128
+	},
+	"elements": [
+		{
+			"name": "tech_pearl_machine_egg_gold_t2_m",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						128,
+						128
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						128,
+						128
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "70068266-9bf0-5bdc-9d34-5a0eada1f639"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"70068266-9bf0-5bdc-9d34-5a0eada1f639"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "tech_pearl_machine_egg_gold_t2_m.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "0bcf2e7b-7522-5d4d-8dc3-f936b698751c",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAEgklEQVR42u3du47TQBSA4fNmvEZ6aKChoMDVCoEQFxnQVihQIaGVoKEBpGR3w71BLEGAxOMM8VrZxM6MPWOPHSfnL/5mJce7Ph+ObyRyYOQP6U3YCABgQwCAAEA6AVwWmZLeAKAdwB2RP23KXuRQZE79l237u4sZtOkCwEORf64AMHwAjxdz8gkAAOgGwFOR39RfAAAAAAAAAAAAAAAAAACngZwGAgAA2wJwzchX6j8AAGAYAGyNRN5QvFzbuXMA1428KVcHoPzLPzLyl8LzQVAGYJtXYwDLF3hmZL6sjKBq+AwxPoQqAFXzagxg/cXWX9QGgOH3j6AMwDWvVgBuGPm2zAXAd7d/08gPchf6dmADYJtX53uAuuEz3PYQfAFE3QP4HgMAYBgAoh4DhJwFVAGw/YGXRN7SKh8EdQCinwWEXAcIAcDA/RA0AbC1C0G+ABi0PwIVAI5EjrWmHoDm4bsQAAAAugDcMDLRGgAAAAAAcAzAMYB2APeNTHe10IG/FTktVwZgu5oHACUAqq7nA0AJANcdPSXHAMnxM5Oc+hb/fbnb9WcD/yAyy6oCYLunrwrAC5PMXPUBoKv1+wJgD6B4D6DuGGC9sSSTkAGMJT+fjlXX668DkG2jJ0Z+rrfnZwGji8YymozFnDcTc5yXWMsGlTc6b/U66eJfcHrqW/z1b/ZSRtNlTQDs+XWAzQGsNr57AKsh2AG8MOnMVR2AdusHQDQAX8ScfJHkpAmANnuAdusHwFYBjCWdhAAoLguAnQZgfw9PrWVQ8jaXB8COAyi+h6c1CACwtwDy5dOTXQOg7G4gAAAAAAAAAAAAAAAAAAAAbY+EAUD57WAAKH8gBADKHwkDAHsAAHAMAAAeCSsM4N1i4+cl1uoArJZPrdUBaLJ+7gZGAZBMso3r2vDdA2i+fgAAoDYAVADIh5A/bVs3gPWncovL508E1QFYfyIo5voB0BLAUeGR6/o2lzcXCPLSyuKvHwBRPh/ggZFJXUNevs1/DweAcgB7fzfwwMj3rNdG5tpbbgs1AJZ/MACKAJYIVAGgYgAAgK5jACoOX+UjYVcXy2qNj4kDAAAAoPz7Au4YOdNYBoAvjFAMgG8MAQAACACkDQAIlH9tXNZtI3MqFuuLIwcPgGH7IwAAAAAAAAAAgINADgL3CgD5BQAA7C+AKyLvaZUqAAzcD4EKAIvXmMbIdyMfiEz6DgAOALGG74tgG8MPQaASwJGYT6/EfG5StmwTAM9FPvYVADwAtKktgEORWXloMX8GAAAAYGgAOAYIAGD73NpdPQjUcBZgm1djAFWfWberp4H7fB2gal6NAbg+tZILQcME4JpXKwC2z60NAQCC9sMPAWCbV697AG4IdXsjqNc9QJNjANdeAAjhgw8FEPUYIOQsIAQBheUafudnASHXAVwIgBBv8OXhD+pCUB0Cap9tW28dQCJyZouBxc21nQcLgPoJAAAYDoBbRn5S9wEAALwFEAAIAAQAAMQB0DSGMAwATQOAdgD3jPwivQEAAGwEABAACAAEAAIAqeo/2fR1C9U2JtMAAAAASUVORK5CYII="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}
