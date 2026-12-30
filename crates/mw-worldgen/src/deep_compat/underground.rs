@@ -4,8 +4,9 @@
 //! 保证跨区块无缝连续、确定性与低开销。仅修改普通岩石与深层岩。
 
 use super::height::{
-    hash3_q, lerp_q12, surface_coord, value3_q12, MAX_Y, Q12, SALT_CAVERN, SALT_CAVE_A,
-    SALT_CAVE_B, SALT_GRAVEL_POCKET, SALT_ORE_CLUSTER, SALT_ORE_SELECT, SEA_LEVEL,
+    hash3_q, lerp_q12, surface_coord, value3_q12, DEEP_SALT_CAVERN, DEEP_SALT_CAVE_A,
+    DEEP_SALT_CAVE_B, DEEP_SALT_GRAVEL_POCKET, DEEP_SALT_ORE_CLUSTER, DEEP_SALT_ORE_SELECT, MAX_Y,
+    Q12, SEA_LEVEL,
 };
 use super::terrain::BEDROCK_TOP;
 use crate::access::{ChunkAccess, SIZE};
@@ -88,7 +89,7 @@ fn interp_grid(grid: &[i64; GRID_NODES], lx: usize, ly: usize, lz: usize) -> i64
 fn pick_ore(seed: i64, p: &Palette, x: Coord, y: Coord, z: Coord) -> Option<BlockId> {
     let cluster = hash3_q(
         seed,
-        SALT_ORE_CLUSTER,
+        DEEP_SALT_ORE_CLUSTER,
         x.div_euclid(2),
         y.div_euclid(2),
         z.div_euclid(2),
@@ -96,7 +97,7 @@ fn pick_ore(seed: i64, p: &Palette, x: Coord, y: Coord, z: Coord) -> Option<Bloc
     if cluster % 1000 >= 28 {
         return None;
     }
-    let pick = hash3_q(seed, SALT_ORE_SELECT, x, y, z);
+    let pick = hash3_q(seed, DEEP_SALT_ORE_SELECT, x, y, z);
     if pick % 100 >= 55 {
         return None;
     }
@@ -142,13 +143,13 @@ impl Stage for DeepCompatUndergroundStage {
         let (ox, oy, oz) = chunk.origin();
         let min_carve = BEDROCK_TOP + 1;
         let max_possible = MAX_Y - 12;
-        if oy + SIZE <= min_carve || oy > max_possible {
+        if oy.saturating_add(SIZE) <= min_carve || oy > max_possible {
             return;
         }
 
-        let cave_a = sample_grid(ctx.seed, SALT_CAVE_A, ox, oy, oz, 36, 20);
-        let cave_b = sample_grid(ctx.seed, SALT_CAVE_B, ox, oy, oz, 36, 20);
-        let cavern = sample_grid(ctx.seed, SALT_CAVERN, ox, oy, oz, 48, 28);
+        let cave_a = sample_grid(ctx.seed, DEEP_SALT_CAVE_A, ox, oy, oz, 36, 20);
+        let cave_b = sample_grid(ctx.seed, DEEP_SALT_CAVE_B, ox, oy, oz, 36, 20);
+        let cavern = sample_grid(ctx.seed, DEEP_SALT_CAVERN, ox, oy, oz, 48, 28);
 
         let mut tops = [0 as Coord; COL_COUNT];
         for lz in 0..SIZE {
@@ -195,7 +196,7 @@ impl Stage for DeepCompatUndergroundStage {
                         continue;
                     }
 
-                    if value3_q12(ctx.seed, SALT_GRAVEL_POCKET, x, y, z, 20, 12) > 2050 {
+                    if value3_q12(ctx.seed, DEEP_SALT_GRAVEL_POCKET, x, y, z, 20, 12) > 2050 {
                         chunk.set(x, y, z, p.gravel);
                     } else if let Some(ore) = pick_ore(ctx.seed, p, x, y, z) {
                         chunk.set(x, y, z, ore);

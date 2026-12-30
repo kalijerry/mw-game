@@ -193,7 +193,7 @@ fn underground_carves_caves_and_places_ores() {
     }
     assert!(caves > 50, "地下应生成洞穴空间，实际 {caves}");
     assert!(ores > 20, "地下应散布矿物，实际 {ores}");
-    let _ = lava;
+    assert!(lava > 0, "深层溶洞应生成熔岩，实际 {lava}");
 }
 
 #[test]

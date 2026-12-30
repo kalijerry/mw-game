@@ -4,7 +4,8 @@
 //! `Y = 0` 附近普通岩石向深层岩的平滑过渡，以及按温度/湿度/海拔选定的地表覆盖。
 
 use super::height::{
-    hash3_q, sample_climate, surface_coord, MAX_Y, MIN_Y, SALT_BEDROCK, SALT_DEEP_STRATA, SEA_LEVEL,
+    hash3_q, sample_climate, surface_coord, DEEP_SALT_BEDROCK, DEEP_SALT_DEEP_STRATA, MAX_Y, MIN_Y,
+    SEA_LEVEL,
 };
 use crate::access::{ChunkAccess, SIZE};
 use crate::generator::{GenCtx, Stage};
@@ -32,7 +33,7 @@ pub(crate) fn is_bedrock(seed: i64, x: Coord, y: Coord, z: Coord) -> bool {
         return false;
     }
     let permille = ((BEDROCK_TOP + 1 - y) * 200) as u64;
-    hash3_q(seed, SALT_BEDROCK, x, y, z) % 1000 < permille
+    hash3_q(seed, DEEP_SALT_BEDROCK, x, y, z) % 1000 < permille
 }
 
 /// 在 `Y = 0..=7` 之间按确定性千分比平滑将普通岩石过渡为深层岩。
@@ -45,7 +46,7 @@ pub(crate) fn rock_at(seed: i64, p: &Palette, x: Coord, y: Coord, z: Coord) -> B
         return p.stone;
     }
     let deep_permille = (((DEEP_STRATA_TOP + 1 - y) * 1000) / (DEEP_STRATA_TOP + 2)) as u64;
-    if hash3_q(seed, SALT_DEEP_STRATA, x, y, z) % 1000 < deep_permille {
+    if hash3_q(seed, DEEP_SALT_DEEP_STRATA, x, y, z) % 1000 < deep_permille {
         p.decor.deep_stone
     } else {
         p.stone
@@ -107,7 +108,7 @@ impl Stage for DeepCompatTerrainStage {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let y_start = oy.max(MIN_Y);
-        let y_end = (oy + SIZE - 1).min(MAX_Y);
+        let y_end = oy.saturating_add(SIZE - 1).min(MAX_Y);
         if y_start > y_end {
             return;
         }

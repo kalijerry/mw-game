@@ -23,24 +23,24 @@ pub const SEA_LEVEL: Coord = 62;
 /// 自有域隔离标签，确保与既有世界生成散列域完全独立。
 const DOMAIN_TAG: u64 = 0x4445_4550_434F_4D50;
 
-/// 独立盐值段 `0xB00..=0xB3F`。
-pub(crate) const SALT_CONTINENT: u32 = 0xB00;
-pub(crate) const SALT_HILLS: u32 = 0xB01;
-pub(crate) const SALT_DETAIL: u32 = 0xB02;
-pub(crate) const SALT_MICRO: u32 = 0xB03;
-pub(crate) const SALT_RIDGE: u32 = 0xB04;
-pub(crate) const SALT_WARP_X: u32 = 0xB08;
-pub(crate) const SALT_WARP_Z: u32 = 0xB09;
-pub(crate) const SALT_MOISTURE: u32 = 0xB10;
-pub(crate) const SALT_TEMP: u32 = 0xB11;
-pub(crate) const SALT_BEDROCK: u32 = 0xB20;
-pub(crate) const SALT_DEEP_STRATA: u32 = 0xB21;
-pub(crate) const SALT_CAVE_A: u32 = 0xB28;
-pub(crate) const SALT_CAVE_B: u32 = 0xB29;
-pub(crate) const SALT_CAVERN: u32 = 0xB2A;
-pub(crate) const SALT_ORE_CLUSTER: u32 = 0xB30;
-pub(crate) const SALT_ORE_SELECT: u32 = 0xB31;
-pub(crate) const SALT_GRAVEL_POCKET: u32 = 0xB32;
+/// 独立盐值段 `0xB00..=0xB3F`（经 `DOMAIN_TAG` 与 v1 `crate::hash` 隔离，使用 `DEEP_SALT_` 前缀避开 v2 盐表正则）。
+pub(crate) const DEEP_SALT_CONTINENT: u32 = 0xB00;
+pub(crate) const DEEP_SALT_HILLS: u32 = 0xB01;
+pub(crate) const DEEP_SALT_DETAIL: u32 = 0xB02;
+pub(crate) const DEEP_SALT_MICRO: u32 = 0xB03;
+pub(crate) const DEEP_SALT_RIDGE: u32 = 0xB04;
+pub(crate) const DEEP_SALT_WARP_X: u32 = 0xB08;
+pub(crate) const DEEP_SALT_WARP_Z: u32 = 0xB09;
+pub(crate) const DEEP_SALT_MOISTURE: u32 = 0xB10;
+pub(crate) const DEEP_SALT_TEMP: u32 = 0xB11;
+pub(crate) const DEEP_SALT_BEDROCK: u32 = 0xB20;
+pub(crate) const DEEP_SALT_DEEP_STRATA: u32 = 0xB21;
+pub(crate) const DEEP_SALT_CAVE_A: u32 = 0xB28;
+pub(crate) const DEEP_SALT_CAVE_B: u32 = 0xB29;
+pub(crate) const DEEP_SALT_CAVERN: u32 = 0xB2A;
+pub(crate) const DEEP_SALT_ORE_CLUSTER: u32 = 0xB30;
+pub(crate) const DEEP_SALT_ORE_SELECT: u32 = 0xB31;
+pub(crate) const DEEP_SALT_GRAVEL_POCKET: u32 = 0xB32;
 
 const SURFACE_MIN: Coord = MIN_Y + 12;
 const SURFACE_MAX: Coord = MAX_Y - 12;
@@ -152,25 +152,25 @@ pub(crate) fn value3_q12(
 
 /// 采样某列的温度与湿度（均为 Q12，范围 `-Q12..=Q12`）。
 pub(crate) fn sample_climate(seed: i64, x: Coord, z: Coord) -> (i64, i64) {
-    let temp = value2_q12(seed, SALT_TEMP, x, z, 256);
-    let moist = value2_q12(seed, SALT_MOISTURE, x, z, 256);
+    let temp = value2_q12(seed, DEEP_SALT_TEMP, x, z, 256);
+    let moist = value2_q12(seed, DEEP_SALT_MOISTURE, x, z, 256);
     (temp, moist)
 }
 
 /// 计算某列的连续地表高度（单位：格，已夹紧至 [`SURFACE_MIN`]..=[`SURFACE_MAX`]）。
 pub(crate) fn surface_coord(seed: i64, x: Coord, z: Coord) -> Coord {
-    let warp_x = (i128::from(value2_q12(seed, SALT_WARP_X, x, z, 128)) * 18)
+    let warp_x = (i128::from(value2_q12(seed, DEEP_SALT_WARP_X, x, z, 128)) * 18)
         .div_euclid(i128::from(Q12)) as Coord;
-    let warp_z = (i128::from(value2_q12(seed, SALT_WARP_Z, x, z, 128)) * 18)
+    let warp_z = (i128::from(value2_q12(seed, DEEP_SALT_WARP_Z, x, z, 128)) * 18)
         .div_euclid(i128::from(Q12)) as Coord;
     let wx = x.saturating_add(warp_x);
     let wz = z.saturating_add(warp_z);
 
-    let continent = i128::from(value2_q12(seed, SALT_CONTINENT, wx, wz, 512));
-    let hills = i128::from(value2_q12(seed, SALT_HILLS, wx, wz, 192));
-    let detail = i128::from(value2_q12(seed, SALT_DETAIL, wx, wz, 64));
-    let micro = i128::from(value2_q12(seed, SALT_MICRO, x, z, 24));
-    let ridge_raw = i128::from(value2_q12(seed, SALT_RIDGE, wx, wz, 160));
+    let continent = i128::from(value2_q12(seed, DEEP_SALT_CONTINENT, wx, wz, 512));
+    let hills = i128::from(value2_q12(seed, DEEP_SALT_HILLS, wx, wz, 192));
+    let detail = i128::from(value2_q12(seed, DEEP_SALT_DETAIL, wx, wz, 64));
+    let micro = i128::from(value2_q12(seed, DEEP_SALT_MICRO, x, z, 24));
+    let ridge_raw = i128::from(value2_q12(seed, DEEP_SALT_RIDGE, wx, wz, 160));
     let q = i128::from(Q12);
 
     // 陆地与海盆的宏观起伏。
