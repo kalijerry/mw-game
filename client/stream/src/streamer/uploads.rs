@@ -80,7 +80,7 @@ impl UploadQueue {
         !self.is_empty() && self.frames == OLDEST_EVERY - 1
     }
 
-    fn ordered(&self, center: ChunkPos) -> Vec<ChunkPos> {
+    fn ordered(&self, priority: motion::ViewPriority) -> Vec<ChunkPos> {
         let oldest = self
             .oldest_due()
             .then(|| self.pending.values().map(|entry| entry.revision).min())
@@ -91,7 +91,7 @@ impl UploadQueue {
             (
                 Some(entry.revision) != oldest,
                 !entry.interactive,
-                pos.dist_sq(center),
+                priority.distance(*pos),
                 entry.revision,
             )
         });
@@ -146,7 +146,7 @@ impl ChunkStreamer {
         let mut count = out.meshes.len();
         let mut bytes: usize = out.meshes.iter().map(mesh_bytes).sum();
         let mut sent = group_committed;
-        for pos in self.uploads.ordered(self.center) {
+        for pos in self.uploads.ordered(self.view_priority()) {
             let entry = &self.uploads.pending[&pos];
             if self.latest.get(&pos) != Some(&entry.revision) {
                 self.uploads.remove(pos);
