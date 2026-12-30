@@ -87,19 +87,19 @@ fn forest_shade(cell: vec2<i32>, crown: Crown, local: vec2<f32>, footprint: f32)
     if (resolved <= 0.0) { return 1.0; }
     let under = crown_cover(crown, local);
     let day = smoothstep(0.08, 0.30, u.sun.y);
-    var cast = 0.0;
+    var projected = 0.0;
     if (day > 0.0) {
         // 用代表性树冠高度估长度，压短低太阳时的长影；每片元最多补读一次树冠。
         let probe = local + u.sun.xz * (3.2 / max(u.sun.y, 0.68));
         let offset = floor(probe / u.field.z);
         let at = cell + vec2<i32>(offset);
         if (all(offset == vec2<f32>(0.0))) {
-            cast = crown_cover(crown, probe);
+            projected = crown_cover(crown, probe);
         } else if (all(vec2<u32>(at) < vec2<u32>(u32(SIZE)))) {
-            cast = crown_cover(crown_of(at), probe - offset * u.field.z);
+            projected = crown_cover(crown_of(at), probe - offset * u.field.z);
         }
     }
-    return 1.0 - max(0.15 * under, 0.27 * day * cast) * resolved;
+    return 1.0 - max(0.15 * under, 0.27 * day * projected) * resolved;
 }
 
 // 格里碰上的一面。
