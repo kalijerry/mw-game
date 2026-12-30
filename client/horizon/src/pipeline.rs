@@ -69,6 +69,8 @@ pub fn source(samples: u32, early: bool) -> String {
         + include_str!("rings.wgsl")
         + "\n"
         + include_str!("aerial.wgsl")
+        + "\n"
+        + include_str!("water.wgsl")
 }
 
 impl Pipeline {
