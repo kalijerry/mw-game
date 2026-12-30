@@ -60,61 +60,18 @@ fn slope(cell: vec2<i32>, block: vec2<f32>) -> vec3<f32> {
     return normalize(vec3<f32>(both.x, 1.0, both.y));
 }
 
-struct FoliageHit {
-    t: f32,
-    normal: vec3<f32>,
-    shade: f32,
-}
-
-// 树冠只在原来那一格里求交。轮廓从树干上方开始，往下向格心略倾，给相邻树冠留出空隙。
-fn foliage_hit(crown: Crown, foot: f32, from_: vec2<f32>, way: vec2<f32>,
-    climb: f32, start: f32, end: f32) -> FoliageHit {
-    let miss = FoliageHit(-1.0, vec3<f32>(0.0), 1.0);
+// 树冠在离树干 `off`（方块）处从多高到多高，没有时下面高过上面。
+fn crown_span(crown: Crown, foot: f32, off: vec2<f32>) -> vec2<f32> {
     let top = foot + crown.top;
     let base = top - crown.thick;
-    let y0 = u.eye.y + climb * start;
-    let y1 = u.eye.y + climb * end;
-    if (min(y0, y1) > top || max(y0, y1) < base || crown.thick <= 0.0) { return miss; }
-
-    var enter = start;
-    var leave = end;
-    if (climb != 0.0) {
-        let caps = (vec2<f32>(base, top) - u.eye.y) / climb;
-        enter = max(start, min(caps.x, caps.y));
-        leave = min(end, max(caps.x, caps.y));
+    let radius2 = dot(off, off);
+    if (crown.pointed) {
+        let reach = sqrt(radius2);
+        return vec2<f32>(base + floor(reach * 0.5), top - floor(reach * crown.thick * 0.36));
     }
-    // 只用树自身的数据变动宽窄，滑动取样窗口时同一棵树的冠形不变。
-    let width = fract(crown.top * 0.618 + crown.thick * 0.382);
-    let inv_radius = 1.0 / select(mix(1.58, 1.70, width), mix(1.66, 1.88, width), crown.pointed);
-    let lean = (u.field.z * 0.5 - crown.trunk) * 0.90;
-    let inv_thick = 1.0 / crown.thick;
-    let h = clamp((top - (u.eye.y + climb * enter)) * inv_thick, 0.0, 1.0);
-    let dh = -climb * inv_thick;
-    let q = (from_ + way * enter - crown.trunk - lean * h) * inv_radius;
-    let dq = (way - lean * dh) * inv_radius;
-    // h 从树顶往下。圆冠中间最宽；尖冠从梢到下缘逐渐展开。
-    let profile = select(vec2<f32>(4.0, -4.0), vec2<f32>(0.10, 0.90), crown.pointed);
-    let c = dot(q, q) - h * (profile.x + profile.y * h);
-    var into = 0.0;
-    if (c > 0.0) {
-        let a = dot(dq, dq) - profile.y * dh * dh;
-        let half_b = dot(q, dq) - dh * (profile.x * 0.5 + profile.y * h);
-        let discriminant = half_b * half_b - a * c;
-        if (discriminant < 0.0) { return miss; }
-        let root = sqrt(discriminant) - half_b;
-        if (root <= 0.0) { return miss; }
-        into = c / root;
-    }
-    if (into > leave - enter) { return miss; }
-
-    let at = clamp(h + dh * into, 0.0, 1.0);
-    let side = 2.0 * (q + dq * into) * inv_radius;
-    let up = (profile.x + 2.0 * profile.y * at + dot(side, lean)) * inv_thick;
-    // 针叶下缘接向背光的底面。天光随冠内高度连续变化。
-    let rim = select(0.0, smoothstep(0.83, 1.0, at), crown.pointed);
-    let shade = mix(0.69, 1.0, smoothstep(0.04, 0.88, 1.0 - at));
-    let normal = normalize(mix(vec3<f32>(side.x, up, side.y), vec3<f32>(0.0, -1.0, 0.0), rim));
-    return FoliageHit(enter + into, normal, shade);
+    // 圆冠下缘离树心约 1.67 格处抬一格，直接用半径平方判断。
+    let rim = step(2.777778, radius2);
+    return vec2<f32>(base + rim, top - min(floor(radius2 * 0.42), crown.thick));
 }
 
 // 格里碰上的一面。
@@ -158,9 +115,6 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
     var t = start;
     var came = side;
     var at = clamp(floor((from_ + way * t) / size), vec2<f32>(0.0), vec2<f32>(last));
-    // 与地面细分无关，每格只求一次。后面与各个台阶按射线距离比较。
-    var foliage = FoliageHit(-1.0, vec3<f32>(0.0), 1.0);
-    if (crown.top > 0.0) { foliage = foliage_hit(crown, foot, from_, way, climb, start, end); }
     for (var i = 0; i < 8; i++) {
         let next = ((at + ahead) * size - from_) / way;
         let out = min(max(min(next.x, next.y), t), end);
@@ -173,31 +127,33 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
         var hit = crossing(vec2<f32>(-1e5, top), y0, y1, climb, t);
         var kind = select(0u, 1u, is_wet);
         var shade = 1.0;
+        var smooth_ = vec3<f32>(0.0, 1.0, 0.0);
         if (crown.top > 0.0) {
             let off = middle - crown.trunk;
-            if (size <= 1.0 && all(abs(off) < vec2<f32>(0.6))) {
-                let twig = foot + crown.top - crown.thick * 0.78;
-                let trunk = crossing(vec2<f32>(top, twig), y0, y1, climb, t);
-                if (trunk.t >= 0.0 && (hit.t < 0.0 || trunk.t < hit.t)) {
-                    hit = trunk;
-                    kind = 3u;
-                    shade = 0.67;
-                }
-            }
-            if (foliage.t >= t && foliage.t <= out && (hit.t < 0.0 || foliage.t <= hit.t)) {
-                return Struck(true, foliage.t, foliage.normal, foliage.normal, 2u, foliage.shade, middle);
-            }
-            if (hit.t >= 0.0 && kind == 0u) {
-                // 按实际落点估算冠下天光，林缘和空隙逐渐变亮，水面沿用自己的光照。
-                let under = from_ + way * hit.t - crown.trunk;
-                shade = mix(0.73, 1.0, smoothstep(0.26, 2.10, dot(under, under)));
+            // 粗看时整格是一团树冠。
+            let span = crown_span(crown, foot, select(off, vec2<f32>(0.5), size >= u.field.z));
+            let leaves = crossing(vec2<f32>(max(span.x, top), span.y), y0, y1, climb, t);
+            if (span.x > top) { shade = 0.69; }
+            if (leaves.t >= 0.0 && (hit.t < 0.0 || leaves.t <= hit.t)) {
+                hit = leaves;
+                kind = 2u;
+                // 用叶面实际命中处的朝向打光，粗档也能显出朝阳的一侧。
+                let at_leaf = from_ + way * leaves.t - crown.trunk;
+                let high = clamp((u.eye.y + climb * leaves.t - span.x) / max(crown.thick, 1.0), 0.0, 1.0);
+                shade = 0.72 + 0.28 * high;
+                smooth_ = normalize(vec3<f32>(at_leaf.x, 1.45, at_leaf.y));
+            } else if (hit.t < 0.0 && size <= 1.0 && all(abs(off) < vec2<f32>(0.6))) {
+                hit = crossing(vec2<f32>(top, span.x), y0, y1, climb, t);
+                kind = 3u;
+                shade = 0.6;
+                smooth_ = vec3<f32>(0.0, 1.0, 0.0);
             }
         }
         if (hit.t >= 0.0) {
             var face = vec3<f32>(0.0, select(1.0, -1.0, climb > 0.0 && !hit.from_side), 0.0);
             if (hit.from_side && came == 0) { face = vec3<f32>(-sign(d.x), 0.0, 0.0); }
             if (hit.from_side && came == 1) { face = vec3<f32>(0.0, 0.0, -sign(d.y)); }
-            return Struck(true, hit.t, face, vec3<f32>(0.0, 1.0, 0.0), kind, shade, middle);
+            return Struck(true, hit.t, face, smooth_, kind, shade, middle);
         }
         if (out >= end) { break; }
         if (next.x < next.y) { at.x += sign(way.x); came = 0; } else { at.y += sign(way.y); came = 1; }
