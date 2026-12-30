@@ -1,0 +1,13 @@
+{
+  "base:tinted_glass": {
+    "faces": {
+      "all": "tinted_glass"
+    },
+    "inside": {
+      "tint": "#343040"
+    },
+    "joins": "sheet",
+    "model": "faces",
+    "render": "translucent"
+  }
+}
