@@ -108,7 +108,9 @@ fn read_category(
         } else {
             name.strip_suffix(".json")
                 .filter(|stem| !stem.is_empty())
-                .with_context(|| format!("expected a JSON resource file at '{}'", child.display()))?
+                .with_context(|| {
+                    format!("expected a JSON resource file at '{}'", child.display())
+                })?
         };
         let id = if prefix.is_empty() {
             segment.to_owned()

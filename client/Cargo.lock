@@ -2005,6 +2005,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-physics",
+ "mw-vitals",
  "serde",
  "serde_json",
 ]
@@ -3700,7 +3701,6 @@ dependencies = [
  "mw-factory-host",
  "mw-far-terrain",
  "mw-fleet",
- "mw-fluidfield",
  "mw-forge-ring",
  "mw-gear",
  "mw-gun-deck",
@@ -3748,7 +3748,6 @@ dependencies = [
  "mw-space-store",
  "mw-space-walk",
  "mw-stream",
- "mw-trace",
  "mw-transport",
  "mw-vault",
  "mw-vault-host",
