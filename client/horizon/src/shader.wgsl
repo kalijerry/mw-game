@@ -84,7 +84,7 @@ fn far(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     // 近处已经画了东西的像素不动。
     if (depth_at(vec2<i32>(at.xy)) < 1.0) { discard; }
     let size = vec2<f32>(depth_size());
-    let hit = horizon_ground(at.xy, size, true);
+    let hit = horizon_ground(at.xy, size, true).hit;
     if (!hit.found) { discard; }
     return shade(hit);
 }
@@ -99,8 +99,8 @@ struct Lit {
 fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     let size = vec2<f32>(u.sky_up.w, u.sky_side.w);
     // 这里和真方块比深度，不能画进它们管的范围，否则会和脚下的地面叠在一起。
-    let hit = horizon_ground(at.xy, size, false);
-    let outside = hit.flat_distance > u.detail.x * u.field.z;
+    let result = horizon_ground(at.xy, size, false);
+    let hit = result.hit;
     if (!hit.found) { discard; }
     let clip = u.eye_proj * vec4<f32>(hit.at - u.eye.xyz, 1.0);
     let depth = clamp(clip.z / clip.w, 0.0, 0.999999);
@@ -110,7 +110,7 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     if (kept <= 0.0) { discard; }
     // 水面四周没有比它低的，擦着格边也算顶面。
     if (hit.wet) {
-        let water = under_sea(hit, outside);
+        let water = under_sea(hit, result.outside);
         let sea = vec4(through_air(water.rgb, hit), water.a);
         // 倒影里碰得到的是更高处的湖，不用给水面通道做记号。
         return Lit(select(sea, vec4<f32>(sea.rgb * kept, kept), u.eye.y < u.main_light.w), depth);
