@@ -67,6 +67,7 @@ impl Site {
         }
     }
 
+    /// 编码断面表为字节，按位置与掩码逐条记录。
     pub fn save_cuts(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.cuts.len() * RECORD);
         for (p, &mask) in &self.cuts {

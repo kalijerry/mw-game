@@ -17,6 +17,7 @@ use mw_world::{
 use crate::role::{classify, Role};
 use crate::topology::{RackList, Topology};
 
+/// 世界里库网方块的摆放记录、断面表与缓存的通道拓扑。
 #[derive(Clone, Debug, Default)]
 pub struct Site {
     roles: BTreeMap<BlockId, Role>,
@@ -38,6 +39,7 @@ fn cell(p: BlockPos) -> [Coord; 3] {
 }
 
 impl Site {
+    /// 根据方块表创建一个空的库网场地。
     pub fn new(reg: &dyn BlockRegistry) -> Self {
         Self {
             roles: classify(reg),
@@ -156,10 +158,12 @@ impl Site {
         }
     }
 
+    /// 查询 `pos` 处登记的库网角色。
     pub fn role_at(&self, pos: BlockPos) -> Option<Role> {
         self.placed.get(&pos).copied()
     }
 
+    /// 查询 `pos` 处占通道设备的编号。
     pub fn device_id(&self, pos: BlockPos) -> Option<DeviceId> {
         self.ids.get(&pos).copied()
     }
@@ -171,6 +175,7 @@ impl Site {
         v
     }
 
+    /// 生成供 `mw-vault` 计算通道用的当前布局快照。
     pub fn layout(&self) -> Layout {
         let mut out = Layout {
             cuts: self.cuts.iter().map(|(&p, &m)| (cell(p), m)).collect(),
@@ -247,6 +252,7 @@ impl Site {
         self.ids.iter().find(|&(_, &i)| i == id).map(|(&p, _)| p)
     }
 
+    /// 判断 `pos` 处设备是否在线。
     pub fn online(&self, pos: BlockPos) -> bool {
         self.verdicts().get(&pos).is_some_and(Verdict::online)
     }
