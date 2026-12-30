@@ -255,6 +255,7 @@ impl FactoryState {
                     PowerFeed::Loose,
                 )
             });
+        let (state, reason) = self.structure_hold(pos, process.as_ref(), unpicked, (state, reason));
         let (reason, reason_item, missing) =
             assembly_override(assembly, state, (reason, reason_item, missing));
         let feed = match (&process, feed) {

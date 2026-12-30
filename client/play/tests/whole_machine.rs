@@ -23,6 +23,14 @@ const DRAWN_TALL: [&str; 9] = [
     "base:cask_crane_t6",
 ];
 
+/// 只占一格的零件：有立体造型，方块照普通单格登记，不进整机占格表。
+const ONE_CELL_PARTS: [&str; 4] = [
+    "base:acclimator_t3",
+    "base:gear_large",
+    "base:gear_shaft",
+    "base:gear_small",
+];
+
 #[test]
 fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
     let models = models();
@@ -41,8 +49,12 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .into_iter()
         .partition(|(block, _)| block.starts_with("base:voyage_"));
     assert!(parts.values().all(|size| *size == [1, 1, 1]), "{parts:?}");
+    for name in ONE_CELL_PARTS {
+        assert_eq!(machines.get(name), Some(&[1, 1, 1]), "{name}");
+    }
     let machines: BTreeMap<_, _> = machines
         .into_iter()
+        .filter(|(block, _)| !ONE_CELL_PARTS.contains(block))
         .filter(|(block, _)| !DRAWN_TALL.contains(block))
         .collect();
     assert_eq!(machines, hulls);

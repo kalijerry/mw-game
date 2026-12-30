@@ -154,9 +154,6 @@ pub fn register_copper_golem_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, 
 
 /// 本主题补登记的物品（见 `themes::tool_group`）。
 pub(crate) const TOOL_GROUP: &[&str] = &[
-    "gold_nugget",
-    "gold_ingot",
-    "gold_block",
     "carved_pumpkin",
     "copper_chest",
     "copper_chest_exposed",

@@ -120,8 +120,11 @@ pub struct Settings {
     pub depth_blur: bool,
     /// 光追全局光照，只有最高档光影有。
     pub global_light: bool,
-    /// 遮挡剔除：被墙挡住的区块不画。默认关。
+    /// 遮挡剔除：被墙挡住的区块不画。默认开。键名换过，默认关时期存下的值不再读。
+    #[serde(rename = "cull_hidden")]
     pub occlusion_culling: bool,
+    /// 光影选最低时也画超远视距。
+    pub basic_horizon: bool,
     /// 天际融合雾效：将天空背景色自然混入地形视距边缘雾气。
     #[serde(default)]
     pub improved_fog: bool,
@@ -224,7 +227,8 @@ impl Default for Settings {
             glow: false,
             depth_blur: false,
             global_light: true,
-            occlusion_culling: false,
+            occlusion_culling: true,
+            basic_horizon: false,
             improved_fog: false,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),

@@ -4,6 +4,7 @@ mod compartment_tank;
 mod forming;
 mod paused;
 mod process;
+mod process_status;
 pub use process::process_lines;
 
 use mw_factory_host::{
@@ -135,6 +136,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
     }
     if (w.state, w.reason) == (WindowState::Idle, 7) {
         return crate::i18n::tr("play.factory.reactor_unsheltered");
+    }
+    if let Some(reason) = process_status::idle_reason(w) {
+        return crate::i18n::tr_args("play.factory.idle", &[("reason", &reason)]);
     }
     if w.state == WindowState::Idle
         && matches!(

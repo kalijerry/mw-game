@@ -20,6 +20,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Fov),
             Cell::Field(Field::BushyLeaves),
             Cell::Field(Field::GroundCover),
+            Cell::Field(Field::BasicHorizon),
             // ② 光影与材质
             Cell::Field(Field::Shaders),
             #[cfg(any(target_os = "windows", target_os = "macos"))]

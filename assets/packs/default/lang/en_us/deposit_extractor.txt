@@ -6,3 +6,4 @@ block.extractor_casing_t6 = Extractor Tower Section
 block.extractor_drill_head = Extractor Drill Head
 fluid.extractor_focus_medium = Focus Medium
 play.process.stall.missing_survey = Use a survey probe on the controller to read deposit compositions.
+play.fluid.extractor_focus_medium = Focus Medium

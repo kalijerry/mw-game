@@ -2,3 +2,4 @@ item.assembly_servo_drive = Assembly Servo Drive
 play.assembly.wait.missing = Stage {stage} needs {item} ×{short}
 play.assembly.wait.occupied = Stage {stage} is occupied. The previous stage is waiting.
 play.assembly.wait.output_space = Stage 1 needs room for one batch in the output buffer.
+play.assembly.wait.length = The chosen recipe needs a line of {need} stages

@@ -307,7 +307,7 @@
    "rewards": [
     {
      "type": "item",
-     "item": "ingot_gold",
+     "item": "gold_ingot",
      "count": 8
     }
    ],

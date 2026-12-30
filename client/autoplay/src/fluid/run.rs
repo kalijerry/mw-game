@@ -2,6 +2,7 @@
 
 use super::layout::INLET_COVER;
 use super::layout::{Layout, FREE_SOURCE};
+use super::reactor::{self, CATALYST, ITEM_OUT, SUPPLY};
 use super::{drive, Plan, Stage, SHORE_PUMP};
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
@@ -36,6 +37,10 @@ impl Bot {
         if covers > 0 {
             *need.entry(INLET_COVER).or_default() += covers;
         }
+        let furnace = plan.is_furnace();
+        if furnace {
+            *need.entry(CATALYST).or_default() += 1;
+        }
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
         // 支线在前：源头先投料。顺序和版面里的主格一致。
@@ -49,7 +54,11 @@ impl Bot {
                 self.supply(&[(drive::FUEL.to_owned(), drive::FUEL_LOT)], 1, depth)?;
                 self.release(drive::FUEL, drive::FUEL_LOT);
             }
-            self.lay(&plan, wet)
+            // 炉体各块右键会开窗口：蹲着摆。
+            self.sneaking = furnace;
+            let laid = self.lay(&plan, wet);
+            self.sneaking = false;
+            laid
         });
         for (k, n) in &need {
             self.release(k, *n);
@@ -98,11 +107,23 @@ impl Bot {
             }
         }
         let lots = counts[last];
+        // 反应炉：耗材口先塞催化剂，成品从出料口取。
+        let furnace = plan.is_furnace();
+        if furnace {
+            self.insert(target.offset(SUPPLY), CATALYST, 1)?;
+        }
+        let tray = match furnace {
+            true => target.offset(ITEM_OUT),
+            false => target,
+        };
         let product = &line[last].product;
         let want = line[last].out * lots;
         let mut most = w.secs * f64::from(lots) * PATIENCE + 60.0;
         if steam {
             most = drive::patience(most, line.len());
+        }
+        if furnace {
+            most += reactor::WARM_UP;
         }
         // 版面长了，投完料可能离末级很远；开窗要够得着。
         let big = steam || self.footprint(&line[last].machine).len() > 1;
@@ -112,7 +133,7 @@ impl Bot {
         let made = loop {
             self.wait(2.0);
             spent += 2.0;
-            let out = self.window(target).map_or(0, |window| {
+            let out = self.window(tray).map_or(0, |window| {
                 let ours = window.outputs.iter().filter(|(k, _)| k == product);
                 ours.map(|(_, n)| *n).sum::<u32>()
             });
@@ -140,7 +161,11 @@ impl Bot {
             format!("{e}。{}", states.join("；"))
         });
         self.attend(target, big)?;
-        self.collect(target)?;
+        self.collect(tray)?;
+        if furnace {
+            // 没用掉的催化剂拿回来。
+            self.unload(target.offset(SUPPLY))?;
+        }
         for (stage, &pos) in line.iter().zip(&at) {
             let big = steam || self.footprint(&stage.machine).len() > 1;
             self.attend(pos, big)?;

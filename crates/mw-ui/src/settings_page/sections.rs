@@ -185,6 +185,7 @@ pub(super) fn describe_entry(
                 }
                 Field::Vsync | Field::FpsCap | Field::ShowFps => "settings.desc.fps",
                 Field::Occlusion => "settings.desc.occlusion",
+                Field::BasicHorizon => "settings.desc.basic_horizon",
                 _ => tab_desc_key(tab),
             };
             (crate::i18n::tr(key), effect_badge(*f), false)

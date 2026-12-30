@@ -224,7 +224,7 @@
    "tasks": [
     {
      "type": "submit",
-     "item": "ingot_gold",
+     "item": "gold_ingot",
      "count": 16
     }
    ],
