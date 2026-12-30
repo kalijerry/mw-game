@@ -1,7 +1,9 @@
+//! 门链路与双端账面的版本 1 小端编解码。
 use super::{Accept, Address, Ends, Link, LinkPhase};
 use crate::codec::Reader;
 
 impl Link {
+    /// 将门链路状态编码为版本 1 的小端字节串。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![
             1,
@@ -21,6 +23,7 @@ impl Link {
         }
         b
     }
+    /// 从版本 1 小端字节串解码门链路状态并校验阶段与进度不变量。
     pub fn decode(b: &[u8]) -> Result<Self, &'static str> {
         let mut r = Reader::new(b)?;
         let phase = match r.byte()? {
@@ -67,6 +70,7 @@ impl Link {
 }
 
 impl Ends {
+    /// 将双端账面编码为版本 1 的小端字节串。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         for n in [
@@ -79,6 +83,7 @@ impl Ends {
         }
         b
     }
+    /// 从版本 1 小端字节串解码双端账面并校验退货空间不溢出。
     pub fn decode(b: &[u8]) -> Result<Self, &'static str> {
         let mut r = Reader::new(b)?;
         let ends = Self {

@@ -9,7 +9,10 @@ pub const DOMAIN: &str = "fluid-fields";
 const VERSION: u8 = 1;
 
 /// 把 [`Ledger`] 接到 `mw-save`。
-pub struct LedgerSave<'a>(pub &'a mut Ledger);
+pub struct LedgerSave<'a>(
+    /// 被读写的储量账本可变引用。
+    pub &'a mut Ledger,
+);
 
 impl Ledger {
     /// 将全部被记录的流体田状态编码为确定性小端字节。

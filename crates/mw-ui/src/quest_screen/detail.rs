@@ -2,15 +2,17 @@
 //! 先排成行，画和点用同一份。
 
 use mw_items::{ItemId, ItemRegistry};
-use mw_quest::{QuestState, Reward, Task};
+use mw_quest::{QuestState, Reward};
 
 use super::geom::Layout;
-use super::text::{item_label, task_item, task_label, wrap};
+use super::text::{item_label, wrap};
 use super::QuestScreen;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::theme::*;
 use crate::widgets::{button, text_width};
+
+mod conditions;
 
 const LINE: f32 = 16.0;
 const ICON: f32 = 22.0;
@@ -29,6 +31,7 @@ pub(crate) struct Row {
     pub(crate) rect: Rect,
     pub(crate) text: String,
     color: Color,
+    extra: Vec<String>,
     icon: Option<ItemId>,
     side: String,
     bar: Option<f32>,
@@ -50,6 +53,7 @@ impl Rows {
             rect,
             text,
             color,
+            extra: Vec::new(),
             icon: None,
             side: String::new(),
             bar: None,
@@ -58,6 +62,13 @@ impl Rows {
         });
         let last = self.list.len() - 1;
         &mut self.list[last]
+    }
+
+    fn push_lines(&mut self, h: f32, mut lines: Vec<String>, color: Color) -> &mut Row {
+        let text = lines.remove(0);
+        let row = self.push(h + LINE * lines.len() as f32, text, color);
+        row.extra = lines;
+        row
     }
 
     fn head(&mut self, key: &str) {
@@ -77,13 +88,12 @@ impl QuestScreen {
         let body = Self::detail_body(layout);
         let mut rows = Rows {
             at: body,
-            y: body.y - self.view.detail_scroll,
+            y: body.y,
             list: Vec::new(),
         };
         let Some(i) = self.view.selected else {
             return (rows.list, 0.0);
         };
-        let top = rows.y;
         let q = &self.model.quests[i];
         let mark = self.marks.quests[i];
         for line in wrap(q.title.get(&self.lang), body.w) {
@@ -103,6 +113,14 @@ impl QuestScreen {
             state = format!("{state} · {}", tr("ui.quest.repeatable"));
         }
         rows.push(LINE, state, color);
+        let hint = if !mark.concealed && mark.state != QuestState::Done {
+            self.selected_hint(q)
+        } else {
+            None
+        };
+        if mark.state == QuestState::Locked {
+            self.prerequisite_rows(&mut rows, q, hint);
+        }
         let desc = q.desc.get(&self.lang);
         if !desc.is_empty() {
             rows.y += 4.0;
@@ -110,48 +128,9 @@ impl QuestScreen {
                 rows.push(LINE, line, TEXT);
             }
         }
-        rows.head("ui.quest.tasks");
-        for task in &q.tasks {
-            let have = self.progress.count(q, task);
-            let want = task.target();
-            let done = mark.state == QuestState::Done || have >= want;
-            let shown = if done { want } else { have };
-            let icon = task_item(items, task);
-            let row = rows.push(ICON + 4.0, task_label(items, task), TEXT);
-            row.icon = icon;
-            row.hit = icon.map_or(RowHit::None, RowHit::Recipe);
-            if !matches!(task, Task::Check {} | Task::Visit { .. }) {
-                row.side = format!("{shown}/{want}");
-            } else if done {
-                row.side = "✓".into();
-            }
-            row.bar = Some(shown as f32 / want.max(1) as f32);
-        }
-        if !q.requires.is_empty() {
-            match q.need {
-                Some(n) if (n as usize) < q.requires.len() => {
-                    rows.y += 6.0;
-                    let n = n.to_string();
-                    rows.push(LINE, tr_args("ui.quest.requires_n", &[("n", &n)]), TEXT_DIM);
-                }
-                _ => rows.head("ui.quest.requires"),
-            }
-            for id in &q.requires {
-                let Some(from) = self.model.index(id) else {
-                    continue;
-                };
-                if self.marks.quests[from].concealed {
-                    continue;
-                }
-                let done = self.progress.rounds(id) > 0;
-                let title = self.model.quests[from].title.get(&self.lang);
-                let mark = if done { "✓" } else { "›" };
-                let row = rows.push(LINE + 2.0, format!("{mark} {title}"), TEXT);
-                if done {
-                    row.color = GOOD;
-                }
-                row.hit = RowHit::Jump(from);
-            }
+        self.task_rows(&mut rows, items, q, mark.state, hint);
+        if mark.state != QuestState::Locked {
+            self.prerequisite_rows(&mut rows, q, hint);
         }
         if !q.rewards.is_empty() {
             rows.head("ui.quest.rewards");
@@ -188,7 +167,11 @@ impl QuestScreen {
                 }
             }
         }
-        let overflow = (rows.y - top - body.h).max(0.0);
+        let overflow = (rows.y - body.y - body.h).max(0.0);
+        let scroll = self.view.detail_scroll.min(overflow);
+        for row in &mut rows.list {
+            row.rect.y -= scroll;
+        }
         (rows.list, overflow)
     }
 
@@ -245,6 +228,21 @@ impl QuestScreen {
                     TEXT_SIZE,
                     row.color,
                     Align::Right,
+                );
+            }
+            let extra_y = if row.icon.is_some() {
+                r.y + ICON + 4.0
+            } else {
+                y + LINE
+            };
+            for (n, line) in row.extra.into_iter().enumerate() {
+                out.text(
+                    r.x + 2.0,
+                    extra_y + LINE * n as f32,
+                    line,
+                    TEXT_SIZE,
+                    row.color,
+                    Align::Left,
                 );
             }
             if let Some(f) = row.bar {
