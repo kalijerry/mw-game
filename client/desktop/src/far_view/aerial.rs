@@ -9,6 +9,14 @@ use std::sync::Arc;
 /// 低于这条线不开工。比第一层高空地表提前约一千格准备。
 const PREPARE: f32 = 3072.;
 
+fn clear(center: [Coord; 2]) -> Aerial {
+    Aerial {
+        origin: center,
+        links: vec![],
+        tiles: vec![],
+    }
+}
+
 pub(super) struct Flight {
     terrain: Arc<FarTerrain>,
     stream: Option<Stream>,
@@ -44,11 +52,8 @@ pub(crate) fn prepare(frame: &Frame<'_>, size: [u32; 2], wait: bool) {
             .and_then(|s| s.wanted)
             .is_some_and(|prev| (0..2).any(|i| center[i].abs_diff(prev.center[i]) > 1 << 20));
         if (h < PREPARE || jumped) && flight.stream.take().is_some() {
-            feed.aerial = Some(Aerial {
-                origin: center,
-                links: vec![],
-                tiles: vec![],
-            });
+            feed.aerial = Some(clear(center));
+            feed.aerial_height = None;
         }
         if h < PREPARE || size.contains(&0) {
             return;
@@ -75,6 +80,8 @@ pub(crate) fn prepare(frame: &Frame<'_>, size: [u32; 2], wait: bool) {
             pixels: 2.,
         };
         if !stream.update(view, &mut feed.aerial, wait) {
+            feed.aerial = Some(clear(center));
+            feed.aerial_height = None;
             state.flight = None;
         }
     });

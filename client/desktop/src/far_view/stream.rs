@@ -4,7 +4,7 @@ use super::tiles;
 use glam::Vec3;
 use mw_horizon::{orbit::View, Aerial};
 use mw_play::FarTerrain;
-use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender};
+use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender, TryRecvError};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -61,9 +61,13 @@ impl Stream {
             let next = if wait {
                 self.ready.recv().ok()
             } else {
-                self.ready.try_recv().ok()
+                match self.ready.try_recv() {
+                    Ok(update) => Some(update),
+                    Err(TryRecvError::Empty) => return true,
+                    Err(TryRecvError::Disconnected) => return false,
+                }
             };
-            let Some(update) = next else { return !wait };
+            let Some(update) = next else { return false };
             if update.done {
                 self.complete = update.revision;
             }
@@ -92,7 +96,7 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
             scope.spawn(move || {
                 while let Ok((slot, n)) = queue.recv() {
                     let pixels = tiles::sample(n, |x, z| terrain.aerial(x, z));
-                    if sender.send((slot, pixels)).is_err() {
+                    if sender.send((slot, n, pixels)).is_err() {
                         break;
                     }
                 }
@@ -100,26 +104,36 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
             pool.push((jobs, result));
         }
         let mut cache = tiles::Cache::default();
+        let mut recent = tiles::Recent::default();
         let mut request = requests.recv().ok();
         while let Some((revision, view)) = request {
             let (revision, view) = requests.try_iter().last().unwrap_or((revision, view));
             let start = Instant::now();
             let mut pages = cache.select(view);
             let mut total = 0;
+            let mut sampled = 0;
             loop {
                 let batch = pages.batch(&mut cache);
-                for (i, &(_, slot, n)) in batch.iter().enumerate() {
-                    if pool[i % count].0.send((slot, n)).is_err() {
-                        return;
+                let mut missing = 0;
+                let mut tiles = Vec::with_capacity(batch.len());
+                for &(_, slot, n) in batch {
+                    if let Some(data) = recent.get(&n) {
+                        tiles.push((slot, data.to_vec()));
+                    } else {
+                        if pool[missing % count].0.send((slot, n)).is_err() {
+                            return;
+                        }
+                        missing += 1;
                     }
                 }
-                let mut tiles = Vec::with_capacity(batch.len());
-                for i in 0..batch.len() {
-                    let Ok(tile) = pool[i % count].1.recv() else {
+                for i in 0..missing {
+                    let Ok((slot, n, pixels)) = pool[i % count].1.recv() else {
                         return;
                     };
-                    tiles.push(tile);
+                    recent.remember(&n, &pixels);
+                    tiles.push((slot, pixels));
                 }
+                sampled += missing;
                 if stats && total == 0 {
                     eprintln!(
                         "高空首批 {} 张，取样耗时 {:?}",
@@ -147,7 +161,7 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
                 if done {
                     if stats {
                         eprintln!(
-                            "高空地表共 {} 张，新取 {total} 张，交付耗时 {:?}",
+                            "高空地表共 {} 张，待上传 {total} 张，新取 {sampled} 张，交付耗时 {:?}",
                             pages.links.len(),
                             start.elapsed()
                         );

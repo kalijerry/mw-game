@@ -129,6 +129,10 @@ impl Pages {
     pub fn set(&mut self, device: &Device, queue: &Queue, data: Aerial) {
         self.center = None;
         let n = data.links.len();
+        if n == 0 && self.image.width() != 1 {
+            self.image = texture(device, 1);
+            self.view = self.image.create_view(&TextureViewDescriptor::default());
+        }
         if !(16..=SLOTS).contains(&n) {
             return;
         }

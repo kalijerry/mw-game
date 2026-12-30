@@ -2,7 +2,7 @@
 
 use mw_horizon::orbit::{plan, Node, View};
 use mw_world::Coord;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 /// 60×60 图集中的保留上限，包含父层。与高空着色器的页表容量相同。
 pub(super) const LIMIT: usize = 3584;
@@ -32,6 +32,31 @@ pub(super) struct Pages {
 
 fn key(n: &Node) -> Key {
     (n.origin, n.level)
+}
+
+/// 容纳两个相反朝向的取样。只在高空分配，像素占用最多约 32 MiB。
+/// 每个世界的每个取样线程组各有一份，和显存槽位的淘汰顺序相互独立。
+#[derive(Default)]
+pub(super) struct Recent {
+    order: VecDeque<Key>,
+    pixels: HashMap<Key, Vec<[u8; 4]>>,
+}
+
+impl Recent {
+    pub fn get(&self, n: &Node) -> Option<&[[u8; 4]]> {
+        self.pixels.get(&key(n)).map(Vec::as_slice)
+    }
+
+    /// 同一批次里每个世界位置只出现一次，只记录没命中的瓦片。
+    pub fn remember(&mut self, n: &Node, data: &[[u8; 4]]) {
+        if self.order.len() == 2 * LIMIT {
+            if let Some(old) = self.order.pop_front() {
+                self.pixels.remove(&old);
+            }
+        }
+        self.order.push_back(key(n));
+        self.pixels.insert(key(n), data.to_vec());
+    }
 }
 
 impl Cache {

@@ -85,6 +85,29 @@ fn rapid_turn_reuses_uploaded_slots_and_keeps_complete_roots() {
 }
 
 #[test]
+fn recent_pixels_follow_world_positions_and_have_a_limit() {
+    let mut recent = tiles::Recent::default();
+    let mut n = Node {
+        origin: [-(1 << 36), 0],
+        level: 3,
+        first_child: 0,
+    };
+    let oldest = n;
+    let data = [[1, 2, 3, 4]];
+    for _ in 0..2 * tiles::LIMIT {
+        recent.remember(&n, &data);
+        n.origin[1] += 32 << n.level;
+    }
+    assert_eq!(recent.get(&oldest), Some(data.as_slice()));
+    recent.remember(&n, &data);
+    assert!(recent.get(&oldest).is_none());
+    n.first_child = 16;
+    assert_eq!(recent.get(&n), Some(data.as_slice()));
+    n.level += 1;
+    assert!(recent.get(&n).is_none());
+}
+
+#[test]
 fn last_camera_wins_and_resting_does_not_resend() {
     let terrain = Arc::new(FarTerrain::new(2026, true, 2).unwrap());
     let mut background = stream::Stream::start(terrain.clone()).unwrap();
