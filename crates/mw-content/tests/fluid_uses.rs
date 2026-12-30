@@ -16,6 +16,8 @@ const USED_BY_CODE: &[&str] = &[
     "enzyme_broth",
     // 造纸厂的蒸煮锅：`mw-factory-host` 的 `plants/paper.rs`。
     "white_liquor",
+    // 萃取塔的定向介质：`mw-mod-machine` 的 `process_site/deposit_extractor.rs`。
+    "extractor_focus_medium",
 ];
 
 #[derive(Default)]
