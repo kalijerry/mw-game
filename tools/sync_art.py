@@ -93,11 +93,11 @@ def main(args):
         print("成品和原件一致。")
     elif args in ([], ["--changed"]):
         changed, removed = since_last(ROOT) if args else (None, [])
-        head, unsure = base(ROOT), []
+        head, unsure, kept = base(ROOT), [], []
         if changed is None:
             generate(ROOT)
         elif commands(ROOT, changed):
-            unsure = sync_art_delta.sync(ROOT, (ROOT / MARK).read_text("utf-8").strip(),
+            unsure, kept = sync_art_delta.sync(ROOT, (ROOT / MARK).read_text("utf-8").strip(),
                                          lambda tree: generate(tree, changed))
         output = git(ROOT, "status", "--porcelain")
         if output:  # 成品没变就不挪记号，免得为它单开一个同步
@@ -105,6 +105,8 @@ def main(args):
         print(output or "没有变化。")
         if unsure:
             print("和现有成品合不到一起、保留原样的文件，要人工看：\n" + "\n".join(unsure))
+        if kept:
+            print("脚本离不开、没法对比的原件，它们的成品要人工核对：\n" + "\n".join(kept))
         if removed:
             print("删掉的原件，它单独生成过的成品要人工核对：\n" + "\n".join(removed))
     else:
