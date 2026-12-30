@@ -224,6 +224,7 @@ impl Play {
         if crate::fast_raster::enabled() {
             crate::global_light::set(false);
             self.gpu.remove_frame_generator();
+            crate::far_view::allow_basic(false);
             let outcome = self.gpu.apply_quality(HostQuality {
                 occlusion: self.vui.ui.ui.settings.occlusion_culling,
                 ..host::FAST_RASTER
@@ -240,6 +241,7 @@ impl Play {
         let size = self.window.inner_size().into();
         let traced = self.vui.ui.ui.settings.global_light;
         crate::global_light::set(traced);
+        crate::far_view::allow_basic(self.vui.ui.ui.settings.basic_horizon);
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = from_host_tier(self.gpu.active_tier());
         let layered = self.gpu.is_layered();

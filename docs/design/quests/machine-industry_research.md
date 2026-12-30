@@ -22,7 +22,7 @@
 | machine:ir_l_rack | 机柜扩列 | machine:ir_l_ss | 交付 compute_rack ×12 | 经验 200 |
 | machine:ir_p_rod | 粉末挤杆 | machine:ir_p_wire | 持有 rod_titanium ×16 | 经验 50；powder_titanium ×16 |
 | machine:ir_l_melt | 合金闭环 | machine:ir_p_slag | 交付 ingot_stainless ×128 | 经验 200；ingot_chromium ×16 |
-| machine:ir_p_gold | 尾砂回金 | machine:ir_p_slag | 持有 ingot_gold ×4 | 经验 50；wire_electrum ×8 |
+| machine:ir_p_gold | 尾砂回金 | machine:ir_p_slag | 持有 金锭 ×4 | 经验 50；wire_electrum ×8 |
 | machine:ir_l_w | 钨型材线 | machine:ir_sample6 | 交付 gear_tungsten ×48 | 经验 200；powder_tungsten ×32 |
 | machine:ir_bench7 | 铂粉备料 | machine:ir_sample6 | 持有 powder_platinum ×64 | 经验 50；circuit ×16 |
 | machine:ir_l_cell | 储能阵列线 | machine:ir_l_ss | 交付 array_cell_t5 ×8 | 经验 200 |

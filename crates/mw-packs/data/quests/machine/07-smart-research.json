@@ -626,7 +626,7 @@
       "tasks": [
         {
           "type": "have",
-          "item": "ingot_gold",
+          "item": "gold_ingot",
           "count": 4
         }
       ],

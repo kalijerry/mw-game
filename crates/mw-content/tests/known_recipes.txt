@@ -397,7 +397,7 @@ centrifuge_t1 resin 1
 centrifuge_t1 seed_bag_wild 1
 centrifuge_t1 silk_thread 1
 centrifuge_t1 sugar 1
-centrifuge_t2 ingot_gold 1
+centrifuge_t2 gold_ingot 1
 centrifuge_t2 powder_quartz 2
 centrifuge_t2 powder_sulfur 1
 charge_pad_t1 cell_t1 1
