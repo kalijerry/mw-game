@@ -76,13 +76,12 @@ fn next_lamp(bits: ptr<function, vec2<u32>>, index: u32) -> u32 {
     return 32u + firstTrailingBit(left.y);
 }
 
-fn pick_more_lamps(s: Skin, eye_to: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, picks: i32, bounced: Bounced) -> MoreLampPicks {
+fn pick_more_lamps(s: Skin, eye_to: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, picks: i32, bounced: Bounced, candidates: vec2<u32>) -> MoreLampPicks {
     var sum = MoreLamps(vec3(0.), 0., bounced);
     // 从亮到暗排好的四盏和它们的编号，第五亮的只记亮度。
     var best = vec4(0.);
     var which = vec4<u32>(0u);
     var fifth = 0.;
-    let candidates = lamp_candidates(world);
     var remaining = candidates;
     // 循环次数写死、到头就停：次数从缓冲里读时，软件渲染的驱动会崩。
     for (var i = 0u; i < LAMP_MORE; i++) {
@@ -156,11 +155,13 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     let picks = min(i32(tracing.lamps), PICKED);
     if picks <= 0 || tracing.steps <= 0. { return MoreLamps(vec3(0.), 0., bounced); }
     let world = eye_to + g.eye_time.xyz;
+    let candidates = lamp_candidates(world);
     var selected: MoreLampPicks;
-    if LIGHT_BUDGET && tracing.turn > 0. && picks > 2 {
-        selected = pick_budget_lamps(s, v, eye_to, world, face, block, pixel, bounced);
+    if LIGHT_BUDGET && tracing.turn > 0. && picks > 2 && budget_surface(s)
+        && budget_has_candidates(candidates, u32(picks)) {
+        selected = pick_budget_lamps(s, v, eye_to, world, face, block, pixel, picks, bounced, candidates);
     } else {
-        selected = pick_more_lamps(s, eye_to, world, face, block, pixel, picks, bounced);
+        selected = pick_more_lamps(s, eye_to, world, face, block, pixel, picks, bounced, candidates);
     }
     let which = selected.which;
     let gain = selected.gain;

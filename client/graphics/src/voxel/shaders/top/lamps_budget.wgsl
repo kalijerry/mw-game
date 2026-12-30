@@ -1,6 +1,7 @@
 // 额外灯只用两条遮挡射线：一条给近处强灯，一条按像素的剩余贡献抽签。
 const LIGHT_BUDGET = false;
 const LAMP_EXPLORATION = 0.06;
+const BUDGET_POLISHED_ROUGHNESS = 0.16;
 
 struct LampCandidate {
     index: u32,
@@ -22,6 +23,17 @@ fn budget_hash(value: u32) -> u32 {
 
 fn budget_random(value: u32) -> f32 {
     return f32(budget_hash(value) >> 8u) * (1. / 16777216.);
+}
+
+fn budget_surface(s: Skin) -> bool {
+    // 方向性强的高光和叶片逆光更容易被近似权重低估，保留原查询预算。
+    return s.thin <= 0. && s.brush.w <= 0. && s.rough > BUDGET_POLISHED_ROUGHNESS;
+}
+
+fn budget_has_candidates(candidates: vec2<u32>, picks: u32) -> bool {
+    // 灯表按正亮度紧凑排列。掩码或灯表已知灯数不够时，直接走原路径。
+    let counts = countOneBits(candidates);
+    return counts.x + counts.y > picks && near.more[picks].color.w > 0.;
 }
 
 // 用材质的朝向、颜色与高光峰估计贡献。这里只算标量近似，完整材质只在可见后着色。
@@ -49,7 +61,8 @@ fn budget_offer(pool: ptr<function, LampReservoir>, item: LampCandidate, seed: u
 }
 
 fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
-                     face: vec3<f32>, block: f32, pixel: vec2<f32>, bounced: Bounced) -> MoreLampPicks {
+                     face: vec3<f32>, block: f32, pixel: vec2<f32>, picks: i32,
+                     bounced: Bounced, candidates: vec2<u32>) -> MoreLampPicks {
     let empty = LampCandidate(0u, 0.);
     var pool = LampReservoir(0., 0u, empty, empty);
     var kept = empty;
@@ -65,7 +78,7 @@ fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
     let fresnel = mix(f0, 1., edge * edge * edge * edge * edge);
     let surface = vec4(nv, a2, 0.5 * fresnel, bright_of(s.albedo) * (1. - s.metal));
 
-    var remaining = lamp_candidates(world);
+    var remaining = candidates;
     for (var i = 0u; i < LAMP_MORE; i++) {
         let k = next_lamp(&remaining, i);
         if k >= LAMP_MORE { break; }
@@ -89,11 +102,13 @@ fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
         if item.weight > 0. { budget_offer(&pool, item, seed); }
     }
 
-    let first = select(0., 1., kept.weight > 0.);
-    if pool.count == 0u { return MoreLampPicks(vec4(kept.index, 0u, 0u, 0u), vec4(first, 0., 0., 0.), out); }
+    // 蓄水池少算了固定保留的那盏。几何过滤后若每盏都查得过来，保留原路径。
+    if pool.count < u32(picks) {
+        return pick_more_lamps(s, eye_to, world, face, block, pixel, picks, bounced, candidates);
+    }
     var drawn = pool.by_weight;
     if budget_random(seed ^ 0xa511e9b3u) < LAMP_EXPLORATION { drawn = pool.by_count; }
-    // 抽中的灯可能来自任一蓄水池，按两种概率的和补偿。只有一盏剩余灯时概率恰好为 1。
+    // 抽中的灯可能来自任一蓄水池，按两种概率的和补偿。
     let probability = mix(drawn.weight / pool.total, 1. / f32(pool.count), LAMP_EXPLORATION);
     return MoreLampPicks(vec4(kept.index, drawn.index, 0u, 0u), vec4(1., 1. / probability, 0., 0.), out);
 }
