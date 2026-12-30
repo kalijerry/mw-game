@@ -37,6 +37,8 @@ pub struct PlayerInv {
     pub trinkets: Inventory,
     /// 护甲槽，四格固定对应头盔、胸甲、护腿、靴子，见 `player_armor`。死亡不掉落。
     pub armor: Inventory,
+    /// 绑定储物箱里的物品：跟人走，不随身显示，死亡不掉落。
+    pub bound: Inventory,
 }
 
 impl Default for PlayerInv {
@@ -60,6 +62,7 @@ impl PlayerInv {
             grid: Inventory::new(GRID_SLOTS),
             trinkets: Inventory::new(crate::player_trinkets::TRINKET_SLOTS),
             armor: Inventory::new(crate::armor::ARMOR_SLOTS),
+            bound: crate::BoundChest::default().0,
         }
     }
 

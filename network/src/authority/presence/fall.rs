@@ -80,6 +80,7 @@ impl AuthorityState {
         } else {
             self.under(id, ticket, &pose)
         };
+        let hay = self.on_hay_bale(pose.feet);
         let Some(p) = self.presence.0.get_mut(&id) else {
             return;
         };
@@ -104,6 +105,12 @@ impl AuthorityState {
         }
         if let Some(fx) = self.status_effects(id) {
             amount = crate::authority::life_env::adjusted_fall_damage(amount, fx);
+        }
+        if amount > 0 && hay {
+            amount = mw_sandbox::camping::hay_bale_fall_damage(amount);
+        }
+        if under == Under::Ground && fell >= 0.5 && !self.creative(id) {
+            self.trample_under_feet(pose.feet);
         }
         if amount == 0 || self.mode_flight(id) || !self.server.srv_world.gamerules.fall_damage {
             return;
@@ -171,14 +178,17 @@ impl AuthorityState {
             let def = world.block(c).and_then(|b| reg.def(b));
             def.is_some_and(|d| is_climbable(&d.name))
         });
-        // 脚下或脚所在的格是弹跳垫或粘液块（非潜行）；贴着蜂蜜块侧壁时缓滑免摔伤。
-        let under_slime = !pose.crouching
-            && [cell(x, y, z), cell(x, y - 0.05, z), cell(x, y - 1.0, z)]
-                .iter()
-                .any(|&c| {
-                    let def = world.block(c).and_then(|b| reg.def(b));
-                    def.is_some_and(|d| mw_sandbox::signal_names::is_slime_block(&d.name))
-                });
+        let mobility_soft = [
+            cell(x, y, z),
+            cell(x, y + 1.0, z),
+            cell(x, y - 0.05, z),
+            cell(x, y - 1.0, z),
+        ]
+        .iter()
+        .any(|&c| {
+            let def = world.block(c).and_then(|b| reg.def(b));
+            def.is_some_and(|d| mw_player::is_mobility_fall_safe(&d.name, pose.crouching))
+        });
         let honey_wall = [
             (HALF + 0.06, 0.0),
             (-(HALF + 0.06), 0.0),
@@ -199,7 +209,7 @@ impl AuthorityState {
                 let def = world.block(c).and_then(|b| reg.def(b));
                 def.is_some_and(|d| d.name.strip_prefix("base:") == Some(BOUNCE_PAD))
             });
-        liquid || climbing || pad || under_slime || honey_wall || ladder_near(&world, reg, feet)
+        liquid || climbing || pad || mobility_soft || honey_wall || ladder_near(&world, reg, feet)
     }
 }
 

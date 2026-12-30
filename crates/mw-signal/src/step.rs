@@ -1,7 +1,7 @@
 //! 推进一步：先落实到期输出，再定网的强度，然后算元件，最后报受控端的变化。
 
 use crate::port::WHOLE;
-use crate::{driver_ref, net_ref, Change, Circuit, Pending, Readers, MAX_DELAY, NONE};
+use crate::{driver_ref, net_ref, Change, Circuit, Op, Part, Pending, Readers, MAX_DELAY, NONE};
 
 /// 时间轮格数，大于最长延时。
 pub(crate) const SLOTS: usize = MAX_DELAY as usize + 1;
@@ -24,7 +24,8 @@ impl Circuit {
         let slot = (self.now % SLOTS as u64) as usize;
         let mut due = std::mem::take(&mut self.wheel[slot]);
         for p in due.drain(..) {
-            if self.drivers.gen[p.driver as usize] == p.gen {
+            let i = p.driver as usize;
+            if self.drivers.gen[i] == p.gen && !self.drivers.locked[i] {
                 self.drive(p.driver, p.level);
             }
         }
@@ -92,6 +93,20 @@ impl Circuit {
         }
     }
 
+    pub(crate) fn compute_side_lock_mask(&self, input: [u32; 3]) -> u8 {
+        let is_lock_src = |r: u32| {
+            r & 1 == 1
+                && matches!(
+                    self.drivers.part[(r >> 1) as usize],
+                    Part::Gate {
+                        op: Op::Pass | Op::Compare | Op::Subtract,
+                        ..
+                    }
+                )
+        };
+        u8::from(is_lock_src(input[1])) | (u8::from(is_lock_src(input[2])) << 1)
+    }
+
     /// 唤醒读者。名单可能过期，多算一次不影响结果。
     fn wake(&mut self, readers: &Readers) {
         for &r in &readers.list {
@@ -131,9 +146,33 @@ impl Circuit {
             if delay == 0 {
                 continue;
             }
-            let [a, l, r] = self.drivers.input[i].map(|r| self.value[r as usize]);
+            let op = self.drivers.op[i];
+            let input = self.drivers.input[i];
+            let [_, l, r] = input.map(|r| self.value[r as usize]);
+            // 背面没接线时先取宿主同步的读数，再与站点扫描到的模拟强度取大。
+            let mut a = self.meter_back(i, input);
+            if matches!(op, Op::Compare | Op::Subtract) {
+                a = a.max(self.drivers.back_analog[i]);
+            }
+            if op == Op::Pass {
+                let mask = self.drivers.side_lock_mask[i];
+                let was_locked = self.drivers.locked[i];
+                let now_locked = (mask & 1 != 0 && l > 0) || (mask & 2 != 0 && r > 0);
+                self.drivers.locked[i] = now_locked;
+                if now_locked {
+                    let cur = self.value[driver_ref(d) as usize];
+                    // 进入锁定时无条件递增代数，使时间轮中 cur == goal 的陈旧脉冲一并失效。
+                    if !was_locked || self.drivers.goal[i] != cur {
+                        self.drivers.goal[i] = cur;
+                        self.drivers.gen[i] = self.drivers.gen[i].wrapping_add(1);
+                    }
+                    continue;
+                }
+            } else {
+                self.drivers.locked[i] = false;
+            }
             let held = self.drivers.goal[i];
-            let level = self.drivers.op[i].eval(a, l, r, held);
+            let level = op.eval(a, l, r, held);
             if level != held {
                 busy += 1;
                 self.drivers.goal[i] = level;

@@ -1,0 +1,71 @@
+{
+ "items": [
+  {
+   "key": "sapling_resin",
+   "name": "树脂树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7835720
+  },
+  {
+   "key": "sapling_nut",
+   "name": "坚果树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 6782776
+  },
+  {
+   "key": "sapling_citrus",
+   "name": "柑橘树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8039744
+  },
+  {
+   "key": "sapling_maple",
+   "name": "糖枫树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12218432
+  },
+  {
+   "key": "sapling_giant",
+   "name": "巨杉树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4614196
+  },
+  {
+   "key": "sapling_fruit",
+   "name": "果木树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7252040
+  },
+  {
+   "key": "sapling_frost",
+   "name": "寒杉树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 6074520
+  },
+  {
+   "key": "sapling_palm",
+   "name": "暖榈树苗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7909184
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "sapling_resin": "清理树脂树叶掉落",
+  "sapling_nut": "清理坚果树叶掉落",
+  "sapling_citrus": "清理柑橘树叶掉落",
+  "sapling_maple": "清理糖枫树叶掉落",
+  "sapling_giant": "清理巨杉树叶掉落",
+  "sapling_fruit": "清理果木树叶掉落",
+  "sapling_frost": "清理寒杉树叶掉落",
+  "sapling_palm": "清理暖榈树叶掉落"
+ }
+}

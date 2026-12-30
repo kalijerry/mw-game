@@ -13,6 +13,7 @@ mod bench;
 mod blast_view;
 mod block_colors;
 mod block_icons;
+#[cfg(feature = "factory")]
 mod cart_cubes;
 mod debug_marks;
 mod debugger;
@@ -22,6 +23,7 @@ mod extensions;
 mod factory_cubes;
 mod far_view;
 mod fast_raster;
+mod fishing_cubes;
 pub mod fitting;
 #[cfg(feature = "factory")]
 mod frame_bench;

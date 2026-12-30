@@ -123,6 +123,9 @@ fn source_tag(source: DamageSource) -> &'static str {
         DamageSource::Fire => "fire",
         DamageSource::Starvation => "starve",
         DamageSource::Freeze => "freeze",
+        DamageSource::Wither => "wither",
+        DamageSource::Poison => "poison",
+        DamageSource::Magic => "magic",
         DamageSource::Void => "void",
         DamageSource::Explosion => "blast",
         DamageSource::Turret | DamageSource::Command | DamageSource::Other => "other",
@@ -157,6 +160,15 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
     }
     if let Some(shield) = st.combat_shield_status(player, st.world.now_ms()) {
         let _ = write!(out, "\n{shield}");
+    }
+    for eff in rec.effects().iter() {
+        let _ = write!(
+            out,
+            "\neffect {} {} {}",
+            eff.kind.code(),
+            eff.amplifier,
+            eff.remaining_ms
+        );
     }
     out.push_str(&super::circuit::notes::status_lines(st, player));
     out

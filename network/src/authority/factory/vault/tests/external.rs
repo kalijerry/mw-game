@@ -132,7 +132,7 @@ fn a_full_omni_opens_the_network_you_docked_at_from_anywhere() {
     // 丢下万象仪立即失效。
     let item = st.players.registry().id(mw_omni::ITEM).unwrap();
     let mut core = st.players.state.core(far.0).unwrap().clone();
-    core.survival.inv.remove(item, 1);
+    core.inv.inv.remove(item, 1);
     st.players.state.insert(far.0, core, 0);
     assert!(!reaches(&st, far, TERM));
 }
@@ -189,7 +189,7 @@ fn a_worn_tool_is_listed_apart_and_keeps_its_wear_through_take_and_put() {
     assert_eq!(hammers(&mut st), vec![("copper_hammer".to_owned(), 1)]);
     let held = |st: &AuthorityState| {
         let core = st.players.core(ME).unwrap();
-        let inv = &core.inv(mw_mod_player::Mode::Survival).inv;
+        let inv = &core.active().inv;
         let found = inv.slots().iter().enumerate();
         found
             .filter_map(|(i, s)| Some((i, (*s)?)))

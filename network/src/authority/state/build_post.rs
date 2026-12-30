@@ -1,10 +1,61 @@
 //! 开服装配收尾：挂载额外维度、重放交接日志、刷新发布缓存并启用重力下落刚体。
 
 use super::{dim_build, dim_new, refresh_publications, AuthorityState, DimHandle};
+use crate::authority::pool::prepare_world;
 use crate::authority::service::AuthorityConfig;
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
+use mw_runtime::{ModuleSet, PackPlan, ThreadBudget, World, WorldConfig};
+use mw_save::WorldMeta;
 use mw_world::{Chunk, ChunkPos};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// 装配主维度 `World`：挂载门网络（世界级单份）、写入世界种子并保留线程预算。
+pub(super) fn build_world(
+    mut set: ModuleSet,
+    plan: &PackPlan,
+    meta: &WorldMeta,
+    cfg: &AuthorityConfig,
+) -> Result<(World, ThreadBudget)> {
+    crate::authority::pack_wire::gates::attach(&mut set, plan);
+    set.with_pack_plan(plan.clone());
+    let (budget, world_threads) = prepare_world(&mut set, meta, cfg.thread_mode)?;
+    let world = set
+        .build(WorldConfig {
+            tick_ms: cfg.tick_ms,
+            threads: world_threads,
+            seed: meta.seed as u64,
+        })
+        .map_err(|e| anyhow!("authority world build {e:?}"))?;
+    Ok((world, budget))
+}
+
+/// 装配主维度功能矿车与电路/甲板/主线宿主，保持 `build.rs` 精简。
+pub(super) fn open_main_wildlife_carts(
+    store: &mut mw_save::DirStore,
+    wildlife: &mut crate::authority::wildlife::Wildlife,
+    items: &std::sync::Arc<mw_items::ItemRegistry>,
+    (block_names, blocks): (&[String], &mw_world::Registry),
+    (seed, spawn, spawn_radius): (i64, Option<[i64; 3]>, u8),
+    fallback_spawn: impl IntoIterator<Item = ChunkPos>,
+) -> Result<(
+    crate::authority::circuit::CircuitHost,
+    crate::authority::decks::Decks,
+    crate::authority::mainline::MainlineHost,
+    crate::authority::load_tickets::TicketHost,
+)> {
+    wildlife.open_carts(store, items)?;
+    let circuit = crate::authority::circuit::CircuitHost::open(store, block_names)?;
+    let main = mw_worldgen::dimension::DimensionId::main();
+    let decks = crate::authority::decks::Decks::open_in(store, blocks, main.as_str())?;
+    let mainline = crate::authority::mainline::MainlineHost::open(store, seed)?;
+    let tickets = crate::authority::load_tickets::TicketHost::open(
+        store,
+        spawn,
+        spawn_radius,
+        fallback_spawn,
+    )?;
+    Ok((circuit, decks, mainline, tickets))
+}
 
 pub(super) fn attach_and_recover(
     state: &mut AuthorityState,

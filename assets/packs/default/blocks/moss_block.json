@@ -1,0 +1,10 @@
+{
+  "base:moss_block": {
+    "model": "faces",
+    "faces": {
+      "up": "biome_surface_birch",
+      "side": "biome_surface_birch",
+      "down": "biome_surface_birch"
+    }
+  }
+}

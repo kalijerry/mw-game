@@ -6,4 +6,4 @@
 | --- | --- | --- | --- | --- |
 | magic:charm_q_shield | 谐盾护符 |  | 合成 charm_shield ×1 | 石英 ×4 |
 | magic:charm_q_reach | 远伸护符 | magic:charm_q_shield | 持有 charm_reach ×1 | rod_bronze ×4 |
-| magic:charm_q_nourish | 滋养护符 | magic:charm_q_shield | 持有 charm_nourish ×1 | bread ×8；herb_extract ×2 |
+| magic:charm_q_nourish | 滋养护符 | magic:charm_q_shield | 持有 charm_nourish ×1 | 面包 ×8；herb_extract ×2 |

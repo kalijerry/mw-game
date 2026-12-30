@@ -22,6 +22,8 @@ const TRINKET: u16 = 6;
 const ARMOR: u16 = 7;
 /// 背包上的升级格：只能点选，不能拖放。
 const PACK_UPGRADE: u16 = 8;
+/// 绑定储物箱：按键 0/1 同普通格，2 整格取回背包，3 把主背包第 `slot` 格存进来。
+const BOUND: u16 = 9;
 
 fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
     match sec {
@@ -29,6 +31,7 @@ fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
         PACK => &mut p.pack,
         UPGRADE => &mut p.upgrades,
         BACK => &mut p.back,
+        BOUND => &mut p.bound,
         _ => &mut p.grid,
     }
 }
@@ -38,6 +41,7 @@ fn part_of<'a>(
     pack: &'a mut Inventory,
     upgrades: &'a mut Inventory,
     back: &'a mut Inventory,
+    bound: &'a mut Inventory,
     grid: &'a mut Inventory,
     sec: u16,
 ) -> &'a mut Inventory {
@@ -46,13 +50,14 @@ fn part_of<'a>(
         PACK => pack,
         UPGRADE => upgrades,
         BACK => back,
+        BOUND => bound,
         _ => grid,
     }
 }
 
 fn allows(reg: &ItemRegistry, p: &PlayerInv, sec: u16, i: usize, item: ItemId) -> bool {
     match sec {
-        OFF | GRID => true,
+        OFF | GRID | BOUND => true,
         PACK => p.pack_allows(reg, item),
         UPGRADE => p.upgrade_allows(reg, i, item),
         _ => p.back_allows(reg, item),
@@ -98,6 +103,13 @@ pub(crate) fn run(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(
     if op.slot2 == PACK_UPGRADE {
         return click_upgrade(reg, p, op);
     }
+    if op.slot2 == BOUND && op.button == 3 {
+        return stow(reg, p, usize::from(op.slot));
+    }
+    if op.slot2 == BOUND {
+        click(reg, p, op)?;
+        return base_capped(reg, p);
+    }
     if op.slot2 > GRID {
         return Err(Reject::Invalid("未知选区"));
     }
@@ -105,6 +117,31 @@ pub(crate) fn run(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(
         return guarded(reg, p, |p| click(reg, p, op));
     }
     click(reg, p, op)
+}
+
+fn base_capped(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), Reject> {
+    let fits = |s: &mw_items::ItemStack| s.count <= reg.get(s.item).max_stack;
+    if p.bound.slots().iter().flatten().all(fits) {
+        Ok(())
+    } else {
+        Err(Reject::Invalid("绑定储物箱每格只放基础堆叠数"))
+    }
+}
+
+fn stow(reg: &ItemRegistry, p: &mut PlayerInv, i: usize) -> Result<(), Reject> {
+    let Some(s) = p.inv.get(i) else {
+        return Err(Reject::Invalid("这一格是空的"));
+    };
+    // 按基础堆叠上限存，卸下增容核不会被箱子里的东西卡住。
+    let factor = p.stack_factor(reg);
+    reg.set_stack_factor(1);
+    let rest = p.bound.insert(reg, s);
+    reg.set_stack_factor(factor);
+    if rest.is_some_and(|r| r.count == s.count) {
+        return Err(Reject::Invalid("储物箱放满了"));
+    }
+    p.inv.set(i, rest);
+    Ok(())
 }
 
 fn click_trinket(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
@@ -166,6 +203,7 @@ fn click(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject
         &mut p.pack,
         &mut p.upgrades,
         &mut p.back,
+        &mut p.bound,
         &mut p.grid,
         sec,
     );
@@ -189,13 +227,17 @@ fn click(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject
 
 /// 从光标放下 `button` 件到一格，规则同拖放里的单格：空格或同种且放得下才收。
 pub(crate) fn place(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
-    if op.slot2 > MAIN || op.button == 0 {
+    if (op.slot2 > MAIN && op.slot2 != BOUND) || op.button == 0 {
         return Err(Reject::Invalid("放下的选区或件数无效"));
     }
     if (UPGRADE..=BACK).contains(&op.slot2) {
         return guarded(reg, p, |p| put(reg, p, op));
     }
-    put(reg, p, op)
+    put(reg, p, op)?;
+    if op.slot2 == BOUND {
+        return base_capped(reg, p);
+    }
+    Ok(())
 }
 
 fn put(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {

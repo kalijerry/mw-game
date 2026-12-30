@@ -1,7 +1,7 @@
 //! 测试用的内存宿主：世界、背包、联网存储与能量都放在映射里。
 #![allow(dead_code)]
 
-use mw_mod_gear::host::{AreaHost, Cell, MachineSettings, Pool};
+use mw_mod_gear::host::{AreaHost, Cell, MachineSettings, Pool, ProtectedKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 区域建造器的内存宿主。
@@ -16,6 +16,8 @@ pub struct MemArea {
     pub energy: u64,
     /// 机器：配置与内部物品数。
     pub machines: BTreeMap<Cell, (MachineSettings, u32)>,
+    /// 默认受保护的容器或机器格。
+    pub protected: BTreeMap<Cell, ProtectedKind>,
 }
 
 impl MemArea {
@@ -79,5 +81,8 @@ impl AreaHost for MemArea {
     }
     fn set_machine(&mut self, c: Cell, s: &MachineSettings) -> bool {
         self.machines.get_mut(&c).map(|m| m.0 = s.clone()).is_some()
+    }
+    fn protected_kind(&self, c: Cell) -> Option<ProtectedKind> {
+        self.protected.get(&c).copied()
     }
 }

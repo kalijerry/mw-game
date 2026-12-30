@@ -147,6 +147,7 @@ pub(super) fn use_portal_block(
 
 /// 每拍扫描当前维度在线玩家的脚底与腰部方块，踏入三类传送门时自动触发换维。
 pub(super) fn step_portals(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
+    super::portal_drops::step_portal_drops(st, now_ms)?;
     let online: Vec<(PlayerId, [f64; 3])> = st
         .online_feet()
         .into_iter()
@@ -247,6 +248,7 @@ pub(super) fn enter_portal(
         }
         _ => return Ok(()),
     };
+    let dest = target.clone();
     switch_player_dim(
         st,
         DimTransfer {
@@ -259,7 +261,16 @@ pub(super) fn enter_portal(
             mainline_next: update_story.then_some(next_ledger),
             now_ms,
         },
-    )
+    )?;
+    let arrival = landing_override
+        .or_else(|| st.players.remembered(player, dest.as_str()))
+        .or_else(|| {
+            let spawn = st.route.dim_spawns.get(&dest)?;
+            Some([0, 1, 2].map(|k| spawn[k] as f64 + if k == 1 { 1.0 } else { 0.5 }))
+        })
+        .unwrap_or(feet);
+    super::portal_drops::grant_portal_arrival_ticket(st, &dest, arrival, now_ms)?;
+    Ok(())
 }
 
 /// 归途星门返回落点：优先个人重生点，其次主世界出生点。

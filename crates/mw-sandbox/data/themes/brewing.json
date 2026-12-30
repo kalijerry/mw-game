@@ -1,0 +1,116 @@
+{
+ "items": [
+  {"key": "brewing_stand", "name": "炼药台", "category": "block", "max_stack": 64, "color": 9136736},
+  {"key": "cauldron", "name": "炼药锅", "category": "block", "max_stack": 64, "color": 4672082},
+  {"key": "glass_bottle", "name": "玻璃瓶", "category": "material", "max_stack": 64, "color": 13428464},
+  {"key": "water_bottle", "name": "水瓶", "category": "material", "max_stack": 16, "color": 4957404},
+  {"key": "milk_bucket", "name": "牛奶桶", "category": "material", "max_stack": 1, "color": 16119280},
+  {"key": "powder_snow_bucket", "name": "细雪桶", "category": "material", "max_stack": 1, "color": 15267326},
+  {"key": "blaze_powder", "name": "炽核粉", "category": "material", "max_stack": 64, "color": 16354344},
+  {"key": "awkward_base", "name": "奇异底液", "category": "material", "max_stack": 16, "color": 6706620},
+  {"key": "mundane_base", "name": "平凡底液", "category": "material", "max_stack": 16, "color": 7766920},
+  {"key": "thick_base", "name": "浑浊底液", "category": "material", "max_stack": 16, "color": 6053512},
+  {"key": "ember_wart", "name": "烬苔", "category": "material", "max_stack": 64, "color": 11812160},
+  {"key": "glow_dust", "name": "荧辉粉", "category": "material", "max_stack": 64, "color": 16244824},
+  {"key": "ferment_paste", "name": "发酵膏", "category": "material", "max_stack": 64, "color": 7886152},
+  {"key": "burst_powder", "name": "爆裂粉", "category": "material", "max_stack": 64, "color": 5921370},
+  {"key": "mist_essence", "name": "滞雾精华", "category": "material", "max_stack": 64, "color": 13537516},
+  {"key": "ice_ball", "name": "冰球", "category": "material", "max_stack": 16, "color": 10343928},
+  {"key": "potion", "name": "药水", "category": "material", "max_stack": 1, "color": 9066720},
+  {"key": "splash_potion", "name": "喷溅药水", "category": "material", "max_stack": 1, "color": 11164128},
+  {"key": "lingering_potion", "name": "滞留药水", "category": "material", "max_stack": 1, "color": 12480736},
+  {"key": "tipped_arrow", "name": "药箭", "category": "material", "max_stack": 64, "color": 10200280},
+  {"key": "frost_potion", "name": "霜冻药水", "category": "material", "max_stack": 1, "color": 7259640},
+  {"key": "frost_arrow", "name": "霜冻药箭", "category": "material", "max_stack": 64, "color": 9889532}
+ ],
+ "recipes": [
+  {
+   "id": "brewing_stand",
+   "station": "workbench",
+   "shape": [" B ", "CCC"],
+   "key": {"B": "blaze_powder", "C": "cobble"},
+   "output": {"item": "brewing_stand", "count": 1}
+  },
+  {
+   "id": "cauldron",
+   "station": "workbench",
+   "shape": ["I I", "I I", "III"],
+   "key": {"I": "iron_ingot"},
+   "output": {"item": "cauldron", "count": 1}
+  },
+  {
+   "id": "glass_bottle",
+   "station": "workbench",
+   "shape": ["G G", " G "],
+   "key": {"G": "glass"},
+   "output": {"item": "glass_bottle", "count": 3}
+  },
+  {
+   "id": "blaze_powder",
+   "station": "hand",
+   "shapeless": ["coal", "sulfur"],
+   "output": {"item": "blaze_powder", "count": 2}
+  },
+  {
+   "id": "ember_wart",
+   "station": "hand",
+   "shapeless": ["shroom_red", "sulfur"],
+   "output": {"item": "ember_wart", "count": 1}
+  },
+  {
+   "id": "glow_dust",
+   "station": "hand",
+   "shapeless": ["glow_fern", "quartz"],
+   "output": {"item": "glow_dust", "count": 2}
+  },
+  {
+   "id": "ferment_paste",
+   "station": "hand",
+   "shapeless": ["shroom_brown", "berry", "fiber"],
+   "output": {"item": "ferment_paste", "count": 1}
+  },
+  {
+   "id": "burst_powder",
+   "station": "hand",
+   "shapeless": ["sulfur", "charcoal"],
+   "output": {"item": "burst_powder", "count": 2}
+  },
+  {
+   "id": "mist_essence",
+   "station": "workbench",
+   "shapeless": ["burst_powder", "glow_dust", "glass_bottle"],
+   "output": {"item": "mist_essence", "count": 1}
+  },
+  {
+   "id": "ice_ball",
+   "station": "hand",
+   "shapeless": ["snow", "ice"],
+   "output": {"item": "ice_ball", "count": 4}
+  },
+  {
+   "id": "frost_potion",
+   "station": "workbench",
+   "shapeless": ["awkward_base", "ice_ball"],
+   "output": {"item": "frost_potion", "count": 1}
+  },
+  {
+   "id": "frost_arrow",
+   "station": "workbench",
+   "shape": ["AAA", "AFA", "AAA"],
+   "key": {"A": "arrow_flint", "F": "frost_potion"},
+   "output": {"item": "frost_arrow", "count": 8}
+  }
+ ],
+ "sources": {
+  "milk_bucket": "使用空桶从产奶家畜处获取",
+  "powder_snow_bucket": "使用空桶从细雪方块舀取",
+  "water_bottle": "使用玻璃瓶从水源或盛水炼药锅装取",
+  "awkward_base": "在炼药台以水瓶加烬苔酿造",
+  "mundane_base": "在炼药台以水瓶加普通催化剂酿造",
+  "thick_base": "在炼药台以水瓶加荧辉粉酿造",
+  "potion": "在炼药台由底液与药材酿造",
+  "splash_potion": "在炼药台加入爆裂粉转换",
+  "lingering_potion": "在炼药台加入滞雾精华转换",
+  "tipped_arrow": "将普通箭浸入盛有药水的炼药锅"
+ }
+}

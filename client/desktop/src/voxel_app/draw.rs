@@ -152,6 +152,7 @@ impl Play {
         let digs = self
             .peers
             .sync_dig(&self.game, self.net.as_ref(), cmd, &out);
+        let signs = self.tour_signs(at);
         let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);
         self.moving.people = people;
@@ -165,6 +166,11 @@ impl Play {
         self.gpu.set_breach(self.vui.site_gaps());
         self.gpu.apply_peek(&mut self.overlay.peek);
         let touch = (!self.vui.ui.open() && !self.overlay.captures()).then_some(&self.touch);
+        let external_quest_tracker = self.overlay.shows_quest_goal(&hud);
+        self.vui
+            .ui
+            .ui
+            .set_quest_tracker_external(external_quest_tracker);
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);
@@ -177,6 +183,7 @@ impl Play {
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
+                mw_graphics::players::draw_signs(c, &frame, &signs);
                 overlay.draw(c, &hud);
                 #[cfg(feature = "factory")]
                 if menu {

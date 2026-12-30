@@ -1,0 +1,11 @@
+{
+  "base:copper_chest_exposed": {
+    "faces": {
+      "down": "rig_bronze",
+      "front": "chest_copper_front",
+      "side": "rig_copper",
+      "up": "rig_bronze"
+    },
+    "model": "faces"
+  }
+}

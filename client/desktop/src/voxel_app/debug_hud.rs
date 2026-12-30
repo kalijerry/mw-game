@@ -113,6 +113,9 @@ impl Play {
             let (x, y, z) = (c.x.to_string(), c.y.to_string(), c.z.to_string());
             let args = [("name", name.as_str()), ("x", &x), ("y", &y), ("z", &z)];
             hud.extra.push(tr_args("desk.flow.target_line", &args));
+            if let Some(sig) = super::signal_probe::signal_probe_line(&self.game, c) {
+                hud.extra.push(sig);
+            }
         }
         if let Some(dash) = self.game.inspected_vehicle_dash() {
             if let Some(tel) = &dash.telemetry {

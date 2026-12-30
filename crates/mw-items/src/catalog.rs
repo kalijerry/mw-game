@@ -60,6 +60,36 @@ impl Catalog {
         Ok(())
     }
 
+    /// 尾追加一对 `{"items":[...]}`、`{"recipes":[...]}` 声明，按目录已有键去重。
+    ///
+    /// 拒绝任何 `insert_before` 分段，且仍拦截单文件内部的重复物品键或配方标识。
+    /// 已在目录中存在的物品键与配方标识会被跳过，仅将缺失条目按原顺序追加到末尾。
+    /// 返回错误时目录保持原样。
+    pub fn append_missing(
+        &mut self,
+        items_json: &str,
+        recipes_json: &str,
+    ) -> Result<(), DataError> {
+        let items: ItemFile = serde_json::from_str(items_json)?;
+        let recipes: recipe_data::File = serde_json::from_str(recipes_json)?;
+        let new_items = filter_missing(&self.item_keys, items.items, &items.insert_before, |d| {
+            &d.key
+        })?;
+        let new_recipes = filter_missing(
+            &self.recipe_ids,
+            recipes.recipes,
+            &recipes.insert_before,
+            |r| &r.id,
+        )?;
+        self.item_keys
+            .extend(new_items.iter().map(|d| d.key.clone()));
+        self.recipe_ids
+            .extend(new_recipes.iter().map(|r| r.id.clone()));
+        self.items.extend(new_items);
+        self.recipes.extend(new_recipes);
+        Ok(())
+    }
+
     /// 去掉一条已追加的配方，返回它是否存在。后装的内容要改掉前面一条来源时用。
     pub fn drop_recipe(&mut self, id: &str) -> bool {
         let before = self.recipes.len();
@@ -152,6 +182,29 @@ fn plan<T>(
         start += count;
     }
     Ok(plan)
+}
+
+fn filter_missing<T>(
+    known: &HashSet<String>,
+    new: Vec<T>,
+    insertions: &[Insertion],
+    key: fn(&T) -> &str,
+) -> Result<Vec<T>, DataError> {
+    if !insertions.is_empty() {
+        return Err(DataError("append_missing 不支持 insert_before".into()));
+    }
+    {
+        let mut seen = HashSet::new();
+        for name in new.iter().map(key) {
+            if !seen.insert(name) {
+                return Err(DataError(format!("标识重复：{name}")));
+            }
+        }
+    }
+    Ok(new
+        .into_iter()
+        .filter(|entry| !known.contains(key(entry)))
+        .collect())
 }
 
 fn apply<T>(old: &mut Vec<T>, new: Vec<T>, plan: Vec<(usize, usize)>) {

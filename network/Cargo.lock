@@ -937,6 +937,7 @@ dependencies = [
 name = "mw-cheats"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vehicle-plan",
 ]
 
@@ -1311,6 +1312,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-geartrain"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-genome"
 version = "0.2.0"
 dependencies = [
@@ -1443,6 +1451,7 @@ name = "mw-machine"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-geartrain",
  "mw-items",
  "mw-logistics",
  "mw-millrace",
@@ -1769,6 +1778,14 @@ dependencies = [
  "mw-runtime",
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-mod-gates"
+version = "0.2.0"
+dependencies = [
+ "mw-gates",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -2231,6 +2248,7 @@ dependencies = [
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gates",
  "mw-mod-gear",
  "mw-mod-haul",
  "mw-mod-highbay",

@@ -145,6 +145,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::StateChanged(_) => "state",
         SessionEvent::Spawn { .. } => "spawn",
         SessionEvent::ChunkUpdated { .. } => "chunk_update",
+        SessionEvent::Bobbers { .. } => "bobbers",
         SessionEvent::Wildlife(_) => "wildlife",
         SessionEvent::ActorDeaths(_) => "actor_deaths",
         SessionEvent::Village(_) => "village",

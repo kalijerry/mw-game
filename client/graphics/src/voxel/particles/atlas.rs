@@ -1,4 +1,4 @@
-//! 内置小粒子图集：5 层 32×32 RGBA8 程序化贴图（烟、火花、气泡、水花、尘屑）。
+//! 内置小粒子图集：6 层 32×32 RGBA8 程序化贴图（烟、火花、气泡、水花、尘屑、贴地阴影）。
 
 use mw_scene::voxel::particles::ParticleSprite;
 use wgpu::*;
@@ -13,7 +13,18 @@ fn hash2(x: u32, y: u32, seed: u32) -> f32 {
     ((h ^ (h >> 15)) >> 8) as f32 / 16_777_216.0
 }
 
-fn layer_pixels(layer: u32) -> Vec<u8> {
+/// 计算径向高斯衰减接触阴影不透明度；圆外（`r >= 1.0`）严格归零。
+fn shadow_alpha(dx: f32, dy: f32) -> f32 {
+    let r2 = dx * dx + dy * dy;
+    if r2 >= 1.0 {
+        return 0.0;
+    }
+    let k = 4.0f32;
+    let edge = (-k).exp();
+    (((-k * r2).exp() - edge) / (1.0 - edge)).clamp(0.0, 1.0)
+}
+
+pub(super) fn layer_pixels(layer: u32) -> Vec<u8> {
     let mut data = vec![0u8; (SIZE * SIZE * 4) as usize];
     let c = (SIZE as f32 - 1.0) * 0.5;
     for y in 0..SIZE {
@@ -49,7 +60,7 @@ fn layer_pixels(layer: u32) -> Vec<u8> {
                     ([225u8, 244, 255], edge * edge.sqrt())
                 }
                 // 4: 尘屑（方硬碎块）
-                _ => {
+                4 => {
                     let edge = if dx.abs() < 0.82 && dy.abs() < 0.82 {
                         (0.75 + 0.25 * n).clamp(0.0, 1.0)
                     } else {
@@ -58,6 +69,9 @@ fn layer_pixels(layer: u32) -> Vec<u8> {
                     let tone = (205.0 + 45.0 * n).clamp(0.0, 255.0) as u8;
                     ([tone, tone, tone], edge)
                 }
+                // 5: 贴地柔和接触阴影（纯黑径向高斯衰减，边缘归零）
+                5 => ([0u8, 0, 0], shadow_alpha(dx, dy)),
+                _ => ([0u8, 0, 0], 0.0),
             };
             let idx = ((y * SIZE + x) * 4) as usize;
             data[idx] = rgb[0];

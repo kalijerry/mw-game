@@ -1,10 +1,11 @@
 //! 用机器：点好配方、放料、等、取成品。全用右键，不开窗口；要指定配方时算点一下窗口。
 
+mod feed;
+
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::know::{How, Way};
 use mw_items::Kind;
-use mw_player::FrameInput;
 use mw_world::BlockPos;
 
 /// 加工时间按估计的几倍等，超过就算停工。
@@ -138,61 +139,6 @@ impl Bot {
         Ok(())
     }
 
-    /// 手持原料右键放进去，返回放进了几件。背包没有空格分不开时整叠放入，可能比 `n` 多。
-    pub(crate) fn feed(&mut self, at: BlockPos, key: &str, n: u32) -> Result<u32, Stuck> {
-        let before = self.have(key);
-        for _ in 0..12 {
-            if before - self.have(key) >= n || self.have(key) == 0 {
-                break;
-            }
-            self.face(at)?;
-            self.hold_some(key, n - (before - self.have(key)))?;
-            let had = self.have(key);
-            self.tap(at, false)?;
-            if self.have(key) == had {
-                break;
-            }
-        }
-        match before - self.have(key) {
-            0 => Err(self.refused(at, key)),
-            put => Ok(put),
-        }
-    }
-
-    /// 放不进去时把手上和机器里的东西一起报出来，好分清是没拿到料还是机器不收。
-    fn refused(&mut self, at: BlockPos, key: &str) -> Stuck {
-        let (held, name) = (self.have(key), self.name(at).to_owned());
-        let state = self.window(at).map_or_else(
-            || "开不出窗口".to_owned(),
-            |w| {
-                let choice = w
-                    .choice
-                    .and_then(|id| w.recipes.iter().find(|r| r.id == id));
-                let product = choice.and_then(|r| r.outputs.first());
-                format!(
-                    "原料格 {:?}，成品格 {:?}，选着 {product:?}，停工码 {}",
-                    w.inputs, w.outputs, w.reason
-                )
-            },
-        );
-        format!("{name} 不收 {key}（手上 {held}；{state}）")
-    }
-
-    /// 手上恰好拿 `n` 件：整叠比这多就先分出一叠来，没有空格就拿整叠。
-    fn hold_some(&mut self, key: &str, n: u32) -> Result<(), Stuck> {
-        let slot = self.slot_of(key).ok_or_else(|| format!("手上没有 {key}"))?;
-        let has = self.inv.inv.get(slot).map_or(0, |s| s.count);
-        match self.empty_slot() {
-            Some(to) if has > n => {
-                self.click_slot(slot)?;
-                self.put(to, 5, n)?;
-                self.click_slot(slot)?;
-                self.hold_slot(to)
-            }
-            _ => self.hold_slot(slot),
-        }
-    }
-
     /// 空手潜行右键取成品，直到成品格空了。
     pub(crate) fn collect(&mut self, at: BlockPos) -> Result<(), Stuck> {
         self.tidy()?;
@@ -231,29 +177,6 @@ impl Bot {
             d == 1 && p.y == at.y && bot.stands(p)
         };
         self.go(crate::path::mid(at), &near)
-    }
-
-    fn tap(&mut self, at: BlockPos, sneak: bool) -> Result<(), Stuck> {
-        let mut input = FrameInput::default();
-        input.movement.sneak = sneak;
-        // 蹲下眼睛会低一截，蹲稳了再瞄。
-        for _ in 0..if sneak { 6 } else { 0 } {
-            self.tick(input);
-        }
-        for _ in 0..12 {
-            let point = self
-                .sight_on(at)
-                .ok_or_else(|| format!("看不见 {}", self.name(at)))?;
-            let (mouse_delta, done) = self.turn_to(point);
-            input.mouse_delta = mouse_delta;
-            input.use_pressed = done;
-            self.tick(input);
-            if done {
-                break;
-            }
-        }
-        self.settle();
-        Ok(())
     }
 
     /// 为需要配套柜的大机器补齐 `Control` / `Power` / `Stage` 配套块。

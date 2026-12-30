@@ -15,6 +15,8 @@ mod idle;
 mod mount;
 mod rail;
 mod shared;
+pub mod sky_aqua_mount;
+pub mod vessel_roster;
 mod wagon;
 
 /// 重力加速度（格/秒²），取底座统一物理的主世界基准，载具不另设数值。
@@ -22,15 +24,17 @@ pub const GRAVITY: f32 = mw_physics::DEFAULT_BASE_GRAVITY as f32;
 
 pub use boat::{Boat, BoatDrive, BoatParams};
 pub use cart::{Cart, CartDrive, CartParams, RAIL_TOP};
-pub use idle::{drift_boat, drift_cart};
+pub use idle::{drift_boat, drift_cart, drift_cart_driven, wagon_at_mm};
 pub use mount::{Mount, MountDrive, MountParams};
 /// [`RailView`] 用的格子坐标。
 pub use mw_player::CellVec;
-pub use rail::{Heading, Rail, RailView};
+pub use rail::{rail_connections, switch_exit, Heading, Rail, RailView};
 pub use shared::{
-    flip_yaw, heading_from_motion, item_of, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, BOAT_ITEM,
-    BOAT_KIND, BOAT_SEAT_UP, CART_HALF_WIDTH_MM, CART_HEIGHT_MM, CART_ITEM, CART_KIND,
-    CART_SEAT_UP, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM, MOUNT_HOST_KIND, MOUNT_KIND, MOUNT_SEAT_UP,
-    SADDLE_ITEM,
+    cart_container_slots, cart_kind_of_item, flip_yaw, heading_from_motion, is_cart_item,
+    is_cart_kind, is_rideable_cart, item_of, ALL_CART_KINDS, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM,
+    BOAT_ITEM, BOAT_KIND, BOAT_SEAT_UP, CART_CHEST_ITEM, CART_CHEST_KIND, CART_FURNACE_ITEM,
+    CART_FURNACE_KIND, CART_HALF_WIDTH_MM, CART_HEIGHT_MM, CART_HOPPER_ITEM, CART_HOPPER_KIND,
+    CART_ITEM, CART_KIND, CART_SEAT_UP, CART_TNT_ITEM, CART_TNT_KIND, MOUNT_HALF_WIDTH_MM,
+    MOUNT_HEIGHT_MM, MOUNT_HOST_KIND, MOUNT_KIND, MOUNT_SEAT_UP, SADDLE_ITEM,
 };
-pub use wagon::{LooseCart, Wagon};
+pub use wagon::{CartImpact, LooseCart, Wagon};

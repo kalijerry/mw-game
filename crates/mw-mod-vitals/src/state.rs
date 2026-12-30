@@ -4,7 +4,7 @@ use crate::{VitalsRec, VitalsStage};
 use mw_vitals::VitalsConfig;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Entry {
     pub(crate) rec: VitalsRec,
     pub(crate) rev: u64,

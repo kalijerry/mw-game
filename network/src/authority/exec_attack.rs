@@ -18,19 +18,22 @@ pub(super) fn run_attack(
     let who = (player, op, now, digest);
     let ran = match super::mainline::combat_boss::try_attack(st, ticket, who, cmd) {
         Some(done) => done,
-        None => match super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd) {
-            super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
-            super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
-                let done = super::husbandry::sample::run(st, ticket, who, cmd)
-                    .or_else(|| super::husbandry::hunt::run(st, ticket, who, cmd))
-                    .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
-                if done.is_ok() {
-                    if let Some(tx) = tx {
-                        tx.commit();
+        None => match super::wildlife::ecology::try_attack(st, ticket, who, cmd) {
+            Some(done) => done,
+            None => match super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd) {
+                super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
+                super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
+                    let done = super::husbandry::sample::run(st, ticket, who, cmd)
+                        .or_else(|| super::husbandry::hunt::run(st, ticket, who, cmd))
+                        .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
+                    if done.is_ok() {
+                        if let Some(tx) = tx {
+                            tx.commit();
+                        }
                     }
+                    done
                 }
-                done
-            }
+            },
         },
     };
     match ran {

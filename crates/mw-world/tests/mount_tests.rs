@@ -7,6 +7,7 @@ fn registry() -> (Registry, BlockId) {
         solid: false,
         opaque: false,
         needs_support: true,
+        stacks: false,
         ..BlockDef::solid("base:torch_north", 2)
     };
     let first = r.register_stateful(torch, StateKind::Mounted).unwrap();

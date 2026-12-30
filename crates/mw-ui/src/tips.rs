@@ -28,6 +28,7 @@ pub(crate) fn category_text(c: Category) -> String {
         Category::Block => "ui.tips.cat.block",
         Category::Material => "ui.tips.cat.material",
         Category::Other => "ui.tips.cat.other",
+        Category::SpawnEgg => "ui.tips.cat.spawn_egg",
     };
     crate::i18n::tr(key)
 }
@@ -236,5 +237,6 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             lines.push(crate::i18n::tr_args("ui.tips.synergy", &[("name", &syn)]));
         }
     }
+    crate::tips_storage::append_storage_lines(&mut lines, reg, stack);
     lines
 }

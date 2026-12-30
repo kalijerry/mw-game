@@ -67,6 +67,7 @@ impl Worker {
             loaded: BTreeSet::new(),
             barriers: HashMap::new(),
             views: HashMap::new(),
+            bobber_chunks: BTreeSet::new(),
             cooldowns: HashMap::new(),
             server_chunk_center: None,
             chunk_update_seq: 0,

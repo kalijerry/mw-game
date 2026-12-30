@@ -185,17 +185,22 @@ fn build_slot(
         let kinds = plan
             .as_ref()
             .map(|p| crate::authority::pack_wire::content::actor_kinds(p, &st.packs.custom));
-        Wildlife::open_with(
+        let mut w = Wildlife::open_with(
             s,
             mw_worldgen::dimension::derive_seed(host.seed, &def.id),
             world.now_ms(),
             &BTreeSet::new(),
             host.wildlife,
             &kinds.unwrap_or_default(),
-        )
+        )?;
+        w.open_carts(s, st.chests.items())?;
+        Ok::<_, anyhow::Error>(w)
     })?;
     let circuit = store.in_dimension(&slug, |s| {
         crate::authority::circuit::CircuitHost::open(s, &st.catalog.block_names)
+    })?;
+    let copper_golems = store.in_dimension(&slug, |s| {
+        crate::authority::copper_golem::CopperGolemHost::open(s)
     })?;
     let decks = store.in_dimension(&slug, |s| {
         crate::authority::decks::Decks::open_in(s, &reg, def.id.as_str())
@@ -263,6 +268,7 @@ fn build_slot(
         (drop_field, space_drops),
     );
     slot.factory_lazy = factory_lazy;
+    slot.copper_golems = copper_golems;
     (slot.farm, slot.husbandry, slot.combat) = (farm, husbandry, combat);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);

@@ -85,7 +85,7 @@ mod session_open;
 mod session_quest;
 mod session_trace;
 mod session_vehicle;
-pub use event::{CommandFailure, PredictionId, SessionEvent};
+pub use event::{CommandFailure, PredictionId, SceneBobber, SessionEvent};
 
 pub(crate) use worker::WorkerMsg;
 

@@ -3,6 +3,7 @@
 mod armor;
 mod attack;
 mod bag;
+mod base_farming;
 pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
@@ -22,6 +23,7 @@ mod fire;
 mod furnace;
 mod hive;
 mod inv;
+mod jukebox;
 mod mainline;
 mod mine;
 mod omni;
@@ -34,9 +36,12 @@ pub(crate) use open::WindowAsk;
 mod place;
 #[cfg(feature = "factory")]
 mod quick;
+#[cfg(all(test, feature = "factory"))]
+mod realm_trophy_tests;
 pub(crate) mod redo;
 mod respawn;
 mod spawn;
+mod spawn_egg;
 mod tell;
 mod uses;
 mod village;
@@ -59,6 +64,8 @@ use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
+#[cfg(feature = "factory")]
+pub(crate) use quick::crafter_item;
 #[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
@@ -164,9 +171,12 @@ impl VoxelGame {
             attack_cooldown_ms: 0,
             level_view: false,
             hive_bees: Default::default(),
+            #[cfg(feature = "factory")]
             hide_production: std::env::var_os("MW_VISIBLE").is_some_and(|v| v == "0"),
             #[cfg(feature = "factory")]
             copied_recipe: None,
+            #[cfg(feature = "factory")]
+            copied_crafter: None,
             swept: None,
             build: Default::default(),
             build_assist: Default::default(),
@@ -225,7 +235,7 @@ impl VoxelGame {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 mod aim_tests;
@@ -253,6 +263,8 @@ mod respawn_tests;
 mod rest_tests;
 #[cfg(test)]
 mod sculpt_tests;
+#[cfg(test)]
+mod uses_gate_tests;
 #[cfg(test)]
 mod uses_tests;
 #[cfg(test)]

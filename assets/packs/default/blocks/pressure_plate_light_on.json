@@ -1,0 +1,28 @@
+{
+  "base:pressure_plate_light_on": {
+    "faces": {
+      "all": "gold_plaque"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            0.5,
+            15
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

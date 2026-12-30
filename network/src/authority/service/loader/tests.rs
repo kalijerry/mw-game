@@ -1,9 +1,11 @@
+//! 载入器预设装配、存档重开与远景参数隔离的单元测试。
+
 use super::*;
 use mw_save::WorldMeta;
 use mw_worldgen::digest;
-use mw_worldgen::versioning::RECORD_GENERATOR_PRESET;
+use mw_worldgen::versioning::{DEFAULT_PRESET, RECORD_GENERATOR_PRESET};
 
-fn make_save(preset: &str, seed: i64) -> tempfile::TempDir {
+fn make_save_versioned(preset: &str, version: Option<&str>, seed: i64) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let mut reg = Registry::new();
     Palette::register(&mut reg).unwrap();
@@ -23,8 +25,18 @@ fn make_save(preset: &str, seed: i64) -> tempfile::TempDir {
     };
     meta.records
         .insert(RECORD_GENERATOR_PRESET.into(), preset.into());
+    if let Some(v) = version {
+        meta.records.insert(
+            mw_worldgen::versioning::RECORD_GENERATOR_VERSION.into(),
+            v.into(),
+        );
+    }
     DirStore::create(dir.path().to_path_buf(), &reg, meta).unwrap();
     dir
+}
+
+fn make_save(preset: &str, seed: i64) -> tempfile::TempDir {
+    make_save_versioned(preset, None, seed)
 }
 
 #[test]
@@ -76,4 +88,49 @@ fn a_store_left_behind_by_two_saves_is_reopened() {
     save(2);
     let chunk = loader.load_in(&mut held, pos).unwrap();
     assert!(chunk.iter().eq(Chunk::filled(BlockId(2)).iter()));
+}
+
+#[test]
+fn deep_continuation_loads_without_far_land_and_preserves_standard_and_flat() {
+    use mw_world::{Coord, LocalPos, AIR};
+    use mw_worldgen::deep_compat::MIN_Y;
+    use mw_worldgen::{DEEP_CONTINUATION_PRESET, FLAT_PRESET, FLAT_SURFACE};
+
+    let dc_dir = make_save_versioned(DEEP_CONTINUATION_PRESET, Some("1"), 2026);
+    let dc_loader = Loader::open(dc_dir.path().to_path_buf()).unwrap();
+    assert_eq!(
+        dc_loader.generator.as_ref().unwrap().stage_names(),
+        vec!["deep_compat_terrain", "deep_compat_underground"]
+    );
+    assert!(
+        crate::authority::land::read(dc_dir.path()).is_none(),
+        "deep_continuation 不得下发 FarLand"
+    );
+    let bottom_cy = MIN_Y.div_euclid(16) as Coord;
+    let bottom = dc_loader.load(ChunkPos::new(0, bottom_cy, 0)).unwrap();
+    let bedrock_id = dc_loader.registry.lookup("base:bedrock").unwrap();
+    assert_eq!(bottom.get(LocalPos::new(0, 0, 0)), bedrock_id);
+    let below = dc_loader.load(ChunkPos::new(0, bottom_cy - 1, 0)).unwrap();
+    assert!(below.iter().all(|(_, id)| id == AIR));
+
+    // flat 与 standard 仍按原预设与 FarLand 语义工作。
+    let flat_dir = make_save(FLAT_PRESET, 2026);
+    let flat_loader = Loader::open(flat_dir.path().to_path_buf()).unwrap();
+    assert_eq!(
+        flat_loader.generator.as_ref().unwrap().stage_names(),
+        vec!["flat"]
+    );
+    let flat_land = crate::authority::land::read(flat_dir.path()).unwrap();
+    assert!(flat_land.flat);
+    assert_eq!(flat_land.version, 1);
+    let top_cy = FLAT_SURFACE.div_euclid(16) as Coord;
+    let top_y = FLAT_SURFACE.rem_euclid(16) as u8;
+    let grass_id = flat_loader.registry.lookup("base:grass").unwrap();
+    let flat_chunk = flat_loader.load(ChunkPos::new(0, top_cy, 0)).unwrap();
+    assert_eq!(flat_chunk.get(LocalPos::new(0, top_y, 0)), grass_id);
+
+    let std_dir = make_save(mw_worldgen::versioning::DEFAULT_PRESET, 2026);
+    let std_land = crate::authority::land::read(std_dir.path()).unwrap();
+    assert!(!std_land.flat);
+    assert_eq!(std_land.version, 1);
 }

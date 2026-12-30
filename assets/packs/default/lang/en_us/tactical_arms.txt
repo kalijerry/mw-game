@@ -1,0 +1,6 @@
+item.heavy_mace = Heavy Mace
+item.wind_charge = Wind Charge
+item.undying_totem = Undying Totem
+ui.source.arms_mace = Ruin loot, or a later recipe
+ui.source.arms_wind = Dropped by wind spirit cores, or a later recipe
+ui.source.arms_totem = Dropped by elite guards or found in ruins

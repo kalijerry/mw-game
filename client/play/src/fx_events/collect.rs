@@ -52,6 +52,7 @@ impl VoxelGame {
         }
         self.collect_block_fx(&inputs, &mut out);
         self.collect_remote_and_boom_fx(&mut out);
+        self.collect_fishing_fx(&mut out);
         self.collect_body_and_life_fx(&inputs, &mut out);
         out
     }

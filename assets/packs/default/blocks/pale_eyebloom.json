@@ -1,0 +1,12 @@
+{
+  "base:pale_eyebloom": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "light": {
+      "color": "#ffaa33",
+      "level": 4
+    },
+    "texture": "ice_bloom"
+  }
+}

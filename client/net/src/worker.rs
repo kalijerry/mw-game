@@ -164,16 +164,15 @@ struct Worker {
     next_chat_id: u64,
     chat_cursor: u64,
     loaded: BTreeSet<ChunkPos>,
-    /// 场景读取回复到了，但早于这个操作号的一律不装。
     barriers: HashMap<ChunkPos, u64>,
     views: HashMap<ChunkPos, View>,
+    bobber_chunks: BTreeSet<ChunkPos>,
     cooldowns: HashMap<ChunkPos, (Instant, chunks::CooldownKind)>,
     server_chunk_center: Option<ChunkPos>,
     chunk_update_seq: u64,
     pending_installs: HashMap<ChunkPos, u64>,
     refresh_start: usize,
     wild_rota: wild_rota::Rota,
-    /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     sim_cap: Arc<std::sync::atomic::AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
     scene_op: Arc<AtomicU64>,
@@ -191,7 +190,6 @@ struct Worker {
     death_seen: death::DeathSeen,
     decks: decks::Decks,
     rejected: Option<String>,
-    /// 宿主暂停了：操作先留着不发，在场上报和区块同步照常。
     held: bool,
     ops: Arc<mw_optrace::OpLog>,
     flow: Arc<crate::flow::ChunkFlow>,

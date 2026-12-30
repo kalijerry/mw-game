@@ -12,7 +12,7 @@
   {"id": "iron_hull_welded", "station": "workbench", "shape": ["ICI", "ICI"], "key": {"I": "iron_ingot", "C": "coal"}, "output": {"item": "iron_hull_welded", "count": 4}},
   {"id": "steel_hull_riveted", "station": "workbench", "shape": ["CIC", "ISI"], "key": {"I": "iron_ingot", "S": "stick", "C": "coal"}, "output": {"item": "steel_hull_riveted", "count": 2}},
   {"id": "steel_hull_welded", "station": "workbench", "shape": ["CIC", "ICI"], "key": {"I": "iron_ingot", "C": "coal"}, "output": {"item": "steel_hull_welded", "count": 2}},
-  {"id": "hull_hammer", "station": "workbench", "shape": ["III", " S ", " S "], "key": {"I": "iron_ingot", "S": "stick"}, "output": {"item": "hull_hammer", "count": 1}},
+  {"id": "hull_hammer", "station": "workbench", "shape": ["III", "III", " S "], "key": {"I": "iron_ingot", "S": "stick"}, "output": {"item": "hull_hammer", "count": 1}},
   {"id": "welding_torch", "station": "workbench", "shape": ["I  ", " IC", " S "], "key": {"I": "iron_ingot", "C": "coal", "S": "stick"}, "output": {"item": "welding_torch", "count": 1}}
  ],
  "sources": {}

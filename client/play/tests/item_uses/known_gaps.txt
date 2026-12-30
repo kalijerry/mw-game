@@ -3,14 +3,11 @@
 avionics_bay
 bench_rack
 chrome_roll
+firework_star
 launch_slot
 nickel_plated_plate
 payload_fairing
 proven_bay
-realm_trophy_1
-realm_trophy_2
-realm_trophy_3
-realm_trophy_4
-realm_trophy_5
-realm_trophy_6
 upper_turbopump
+# 地表群系炖菜还没有食用效果。
+bounce_fungus_stew

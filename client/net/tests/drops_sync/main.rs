@@ -67,8 +67,8 @@ fn dual_clients_mwd2_active_idle_overhead_diagonal_merge_dim_reconnect_restart()
         has4(a) && has4(b)
     });
     assert!(b.active_frames >= 2, "active={}", b.active_frames);
-    // 注：crates/mw-drops/src/merge.rs 尚未在合并路径写入 pending_merged，此处校验堆叠总数合并一致，
-    // 合并视觉事件换算另由 mw-net-glue 单元与集成测试覆盖。
+    // crates/mw-drops/src/merge.rs 已写入 pending_merged；此处校验堆叠总数合并一致，
+    // Merged 视觉事件换算另由 mw-net-glue 单元与集成测试覆盖。
     // 仅允许生成/合并/休眠等少量生命周期块更新（<= 4），活跃移动帧不应触发反复整块重传。
     let chunk_delta = b.chunk_updates.saturating_sub(chunks_before);
     assert!(

@@ -13,12 +13,19 @@ pub use cell::{FurnaceCell, FurnaceWrite, SharedFurnace};
 
 /// 熔炉方块名。
 pub const FURNACE_BLOCK: &str = "base:furnace";
-/// 按熔炉窗口开的全部方块：熔炉、炼矿炉和烤食炉。
+/// 按熔炉窗口开的全部方块：三类炉具的熄灭态与燃烧态。
 pub(crate) fn furnace_blocks(registry: &dyn BlockRegistry) -> Vec<BlockId> {
-    [FURNACE_BLOCK, "base:blast_furnace", "base:smoker"]
-        .into_iter()
-        .filter_map(|name| registry.lookup(name))
-        .collect()
+    [
+        FURNACE_BLOCK,
+        "base:furnace_lit",
+        "base:blast_furnace",
+        "base:blast_furnace_lit",
+        "base:smoker",
+        "base:smoker_lit",
+    ]
+    .into_iter()
+    .filter_map(|name| registry.lookup(name))
+    .collect()
 }
 /// 输入槽数量（支持单输入和双输入配方）。
 pub const FURNACE_INPUTS: usize = 2;

@@ -119,9 +119,11 @@ fn lava_veil_draws_when_head_in_lava() {
         skin: None,
         pure_base: false,
         mainline: None,
+        quest_goal: None,
         expedition: None,
         magic: None,
         bio: None,
+        status_effects: Vec::new(),
         instruments: Default::default(),
     };
     let count = |info: &super::hud::HudInfo| {

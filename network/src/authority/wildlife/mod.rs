@@ -1,10 +1,10 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
 mod adrift;
-#[allow(dead_code)]
 pub mod base_ecology;
 mod blast;
 mod cadence;
+pub(super) mod carts;
 #[cfg(test)]
 pub(in crate::authority) use blast::fuses::pick_fuses;
 mod client;
@@ -12,9 +12,12 @@ mod crew;
 mod deaths;
 mod domain;
 mod down;
+pub(in crate::authority) mod ecology;
 mod fall;
 mod feet;
 mod fetch;
+mod fishing_pull;
+pub(in crate::authority) use fishing_pull::within_range_mm;
 mod ground;
 mod hostile;
 mod hurt;
@@ -26,7 +29,7 @@ pub use limits::WildlifeLimits;
 mod pasture;
 mod physics;
 mod physics_drops;
-mod physics_view;
+pub(in crate::authority) mod physics_view;
 pub(super) use physics_view::PhysicsBlocks;
 mod reply;
 pub(super) use reply::reply_for;
@@ -112,6 +115,9 @@ pub(super) struct Wildlife {
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
+    pub(super) ecology: ecology::EcologyHost,
+    /// 功能矿车扩展状态（容器、锁定、燃煤与引信）。
+    pub(super) carts: carts::CartStore,
     /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
     passengers: mw_passengers::Passengers,
     adrift: adrift::Adrift,
@@ -211,6 +217,8 @@ impl Wildlife {
             down_actors: BTreeSet::new(),
             deaths: Default::default(),
             village: village::Village::open(store)?,
+            ecology: ecology::EcologyHost::open(store)?,
+            carts: carts::CartStore::default(),
             passengers: mw_passengers::Passengers::new(seed as u64),
             adrift: adrift::Adrift::default(),
             cadence,
@@ -227,6 +235,8 @@ impl Wildlife {
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
         self.village.save(store)?;
+        self.ecology.save(store)?;
+        self.carts.save(store)?;
         self.physics.save(store)?;
         self.blast.save(store)?;
         self.crews.save(store)

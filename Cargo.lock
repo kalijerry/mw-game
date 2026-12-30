@@ -903,6 +903,7 @@ dependencies = [
 name = "mw-cheats"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vehicle-plan",
 ]
 
@@ -1323,6 +1324,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-geartrain"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-genome"
 version = "0.2.0"
 dependencies = [
@@ -1528,6 +1536,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-core",
+ "mw-geartrain",
  "mw-industry",
  "mw-items",
  "mw-logistics",

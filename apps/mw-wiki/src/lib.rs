@@ -17,6 +17,7 @@ fn category(c: Category) -> &'static str {
         Category::Block => "block",
         Category::Material => "material",
         Category::Other => "other",
+        Category::SpawnEgg => "spawn_egg",
     }
 }
 

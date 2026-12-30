@@ -93,7 +93,6 @@ mod glide;
 mod gravity;
 #[cfg(feature = "factory")]
 mod hall_print;
-mod hamlets;
 mod hand_light;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
@@ -124,6 +123,7 @@ mod look_pack;
 mod look_pin;
 #[cfg(feature = "factory")]
 mod look_probe;
+mod look_signal;
 pub use look_pin::AimTarget;
 pub mod bio_hud;
 pub mod expedition_hud;
@@ -131,6 +131,7 @@ mod hive_bees;
 #[cfg(feature = "vault")]
 mod hive_locator;
 mod instrument;
+mod jukebox_look;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;
@@ -155,6 +156,7 @@ mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub use mw_pack_view::packs;
+mod fishing_view;
 #[cfg(feature = "vault")]
 mod pattern_preview;
 mod physics_api;
@@ -236,6 +238,7 @@ mod vault_pocket;
 mod vault_port;
 #[cfg(feature = "vault")]
 mod vault_region;
+#[cfg(feature = "vault")]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;

@@ -1,0 +1,10 @@
+{
+  "base:mycelium": {
+    "model": "faces",
+    "faces": {
+      "up": "biome_surface_lavender",
+      "side": "biome_surface_lavender_side",
+      "down": "dirt"
+    }
+  }
+}

@@ -92,6 +92,7 @@ pub struct PowerBlocks {
 
 mod control;
 mod drive;
+mod drive_gears;
 mod free;
 mod fuel;
 mod harness;

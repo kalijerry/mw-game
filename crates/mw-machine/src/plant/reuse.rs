@@ -10,6 +10,7 @@ pub(super) struct Decision {
     loads: Vec<LoadReq>,
     result: Arc<Allocation>,
     plan: SteadyFlow,
+    all_granted_invariant: bool,
 }
 
 impl Plant {
@@ -17,7 +18,7 @@ impl Plant {
     #[cfg(test)]
     pub(super) fn dispatch(&mut self, loads: &[LoadReq]) -> Arc<Allocation> {
         self.cached(loads, |grid, allocator, _| {
-            allocator.allocate(&grid.allocation_input(loads))
+            (allocator.allocate(&grid.allocation_input(loads)), false)
         })
     }
 
@@ -30,20 +31,68 @@ impl Plant {
         })
     }
 
+    /// 最近一次缓存分配是否为“森林全获批且无端口容量冲突”，换序不改变结果与流量。
+    pub(super) fn last_all_granted_invariant(&self) -> bool {
+        self.previous
+            .as_ref()
+            .is_some_and(|last| last.all_granted_invariant && self.unchanged_dispatch())
+    }
+
+    /// 在已证明“森林中全部有效申请获批且仅将已批开工移入在制”时，原位更新 `loads` 顺序并复用流量。
+    pub(super) fn replace_granted_loads(&mut self, loads: &[LoadReq]) {
+        let Some(last) = self.previous.as_mut() else {
+            return;
+        };
+        let topo = self.grid.topology();
+        let fill = |out: &mut Vec<mw_power::LoadResult>| {
+            out.clear();
+            out.extend(loads.iter().enumerate().map(|(id, req)| {
+                let status = topo.load_status(req);
+                if status == mw_power::TermStatus::Ok {
+                    mw_power::LoadResult {
+                        id,
+                        granted: req.demand,
+                        wait: mw_power::Wait::None,
+                    }
+                } else {
+                    mw_power::LoadResult {
+                        id,
+                        granted: 0,
+                        wait: mw_power::Wait::Status(status),
+                    }
+                }
+            }));
+        };
+        if Arc::ptr_eq(&self.flows, &last.result) && Arc::strong_count(&self.flows) == 2 {
+            last.result = Arc::default();
+            fill(&mut Arc::make_mut(&mut self.flows).loads);
+            last.result = self.flows.clone();
+        } else {
+            let mut next = (*self.flows).clone();
+            fill(&mut next.loads);
+            let result = Arc::new(next);
+            self.flows = result.clone();
+            last.result = result;
+        }
+        last.loads.clear();
+        last.loads.extend_from_slice(loads);
+    }
+
     pub(super) fn dispatch_scheduled(
         &mut self,
         loads: &[LoadReq],
         pool: &impl PageExecutor,
     ) -> Arc<Allocation> {
         self.cached(loads, |grid, allocator, plan| {
-            plan.allocate(grid, allocator, loads, pool)
+            let out = plan.allocate(grid, allocator, loads, pool);
+            (out, plan.all_granted_invariant())
         })
     }
 
     fn cached(
         &mut self,
         loads: &[LoadReq],
-        allocate: impl FnOnce(&Grid, &dyn Allocator, &mut SteadyFlow) -> Allocation,
+        allocate: impl FnOnce(&Grid, &dyn Allocator, &mut SteadyFlow) -> (Allocation, bool),
     ) -> Arc<Allocation> {
         if !self.allocator.supports_flow_windows() {
             return Arc::new(self.grid.allocate(self.allocator.as_ref(), loads));
@@ -54,13 +103,11 @@ impl Plant {
         if last.layout.ptr_eq(&layout) && last.supply.ptr_eq(&supply) && last.loads == loads {
             return last.result.clone();
         }
-        let result = Arc::new(allocate(
-            &self.grid,
-            self.allocator.as_ref(),
-            &mut last.plan,
-        ));
+        let (out, invariant) = allocate(&self.grid, self.allocator.as_ref(), &mut last.plan);
+        let result = Arc::new(out);
         last.layout = layout;
         last.supply = supply;
+        last.all_granted_invariant = invariant;
         last.loads.clear();
         last.loads.extend_from_slice(loads);
         last.result = result.clone();

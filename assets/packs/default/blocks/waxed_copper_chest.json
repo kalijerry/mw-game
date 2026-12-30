@@ -1,0 +1,11 @@
+{
+  "base:waxed_copper_chest": {
+    "faces": {
+      "down": "chest_copper_top",
+      "front": "chest_copper_front",
+      "side": "chest_copper_side",
+      "up": "chest_copper_top"
+    },
+    "model": "faces"
+  }
+}

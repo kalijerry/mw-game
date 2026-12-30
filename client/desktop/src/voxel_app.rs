@@ -59,6 +59,7 @@ mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
+mod signal_probe;
 mod snapshot;
 mod social;
 mod speed_dial;
@@ -151,5 +152,5 @@ pub(crate) struct Play {
 }
 pub use shell::run;
 pub(crate) use shell::run_with_backend;
-#[cfg(feature = "factory")]
+#[cfg(any(feature = "factory", test))]
 pub(crate) use status::hud_info;

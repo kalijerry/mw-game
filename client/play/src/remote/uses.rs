@@ -53,34 +53,33 @@ impl VoxelGame {
             self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });
             return true;
         }
+        let pos = [at.x, at.y, at.z];
         let door = DoorIds::lookup(&*self.registry).and_then(|d| d.pair(at, id));
+        let tool_use = self.registry.lookup(mw_ruins::CHEST_BLOCK) == Some(id)
+            || self.registry.lookup(mw_ruins::ARCHIVE_BLOCK) == Some(id)
+            || self.registry.def(id).is_some_and(|d| {
+                mw_ruins::world_deep_ruins::door_block_level(&d.name).is_some()
+                    || voyage_block(&d.name)
+            });
+        #[cfg(feature = "factory")]
+        let tool_use = tool_use
+            || self
+                .registry
+                .def(id)
+                .is_some_and(|d| mw_packs::realm_trophy::is_realm_trophy(&d.name));
         let cmd = if let Some((lower, ..)) = door {
             RemoteCmd::Door {
                 lower: [lower.x, lower.y, lower.z],
             }
-        } else if self.registry.lookup(mw_ruins::CHEST_BLOCK) == Some(id) {
-            // 第一次右键撬开封存的遗迹宝箱，之后它就是普通箱子。
-            RemoteCmd::ToolUse {
-                pos: [at.x, at.y, at.z],
-            }
-        } else if self.registry.lookup(mw_ruins::ARCHIVE_BLOCK) == Some(id) {
-            // 种子只在服务端，档案内容由它读给本人。
-            RemoteCmd::ToolUse {
-                pos: [at.x, at.y, at.z],
-            }
-        } else if self
-            .registry
-            .def(id)
-            .is_some_and(|d| mw_ruins::world_deep_ruins::door_block_level(&d.name).is_some())
-        {
-            // 遗迹封门只能用对应能级的切割工具打开，由服务端裁决。
+        } else if tool_use {
+            // 封存宝箱、档案柜、遗迹封门、远行方块与六厅纪念台由服务端裁决或回话。
             RemoteCmd::ToolUse {
                 pos: [at.x, at.y, at.z],
             }
         } else if crate::beds::is_bed(&*self.registry, id) {
-            RemoteCmd::Sleep {
-                bed: [at.x, at.y, at.z],
-            }
+            RemoteCmd::Sleep { bed: pos }
+        } else if let Some(cmd) = self.camping_use_cmd(at, id) {
+            cmd
         } else if self.environment_view().is_night
             && self
                 .registry
@@ -88,14 +87,7 @@ impl VoxelGame {
                 .is_some_and(|d| rest_spots().any(|name| name == d.name))
         {
             // 夜里右键篝火：没有床也能靠着它睡到天亮。
-            RemoteCmd::Sleep {
-                bed: [at.x, at.y, at.z],
-            }
-        } else if self.registry.def(id).is_some_and(|d| voyage_block(&d.name)) {
-            // 远行舱控制台起航、返航信标回家、货运控制台清点钻机。
-            RemoteCmd::ToolUse {
-                pos: [at.x, at.y, at.z],
-            }
+            RemoteCmd::Sleep { bed: pos }
         } else if self.registry.def(id).is_some_and(|d| {
             mw_mod_blocks::interactive(&d.name)
                 || mw_sandbox::signal_names::is_note_block(&d.name)
@@ -103,9 +95,7 @@ impl VoxelGame {
                     .and_then(mw_circuit::activate)
                     .is_some()
         }) {
-            RemoteCmd::Interact {
-                pos: [at.x, at.y, at.z],
-            }
+            RemoteCmd::Interact { pos }
         } else {
             return false;
         };
@@ -113,7 +103,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针、便携存储盘、六厅引路图或门路重连器右键、点着的不是可交互方块：交给服务端。
+    /// 手持遗迹指南针、便携存储盘、六厅引路图、地址簿或门路重连器右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
@@ -125,7 +115,7 @@ impl VoxelGame {
             return false;
         }
         match key {
-            Some("ruin_compass" | "vault_pocket_disk" | "realm_map") => {
+            Some("ruin_compass" | "vault_pocket_disk" | "realm_map" | "gate_address_book") => {
                 let feet = cell_at(self.player.body.pos).to_array();
                 self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
                 true

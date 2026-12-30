@@ -68,9 +68,11 @@ fn base_info() -> HudInfo<'static> {
         skin: None,
         pure_base: false,
         mainline: None,
+        quest_goal: None,
         expedition: None,
         magic: None,
         bio: None,
+        status_effects: Vec::new(),
         instruments: Default::default(),
     }
 }

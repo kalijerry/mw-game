@@ -3,7 +3,10 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+mod archaeology;
 mod blocks;
+pub mod cinder_loot;
+pub mod cinder_sites;
 mod home;
 mod home_query;
 mod island;
@@ -12,13 +15,23 @@ mod plan;
 mod plot_dim;
 mod plot_layout;
 mod query;
+mod spawner;
 mod stage;
+mod surface_sites;
+mod surface_sites_query;
+mod surface_sites_themes;
+mod trial_spawner;
+pub mod underground_loot;
+pub mod underground_sites;
+pub mod void_loot;
+pub mod void_sites;
 pub mod world_deep_ruins;
 pub mod world_deep_ruins_later;
 pub mod world_frontier_islands;
 pub mod world_pocket_plots;
 pub mod world_pocket_plots_later;
 
+pub use archaeology::*;
 pub use blocks::*;
 pub use home::*;
 pub use home_query::*;
@@ -28,7 +41,12 @@ pub use plan::*;
 pub use plot_dim::*;
 pub use plot_layout::*;
 pub use query::*;
+pub use spawner::*;
 pub use stage::*;
+pub use surface_sites::*;
+pub use surface_sites_query::*;
+pub use surface_sites_themes::*;
+pub use trial_spawner::*;
 
 use mw_worldgen::hash::{below, hash3};
 

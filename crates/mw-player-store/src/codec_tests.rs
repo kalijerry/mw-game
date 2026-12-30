@@ -1,14 +1,21 @@
-//! 分片版本 4 的合成格编码：两份都空时仍写版本 3 且字节不变，非空时写版本 4 并在末尾追加格；
-//! 期望字节按 `grid_wire` 的格式手推，不从被测函数取值。
+//! 分片版本 8 单背包编码往返、错误拒绝与旧版 v7 双背包迁移测试。
 
-use crate::codec::{decode, encode};
-use crate::{Mode, PlayerState};
-use mw_items::{ItemRegistry, ItemStack};
+use crate::codec::{decode, encode, CURRENT_VERSION};
+use crate::{armor_wire, grid_wire, inventory, Mode, PlayerState};
+use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_save::Writer;
 use mw_session::PlayerId;
 
 fn items() -> ItemRegistry {
     ItemRegistry::from_json(
-        r#"{"items":[{"key":"stone","name":"石","category":"material","max_stack":16}]}"#,
+        r#"{"items":[
+            {"key":"stone","name":"石","category":"material","max_stack":16},
+            {"key":"dirt","name":"土","category":"block","max_stack":64},
+            {"key":"iron_helmet","name":"铁头盔","category":"tool","max_stack":1,
+             "armor":{"slot":"head","defense":2,"toughness":1,"knockback_resistance_permille":50,"max_durability":20}},
+            {"key":"iron_pick","name":"铁镐","category":"tool","max_stack":1,
+             "tool":{"kind":"pickaxe","tier":2,"speed_pct":400,"max_durability":250}}
+        ]}"#,
     )
     .unwrap()
 }
@@ -22,128 +29,28 @@ fn state() -> PlayerState {
         pitch: 0.0,
         respawn: None,
         mode: Mode::Survival,
-        survival: mw_items::PlayerInv::new(),
-        creative: mw_items::PlayerInv::new(),
+        inv: PlayerInv::new(),
         health: 20,
         air_ms: 0,
         diet: Vec::new(),
         dimension: crate::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::default(),
         stats: Vec::new(),
         advancements: Vec::new(),
         journal_rev: None,
     }
 }
 
-/// 一份合成格的字节：`u32` 格数 9，然后每格一个物品堆（空格是长度为 0 的键）。
-fn empty_grid() -> Vec<u8> {
-    let mut out = 9u32.to_le_bytes().to_vec();
-    out.extend([0u8; 9 * 4]);
-    out
-}
-
 #[test]
-fn empty_grids_keep_version_3_and_filled_grids_append_a_tail_in_version_4() {
+fn v8_single_inventory_round_trips_all_sections() {
     let reg = items();
     let mut s = state();
-    let v3 = encode(&reg, 1, &s).unwrap();
-    // 头：键 `MWPL`（4 字节长度加 4 字节），其后是 `u32` 版本。
-    assert_eq!(&v3[..8], &[4, 0, 0, 0, b'M', b'W', b'P', b'L']);
-    assert_eq!(&v3[8..12], &3u32.to_le_bytes());
-
-    s.survival
-        .grid
-        .set(0, Some(ItemStack::new(reg.id("stone").unwrap(), 3)));
-    let v4 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(&v4[8..12], &4u32.to_le_bytes());
-    // 除版本号外，前面的字节与版本 3 逐字相同；后面是两份合成格。
-    assert_eq!(&v4[..8], &v3[..8]);
-    assert_eq!(&v4[12..v3.len()], &v3[12..]);
-    let mut tail = 9u32.to_le_bytes().to_vec();
-    // 第 0 格：键 "stone"（长度 5），件数 3，附加数据 0 项。
-    tail.extend([
-        5, 0, 0, 0, b's', b't', b'o', b'n', b'e', 3, 0, 0, 0, 0, 0, 0, 0,
-    ]);
-    tail.extend([0u8; 8 * 4]);
-    tail.extend(empty_grid());
-    assert_eq!(&v4[v3.len()..], tail.as_slice());
-
-    assert_eq!(decode(&reg, 1, &v4).unwrap(), s);
-    assert!(decode(&reg, 1, &v3)
-        .unwrap()
-        .survival
-        .grid
-        .slots()
-        .iter()
-        .all(Option::is_none));
-}
-
-#[test]
-fn creative_grid_round_trips_and_malformed_tails_are_rejected() {
-    let reg = items();
-    let mut s = state();
-    s.creative
-        .grid
-        .set(8, Some(ItemStack::new(reg.id("stone").unwrap(), 16)));
-    let bytes = encode(&reg, 1, &s).unwrap();
-    assert_eq!(decode(&reg, 1, &bytes).unwrap(), s);
-    // 少一个字节、多一个字节，都拒绝。
-    assert!(decode(&reg, 1, &bytes[..bytes.len() - 1]).is_err());
-    let mut extra = bytes.clone();
-    extra.push(0);
-    assert!(decode(&reg, 1, &extra).is_err());
-    // 超过堆叠上限的格内物品被拒绝（16 个以上）。
-    s.creative
-        .grid
-        .set(8, Some(ItemStack::new(reg.id("stone").unwrap(), 17)));
-    assert!(encode(&reg, 1, &s).is_err());
-}
-
-#[test]
-fn armor_shard_v5_and_inv_wire_round_trip_with_backward_compat() {
-    let reg = ItemRegistry::from_json(
-        r#"{"items":[
-            {"key":"stone","name":"石头","category":"block","max_stack":64},
-            {"key":"iron_helmet","name":"铁头盔","category":"tool","max_stack":1,
-             "armor":{"slot":"head","defense":2,"toughness":1,"knockback_resistance_permille":50,"max_durability":20}}
-        ]}"#,
-    )
-    .unwrap();
+    let stone = reg.id("stone").unwrap();
     let helm = reg
         .damage_armor(ItemStack::new(reg.id("iron_helmet").unwrap(), 1), 6)
         .unwrap();
-
-    // 空护甲时分片保持 v3，可读回空护甲。
-    let mut s = state();
-    let v3 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
-
-    // 仅护甲非空：分片升级 v5，且 inv_wire 只带护甲尾段。
-    s.survival.armor.set(0, Some(helm));
-    let v5 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v5[8..12].try_into().unwrap()), 5);
-    assert_eq!(decode(&reg, 1, &v5).unwrap(), s);
-    let wire_armor = crate::encode_inv(&reg, &s.survival).unwrap();
-    assert_eq!(crate::decode_inv(&reg, &wire_armor).unwrap(), s.survival);
-
-    // 合成格 + 护甲均非空：inv_wire 双尾段可读回。
-    s.survival
-        .grid
-        .set(0, Some(ItemStack::new(reg.id("stone").unwrap(), 2)));
-    let wire_both = crate::encode_inv(&reg, &s.survival).unwrap();
-    assert_eq!(crate::decode_inv(&reg, &wire_both).unwrap(), s.survival);
-}
-
-#[test]
-fn progress_shard_v6_and_inv_wire_with_ench_v1_round_trip() {
-    let reg = ItemRegistry::from_json(
-        r#"{"items":[
-            {"key":"iron_pick","name":"铁镐","category":"tool","max_stack":1,
-             "tool":{"kind":"pickaxe","tier":2,"speed_pct":400,"max_durability":250}}
-        ]}"#,
-    )
-    .unwrap();
     let ench = mw_items::enchant::EnchantData {
         imprints_used: 1,
         entries: vec![
@@ -155,61 +62,47 @@ fn progress_shard_v6_and_inv_wire_with_ench_v1_round_trip() {
     let pick = reg
         .with_enchant(ItemStack::new(reg.id("iron_pick").unwrap(), 1), Some(&ench))
         .unwrap();
-
-    // 默认进度仍写 v3，读回为全零。
-    let mut s = state();
-    s.survival.inv.set(0, Some(pick));
-    let v3 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
-    assert_eq!(
-        decode(&reg, 1, &v3).unwrap().progress,
-        mw_items::PlayerProgress::default()
-    );
-
-    // inv_wire 无损传输物品上的 ench.v1 字节（不包含 PlayerProgress）。
-    let wire = crate::encode_inv(&reg, &s.survival).unwrap();
-    let back_inv = crate::decode_inv(&reg, &wire).unwrap();
-    assert_eq!(
-        reg.enchant_data(back_inv.inv.get(0).unwrap()).unwrap(),
-        Some(ench.clone())
-    );
-
-    // 非零进度升级至 v6，尾段 24 字节精确往返。
+    s.inv.inv.set(0, Some(pick));
+    s.inv.grid.set(8, Some(ItemStack::new(stone, 16)));
+    s.inv.armor.set(0, Some(helm));
     s.progress = mw_items::PlayerProgress {
         xp: 42,
         total_xp_earned: 130,
         ench_nonce: 7,
     };
-    let v6 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v6[8..12].try_into().unwrap()), 6);
-    let back = decode(&reg, 1, &v6).unwrap();
-    assert_eq!(back, s);
-    assert_eq!(
-        reg.enchant_data(back.survival.inv.get(0).unwrap()).unwrap(),
-        Some(ench)
-    );
-}
-
-#[test]
-fn stats_and_advancements_shard_v7_round_trips_and_bounds_sizes() {
-    let reg = items();
-    let mut s = state();
-    let v3 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
-    assert!(decode(&reg, 1, &v3).unwrap().stats.is_empty());
-    assert!(decode(&reg, 1, &v3).unwrap().advancements.is_empty());
-
     s.stats = b"MWST\x01\x00\x00\x00{}".to_vec();
     s.advancements = b"MWAV\x01\x00\x00\x00{}".to_vec();
     s.journal_rev = Some(1);
-    let v7 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v7[8..12].try_into().unwrap()), 7);
-    assert_eq!(decode(&reg, 1, &v7).unwrap(), s);
 
+    let bytes = encode(&reg, 1, &s).unwrap();
+    assert_eq!(&bytes[..8], &[4, 0, 0, 0, b'M', b'W', b'P', b'L']);
+    assert_eq!(
+        u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
+        CURRENT_VERSION
+    );
+    let back = decode(&reg, 1, &bytes).unwrap();
+    assert_eq!(back, s);
+    assert_eq!(
+        reg.enchant_data(back.inv.inv.get(0).unwrap()).unwrap(),
+        Some(ench)
+    );
+    // 截断与多余字节均被拒绝。
+    assert!(decode(&reg, 1, &bytes[..bytes.len() - 1]).is_err());
+    let mut extra = bytes.clone();
+    extra.push(0);
+    assert!(decode(&reg, 1, &extra).is_err());
+    // 超过堆叠上限被拒绝。
+    s.inv.grid.set(8, Some(ItemStack::new(stone, 17)));
+    assert!(encode(&reg, 1, &s).is_err());
+}
+
+#[test]
+fn v8_bounds_journal_rev_and_ledger_sizes() {
+    let reg = items();
+    let mut s = state();
     s.journal_rev = Some(99);
-    let mut bad_jr = s.clone();
-    bad_jr.revision = 2;
-    let raw_bad = encode(&reg, 1, &bad_jr).unwrap();
+    s.revision = 2;
+    let raw_bad = encode(&reg, 1, &s).unwrap();
     assert!(decode(&reg, 1, &raw_bad).is_err());
     s.journal_rev = None;
 
@@ -217,5 +110,96 @@ fn stats_and_advancements_shard_v7_round_trips_and_bounds_sizes() {
     assert!(encode(&reg, 1, &s).is_err());
     s.stats.clear();
     s.advancements = vec![0u8; 256 * 1024 + 1];
+    assert!(encode(&reg, 1, &s).is_err());
+}
+
+#[test]
+fn legacy_v7_dual_bag_migrates_with_survival_authoritative() {
+    let reg = items();
+    let stone = reg.id("stone").unwrap();
+    let dirt = reg.id("dirt").unwrap();
+    let mut survival = PlayerInv::new();
+    survival.inv.set(0, Some(ItemStack::new(stone, 3)));
+    survival.selected = 2;
+    let mut creative = PlayerInv::new();
+    creative.inv.set(0, Some(ItemStack::new(dirt, 12)));
+    creative.selected = 7;
+    creative.grid.set(0, Some(ItemStack::new(stone, 5)));
+    creative
+        .armor
+        .set(0, Some(ItemStack::new(reg.id("iron_helmet").unwrap(), 1)));
+
+    let mut w = Writer::new();
+    w.str("MWPL").u32(7).u64(1).u64(7).u64(2);
+    for v in [1.0f64, 2.0, 3.0] {
+        w.u64(v.to_bits());
+    }
+    w.u32(0f32.to_bits())
+        .u32(0f32.to_bits())
+        .u8(0)
+        .u32(20)
+        .u32(0)
+        .bytes(&[])
+        .u8(1); // Creative
+    let mut rem = crate::codec::MAX_BYTES;
+    inventory::write(&mut w, &reg, &survival, &mut rem).unwrap();
+    inventory::write(&mut w, &reg, &creative, &mut rem).unwrap();
+    w.str(crate::MAIN_DIMENSION).u32(0);
+    grid_wire::write(&mut w, &reg, &survival, &mut rem).unwrap();
+    grid_wire::write(&mut w, &reg, &creative, &mut rem).unwrap();
+    armor_wire::write(&mut w, &reg, &survival, &mut rem).unwrap();
+    armor_wire::write(&mut w, &reg, &creative, &mut rem).unwrap();
+    w.u64(0).u64(0).u64(0).u64(2).bytes(&[]).bytes(&[]);
+
+    let back = decode(&reg, 1, &w.finish()).unwrap();
+    assert_eq!(back.mode, Mode::Creative);
+    assert_eq!(back.inv.selected, 2, "以生存的选中格为准");
+    assert_eq!(back.inv.inv.get(0), Some(ItemStack::new(stone, 8)));
+    assert_eq!(back.inv.inv.count(dirt), 12);
+    assert_eq!(back.inv.inv.count(reg.id("iron_helmet").unwrap()), 1);
+}
+
+#[test]
+fn bound_chest_shard_and_wire_round_trip() {
+    let reg = ItemRegistry::from_json(
+        r#"{"items":[
+            {"key":"stone","name":"石头","category":"block","max_stack":64},
+            {"key":"portable_box","name":"便携折叠储物箱","category":"block","max_stack":1}
+        ]}"#,
+    )
+    .unwrap();
+    let mut s = state();
+    let empty = encode(&reg, 1, &s).unwrap();
+    assert!(decode(&reg, 1, &empty).unwrap().bound_chest.is_empty());
+
+    let stone = ItemStack::new(reg.id("stone").unwrap(), 32);
+    let mut inner = vec![None; mw_items::PORTABLE_BOX_SLOTS];
+    inner[0] = Some(ItemStack::new(reg.id("stone").unwrap(), 7));
+    let payload = mw_items::PortableBoxPayload::from_slots(&reg, &inner)
+        .unwrap()
+        .unwrap();
+    let packed = reg
+        .with_portable_box_contents(
+            ItemStack::new(reg.id("portable_box").unwrap(), 1),
+            Some(&payload),
+        )
+        .unwrap();
+    s.bound_chest.inventory_mut().set(0, Some(stone));
+    s.bound_chest.inventory_mut().set(26, Some(packed));
+
+    let full = encode(&reg, 1, &s).unwrap();
+    let back = decode(&reg, 1, &full).unwrap();
+    assert_eq!(back, s);
+    let wire = crate::encode_bound_chest(&reg, &s.bound_chest).unwrap();
+    assert_eq!(
+        crate::decode_bound_chest(&reg, &wire).unwrap(),
+        s.bound_chest
+    );
+    assert!(crate::decode_bound_chest(&reg, &wire[..wire.len() - 1]).is_err());
+    // 超出基础堆叠上限时拒绝写入个人绑定箱分片。
+    reg.set_stack_factor(2);
+    s.bound_chest
+        .inventory_mut()
+        .set(1, Some(ItemStack::new(reg.id("stone").unwrap(), 65)));
     assert!(encode(&reg, 1, &s).is_err());
 }

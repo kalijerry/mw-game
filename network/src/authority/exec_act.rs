@@ -46,21 +46,32 @@ pub(super) fn run_act(
         );
     }
     super::farm::plan::begin(st);
+    super::hand_use::base_farming::begin(st);
     super::husbandry::plan::begin(st);
     let broken = super::farm::plan::peek_break(st, cmd);
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
     let xp_before = super::exec_xp::capture(st, player, cmd);
     let mut dug = None;
-    let done = check_and_commit(
+    let done = match super::chests::portable_storage::handle_cmd(
         st,
         ticket,
         (player, op, now, digest),
-        (cmd, chain, sneak),
-        &mut dug,
-    );
+        cmd,
+    ) {
+        Ok(Some(receipt)) => Ok(receipt),
+        Ok(None) => check_and_commit(
+            st,
+            ticket,
+            (player, op, now, digest),
+            (cmd, chain, sneak),
+            &mut dug,
+        ),
+        Err(e) => Err(e),
+    };
     match done {
         Ok(receipt) => {
             if matches!(cmd, AuthorityCommand::Break { .. }) {
+                super::hand_use::post::on_break(st, cmd);
                 if let Err(e) = super::mainline::combat_boss::on_block_broken(st, cmd) {
                     eprintln!("mw-network: mainline crystal sync skipped: {e:#}");
                 }
@@ -79,6 +90,7 @@ pub(super) fn run_act(
                 super::exec_act_commit::after_dig(st, player, dug)?;
             }
             super::farm::plan::settle(st, broken, st.world.now_ms());
+            super::hand_use::base_farming::settle(st);
             super::farm::plan::adopt_saplings(st, cmd, st.world.now_ms());
             super::husbandry::plan::settle(st, player, pen_broken);
             let saved = st

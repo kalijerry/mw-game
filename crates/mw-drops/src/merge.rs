@@ -39,10 +39,6 @@ impl Mask {
 }
 
 impl Drops {
-    pub(crate) fn merge(&mut self, max_stack: &dyn Fn(u32) -> u32) {
-        self.merge_if(max_stack, None, &|_| true);
-    }
-
     pub(crate) fn merge_if(
         &mut self,
         max_stack: &dyn Fn(u32) -> u32,
@@ -139,10 +135,22 @@ impl Drops {
             return false;
         }
         let moved = (*room).min(b.count);
+        if moved == 0 {
+            return false;
+        }
         self.list[i].count += moved;
         *room -= moved;
         self.list[i].delay = a.delay.max(b.delay);
         self.list[i].age = a.age.min(b.age);
+        self.pending_merged.push(crate::motion_state::DropMerged {
+            survivor_id: a.id,
+            absorbed_id: b.id,
+            pos: a.pos,
+            item: a.item,
+            count: moved,
+        });
+        self.wake_drop(a.id);
+        self.motion.entry(a.id).or_default().flags |= crate::motion_state::FLAG_MERGED;
         if moved == b.count {
             self.list.swap_remove(j);
             true

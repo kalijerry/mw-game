@@ -23,8 +23,10 @@ impl Chip {
         let d = &*self.design;
         let first = 1 + d.inputs;
         let (fixed, joined) = self.value.split_at_mut(first + d.gates());
-        for (v, p) in fixed[first..].iter_mut().zip(&self.pipe) {
-            *v = *p as u8 & 15;
+        for (i, (v, p)) in fixed[first..].iter_mut().zip(&self.pipe).enumerate() {
+            if !self.locked[i] {
+                *v = *p as u8 & 15;
+            }
         }
         for (v, range) in joined.iter_mut().zip(&d.joins) {
             let by = &d.drivers[range.clone()];
@@ -34,7 +36,33 @@ impl Chip {
         for (op, range) in &d.runs {
             let at = range.clone();
             let (value, wiring, delay) = (&self.value, &d.wiring[at.clone()], &d.delay[at.clone()]);
-            let (goal, pipe) = (&mut self.goal[at.clone()], &mut self.pipe[at]);
+            let (goal, pipe) = (&mut self.goal[at.clone()], &mut self.pipe[at.clone()]);
+            if *op == Op::Pass {
+                let lock_mask = &d.lock_mask[at.clone()];
+                let locked = &mut self.locked[at];
+                for k in 0..wiring.len() {
+                    let [a, l, r] = wiring[k].map(|idx| value[idx as usize]);
+                    let now_locked =
+                        (lock_mask[k] & 1 != 0 && l > 0) || (lock_mask[k] & 2 != 0 && r > 0);
+                    locked[k] = now_locked;
+                    if now_locked {
+                        let cur = value[first + range.start + k];
+                        goal[k] = cur;
+                        let fill_mask = if delay[k] < 8 {
+                            (1u32 << (4 * delay[k])) - 1
+                        } else {
+                            u32::MAX
+                        };
+                        pipe[k] = (u32::from(cur) * 0x1111_1111) & fill_mask;
+                        continue;
+                    }
+                    let level = Op::Pass.eval(a, l, r, goal[k]);
+                    moved |= level != goal[k];
+                    goal[k] = level;
+                    pipe[k] = (pipe[k] >> 4) | (u32::from(level) << (4 * (delay[k] - 1)));
+                }
+                continue;
+            }
             // 每种运算各编译一份循环，不必逐个元件判断种类。
             macro_rules! sweep {
                 ($($op:ident),*) => { match op {
@@ -55,6 +83,15 @@ impl Chip {
             out.push((self.value[first + i] << 4) | goal);
             out.extend(self.pipe[i].to_le_bytes());
         }
+        if self.locked.iter().any(|&v| v) {
+            let mut bits = vec![0u8; self.locked.len().div_ceil(8)];
+            for (i, &l) in self.locked.iter().enumerate() {
+                if l {
+                    bits[i / 8] |= 1 << (i % 8);
+                }
+            }
+            out.extend(bits);
+        }
         out
     }
 
@@ -62,11 +99,14 @@ impl Chip {
     pub fn load(design: Arc<Design>, bytes: &[u8]) -> Result<Self, String> {
         let mut me = Self::new(design);
         let (inputs, gates) = (me.design.inputs, me.design.gates());
-        if bytes.len() != 1 + inputs + gates * 5 || bytes[0] > SETTLED {
+        let base_len = 1 + inputs + gates * 5;
+        let lock_len = gates.div_ceil(8);
+        let has_lock = gates > 0 && bytes.len() == base_len + lock_len;
+        if (bytes.len() != base_len && !has_lock) || bytes[0] > SETTLED {
             return Err("芯片状态与图纸对不上".into());
         }
         me.still = bytes[0];
-        let (levels, rest) = bytes[1..].split_at(inputs);
+        let (levels, rest) = bytes[1..base_len].split_at(inputs);
         if levels.iter().any(|&v| v > MAX_LEVEL) {
             return Err("芯片输入强度越界".into());
         }
@@ -78,6 +118,11 @@ impl Chip {
             let bits = 4 * u32::from(me.design.delay[i]);
             if me.pipe[i].checked_shr(bits).unwrap_or(0) != 0 {
                 return Err("芯片延时超出上限".into());
+            }
+        }
+        if has_lock {
+            for (i, lock) in me.locked.iter_mut().enumerate() {
+                *lock = (bytes[base_len + i / 8] & (1 << (i % 8))) != 0;
             }
         }
         let fixed = 1 + inputs + gates;

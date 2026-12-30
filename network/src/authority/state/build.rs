@@ -3,7 +3,6 @@ use super::{build_post, dim_build, AuthorityState, Built};
 use crate::authority::{
     pack_wire::{content, Tables},
     packs::Resolved,
-    pool::prepare_world,
     publish::{build_items_with_catalog, build_publications},
     service::AuthorityConfig,
     srv_cmd_parse::ServerWorldState,
@@ -13,7 +12,7 @@ use crate::authority::{
 use crate::{save_read::load_consistent_save, sync::Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, WorldConfig};
+use mw_runtime::ModuleSet;
 use mw_save::{DirStore, StateStore};
 use mw_world::{ChunkPos, NameTable};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
@@ -67,15 +66,7 @@ pub(in crate::authority) fn build_state(
             drop_sim_gate.clone(),
         );
     }
-    set.with_pack_plan(packs.plan.clone());
-    let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
-    let mut world = set
-        .build(WorldConfig {
-            tick_ms: cfg.tick_ms,
-            threads: world_threads,
-            ..Default::default()
-        })
-        .map_err(|e| anyhow!("authority world build {e:?}"))?;
+    let (mut world, budget) = build_post::build_world(set, &packs.plan, &save.meta, &cfg)?;
     let mut online = super::shared::Sessions::new(&ledger, cfg.initial_revision);
     if packs.load(&mut world, &mut store)? {
         online.restore(&mut store, ledger)?;
@@ -109,7 +100,7 @@ pub(in crate::authority) fn build_state(
         world.now_ms(),
     )?;
     content::learn_blocks(&mut block_table, &own_blocks, &item_reg);
-    let wildlife = Wildlife::open_with(
+    let mut wildlife = Wildlife::open_with(
         &mut store,
         save.meta.seed,
         world.now_ms(),
@@ -117,10 +108,14 @@ pub(in crate::authority) fn build_state(
         cfg.wildlife,
         &content::actor_kinds(&packs.plan, &custom),
     )?;
-    let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
-    let main = mw_worldgen::dimension::DimensionId::main();
-    let decks = crate::authority::decks::Decks::open_in(&mut store, &save.blocks, main.as_str())?;
-    let mainline = crate::authority::mainline::MainlineHost::open(&mut store, save.meta.seed)?;
+    let (circuit, decks, mainline, load_tickets) = build_post::open_main_wildlife_carts(
+        &mut store,
+        &mut wildlife,
+        &item_reg,
+        (&block_names, &save.blocks),
+        (save.meta.seed, save.meta.spawn, cfg.spawn_load_radius),
+        cfg.grants.positions(),
+    )?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -134,12 +129,6 @@ pub(in crate::authority) fn build_state(
         (save.meta.seed, world.now_ms()),
         &tables,
         &mut store,
-    )?;
-    let load_tickets = crate::authority::load_tickets::TicketHost::open(
-        &mut store,
-        save.meta.spawn,
-        cfg.spawn_load_radius,
-        cfg.grants.positions(),
     )?;
     let legacy = order.is_empty().then_some(&save.drops);
     let names = content::item_names(&custom, &save.item_names)?;
@@ -171,43 +160,26 @@ pub(in crate::authority) fn build_state(
     let handoff = crate::authority::handoff::open_with(&cfg.save_dir, cfg.journal_retention)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
-    let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
-    let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
+    let void_y = crate::save_read::parse_void_y(&save.meta.records)?;
     let mut state = AuthorityState {
-        dim: super::dim_slot::DimensionState {
-            world,
-            resident: Default::default(),
-            evictable: Default::default(),
-            residency: Default::default(),
-            last_in_window: Default::default(),
-            force_loaded: Default::default(),
-            dirty_chunks: BTreeSet::new(),
-            load_tickets,
-            publish_dirty: BTreeSet::new(),
-            published_drops,
-            published_sleeping: Default::default(),
-            published_beams: Default::default(),
-            chunk_revs: BTreeMap::new(),
-            last_terrain_rev,
-            last_drops_rev,
-            encoded_chunks: 0,
-            publications,
-            chests,
-            wildlife,
-            circuit,
-            decks,
-            drop_field,
-            space_drops,
-            drop_sim_gate,
-            drop_feed: Default::default(),
-            forced_sim_chunks: Default::default(),
-            sim_cache: Default::default(),
-            factory,
-            farm: hosts.farm,
-            husbandry: hosts.husbandry,
-            combat,
-            factory_lazy: None,
+        dim: {
+            let mut dim = super::dim_slot::DimensionState::new(
+                world,
+                publications,
+                chests,
+                wildlife,
+                (circuit, decks, load_tickets),
+                factory,
+                (drop_field, space_drops),
+            );
+            dim.published_drops = published_drops;
+            dim.drop_sim_gate = drop_sim_gate;
+            dim.farm = hosts.farm;
+            dim.husbandry = hosts.husbandry;
+            dim.combat = combat;
+            dim.copper_golems = crate::authority::copper_golem::CopperGolemHost::open(&mut store)?;
+            dim
         },
         players: super::super::players::Players::for_world(item_reg, recipes, &save.meta.records),
         grants: cfg.grants,
@@ -226,7 +198,7 @@ pub(in crate::authority) fn build_state(
             xp: Default::default(),
             dig: Default::default(),
             armor_ench: Default::default(),
-            sleepers: BTreeMap::new(),
+            sleepers: Default::default(),
         },
         storage: super::shared::persistence(cfg.save_dir.clone(), packs.history, handoff, &store),
         online,
@@ -237,6 +209,7 @@ pub(in crate::authority) fn build_state(
         )?,
         server: super::shared::ServerWorld {
             spawn: save.meta.spawn,
+            void_y,
             world_seed: save.meta.seed as u64,
             world_info: (save.meta.seed, pin.version, pin.preset),
             srv_world: ServerWorldState::load(&packs.plan, &mut store, &save.meta.records)?,

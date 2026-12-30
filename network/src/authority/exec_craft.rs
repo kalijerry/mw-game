@@ -62,23 +62,24 @@ pub(super) fn run_craft_cmd(
         }
         return super::exec_inv::commit_player_stage(st, (player, op, now, digest), stage);
     }
+    commit_planned(st, who, cmd, now, outcome)
+}
+
+/// 提交涉及世界写者（掉落或容器）的合成类命令，并与 `exec_life::settle` 共用回执封存。
+pub(super) fn commit_planned(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, Digest),
+    cmd: &AuthorityCommand,
+    now: u64,
+    outcome: Outcome<BaseStages>,
+) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
     let planned = Planned {
         outcome,
         chunk: ChunkPos::new(0, 0, 0),
     };
-    match super::exec_act_commit::commit(st, (player, op, now, digest), cmd, planned) {
-        Ok(receipt) => {
-            let saved = st
-                .online
-                .sessions
-                .commit(player, op, receipt.encode().to_vec())
-                .map_err(|_| anyhow!("session commit failed"));
-            st.online.sessions.disconnected(player, now);
-            saved?;
-            Ok(receipt)
-        }
-        Err(e) => reject(st, who, now, &e),
-    }
+    let done = super::exec_act_commit::commit(st, (player, op, now, digest), cmd, planned);
+    super::exec_life::settle(st, who, now, done)
 }
 
 pub(super) fn reject(

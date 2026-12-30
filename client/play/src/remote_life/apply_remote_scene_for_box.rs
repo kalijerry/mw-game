@@ -75,6 +75,7 @@ impl VoxelGame {
         };
         state.scenes.remove(&pos);
         state.spectacles.remove(&pos);
+        state.bobbers.remove(&pos);
         state.forget_windows(pos);
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.drop_meta.retain(|_, e| e.chunk != pos);

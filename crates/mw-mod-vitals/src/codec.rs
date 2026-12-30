@@ -3,7 +3,7 @@
 use crate::state::Entry;
 use crate::{VitalsRec, VitalsState, STEP_MS};
 use mw_runtime::{Reader, Writer};
-use mw_vitals::{Snapshot, VitalsConfig};
+use mw_vitals::{ActiveEffect, Snapshot, StatusEffects, StatusKind, VitalsConfig};
 use std::collections::BTreeMap;
 
 const MAX_PLAYERS: u32 = 1 << 20;
@@ -28,17 +28,28 @@ pub(crate) fn write_rec(w: &mut Writer, rec: &VitalsRec) {
     }
     let has_starve = s.starve_ms > 0;
     let has_freeze = s.freeze_ms > 0 || s.freeze_tick_ms > 0;
+    let has_effects = !s.effects.is_empty();
     w.u8(u8::from(s.dead)
         | (u8::from(s.invulnerable) << 1)
         | (u8::from(rec.relic_done) << 2)
         | (u8::from(has_starve) << 3)
-        | (u8::from(has_freeze) << 4))
+        | (u8::from(has_freeze) << 4)
+        | (u8::from(has_effects) << 5))
         .u64(rec.death_seq);
     if has_starve {
         w.u32(s.starve_ms);
     }
     if has_freeze {
         w.u32(s.freeze_ms).u32(s.freeze_tick_ms);
+    }
+    if has_effects {
+        w.u8(s.effects.len() as u8);
+        for e in s.effects.iter() {
+            w.u8(e.kind.code())
+                .u8(e.amplifier)
+                .u64(e.remaining_ms)
+                .u64(e.tick_acc_ms());
+        }
     }
 }
 
@@ -48,7 +59,7 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
         *v = r.u32()?;
     }
     let flags = r.u8()?;
-    if flags > 31 {
+    if flags > 63 {
         return Err("标志位无效".into());
     }
     let death_seq = r.u64()?;
@@ -58,6 +69,32 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
     } else {
         (0, 0)
     };
+    let mut effects = StatusEffects::new();
+    if flags & 32 != 0 {
+        let count = usize::from(r.u8()?);
+        if count == 0 || count > StatusKind::ALL.len() {
+            return Err("状态效果数量无效".into());
+        }
+        for _ in 0..count {
+            let code = r.u8()?;
+            let kind = StatusKind::from_code(code).ok_or("未知状态效果编号")?;
+            let amplifier = r.u8()?;
+            let remaining_ms = r.u64()?;
+            let tick_acc_ms = r.u64()?;
+            if remaining_ms == 0 || kind.is_instant() {
+                return Err("状态效果时长无效".into());
+            }
+            if effects.has(kind) {
+                return Err("状态效果重复".into());
+            }
+            effects.insert_raw(ActiveEffect::new(
+                kind,
+                amplifier,
+                remaining_ms,
+                tick_acc_ms,
+            ));
+        }
+    }
     let snap = Snapshot {
         health: n[0],
         air_ms: n[1],
@@ -75,6 +112,7 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
         freeze_tick_ms,
         dead: flags & 1 != 0,
         invulnerable: flags & 2 != 0,
+        effects,
     };
     if snap.dead != (snap.health == 0) {
         return Err("死亡标志与生命不符".into());

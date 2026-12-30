@@ -1,4 +1,4 @@
-// 通用粒子公告板通道：支持方块图集子区域（碎屑）和内置小粒子图集（烟、火花、气泡、水花、尘屑）。
+// 通用粒子通道：支持公告板与水平贴地圆盘（info.z 高位 1<<16），采样方块图集或内置精灵（含阴影）。
 // 光照取粒子所在格的方块光和天空光；运动通道只写反应遮罩，避免超分辨率拖影。
 // 前面拼接 frame.wgsl。
 
@@ -13,7 +13,7 @@ struct ParticleIn {
     @location(0) pos_size: vec4<f32>,
     @location(1) uv_rect: vec4<f32>,
     @location(2) color: vec4<f32>,
-    @location(3) info: vec4<u32>, // x: kind (0/1/3 方块图集页, 2 精灵图集), y: layer, z: block<<8 | sky, w: spin_bits
+    @location(3) info: vec4<u32>, // x: kind (0/1/3 方块图集页, 2 精灵图集), y: layer, z: flat<<16 | block<<8 | sky, w: spin_bits
 }
 
 struct ParticleOut {
@@ -36,14 +36,21 @@ fn particle_vs(@builtin(vertex_index) v: u32, i: ParticleIn) -> ParticleOut {
     let rot = vec2(local.x * cs - local.y * sn, local.x * sn + local.y * cs);
     let middle = i.pos_size.xyz;
     let size = i.pos_size.w;
-    var toward = middle - g.eye_time.xyz;
-    if dot(toward, toward) < 1e-6 { toward = vec3(0., 0., -1.); }
-    toward = normalize(toward);
-    var side = cross(toward, vec3(0., 1., 0.));
-    if dot(side, side) < 1e-4 { side = vec3(1., 0., 0.); }
-    side = normalize(side);
-    let up = cross(side, toward);
-    let world = middle + (side * rot.x + up * rot.y) * size;
+    let is_flat = (i.info.z & (1u << 16u)) != 0u;
+    var world: vec3<f32>;
+    if is_flat {
+        // 水平 XZ 平面贴地绘制，忽略视线朝向，保留平面旋转角。
+        world = middle + vec3(rot.x, 0., rot.y) * size;
+    } else {
+        var toward = middle - g.eye_time.xyz;
+        if dot(toward, toward) < 1e-6 { toward = vec3(0., 0., -1.); }
+        toward = normalize(toward);
+        var side = cross(toward, vec3(0., 1., 0.));
+        if dot(side, side) < 1e-4 { side = vec3(1., 0., 0.); }
+        side = normalize(side);
+        let up = cross(side, toward);
+        world = middle + (side * rot.x + up * rot.y) * size;
+    }
     let uv = mix(i.uv_rect.xy, i.uv_rect.zw, corner);
     let block = f32((i.info.z >> 8u) & 255u) / 15.;
     let sky = f32(i.info.z & 255u) / 15.;

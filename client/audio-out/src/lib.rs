@@ -13,6 +13,7 @@ pub mod dsp;
 mod fallback;
 pub mod layout;
 pub mod limiter;
+mod music;
 pub mod surround;
 
 pub use fallback::FallbackSpeaker;
@@ -107,6 +108,8 @@ pub struct Speaker {
     /// 资源包目录，音效文件在它下面的 `sounds/`。
     pack: Option<PathBuf>,
     clips: HashMap<String, Rc<synth::Clip>>,
+    music_clips: HashMap<u8, Arc<synth::Clip>>,
+    music: Option<Arc<music::MusicHandle>>,
 }
 
 impl Speaker {
@@ -135,6 +138,8 @@ impl Speaker {
             stream_error,
             pack,
             clips: HashMap::new(),
+            music_clips: HashMap::new(),
+            music: None,
         })
     }
 
@@ -190,5 +195,41 @@ impl Backend for Speaker {
 
     fn take_notice(&mut self) -> Option<String> {
         self.take_stream_error()
+    }
+
+    fn start_music(
+        &mut self,
+        _id: &str,
+        track: u8,
+        offset_ms: u64,
+        gain: f32,
+        pan: f32,
+        cutoff_hz: Option<f32>,
+    ) {
+        self.stop_music();
+        let clip = self
+            .music_clips
+            .entry(track)
+            .or_insert_with(|| Arc::new(mw_audio::synth_disc::music_track(track)))
+            .clone();
+        let handle = music::MusicHandle::new(gain, pan, cutoff_hz);
+        self.bus.add(music::SpatialMusic::new(
+            clip,
+            offset_ms,
+            Arc::clone(&handle),
+        ));
+        self.music = Some(handle);
+    }
+
+    fn update_music(&mut self, gain: f32, pan: f32, cutoff_hz: Option<f32>) {
+        if let Some(handle) = &self.music {
+            handle.update(gain, pan, cutoff_hz);
+        }
+    }
+
+    fn stop_music(&mut self) {
+        if let Some(handle) = self.music.take() {
+            handle.stop();
+        }
     }
 }
