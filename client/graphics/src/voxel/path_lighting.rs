@@ -80,7 +80,7 @@ struct Images {
 
 impl Images {
     fn new(device: &Device, size: [u32; 2]) -> Self {
-        let make = |[width, height], usage| {
+        let make = |[width, height]: [u32; 2], usage: TextureUsages| {
             FORMATS.map(|format| {
                 device
                     .create_texture(&TextureDescriptor {
