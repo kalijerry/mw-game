@@ -109,7 +109,9 @@ impl Bot {
     pub(super) fn require_far_dimension(&self, action: &str) -> Result<(), Stuck> {
         let current = self.game.active_dimension().as_str();
         if current != FAR_DIMENSION {
-            return Err(format!("{action}需要在远外域 {FAR_DIMENSION}（当前 {current}）"));
+            return Err(format!(
+                "{action}需要在远外域 {FAR_DIMENSION}（当前 {current}）"
+            ));
         }
         Ok(())
     }
@@ -138,7 +140,9 @@ impl Bot {
             self.receive();
             let current = self.game.active_dimension().as_str();
             if current != MAIN_ID && current != FAR_DIMENSION {
-                return Err(format!("等待切换到维度 {target_dim} 时进入了意外维度 {current}"));
+                return Err(format!(
+                    "等待切换到维度 {target_dim} 时进入了意外维度 {current}"
+                ));
             }
             if let Some(error) = &self.link.net.lost {
                 return Err(format!("等待切换到维度 {target_dim} 时同步中断：{error}"));

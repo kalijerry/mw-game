@@ -83,7 +83,10 @@ impl Bot {
                 return Ok(gained);
             }
             if self.late() {
-                return Err(format!("远外域采矿超过时限，还差 {} 件 {ore}", need - gained));
+                return Err(format!(
+                    "远外域采矿超过时限，还差 {} 件 {ore}",
+                    need - gained
+                ));
             }
             let now = self.diary.all.total();
             if had > progress.0 {
@@ -139,7 +142,11 @@ impl Bot {
                 }
                 continue;
             }
-            self.sense.clues.entry(block).or_default().push([at.x, at.z]);
+            self.sense
+                .clues
+                .entry(block)
+                .or_default()
+                .push([at.x, at.z]);
             self.pick_up(ore, had);
             self.check_far_mining_step(beacon, checkpoint)?;
         }

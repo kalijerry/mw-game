@@ -73,7 +73,8 @@ impl Bot {
         let home_sense = if self.game.active_dimension().is_main() {
             let stock = self.have(FAR_ORE_TUNGSTEN);
             if stock >= FAR_TUNGSTEN_STOCK {
-                self.diary.note(format!("主世界背包已确认有钨矿 {stock} 件，直接接续"));
+                self.diary
+                    .note(format!("主世界背包已确认有钨矿 {stock} 件，直接接续"));
                 plan.phase = VoyagePhase::Done;
                 return Ok(plan);
             }
