@@ -78,7 +78,8 @@ class PackSizes(unittest.TestCase):
     def test_every_tile_has_the_size_and_the_names_stay(self):
         for group, small in zip(self.groups, self.small):
             self.assertEqual(set(group), set(small))
-        self.assertEqual([n for n, img, _ in self.tiles() if img.width != SIZE], [])
+        # 手画机器的整块贴图是四层大小。
+        self.assertEqual([n for n, img, _ in self.tiles() if img.width != SIZE * (4 if n.startswith("rig_art_") else 1)], [])
 
     def test_only_lights_and_small_signs_are_plain_enlargements(self):
         plain = [n for n, img, small in self.tiles() if only_enlarged(img, small) and len(small.convert("RGBA").getcolors()) > 1]
