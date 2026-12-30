@@ -1,6 +1,7 @@
 //! 控制器、口位弱句柄与能量口节点补接，以及按伸缩能力更新工位、并批、提速与暂停状态。
 
-use super::{ProcessSite, SharedState, PORT_ITEM_CAP, SUPPLY_BUF_CAP};
+use super::transfer::{set_ctrl_held, SUPPLY_BUF_CAP};
+use super::{ProcessSite, SharedState, PORT_ITEM_CAP};
 use mw_machine::Factory;
 use mw_structure::PortKind;
 use mw_world::{BlockAccess, BlockPos, ChunkPos, CHUNK_SIZE};
@@ -114,12 +115,7 @@ impl ProcessSite {
             unit.sync_budget();
             unit.sync_forming(factory.plant.now_ms());
             let hold = unit.assembly.is_some() || unit.should_hold();
-            if let Some(ctrl_arc) = unit.ctrl_machine.as_ref().and_then(Weak::upgrade) {
-                ctrl_arc
-                    .write()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .set_held(hold);
-            }
+            set_ctrl_held(unit, hold);
         }
     }
 }

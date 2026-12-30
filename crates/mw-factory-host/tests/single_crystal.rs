@@ -1,5 +1,7 @@
 //! 单晶叶片四道工序在真机器上跑一遍：机器认得配方、档位够、流体装得下、产物拿得到。
 
+mod reactor_layout;
+
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
@@ -64,8 +66,31 @@ impl Site {
         out: &str,
     ) {
         self.put(at(x), machine);
-        self.put(at(x + 1), "cable_t5");
-        self.put(at(x + 2), "creative_source");
+        // 化工控制器要搭成三节反应炉：电从能量口接，产物从物品出口取。
+        let reactor = machine.strip_prefix("chem_controller_t");
+        let (source, out_at) = match reactor {
+            Some(tier) => {
+                for (offset, block) in reactor_layout::shell(tier.parse().unwrap()) {
+                    self.put(at(x).offset(offset), &block);
+                }
+                self.put(at(x).offset([0, 0, 2]), "cable_t5");
+                let source = at(x).offset([0, 0, 3]);
+                self.put(source, "creative_source");
+                let catalyst = self.item("catalyst");
+                let supply = at(x).offset(reactor_layout::SUPPLY);
+                let took = self
+                    .state
+                    .industry
+                    .with_machine(supply, |m| m.input.insert(catalyst, 1));
+                assert_eq!(took, Some(1));
+                (source, at(x).offset(reactor_layout::ITEM_OUT))
+            }
+            None => {
+                self.put(at(x + 1), "cable_t5");
+                self.put(at(x + 2), "creative_source");
+                (at(x + 2), at(x))
+            }
+        };
         let out = self.item(out);
         let rows = self.state.machine_window(at(x), 0).unwrap().recipes;
         let name = |r: &(String, u32)| self.item(&r.0);
@@ -91,12 +116,12 @@ impl Site {
         assert_eq!(filled, Some(Ok(fluid.1)), "{machine} 装不下 {}", fluid.0);
         // 电源一下换一档，每档跑一分钟，做出来为止。
         for _ in 0..8 {
-            assert!(self.state.industry.use_block(at(x + 2)));
+            assert!(self.state.industry.use_block(source));
             self.state.advance(60_000).unwrap();
             let made = self
                 .state
                 .industry
-                .read_machine(at(x), |m| m.output.count(out));
+                .read_machine(out_at, |m| m.output.count(out));
             if made.unwrap() > 0 {
                 return;
             }

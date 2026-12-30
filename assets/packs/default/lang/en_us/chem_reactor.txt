@@ -1,0 +1,3 @@
+play.process.stall.reactor_coil = Stopped: the heating coil cannot reach the recipe temperature
+play.process.stall.reactor_heating = Waiting for the reactor to reach the recipe temperature
+play.process.stall.reactor_catalyst = Cannot start a batch: catalyst required

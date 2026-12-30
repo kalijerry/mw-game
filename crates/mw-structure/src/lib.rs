@@ -20,6 +20,7 @@ mod away;
 mod blueprint;
 pub mod catalyst_forge_blueprint;
 mod check;
+pub mod chem_reactor_blueprint;
 pub mod compartment_tank_blueprint;
 mod data;
 pub mod deposit_extractor_blueprint;

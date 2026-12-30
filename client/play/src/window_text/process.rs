@@ -76,6 +76,9 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
         2 => Some("play.process.stall.missing_supply"),
         3 => Some("play.process.stall.no_power_port"),
         4 => Some("play.process.stall.missing_survey"),
+        5 => Some("play.process.stall.reactor_coil"),
+        6 => Some("play.process.stall.reactor_heating"),
+        7 => Some("play.process.stall.reactor_catalyst"),
         _ => None,
     };
     if let Some(key) = stall_key {

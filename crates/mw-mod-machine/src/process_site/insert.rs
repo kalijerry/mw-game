@@ -26,6 +26,7 @@ impl ProcessSite {
             supply_buf: 0,
             supply_owed: 0,
             last_seq: 0,
+            reactor: reactor::Reactor::for_blueprint(spec.blueprint_id),
             accepted_inputs: meta.accepted_inputs.clone(),
             forming: meta.forming.clone().map(forming::Forming::new),
             stall: ProcessStall::Unformed,

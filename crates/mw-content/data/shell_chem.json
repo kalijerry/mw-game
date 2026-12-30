@@ -862,7 +862,7 @@
    "inputs": [
     [
      "heavy_oil",
-     250
+     100
     ],
     [
      "hydrogen",
@@ -872,7 +872,7 @@
    "outputs": [
     [
      "light_oil",
-     250
+     120
     ]
    ],
    "time_ms": 6000,
@@ -884,7 +884,7 @@
    "inputs": [
     [
      "heavy_oil",
-     250
+     100
     ],
     [
      "hydrogen",
@@ -894,7 +894,11 @@
    "outputs": [
     [
      "light_oil",
-     250
+     80
+    ],
+    [
+     "light_gas",
+     60
     ]
    ],
    "time_ms": 6000,
