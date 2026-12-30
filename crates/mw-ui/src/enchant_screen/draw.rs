@@ -102,7 +102,7 @@ impl EnchantScreen {
         );
 
         // 页签主体工作区。
-        let resonance_tip_area = match self.view.tab {
+        let resonance_tip = match self.view.tab {
             EnchantTab::Inscribe => self.draw_inscribe_tab(reg, player, l.work, l.compact, out),
             EnchantTab::Reforge => {
                 self.draw_reforge_tab(reg, player, l.work, l.compact, out);
@@ -171,25 +171,7 @@ impl EnchantScreen {
         // 悬停提示（背包物品富文本提示卡，或共鸣阵触媒统计与上限提示）。
         if let Some(s) = hovered_stack {
             crate::tips::draw_item_tooltip(out, reg, s, px, py, self.size);
-        } else if let Some(res_r) = resonance_tip_area.filter(|r| r.contains(px, py)) {
-            let _ = res_r;
-            let mut lines = vec![crate::i18n::tr_args(
-                "ui.enchant.res_tip_head",
-                &[
-                    ("power", &self.view.resonance.total_power.to_string()),
-                    ("tier", &self.view.resonance.tier.to_string()),
-                ],
-            )];
-            if self.view.resonance.catalysts.is_empty() {
-                lines.push(crate::i18n::tr("ui.enchant.res_tip_empty"));
-            } else {
-                for c in self.view.resonance.catalysts.iter().take(8) {
-                    lines.push(format!(
-                        "{} [{}] {}/{} (cap {}) +{}",
-                        c.name, c.lineage_label, c.counted, c.raw_count, c.cap, c.power
-                    ));
-                }
-            }
+        } else if let Some(lines) = resonance_tip {
             let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
             tooltip_lines(out, &refs, px, py, self.size);
         }

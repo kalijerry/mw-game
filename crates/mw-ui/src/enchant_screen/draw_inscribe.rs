@@ -3,8 +3,9 @@
 use mw_items::{ItemRegistry, PlayerInv};
 
 use super::draw_offer::draw_offer_card;
-use super::EnchantScreen;
+use super::{EnchantScreen, LineageShare};
 use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
+use crate::i18n::{tr, tr_args};
 use crate::skin::Look;
 use crate::theme::SLOT_SIZE;
 use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO};
@@ -70,7 +71,7 @@ impl EnchantScreen {
         }
     }
 
-    /// 绘制铭刻台页签并返回共鸣阵悬停区（用于展示催化方块明细与 `COUNT_CAP` 上限）。
+    /// 绘制铭刻台页签并组装当前指针下的共鸣阵提示。
     pub(super) fn draw_inscribe_tab(
         &self,
         reg: &ItemRegistry,
@@ -78,7 +79,7 @@ impl EnchantScreen {
         work: Rect,
         compact: bool,
         out: &mut DrawList,
-    ) -> Option<Rect> {
+    ) -> Option<Vec<String>> {
         let tokens = out.look.tokens();
         let rad = if out.look == Look::Classic {
             Radius::R0.corners()
@@ -129,31 +130,44 @@ impl EnchantScreen {
         );
 
         let bar_y0 = tb.bottom() + 6.0;
-        let row_h = ((r.resonance.bottom() - bar_y0 - 6.0) / 6.0).clamp(16.0, 24.0);
+        let row_h = ((r.resonance.bottom() - bar_y0 - 6.0) / 6.0).min(24.0);
+        let track_h = (row_h - FONT_MICRO).clamp(1.0, 4.0);
+        let mut hovered_lineage = None;
         for (idx, lin) in res.lineages.iter().take(6).enumerate() {
             let y = bar_y0 + idx as f32 * row_h;
-            let pct = lin.permille as f32 / 10.0;
+            let row = Rect::new(r.resonance.x, y, r.resonance.w, row_h);
+            let label_color = if row.contains(px, py) {
+                hovered_lineage = Some(lin);
+                tokens.accent_primary.fg
+            } else {
+                tokens.text_primary
+            };
             out.styled_text(
                 r.resonance.x + 6.0,
                 y,
-                &lin.label,
+                lineage_name(lin),
                 FONT_MICRO,
                 FontStyle::Regular,
                 Some(r.resonance.w - 46.0),
-                tokens.text_primary,
+                label_color,
                 Align::Left,
             );
             out.styled_text(
                 r.resonance.right() - 6.0,
                 y,
-                format!("{pct:.0}%"),
+                format!("{}‰", lin.permille),
                 FONT_MICRO,
                 FontStyle::MonoNumeric,
                 Some(38.0),
                 tokens.text_secondary,
                 Align::Right,
             );
-            let track = Rect::new(r.resonance.x + 6.0, y + 12.0, r.resonance.w - 12.0, 4.0);
+            let track = Rect::new(
+                r.resonance.x + 6.0,
+                y + (row_h - track_h).min(12.0),
+                r.resonance.w - 12.0,
+                track_h,
+            );
             out.fill(track, tokens.surface_base);
             let fw = track.w * (lin.permille as f32 / 1000.0).clamp(0.0, 1.0);
             if fw > 0.5 {
@@ -180,10 +194,8 @@ impl EnchantScreen {
             r.target_slot.contains(px, py),
             self.view.target_slot.is_some(),
         );
-        let retune_label = crate::i18n::tr_args(
-            "ui.enchant.retune",
-            &[("xp", &self.view.retune_xp.to_string())],
-        );
+        let retune_xp = self.view.retune_xp.to_string();
+        let retune_label = tr_args("ui.enchant.retune", &[("xp", &retune_xp)]);
         draw_button(
             out,
             r.retune_btn,
@@ -224,6 +236,65 @@ impl EnchantScreen {
                 }
             }
         }
-        Some(r.resonance)
+        r.resonance
+            .contains(px, py)
+            .then(|| self.resonance_tip(hovered_lineage))
+    }
+
+    fn resonance_tip(&self, lineage: Option<&LineageShare>) -> Vec<String> {
+        let res = &self.view.resonance;
+        let mut lines = vec![tr_args(
+            "ui.enchant.res_tip_head",
+            &[
+                ("power", &res.total_power.to_string()),
+                ("tier", &res.tier.to_string()),
+            ],
+        )];
+        if let Some(lineage) = lineage {
+            lines.push(tr_args(
+                "ui.enchant.res_tip_lineage",
+                &[
+                    ("name", &lineage_name(lineage)),
+                    ("weight", &lineage.permille.to_string()),
+                    ("power", &lineage.power.to_string()),
+                ],
+            ));
+            for catalyst in res
+                .catalysts
+                .iter()
+                .filter(|catalyst| catalyst.lineage_label == lineage.label)
+            {
+                lines.push(tr_args(
+                    "ui.enchant.res_tip_catalyst",
+                    &[
+                        ("name", &catalyst.name),
+                        ("counted", &catalyst.counted.to_string()),
+                        ("raw", &catalyst.raw_count.to_string()),
+                        ("cap", &catalyst.cap.to_string()),
+                        ("power", &catalyst.power.to_string()),
+                    ],
+                ));
+            }
+            if lines.len() == 2 {
+                lines.push(tr("ui.enchant.res_tip_lineage_empty"));
+            } else {
+                lines.insert(2, tr("ui.enchant.res_tip_catalyst_legend"));
+            }
+        } else if res.catalysts.is_empty() {
+            lines.push(tr("ui.enchant.res_tip_empty"));
+        } else {
+            lines.push(tr("ui.enchant.res_tip_pick_lineage"));
+        }
+        lines
+    }
+}
+
+fn lineage_name(lineage: &LineageShare) -> String {
+    let key = format!("ui.enchant.lineage.{}", lineage.id);
+    let name = tr(&key);
+    if name == key {
+        lineage.label.clone()
+    } else {
+        name
     }
 }
