@@ -1,0 +1,9 @@
+{
+  "base:cloth_light_gray": {
+    "faces": {
+      "all": "cloth_light_gray"
+    },
+    "model": "faces",
+    "soaks": "cloth"
+  }
+}

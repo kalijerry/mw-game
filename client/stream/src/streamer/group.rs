@@ -14,6 +14,7 @@ struct Batch {
     dark: HashSet<ChunkPos>,
     waited: u32,
     sent: bool,
+    cursor: usize,
     loaded: mw_world::world::LoadedStamp,
     asked: HashMap<ChunkPos, u64>,
     done: Vec<(ChunkPos, Option<ChunkMesh>)>,
@@ -117,15 +118,18 @@ impl ChunkStreamer {
             let calm =
                 batch.dark.is_empty() && batch.chunks.iter().all(|p| !self.light_busy.contains(*p));
             if calm || batch.waited > LIGHT_PATIENCE {
-                self.send_batch(&mut batch);
+                batch.sent = true;
             }
+        }
+        if batch.sent && batch.cursor < batch.chunks.len() {
+            self.send_batch(&mut batch);
         }
         // 卸载掉的区块不会再有结果。
         if !batch.asked.is_empty() && !batch.loaded.matches(&self.world) {
             batch.asked.retain(|p, _| self.world.is_loaded(*p));
             batch.loaded = self.world.loaded_stamp();
         }
-        if batch.sent && batch.asked.is_empty() {
+        if batch.sent && batch.cursor >= batch.chunks.len() && batch.asked.is_empty() {
             self.groups.held.clear();
             self.wanting_mesh.release();
             for (pos, mesh) in batch.done {
@@ -155,17 +159,31 @@ impl ChunkStreamer {
             dark,
             waited: 0,
             sent: false,
+            cursor: 0,
             loaded: self.world.loaded_stamp(),
             asked: HashMap::new(),
             done: Vec::new(),
         });
     }
 
+    /// 按与常规网格调度一致的单帧快照上限和时间预算分帧派发，避免大批改动单帧堵塞主线程。
+    /// 已完成的网格仍暂存在 `batch.done`，整批派发并计算完成后仍于同一帧原子换上。
     fn send_batch(&mut self, batch: &mut Batch) {
-        batch.sent = true;
+        let (base, threads) = (self.cfg.max_snapshots, self.cfg.threads);
+        let limit = self
+            .depth
+            .batch(base, threads, self.max_meshing(), self.meshing);
+        let time = super::budget::Budget::new(super::jobs::SNAPSHOT_BUDGET);
         let mut jobs = Vec::new();
         let mut neighbors = mesh_jobs::BatchNeighbors::default();
-        for &pos in &batch.chunks {
+        let mut checked = 0usize;
+        while batch.cursor < batch.chunks.len() {
+            if checked > 0 && (jobs.len() >= limit || time.spent()) {
+                break;
+            }
+            let pos = batch.chunks[batch.cursor];
+            batch.cursor += 1;
+            checked += 1;
             let Some(empty) = self.world.chunk(pos).map(|c| c.is_empty()) else {
                 continue;
             };
@@ -189,5 +207,73 @@ impl ChunkStreamer {
         }
         self.pool
             .submit_boxed_batch(crate::pool::Priority::Interactive, jobs);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::StreamConfig;
+    use mw_world::{BlockDef, BlockId, Chunk, ChunkSource, FaceCullMesher, LocalPos, Registry};
+
+    struct Deferred;
+    impl ChunkSource for Deferred {
+        fn generate(&self, _: ChunkPos) -> Chunk {
+            unreachable!()
+        }
+        fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+            None
+        }
+        fn deferred(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn large_batch_dispatches_within_snapshot_budget_without_dropping_chunks() {
+        let mut reg = Registry::new();
+        reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+        let cfg = StreamConfig {
+            threads: 1,
+            radius_h: 4,
+            radius_v: 2,
+            max_snapshots: 2,
+            ..StreamConfig::default()
+        };
+        let mut s = ChunkStreamer::new(
+            Arc::new(Deferred),
+            Arc::new(reg),
+            Arc::new(FaceCullMesher),
+            cfg,
+        );
+        let mut chunk = Chunk::default();
+        chunk.set(LocalPos::new(1, 1, 1), BlockId(1));
+        let positions: Vec<_> = (0..10).map(|x| ChunkPos::new(x, 0, 0)).collect();
+        for &p in &positions {
+            s.world_mut().insert_chunk(p, chunk.clone());
+        }
+        s.swap_together();
+        s.open_batch();
+        let mut batch = s.groups.open.take().expect("batch opened");
+        let mut slices = 0usize;
+        while batch.cursor < batch.chunks.len() {
+            let cap = s.depth.batch(
+                s.cfg.max_snapshots,
+                s.cfg.threads,
+                s.max_meshing(),
+                s.meshing,
+            );
+            let before = batch.asked.len();
+            s.send_batch(&mut batch);
+            let added = batch.asked.len() - before;
+            assert!(
+                (1..=cap).contains(&added),
+                "单帧派发量 {added} 超出上限 {cap}"
+            );
+            slices += 1;
+        }
+        assert!(slices >= 3, "10 个非空区块应分多帧派发，实际 {slices} 帧");
+        assert_eq!(batch.asked.len(), positions.len());
+        assert!(positions.iter().all(|p| batch.asked.contains_key(p)));
     }
 }

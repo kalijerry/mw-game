@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 
 mod asm;
+mod crash_asm;
 mod dir;
 mod file;
 mod flame;
@@ -16,6 +17,7 @@ mod source;
 mod stack;
 mod text;
 
+pub use crash_asm::disassemble_crash_frame;
 pub use dir::SymbolDir;
 pub use file::{Error, Location, Symbols};
 pub use flame::Flame;

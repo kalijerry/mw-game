@@ -8,9 +8,11 @@ use mw_save::{Reader, Writer};
 use mw_space_store::SpaceKey;
 use std::collections::{BTreeMap, BTreeSet};
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const MAX_SHIPS: usize = 256;
-const MAX_SECTORS: usize = 16_384;
+// 旧档中海域表截断时，仍在场的敌舰可能带有表外海域，读回时保留这些记录。
+const MAX_SAVED_SECTORS: usize = MAX_SECTORS + MAX_SHIPS;
+pub(super) const MAX_SECTORS: usize = 16_384;
 const MAX_SHOTS: usize = 256;
 const MAX_FALLS: usize = 256;
 
@@ -81,9 +83,8 @@ fn read_world_point(r: &mut Reader<'_>) -> Result<WorldPoint, String> {
 
 pub(super) fn encode(state: &EnemyShips) -> Vec<u8> {
     let mut w = Writer::new();
-    w.u8(VERSION)
-        .u32(state.seen_sectors.len().min(MAX_SECTORS) as u32);
-    for &(sx, sz) in state.seen_sectors.iter().take(MAX_SECTORS) {
+    w.u8(VERSION).u32(state.seen_sectors.len() as u32);
+    for &(sx, sz) in &state.seen_sectors {
         w.coords([sx, 0, sz]);
     }
     w.u64(state.next_check_ms)
@@ -135,16 +136,26 @@ pub(super) fn encode(state: &EnemyShips) -> Vec<u8> {
             w.u8(u8::from(fall.hit));
         }
     }
+    w.u32(state.pending_salvage.len() as u32);
+    for wreck in state.pending_salvage.values() {
+        wreck.write(&mut w);
+    }
     w.finish()
 }
 
 pub(super) fn decode(bytes: &[u8]) -> Result<EnemyShips, String> {
     let mut r = Reader::new(bytes);
-    if r.u8()? != VERSION {
+    let version = r.u8()?;
+    if !matches!(version, 1 | VERSION) {
         return Err("敌舰存档版本不支持".into());
     }
     let n_sectors = r.u32()? as usize;
-    if n_sectors > MAX_SECTORS {
+    let max_sectors = if version == 1 {
+        MAX_SECTORS
+    } else {
+        MAX_SAVED_SECTORS
+    };
+    if n_sectors > max_sectors {
         return Err("敌舰海域记录过多".into());
     }
     let mut seen_sectors = BTreeSet::<(Coord, Coord)>::new();
@@ -162,13 +173,39 @@ pub(super) fn decode(bytes: &[u8]) -> Result<EnemyShips, String> {
         let (key, ship) = decode_ship(&mut r)?;
         ships.insert(key, ship);
     }
+    let mut pending_salvage = BTreeMap::new();
+    if version == VERSION {
+        let count = r.u32()? as usize;
+        if count > MAX_SAVED_SECTORS {
+            return Err("敌舰待打捞记录过多".into());
+        }
+        for _ in 0..count {
+            let wreck = super::salvage::Wreck::read(&mut r)?;
+            if pending_salvage.insert(wreck.sector, wreck).is_some() {
+                return Err("敌舰打捞海域重复".into());
+            }
+        }
+    }
     if !r.is_empty() {
         return Err("敌舰存档结尾有多余字节".into());
+    }
+    let mut reserved: BTreeSet<_> = pending_salvage.keys().copied().collect();
+    for ship in ships.values_mut() {
+        if let Some(sector) = ship.encounter_sector {
+            if !reserved.insert(sector) {
+                ship.encounter_sector = None;
+            }
+        }
+    }
+    seen_sectors.extend(reserved);
+    if seen_sectors.len() > MAX_SAVED_SECTORS {
+        return Err("敌舰合并后的海域记录过多".into());
     }
     Ok(EnemyShips {
         ships,
         seen_sectors,
         next_check_ms,
+        pending_salvage,
     })
 }
 
