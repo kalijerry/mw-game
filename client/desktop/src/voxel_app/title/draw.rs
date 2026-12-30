@@ -11,6 +11,7 @@ impl TitleScene {
         if let Some(id) = self.trial.take() {
             return Ok(Some(Launch::Trial(id)));
         }
+        let now = Instant::now();
         self.tick_sfx();
         self.listen_lan();
         let seconds = self.start.elapsed().as_secs_f32();
@@ -182,8 +183,7 @@ impl TitleScene {
         }
 
         self.render_background_frame(bg_mode, seconds, &ctx, full)?;
-        self.shell.pacer.wait(0);
-        self.shell.window.request_redraw();
+        self.shell.pacer.finish_frame(now, Instant::now(), 0);
         Ok(None)
     }
 }

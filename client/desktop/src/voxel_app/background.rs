@@ -45,7 +45,7 @@ impl App {
             WindowEvent::Occluded(_) | WindowEvent::Focused(_) | WindowEvent::Resized(_)
         );
         if changes && pacer.refresh(window) {
-            window.request_redraw();
+            self.redraw.reset();
         }
     }
 
@@ -57,13 +57,10 @@ impl App {
         }
         let mut flow = ControlFlow::Wait;
         let mut due = false;
-        let mut visible = false;
+        let mut restored = false;
         if let Some((pacer, window)) = self.pacer() {
             // 最小化不一定在焦点事件之前生效，失焦期间补查；前台不查，省一次系统往返。
-            if pacer.background() && pacer.refresh(window) {
-                window.request_redraw();
-            }
-            visible = !pacer.hidden();
+            restored = pacer.needs_refresh() && pacer.refresh(window);
             if pacer.hidden() {
                 due = pacer.tick_due(Instant::now());
                 flow = ControlFlow::WaitUntil(pacer.next_tick());
@@ -71,7 +68,10 @@ impl App {
                 flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(50));
             }
         }
-        if let Some(until) = self.watch_redraw(events, visible) {
+        if restored {
+            self.redraw.reset();
+        }
+        if let Some(until) = self.watch_redraw(events) {
             flow = match flow {
                 ControlFlow::WaitUntil(t) => ControlFlow::WaitUntil(t.min(until)),
                 _ => ControlFlow::WaitUntil(until),
@@ -91,6 +91,17 @@ impl App {
                     Some(outcome) => self.finish_loading(events, loading, outcome),
                     None => self.scene = Some(Scene::Loading(loading)),
                 }
+            }
+        }
+        if let Some(Scene::Play(play)) = &mut self.scene {
+            play.pacer.start_wait(Instant::now());
+        }
+    }
+
+    pub(super) fn finish_pace_wait(&mut self, started: Option<Instant>) {
+        if let Some(Scene::Play(play)) = &mut self.scene {
+            if let Some((from, to)) = play.pacer.finish_wait(started, Instant::now()) {
+                mw_telemetry::trace::past("pace", from, to);
             }
         }
     }

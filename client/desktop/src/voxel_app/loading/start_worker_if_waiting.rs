@@ -93,9 +93,10 @@ impl LoadingScene {
         if first_frame {
             self.start_worker_if_waiting();
         } else {
-            self.shell.pacer.wait(LOADING_FPS);
+            self.shell
+                .pacer
+                .finish_frame(now, Instant::now(), LOADING_FPS);
         }
-        self.shell.window.request_redraw();
         Ok(None)
     }
 }
