@@ -50,6 +50,7 @@ pub use device::GpuReport;
 use device::Screen;
 pub use device_select::BackendPreference;
 pub use draw_times::{DrawDetail, DrawTimes};
+pub use geometry::fovy;
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
 pub use guard::guarded;
