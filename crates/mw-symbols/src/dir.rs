@@ -13,12 +13,16 @@ pub struct SymbolDir(Vec<PathBuf>);
 /// `mw-game.exe`、`mw_game.pdb`、`mw-game.debug`、`mw-game.dwarf` 归到同一个名字。
 fn stem(name: &str) -> String {
     let name = name.to_ascii_lowercase().replace('_', "-");
-    for suffix in [".exe", ".dll", ".pdb", ".debug", ".dwarf"] {
-        if let Some(cut) = name.strip_suffix(suffix) {
-            return cut.to_owned();
-        }
+    let stem = [".exe", ".dll", ".pdb", ".debug", ".dwarf"]
+        .into_iter()
+        .find_map(|suffix| name.strip_suffix(suffix))
+        .unwrap_or(&name);
+    // 独服打包时只给程序改名，符号仍用构建目标名。
+    if stem == "mw-server" {
+        "mw-network".into()
+    } else {
+        stem.into()
     }
-    name
 }
 
 fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {

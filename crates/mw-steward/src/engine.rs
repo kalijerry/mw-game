@@ -1,3 +1,5 @@
+//! 规则执行引擎：维护观测快照、冷却与每日配额，并支持规范化状态编解码。
+
 use crate::{
     observation::Snapshot, validate, Fire, Observation, Recipes, Rule, RuleError, Skip, StepOut,
 };
@@ -42,12 +44,12 @@ struct State {
     last_step: Option<u64>,
 }
 
+/// 规则执行引擎，维护各基地观测快照、拥有者暂停集、冷却时间与每日触发计数。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Engine(State);
 
 impl Engine {
-    /// For a rule set already accepted by validate. Use try_new when loading
-    /// user-authored declarations directly from a recipe catalog.
+    /// 用已通过 [`validate`] 校验的规则集构建引擎；若直接加载用户规则，请改用 [`Engine::try_new`]。
     pub fn new(mut rules: Vec<Rule>) -> Self {
         rules.sort_by_key(|r| r.id);
         let records = rules
@@ -67,25 +69,29 @@ impl Engine {
         })
     }
 
+    /// 校验规则约束与配方依赖后构建引擎，失败时返回对应的 [`RuleError`]。
     pub fn try_new(rules: Vec<Rule>, recipes: &dyn Recipes) -> Result<Self, RuleError> {
         let engine = Self::new(rules);
         engine.check(Some(recipes))?;
         Ok(engine)
     }
 
+    /// 将一条观测事件合入指定基地的当前状态快照。
     pub fn observe(&mut self, base: u32, obs: Observation) {
         self.0.bases.entry(base).or_default().apply(obs);
     }
 
+    /// 暂停指定拥有者名下全部规则的触发评估。
     pub fn pause_owner(&mut self, owner: u64) {
         self.0.paused.insert(owner);
     }
+
+    /// 恢复指定拥有者名下规则的触发评估。
     pub fn resume_owner(&mut self, owner: u64) {
         self.0.paused.remove(&owner);
     }
 
-    /// Evaluate a single observation snapshot. No action feeds back into this
-    /// step. Calls earlier than the last game time cannot reset daily budgets.
+    /// 按给定游戏时间（毫秒）评估一次当前观测快照；早于上次时间时直接返回空结果且不重置每日配额，动作不会回流至本次评估。
     pub fn step(&mut self, now_ms: u64) -> StepOut {
         let mut out = StepOut::default();
         let s = &mut self.0;
@@ -126,6 +132,7 @@ impl Engine {
         out
     }
 
+    /// 将引擎当前状态编码为带版本号的规范化 JSON 字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut bytes = vec![VERSION];
         serde_json::to_writer(&mut bytes, &self.0)
@@ -133,8 +140,7 @@ impl Engine {
         bytes
     }
 
-    /// Recheck structural constraints and clock consistency. Recipe metadata
-    /// lives outside the save. Use decode_checked to revalidate item edges.
+    /// 解码并核对结构约束、时钟一致性与编码规范性；配方依赖须通过 [`Engine::decode_checked`] 复核。
     pub fn decode(b: &[u8]) -> Result<Self, RuleError> {
         let Some((&VERSION, data)) = b.split_first() else {
             return Err(RuleError::InvalidState);
@@ -149,6 +155,7 @@ impl Engine {
         Ok(engine)
     }
 
+    /// 解码引擎状态并同时使用给定配方目录复核依赖边与环。
     pub fn decode_checked(b: &[u8], recipes: &dyn Recipes) -> Result<Self, RuleError> {
         let engine = Self::decode(b)?;
         engine.check(Some(recipes))?;

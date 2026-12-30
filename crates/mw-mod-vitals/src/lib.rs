@@ -32,6 +32,7 @@ use mw_runtime::{BuildError, Builder, Module};
 pub use domain::{scope, VitalsDomain};
 pub use intent::{Death, Intent, Op, Outcome, Plan};
 pub use legacy::{parse_legacy, Legacy};
+pub use mw_vitals::tactical_totem::TotemHand;
 pub use mw_vitals::{
     fall_damage, is_light_leather_armor, is_light_leather_boots, ActiveEffect, ColdSensitivity,
     DamageSource, EffectTick, Hit, StatusEffects, StatusKind, Surroundings, VitalsConfig,

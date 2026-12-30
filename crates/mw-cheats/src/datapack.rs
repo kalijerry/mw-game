@@ -6,6 +6,7 @@
 pub mod deps;
 mod error;
 pub mod reload;
+pub mod tx;
 
 pub use error::DataPackError;
 pub use reload::{LoadedEntry, PackSnapshot, ReloadReport, ReloadableRegistry};

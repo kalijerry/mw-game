@@ -41,9 +41,10 @@ const TOOLS: [(&str, [[i32; 3]; 4]); 2] = [
         [[2, 0, -2], [2, 0, 2], [-2, 0, 2], [-2, 0, -2]],
     ),
 ];
+mod gate_power;
 mod notice;
+pub mod star_smelter;
 mod voyage;
-use notice::victory_since;
 pub use notice::{parse_factory_victory_notice, FACTORY_VICTORY_PREFIX};
 pub use voyage::{
     VOYAGE_CONTRACT_0, VOYAGE_DURATION_MS, VOYAGE_FUEL_REQUIRED, VOYAGE_QUEST, VOYAGE_SIGNAL,
@@ -211,9 +212,9 @@ impl EndgamePlan {
         ]
     }
 
-    /// 返回五档电网接入跃迁门所需的标准元件序列。
+    /// 返回旧版单机升压的标准元件序列，用于识别既有线路。
     pub fn power_line() -> Vec<&'static str> {
-        crate::power::wire_line_for("warp_gate_core_t5")
+        crate::power::wire_line_for(WARP_GATE_CORE)
     }
 
     /// 返回终局核心尚未装入的物品与数量清单。
@@ -237,13 +238,13 @@ impl EndgamePlan {
 }
 
 impl Bot {
-    /// 执行终局跃迁门搭建、五档供电、装料与充能点火流程（供命令行入口调用）。
+    /// 执行跃迁门点火和首航，并分别核对点火回执与回港记录。
     pub fn run_factory_ignition(&mut self) -> Result<EndgamePlan, Stuck> {
-        self.ignite_warp_gate(0)
+        self.complete_gate_run()
     }
 
-    /// 摆放 `warp_gate_core`，补齐五档供电，装入扇区件与 10 份星核燃料，并等验收、试点火和充能走完。
-    pub(crate) fn ignite_warp_gate(&mut self, depth: u32) -> Result<EndgamePlan, Stuck> {
+    /// 摆放 `warp_gate_core`，供电达标后装料，再等验收、试点火和充能走完。
+    fn ignite_warp_gate(&mut self, depth: u32, first: usize) -> Result<EndgamePlan, Stuck> {
         let gate_pos = match self.placed(WARP_GATE_CORE) {
             Some(pos) => pos,
             None => {
@@ -254,37 +255,34 @@ impl Bot {
                 placed?
             }
         };
+        self.require_unlit_gate(gate_pos)?;
         let mut plan = EndgamePlan::new(gate_pos);
         plan.phase = EndgamePhase::WireTierFivePower;
-        if self.grid(gate_pos).0.is_empty() {
-            self.wire_up("warp_gate_core_t5", gate_pos, depth)?;
-        }
-        plan.set_grid_tier(WARP_POWER_TIER);
+        let supply = self.wire_gate(gate_pos, depth)?;
+        plan.set_grid_tier(supply.tier());
 
         for (tool, offsets) in TOOLS {
             for offset in offsets {
+                let at = gate_pos.offset(offset);
+                let occupying = self.name(self.game.machine_home(at));
+                if crate::rigs::strip_ns(occupying) == tool {
+                    continue;
+                }
+                if self.is_solid(at) {
+                    return Err(format!(
+                        "跃迁门工装 {tool} 的位置（{},{},{}）被 {occupying} 占用",
+                        at.x, at.y, at.z
+                    ));
+                }
                 self.obtain(tool, 1, depth + 1)?;
-                self.place_at(tool, gate_pos.offset(offset))?;
+                self.place_firmly(tool, at)?;
             }
         }
-        for sector in WARP_SECTORS {
-            self.obtain(sector, SECTORS_EACH, depth + 1)?;
-            self.feed(gate_pos, sector, SECTORS_EACH)?;
-            for _ in 0..SECTORS_EACH {
-                plan.load_sector(sector);
-            }
-        }
-        self.obtain(STAR_CORE_FUEL, WARP_FUEL_REQUIRED, depth + 1)?;
-        let first = self.link.net.told.len();
-        plan.load_fuel(self.feed(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED)?);
-        // 全程六分钟多，比等一次回话久得多，分几轮等。
-        for _ in 0..30 {
-            if self.frames_until(|l| victory_since(&l.net.told, first).is_some()) {
-                break;
-            }
-        }
-        let at = victory_since(&self.link.net.told, first).ok_or("未收到跃迁门通关通知")?;
-        plan.victory_at_ms = Some(at);
+        supply.probe_dedicated(self, gate_pos, depth)?;
+        self.load_gate_sectors(&mut plan, depth)?;
+        self.load_ignition_item(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED, depth)?;
+        plan.load_fuel(WARP_FUEL_REQUIRED);
+        plan.victory_at_ms = Some(self.await_gate_ignition(gate_pos, first)?);
         plan.charge_ms = WARP_CHARGE_MS;
         plan.phase = EndgamePhase::Victory;
         Ok(plan)

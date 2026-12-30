@@ -4,6 +4,7 @@
       "all": "rig_brass"
     },
     "feature": "factory",
-    "model": "faces"
+    "model": "faces",
+    "rig": "gear_small"
   }
 }

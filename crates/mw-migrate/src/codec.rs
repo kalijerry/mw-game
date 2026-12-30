@@ -1,11 +1,15 @@
+//! 存档元数据、状态域与地形区域文件的版本读取、校验和计算与编解码。
+
 use crate::{MigrateError, MigrateError::BadOutput, Payload, RegionEntry, Scope};
 use std::collections::BTreeSet;
 
+/// 计算字节切片的 32 位 FNV-1a 校验和。
 pub fn checksum(bytes: &[u8]) -> u32 {
     bytes.iter().fold(0x811c9dc5, |h, b| {
         (h ^ u32::from(*b)).wrapping_mul(0x01000193)
     })
 }
+/// 从 `world.txt` 首行 `mw-world-save <版本>` 解析元数据版本号。
 pub fn meta_version(text: &str) -> Option<u32> {
     text.lines()
         .next()?
@@ -27,6 +31,7 @@ fn split_body(b: &[u8]) -> Option<(&[u8], &[u8])> {
     Some(b.split_at(end))
 }
 
+/// 按作用域从原始文件字节中提取格式版本号。
 pub fn version(scope: &Scope, b: &[u8]) -> Option<u32> {
     match scope {
         Scope::Meta => meta_version(std::str::from_utf8(b.split(|&x| x == b'\n').next()?).ok()?),
@@ -76,6 +81,7 @@ fn parse_region(mut b: &[u8]) -> Result<Vec<RegionEntry>, MigrateError> {
     }
     Ok(entries)
 }
+/// 按作用域校验文件格式与校验和，并解码为 [`Payload`]。
 pub fn decode(scope: &Scope, b: &[u8]) -> Result<Payload, MigrateError> {
     if matches!(scope, Scope::Meta) {
         let v = version(scope, b).ok_or(BadOutput)?;
@@ -126,6 +132,7 @@ pub fn decode(scope: &Scope, b: &[u8]) -> Result<Payload, MigrateError> {
         Scope::Meta => Err(BadOutput),
     }
 }
+/// 按作用域与目标版本将 [`Payload`] 编码为带校验和的文件字节。
 pub fn encode(scope: &Scope, v: u32, payload: Payload) -> Result<Vec<u8>, MigrateError> {
     let mut out = Vec::new();
     match (scope, payload) {

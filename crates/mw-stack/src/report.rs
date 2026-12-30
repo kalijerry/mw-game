@@ -48,10 +48,15 @@ impl Capture {
         out
     }
 
-    /// 从整份报告里读出这一节；报告没有这一节时返回 `None`。认不出的行跳过。
+    /// 从整份报告里读出最后一个地址节；没有时返回 `None`。认不出的行跳过。
     pub fn parse(report: &str) -> Option<Capture> {
-        let mut lines = report.lines();
-        lines.find(|line| *line == SECTION)?;
+        // 宿主在日志和 panic 文本之后追加实录，前面的自由文本也可能出现同名标题。
+        let at = report.rmatch_indices(SECTION).find_map(|(at, _)| {
+            ((at == 0 || report[..at].ends_with('\n'))
+                && report[at..].lines().next() == Some(SECTION))
+            .then_some(at)
+        })?;
+        let lines = report[at..].lines().skip(1);
         let mut out = Capture::default();
         for line in lines.take_while(|line| !line.starts_with("---")) {
             let mut parts = line.splitn(2, ' ');

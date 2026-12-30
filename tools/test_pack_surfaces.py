@@ -28,6 +28,15 @@ LOOKS = surface_looks(BLOCKS)
 PAINTED = art_painted.names()  # 画师画过的不查画风
 
 
+def hand_mapped(pack):
+    """材质图是画师自己画的贴图名：哪里该亮、该凹由画师定。"""
+    return {p.name.split(".")[0].removesuffix("_m") for p in (PACKS.parent.parent / "art/textures" / pack / "block").glob("*_m.*")}
+
+
+# 写实版没单画的照默认版的原件出
+OWN_MAPS = [(CLASSIC, hand_mapped("default")), (MODERN, hand_mapped("default") | hand_mapped("modern"))]
+
+
 def share(img, channel, at_least=1):
     return sum(img.getchannel(channel).histogram()[at_least:]) / (img.width * img.height)
 
@@ -72,7 +81,7 @@ class Surfaces(unittest.TestCase):
 
     def test_metal_is_never_nearly_black(self):
         for name, img in CLASSIC.items():
-            if share(img, "G"):
+            if share(img, "G") and name not in OWN_MAPS[0][1]:
                 art = Image.open(TILES["default"] / (name + ".png")).convert("RGB")
                 bare = [p for p, m in zip(art.get_flattened_data() if hasattr(art, "get_flattened_data") else art.getdata(), img.getchannel("G").tobytes()) if m]
                 self.assertGreater(sum(max(p) for p in bare) / len(bare), 90, name)
@@ -102,9 +111,9 @@ class Surfaces(unittest.TestCase):
                 self.assertTrue(0.08 < sunk < 0.5, (name, sunk))
 
     def test_no_tile_sits_in_a_pit(self):
-        for found in (CLASSIC, MODERN):
+        for found, own in OWN_MAPS:
             for name, img in found.items():
-                if name not in LOOKS:
+                if name not in LOOKS and name not in own:
                     self.assertEqual(img.getchannel("A").getextrema()[1], 255, name)
 
     def test_ore_continues_the_stone_beside_it(self):
@@ -131,8 +140,9 @@ class Surfaces(unittest.TestCase):
             self.assertGreater(len(seen), 3)
 
     def test_mixed_tiles_have_their_materials(self):
-        for found in (CLASSIC, MODERN):
-            self.assertGreater(share(found["door_oak_upper"], "R", 230), 0.05)  # panes
+        for found, own in OWN_MAPS:
+            if "door_oak_upper" not in own:
+                self.assertGreater(share(found["door_oak_upper"], "R", 230), 0.05)  # panes
             self.assertTrue(0.2 < share(found["sink_top"], "R", 230) < 0.6)  # water inside a rim
             self.assertLess(found["sink_top"].getchannel("A").getextrema()[0], 255)
             for name in ("door_steel_leaf", "tank_side"):  # glass in metal
@@ -160,7 +170,8 @@ class Surfaces(unittest.TestCase):
 
     def test_cloth_and_sand_soak_up_rain(self):
         cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
-        self.assertEqual(len(cloth), 16)
+        self.assertEqual(len(cloth), 32)
+        cloth |= {k for k in BLOCKS if k.startswith("base:banner_")}  # 旗帜也是布
         soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
         beds = {f"base:{half}{facing}" for half in ("bed", "bed_head") for facing in ("", ":east", ":south", ":west")}
         self.assertEqual(soaked, cloth | beds | {"base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
