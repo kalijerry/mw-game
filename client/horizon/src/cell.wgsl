@@ -63,12 +63,15 @@ fn slope(cell: vec2<i32>, block: vec2<f32>) -> vec3<f32> {
 // 树冠在离树干 `off`（方块）处从多高到多高，没有时下面高过上面。
 fn crown_span(crown: Crown, foot: f32, off: vec2<f32>) -> vec2<f32> {
     let top = foot + crown.top;
-    let out = length(off);
+    let base = top - crown.thick;
+    let radius2 = dot(off, off);
     if (crown.pointed) {
-        return vec2<f32>(top - crown.thick + floor(out * 0.5), top - floor(out * crown.thick * 0.36));
+        let reach = sqrt(radius2);
+        return vec2<f32>(base + floor(reach * 0.5), top - floor(reach * crown.thick * 0.36));
     }
-    let round = floor(out * out * 0.42);
-    return vec2<f32>(top - crown.thick + min(floor(out * 0.6), 1.0), top - min(round, crown.thick));
+    // 圆冠下缘离树心约 1.67 格处抬一格，直接用半径平方判断。
+    let rim = step(2.777778, radius2);
+    return vec2<f32>(base + rim, top - min(floor(radius2 * 0.42), crown.thick));
 }
 
 // 格里碰上的一面。
@@ -130,14 +133,15 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
             // 粗看时整格是一团树冠。
             let span = crown_span(crown, foot, select(off, vec2<f32>(0.5), size >= u.field.z));
             let leaves = crossing(vec2<f32>(max(span.x, top), span.y), y0, y1, climb, t);
-            if (span.x > top) { shade = 0.55; }
+            if (span.x > top) { shade = 0.69; }
             if (leaves.t >= 0.0 && (hit.t < 0.0 || leaves.t <= hit.t)) {
                 hit = leaves;
                 kind = 2u;
-                // 越靠树冠底下越暗。
-                let low = clamp((u.eye.y + climb * leaves.t - span.x) / max(crown.thick, 1.0), 0.0, 1.0);
-                shade = 0.62 + 0.38 * low;
-                smooth_ = normalize(vec3<f32>(off.x, 1.6, off.y));
+                // 用叶面实际命中处的朝向打光，粗档也能显出朝阳的一侧。
+                let at_leaf = from_ + way * leaves.t - crown.trunk;
+                let high = clamp((u.eye.y + climb * leaves.t - span.x) / max(crown.thick, 1.0), 0.0, 1.0);
+                shade = 0.72 + 0.28 * high;
+                smooth_ = normalize(vec3<f32>(at_leaf.x, 1.45, at_leaf.y));
             } else if (hit.t < 0.0 && size <= 1.0 && all(abs(off) < vec2<f32>(0.6))) {
                 hit = crossing(vec2<f32>(top, span.x), y0, y1, climb, t);
                 kind = 3u;
