@@ -108,6 +108,16 @@ pub fn replace_one_stage(
     slot_idx: usize,
     replacement_key: &str,
 ) -> Option<(ContainersStage, Option<ResKey>)> {
+    replace_one_res_stage(state, pos, slot_idx, &ResKey::plain(replacement_key))
+}
+
+/// 同 [`replace_one_stage`]，但保留回填物的完整 [`ResKey`] 附加数据（例如药水载荷）。
+pub fn replace_one_res_stage(
+    state: &Containers,
+    pos: [Coord; 3],
+    slot_idx: usize,
+    replacement: &ResKey,
+) -> Option<(ContainersStage, Option<ResKey>)> {
     let chest = state.get(pos)?;
     let items = state.items();
     let mut slots = chest.slots().to_vec();
@@ -115,8 +125,7 @@ pub fn replace_one_stage(
     if stack.count == 0 {
         return None;
     }
-    let back_id = items.id(replacement_key)?;
-    let back_stack = ItemStack::new(back_id, 1);
+    let back_stack = state.stack_of(replacement, 1)?;
     slots[slot_idx] = (stack.count > 1).then(|| stack.with_count(stack.count - 1));
     let spill = match room(&slots, Port::Store, false, &back_stack, items) {
         Some(j) => {
@@ -124,7 +133,7 @@ pub fn replace_one_stage(
             slots[j] = Some(back_stack.with_count(next));
             None
         }
-        None => Some(ResKey::plain(replacement_key.to_owned())),
+        None => Some(replacement.clone()),
     };
     let mut stage = ContainersStage::default();
     stage.put(pos, write_image(chest, &slots));

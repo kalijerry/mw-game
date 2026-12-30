@@ -9616,7 +9616,8 @@
           },
           {
             "faces": {
-              "all": "chest_iron_latch"
+              "all": "chest_iron_latch",
+              "north": "chest_iron_t2_latch"
             },
             "from": [
               6.5,
@@ -28805,11 +28806,10 @@
       "rig": "plant_furnace"
     },
     "base:plant_gauge": {
-      "emission": 0.35,
       "faces": {
         "down": "cleanroom_wall",
-        "front": "pressure_ind_warn",
-        "side": "pressure_ind_warn",
+        "front": "plant_pressure_off",
+        "side": "plant_pressure_off",
         "up": "cleanroom_wall"
       },
       "model": "faces"
@@ -28817,8 +28817,8 @@
     "base:plant_gauge_lit": {
       "faces": {
         "down": "cleanroom_wall",
-        "front": "pressure_ind_ok",
-        "side": "pressure_ind_ok",
+        "front": "plant_pressure_ok",
+        "side": "plant_pressure_ok",
         "up": "cleanroom_wall"
       },
       "light": {
@@ -28830,8 +28830,8 @@
     "base:plant_gauge_ready": {
       "faces": {
         "down": "cleanroom_wall",
-        "front": "pressure_ind_warn",
-        "side": "pressure_ind_warn",
+        "front": "plant_pressure_warn",
+        "side": "plant_pressure_warn",
         "up": "cleanroom_wall"
       },
       "light": {

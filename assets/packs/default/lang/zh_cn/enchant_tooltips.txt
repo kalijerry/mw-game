@@ -1,0 +1,5 @@
+ui.tips.enchant_capacity = 铭刻容量 {used}/{max}
+ui.tips.enchant_curse = 禁忌：{name}
+ui.tips.enchant_imprints_inherited = 继承已用拓印 {used}/{max}
+ui.tips.enchant_imprints_left = 剩余拓印 {left}/{max}
+ui.tips.worn_synergy = 穿戴共鸣：{name}

@@ -1,5 +1,6 @@
 //! 格子面板的绘制：格子、拖动高亮、指针上的物品与富文本分层悬停提示卡。
 
+use mw_items::armor::ARMOR_SLOTS;
 use mw_items::expand::STRAP_SLOTS;
 use mw_items::{Cursor, ItemRegistry, ItemStack};
 
@@ -7,7 +8,7 @@ use crate::draw::{Color, DrawList, Rect, UiRole};
 use crate::slots::{Region, SlotPanel, Target};
 use crate::widgets;
 
-const ARMOR_KEYS: [&str; 4] = [
+const ARMOR_KEYS: [&str; ARMOR_SLOTS] = [
     "ui.inv.armor.head",
     "ui.inv.armor.chest",
     "ui.inv.armor.legs",
@@ -113,7 +114,19 @@ pub fn draw_pointer(
         out.item(r, c.item, Color::rgb(reg.get(c.item).color));
         widgets::durability_bar(out, reg, r.inset(-4.0), c);
         widgets::count_label(out, r.inset(-6.0), c.count);
-    } else if let Some(s) = panel.hit().and_then(stack_at) {
-        crate::tips::draw_item_tooltip(out, reg, s, x, y, screen);
+    } else if let Some((target, stack)) = panel.hit().and_then(|t| stack_at(t).map(|s| (t, s))) {
+        if target.region == Region::Armor {
+            let worn: [_; ARMOR_SLOTS] = std::array::from_fn(|index| {
+                stack_at(Target {
+                    region: Region::Armor,
+                    index,
+                })
+            });
+            let tip =
+                crate::tips_enchant::build_with_armor(reg, stack, Some((target.index, &worn)));
+            crate::tips_build::draw_item_tooltip_with_enchant(out, reg, stack, x, y, screen, tip);
+        } else {
+            crate::tips::draw_item_tooltip(out, reg, stack, x, y, screen);
+        }
     }
 }

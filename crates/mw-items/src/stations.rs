@@ -55,6 +55,12 @@ impl StationBook {
         fit.min().map(|(_, item)| item.as_str())
     }
 
+    /// 登记过的、能跑 `station` 配方的全部设备物品标识。
+    pub fn workers_of<'a>(&'a self, station: &str) -> impl Iterator<Item = &'a str> {
+        let list = self.workers.get(station).into_iter().flatten();
+        list.map(|(_, item)| item.as_str())
+    }
+
     /// 登记一条流体配方。
     pub fn add_fluid(&mut self, recipe: FluidRecipe) {
         self.fluids.push(recipe);

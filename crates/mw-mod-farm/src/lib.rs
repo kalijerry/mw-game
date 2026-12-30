@@ -75,6 +75,7 @@ pub use manager::{
 };
 pub use modules::GhModules;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
+pub use mw_crops::{GhCondition, GhSlotDiagnostic};
 use mw_genome::Climate;
 use mw_runtime::{BuildError, Builder, Module};
 pub use site::{FarmSite, Pos};

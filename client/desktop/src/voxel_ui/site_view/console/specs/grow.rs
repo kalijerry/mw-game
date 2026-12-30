@@ -66,7 +66,7 @@ const SLOTS: &[Gauge] = &[gauge("farm_slots", "ui.site.console.slots", true)];
 
 const fn greenhouse(choices: &'static [Choice]) -> Spec {
     Spec {
-        state: false,
+        state: true,
         stored: &[Stored::Row(
             "farm_growth_modules",
             "greenhouse_module_growth_t3",

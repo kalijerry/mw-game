@@ -95,6 +95,8 @@ impl VoxelGame {
 
     /// 切换连接时放弃跨连接的修订和驻留，保留最后一份冻结的天空。
     pub fn reset_remote_life(&mut self) {
+        self.clear_spectate();
+        self.life.spectate_attack_was_held = false;
         if let Some(state) = &mut self.remote_life {
             *state = RemoteLife::default();
             self.forget_guns();

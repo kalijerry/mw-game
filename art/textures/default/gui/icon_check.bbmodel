@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"icon_check","resolution":{"width":16,"height":16},"elements":[{"uuid":"f4d5a372-19b4-547f-a0a5-ee8cd4acfa34","name":"icon_check","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["f4d5a372-19b4-547f-a0a5-ee8cd4acfa34"],"groups":[],"textures":[{"uuid":"7cf37a8b-04da-5443-a063-fd24aa244679","id":"0","name":"icon_check.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAd0lEQVR4nGNgGJKAW0DkP7eAyH+yNS94u/X/grdb/3MLiPxnIlXz1LsLGXZdPUy+zVGHKuC2YyjA5S+iNCP7ixTNKGGw6+phhql3FzLAFCH72U3bliFbOZ7h64c3jET7Ea+ziTGEJM3E+pkkQ8hObTBDyNZMVwAAVZCHJ0dxmIIAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "icon_check",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "f4d5a372-19b4-547f-a0a5-ee8cd4acfa34",
+			"name": "icon_check",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"f4d5a372-19b4-547f-a0a5-ee8cd4acfa34"
+	],
+	"textures": [
+		{
+			"uuid": "7cf37a8b-04da-5443-a063-fd24aa244679",
+			"name": "icon_check.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR42mNgGHKAW0DkPwiTrXnB261gTLIhMM1RhyrAmCQD0DVjNQCX34jWjM1vRGmGKYQpgBlCtGZchpCkGZshJGvGZQhZiQbZEIpSHdma6QoAwSSaPns01a0AAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

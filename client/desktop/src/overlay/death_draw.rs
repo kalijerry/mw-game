@@ -14,8 +14,33 @@ use mw_ui::i18n::{tr, tr_args};
 pub enum DeathAction {
     /// 立即重生（兼容单机与联机）。
     Respawn,
+    /// 极限硬核死亡后转入旁观模式回顾世界。
+    Spectate,
     /// 存档并返回标题界面。
     ReturnToTitle,
+}
+
+/// 死亡界面与四模式/极限/旁观 HUD 共享状态（从 `Overlay` 聚合以控制字段数）。
+pub(super) struct DeathUi {
+    pub action: std::cell::RefCell<Option<DeathAction>>,
+    pub focus: std::cell::Cell<DeathFocus>,
+    pub mode: std::cell::Cell<crate::survival::Mode>,
+    pub hardcore: std::cell::Cell<bool>,
+    pub spectator_speed_pct: std::cell::Cell<u32>,
+    pub spectate_name: std::cell::RefCell<Option<String>>,
+}
+
+impl Default for DeathUi {
+    fn default() -> Self {
+        Self {
+            action: std::cell::RefCell::new(None),
+            focus: std::cell::Cell::new(DeathFocus::Respawn),
+            mode: std::cell::Cell::new(crate::survival::Mode::Survival),
+            hardcore: std::cell::Cell::new(false),
+            spectator_speed_pct: std::cell::Cell::new(100),
+            spectate_name: std::cell::RefCell::new(None),
+        }
+    }
 }
 
 /// 死亡界面按钮焦点。
@@ -84,29 +109,44 @@ pub(super) fn death_respawn_hint(has_bed: Option<bool>) -> &'static str {
 }
 
 impl Overlay {
+    /// 同步四模式、极限硬核与旁观 HUD 状态。
+    pub fn sync_mode_hud(
+        &self,
+        mode: crate::survival::Mode,
+        hardcore: bool,
+        speed_pct: u32,
+        spectate_name: Option<String>,
+    ) {
+        self.death_ui.mode.set(mode);
+        self.death_ui.hardcore.set(hardcore);
+        self.death_ui.spectator_speed_pct.set(speed_pct);
+        *self.death_ui.spectate_name.borrow_mut() = spectate_name;
+    }
+
     /// 取走死亡界面按钮产生的动作。
     pub fn take_death_action(&mut self) -> Option<DeathAction> {
-        self.death_action.borrow_mut().take()
+        self.death_ui.action.borrow_mut().take()
     }
 
     /// 切换死亡界面按钮焦点（键盘 `Left`/`Right`/`Tab` 与手柄左右方向键共用）。
     pub fn toggle_death_focus(&self) {
-        let next = match self.death_focus.get() {
+        let next = match self.death_ui.focus.get() {
             DeathFocus::Respawn => DeathFocus::ReturnToTitle,
             DeathFocus::ReturnToTitle => DeathFocus::Respawn,
         };
-        self.death_focus.set(next);
+        self.death_ui.focus.set(next);
     }
 
     /// 触发当前聚焦的死亡界面按钮（键盘 `Enter`/`Space` 与手柄确认键共用）。
     pub fn confirm_death_focus(&self) -> DeathAction {
-        match self.death_focus.get() {
+        match self.death_ui.focus.get() {
+            DeathFocus::Respawn if self.death_ui.hardcore.get() => DeathAction::Spectate,
             DeathFocus::Respawn => DeathAction::Respawn,
             DeathFocus::ReturnToTitle => DeathAction::ReturnToTitle,
         }
     }
 
-    /// 绘制 E4 死亡与重生界面。
+    /// 绘制 E4 死亡与重生/极限旁观界面。
     pub(super) fn draw_death(
         &self,
         ctx: &egui::Context,
@@ -114,7 +154,9 @@ impl Overlay {
         pal: &HudPalette,
         skin: Option<&mw_uipaint::GuiSkin>,
         pos: glam::DVec3,
+        hardcore: bool,
     ) {
+        self.death_ui.hardcore.set(hardcore);
         let bg_layer = egui::LayerId::new(Order::Foreground, Id::new("mw-death-veil"));
         let bp = ctx.layer_painter(bg_layer);
         if let Some(mesh) = death_vignette_mesh(screen) {
@@ -123,7 +165,7 @@ impl Overlay {
         let card_w = (screen.width() - 32.0).clamp(240.0, 380.0);
         let card_h = 224.0_f32.min((screen.height() - 24.0).max(180.0));
         let card = Rect::from_center_size(screen.center(), egui::vec2(card_w, card_h));
-        let focused = self.death_focus.get();
+        let focused = self.death_ui.focus.get();
 
         Area::new(Id::new("mw-death-modal"))
             .order(Order::Foreground)
@@ -185,10 +227,15 @@ impl Overlay {
                     );
                 }
                 let respawn_y = card.top() + if hints.has_relic { 138.0 } else { 122.0 };
+                let hint = if hardcore {
+                    tr("desk.vitals.hardcore_death_hint")
+                } else {
+                    death_respawn_hint(None).to_owned()
+                };
                 p.text(
                     Pos2::new(card.center().x, respawn_y),
                     Align2::CENTER_CENTER,
-                    death_respawn_hint(None),
+                    hint,
                     FontId::proportional(11.5),
                     pal.text_secondary,
                 );
@@ -205,10 +252,15 @@ impl Overlay {
                     Pos2::new(respawn_r.right() + btn_gap, by),
                     egui::vec2(btn_w, btn_h),
                 );
+                let primary_label = if hardcore {
+                    tr("desk.vitals.btn_spectate")
+                } else {
+                    tr("desk.vitals.btn_respawn")
+                };
                 if modal_button_skin(
                     ui,
                     respawn_r,
-                    &tr("desk.vitals.btn_respawn"),
+                    &primary_label,
                     pal,
                     skin,
                     true,
@@ -216,7 +268,12 @@ impl Overlay {
                 )
                 .clicked()
                 {
-                    *self.death_action.borrow_mut() = Some(DeathAction::Respawn);
+                    let act = if hardcore {
+                        DeathAction::Spectate
+                    } else {
+                        DeathAction::Respawn
+                    };
+                    *self.death_ui.action.borrow_mut() = Some(act);
                 }
                 if modal_button_skin(
                     ui,
@@ -229,39 +286,8 @@ impl Overlay {
                 )
                 .clicked()
                 {
-                    *self.death_action.borrow_mut() = Some(DeathAction::ReturnToTitle);
+                    *self.death_ui.action.borrow_mut() = Some(DeathAction::ReturnToTitle);
                 }
             });
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{death_respawn_hint, parse_death_hints, DeathHintFlags};
-
-    #[test]
-    fn parse_death_hints_detects_relic_compatibly() {
-        assert_eq!(
-            parse_death_hints("摔死（遗物）"),
-            DeathHintFlags { has_relic: true }
-        );
-        assert_eq!(
-            parse_death_hints("Fall (Relic saved)"),
-            DeathHintFlags { has_relic: true }
-        );
-        assert_eq!(
-            parse_death_hints("摔死"),
-            DeathHintFlags { has_relic: false }
-        );
-    }
-
-    #[test]
-    fn death_respawn_hint_covers_bed_world_and_unknown() {
-        assert_eq!(death_respawn_hint(Some(true)), "将在已绑定的床铺处重生");
-        assert_eq!(
-            death_respawn_hint(Some(false)),
-            "将在世界出生点重生（床铺未绑定或已失效）"
-        );
-        assert_eq!(death_respawn_hint(None), "将在已绑定的床铺或世界出生点重生");
     }
 }

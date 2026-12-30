@@ -79,6 +79,8 @@ pub enum Command {
     Give {
         item: String,
         count: u32,
+        /// 可选的冒险模式白名单尾参（`can_destroy=...` / `can_place_on=...`）。
+        tags: Vec<String>,
     },
     Clear,
     /// 在指定格放一个方块；坐标可用 `~` 相对执行者所在格。

@@ -80,13 +80,18 @@ impl Play {
                         Err(why) => self.overlay.say(Kind::Error, why),
                     }
                 }
-                Command::Give { item, count } => {
+                Command::Give { item, count, tags } => {
                     // 中文名和简写在本地换成标准名再发，服务端只认标准名。
                     match self.vui.ui.find_item(&item) {
                         Ok(id) => {
                             let key = &self.vui.ui.items().get(id).key;
                             let name = mw_chat::names::standard_name(key);
-                            session.send_server_command(format!("/give {name} {count}"));
+                            let tail = if tags.is_empty() {
+                                String::new()
+                            } else {
+                                format!(" {}", tags.join(" "))
+                            };
+                            session.send_server_command(format!("/give {name} {count}{tail}"));
                         }
                         Err(why) => self.overlay.say(Kind::Error, why),
                     }

@@ -1,7 +1,7 @@
 //! 传送带与机械臂的运行集：接到工厂时钟上，按周期走一步。
 
 use mw_logistics::client::Shared;
-use mw_logistics::conveyor::{step, turned, Cell, Cells, Ports, PERIOD_MS};
+use mw_logistics::conveyor::{turned, Cell, Cells, Ports, StepPlan, PERIOD_MS};
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_machine::Dropped;
@@ -29,6 +29,8 @@ pub(super) struct RunSet {
     pub(super) moving: BTreeSet<BlockPos>,
     /// `moving` 是按哪份直接带动格子算的；格子、刷石机或矿井设备一变就清掉。
     pub(super) turned_from: Option<BTreeSet<BlockPos>>,
+    /// 缓存的周期执行计划，仅在拓扑或 `moving` 变更时重建。
+    pub(super) plan: Option<StepPlan>,
     /// 刷石机所在的格子：不靠传动，一直在转。
     pub(super) makers: BTreeSet<BlockPos>,
     /// 矿井设备的位置和种类；不存档，跟着方块走。
@@ -51,6 +53,7 @@ impl RunSet {
         self.moving = turned(&self.cells, direct);
         // 在传动算完之后加进来，免得刷石机白白带着旁边的传送带转。
         self.moving.extend(&self.makers);
+        self.plan = None;
         let gear = self.gear.keys().filter(|p| direct.contains(p));
         self.driven = gear.copied().collect();
     }
@@ -139,6 +142,9 @@ impl PowerClient for SharedRuns {
         }
         set.last_ms = now_ms;
         set.unload_makers();
-        step(&mut set.cells, &set.moving, &mut Doors(&set.stores));
+        let plan = set
+            .plan
+            .get_or_insert_with(|| StepPlan::new(&set.cells, &set.moving));
+        plan.step(&mut set.cells, &mut Doors(&set.stores));
     }
 }
