@@ -41,6 +41,7 @@ const TOOLS: [(&str, [[i32; 3]; 4]); 2] = [
         [[2, 0, -2], [2, 0, 2], [-2, 0, 2], [-2, 0, -2]],
     ),
 ];
+mod gate_power;
 mod notice;
 pub mod star_smelter;
 mod voyage;
@@ -257,10 +258,7 @@ impl Bot {
         self.require_unlit_gate(gate_pos)?;
         let mut plan = EndgamePlan::new(gate_pos);
         plan.phase = EndgamePhase::WireTierFivePower;
-        if self.grid(gate_pos).0.is_empty() {
-            self.wire_up(WARP_GATE_CORE, gate_pos, depth)?;
-        }
-        plan.set_grid_tier(WARP_POWER_TIER);
+        plan.set_grid_tier(self.wire_gate(gate_pos, depth)?);
 
         for (tool, offsets) in TOOLS {
             for offset in offsets {
