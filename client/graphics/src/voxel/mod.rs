@@ -35,6 +35,7 @@ mod frame;
 mod geometry_group;
 mod gpu_buf;
 mod heavens;
+mod hit_history;
 mod indirect;
 mod init;
 mod lamp_maps;

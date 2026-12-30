@@ -77,7 +77,10 @@ macro_rules! layered_with {
             "shaders/top/reflection_hiz.wgsl",
             "shaders/top/reflection_projection.wgsl",
             "shaders/top/path_reuse.wgsl",
+            "shaders/top/hit_types.wgsl",
+            "shaders/top/hit_history.wgsl",
             "shaders/top/reflection.wgsl",
+            "shaders/top/reflection_lobe.wgsl",
             "shaders/top/reflection_history.wgsl",
             "shaders/top/indirect.wgsl",
             "shaders/top/contact.wgsl",
@@ -141,7 +144,6 @@ pub enum Tier {
     /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。
     Top,
 }
-
 impl Tier {
     /// 内置着色器是不是先写几何贴图再打光的那套画法。
     pub fn layered(self) -> bool {
@@ -181,7 +183,6 @@ pub struct Caps {
     /// 快速光栅固定单采样，允许第一人称模型直接画进场景。
     pub fast_raster: bool,
 }
-
 impl Caps {
     /// 内置的低档以上。光柱按雾计算，见 `air.rs`。
     pub(super) const LAYERED: Self = Self {
@@ -285,7 +286,6 @@ impl ShaderPack {
         Self::builtin_for(want)
     }
 }
-
 pub fn has_entry_points(source: &str, tier: Tier) -> bool {
     let extra: &[&str] = if tier.shadow_map().is_some() {
         &SHADOW_ENTRY_POINTS
