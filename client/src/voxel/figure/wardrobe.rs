@@ -1,8 +1,11 @@
 //! 按材质包的叠放顺序读取 `models/wardrobe.json`。同名造型只有校验通过才会替换下层。
 
 mod parse;
+mod source;
 #[cfg(test)]
 mod tests;
+
+pub use source::OutfitIdentity;
 
 use super::{Bone, FigureBook, FigurePart, Style};
 use crate::voxel::model_json::parse_header;
@@ -34,6 +37,12 @@ pub struct Outfit {
     pub(super) joints: Vec<Joint>,
 }
 
+#[derive(Clone, Debug)]
+pub(super) struct WardrobeEntry {
+    outfit: Arc<Outfit>,
+    source: Option<Arc<source::PackSource>>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Anchor {
     Body(Bone),
@@ -60,6 +69,25 @@ pub(super) struct Spring {
 impl FigureBook {
     /// 添加一层自制形象，返回跳过的条目和原因。无效文件保留下层原貌。
     pub fn add_wardrobe(&mut self, json: &str) -> Vec<String> {
+        self.add_wardrobe_layer(json, None)
+    }
+
+    /// 加载一层材质包衣橱。缺少有效来源时，条目仍可在本机穿戴。
+    pub fn add_pack_wardrobe(
+        &mut self,
+        json: &str,
+        pack: &str,
+        version: Option<&str>,
+    ) -> Vec<String> {
+        let source = version.and_then(|version| source::PackSource::new(pack, version));
+        self.add_wardrobe_layer(json, source.map(Arc::new))
+    }
+
+    fn add_wardrobe_layer(
+        &mut self,
+        json: &str,
+        source: Option<Arc<source::PackSource>>,
+    ) -> Vec<String> {
         if json.len() > MAX_WARDROBE_BYTES {
             return vec!["衣橱文件超过 1 MiB".into()];
         }
@@ -88,7 +116,13 @@ impl FigureBook {
             }
             match parse::outfit(value) {
                 Ok(outfit) => {
-                    self.wardrobe.insert(id.clone(), Arc::new(outfit));
+                    self.wardrobe.insert(
+                        id.clone(),
+                        WardrobeEntry {
+                            outfit: Arc::new(outfit),
+                            source: source.clone(),
+                        },
+                    );
                 }
                 Err(err) => warnings.push(format!("{id}：{err}")),
             }
@@ -98,11 +132,13 @@ impl FigureBook {
 
     /// 按稳定标识查找自制形象。
     pub fn outfit(&self, id: &str) -> Option<&Arc<Outfit>> {
-        self.wardrobe.get(id)
+        self.wardrobe.get(id).map(|entry| &entry.outfit)
     }
 
     /// 按稳定标识排序，列出所有加载成功的自制形象。
     pub fn outfits(&self) -> impl Iterator<Item = (&str, &Arc<Outfit>)> {
-        self.wardrobe.iter().map(|(id, item)| (id.as_str(), item))
+        self.wardrobe
+            .iter()
+            .map(|(id, entry)| (id.as_str(), &entry.outfit))
     }
 }

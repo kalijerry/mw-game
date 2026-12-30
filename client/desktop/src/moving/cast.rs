@@ -1,6 +1,6 @@
 //! 玩家的步态推进与网格拼装，从 `moving` 拆出以保持文件精简。
 
-use super::{held_outline, outfit, People};
+use super::{held_outline, outfit, Moving, People};
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::voxel::figure::{Dresser, FigureDraw, GestureLayer, Person, Walkers};
@@ -99,5 +99,13 @@ impl Cast {
             voxels.set_dynamic(device, &meshes);
             voxels.set_unseen(device, &unseen);
         }
+    }
+}
+
+impl Moving {
+    /// 联机切换会话或维度时，旧玩家编号的动画历史必须立即释放。
+    pub(crate) fn clear_remote_pose_history(&mut self) {
+        self.cast.walkers.retain_player(0);
+        self.cast.dresser.retain_player(0);
     }
 }

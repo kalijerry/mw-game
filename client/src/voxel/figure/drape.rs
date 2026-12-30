@@ -22,6 +22,11 @@ pub struct Dresser {
 }
 
 impl Dresser {
+    /// 清除其他人物的动画历史，保留指定人物的状态。
+    pub fn retain_player(&mut self, id: u64) {
+        self.states.retain(|player, _| *player == id);
+    }
+
     /// `figures` 的前 `visible` 人进入画面，其余只进影子和倒影。离场后立即释放。
     pub fn meshes(
         &mut self,
