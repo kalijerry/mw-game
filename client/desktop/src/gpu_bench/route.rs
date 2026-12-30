@@ -8,7 +8,7 @@ use super::scenery::build;
 use super::stations::{Station, ROUTE};
 use super::stats::Sample;
 use super::walk;
-use super::world_view::WorldView;
+use super::world_view::{far_plane, WorldView};
 use crate::tool_world::ToolWorld;
 use crate::voxel_view as view;
 use glam::Vec3;
@@ -35,6 +35,7 @@ struct Bench<'a> {
     base: Vec3,
     now: Option<Case>,
     world_view: Option<&'a WorldView>,
+    far: f32,
 }
 
 impl Bench<'_> {
@@ -93,7 +94,7 @@ impl Bench<'_> {
             revision: 1,
             moving: &[],
             fov: self.world_view.map_or(0., |v| v.fov),
-            far: self.world_view.map_or(0., |v| v.far),
+            far: self.world_view.map_or(self.far, |v| v.far),
         };
         let full = ctx.run_ui(raw, |_| {});
         let redraws = |gpu: &Renderer| gpu.voxel_stats().map_or(0, |v| v.shadow_redraws);
@@ -193,6 +194,11 @@ pub(super) fn run(
         base: Vec3::ZERO,
         now: None,
         world_view: plan.world_view.as_ref(),
+        far: if plan.compare {
+            far_plane(plan.radius)
+        } else {
+            0.
+        },
     };
     // 飞行状态下服务端不管悬空的机位。
     bench.world.command("/gamemode creative")?;
@@ -223,6 +229,9 @@ pub(super) fn run(
                 progress.advance(frames);
                 let samples = match trial {
                     Trial::Measured(samples) => samples,
+                    Trial::Skipped(why) if plan.compare => {
+                        return Err(format!("遮挡剔除对比没测成（{}）：{why}", case.key()));
+                    }
                     Trial::Skipped(why) => {
                         notes.push(format!("配置 {} 已跳过：{why}", case.key()));
                         unusable.push(case.key());
