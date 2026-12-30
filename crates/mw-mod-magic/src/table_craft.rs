@@ -219,7 +219,9 @@ impl Bench {
                 return Err("台上的物品与配方不符".into());
             }
         }
-        let run = multiblock.handoff_instant_infusion().ok_or("无法开始供谐")?;
+        let run = multiblock
+            .handoff_instant_infusion()
+            .ok_or("无法开始供谐")?;
         self.items.clear();
         self.product = Some(r.id);
         Ok(run)

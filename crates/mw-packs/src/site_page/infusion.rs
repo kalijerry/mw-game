@@ -48,7 +48,10 @@ fn add_stability_rows(rows: &mut Vec<(Cow<'static, str>, SiteValue)>, items: &[S
     }
     if !st.unpaired.is_empty() {
         let seats: Vec<String> = st.unpaired.iter().map(ToString::to_string).collect();
-        rows.push(("infusion_unpaired".into(), SiteValue::Text(seats.join(" · "))));
+        rows.push((
+            "infusion_unpaired".into(),
+            SiteValue::Text(seats.join(" · ")),
+        ));
         rows.push((
             "infusion_pairing".into(),
             SiteValue::Key("infusion_load_in_pairs".into()),
