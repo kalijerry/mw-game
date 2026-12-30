@@ -1,7 +1,9 @@
+//! 聚变环状态的二进制编解码（标签 `3`）。
 use super::*;
 use crate::codec::{Dec, DecodeError, Enc};
 
 impl Ring {
+    /// 将当前聚变环状态编码为存档字节。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(3);
         e.byte(self.gen as u8);
@@ -20,6 +22,7 @@ impl Ring {
         }
         e.finish()
     }
+    /// 从 [`Ring::encode`] 生成的字节恢复状态，校验世代、配方、缓冲与进度一致性。
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(bytes, 3)?;
         let gen = d.byte()? as usize;
