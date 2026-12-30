@@ -27,6 +27,7 @@ pub fn commit_life(stages: LifeStages, kind: LifeKind, hosts: &mut LifeHosts<'_>
         vitals,
         diet,
         env,
+        ..
     } = stages;
     let (mut player, mut terrain) = (Some(base.player), Some(base.terrain));
     let (mut boxes, mut vitals, mut diet) = (Some(base.containers), Some(vitals), Some(diet));

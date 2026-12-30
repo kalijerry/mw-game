@@ -1,12 +1,15 @@
 //! 铭刻附魔重铸融合与祛魔解刻的桌面只读预览组装器。
 
 use mw_items::enchant::{
-    plan_cleanse, plan_extract, plan_imprint, plan_transfer, plan_upgrade, EnchantData,
-    EnchantError,
+    find_enchant, plan_cleanse, plan_extract, plan_imprint, plan_transfer, plan_upgrade,
+    preview_reforge_pool, EnchantData, EnchantError, Lineage, ReforgeRequest, MAX_LOCKED_ENTRIES,
+    REFORGE_PITY_THRESHOLD,
 };
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
-use mw_play::EnchantStation;
-use mw_ui::enchant_screen::{CleanseEntryView, ReforgeMode, ReforgePreviewView};
+use mw_play::{EnchantStation, ResonanceSummary};
+use mw_ui::enchant_screen::{
+    CleanseEntryView, ReforgeMode, ReforgePoolEntryView, ReforgePoolPreviewView, ReforgePreviewView,
+};
 use mw_ui::i18n::{tr, tr_args};
 
 use super::enchant::Open;
@@ -73,6 +76,7 @@ pub(super) fn build_reforge_preview(
                 reject_reason: Some(format_err(e)),
             }),
         },
+        ReforgeMode::Pool => None,
         ReforgeMode::Upgrade | ReforgeMode::Transfer => {
             let dst_target = target_stack.and_then(|s| reg.enchant_target(s.item))?;
             let res = if open.reforge_mode == ReforgeMode::Upgrade {
@@ -115,6 +119,87 @@ pub(super) fn build_reforge_preview(
                 }),
             }
         }
+    }
+}
+
+pub(super) fn build_reforge_pool_preview(
+    open: &Open,
+    reg: &ItemRegistry,
+    xp: u64,
+    target_stack: Option<ItemStack>,
+    target_ench: &EnchantData,
+    res_summary: &ResonanceSummary,
+) -> Option<ReforgePoolPreviewView> {
+    let target = target_stack.and_then(|s| reg.enchant_target(s.item))?;
+    let locked_refs: Vec<&str> = open
+        .locked_affixes
+        .iter()
+        .map(String::as_str)
+        .filter(|id| target_ench.entries.iter().any(|e| e.id == *id))
+        .collect();
+    let preferred_lineage = Lineage::ALL
+        .iter()
+        .copied()
+        .max_by_key(|l| res_summary.lineage_power[l.index()])
+        .filter(|l| res_summary.lineage_power[l.index()] > 0);
+    let req = ReforgeRequest {
+        seed: 0,
+        nonce: 0,
+        target,
+        current: target_ench,
+        locked_ids: &locked_refs,
+        preferred_lineage,
+        tier: res_summary.tier.max(1),
+        pity_count: 0,
+        desired_slots: target_ench.entries.len().max(1),
+    };
+    let is_forge = open.station == EnchantStation::FusionForge;
+    match preview_reforge_pool(&req) {
+        Ok(prev) => {
+            let locked_data = EnchantData {
+                entries: prev.locked_entries.clone(),
+                ..EnchantData::default()
+            };
+            let pool = prev
+                .pool
+                .into_iter()
+                .map(|e| ReforgePoolEntryView {
+                    id: e.id.to_owned(),
+                    name: find_enchant(e.id).map_or_else(|| e.id.to_owned(), |d| d.name.to_owned()),
+                    lineage_label: e.lineage.label().to_owned(),
+                    prob_permille: e.prob_permille,
+                    range_start_permille: e.range_start_permille,
+                    range_end_permille: e.range_end_permille,
+                })
+                .collect();
+            let reason = if !is_forge {
+                Some(tr("ui.enchant.need_fusion_forge"))
+            } else if xp < prev.xp_cost {
+                Some(tr("ui.enchant.err.low_xp"))
+            } else {
+                None
+            };
+            Some(ReforgePoolPreviewView {
+                locked_affixes: to_affixes(&locked_data),
+                max_locks: MAX_LOCKED_ENTRIES,
+                roll_slots: prev.roll_slots,
+                pool,
+                essence_cost: prev.essence_cost,
+                xp_cost: prev.xp_cost,
+                max_level_chance_permille: prev.max_level_chance_permille,
+                pity_count: 0,
+                pity_threshold: REFORGE_PITY_THRESHOLD,
+                can_roll: reason.is_none(),
+                reject_reason: reason,
+            })
+        }
+        Err(err) => Some(ReforgePoolPreviewView {
+            max_locks: MAX_LOCKED_ENTRIES,
+            pity_threshold: REFORGE_PITY_THRESHOLD,
+            can_roll: false,
+            reject_reason: Some(err.to_string()),
+            ..ReforgePoolPreviewView::default()
+        }),
     }
 }
 

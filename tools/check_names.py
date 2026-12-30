@@ -13,6 +13,7 @@ import sys
 import unicodedata
 from urllib.parse import unquote
 
+from model_attribution import without_model_attribution
 from project_files import ROOT, WORKSPACES, changed, entries
 
 RULES = ROOT / "tools/name-rules.sha256"
@@ -21,7 +22,8 @@ CREDITS = ROOT / "CREDITS.md"
 # 随游戏分发的许可证全文，必须保留原署名与地址，由 tools/gen_licenses.py 生成。
 LICENSES = ROOT / "THIRD_PARTY_LICENSES.txt"
 # 规则或检查器本身改了，要查全部文件。
-FULL_IF_CHANGED = ("tools/name-rules.sha256", "tools/check_names.py", "tools/project_files.py")
+FULL_IF_CHANGED = ("tools/name-rules.sha256", "tools/check_names.py", "tools/project_files.py",
+                   "tools/model_attribution.py")
 
 
 def read_rules(path):
@@ -117,6 +119,8 @@ def inspect_files(paths, *, root, rules):
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
+        if name.parts[0] == "art" and name.suffix == ".bbmodel":
+            text = without_model_attribution(text)
         if automation and label.startswith("workflows/"):
             # 工作流只豁免运行器预置的令牌、提交号、分支引用、工作流名、事件名、运行号等上下文引用（用于缓存键与并发组）和 $XXXX_ 开头的变量，其余正文仍检查。
             text = re.sub(r"\$[A-Z]+_EVENT_(?:NAME|PATH)\b", "", text)

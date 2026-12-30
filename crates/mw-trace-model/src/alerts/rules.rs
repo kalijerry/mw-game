@@ -111,13 +111,13 @@ pub(super) fn high_reject_rate(input: &AlertInput, th: &Thresholds) -> Option<Al
 }
 
 pub(super) fn frequent_rollback(input: &AlertInput, th: &Thresholds) -> Option<Alert> {
-    let mut events: Vec<(u64, u64)> = input
+    let mut events: Vec<(u64, &OpSummary)> = input
         .ops
         .iter()
         .filter(|o| o.rollback.is_some() || o.action == Action::Move)
         .filter_map(|o| {
             let at = o.rollback.or(o.reply).or(o.sent).or(o.queued).or(o.press)?;
-            Some((at, o.trace))
+            Some((at, o))
         })
         .collect();
     if events.len() < th.rollback_warn_count {
@@ -125,19 +125,21 @@ pub(super) fn frequent_rollback(input: &AlertInput, th: &Thresholds) -> Option<A
     }
     events.sort_by_key(|(at, _)| *at);
     let mut left = 0usize;
-    let mut best = (0usize, 0u64);
-    for (right, &(at, trace)) in events.iter().enumerate() {
+    let mut best = (0usize, 0usize);
+    for (right, &(at, _)) in events.iter().enumerate() {
         while at.saturating_sub(events[left].0) > th.rollback_window_us {
             left += 1;
         }
         let count = right - left + 1;
         if count >= best.0 {
-            best = (count, trace);
+            best = (count, right);
         }
     }
     if best.0 < th.rollback_warn_count {
         return None;
     }
+    let sample = events.get(best.1)?.1;
+    let evidence = rollback_evidence(sample);
     let window_s = th.rollback_window_us as f64 / 1_000_000.0;
     let severity = if best.0 >= th.rollback_high_count {
         Severity::High
@@ -151,15 +153,32 @@ pub(super) fn frequent_rollback(input: &AlertInput, th: &Thresholds) -> Option<A
         threshold: th.rollback_warn_count as f64,
         unit: "次",
         detail: format!(
-            "{window_s:.0} 秒内拉回 {} 次（阈值 {} 次）",
+            "{window_s:.0} 秒内回退 {} 次（阈值 {} 次）。样本 {evidence}",
             best.0, th.rollback_warn_count
         ),
-        cause: "客户端预测位置或动作与服务端判定不一致，常见于碰撞偏差、丢包或高延迟".to_owned(),
+        cause: "可结合样本规则和两端位置核对回退原因".to_owned(),
         target: AlertTarget::Op {
-            trace: best.1,
-            ev: input.ev_of(best.1),
+            trace: sample.trace,
+            ev: input.ev_of(sample.trace),
         },
     })
+}
+
+fn rollback_evidence(op: &OpSummary) -> String {
+    if op.action == Action::Move {
+        if let (Some(_), Some(reject)) = (op.reply, op.reject) {
+            let rule = reject_rule_name(reject.rule);
+            return format!(
+                "移动拉回 {rule}，实际 {:.0} mm / 上限 {:.0} mm",
+                reject.actual, reject.limit
+            );
+        }
+        return "移动拉回，缺少服务端规则或数值".to_owned();
+    }
+    match op.reject {
+        Some(reject) => format!("本机撤销预测，拒绝规则 {}", reject_rule_name(reject.rule)),
+        None => "本机撤销预测，缺少拒绝规则".to_owned(),
+    }
 }
 
 pub(super) fn chunk_timeout(input: &AlertInput, th: &Thresholds) -> Option<Alert> {
