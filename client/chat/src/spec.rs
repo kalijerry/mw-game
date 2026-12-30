@@ -144,6 +144,13 @@ pub const SPECS: &[Spec] = &[
         privileged: true,
     },
     Spec {
+        name: "gamerule",
+        aliases: &[],
+        usage: "/gamerule <rule> [value]",
+        help: "chat.cmd.gamerule.help",
+        privileged: true,
+    },
+    Spec {
         name: "map",
         aliases: &[],
         usage: "/map",
@@ -176,6 +183,27 @@ pub const SPECS: &[Spec] = &[
         aliases: &[],
         usage: "/me <action>",
         help: "chat.cmd.me.help",
+        privileged: false,
+    },
+    Spec {
+        name: "msg",
+        aliases: &["tell", "whisper", "w"],
+        usage: "/msg <player> <message>",
+        help: "chat.cmd.msg.help",
+        privileged: false,
+    },
+    Spec {
+        name: "teammsg",
+        aliases: &["tm"],
+        usage: "/teammsg <message>",
+        help: "chat.cmd.teammsg.help",
+        privileged: false,
+    },
+    Spec {
+        name: "friends",
+        aliases: &["friend", "invite"],
+        usage: "/friends",
+        help: "chat.cmd.friends.help",
         privileged: false,
     },
     Spec {
@@ -249,19 +277,13 @@ pub const SPECS: &[Spec] = &[
         help: "chat.cmd.forceload.help",
         privileged: true,
     },
+    Spec {
+        name: "shell",
+        aliases: &[],
+        usage: "/shell [1-10]",
+        help: "chat.cmd.shell.help",
+        privileged: true,
+    },
 ];
 
-/// 按名字或别名找命令。
-pub fn find(name: &str) -> Option<&'static Spec> {
-    let name = name.to_lowercase();
-    SPECS
-        .iter()
-        .find(|s| s.name == name || s.aliases.contains(&name.as_str()))
-}
-
-/// 按是否允许作弊过滤后的命令列表。
-pub fn allowed_specs(allow_cheats: bool) -> impl Iterator<Item = &'static Spec> {
-    SPECS.iter().filter(move |s| allow_cheats || !s.privileged)
-}
-
-pub use crate::suggest::{suggest, suggest_for};
+pub use crate::suggest::{allowed_specs, find, suggest, suggest_for};

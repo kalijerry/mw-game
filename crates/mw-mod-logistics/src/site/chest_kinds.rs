@@ -3,8 +3,28 @@
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-pub(crate) const CHEST_KINDS: [(&str, usize); 27] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 45] = [
     ("base:chest", CHEST_SLOTS),
+    // 便携折叠储物箱：无色和十六色。
+    ("base:portable_box", CHEST_SLOTS),
+    ("base:portable_box_white", CHEST_SLOTS),
+    ("base:portable_box_orange", CHEST_SLOTS),
+    ("base:portable_box_magenta", CHEST_SLOTS),
+    ("base:portable_box_light_blue", CHEST_SLOTS),
+    ("base:portable_box_yellow", CHEST_SLOTS),
+    ("base:portable_box_lime", CHEST_SLOTS),
+    ("base:portable_box_pink", CHEST_SLOTS),
+    ("base:portable_box_gray", CHEST_SLOTS),
+    ("base:portable_box_light_gray", CHEST_SLOTS),
+    ("base:portable_box_cyan", CHEST_SLOTS),
+    ("base:portable_box_purple", CHEST_SLOTS),
+    ("base:portable_box_blue", CHEST_SLOTS),
+    ("base:portable_box_brown", CHEST_SLOTS),
+    ("base:portable_box_green", CHEST_SLOTS),
+    ("base:portable_box_red", CHEST_SLOTS),
+    ("base:portable_box_black", CHEST_SLOTS),
+    // 信号电路的陷阱箱，存取和普通箱子一样。
+    ("base:trapped_chest", CHEST_SLOTS),
     // 漏斗的五个朝向。
     ("base:hopper", 5),
     ("base:hopper_east", 5),

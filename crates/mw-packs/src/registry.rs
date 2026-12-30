@@ -207,7 +207,7 @@ impl PackRegistry {
             .collect()
     }
 
-    /// 按装配计划汇总并冻结物理注册表（先载入底座默认材质，再按计划顺序合入各包声明）。
+    /// 按装配计划构造尚未冻结的物理注册表构建器（先载入底座默认材质与全部依赖，再按计划顺序合入各包声明）。
     ///
     /// 配对覆盖冲突仲裁以 [`PackPlan`] 中的清单 `deps` 为唯一依据：
     /// 无显式依赖关系的重复覆盖返回 [`PhysicsError::ConflictingPairOverride`]。
@@ -215,7 +215,7 @@ impl PackRegistry {
     /// # Errors
     ///
     /// 重复材质、未知引用、非有限值或无依赖配对覆盖冲突时返回 [`PhysicsError`]。
-    pub fn build_physics_registry(&self, plan: &PackPlan) -> Result<PhysicsRegistry, PhysicsError> {
+    pub fn physics_builder(&self, plan: &PackPlan) -> Result<PhysicsRegistryBuilder, PhysicsError> {
         let mut builder = PhysicsRegistryBuilder::with_defaults();
         for manifest in &plan.ordered {
             let deps = manifest.deps.iter().map(|d| d.id.to_owned());
@@ -226,7 +226,19 @@ impl PackRegistry {
                 apply_pack_physics(&mut builder, manifest.id, entry.content.physics())?;
             }
         }
-        builder.freeze()
+        Ok(builder)
+    }
+
+    /// 按装配计划汇总并冻结物理注册表（先载入底座默认材质，再按计划顺序合入各包声明）。
+    ///
+    /// 配对覆盖冲突仲裁以 [`PackPlan`] 中的清单 `deps` 为唯一依据：
+    /// 无显式依赖关系的重复覆盖返回 [`PhysicsError::ConflictingPairOverride`]。
+    ///
+    /// # Errors
+    ///
+    /// 重复材质、未知引用、非有限值或无依赖配对覆盖冲突时返回 [`PhysicsError`]。
+    pub fn build_physics_registry(&self, plan: &PackPlan) -> Result<PhysicsRegistry, PhysicsError> {
+        self.physics_builder(plan)?.freeze()
     }
 
     /// 按单机与服务端共用的顺序构造物品与配方表：先追加基础物品，

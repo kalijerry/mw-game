@@ -1,0 +1,9 @@
+{
+  "base:gear_corner_nx_py": {
+    "faces": {
+      "all": "rig_brass"
+    },
+    "feature": "factory",
+    "model": "faces"
+  }
+}

@@ -6,6 +6,8 @@ use mw_runtime::action::Stage;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
+mod totem;
+
 /// 差量条目数上限，防止损坏数据撑爆内存。
 const MAX_ENTRIES: u32 = 1 << 16;
 
@@ -28,7 +30,10 @@ impl VitalsStage {
 
     /// 暂存叠在 `base` 上的结果。
     pub(crate) fn overlaid(&self, player: u64, base: &VitalsRec) -> VitalsRec {
-        self.recs.get(&player).copied().unwrap_or(*base)
+        self.recs
+            .get(&player)
+            .cloned()
+            .unwrap_or_else(|| base.clone())
     }
 
     pub(crate) fn record(&mut self, player: u64, rec: VitalsRec) {

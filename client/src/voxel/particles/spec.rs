@@ -17,11 +17,13 @@ pub enum ParticleSprite {
     Splash = 3,
     /// 尘屑。
     Dust = 4,
+    /// 贴地柔和接触阴影。
+    Shadow = 5,
 }
 
 impl ParticleSprite {
     /// 内置粒子图集总层数。
-    pub const COUNT: usize = 5;
+    pub const COUNT: usize = 6;
 
     /// 转换为纹理数组层号。
     pub fn layer(self) -> u16 {
@@ -162,6 +164,7 @@ impl EmitterSpec {
             sky_light: 15,
             spin: rng.range(0.0, std::f32::consts::TAU),
             uv,
+            flat: false,
         }
     }
 }

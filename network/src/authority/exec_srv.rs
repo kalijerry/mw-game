@@ -143,6 +143,9 @@ fn run_inner(
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
         ServerCommand::Dock(pick) => super::docks::run(st, player, *pick),
         ServerCommand::Claim(line) => super::claims::run(st, player, line),
+        ServerCommand::Gate { line, write } => {
+            super::pack_wire::gates::run(st, player, line, *write)
+        }
         ServerCommand::WebPair => super::web_step::run_webpair(st, player),
         ServerCommand::Sculpt { args } => {
             super::sculpt::execute_sculpt(st, player, ticket, who, args)
@@ -151,8 +154,16 @@ fn run_inner(
         ServerCommand::Tick(op) => super::srv_cmd::hold::run(st, player, *op),
         ServerCommand::Quests(op) => super::srv_cmd::quests::run(st, player, *op),
         ServerCommand::Summon(cmd) => super::srv_cmd::summon::run(st, player, cmd),
+        ServerCommand::Shell(power) => super::exec_deck::plate::run_shell(st, player, *power),
         ServerCommand::Locate(target) => super::srv_cmd::extra::run_locate(st, player, *target),
         ServerCommand::Difficulty(diff) => super::srv_cmd::extra::run_difficulty(st, *diff),
+        ServerCommand::Gamerule { rule, value } => {
+            super::srv_cmd::gamerule::run(st, player, rule, *value)
+        }
+        ServerCommand::Msg { target, text } => {
+            super::srv_cmd::msg::run_msg(st, player, target, text)
+        }
+        ServerCommand::TeamMsg { text } => super::srv_cmd::msg::run_teammsg(st, player, text),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .server

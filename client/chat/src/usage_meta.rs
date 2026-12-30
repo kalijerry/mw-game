@@ -112,6 +112,13 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
         "keepinventory",
         &[p("state", "[on|off]", "chat.arg.keepinventory.state")],
     ),
+    su(
+        "gamerule",
+        &[
+            p("rule", "<rule>", "chat.arg.gamerule.rule"),
+            p("value", "[value]", "chat.arg.gamerule.value"),
+        ],
+    ),
     su("map", &[]),
     su(
         "minimap",
@@ -119,6 +126,18 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     ),
     su("dock", &[p("number", "[number]", "chat.arg.dock.number")]),
     su("me", &[pv("action", "<action>", "chat.arg.me.action")]),
+    su(
+        "msg",
+        &[
+            p("player", "<player>", "chat.arg.msg.player"),
+            pv("message", "<message>", "chat.arg.msg.message"),
+        ],
+    ),
+    su(
+        "teammsg",
+        &[pv("message", "<message>", "chat.arg.teammsg.message")],
+    ),
+    su("friends", &[]),
     su("clearchat", &[]),
     su("kill", &[player("chat.arg.kill.player")]),
     su(
@@ -141,6 +160,7 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     su("dim", &[p("id", "[id]", "chat.arg.dim.id")]),
     su("spawnpoint", &[player("chat.arg.spawnpoint.player")]),
     su("edit", EDIT_PARAMS),
+    su("shell", &[p("power", "[1-10]", "chat.arg.shell.power")]),
 ];
 
 /// `/give` 带玩家与不带玩家的参数表。

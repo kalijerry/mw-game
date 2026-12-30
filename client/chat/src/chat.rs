@@ -55,6 +55,8 @@ pub struct Chat {
     pub restrict_privileged: bool,
     /// 补全用的物品和方块名。
     pub names: Names,
+    /// 未发送的聊天与指令草稿槽位。
+    drafts: crate::draft::Drafts,
 }
 
 impl Chat {
@@ -71,11 +73,30 @@ impl Chat {
         self.open = true;
         self.scroll = 0;
         self.cycle = None;
+        self.drafts.clear_slot();
         self.line.clear();
         self.line.insert(prefill);
     }
 
+    /// 打开聊天框并在空预填（`T`）或 `/` 预填时恢复未发送的草稿，光标置于末尾。
+    pub fn open_with_draft(&mut self, prefill: &str) {
+        self.open = true;
+        self.scroll = 0;
+        self.cycle = None;
+        self.line.clear();
+        self.drafts.restore(&mut self.line, prefill);
+    }
+
+    /// 当前保存的聊天草稿与指令草稿（供界面提示与测试读取）。
+    pub fn drafts(&self) -> (&str, &str) {
+        self.drafts.as_pair()
+    }
+
+    /// 关闭聊天框；未发送的非空输入自动保留为草稿，清空后关闭则清除对应槽位草稿。
     pub fn close(&mut self) {
+        if self.open {
+            self.drafts.save_on_close(self.line.text());
+        }
         self.open = false;
         self.line.clear();
         self.cycle = None;
@@ -91,6 +112,14 @@ impl Chat {
 
     pub fn say(&mut self, kind: Kind, text: impl Into<String>, now: f64) {
         self.log.push(kind, text, now);
+    }
+
+    /// Ctrl+A：选中整行输入。
+    pub fn select_all(&mut self) {
+        if self.open {
+            self.line.select_all();
+            self.cycle = None;
+        }
     }
 
     /// 处理一个按键。回车提交时返回结果，并按类型写入记录。
@@ -217,6 +246,7 @@ impl Chat {
         if text.starts_with('/') {
             return Some(match parse(&text) {
                 Ok(c) => {
+                    self.drafts.clear_cmd();
                     self.close();
                     Submitted::Command(c)
                 }
@@ -228,6 +258,7 @@ impl Chat {
                 }
             });
         }
+        self.drafts.clear_chat();
         self.close();
         Some(Submitted::Say(text))
     }

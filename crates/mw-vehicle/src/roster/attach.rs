@@ -1,5 +1,6 @@
 //! 让求解器里的碰撞外形和质量跟上格子。
 use super::*;
+use crate::armor_collider::dent_colliders;
 use rapier3d::prelude::{ColliderHandle, IVector};
 
 impl World {
@@ -20,39 +21,53 @@ impl World {
 
     /// 只改变过的几格。大船整个重建外形要十几毫秒。
     ///
-    /// 做不到时返回 `false`：还没有外形，或装甲凹陷让外形不是单纯的格子。
+    /// 装甲凹陷的格从体素里挖掉、另挂立方体；立方体少，每次整批换掉。
+    /// 做不到时返回 `false`：还没有体素外形。
     fn patch_collider(&mut self, id: CraftId) -> bool {
         let Some(craft) = self.crafts.get_mut(&id) else {
             return false;
         };
-        let dented = craft
-            .armor
-            .as_ref()
-            .is_some_and(|a| !a.collider_state.committed().is_empty());
-        let &[handle] = self.bodies[craft.body].colliders() else {
+        let handles: Vec<ColliderHandle> = self.bodies[craft.body].colliders().to_vec();
+        let (voxels, cubes): (Vec<_>, Vec<_>) = handles.into_iter().partition(|&h| {
+            self.colliders
+                .get(h)
+                .is_some_and(|c| c.shape().as_voxels().is_some())
+        });
+        let &[handle] = voxels.as_slice() else {
             return false;
         };
-        let plain = self
-            .colliders
-            .get(handle)
-            .is_some_and(|c| c.shape().as_voxels().is_some());
-        if dented || !plain {
-            return false;
+        let dents = dent_colliders(&craft.grid, craft.armor.as_ref());
+        let mut changed = std::mem::take(&mut craft.reshaped);
+        // 立方体的中心离自己那一格不到半格，取整就是原来凹着的格。
+        changed.extend(cubes.iter().filter_map(|&h| {
+            let at = self.colliders.get(h)?.position_wrt_parent()?.translation;
+            Some([at.x, at.y, at.z].map(|v| v.floor() as i32))
+        }));
+        changed.extend(dents.keys().copied());
+        // 没有要改的格就别借可变引用：物理引擎会当它改过。
+        if !changed.is_empty() {
+            let Some(shape) = self
+                .colliders
+                .get_mut(handle)
+                .and_then(|c| c.shape_mut().as_voxels_mut())
+            else {
+                return false;
+            };
+            for c in changed {
+                let solid = craft.grid.get(c).is_some_and(|cell| cell.solid);
+                let at = IVector::new(c[0], c[1], c[2]);
+                shape.set_voxel(at, solid && !dents.contains_key(&c));
+            }
         }
-        let changed = std::mem::take(&mut craft.reshaped);
-        if changed.is_empty() {
-            return true;
+        let body = craft.body;
+        for h in cubes {
+            self.owners.remove(&h);
+            self.colliders
+                .remove(h, &mut self.islands, &mut self.bodies, &mut self.soft, true);
         }
-        let Some(voxels) = self
-            .colliders
-            .get_mut(handle)
-            .and_then(|c| c.shape_mut().as_voxels_mut())
-        else {
-            return false;
-        };
-        for c in changed {
-            let solid = craft.grid.get(c).is_some_and(|cell| cell.solid);
-            voxels.set_voxel(IVector::new(c[0], c[1], c[2]), solid);
+        for c in dents.into_values() {
+            let h = self.colliders.insert_with_parent(c, body, &mut self.bodies);
+            self.owners.insert(h, id);
         }
         true
     }
@@ -68,7 +83,7 @@ impl World {
             self.colliders
                 .remove(h, &mut self.islands, &mut self.bodies, &mut self.soft, true);
         }
-        if let Some(c) = craft.collider() {
+        for c in craft.colliders() {
             let h = self
                 .colliders
                 .insert_with_parent(c, craft.body, &mut self.bodies);

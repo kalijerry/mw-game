@@ -8,6 +8,7 @@ use mw_world::{BlockId, BlockPos};
 
 /// 没有窗口、状态只在准星上说明的方块：母线、出线间隔、变流柜、逆变站和线路开关。
 /// 试玩自查据此不要求它们开窗。
+#[cfg(feature = "factory")]
 pub fn is_status_only(name: &str) -> bool {
     [
         "busbar",

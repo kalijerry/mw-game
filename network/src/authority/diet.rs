@@ -68,6 +68,17 @@ impl DietHost {
                 state.set_food(def.key.clone(), info);
             }
         }
+        // 放置后分 7 次右键食用的蛋糕：只登记饮食效果，物品本身不可手持直接吃。
+        state.set_food(
+            "cake".to_owned(),
+            FoodInfo {
+                satiety: mw_sandbox::camping::CAKE_BITE_SATIETY,
+                saturation: Some(mw_sandbox::camping::CAKE_BITE_SATURATION_MILLI),
+                eat_ms: Some(0),
+                always_edible: false,
+                groups: vec!["produce".to_owned()],
+            },
+        );
         Self {
             state,
             present: BTreeSet::new(),
@@ -106,6 +117,14 @@ impl DietHost {
             return;
         }
         self.pending_activity.entry(player).or_default().merge(&act);
+    }
+
+    /// 已累计、还没在生命刻结算的活动消耗（微点）。
+    pub(super) fn pending_exhaustion(&self, player: u64) -> u32 {
+        self.pending_activity.get(&player).map_or(0, |activity| {
+            let cost = activity.cost_micro(&mw_mod_diet::ExhaustionRates::default());
+            u32::try_from(cost).unwrap_or(u32::MAX)
+        })
     }
 
     pub(super) fn take_activity(&mut self, player: u64) -> mw_mod_diet::Activity {

@@ -8,6 +8,7 @@ mw-camera
 mw-casting
 mw-cheats
 mw-circuit
+mw-combat
 mw-command
 mw-console-gateway
 mw-construct
@@ -15,9 +16,12 @@ mw-coord
 mw-core
 mw-crashdump
 mw-crew
+mw-enemy-ship
 mw-factory-host
 mw-fleet
 mw-forge-ring
+mw-gun-deck
+mw-gunnery
 mw-hamlet
 mw-items
 mw-journal

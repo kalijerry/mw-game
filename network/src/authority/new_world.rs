@@ -1,23 +1,18 @@
-//! 建新世界，独立服务端首次开服和单机新建世界共用：只写一份含方块表、出生点和生成器钉选的
-//! 空存档，地形在有人走到时现生成。[`NewWorldSpec`] 是新建时能选的全部内容。
+//! 建新世界（单机/独服共用）：写方块表、出生点与生成器钉选的空存档，[`NewWorldSpec`] 含全部建档选项。
+
+mod pick_spawn;
 
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
+pub use mw_cheats::{Gamerules, WorldOptions};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
-use mw_packs::expedition::EXPEDITION_PRESET;
-use mw_packs::{BlockStage, Edition};
+use mw_packs::{expedition::EXPEDITION_PRESET, BlockStage, Edition};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
-use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
 use mw_save::{DirStore, WorldMeta};
 use mw_world::{BlockId, BlockRegistry, Registry};
-use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::versioning::{write_pin, GeneratorPin, DEFAULT_PRESET};
-use mw_worldgen::StarterOre;
-use mw_worldgen::{
-    encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset, FLAT_PRESET,
-    FLAT_SURFACE, SKYBLOCK_PRESET,
-};
+use mw_worldgen::{Palette, SKYBLOCK_PRESET};
 use std::path::Path;
 
 /// 存档元信息里记录新建世界默认游戏模式的键；缺省视为生存模式。
@@ -40,6 +35,10 @@ pub struct NewWorldSpec {
     pub creative: bool,
     /// 完整版或轻量版，建好后不能改。轻量版要求启用工业玩法包。
     pub edition: Edition,
+    /// 建档时选定的初始游戏规则；`None` 表示全部采用默认值。
+    pub gamerules: Option<mw_cheats::Gamerules>,
+    /// 建档时选定的世界选项（初始模式、难度、极限、奖励箱、世界预设）。
+    pub world_options: Option<mw_cheats::WorldOptions>,
 }
 
 impl NewWorldSpec {
@@ -52,6 +51,8 @@ impl NewWorldSpec {
             packs: None,
             creative: false,
             edition: Edition::Full,
+            gamerules: None,
+            world_options: None,
         }
     }
 
@@ -64,7 +65,21 @@ impl NewWorldSpec {
             packs: None,
             creative: false,
             edition: Edition::Full,
+            gamerules: None,
+            world_options: None,
         }
+    }
+
+    /// 从规范文本解析并写入建档初始游戏规则。
+    pub fn with_gamerules_text(mut self, text: &str) -> Result<Self, String> {
+        self.gamerules = Some(Gamerules::decode_text(text)?);
+        Ok(self)
+    }
+
+    /// 从规范文本解析并写入建档世界选项。
+    pub fn with_world_options_text(mut self, text: &str) -> Result<Self, String> {
+        self.world_options = Some(WorldOptions::decode_text(text)?);
+        Ok(self)
     }
 }
 
@@ -117,15 +132,13 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::campfire::register_campfire_blocks(&mut blocks)?;
     mw_sandbox::casting_bed::register_casting_blocks(&mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Structures, &mut blocks)?;
-    packs.ensure_blocks(plan, &mut blocks)?;
+    packs.register_blocks(plan, &mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Tail, &mut blocks)?;
     if plan.contains("machine") {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
+        mw_packs::realm_trophy::register_blocks(&mut blocks)?;
     }
-    mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
-    mw_sandbox::omni::register_omni_block(&mut blocks)?;
+    block_table::register_tail_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {
@@ -142,54 +155,6 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
 pub(super) fn full_registry() -> Result<Registry, String> {
     let ordered = mw_packs::builtin().manifests();
     block_registry(&PackPlan { ordered })
-}
-
-/// 按预设定出生点和要记下的保底方块。超平坦、固定地图和景观的出生点是固定的。
-fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> {
-    let mut scratch = Registry::new();
-    let palette = Palette::register(&mut scratch).map_err(anyhow::Error::msg)?;
-    let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));
-    match preset {
-        FLAT_PRESET | EXPEDITION_PRESET | SKYBLOCK_PRESET => return fixed(FLAT_SURFACE),
-        DEFAULT_PRESET => {}
-        other => {
-            let vista = mw_worldgen::Vista::from_preset(other)
-                .with_context(|| format!("unsupported preset {other}"))?;
-            return fixed(vista.ground(0, 0));
-        }
-    }
-    let near = NEAR_ORES.map(|(block, radius)| NearOre {
-        block: block.to_owned(),
-        radius,
-    });
-    let search = |near_ores| {
-        new_world_with(
-            seed,
-            palette.clone(),
-            &SpawnPreset::default(),
-            &GuaranteePreset {
-                near_ores,
-                starter_ores: STARTER_ORES
-                    .map(|(block, distance)| StarterOre {
-                        block: block.to_owned(),
-                        distance,
-                    })
-                    .to_vec(),
-                starter_flora: true,
-                ..GuaranteePreset::default()
-            },
-            1,
-            &SerialDispatch,
-        )
-    };
-    // 个别种子附近凑不齐这些矿，从表头起逐项放宽。
-    let world = (1..=near.len())
-        .fold(search(near.to_vec()), |found, skip| {
-            found.or_else(|_| search(near[skip..].to_vec()))
-        })
-        .map_err(|e| anyhow!("no spawn point after {} candidates", e.candidates))?;
-    let spawn = [world.spawn.x, world.spawn.y, world.spawn.z].map(i64::from);
-    Ok((spawn, encode_overrides(&world.overrides)))
 }
 
 /// 在 `dir` 按 `spec` 建一个新世界，返回出生点。`dir` 里已有世界、预设不认识或玩法包缺失时报错。
@@ -214,7 +179,7 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
             );
         }
     }
-    let (spawn, overrides) = pick_spawn(spec.seed, preset)?;
+    let (spawn, overrides) = pick_spawn::pick_spawn(spec.seed, preset)?;
     let mut meta = WorldMeta {
         seed: spec.seed,
         spawn: Some(spawn),
@@ -235,9 +200,23 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     meta.records
         .insert(SAVED_PACKS_RECORD_KEY.into(), packs.clone());
     meta.records.insert(ACTIVE_KEY.into(), packs);
-    if spec.creative {
+    let mode_opts = spec.world_options.as_ref();
+    if let Some(opts) = mode_opts {
+        let word = if opts.hardcore {
+            "survival"
+        } else {
+            opts.initial_mode.word()
+        };
+        meta.records.insert(GAMEMODE_KEY.into(), word.into());
+        meta.records
+            .insert(mw_cheats::WORLD_OPTIONS_META_KEY.into(), opts.encode_text());
+    } else if spec.creative {
         meta.records
             .insert(GAMEMODE_KEY.into(), CREATIVE_MODE.into());
+    }
+    if let Some(rules) = &spec.gamerules {
+        meta.records
+            .insert(mw_cheats::GAMERULES_META_KEY.into(), rules.encode_text());
     }
     DirStore::create(dir.to_path_buf(), &blocks, meta).context("write new world")?;
     Ok(spawn)

@@ -57,6 +57,19 @@ impl Bus {
         self.kinds.contains_key(&block)
     }
 
+    /// Whether `block` connects to a cable on its grid side (not plain bus lines).
+    pub(super) fn is_grid_side(&self, block: BlockId) -> bool {
+        matches!(
+            self.kinds.get(&block),
+            Some(
+                BusBlock::Terminal { .. }
+                    | BusBlock::Remote
+                    | BusBlock::Station { .. }
+                    | BusBlock::Dock
+            )
+        )
+    }
+
     pub(super) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.at.keys().copied()
     }
@@ -117,16 +130,13 @@ impl Bus {
             .collect();
         let origin = c.origin();
         let mut found = BTreeMap::new();
-        if chunk.palette().iter().any(|b| self.kinds.contains_key(b)) {
-            for (local, block) in chunk.iter() {
-                if let Some(&k) = self.kinds.get(&block) {
-                    found.insert(
-                        origin.offset([local.x.into(), local.y.into(), local.z.into()]),
-                        k,
-                    );
-                }
-            }
-        }
+        chunk.for_each_matching(
+            |b| self.kinds.contains_key(&b),
+            |local, block| {
+                let pos = origin.offset([local.x.into(), local.y.into(), local.z.into()]);
+                found.insert(pos, self.kinds[&block]);
+            },
+        );
         let mut changed = false;
         for p in stale {
             if !found.contains_key(&p) {

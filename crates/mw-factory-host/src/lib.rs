@@ -53,11 +53,12 @@ mod endgame_quantum;
 mod endgame_state;
 mod endgame_victory;
 mod extraction;
-pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
+pub use mw_mod_endgame_site::{FactoryVictory, Medal, Side, WarpMilestones};
 mod face_mark;
 mod fluid_mark;
 pub mod frequency;
 mod fuel;
+mod gate_tool_mark;
 mod gauges;
 mod hall_print;
 mod hand_in;
@@ -112,7 +113,7 @@ pub use mw_mod_contract::{
     SiteView as ContractSiteView,
 };
 pub use mw_mod_gridline::Wire as WireMark;
-pub use oilfield::OIL_SHORT;
+pub use oilfield::{survey_field, survey_oil, WellBit, WellMud, OIL_SHORT};
 pub use probe_card::ProbeCard;
 pub use rules::select_rule;
 pub use switch_card::SwitchCard;
@@ -179,7 +180,8 @@ mod world_pump;
 mod wrench;
 
 pub use arrow_spec::{arrow_item, parse_arrow};
-pub use blueprints::structure_blueprints;
+pub use blueprints::{is_process_controller, structure_blueprints};
+mod deposit_extractor;
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use cart_mark::{CartMark, WorkshopMarks};
@@ -188,20 +190,22 @@ pub use circuit_link::CircuitLinks;
 pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
 pub use datacenter::HallCompute;
+pub use deposit_extractor::{is_deposit_extractor_tool, DEPOSIT_SURVEY_PROBE};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use drive_takers::{arm_rules, ArmRules};
 pub use face_mark::FaceMark;
 pub use fluid_mark::{fluid_color, FluidMark};
 pub use fuel::GeneratorFuel;
+pub use gate_tool_mark::{GateToolMark, GATE_CHILLER_RIG, GATE_CRANE_RIG};
 pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, HALL_PRINTS};
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed, RecipeRow, WindowState,
-    CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE,
-    NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PICK_RECIPE_IDLE, PIPE_BRANCH_IDLE,
-    PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE, STEAM_EXTRACTING,
-    UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed, ProcessIssueRow,
+    ProcessPortRow, ProcessWindow, RecipeRow, WindowState, CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE,
+    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
+    PICK_RECIPE_IDLE, PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE,
+    SINK_EMPTY_IDLE, STEAM_EXTRACTING, UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
 };
 pub use meter_log::MeterReadout;
 pub use motion::{Beat, Motion, Sight};
@@ -209,6 +213,7 @@ pub use mw_camera::{
     Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
     Volume as CameraVolume,
 };
+pub use mw_logistics::store::Lane;
 pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_datacenter::Tally as HallTally;
@@ -253,6 +258,7 @@ pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;
+pub use state_save::{DeferredBlocks, SavedBlockPages};
 pub use tank_window::{TankCell, TankWindow};
 pub use tether_mark::{TetherMark, SEGMENT_TALL};
 pub use tool_use::{tool_use, ToolEffect, CABLE_CUTTER};

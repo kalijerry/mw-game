@@ -89,6 +89,7 @@ impl Machine {
         if self.choice != choice {
             self.choice = choice;
             self.order = None;
+            self.refresh_allowed_inputs();
         }
     }
 
@@ -139,6 +140,49 @@ impl Machine {
         }
     }
 
+    pub(crate) fn capture_raw(&self) -> crate::persist_snap::RawMachine {
+        self.save_raw(&self.input, &self.output, self.batches.clone())
+    }
+
+    pub(crate) fn save_raw(
+        &self,
+        input: &crate::Inventory,
+        output: &crate::Inventory,
+        batches: crate::batches::Batches,
+    ) -> crate::persist_snap::RawMachine {
+        crate::persist_snap::RawMachine {
+            input: input.raw_slot_state(),
+            output: output.raw_slot_state(),
+            order: self
+                .order
+                .as_ref()
+                .map(|o| (std::sync::Arc::clone(&o.recipe), o.remaining, o.mode)),
+            choice: self.choice,
+            faces: self.faces,
+            batches,
+            next_seq: self.next_seq,
+            energy_used: self.energy_used,
+            warm_ms: self.warm_half_ms / crate::machine_heat::HEAT_UP_HALF_PER_MS,
+            warm_odd: self.warm_half_ms & 1 != 0,
+            valve_open: self.valve_open,
+            residue: self.residue,
+            crowded: self.crowded,
+            unsteady: self.unsteady,
+            tanks_in: self
+                .tanks_in
+                .iter()
+                .map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
+                .collect(),
+            tanks_out: self
+                .tanks_out
+                .iter()
+                .map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
+                .collect(),
+            reserved_out: self.reserved_out.clone(),
+            turn: self.turn,
+        }
+    }
+
     /// Put saved state back. Slots, batches and order replace the current ones;
     /// the block kind (tier, slots, port) stays as the world gave it. A running
     /// batch beyond this machine's slot count is kept, it just finishes first.
@@ -157,6 +201,7 @@ impl Machine {
                 mode: o.mode,
             });
         self.choice = s.choice;
+        self.refresh_allowed_inputs();
         self.faces = s.faces;
         self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;

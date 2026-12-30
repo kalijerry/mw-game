@@ -4,7 +4,7 @@
 use crate::bodies::Bodies;
 use mw_power::{Link, Power};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod bus;
 mod bus_api;
@@ -14,6 +14,8 @@ mod diode;
 mod drive;
 mod extra;
 mod feed;
+mod gears;
+pub(crate) use gears::{DrivenTrain, BASE_CAPACITY, BASE_RPM, LOAD_IMPACT};
 pub(crate) mod health;
 mod local;
 mod marks;
@@ -69,8 +71,13 @@ pub struct CableMap {
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
     layout: Option<local::Layout>,
-    /// 宿主登记的额外接线端子（如温控炉）及其当前节点。
+    /// 宿主登记的额外接线端子（如温控炉、工艺结构）及其当前节点。
     extra: BTreeMap<BlockPos, usize>,
+    /// 兼容旧入口 `set_extra_terminals` 的基础组。
+    extra_base: BTreeSet<BlockPos>,
+    /// 按宿主模块分组的额外端子，避免后写的站点覆盖先写的站点。
+    extra_groups: BTreeMap<&'static str, BTreeSet<BlockPos>>,
+    pub(crate) resident_rev: u64,
 }
 
 /// Keep global position order for deterministic node IDs. Per-chunk counts let
@@ -113,25 +120,24 @@ impl Wires {
         chunk: &Chunk,
         kinds: &BTreeMap<BlockId, CableKind>,
     ) -> bool {
-        let mut found = 0;
-        let mut changed = false;
-        let origin = c.origin();
-        let position = |p: mw_world::LocalPos| origin.offset([p.x.into(), p.y.into(), p.z.into()]);
-        if chunk.palette().iter().any(|b| kinds.contains_key(b)) {
-            for (local, block) in chunk.iter() {
-                if let Some(&kind) = kinds.get(&block) {
-                    found += 1;
-                    changed |= self.set(position(local), Some(kind));
-                }
-            }
-        }
+        let (mut found, mut changed, origin) = (0, false, c.origin());
+        let hit = |b| kinds.contains_key(&b);
+        chunk.for_each_matching(hit, |local, block| {
+            found += 1;
+            changed |= self.set(skeleton::cell_pos(origin, local), Some(kinds[&block]));
+        });
         // After inserting every observed cable, a surplus can only be stale
         // positions. Equal counts before insertion would miss a moved cable.
         if self.counts.get(&c).copied().unwrap_or(0) > found {
-            for (local, block) in chunk.iter() {
-                if !kinds.contains_key(&block) {
-                    changed |= self.set(position(local), None);
-                }
+            let span = skeleton::chunk_span(c);
+            let stale: Vec<_> = self
+                .at
+                .range(span)
+                .map(|(&p, _)| p)
+                .filter(|p| p.chunk() == c && !hit(chunk.get(p.local())))
+                .collect();
+            for p in stale {
+                changed |= self.set(p, None);
             }
         }
         changed
@@ -143,28 +149,6 @@ impl Wires {
 pub const TIER_CAPACITY: [Power; 8] = [20, 60, 240, 900, 3_000, 9_000, 27_000, 81_000];
 
 impl CableMap {
-    /// Registers `base:cable` (tier 0) and `base:cable_t0` to `base:cable_t7` for
-    /// every name the registry knows. Returns how many blocks were registered.
-    pub fn register_tiers(&mut self, reg: &dyn mw_world::BlockRegistry) -> usize {
-        let mut n = 0;
-        let names = std::iter::once(("base:cable".to_string(), 0u8))
-            .chain((0..=7u8).map(|t| (format!("base:cable_t{t}"), t)));
-        for (name, tier) in names {
-            if let Some(id) = reg.lookup(&name) {
-                let capacity = TIER_CAPACITY[usize::from(tier)];
-                self.register(
-                    id,
-                    CableKind {
-                        rated_tier: tier,
-                        capacity,
-                    },
-                );
-                n += 1;
-            }
-        }
-        n
-    }
-
     pub fn register(&mut self, block: BlockId, kind: CableKind) {
         self.layout = None;
         self.kinds.insert(block, kind);
@@ -232,8 +216,7 @@ impl CableMap {
         self.wires.at.is_empty()
     }
 
-    /// Unloading terrain never breaks a cable. Reconcile the actual blocks
-    /// on reload, including edits made while this chunk was absent.
+    /// Unloading terrain never breaks a cable; reconcile blocks on reload.
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
         let mut changed = false;
         for event in events {
@@ -269,16 +252,16 @@ impl CableMap {
                 WorldEvent::ChunkUnloaded(_) => {}
             }
         }
-        // An explicit empty apply invalidates the optional index as before.
         if changed || events.is_empty() {
             self.layout = None;
+        }
+        if changed {
+            self.resident_rev = self.resident_rev.wrapping_add(1);
         }
         changed
     }
 
-    /// Nodes follow cable position order, so every run builds the same network.
-    /// Terminals with no cable on any face get a node of their own, unless a direct
-    /// drive shares it with a touching machine.
+    /// Nodes follow cable position order; isolated terminals get their own node.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
         self.build_network(terminals, &Bodies::default()).net
     }
@@ -287,9 +270,9 @@ impl CableMap {
         &self,
         terminals: &[BlockPos],
         bodies: &Bodies,
-    ) -> (Network, skeleton::CableIndex) {
+    ) -> (Network, skeleton::CableIndex, Vec<DrivenTrain>) {
         let built = self.build_network(terminals, bodies);
         self.upkeep.set(built.stations.into_values().collect());
-        (built.net, built.index)
+        (built.net, built.index, built.trains)
     }
 }

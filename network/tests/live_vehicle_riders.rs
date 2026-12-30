@@ -145,9 +145,12 @@ async fn a_big_machine_dug_aboard_leaves_nothing_behind() -> Result<()> {
     me.send(0, 0, CORE).await?;
     let view = me.look(None).await?.vehicles[0].clone();
     let cells = |f: &mw_network::authority::VehicleFrame| {
-        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+        f.vehicles[0]
+            .blocks
+            .as_ref()
+            .map(|b| b.blocks().cells.len())
     };
-    let whole = view.blocks.as_ref().map(|b| b.cells.len());
+    let whole = view.blocks.as_ref().map(|b| b.blocks().cells.len());
     assert!(whole > Some(car().len()), "整机跟着上了车：{whole:?}");
     me.drive(&view, 0.0, 30).await?;
     let core = view.core.context("core")?;

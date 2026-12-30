@@ -137,18 +137,20 @@ impl InventoryScreen {
             self.panel.pointer = (x, y);
             self.focus = None;
         }
-        if matches!(
-            ev,
-            UiEvent::Press {
-                button: Button::Left,
-                ..
-            }
-        ) {
-            if let Some(btn) = self.current_layout(data.items, player).diet_toggle {
-                if btn.contains(self.panel.pointer.0, self.panel.pointer.1) {
-                    self.diet_open = !self.diet_open;
-                    self.relayout(data.items, player);
-                    self.sounds.push(UiSound::Toggle(self.diet_open));
+        if let UiEvent::Press { button, .. } = *ev {
+            if self.show_diet {
+                let layout = self.current_layout(data.items, player);
+                let (x, y) = self.panel.pointer;
+                if layout.diet_toggle.is_some_and(|r| r.contains(x, y)) {
+                    if button == Button::Left {
+                        self.diet_open = !self.diet_open;
+                        self.relayout(data.items, player);
+                        self.sounds.push(UiSound::Toggle(self.diet_open));
+                    }
+                    return vec![];
+                }
+                // 营养读数是界面内容，点击这里不触发格子之外的丢弃和整理。
+                if layout.diet_box.is_some_and(|r| r.contains(x, y)) {
                     return vec![];
                 }
             }
@@ -258,5 +260,6 @@ mod ctx;
 mod draw;
 mod figure;
 pub mod fill;
+mod fill_card;
 pub mod ghost;
 mod nav;

@@ -71,12 +71,19 @@ pub(super) fn chunk_span(c: ChunkPos) -> RangeInclusive<BlockPos> {
     first..=first.offset([CHUNK_SIZE - 1; 3])
 }
 
+/// 区块原点加上局部坐标。
+pub(super) fn cell_pos(origin: BlockPos, l: mw_world::LocalPos) -> BlockPos {
+    origin.offset([l.x.into(), l.y.into(), l.z.into()])
+}
+
 /// 一次完整接线的中间结果。
 pub(super) struct Build {
     pub(super) net: Network,
     pub(super) index: CableIndex,
     /// 已配对且接入电网的远程站。
     pub(super) stations: BTreeMap<BlockPos, usize>,
+    /// 正常运转的齿轮传动串。
+    pub(super) trains: Vec<super::DrivenTrain>,
 }
 
 impl CableMap {
@@ -146,7 +153,13 @@ impl CableMap {
                 (pos, node)
             })
             .collect();
-        let driven = self.drives.couple(&loose, bodies, &mut attach);
+        let gear = self.drives.solve_gears(&loose, bodies);
+        let (claimed, mut driven, trains) = match gear.as_ref() {
+            Some(g) => self.drives.couple_gears(g, &mut attach),
+            None => (Default::default(), Default::default(), Vec::new()),
+        };
+        self.drives.store_gears(gear);
+        driven.extend(self.drives.couple(&loose, bodies, &claimed, &mut attach));
         let (bus_links, stations) = self.bus.links(
             &index,
             &bus,
@@ -165,6 +178,7 @@ impl CableMap {
             },
             index,
             stations,
+            trains,
         }
     }
 }

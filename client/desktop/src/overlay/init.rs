@@ -86,6 +86,7 @@ impl Overlay {
             map_sidebar_cmd: RefCell::new(None),
             map_menu: Default::default(),
             wp_ui: Default::default(),
+            realm_relink: Default::default(),
             privacy: false,
             keep_death_history: false,
             render_distance_chunks: 12,
@@ -110,6 +111,7 @@ impl Overlay {
             bio_victory: RefCell::new(None),
             bio_victory_action: RefCell::new(None),
             bio_victory_shown,
+            advancement_toasts: RefCell::default(),
         };
         out
     }
@@ -125,16 +127,20 @@ impl Overlay {
         }
     }
 
-    /// 聊天框、全屏地图、路标面板、联机断线弹窗、通关结算或死亡画面打开着：鼠标要释放，按键归它们。
+    /// 聊天框、全屏地图、路标面板、门路重连器窗口、联机断线弹窗、通关结算或死亡画面打开着：鼠标要释放，按键归它们。
     pub fn captures(&self) -> bool {
         self.chat.is_open()
             || self.map.open
             || self.wp_ui.is_open()
+            || self.realm_relink.is_open()
             || self.victory_open()
             || self.magic_victory_open()
             || self.bio_victory_open()
             || self.combat_victory_open()
-            || self.net.as_ref().is_some_and(|n| n.show_modal)
+            || self
+                .net
+                .as_ref()
+                .is_some_and(|n| n.show_modal || n.social_open())
     }
 
     /// 输入归属：聊天、全屏地图、路标面板、联机弹窗、通关结算和物品界面（`panel_open`）里最上面的一层。
@@ -146,6 +152,7 @@ impl Overlay {
             .with(self.map.open, Layer::Panel, "map")
             .with(panel_open, Layer::Panel, "ui")
             .with(self.wp_ui.is_open(), Layer::Modal, "waypoints")
+            .with(self.realm_relink.is_open(), Layer::Modal, "realm_relink")
             .with(
                 self.victory_open() || self.bio_victory_open(),
                 Layer::Modal,

@@ -16,6 +16,7 @@ fn category_badge_color(cat: Category) -> Color {
         Category::Block => Color::rgb(0x69a368),
         Category::Material => Color::rgb(0x9a7ad9),
         Category::Other => Color::rgb(0x8893a4),
+        Category::SpawnEgg => Color::rgb(0x56a37f),
     }
 }
 
@@ -43,6 +44,44 @@ pub fn draw_item_tooltip(
     let def = reg.get(stack.item);
     let mut rows = Vec::new();
     let mut need_div = false;
+
+    if let Some(weapon) = &def.weapon {
+        need_div = true;
+        rows.push(RichTipRow::IconLine {
+            icon: IconKind::Power,
+            color: tokens.func_danger.fg,
+            text: crate::i18n::tr_args(
+                "ui.tips.weapon_damage",
+                &[("damage", &weapon.base_damage.to_string())],
+            ),
+            mono: true,
+        });
+        rows.push(RichTipRow::IconLine {
+            icon: IconKind::Info,
+            color: tokens.text_secondary,
+            text: crate::i18n::tr_args(
+                "ui.tips.weapon_cooldown",
+                &[("ms", &weapon.attack_cooldown_ms.to_string())],
+            ),
+            mono: true,
+        });
+        if weapon.sweep {
+            rows.push(RichTipRow::IconLine {
+                icon: IconKind::Star,
+                color: tokens.accent_primary.fg,
+                text: crate::i18n::tr("ui.tips.weapon_sweep"),
+                mono: false,
+            });
+        }
+        if weapon.shield_break {
+            rows.push(RichTipRow::IconLine {
+                icon: IconKind::Warn,
+                color: tokens.func_power.fg,
+                text: crate::i18n::tr("ui.tips.weapon_shield_break"),
+                mono: false,
+            });
+        }
+    }
 
     if let Some(armor) = &reg.armor_spec(stack) {
         need_div = true;
@@ -187,6 +226,8 @@ pub fn draw_item_tooltip(
             }
         }
     }
+
+    crate::tips_storage::append_storage_rows(&mut rows, &mut need_div, reg, stack, tokens);
 
     if advanced() {
         if need_div {

@@ -73,11 +73,11 @@ impl Wire<'_> {
                 self.inv.machine.dirty = true;
             }
         }
-        if cmds.iter().any(|c| match c {
-            RemoteCmd::Container { .. } => true,
-            RemoteCmd::FillGrid { containers, .. } => !containers.is_empty(),
-            RemoteCmd::ChainCraft(spec) => !spec.containers.is_empty(),
-            _ => false,
+        if cmds.iter().any(|c| {
+            matches!(
+                c,
+                RemoteCmd::Container { .. } | RemoteCmd::FillGrid { .. } | RemoteCmd::ChainCraft(_)
+            )
         }) {
             self.inv.chest_dirty = true;
         }
@@ -85,6 +85,10 @@ impl Wire<'_> {
         #[cfg(feature = "factory")]
         for pos in self.game.take_remote_queries() {
             self.session.query_machine(pos);
+        }
+        #[cfg(feature = "factory")]
+        for pos in self.game.take_remote_chest_queries() {
+            self.session.query_chest(pos);
         }
         // 同帧切换到名单卡并右键时，让服务端先看到正确的主手。
         cmds.extend(self.game.remote_select_cmd());

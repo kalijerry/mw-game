@@ -47,10 +47,20 @@ impl Ui {
             Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
         menu.set_audio_devices(self.audio_devices.clone());
         menu.set_audio_notice(self.audio_notice.clone());
+        menu.set_sound_catalog(self.sound_catalog.clone());
+        menu.set_recent_sounds(self.recent_sounds.clone());
+        menu.set_sound_mute_notice(self.sound_mute_notice.clone());
         menu.set_touch(self.touch);
         menu.set_scale(self.scale);
         menu.lab = self.lab.clone();
         menu.set_lan(self.lan.clone());
+        let lang = self
+            .settings
+            .locale
+            .split(['_', '-'])
+            .next()
+            .unwrap_or("zh");
+        menu.sync_advancements_stats(self.adv_progress.clone(), self.player_stats.clone(), lang);
         menu
     }
 
@@ -92,10 +102,12 @@ impl Ui {
             &self.hud_avoid,
             out,
         );
-        if let Some(quests) = &self.quests {
-            let mut avoid = self.hud_avoid.clone();
-            avoid.extend(materials);
-            quests.draw_tracker(data.items, size, survival, &avoid, out);
+        if !self.quest_tracker_external {
+            if let Some(quests) = &self.quests {
+                let mut avoid = self.hud_avoid.clone();
+                avoid.extend(materials);
+                quests.draw_tracker(data.items, size, survival, &avoid, out);
+            }
         }
         materials
     }

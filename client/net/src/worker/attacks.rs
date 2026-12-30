@@ -13,6 +13,7 @@ use tokio::sync::mpsc;
 
 /// 被顶掉的挥击带的说明，操作追踪靠它和真正的发送失败分开。
 pub(crate) const SUPERSEDED: &str = "superseded by a newer swing";
+pub(crate) const REAIMED: &str = "superseded by a newer aim";
 
 /// 同时在途的挥击上限。400 毫秒一下，够往返 1.2 秒的线路。
 const MAX_SWINGS: usize = 3;
@@ -47,6 +48,9 @@ pub(super) fn is_swing(cmd: &AuthorityCommand) -> bool {
 
 impl Worker {
     pub(super) fn queue_cmd(&mut self, prediction: PredictionId, cmd: AuthorityCommand) {
+        if self.replace_aim(prediction, &cmd) {
+            return;
+        }
         if is_swing(&cmd) {
             let stale = self.queued_cmds.iter().position(|(_, c)| is_swing(c));
             if let Some((dropped, _)) = stale.and_then(|i| self.queued_cmds.remove(i)) {

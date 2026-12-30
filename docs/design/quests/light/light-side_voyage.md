@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- |
 | light:v_rail | 铺一段铁轨 | light:iron | 放置 铁轨 ×32；持有 矿车 ×1 | 铁锭 ×8 |
 | light:v_saddle | 鞍（可选） | light:iron | 持有 鞍 ×1 | 植物纤维 ×12 |
-| light:vk_boat | 开船下水 | light:e_boat | 持有 vehicle_kit_boat ×1 | bread ×8 |
+| light:vk_boat | 开船下水 | light:e_boat | 持有 vehicle_kit_boat ×1 | 面包 ×8 |
 | light:v_booster | 加速轨 | light:v_rail | 放置 加速铁轨 ×4 | 铜锭 ×12 |
 | light:v_plate | 钛板 | light:fac_titanium、light:press | 持有 plate_titanium ×64 | ingot_titanium ×8 |
 | light:vb_titanium | 供货：钛（可选） | light:v_plate | 交付 plate_titanium ×32 | coke ×24；经验 10 |
@@ -24,9 +24,9 @@
 | light:v_shell | 舱体与舱鼻 | light:v_pad、light:fac_board5 | 放置 舱体 ×1；放置 舱鼻 ×1 | casing_t5 ×1 |
 | light:vk_plane | 开飞机 | light:vk_truck | 持有 vehicle_kit_plane ×1 | coke ×32 |
 | light:vp_air | 气囊飞船 | light:vk_plane | 持有 vehicle_envelope ×4；持有 vehicle_burner ×1 | 白色布块 ×8 |
-| light:v_fuel | 备燃料 | light:v_tanks、light:v_shell | 持有 coke 或 煤块 ×128 | bread ×16 |
-| light:v_scout | 外域勘察 | light:v_fuel | 放置 远行舱控制台 ×1；持有 bread ×32；持有 木板 ×64 | 火把 ×64 |
-| light:vb_ration | 供货：远征口粮（可选） | light:v_scout | 交付 bread 或 烤鱼 或 烤肉 ×32 | 煤块 ×32；经验 10 |
+| light:v_fuel | 备燃料 | light:v_tanks、light:v_shell | 持有 coke 或 煤块 ×128 | 面包 ×16 |
+| light:v_scout | 外域勘察 | light:v_fuel | 放置 远行舱控制台 ×1；持有 面包 ×32；持有 木板 ×64 | 火把 ×64 |
+| light:vb_ration | 供货：远征口粮（可选） | light:v_scout | 交付 面包 或 烤鱼 或 烤肉 ×32 | 煤块 ×32；经验 10 |
 | light:vb_tungsten | 供货：钨（可选） | light:fac_tungsten | 交付 ingot_tungsten ×32 | coke ×32；经验 15 |
 | light:v_drill | 远域钻机 | light:v_scout | 放置 voyage_drill ×1；放置 voyage_mast ×1；放置 voyage_strut ×4 | plate_titanium ×12 |
 | light:v_tungsten_plate | 钨板（可选） | light:fac_tungsten、light:press | 持有 plate_tungsten ×16 | ingot_titanium ×8 |

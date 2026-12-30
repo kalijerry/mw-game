@@ -5,8 +5,7 @@
 
 use crate::game::VoxelGame;
 use glam::Quat;
-use mw_scene::voxel::rig::crowd::{Crowd, Stand};
-use mw_scene::voxel::rig::{Look, Placed};
+use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 use mw_world::{coord, hash_bits, BlockId, BlockPos, Chunk, ChunkPos, Coord, World};
 use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
@@ -15,22 +14,29 @@ use std::time::Instant;
 #[cfg(feature = "factory")]
 mod beat;
 mod cranes;
+mod crowd;
 mod decks;
+#[cfg(feature = "factory")]
+mod gate_tools;
+mod gears;
 mod kinds;
 mod lamps;
 #[cfg(feature = "factory")]
 mod lines;
 mod looks;
+mod pistons;
 #[cfg(feature = "factory")]
 mod rockets;
 mod rotors;
 #[cfg(feature = "factory")]
 mod ships;
 mod spectacles;
+#[cfg(feature = "factory")]
 mod tether;
 #[cfg(feature = "factory")]
 mod told;
 mod voices;
+#[cfg(feature = "factory")]
 mod wires;
 
 pub(crate) use kinds::hide_blocks;
@@ -46,6 +52,7 @@ struct Spot {
     kind: Kind,
     light: [u8; 2],
     clock: Clock,
+    gear_phase: Option<f32>,
 }
 
 /// 一台机器的动作走到哪了，以及什么时候重查它的样子。
@@ -95,6 +102,7 @@ pub(crate) struct RigStands {
     held_ms: Option<u64>,
     moving: spectacles::Moving,
     lamps: lamps::Lamps,
+    pistons: pistons::PistonAnims,
     #[cfg(feature = "factory")]
     lines: Option<lines::Lines>,
     #[cfg(feature = "factory")]
@@ -143,8 +151,7 @@ impl RigStands {
             let same = was.get(&pos).filter(|s| s.kind == kind);
             Some((pos, same.copied().unwrap_or_else(|| Spot::new(kind))))
         });
-        let spots = spots.collect();
-        self.chunks.insert(at, spots);
+        self.chunks.insert(at, spots.collect());
     }
 
     fn forget(&mut self, pos: BlockPos) {
@@ -165,6 +172,7 @@ impl RigStands {
         seat: impl Fn(BlockPos, &Kind) -> Option<([f64; 3], Quat)>,
         mut probe: impl FnMut(BlockPos, &[[i32; 3]; 2]) -> (Look, [u8; 2]),
         follow: impl Fn(BlockPos, f32, u64) -> Option<u64>,
+        mut gear: impl FnMut(BlockPos) -> Option<(Look, f64)>,
     ) -> Vec<Stand> {
         let mut out = Vec::new();
         #[cfg(feature = "factory")]
@@ -199,6 +207,8 @@ impl RigStands {
             let Some((at, tilt)) = seat(*pos, &spot.kind) else {
                 continue;
             };
+            let (look, seconds) = spot.pose(|| gear(*pos));
+            let tilt = spot.kind.gear.map_or(tilt, |mount| tilt * mount);
             out.push(Stand {
                 id,
                 rig: spot.kind.rig,
@@ -206,8 +216,8 @@ impl RigStands {
                     at,
                     turns: spot.kind.turns,
                     tilt,
-                    look: spot.clock.look,
-                    seconds: spot.clock.seconds(),
+                    look,
+                    seconds,
                     clock: ((now_ms + id % 4096) % WRAP_MS) as f32 / 1000.,
                     light: spot.light,
                 },
@@ -227,6 +237,7 @@ impl Spot {
             kind,
             light: [0, 255],
             clock: Clock::default(),
+            gear_phase: None,
         }
     }
 }
@@ -254,6 +265,7 @@ impl VoxelGame {
     }
 
     /// 画面时钟是否由出图工具钉着。
+    #[cfg(feature = "factory")]
     pub(crate) fn picture_clock_held(&self) -> bool {
         self.dim.rigs.held_ms.is_some()
     }
@@ -267,26 +279,16 @@ impl VoxelGame {
     /// 报告当前维度这一帧的世界变化。
     pub(crate) fn note_rigs(&mut self, events: &[WorldEvent]) {
         let kinds = self.take_kinds();
-        self.dim
-            .rigs
-            .note(self.dim.streamer.world(), &kinds, events);
+        let world = self.dim.streamer.world();
+        self.dim.rigs.note(world, &kinds, events);
         self.dim.rigs.kinds = Some(kinds);
-        self.dim
-            .rigs
-            .lamps
+        let now = self.picture_ms();
+        let r = &mut self.dim.rigs;
+        r.lamps
             .note(&*self.registry, self.dim.streamer.world(), events);
+        r.pistons.note(&*self.registry, events, now);
         #[cfg(feature = "factory")]
         self.find_lines(events);
-    }
-
-    /// 建材质包里机器造型的形状库；没有造型时为空。建一次要一两秒，返回的活要放到别的线程上做。
-    pub fn rig_crowd(&self) -> Option<impl FnOnce() -> Crowd + Send + 'static> {
-        if self.models.rigs.is_empty() {
-            return None;
-        }
-        let slots = self.tile_names().into_iter().map(|(i, n)| (n, i)).collect();
-        let rigs = self.models.rigs.clone();
-        Some(move || rigs.crowd(&slots))
     }
 }
 

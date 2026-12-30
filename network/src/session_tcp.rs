@@ -67,6 +67,8 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         return EDITS;
     }
     if query.starts_with(crate::authority::WILDLIFE_REQUEST)
+        || query.starts_with(crate::authority::GUN_REQUEST)
+        || query.starts_with(crate::authority::DROPS_REQUEST)
         || query.starts_with(crate::sync::PARTITION_REQUEST)
     {
         return ACTORS;
@@ -84,6 +86,7 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         || query.starts_with(crate::authority::SERVER_CMD_REQUEST)
         || query.starts_with(crate::authority::INV_REQUEST)
         || query.starts_with(crate::authority::CHEST_REQUEST)
+        || query.starts_with(crate::authority::NEARBY_REQUEST)
         || query.starts_with(crate::authority::FACTORY_REQUEST)
         || query.starts_with(crate::authority::VAULT_REQUEST)
         || query.starts_with(crate::authority::CARGO_REQUEST)
@@ -258,8 +261,12 @@ mod tests {
             lane_of(REQUEST),
             lane_of(crate::authority::news::NEWS_REQUEST),
             lane_of(crate::authority::HELM_REQUEST),
+            lane_of(crate::authority::DROPS_REQUEST),
         ];
-        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE, NEWS, HELM]);
+        assert_eq!(
+            lanes,
+            [POLLS, BULK, MOVES, EDITS, PROBE, NEWS, HELM, ACTORS]
+        );
     }
 
     #[test]

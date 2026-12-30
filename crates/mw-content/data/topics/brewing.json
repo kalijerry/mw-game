@@ -1,0 +1,8 @@
+{
+  "given": [
+    ["awkward_base", "Interact", "brewing"],
+    ["glow_fern", "World", "world"],
+    ["shroom_brown", "World", "world"],
+    ["shroom_red", "World", "world"]
+  ]
+}

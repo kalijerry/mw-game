@@ -7,6 +7,7 @@
 #[cfg(feature = "headless")]
 pub mod bench;
 mod command;
+mod drops;
 mod edit;
 #[cfg(feature = "headless")]
 mod headless;
@@ -18,7 +19,7 @@ mod window;
 mod world;
 
 pub use command::session_cmd;
-pub use edit::edit_cmd;
+pub use edit::{edit_cmd, send_edit};
 #[cfg(feature = "headless")]
 pub use headless::{CustomPacks, Died, Headless, Outcome, VaultReply};
 pub use lost::fail_on_lost_ops;

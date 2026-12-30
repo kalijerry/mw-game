@@ -1,6 +1,6 @@
 //! 暂停菜单与各子页的「暮锻曜仪」绘制：居中磨砂卡片、主次按钮分层与图形键帽提示。
 
-use super::{Menu, Page, GAP, ROW, WIDTH};
+use super::{MainRow, Menu, Page, GAP, ROW, WIDTH};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::keybinds::gamepad::PadButton;
 use crate::measure::FallbackMeasure;
@@ -64,6 +64,40 @@ impl Menu {
         (0..rows).find(|&i| self.row(rows, i).contains(self.pointer.0, self.pointer.1))
     }
 
+    /// 把一行拆成左右并排的两个按钮区域。
+    pub(super) fn pair_rects(&self, rows: usize, i: usize) -> (Rect, Rect) {
+        let r = self.row(rows, i);
+        let half = ((r.w - GAP) * 0.5).floor().max(40.0);
+        let left = Rect::new(r.x, r.y, half, r.h);
+        let right = Rect::new(r.x + half + GAP, r.y, (r.w - half - GAP).max(40.0), r.h);
+        (left, right)
+    }
+
+    /// 返回当前鼠标命中的主菜单按钮键（支持单列与并排双按钮行）。
+    pub(super) fn hit_main_key(&self) -> Option<&'static str> {
+        let items = self.main_items();
+        let rows = items.len();
+        for (i, item) in items.iter().enumerate() {
+            match *item {
+                MainRow::Single(k) => {
+                    if self.row(rows, i).contains(self.pointer.0, self.pointer.1) {
+                        return Some(k);
+                    }
+                }
+                MainRow::Pair(a, b) => {
+                    let (ra, rb) = self.pair_rects(rows, i);
+                    if ra.contains(self.pointer.0, self.pointer.1) {
+                        return Some(a);
+                    }
+                    if rb.contains(self.pointer.0, self.pointer.1) {
+                        return Some(b);
+                    }
+                }
+            }
+        }
+        None
+    }
+
     /// 绘制当前暂停菜单或设置/按键/实验子页（零发声）。
     pub fn draw(&self, out: &mut DrawList) {
         out.look = self.settings.look();
@@ -107,31 +141,58 @@ impl Menu {
                     tokens.text_primary,
                     Align::Left,
                 );
-                for (i, key) in items.iter().enumerate() {
-                    let r = self.row(items.len(), i);
-                    let variant = match *key {
-                        "ui.menu.resume" => ButtonVariant::Primary,
-                        "ui.menu.quit_to_title" | "ui.menu.exit" => ButtonVariant::Ghost,
-                        _ => ButtonVariant::Secondary,
+                let mut flat_idx = 0usize;
+                for (i, item) in items.iter().enumerate() {
+                    let draw_key = |out: &mut DrawList, r: Rect, key: &str, focus_i: usize| {
+                        let variant = match key {
+                            "ui.menu.resume" => ButtonVariant::Primary,
+                            "ui.menu.quit_to_title" | "ui.menu.exit" => ButtonVariant::Ghost,
+                            _ => ButtonVariant::Secondary,
+                        };
+                        let opts = ButtonOptions {
+                            variant,
+                            state: ButtonState {
+                                hover: r.contains(px, py),
+                                focused: self.main_focus == Some(focus_i),
+                                ..ButtonState::default()
+                            },
+                            reduced_motion: reduced,
+                            breakpoint: bp,
+                            ..ButtonOptions::default()
+                        };
+                        draw_button(out, r, &crate::i18n::tr(key), &opts);
                     };
-                    if *key == "ui.menu.quit_to_title" {
-                        out.fill(
-                            Rect::new(r.x + 8.0, r.y - 4.0, (r.w - 16.0).max(20.0), 1.0),
-                            tokens.border_subtle,
-                        );
+                    match *item {
+                        MainRow::Single(key) => {
+                            let r = self.row(items.len(), i);
+                            if key == "ui.menu.quit_to_title" {
+                                out.fill(
+                                    Rect::new(r.x + 8.0, r.y - 4.0, (r.w - 16.0).max(20.0), 1.0),
+                                    tokens.border_subtle,
+                                );
+                            }
+                            draw_key(out, r, key, flat_idx);
+                            flat_idx += 1;
+                        }
+                        MainRow::Pair(a, b) => {
+                            let (ra, rb) = self.pair_rects(items.len(), i);
+                            if a == "ui.menu.quit_to_title" {
+                                let row = self.row(items.len(), i);
+                                out.fill(
+                                    Rect::new(
+                                        row.x + 8.0,
+                                        row.y - 4.0,
+                                        (row.w - 16.0).max(20.0),
+                                        1.0,
+                                    ),
+                                    tokens.border_subtle,
+                                );
+                            }
+                            draw_key(out, ra, a, flat_idx);
+                            draw_key(out, rb, b, flat_idx + 1);
+                            flat_idx += 2;
+                        }
                     }
-                    let opts = ButtonOptions {
-                        variant,
-                        state: ButtonState {
-                            hover: r.contains(px, py),
-                            focused: self.main_focus == Some(i),
-                            ..ButtonState::default()
-                        },
-                        reduced_motion: reduced,
-                        breakpoint: bp,
-                        ..ButtonOptions::default()
-                    };
-                    draw_button(out, r, &crate::i18n::tr(key), &opts);
                 }
                 let hint_y = c.bottom() + 10.0;
                 if !self.touch
@@ -183,8 +244,17 @@ impl Menu {
             Page::PadBinds => self
                 .pad_binds
                 .draw(self.size, self.pointer, &self.settings, out),
+            Page::SoundMute => self.sound_mute.draw(
+                self.size,
+                self.pointer,
+                &self.sound_mute_state,
+                &self.settings,
+                out,
+            ),
             Page::Lab => self.draw_lab(out),
             Page::Lan => self.draw_lan(out),
+            Page::Advancements => self.advancements.draw(self.size, out),
+            Page::Stats => self.stats.draw(self.size, out),
         }
     }
 }

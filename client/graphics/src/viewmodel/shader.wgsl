@@ -174,31 +174,49 @@ fn flame(i: Out) -> vec3<f32> {
 
 // 单采样时手部直接写窗口，保留与 composite.wgsl 相同的颜色转换。
 override to_linear: bool = false;
+// 假：只画完全不透明像素与火苗并写深度；真：只画半透明像素并预乘混合，不写深度。
+override translucent: bool = false;
+const OPAQUE_ALPHA = 0.99;
 
 @fragment fn direct(i: Out) -> @location(0) vec4<f32> {
-    var c: vec3<f32>;
     if (i.image & FLAME_IMAGE) != 0u {
-        c = flame(i);
-    } else {
-        c = basic(textureSampleLevel(images, nearest, i.uv, i.image, 0.).rgb, normalize(i.normal));
+        if translucent { discard; }
+        var c = clamp(flame(i), vec3(0.), vec3(1.));
+        if to_linear { c = pow(c, vec3(2.2)); }
+        return vec4(c, 1.);
     }
-    c = clamp(c, vec3(0.), vec3(1.));
+    let tex = textureSampleLevel(images, nearest, i.uv, i.image, 0.);
+    if translucent {
+        if tex.a <= 0. || tex.a >= OPAQUE_ALPHA { discard; }
+    } else if tex.a < OPAQUE_ALPHA {
+        discard;
+    }
+    var c = clamp(basic(tex.rgb, normalize(i.normal)), vec3(0.), vec3(1.));
     if to_linear { c = pow(c, vec3(2.2)); }
-    return vec4(c, 1.);
+    return select(vec4(c, 1.), vec4(c * tex.a, tex.a), translucent);
 }
 
 @fragment fn fs(i: Out) -> @location(0) vec4<f32> {
-    if (i.image & FLAME_IMAGE) != 0u { return vec4(flame(i), 1.); }
-    let tex = textureSample(images, nearest, i.uv, i.image).rgb;
+    if (i.image & FLAME_IMAGE) != 0u {
+        if translucent { discard; }
+        return vec4(flame(i), 1.);
+    }
+    let tex = textureSampleLevel(images, nearest, i.uv, i.image, 0.);
+    if translucent {
+        if tex.a <= 0. || tex.a >= OPAQUE_ALPHA { discard; }
+    } else if tex.a < OPAQUE_ALPHA {
+        discard;
+    }
     let n = normalize(i.normal);
     let seen = textureLoad(exposure, vec2(0), 0).r;
     var shown: vec3<f32>;
     if hand.light.w < 0.5 {
-        shown = basic(tex, n);
+        shown = basic(tex.rgb, n);
     } else if hand.light.w < 1.5 {
-        shown = tone(lit_high(tex, n) * seen);
+        shown = tone(lit_high(tex.rgb, n) * seen);
     } else {
-        shown = pow(film_curve(lit_top(tex, n) * seen), vec3(1. / 2.2));
+        shown = pow(film_curve(lit_top(tex.rgb, n) * seen), vec3(1. / 2.2));
     }
-    return vec4(clamp(shown, vec3(0.), vec3(1.)), 1.);
+    shown = clamp(shown, vec3(0.), vec3(1.));
+    return select(vec4(shown, 1.), vec4(shown * tex.a, tex.a), translucent);
 }

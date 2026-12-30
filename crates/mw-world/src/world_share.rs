@@ -25,6 +25,8 @@ pub struct SharedChunk {
     pub lit: Option<Arc<Chunk>>,
     /// 区块里的连接断面。
     pub cuts: Option<crate::links::ChunkCuts>,
+    /// 区块里的含水伴生流体表。
+    pub waterlog: Option<crate::waterlog::ChunkWaterlog>,
 }
 
 impl World {
@@ -42,6 +44,7 @@ impl World {
             light_revision: self.light_revision(pos),
             lit: self.lit.get(&pos).cloned(),
             cuts: self.cuts.get(&pos).cloned(),
+            waterlog: self.waterlog.get(&pos).cloned(),
         })
     }
 
@@ -71,6 +74,9 @@ impl World {
             }
             if let Some(cuts) = part.cuts {
                 world.cuts.insert(part.pos, cuts);
+            }
+            if let Some(waterlog) = part.waterlog {
+                world.waterlog.insert(part.pos, waterlog);
             }
             if let Some(lit) = part.lit {
                 world.lit.insert(part.pos, lit);

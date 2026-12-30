@@ -9,6 +9,7 @@ use crate::widgets::{draw_button, draw_toasts, ButtonOptions, ButtonState, Butto
 impl Title {
     /// 绘制当前激活的标题页面或主菜单（零发声）。
     pub fn draw(&self, out: &mut DrawList) {
+        self.text_sel.begin(out);
         out.look = self.settings().look();
         let reduced = self.settings().accessibility.reduces_motion();
         let bp = Breakpoint::from_size(self.size.0, self.size.1);
@@ -44,6 +45,7 @@ impl Title {
             (self.size.1 - 28.0).max(40.0),
         );
         draw_toasts(out, toast_anchor, &self.toasts, reduced, bp);
+        self.text_sel.end(out);
     }
 
     fn draw_main(&self, out: &mut DrawList, bp: Breakpoint, reduced: bool) {

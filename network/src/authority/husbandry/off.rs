@@ -6,6 +6,7 @@ use crate::authority::exec_act::Planned;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
 use mw_actions::base::BaseViews;
+use mw_coord::Coord;
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
 

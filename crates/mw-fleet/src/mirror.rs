@@ -3,6 +3,7 @@
 //! 服务端每秒约二十次给出姿态。画面落后一小段时间，在收到的两份之间过渡，
 //! 所以网络忽快忽慢时车也走得平稳。
 mod blocks;
+mod loading;
 mod motion;
 mod telemetry;
 
@@ -14,9 +15,10 @@ use crate::ground::{footprint, seen_pos};
 use crate::guess::Guess;
 use crate::helm::{HelmAsk, HelmTell};
 use crate::lead::{Fix, Lead, Scene};
-use crate::seen::VehicleFrame;
+use crate::seen::{VehicleAsk, VehicleFrame};
 use crate::slip::Slip;
-use blocks::{at, fill, moor, step_at};
+use blocks::{at, step_at};
+use loading::Loading;
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::{Cell3, Controls, Part};
@@ -70,6 +72,8 @@ pub struct Playback {
     clock: Option<f64>,
     /// 本机先画出来、还没有结果的改动。
     pub(crate) guesses: Vec<Guess>,
+    /// 整船方块还在分段收的。
+    loading: BTreeMap<SpaceKey, Loading>,
     lead: Option<Lead>,
 }
 
@@ -79,6 +83,16 @@ impl Playback {
     pub fn known(&self) -> Vec<(u32, u64)> {
         let each = self.tracks.iter();
         each.map(|(k, t)| (k.0, t.revision)).collect()
+    }
+
+    /// 问服务端时带的全部：手里的版本，和整船收到哪了。
+    #[must_use]
+    pub fn ask(&self) -> VehicleAsk {
+        let loading = self.loading.iter().map(|(k, l)| l.ask(*k)).collect();
+        VehicleAsk {
+            known: self.known(),
+            loading,
+        }
     }
 
     /// 全部忘掉，连同车队和空间里的那些。断线和换维度时用。
@@ -136,19 +150,17 @@ impl Playback {
                 stirred.extend(footprint(&b.before, b.bounds));
             }
         }
+        self.loading.retain(|key, _| here.contains(key));
         for v in &frame.vehicles {
             let key = SpaceKey(v.key);
-            if let Some(blocks) = &v.blocks {
-                fill(spaces, key, blocks, lookup);
-                self.recheck(spaces, key);
+            if let Some(revision) = self.receive(fleet, spaces, catalog, v, lookup) {
                 let track = self.tracks.entry(key).or_insert_with(|| Track {
-                    revision: v.revision,
+                    revision,
                     samples: VecDeque::new(),
                     slip: Slip::default(),
                     last: None,
                 });
-                track.revision = v.revision;
-                moor(fleet, spaces, catalog, v);
+                track.revision = revision;
                 if track.samples.is_empty() {
                     let b = fleet.berths.get(&key).map(|b| b.bounds);
                     stirred.extend(b.into_iter().flat_map(|b| footprint(&v.pose, b)));
@@ -183,7 +195,7 @@ impl Playback {
             motion::apply_motion(fleet, key, frame.now_ms, v.pose);
             telemetry::apply_telemetry(fleet, key, v);
         }
-        let armor_budget = mw_armor::ArmorBudgetConfig::default();
+        let armor_budget = crate::armor_fit::decode_budget();
         for delta in &frame.armor_deltas {
             let _ = fleet.apply_armor_delta_view(delta, &armor_budget);
         }

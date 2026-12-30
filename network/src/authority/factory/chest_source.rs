@@ -3,9 +3,10 @@
 //! `docs/design/foundation/tick-input-log.md` 第 3 节）。
 
 use mw_coord::Coord;
-use mw_factory_host::{ChestSource, SourceSlot};
+use mw_factory_host::{ChestSource, Lane, SourceSlot};
 use mw_items::{ItemId, ItemStack};
-use mw_mod_containers::{Chest, Containers, RATIO};
+use mw_mod_containers::crafter::CRAFTER_OUTPUT;
+use mw_mod_containers::{crafter_gives, Containers, RATIO};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -41,6 +42,10 @@ impl ChestSource for ServerChests<'_> {
         )
     }
 
+    fn has_chest(&self, pos: [Coord; 3]) -> bool {
+        self.0.get(pos).is_some_and(|c| !c.is_furnace())
+    }
+
     fn slot_cap(&self, pos: [Coord; 3]) -> Option<u32> {
         self.0.get(pos)?.slot_cap()
     }
@@ -55,46 +60,78 @@ impl ChestSource for ServerChests<'_> {
         Some(Arc::new(ids.collect()))
     }
 
+    fn lanes(&self, pos: [Coord; 3]) -> Option<Vec<Lane>> {
+        let chest = self.0.get(pos)?;
+        let memory = chest.memory()?;
+        let items = self.0.items();
+        let slots = chest.slots();
+        let lane = |i: usize| {
+            let key = memory.cells.get(i).and_then(Option::as_deref);
+            let id = key.and_then(|k| items.id(k));
+            Lane {
+                wants: id.map(|id| (id.0, items.max_stack(id))),
+                gives: crafter_gives(Some(memory), slots, i, items),
+            }
+        };
+        // 成品格现在空着也算能取。
+        let mut lanes: Vec<Lane> = (0..slots.len()).map(lane).collect();
+        if let Some(out) = lanes.get_mut(CRAFTER_OUTPUT) {
+            out.gives = true;
+        }
+        Some(lanes)
+    }
+
     fn write(
         &mut self,
         pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {
-        let mut slots: Vec<Option<ItemStack>> = match self.0.get(pos) {
-            Some(c) => c.slots().to_vec(),
-            None => vec![None; len],
-        };
-        let cap_of = self.0.get(pos).and_then(Chest::slot_cap);
-        let converting = self.0.get(pos).is_some_and(Chest::converting);
+        self.write_stamped(pos, len, changes).0
+    }
+
+    fn write_stamped(
+        &mut self,
+        pos: [Coord; 3],
+        len: usize,
+        changes: &[(usize, Option<(u32, u32)>)],
+    ) -> (Vec<(u32, u32)>, Option<u64>) {
+        let existed = self.0.get(pos).is_some_and(|c| !c.is_furnace());
         let mut overflow = Vec::new();
-        for &(i, new) in changes {
-            let Some(slot) = slots.get_mut(i) else {
-                if let Some((item, count)) = new {
-                    overflow.push((item, count));
-                }
-                continue;
-            };
-            match new {
-                None => *slot = None,
-                Some((mut item, mut count)) => {
-                    // 换算抽屉里只存小件。
-                    let small = self.0.pairs().get(&ItemId(item)).filter(|_| converting);
-                    if let Some(small) = small {
-                        (item, count) = (small.0, count.saturating_mul(RATIO));
+        let mut converting = false;
+        let seq = self.0.modify_slots(pos, len, |chest, items, pairs| {
+            let cap_of = chest.slot_cap();
+            converting = chest.converting();
+            let slots = chest.slots_mut();
+            for &(i, new) in changes {
+                let Some(slot) = slots.get_mut(i) else {
+                    if let Some((item, count)) = new {
+                        overflow.push((item, count));
                     }
-                    let cap = cap_of
-                        .unwrap_or_else(|| self.0.items().max_stack(ItemId(item)))
-                        .max(1);
-                    let kept = count.min(cap);
-                    *slot = Some(ItemStack::new(ItemId(item), kept));
-                    if count > kept {
-                        overflow.push((item, count - kept));
+                    continue;
+                };
+                match new {
+                    None => *slot = None,
+                    Some((mut item, mut count)) => {
+                        // 换算抽屉里只存小件。
+                        if converting {
+                            if let Some(small) = pairs.get(&ItemId(item)) {
+                                (item, count) = (small.0, count.saturating_mul(RATIO));
+                            }
+                        }
+                        let cap = cap_of
+                            .unwrap_or_else(|| items.max_stack(ItemId(item)))
+                            .max(1);
+                        let kept = count.min(cap);
+                        *slot = Some(ItemStack::new(ItemId(item), kept));
+                        if count > kept {
+                            overflow.push((item, count - kept));
+                        }
                     }
                 }
             }
-        }
-        self.0.set_slots(pos, slots);
-        overflow
+        });
+        let stamp = (existed && !converting && overflow.is_empty()).then_some(seq);
+        (overflow, stamp)
     }
 }

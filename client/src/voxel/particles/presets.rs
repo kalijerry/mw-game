@@ -1,4 +1,4 @@
-//! 常用粒子发射器预设：挖掘、破坏、爆炸、水花、气泡、进食、受击与死亡。
+//! 常用粒子发射器预设：挖掘、破坏、爆炸、水花、气泡、进食、受击、死亡与钓鱼水花轨迹。
 
 use super::{EmitterShape, EmitterSpec, ParticleSource, ParticleSprite};
 
@@ -205,6 +205,58 @@ pub fn death_smoke(origin: [f64; 3]) -> EmitterSpec {
         source: ParticleSource::Sprite(ParticleSprite::Smoke),
         gravity: -0.15,
         drag: 1.8,
+        collide: false,
+        uv_chip: false,
+    }
+}
+
+/// 唱片机播放时缓缓飘升的彩色音符粒子（复用现有火花精灵，不改着色器与图集）。
+pub fn music_note(origin: [f64; 3], phase: u8) -> EmitterSpec {
+    const PALETTE: [[f32; 4]; 6] = [
+        [0.98, 0.46, 0.52, 0.95],
+        [0.98, 0.78, 0.34, 0.95],
+        [0.46, 0.92, 0.58, 0.95],
+        [0.42, 0.84, 0.98, 0.95],
+        [0.72, 0.56, 0.98, 0.95],
+        [0.98, 0.62, 0.88, 0.95],
+    ];
+    EmitterSpec {
+        origin,
+        shape: EmitterShape::Box([0.28, 0.08, 0.28]),
+        count: 1,
+        vel_min: [-0.18, 0.75, -0.18],
+        vel_max: [0.18, 1.15, 0.18],
+        life_min: 0.85,
+        life_max: 1.35,
+        size_min: 0.085,
+        size_max: 0.13,
+        end_size_scale: 0.65,
+        color: PALETTE[usize::from(phase) % PALETTE.len()],
+        source: ParticleSource::Sprite(ParticleSprite::Spark),
+        gravity: -0.05,
+        drag: 1.4,
+        collide: false,
+        uv_chip: false,
+    }
+}
+
+/// 咬钩前向浮漂汇聚的水花轨迹粒子。
+pub fn fishing_trail(origin: [f64; 3], vel: [f32; 3]) -> EmitterSpec {
+    EmitterSpec {
+        origin,
+        shape: EmitterShape::Sphere(0.08),
+        count: 3,
+        vel_min: [vel[0] - 0.15, vel[1] - 0.1, vel[2] - 0.15],
+        vel_max: [vel[0] + 0.15, vel[1] + 0.2, vel[2] + 0.15],
+        life_min: 0.22,
+        life_max: 0.42,
+        size_min: 0.045,
+        size_max: 0.085,
+        end_size_scale: 0.35,
+        color: [0.80, 0.94, 1.0, 0.92],
+        source: ParticleSource::Sprite(ParticleSprite::Splash),
+        gravity: 0.45,
+        drag: 1.4,
         collide: false,
         uv_chip: false,
     }

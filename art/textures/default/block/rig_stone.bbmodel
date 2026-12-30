@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_stone",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "d3404dba-b673-59cc-a4f2-63ec34f7ba78",
+			"name": "rig_stone",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d3404dba-b673-59cc-a4f2-63ec34f7ba78"
+	],
+	"textures": [
+		{
+			"uuid": "81e17a47-9284-5024-8194-170e6070b893",
+			"name": "rig_stone.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB1UlEQVR42mWTQW/TMBiGnyCvWpI6q6YVdZ3EBWkHxKGHHODKbT8IiSP/ajd+QQ4VGpM2FqRWtEXJlKR20pStUA6Z3ZT54i/+/H5f/Pi18/HT522/fwxAmmaYcRdPKfKMMBwB0N7TjkW/f0yaZqjVxoqrUuNLiet2AFCrDWqSABB4gvgpThZzRFtclbqZdTMXeYbsnVCVmpdySy9wKZQCAttELJLcioq8OUKpl3TlEQB/qoRDB1QJiXYAh0rP7d+KtjAMR/Z80nvBj8k9s/kv6voBgJ/Tr7awaSLevxtZBlE05vzNW1s98ARnw8EO2utXRNHYNkrTbMcgWcz3OAD4zhaAeLJ5ljMgRZs+wPnZoY0LVVNtAys2cH8//rVrwiR8KSnyjNnyoNXNAfTerZgCRidm0wkArtuh1EsCT3AXT/cEZoThiCgao4t7vt/c0JVHOG0nAlxefuF0OLAbLi4+2Jxx6p4T/3eZEcjeCbfXV89cCrD4FjeQu7Jh0Ka+LmpmywNLXK02BJ5ArTZ2ze/KnZXNB0CiNYleA2sLzhQxo7H0I4Wqm2tMFnN8KfdIt61sOgH4UpJoB1XmOysXeWafrXFX+znfXl/Zgq7boa4fmD3dzulwwD9lCUcEHs8qUwAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

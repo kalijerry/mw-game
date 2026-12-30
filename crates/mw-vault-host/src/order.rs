@@ -64,6 +64,8 @@ pub(crate) struct Orders {
     pub next_id: u64,
     /// 本次运行里做完、宿主还没取走的订单号。
     pub finished: Vec<u64>,
+    /// 上一轮回收副产物或容器时库网没装下、空闲后需要继续收回的机器与对应终端。
+    pub reclaim: std::collections::BTreeMap<mw_vault::card::MachineId, BlockPos>,
 }
 
 /// 没人取走时只留最近这么多张。

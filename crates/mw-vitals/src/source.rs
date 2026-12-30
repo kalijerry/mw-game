@@ -25,6 +25,14 @@ pub enum DamageSource {
     Command,
     /// 饱食归零引发的饥饿扣血，受 `starve_floor` 保护。
     Starvation,
+    /// 细雪或严寒导致的冻伤。
+    Freeze,
+    /// 凋蚀效果造成的持续暗蚀伤害。
+    Wither,
+    /// 中毒效果造成的持续毒性伤害（保留 1 点生命）。
+    Poison,
+    /// 瞬间伤害或药水魔法伤害。
+    Magic,
     /// 其他。
     Other,
 }
@@ -34,7 +42,16 @@ impl DamageSource {
     pub fn is_environmental(self) -> bool {
         matches!(
             self,
-            Self::Fall | Self::Lava | Self::Fire | Self::Drowning | Self::Suffocation | Self::Void
+            Self::Fall
+                | Self::Lava
+                | Self::Fire
+                | Self::Drowning
+                | Self::Suffocation
+                | Self::Void
+                | Self::Freeze
+                | Self::Wither
+                | Self::Poison
+                | Self::Magic
         )
     }
 
@@ -53,6 +70,10 @@ impl DamageSource {
                 | Self::Void
                 | Self::Command
                 | Self::Starvation
+                | Self::Freeze
+                | Self::Wither
+                | Self::Poison
+                | Self::Magic
         )
     }
 
@@ -71,6 +92,10 @@ impl DamageSource {
             Self::Turret => 9,
             Self::Command => 10,
             Self::Starvation => 11,
+            Self::Freeze => 12,
+            Self::Wither => 13,
+            Self::Poison => 14,
+            Self::Magic => 15,
         }
     }
 
@@ -89,6 +114,10 @@ impl DamageSource {
             9 => Self::Turret,
             10 => Self::Command,
             11 => Self::Starvation,
+            12 => Self::Freeze,
+            13 => Self::Wither,
+            14 => Self::Poison,
+            15 => Self::Magic,
             _ => return None,
         })
     }
@@ -107,6 +136,10 @@ impl DamageSource {
             Self::Turret => "被炮台击倒了",
             Self::Command => "被命令终结了",
             Self::Starvation => "饿死了",
+            Self::Freeze => "冻死了",
+            Self::Wither => "凋蚀而死",
+            Self::Poison => "中毒倒下了",
+            Self::Magic => "被药剂击倒了",
             Self::Other => "死了",
         }
     }

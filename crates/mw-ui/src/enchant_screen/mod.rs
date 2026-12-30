@@ -8,11 +8,17 @@ mod draw_cleanse;
 mod draw_inscribe;
 mod draw_offer;
 mod draw_reforge;
+mod draw_reforge_pool;
+mod draw_reforge_pool_panel;
 mod events;
+pub mod pool_view;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_pool;
 pub mod view;
 
+pub use pool_view::{ReforgePoolEntryView, ReforgePoolPreviewView};
 pub use view::{
     AffixView, CatalystView, CleanseEntryView, EnchantCmd, EnchantTab, EnchantView, LineageShare,
     OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,

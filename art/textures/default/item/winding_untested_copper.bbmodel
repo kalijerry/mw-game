@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "winding_untested_copper",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "4c250604-c2f9-5e6b-b7f7-2785501c3ea5",
+			"name": "winding_untested_copper",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"4c250604-c2f9-5e6b-b7f7-2785501c3ea5"
+	],
+	"textures": [
+		{
+			"uuid": "f9e82e36-179c-5e30-bdee-1fac9f2b72e4",
+			"name": "winding_untested_copper.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABjElEQVR4nGNgoAZQFlP5D8LkqGeCCd7ZEgyWIEYzSC1WiTe5Rnhdgk0NI7KkLBMzQ5g0M0Pv419YDSiWZWM4946BYf/XXwx3X90B62VBVjB1QS6D1oMdDJmRhQwMy/sZ3l59Bha/dvcrg62fKsM1BQ8GhuppDPu/IvQwwv11bxMDw+trDIezqxmuvGQG23Tn+1+wIhVOZgYjIQYG+9YsBi11CbCaxDN/wa5ggRv1+hqDinkFA8gbj/+heuHx179gW3vjJjC0VqcxvHvJzMDAADGcBabo2s0XYPrAi5uM+AIRRINcBwNMMMblm98Y7jRp4IxKkHhAYDDD6WtvUcRZYAyQRLghA9gQlTqG/9hiwD5QFmzRuzOgmEAz4PKtOwxv2Z4xCMe6MtzZos3AoO7GwHBzFwPDuatgeVCMXJs0meG0bADDRyQvsIAIaJz+3xOQxvAucwFYQkd8A5gGxQgMCMUlM5xtn8vw+B8kBkBiKAEG8qcjNxucD4pGUBQiRydyIsIwADmkcQFkzVQBAIfDrYxTcPzFAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

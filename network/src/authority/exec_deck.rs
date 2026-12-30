@@ -3,6 +3,8 @@
 //! 触达、视线、工具、掉落入包和扣料都走和地面同一份基础规则（`run_base`），只是把那里自己的格子
 //! 当成地形、把人换到那里的坐标里。人在地上时，地形另外再挡一次视线。方块和背包的变化写进同一条日志。
 
+pub(super) mod plate;
+
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::decks::near_in;
@@ -85,10 +87,23 @@ fn apply(
     };
     let spot = spot.context("没有这辆载具")?;
     let chunk = BlockPos::new(spot[0], spot[1], spot[2]).chunk();
-    ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
+    let editable = if ring {
+        st.grants.may_edit(player, chunk)
+    } else {
+        st.grants.can_edit_player(player, chunk)
+    };
+    ensure!(editable, "这里不许改动");
 
     if aboard.is_none() {
         in_sight(st, world, spot)?;
+    }
+    if put.is_some() && !ring {
+        if let Some(tool) = plate::tool_in_hand(st, player) {
+            if let Some(done) = plate::work(st, key, pos, feet, tool) {
+                done?;
+                return Ok(super::exec_fleet::receipt(st, spot));
+            }
+        }
     }
     let solids = st.deck_blocks()?;
     let cells = match st.decks.ring(key) {
@@ -161,6 +176,13 @@ fn apply(
     );
     if ring {
         rings::check(st, key, &sets, put.is_some())?;
+    } else {
+        for (pos, _) in &sets {
+            let mid = pos.map(|v| v as f64 + 0.5);
+            let [x, y, z] = st.decks.craft_point(key, mid).context("没有这辆载具")?;
+            let chunk = BlockPos::new(x, y, z).chunk();
+            ensure!(st.grants.can_edit_player(player, chunk), "这里不许改动");
+        }
     }
     if put.is_some() {
         st.gate_charges(player, &sets)?;

@@ -1,10 +1,12 @@
 //! 把上次以来的方块变化整理成进日志的记录。
 use super::{journal::Delta, Decks};
+use mw_fleet::BlockLog;
 use mw_space_store::SpaceKey;
 
 impl Decks {
     /// 上次以来载具和大环的方块变化。
     pub(super) fn take_deltas(&mut self) -> Vec<Delta> {
+        self.prune_enemies();
         if let Some(yard) = &self.yard {
             yard.fleet.write_notes(&mut self.spaces);
         }
@@ -36,14 +38,17 @@ impl Decks {
             let fresh = !self.known.contains_key(&key);
             if fresh {
                 out.push(Delta::Put(key, space.note().to_vec(), space.cells()));
+                self.known.insert(key, BlockLog::new(self.stamp));
             } else if !changes.is_empty() {
+                if let Some(log) = self.known.get_mut(&key) {
+                    log.record(self.stamp, changes.iter().map(|c| c.pos));
+                }
                 let cells = changes.into_iter().map(|c| (c.pos, c.new)).collect();
                 out.push(Delta::Set(key, cells));
             } else {
                 continue;
             }
             self.running.touch(key);
-            self.known.insert(key, self.stamp);
             self.stamp += 1;
         }
         out

@@ -27,6 +27,10 @@ impl Play {
             .ui
             .ui
             .set_audio_devices(crate::sfx::Sfx::list_output_devices());
+        self.vui
+            .ui
+            .ui
+            .set_sound_catalog(crate::sfx::Sfx::sound_catalog());
         self.apply_settings();
     }
 
@@ -128,7 +132,7 @@ impl Play {
         }
         let settings = &self.vui.ui.ui.settings;
         let widen = settings.accessibility.widens_on_sprint();
-        settings.fov * if widen { sprint_scale } else { 1.0 }
+        settings.fov * if widen { sprint_scale } else { 1.0 } * self.game.spyglass_fov_scale()
     }
 
     /// 本帧交给界面库的输入。刚被叠加界面用掉的按键和文字不再往下传。

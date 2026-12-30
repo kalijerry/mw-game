@@ -4,6 +4,7 @@ use mw_ui::settings::audio::{
     AudioSettings, SoundChannel, SoundDef, SoundRegistry, SpatialAudioMode,
 };
 use mw_ui::settings::Settings;
+use std::collections::BTreeSet;
 mod settings_page_audio_tab_exposes_six_channels_and_mute_unfocused_ops;
 
 fn sound(id: &str, channel: SoundChannel, fallback_id: Option<&str>) -> SoundDef {
@@ -44,8 +45,11 @@ fn clamps_out_of_range_and_nan_volumes() {
         ui: 0.4,
         mute_unfocused: true,
         spatial_mode: SpatialAudioMode::Auto,
+        muted_sounds: BTreeSet::new(),
+        music_gap_secs: 999,
+        subtitles: true,
     };
-    let clamped = raw.clamped();
+    let clamped = raw.clone().clamped();
     assert_eq!(clamped.music, 0.0);
     assert_eq!(clamped.ambient, 1.0);
     assert_eq!(clamped.blocks, 0.0);
@@ -194,4 +198,31 @@ fn resolve_chain_follows_fallbacks_and_breaks_cycles() {
         .collect();
     assert_eq!(orphan_ids, vec!["orphan:a"]);
     assert!(reg.resolve_chain("unknown:x").is_empty());
+}
+
+#[test]
+fn muted_sounds_defaults_empty_clamps_and_round_trips() {
+    let legacy = Settings::from_json(r#"{"audio": {"music": 0.6}}"#).expect("旧设置应可读取");
+    assert!(legacy.audio.muted_sounds.is_empty());
+    assert!((legacy.audio.music - 0.6).abs() < 1e-6);
+
+    let mut s = Settings::default();
+    s.audio.muted_sounds.insert("  base:step.stone  ".into());
+    s.audio.muted_sounds.insert("   ".into());
+    s.audio.set_sound_muted("base:rain", true);
+    s.audio.set_sound_muted("  ", true);
+    let clamped = s.clamped();
+    assert!(clamped.audio.is_sound_muted("base:step.stone"));
+    assert!(clamped.audio.is_sound_muted("base:rain"));
+    assert_eq!(clamped.audio.muted_sounds.len(), 2);
+
+    let round = Settings::from_json(&clamped.to_json()).expect("序列化后应可回读");
+    assert_eq!(round.audio.muted_sounds, clamped.audio.muted_sounds);
+
+    let mut cleared = round;
+    cleared.audio.set_sound_muted("base:step.stone", false);
+    assert!(!cleared.audio.is_sound_muted("base:step.stone"));
+    assert!(cleared.audio.is_sound_muted("base:rain"));
+    cleared.audio.clear_muted_sounds();
+    assert!(cleared.audio.muted_sounds.is_empty());
 }

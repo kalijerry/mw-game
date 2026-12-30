@@ -185,8 +185,8 @@
     "en": "Ember hall"
    },
    "desc": {
-    "zh": "在横坐标 768 至 783 的赤砂厅内一次交齐60件钢板。随货交引路图。解封后挖南墙旁的晶簇。",
-    "en": "Submit the entire batch in the hall at x=776, y=25, z=8. Include the chart. Mine clusters along the south wall."
+    "zh": "在横坐标 768 至 783 的赤砂厅内一次交齐60件钢板。解封后挖南墙旁的晶簇。",
+    "en": "Submit the entire batch in the hall at x=776, y=25, z=8. Mine clusters along the south wall."
    },
    "pos": [
     4,
@@ -200,11 +200,6 @@
      "type": "submit",
      "item": "plate_steel",
      "count": 60
-    },
-    {
-     "type": "submit",
-     "item": "realm_map",
-     "count": 1
     }
    ],
    "rewards": [
@@ -418,8 +413,8 @@
     "en": "Commemorate a hall"
    },
    "desc": {
-    "zh": "任一厅的合金配同厅岩石和玻璃做纪念台，交给勘探队留档。",
-    "en": "Combine any hall alloy with matching stone and glass. Send the memorial to the survey team."
+    "zh": "任一厅的合金配同厅岩石和玻璃做纪念台，摆在基地或厅口即可留档，右键查看解封记录。",
+    "en": "Combine any hall alloy with matching stone and glass. Place the memorial at your base or hall entrance; right-click to view the unseal record."
    },
    "pos": [
     5,
@@ -430,8 +425,8 @@
    ],
    "tasks": [
     {
-     "type": "submit",
-     "item": [
+     "type": "place",
+     "block": [
       "realm_trophy_1",
       "realm_trophy_2",
       "realm_trophy_3",
@@ -488,12 +483,12 @@
    "id": "machine:realm_relink",
    "chapter": "machine:realm",
    "title": {
-    "zh": "交付重连器",
+    "zh": "持有重连器",
     "en": "Restore the route"
    },
    "desc": {
-    "zh": "后三厅的合金配门基覆甲和寻址晶体制成重连器，交付换取钢板。",
-    "en": "Join the last three alloys with cladding and a dial crystal. Deliver the relinker for steel plates."
+    "zh": "后三厅的合金配门基覆甲和寻址晶体制成重连器，持有即可领取钢板；右键选已解封矿厅传送，潜行右键返回。",
+    "en": "Join the last three alloys with cladding and a dial crystal. Keep the relinker to claim steel plates; right-click to visit an unsealed hall, sneak right-click to return."
    },
    "pos": [
     10,
@@ -505,7 +500,7 @@
    ],
    "tasks": [
     {
-     "type": "submit",
+     "type": "have",
      "item": "plot_door_relink",
      "count": 1
     }

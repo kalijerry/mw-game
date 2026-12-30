@@ -1,7 +1,7 @@
 //! 一辆载具：格子、求解器里的刚体，以及从格子算出来的缓存。
 use crate::armor::CraftArmor;
 use crate::armor_bridge::apply_armor_breaches;
-use crate::armor_collider::build_armor_collider;
+use crate::armor_collider::build_armor_colliders;
 use crate::cell::Cell3;
 use crate::centers::{ForceLedger, PhysicalCenters, VehicleTelemetry};
 use crate::dense::Dense;
@@ -9,7 +9,7 @@ use crate::drive::{Controls, Works};
 use crate::flood::{build_holds, Hold};
 use crate::grid::{mid, Grid};
 use crate::hydro::{HydroCells, HydroStatus, Skin};
-use crate::hydro_geom::build_hydro_cells;
+use crate::hydro_geom::build_hydro_cells_in;
 use crate::mass_cache::CargoMassDelta;
 use crate::propulsion::gas_lift_per_cell;
 use crate::seal::rooms_in;
@@ -127,27 +127,30 @@ impl Craft {
 
     /// 格子变了之后重算缓存。舱室的进水程度按边沿对上号的保留。
     pub fn refresh(&mut self, tune: &Tune) {
+        self.refresh_edit(tune, None);
+    }
+
+    pub fn refresh_edit(&mut self, tune: &Tune, single: Option<Cell3>) {
         let Some(m) = self.grid.mass() else { return };
         self.mass = m.mass;
         self.center = point(m.center);
         self.works = Works::read(&self.grid, self.center);
         self.wheels = wheel::read(&self.grid, &self.wheels, tune.travel);
-        let Some(dense) = Dense::new(&self.grid) else {
+        let Some((dense, changed)) = Dense::refresh(&mut self.dense, &self.grid, single) else {
             return;
         };
         let rooms = rooms_in(&dense);
         self.faces = Skin::new(faces(&self.grid, &dense, &rooms));
-        let changed = self.dense.as_ref().map(|old| dense.changed(old));
         let old = std::mem::take(&mut self.holds);
-        self.holds = build_holds(rooms, &self.grid, &dense, old, changed.as_deref());
+        self.holds = build_holds(rooms, &dense, old, changed.as_deref());
         self.reshaped.extend(changed.into_iter().flatten());
-        self.dense = Some(dense);
         if let Some(a) = &self.armor {
             apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
         }
-        self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
+        self.hydro_cells = build_hydro_cells_in(&self.grid, &dense, &self.holds);
+        self.bounds = Some(dense.bounds());
+        self.dense = Some(dense);
         self.sync_flood_cache();
-        self.bounds = self.grid.bounds();
         if let Some((lo, hi)) = self.bounds {
             let far = |i: usize| (hi[i] as f32 + 1.0 - m.center[i]).max(m.center[i] - lo[i] as f32);
             self.reach = Vector::new(far(0), far(1), far(2)).length();
@@ -266,8 +269,8 @@ impl Craft {
     /// 装配体与无核心下落体统一使用精确 `1.0` 格边长体素外形，并开启
     /// [`ActiveHooks::MODIFY_SOLVER_CONTACTS`] 由 [`crate::grazing::GrazingContactHook`]
     /// 过滤棱边幽灵推测接触，避免几何缩水造成落地沉陷或叠放穿插。
-    pub fn collider(&self) -> Option<Collider> {
-        build_armor_collider(&self.grid, self.armor.as_ref())
+    pub fn colliders(&self) -> Vec<Collider> {
+        build_armor_colliders(&self.grid, self.armor.as_ref())
     }
 
     pub fn full_lift(&self, med: &MediumSample, tune: &Tune) -> f32 {

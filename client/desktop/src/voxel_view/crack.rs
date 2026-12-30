@@ -162,6 +162,7 @@ pub fn set_cracks(
     let overlays = build_cracks(out, game, remote);
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_cracks(&overlays);
+        voxels.set_armor_overlay(Some(game.armor_overlay()));
     }
 }
 
@@ -169,6 +170,7 @@ pub fn set_cracks(
 pub fn clear_crack(gpu: &mut Renderer) {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_crack(None);
+        voxels.set_armor_overlay(None);
     }
 }
 

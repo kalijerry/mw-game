@@ -6,10 +6,52 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod bulk_cmd;
+mod coords;
+pub mod creator_blocks;
+pub mod datapack;
 mod done;
+/// `/execute` 逻辑链求值框架与预算保护。
+pub mod exec_chain;
+/// `/function` 批量函数调度与 `/schedule` 游戏刻延迟队列。
+pub mod func_sched;
+mod gamerule;
+mod hud_cmd;
 mod parse;
+pub mod scoreboard;
+mod selector;
+pub mod server_ops;
+mod teams;
+mod world_opts;
+#[cfg(test)]
+mod world_opts_tests;
 
+pub use coords::{CommandPos, CoordAxis, CoordError, ExecFrame};
 pub use done::Done;
+pub use gamerule::{
+    find_rule, rule_names, rules_in_group, Gamerules, RuleGroup, RuleKind, RuleSpec, RuleValue,
+    GAMERULES_DOMAIN, GAMERULES_META_KEY, RULE_SPECS,
+};
+pub use hud_cmd::{
+    BossBar, BossBarColor, BossBarRegistry, BossBarStyle, HudCmdError, TitlePhase, TitleState,
+    TitleTimes, DEFAULT_ACTIONBAR_TICKS, MAX_BOSSBAR_ID_LEN,
+};
+pub use scoreboard::{
+    DisplaySlot, Objective, ObjectiveCriterion, ScoreEntry, Scoreboard, ScoreboardError,
+    MAX_SCORE_NAME_LEN,
+};
+pub use selector::{
+    EntitySnapshot, RangeBound, ScoreFilter, SelectorArgs, SelectorContext, SelectorError,
+    SelectorKind, SelectorSort, StringFilter, TargetSelector,
+};
+pub use teams::{CollisionRule, TeamColor, TeamError, TeamInfo, TeamRegistry, MAX_TEAM_NAME_LEN};
+pub use world_opts::{
+    decode_fallen_players, decode_flat_layers, default_flat_layers, encode_fallen_players,
+    encode_flat_layers, validate_flat_layers, FlatLayer, WorldOptions, WorldPresetKind,
+    AMPLIFIED_PRESET, FLAT_PRESET_PREFIX, FLAT_PRESET_WORD, HARDCORE_FALLEN_DOMAIN,
+    LARGE_BIOMES_PRESET, MAX_FLAT_HEIGHT, MAX_FLAT_LAYERS, SINGLE_BIOME_PREFIX,
+    WORLD_OPTIONS_DOMAIN, WORLD_OPTIONS_META_KEY,
+};
 
 use std::ops::RangeInclusive;
 
@@ -19,21 +61,48 @@ pub const SPEED_RANGE: RangeInclusive<f32> = 0.1..=10.0;
 pub const TNT_SPEED_RANGE: RangeInclusive<u16> = 1..=200;
 
 /// 游戏模式。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GameMode {
     /// 生存。
+    #[default]
     Survival,
     /// 创造。
     Creative,
+    /// 冒险：默认禁止拆放方块，仅允许白名单标签工具/方块操作。
+    Adventure,
+    /// 旁观：穿墙飞行、隐身、免伤、不可改世界。
+    Spectator,
 }
 
 impl GameMode {
+    /// 全部游戏模式。
+    pub const ALL: [Self; 4] = [
+        Self::Survival,
+        Self::Creative,
+        Self::Adventure,
+        Self::Spectator,
+    ];
+
     /// 指令里的写法。
     #[must_use]
-    pub fn word(self) -> &'static str {
+    pub const fn word(self) -> &'static str {
         match self {
             Self::Survival => "survival",
             Self::Creative => "creative",
+            Self::Adventure => "adventure",
+            Self::Spectator => "spectator",
+        }
+    }
+
+    /// 从规范名或缩写解析。
+    #[must_use]
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word.to_ascii_lowercase().as_str() {
+            "survival" | "s" | "0" => Some(Self::Survival),
+            "creative" | "c" | "1" => Some(Self::Creative),
+            "adventure" | "a" | "2" => Some(Self::Adventure),
+            "spectator" | "sp" | "3" => Some(Self::Spectator),
+            _ => None,
         }
     }
 }
@@ -62,14 +131,40 @@ pub enum Difficulty {
 }
 
 impl Difficulty {
+    /// 全部难度档位（顺序固定）。
+    pub const ALL: [Self; 4] = [Self::Peaceful, Self::Easy, Self::Normal, Self::Hard];
+
     /// 指令里的规范名称。
     #[must_use]
-    pub fn word(self) -> &'static str {
+    pub const fn word(self) -> &'static str {
         match self {
             Self::Peaceful => "peaceful",
             Self::Easy => "easy",
             Self::Normal => "normal",
             Self::Hard => "hard",
+        }
+    }
+
+    /// 稳定的编码值。
+    #[must_use]
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Peaceful => 0,
+            Self::Easy => 1,
+            Self::Normal => 2,
+            Self::Hard => 3,
+        }
+    }
+
+    /// [`Self::code`] 的逆。
+    #[must_use]
+    pub const fn from_code(code: u8) -> Option<Self> {
+        match code {
+            0 => Some(Self::Peaceful),
+            1 => Some(Self::Easy),
+            2 => Some(Self::Normal),
+            3 => Some(Self::Hard),
+            _ => None,
         }
     }
 }

@@ -19,7 +19,7 @@ mod landing;
 mod lean;
 mod marks;
 mod online;
-mod online_edit;
+pub(super) mod online_edit;
 mod online_telemetry;
 mod outside;
 mod park;

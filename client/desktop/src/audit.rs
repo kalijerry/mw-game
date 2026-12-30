@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 mod beyond;
 mod blocks;
 mod casting;
+#[cfg(feature = "factory")]
 mod chain;
 #[cfg(feature = "factory")]
 mod hall;
@@ -32,6 +33,8 @@ mod link;
 mod ops;
 mod parts;
 mod place;
+#[cfg(feature = "factory")]
+mod process_sample;
 mod scenes;
 mod tour;
 

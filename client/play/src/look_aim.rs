@@ -19,6 +19,9 @@ impl VoxelGame {
         expand: bool,
         held: Option<MiningTool>,
     ) -> Option<LookInfo> {
+        if let Some(card) = self.gun_card() {
+            return Some(card);
+        }
         let (eye, way) = self.gaze();
         let (eye, dir) = (eye.to_array(), way.to_array());
         let aboard = self.aimed_space_block();
@@ -82,6 +85,8 @@ impl VoxelGame {
         }
         let key = match kind {
             mw_village::VILLAGER_KIND => "play.look.actor.villager",
+            mw_village::WANDERING_TRADER_KIND => "play.look.actor.wandering_trader",
+            mw_village::PACK_BEAST_KIND => "play.look.actor.pack_beast",
             mw_transport::MOUNT_KIND => "play.look.actor.mount",
             mw_crew::DRONE_KIND => "play.look.actor.crew_drone",
             mw_crew::TRUCK_KIND => "play.look.actor.crew_truck",

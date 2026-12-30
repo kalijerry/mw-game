@@ -3,7 +3,7 @@ use super::*;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use mw_coord::coord;
-use mw_fleet::{Catalog, Fleet, Playback, Tune, VehicleBlocks, VehicleFrame, VehicleView};
+use mw_fleet::{Catalog, Fleet, Have, Playback, Room, Tune, VehicleFrame, VehicleView};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_space_store::Spaces;
 use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, LocalPos, NameTable};
@@ -79,7 +79,7 @@ pub(super) fn tick(st: &mut AuthorityState, ms: u64) {
     st.step_fleet().unwrap();
 }
 
-fn frame_of(st: &AuthorityState, known: &[(u32, u64)]) -> VehicleFrame {
+fn frame_of(st: &mut AuthorityState, known: &[(u32, u64)]) -> VehicleFrame {
     let known: BTreeMap<u32, u64> = known.iter().copied().collect();
     let mut frame = VehicleFrame {
         now_ms: st.world.now_ms(),
@@ -89,28 +89,24 @@ fn frame_of(st: &AuthorityState, known: &[(u32, u64)]) -> VehicleFrame {
     let Some(yard) = st.decks.yard.as_ref() else {
         return frame;
     };
-    for key in yard.fleet.keys() {
+    for key in yard.fleet.keys().collect::<Vec<_>>() {
+        let Some(yard) = st.decks.yard.as_ref() else {
+            break;
+        };
         let Some(pose) = yard.fleet.pose(key) else {
             continue;
         };
-        let Some((revision, space)) = st.decks.craft(key) else {
+        let names = st.catalog.block_names.clone();
+        let Some((log, space)) = st.decks.craft_log(key) else {
             continue;
         };
-        let blocks = (known.get(&key.0) != Some(&revision)).then(|| {
-            let mut b = VehicleBlocks::default();
-            for (p, id) in space.cells() {
-                let name = st.catalog.block_names[id.0 as usize].clone();
-                let idx = match b.names.iter().position(|n| *n == name) {
-                    Some(i) => i,
-                    None => {
-                        b.names.push(name);
-                        b.names.len() - 1
-                    }
-                };
-                b.cells.push(([p.x, p.y, p.z], idx as u16));
-            }
-            b
-        });
+        let have = known.get(&key.0).map_or(Have::Nothing, |&v| Have::At(v));
+        let name = |id: BlockId| names[id.0 as usize].clone();
+        let blocks = log.update(space, have, &mut Room::default(), &name);
+        let revision = log.revision();
+        let Some(yard) = st.decks.yard.as_ref() else {
+            break;
+        };
         frame.vehicles.push(VehicleView {
             key: key.0,
             revision,
@@ -149,7 +145,7 @@ fn server_loose_sand_accelerates_lands_and_streams_via_playback() {
     let mut stirred_on_land = false;
     for _ in 0..80 {
         tick(&mut st, 50);
-        let frame = frame_of(&st, &playback.known());
+        let frame = frame_of(&mut st, &playback.known());
         let stirred = playback.take(
             &mut client_fleet,
             &mut client_spaces,

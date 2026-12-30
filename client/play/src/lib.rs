@@ -25,8 +25,10 @@ mod booms;
 #[cfg(feature = "combat")]
 mod bow;
 mod bucket_use;
+pub mod build_qol;
 pub mod build_tool;
 mod camera_view;
+pub mod cartography;
 pub mod casting;
 #[cfg(feature = "factory")]
 mod charge_api;
@@ -62,6 +64,7 @@ pub mod disposal;
 pub mod docks;
 mod doors;
 mod drop_look;
+mod drop_smooth;
 mod dropped;
 mod environment;
 #[cfg(feature = "factory")]
@@ -86,10 +89,10 @@ mod game_edit;
 mod game_edit_finish;
 mod game_step;
 mod game_stream;
+mod glide;
 mod gravity;
 #[cfg(feature = "factory")]
 mod hall_print;
-mod hamlets;
 mod hand_light;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
@@ -98,6 +101,7 @@ mod dwell;
 mod dwell_tests;
 mod horn;
 mod host;
+pub mod hotbar_presets;
 mod hunger;
 pub mod i18n;
 mod keep_loaded;
@@ -119,6 +123,7 @@ mod look_pack;
 mod look_pin;
 #[cfg(feature = "factory")]
 mod look_probe;
+mod look_signal;
 pub use look_pin::AimTarget;
 pub mod bio_hud;
 pub mod expedition_hud;
@@ -126,6 +131,7 @@ mod hive_bees;
 #[cfg(feature = "vault")]
 mod hive_locator;
 mod instrument;
+mod jukebox_look;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;
@@ -150,6 +156,7 @@ mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub use mw_pack_view::packs;
+mod fishing_view;
 #[cfg(feature = "vault")]
 mod pattern_preview;
 mod physics_api;
@@ -231,6 +238,7 @@ mod vault_pocket;
 mod vault_port;
 #[cfg(feature = "vault")]
 mod vault_region;
+#[cfg(feature = "vault")]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;
@@ -238,8 +246,6 @@ pub mod village;
 mod water_tone;
 #[cfg(feature = "factory")]
 mod well_survey;
-#[cfg(all(test, feature = "factory"))]
-mod wells;
 mod whole_machine;
 mod window_reach;
 #[cfg(feature = "factory")]

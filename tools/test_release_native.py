@@ -84,6 +84,22 @@ class NativeRelease(unittest.TestCase):
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")
 
+    def assert_client_packs(self, names, folder):
+        prefix = f"{folder}/assets/packs/"
+        packs = {name[len(prefix):].split("/")[0] for name in names
+                 if name.startswith(prefix) and name != prefix}
+        self.assertEqual(packs, {"default", "modern"})
+
+    def test_existing_packs_do_not_leak_into_a_new_archive(self):
+        self.package_files()
+        old = self.root / "bundle/assets/packs/relief/pack.json"
+        old.parent.mkdir(parents=True)
+        old.write_text("old")
+        self.env.update(EXE="bin/program", SRV="bin/program", MCP="bin/program")
+        self.execute("package", "bundle", "README.txt", "test", expect=1)
+        self.assertEqual(old.read_text(), "old")
+        self.assertFalse((self.root / "bundle.tar.gz").exists())
+
     def test_isolation_and_linux_archive(self):
         for step in ["test", "client", "inspector", "agent", "server", "mcp", "relay"]:
             self.execute("native", step)
@@ -102,7 +118,8 @@ class NativeRelease(unittest.TestCase):
             for name in ["mw-game", "mw-network", "mw-mcp", "mw-relayd", "mw-inspector", "mw-agent"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
-            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
+            self.assert_client_packs(archive.getnames(), "bundle")
+            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
                          "README.txt", "开发者工具说明.md", "第三方许可证.txt"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
         with tarfile.open(self.root / "mw-server-bundle.tar.gz") as archive:
@@ -148,6 +165,8 @@ class NativeRelease(unittest.TestCase):
                 for program in programs:
                     self.assertTrue(archive.getinfo(f"{name}/{program}").external_attr >> 16 & 0o111)
                 self.assertIn(f"{name}/第三方许可证.txt", archive.namelist())
+                if name == "bundle":
+                    self.assert_client_packs(archive.namelist(), name)
 
     def test_assemble_requires_each_binary_once(self):
         for job, names in [("client", ["mw-game"]), ("server", ["mw-network", "mw-mcp", "mw-relayd"]),
@@ -233,6 +252,7 @@ if [[ "${CORRUPT:-}" == "$name" ]]; then echo corrupt >> "$2"; fi
         with zipfile.ZipFile(self.root / f"{folder}.zip") as z:
             for path in ["libxess.dll", "licenses/XeSS/LICENSE.txt", "licenses/XeSS/third-party-programs.txt"]:
                 self.assertEqual(z.read(f"{folder}/{path}"), Path(path).name.encode())
+            self.assert_client_packs(z.namelist(), folder)
             self.assertNotIn(f"{folder}/mw_nss.dll", z.namelist())
             self.assertIn(b"licenses/XeSS/", z.read(f"{folder}/第三方许可证.txt"))
             self.assertIn(hashlib.sha256(b"libxess.dll").hexdigest().encode(), z.read(f"{folder}/BUILD.txt"))

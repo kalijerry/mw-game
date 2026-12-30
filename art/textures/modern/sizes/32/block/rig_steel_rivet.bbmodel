@@ -1,0 +1,113 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_steel_rivet",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "856436a9-637d-5c45-8076-cc8d8d2626ad",
+			"name": "rig_steel_rivet",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"856436a9-637d-5c45-8076-cc8d8d2626ad"
+	],
+	"textures": [
+		{
+			"uuid": "21fd607d-ec9e-5008-893d-ccb485440321",
+			"name": "rig_steel_rivet.png",
+			"source": "data:image/png;base64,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",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true
+}

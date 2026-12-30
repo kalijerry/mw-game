@@ -168,19 +168,36 @@ impl OpticsSite {
                     let Some(chunk) = world.chunk(at) else {
                         continue;
                     };
-                    let before = self.pieces.len();
-                    self.pieces
-                        .retain(|p, id| p.chunk() != at || world.block(*p) == Some(*id));
-                    touched |= self.pieces.len() != before;
-                    touched |= self.path.iter().any(|p| p.chunk() == at);
+                    if !self.pieces.is_empty() {
+                        let stale: Vec<BlockPos> = self
+                            .pieces
+                            .range(mw_world::chunk_slab(at))
+                            .filter(|(p, id)| p.chunk() == at && world.block(**p) != Some(**id))
+                            .map(|(p, _)| *p)
+                            .collect();
+                        for p in stale {
+                            self.pieces.remove(&p);
+                            touched = true;
+                        }
+                    }
+                    if !self.path.is_empty() {
+                        touched |= self
+                            .path
+                            .range(mw_world::chunk_slab(at))
+                            .any(|p| p.chunk() == at);
+                    }
                     if !chunk.present().any(|id| self.kinds.contains_key(&id)) {
                         continue;
                     }
                     seen = true;
-                    for (p, id) in chunk.iter().filter(|(_, id)| self.kinds.contains_key(id)) {
-                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
-                        touched |= self.pieces.insert(pos, id) != Some(id);
-                    }
+                    let origin = at.origin();
+                    chunk.for_each_matching(
+                        |id| self.kinds.contains_key(&id),
+                        |p, id| {
+                            let pos = origin.offset([p.x, p.y, p.z].map(i32::from));
+                            touched |= self.pieces.insert(pos, id) != Some(id);
+                        },
+                    );
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
             }

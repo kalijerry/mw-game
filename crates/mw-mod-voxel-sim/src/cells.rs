@@ -1,6 +1,8 @@
 //! 宿主的只读视图，以及推进期间叠在视图之上的暂存格子。
 
-use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord, CHUNK_SIZE, CHUNK_VOLUME};
+use mw_world::{
+    coord, BlockId, BlockPos, BlockRegistry, Coord, FluidInfo, CHUNK_SIZE, CHUNK_VOLUME,
+};
 use std::collections::BTreeMap;
 
 /// 方块世界坐标，与地形域的 `BlockPos` 相同。
@@ -17,6 +19,14 @@ pub trait PhysicsRead {
     /// 区块载入时用来跳过不含流体、下落或需支撑方块的区块，免去逐格扫描。
     /// 默认不提供，调用方按逐格扫描处理。
     fn chunk_blocks(&self, _chunk: Pos) -> Option<Vec<BlockId>> {
+        None
+    }
+    /// 区块内伴生含水流体清单 `(线性下标, 流体信息)`；默认不支持。
+    fn chunk_waterlog(&self, _chunk: Pos) -> Option<Vec<(usize, FluidInfo)>> {
+        None
+    }
+    /// 查询 `pos` 处的伴生含水流体；默认无。
+    fn waterlog(&self, _pos: Pos) -> Option<FluidInfo> {
         None
     }
     /// 按线性下标（先 x，再 z，再 y）依次给出整个区块的方块；未加载时什么都不给。
@@ -66,6 +76,48 @@ impl<'a> Cells<'a> {
         self.view
             .block(a)
             .map(|b| self.over.get(&a).copied().unwrap_or(b))
+    }
+
+    /// 含水伴生流体（若该格被暂存写入为流体或不可含水方块，则视为已清除）。
+    pub(crate) fn waterlog(&self, p: BlockPos) -> Option<FluidInfo> {
+        let a = arr(p);
+        let cur = self.block(p)?;
+        let wl = self.view.waterlog(a)?;
+        if self.over.contains_key(&a) && !self.reg().can_waterlog(cur, wl) {
+            return None;
+        }
+        Some(wl)
+    }
+
+    /// 该格生效的流体：优先方块自身流体，其次伴生含水流体。
+    pub(crate) fn fluid_at(&self, p: BlockPos) -> Option<FluidInfo> {
+        let cur = self.block(p)?;
+        self.reg().fluid(cur).or_else(|| self.waterlog(p))
+    }
+
+    /// 该格沿 `dir` 方向能否向外流出流体（含水伴生格朝整面遮挡方向不漏水）。
+    pub(crate) fn fluid_passes(&self, from: BlockPos, dir: [i32; 3]) -> bool {
+        if self.waterlog(from).is_none() {
+            return true;
+        }
+        let Some(face) = (match dir {
+            [1, 0, 0] => Some(mw_world::Face::PosX),
+            [-1, 0, 0] => Some(mw_world::Face::NegX),
+            [0, 1, 0] => Some(mw_world::Face::PosY),
+            [0, -1, 0] => Some(mw_world::Face::NegY),
+            [0, 0, 1] => Some(mw_world::Face::PosZ),
+            [0, 0, -1] => Some(mw_world::Face::NegZ),
+            _ => None,
+        }) else {
+            return true;
+        };
+        self.block(from)
+            .is_some_and(|id| !self.reg().face_occludes(id, face))
+    }
+
+    /// 该区块伴生含水流体条目（透传底层只读视图）。
+    pub(crate) fn chunk_waterlog(&self, chunk: Pos) -> Option<Vec<(usize, FluidInfo)>> {
+        self.view.chunk_waterlog(chunk)
     }
 
     pub(crate) fn reg(&self) -> &'a dyn BlockRegistry {
@@ -124,5 +176,15 @@ impl<'a> Cells<'a> {
             .into_iter()
             .filter(|(p, b)| view.block(*p) != Some(*b))
             .collect()
+    }
+}
+
+impl PhysicsRead for Cells<'_> {
+    fn block(&self, pos: Pos) -> Option<BlockId> {
+        Cells::block(self, bp(pos))
+    }
+
+    fn registry(&self) -> &dyn BlockRegistry {
+        Cells::reg(self)
     }
 }

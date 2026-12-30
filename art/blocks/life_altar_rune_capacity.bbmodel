@@ -1,0 +1,179 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "base:life_altar_rune_capacity",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "8d194af2-e3a8-529e-bc27-2b88df08a3ed",
+			"name": "block",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"8d194af2-e3a8-529e-bc27-2b88df08a3ed"
+	],
+	"textures": [
+		{
+			"uuid": "6d4e6f78-f142-5da4-beac-fc8b01191dc5",
+			"name": "tech_stone_carved_rune_c_crystal.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAyElEQVR4nGP09gz4z0ABYJGWVaBEPwMLiPj44R1Zmr98/gQxAAZU1dXxarh98yZ2F4DAg3t3GE4dO8aAD4hJiDEoKKmgiDExUAhY0AXcxRSxKtz56j5+AxSgTvtnpM3w9PEDBlDsXDx3Cq/zMVyggKbA1dObYGCyoEuCovTN61cM1y5fwaoZ3TVMDBQCFnySoAA1EORniDR3Y1h+chfDhfcfMQKTMS2t4D+2lAhKF7gAzPnwlAhioAMRUTGcBiCrpzwMkOOaHAAAJchERsuM7/oAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "2eed3417-b061-5bcc-9674-69b0bb5a2990",
+			"name": "tech_stone_top.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR4nKWTSw6DIBiER8MBbIyPA9j0KnbjnV20Z/ERo3KBuiCQ8vuDqLMhPGbmg4ToWb1+uCEBAPW7OW38flpIuaoAABiGfncozwvnnkXgMlEjF7gL8LVxezFt0C2hsgi4hmnskGalMyDmFqexs8x6HhygG+nIyVzB1+KTIZiXJciQZqVFZAgeSRIUQEkNAU3myDjKwzf4J+MoBaA+xlUJAJByvRywAcESQnu4do40AAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "1"
+		},
+		{
+			"uuid": "6aa1e8fa-6264-5c99-8c28-51ee7f7edfad",
+			"name": "tech_stone_carved_rune_c_crystal@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABHUlEQVR4nGP09gz4zzCAgIlhgAGLtKwCw8gOAQYo+PjhHV0t/vL50yALAXSgqq7OQAm4ffMmUeqYGAZbCDy4dwdMnzp2jCKDxSTEwLSCksrgDgGmQZsIQUCei4eBHPDw2xfqOODhty8M7mKKJFm+89X9IR4FCmip9p+RNph++vgBmIbVHRfPnaIo9Q/eEIABQj5w9fRmoEbJyMQwwICFkAJYLfnm9Sswfe3yFbIswpU2mBgGGDAN+iigRgmJr2RkIckkLCWkgSA/mI40d2O49Pw2irqlFy8QLBlZGKgI9CRVGZaf3AVmX3j/kSg9jGlpBf9JaRPC2gukAvTUP/jahF+gLiIEREQh+ZlUgMt8JoYBBkwj3gEsuOr1ERMFAGeyVUjyXYVYAAAAAElFTkSuQmCC",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "2",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "1f74647f-e3b3-595a-9368-1df3ec97c907",
+			"name": "tech_stone_carved_rune_c_crystal@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABwElEQVR4nO3aTUoDMRwF8OcjKylURYsixSqKgqDShZ5AQdy49QKuvZR4ARHUE+hCWhWhVLQiIlRRq8WlCgMFZxYN05l02r7+NiHD5J/0I5NMkoGtze1fCCPEEeIIcWYym4MyQhwhjhBnghdqH2/oZfWvT1+eEEeII8SZsAXm5ueRpHKpFGs8QhwhjhBnbDdU7m59+fTQiJc+PVa89ObqGu2UGc/48rmZ2UjxCHGEOEIcIY4QZ6IGmBpMoR0evutO4hLiTNgCjfG/YSE1BpeOq/dO4xPiTNgCwZlfNjONbkaIM7YbbHPtn/xi02dEcN+heHGe6Nw/9mHQ9qFeX6peupxfRScixJk4gvz/dW1doOu/gFzEPri+uYVOWjMkxBHiCHEmaoDgXmJj2As+BBsPx9OjQ7gUdt5AiCPEEeIIcYQ40+4KXa0htrpmSIgzriuwrSGuDKd9+Z21DS+9fC43jbtfLMSyZkiIM64raHUNcWlizksPzk581wvvtRhbh/4/YGB3d+/X5TnB4PkC12xz//45wQBCHCHO2PpIVKNj/vdz18K2nxBHiCPEEeIIcYQ4QpwJu1/fawhxhDgm3YCk/QE4VWmAZadpRgAAAABJRU5ErkJggg==",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "3",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "0bdfecb5-9f0f-5a2c-b657-90402a147406",
+			"name": "tech_stone_top@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAb0lEQVR4nO3XsQ2AMAxE0Q9iFBCrQMPOFDALJKIgC0BlGno7xV3lzk9XJHIz9ONDYNrI5QCdDdO8uCzctxWAUm6gpgYsKZ2ugPAGBBBAAAEEEOD3G175cAWENyCAAAII8L2EdrF4p54G7FbzTngDL8EaElexeeI/AAAAAElFTkSuQmCC",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "4"
+		},
+		{
+			"uuid": "b463bcc9-a5e8-54e9-8c5d-ed8606fc0a81",
+			"name": "tech_stone_top@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFoElEQVR4nM1b25LbNgwFZcaWPDven2inX7WPzeelv5Wks0nsXUuyVl71IaUNgheAFKXkPPlCkbgDBCn15x9/TQAATVMDh67r2THTxA4RYb8vQw8HbQhu27zJlIp/l2JNBWAa9VqSLrmGRFjSNTU3YC2kaC5GV7IFUNNXCuDjx7+jEwzDG7/Kb4JPn/65fT6djs7/jgs8PT3B5y/fREyO43U+hQCg9abIPBTH48n6fjg8wvFoC8GxgNfXThQQ9/sattsP0TESIXJzzJlHbzQ09c767e3NVrimUfvhoYFv323J5RIVIy4F5vmYYow1YmsaryN0/cUa13W9FSecIOhj7OvXL85v1+s7Q7Ysl18uAztGghA9E+J239SuBXAT+5gHANhsKpYoylwpoUlg1lbIxLv+YmWQpqnvhRAGDm673ZZdTBIzNpsqS2gUEiFK1gEI1AHDMIoexljT1CVrYYVMRMNU4U4afHho4PXc3b6fz/eAKNU0B4lVhQSGf5dYAwdNq6pYdE/1TwkTIWFIhCRZC8cAag0AAJrW1TRlSWsCHzATpTSaamG0DhjHn+sZvqJZYA7zMaJ+NTBf0UpQ6w0rcUlwK+GruWiJi7dtbynNqQS3W120Np8T8EpAEQaVsneTjgtstx+sOBBiQEp0iby+ZJrVAHkNhlyfpoTmFkd0fR89EqFoALfBgFPhkub5O8C7GcKl8JwAllq1zZnHh91uy2+HfQ/iICitq32QWE8pFwg959sOY3gLIRwEf3WQWmo+UxRq2iAYhrfkFnnK+FLCkiqGdQHfdljiArn5PUdzuSWyyAVyAsz1+p59kIIhjS/cuJgyjAVQQRg4pfAwjNEsIGlsSJsonGYlAuKU0XY97Ju7K7BNUVoKx4go1S0KAQsoN3YopSztJ2eB3W4bZAL/HiIQ/z5HGLnPxjpCSgUaIrQSXDPNzak7MIx17omCTT/AgO0KA4SZwy6w9H4/NTUai6HbYccF6CTSQwxJJli7QPJZD90OU4gORqSLUUiZK9nqTkUwCJY6AV6izxeCzyJpEKT86rbtrfNyGgTnopTmcjdW1AWcGBBzkefn7/D872eo6/Uamn2/Xv+haWqZC4SIen/nzbuqyliARAmpwuu63q0DAOxAyDFZikFunbbti63FHo+n3PyIES5Jg0ZrMebMGhKLo8BB0MQD646QPZg/HE1hKmaSOcz4wFmFUuomhGma3MNRGgPw4ej5fHYW8DFF/dPnr/S5UubsAxau7zwQ4K5Idi8gQd8PxTSaYmEhVFV1U8Iw2H0AZy9ABYT7AeN4nc1YqqZDzGGrCmUE/Kz5TBshtFgSbYZCWNKMKXLb57QneCL3v7y3xEwMuPSX7J58iZYZwF3IkizhW5PuBoNB0DyMT4f7y0XU9LAWFDAusRxJ6pPQw8YAEwSNJeCWmNYbi1hJBvARRYXiYypHuD5hp87jDYKmJ6A3Ohhwbg2HiMYl5msQi+yGhhhzodrD1xZ3CiE8MY4B4zVcFPmIkdTikppeommpG7G3xOiFAQBwNkKlNj3SDU2p7FJVlfeChME0BfYCuC3GuYCBT0iSKlIi3Dm3R3EabMkxIMD/WQAzMwzj7fs4Xm+fKTO5WsoprOYEO5oGKTQNCvRgJIfRNTY6xppibrXf13wajBEguSy1ZlPEB+pWkjhjXZIyPoGtgL5pYbC0v2KUyCg/fhy91+QwlHlv0OBweHTqZx843wLge/IA4e1qKiRrNfUOTi+2cr0uEDpK5hZ0c67LnJuW8l40zFmLvi8AMHM3yC04FxLroGd/PmBrddIgHXw6HeFweBSQF8cSxIf+5wSvlLqZP41RTksMwP9+HUXqC4o+vLz4gy2F5CIntws9BljyukAJ5qTzSFDqDVYfzV4BlEplqVji5WgOzh2huRMuDaXKuATAT0X/B29x3xWfjCSsAAAAAElFTkSuQmCC",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "5"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

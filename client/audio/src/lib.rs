@@ -11,14 +11,25 @@
 
 mod backend;
 mod cue;
+mod horns;
+mod materials_extra;
 mod mixer;
+mod music;
 mod registry;
 mod space;
 mod spatial;
 mod stepper;
+mod subtitles;
 pub mod synth;
+mod synth_ambient;
+pub mod synth_disc;
 mod synth_dsp;
+mod synth_horns;
 mod synth_machine;
+mod synth_music;
+pub mod synth_note;
+mod synth_note_brass;
+pub mod synth_note_mobs;
 mod synth_surface;
 mod synth_turbine;
 mod synth_ui;
@@ -27,10 +38,22 @@ mod vary;
 mod wav;
 
 pub use backend::{Backend, Category, Play, Recorder};
-pub use cue::{surface_of, Cue, MachineNoise, Sound, Surface};
-pub use mixer::Mixer;
+pub use cue::{all_sounds, surface_of, Cue, MachineNoise, Sound, SoundInfo, Surface};
+pub use horns::HornCall;
+pub use materials_extra::{
+    fine_surface_fallback_key, fine_surface_key, fine_surface_name_zh, FINE_SURFACES,
+};
+pub use mixer::{Mixer, PreviewBlocked, MAX_RECENT_SOUNDS};
+pub use music::{
+    MusicEvent, MusicMood, MusicScheduler, DEFAULT_MUSIC_FADE_MS, DEFAULT_MUSIC_GAP_MS,
+    MAX_MUSIC_GAP_MS,
+};
 pub use registry::{attenuation, is_valid_sound_id, Channel, SoundDef, SoundRegistry};
 pub use space::{Space, Surroundings};
 pub use spatial::{ListenerPose, SpatialMode};
 pub use stepper::Stepper;
+pub use subtitles::{
+    subtitle_lang_key, SubtitleBuffer, SubtitleDir, SubtitleEntry, DEFAULT_SUBTITLE_TTL_MS,
+    MAX_SUBTITLE_ENTRIES,
+};
 pub use table::SoundTable;

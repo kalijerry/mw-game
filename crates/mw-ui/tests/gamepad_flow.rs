@@ -101,6 +101,8 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
                 combat: true,
             },
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
     assert_eq!(adapter.prompt_mode, InputPromptMode::Gamepad);

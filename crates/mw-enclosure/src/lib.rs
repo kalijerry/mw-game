@@ -10,15 +10,40 @@
 //!   那部分按上次的样子算，在场的照实检测；区块回来后自动核对。
 #![warn(missing_docs)]
 
+mod circuit_routes;
+mod diag_codec;
+mod diag_codec_io;
+mod diag_codec_tags;
+mod diag_codec_types;
 mod gaps;
 mod interior;
 mod recall;
 mod scan;
+mod self_check;
+mod self_check_types;
 mod shell;
+mod stability;
 mod tracker;
 
+pub use circuit_routes::{
+    recommend_routes, route_comparison_table, route_meta, CircuitRouteKind, CircuitRouteMeta,
+    CIRCUIT_ROUTES,
+};
+pub use diag_codec::{
+    decode_diag_snapshot, encode_diag_snapshot, CleanroomDiagSnapshot, DiagCodecError,
+    DiagHintRecord, DiagPollutionRecord, DIAG_CODEC_MAGIC, DIAG_CODEC_MAX_BYTES,
+    DIAG_CODEC_VERSION, DIAG_MAX_COORDS, DIAG_MAX_HINTS, DIAG_MAX_POLLUTION, DIAG_MAX_TEXT_BYTES,
+};
 pub use gaps::MAX_GAPS;
 pub use interior::{Interior, Run};
 pub use scan::{check, Formed, Partition, Scan, Verdict};
+pub use self_check::{
+    inspect_cleanroom, CleanroomParams, CleanroomReport, CleanroomStatus, PollutionKind,
+    PollutionSource, RepairAction, RepairHint, LOW_FILTER_WARN_PCT, OPEN_DOOR_PENALTY_PCT,
+};
 pub use shell::{digest, Limits, Shell, NEAR};
+pub use stability::{
+    Disturbance, StabilityConfig, StabilityPhase, StabilitySnapshot, StabilityState,
+    MAX_CLEANLINESS_MILLI,
+};
 pub use tracker::{Room, RoomId, Rooms};

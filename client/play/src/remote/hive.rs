@@ -13,6 +13,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> bool {
+        #[cfg(feature = "vault")]
         if self.use_hive_locator(input.use_pressed, out.action, survival, notices) {
             return true;
         }

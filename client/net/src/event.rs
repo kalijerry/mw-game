@@ -17,6 +17,27 @@ pub enum CommandFailure {
     Unknown,
 }
 
+/// 由后台联机工作线程发回主线程的钓鱼浮漂快照。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SceneBobber {
+    /// 服务端实体编号。
+    pub id: u64,
+    /// 抛竿玩家编号。
+    pub owner: u64,
+    /// 浮漂 64 位毫米坐标。
+    pub pos_mm: [Coord; 3],
+    /// 速度（毫米每秒）。
+    pub vel_mm_s: [i32; 3],
+    /// 当前阶段（0 飞行，1 漂浮，2 水花轨迹，3 咬钩）。
+    pub state: u8,
+    /// 咬钩时刻（游戏毫秒）。
+    pub bite_at_ms: u64,
+    /// 水花轨迹来向种子。
+    pub trail_seed: u64,
+    /// 是否位于 5×4×5 露天开放水域。
+    pub open_water: bool,
+}
+
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
@@ -81,6 +102,13 @@ pub enum SessionEvent {
         /// 本区块下发的大型设备景象。
         spectacles: Vec<mw_world::spectacle::Spectacle>,
     },
+    /// 某个区块当前可见的钓鱼浮漂（空列表表示该区块已清空）。
+    Bobbers {
+        /// 区块坐标。
+        pos: ChunkPos,
+        /// 当前区块内全部浮漂。
+        bobbers: Vec<SceneBobber>,
+    },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
     /// 可见区块内的近期击杀 `(seq, actor_id)`，用于客户端区分死亡与卸载。
@@ -100,6 +128,10 @@ pub enum SessionEvent {
     Fuses(Vec<([Coord; 3], u64)>),
     /// 周围的载具，每秒约二十次。
     Vehicles(mw_network::authority::VehicleFrame),
+    /// 附近的权威炮塔、在飞炮弹和近期落点。
+    Guns(mw_network::authority::GunFrame),
+    /// 轻量掉落物同步帧（`MWD2`），活跃 20 Hz / 静止且通知正常时 0 Hz。
+    Drops(DropFrame),
     /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。
     Helm(mw_network::authority::HelmTell),
     /// 上一份名单里各台机器的主格和状态，见 [`crate::NetSession::ask_motions`]。
@@ -148,8 +180,9 @@ pub enum SessionEvent {
     Armor(mw_network::authority::ArmorList),
     /// 看得见的其他玩家正在挖掘的方块与裂纹阶段：完整名单，变化时才有。
     Dig(mw_network::authority::DigList),
-    /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
-    /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
+    /// 方位指示条游戏规则开关与服务端隐匿名单，变化时才有。
+    Locator(mw_network::authority::LocatorState),
+    /// 权威端换维或推进 `dim_epoch`；工作线程已清空旧缓存，主线程据此重置加载与渲染。
     DimensionChanged {
         /// 新的维度与代次。
         scope: DimScope,
@@ -190,6 +223,8 @@ pub enum SessionEvent {
         /// 文本。
         text: String,
     },
+    /// 服务端按触达范围与锁权限汇总的附近可用箱子物品总量（稳定物品键升序）。
+    NearbyStock(Vec<(String, u32)>),
     /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
     ChestContents {
         /// 查询的容器方块坐标。

@@ -8,14 +8,18 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod alloc;
+pub mod bottleneck;
 mod client;
 mod components;
 pub mod convert;
 pub mod cooling;
 mod forest;
 mod grid;
+pub mod hysteresis;
+pub mod hysteresis_codec;
 pub mod inverter;
 mod mesh;
+pub mod overload;
 pub mod power_materials;
 pub mod power_misc;
 pub mod power_misc_later;
@@ -31,6 +35,7 @@ mod star;
 mod supplies;
 mod topology;
 mod types;
+pub mod wireless_link;
 
 pub use alloc::{
     AllocInput, Allocation, Allocator, FlowAllocator, GreedyAllocator, LoadResult, Wait,

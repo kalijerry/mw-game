@@ -38,6 +38,14 @@ pub enum Augment {
 }
 
 impl Augment {
+    /// 全部改装项目。
+    pub const ALL: [Augment; 4] = [
+        Augment::NightVision,
+        Augment::HighJump,
+        Augment::HeatResist,
+        Augment::LoadExt,
+    ];
+
     /// 登记册 id。
     pub fn id(self) -> &'static str {
         match self {
@@ -101,6 +109,11 @@ impl AugmentPod {
     /// 是否已装某项目。
     pub fn has(&self, a: Augment) -> bool {
         self.installed.iter().any(|(x, _)| *x == a)
+    }
+
+    /// 已装项目及其记录成本的只读列表。
+    pub fn entries(&self) -> &[(Augment, u32)] {
+        &self.installed
     }
 
     /// 装入项目，记下付出的成本；槽不够则拒绝且不改状态。

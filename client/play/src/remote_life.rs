@@ -28,6 +28,8 @@ pub(crate) struct RemoteLife {
     pub(crate) drop_meta: BTreeMap<u64, RemoteDropEntry>,
     /// 已见到或已移除的掉落物最高版本，防止乱序旧区块帧复活已移除物品。
     pub(crate) drop_high_water: BTreeMap<u64, u64>,
+    pub(crate) drop_feed_active: bool,
+    pub(crate) drop_tracker: crate::drop_smooth::DropTracker,
     /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
     pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
     /// 熔炉窗口同理；本机没有模拟，窗口读写这份。
@@ -39,6 +41,9 @@ pub(crate) struct RemoteLife {
     scenes: BTreeMap<ChunkPos, u64>,
     /// 各区块下发的大型设备景象。
     pub(crate) spectacles: BTreeMap<ChunkPos, Vec<mw_world::spectacle::Spectacle>>,
+    /// 各区块下发的钓鱼浮漂实体。
+    pub(crate) bobbers: BTreeMap<ChunkPos, Vec<crate::fishing_view::BobberView>>,
+    pub(crate) bobber_fx: crate::fishing_view::BobberFxState,
     revision: u64,
     serial: u64,
     alpha: f32,

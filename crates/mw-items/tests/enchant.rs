@@ -64,46 +64,76 @@ fn ench_v1_rejects_stackables_and_deduplicates_unsorted_entries() {
 #[test]
 fn player_json_backward_compat_and_progress_round_trip() {
     let r = reg();
-    let mut survival = PlayerInv::new();
+    let mut inv = PlayerInv::new();
     let pick = ItemStack::new(r.id("iron_pick").unwrap(), 1);
     let data = EnchantData {
         imprints_used: 1,
         entries: vec![EnchantEntry::new("quick_hand", 3)],
         ..EnchantData::default()
     };
-    survival
-        .inv
+    inv.inv
         .set(0, Some(r.with_enchant(pick, Some(&data)).unwrap()));
-    let creative = PlayerInv::new();
 
-    // 默认进度时不写出 progress 字段，与旧格式逐字一致。
-    let legacy = player_file_to_json(&r, "survival", &survival, &creative);
-    let default_new = player_file_with_progress_to_json(
-        &r,
-        "survival",
-        &survival,
-        &creative,
-        PlayerProgress::default(),
-    );
-    assert_eq!(legacy, default_new);
-    assert!(!legacy.contains("\"progress\""));
-    let (_, s_back, _, prog_back) = player_file_with_progress_from_json(&r, &legacy).unwrap();
+    // 默认进度时不写出 progress 字段，写入单份 inv 的 v2 格式。
+    let v2_plain = player_file_to_json(&r, "survival", &inv);
+    let default_new =
+        player_file_with_progress_to_json(&r, "survival", &inv, PlayerProgress::default());
+    assert_eq!(v2_plain, default_new);
+    assert!(!v2_plain.contains("\"progress\":"));
+    assert!(!v2_plain.contains("\"survival\":"));
+    assert!(!v2_plain.contains("\"creative\":"));
+    let (_, back, prog_back) = player_file_with_progress_from_json(&r, &v2_plain).unwrap();
     assert_eq!(prog_back, PlayerProgress::default());
     assert_eq!(
-        r.enchant_data(s_back.inv.get(0).unwrap()).unwrap(),
+        r.enchant_data(back.inv.get(0).unwrap()).unwrap(),
         Some(data.clone())
     );
+
+    // 旧版 v1 双背包兼容：以生存那份为准，创造那份放得下的进空位，放不下的丢弃。
+    let mut creative = PlayerInv::new();
+    let extra = ItemStack::new(r.id("iron_pick").unwrap(), 1);
+    creative.inv.set(0, Some(extra));
+    let mut full = inv.clone();
+    for i in 1..full.inv.len() {
+        full.inv.set(i, Some(extra));
+    }
+    let legacy_fit = serde_json::json!({
+        "version": 1,
+        "mode": "creative",
+        "survival": mw_items::save::player_to_json(&r, &inv),
+        "creative": mw_items::save::player_to_json(&r, &creative),
+    })
+    .to_string();
+    let (m, merged) = player_file_from_json(&r, &legacy_fit).unwrap();
+    assert_eq!(m, "creative");
+    assert_eq!(
+        r.enchant_data(merged.inv.get(0).unwrap()).unwrap(),
+        Some(data)
+    );
+    assert_eq!(merged.inv.get(1), Some(extra));
+
+    let legacy_full = serde_json::json!({
+        "version": 1,
+        "mode": "survival",
+        "survival": mw_items::save::player_to_json(&r, &full),
+        "creative": mw_items::save::player_to_json(&r, &creative),
+    })
+    .to_string();
+    let (_, merged_full) = player_file_from_json(&r, &legacy_full).unwrap();
+    assert_eq!(merged_full.inv, full.inv);
 
     // 非零进度往返且旧接口仍可忽略新字段读取。
     let mut prog = PlayerProgress::default();
     prog.award_xp(120);
-    assert_eq!(prog.display_level(), 2);
+    // 120 点累计历练按分段曲线为 8 级（8²+6×8=112 <= 120 < 9²+6×9=135）。
+    assert_eq!(prog.display_level(), 8);
+    assert_eq!(prog.display_level(), mw_items::xp_level::level_from_xp(120));
     assert!(!prog.spend_xp(200));
     assert!(prog.spend_xp(35));
     prog.bump_ench_nonce();
-    let encoded = player_file_with_progress_to_json(&r, "survival", &survival, &creative, prog);
+    let encoded = player_file_with_progress_to_json(&r, "survival", &inv, prog);
     assert!(encoded.contains("\"progress\""));
-    let (_, _, _, decoded_prog) = player_file_with_progress_from_json(&r, &encoded).unwrap();
+    let (_, _, decoded_prog) = player_file_with_progress_from_json(&r, &encoded).unwrap();
     assert_eq!(decoded_prog, prog);
     assert_eq!(
         decoded_prog,
@@ -145,5 +175,63 @@ fn unstable_armor_suspends_below_200_and_resumes_at_500_permille() {
     assert!(works(0, false));
     assert!(!works(180, false), "剩一成应停用");
     assert!(!works(120, true), "剩四成仍停用");
+    // 回到五成恢复
     assert!(works(100, true), "回到五成恢复");
+}
+
+#[test]
+fn weapon_spec_validates_legacy_compat_and_enchant_targets() {
+    let raw = r#"{"items":[
+        {"key":"legacy_pick","name":"旧镐","category":"tool","max_stack":1,
+         "tool":{"kind":"pickaxe","tier":1,"speed_pct":200,"max_durability":60}},
+        {"key":"iron_sword","name":"铁剑","category":"tool","max_stack":1,"durability":250,
+         "weapon":{"kind":"sword","base_damage":7,"attack_cooldown_ms":625,"reach_mm":3000,"sweep":true}},
+        {"key":"bow","name":"弓","category":"tool","max_stack":1,"durability":200,
+         "weapon":{"kind":"bow","base_damage":6,"attack_cooldown_ms":1000,"reach_mm":32000}},
+        {"key":"iron_axe","name":"铁斧","category":"tool","max_stack":1,
+         "tool":{"kind":"axe","tier":3,"speed_pct":550,"max_durability":280},
+         "weapon":{"kind":"axe","base_damage":9,"attack_cooldown_ms":1100,"reach_mm":3000,"shield_break":true}}
+    ]}"#;
+    let reg = ItemRegistry::from_json(raw).unwrap();
+    let legacy = reg.id("legacy_pick").unwrap();
+    let sword = reg.id("iron_sword").unwrap();
+    let bow = reg.id("bow").unwrap();
+    let axe = reg.id("iron_axe").unwrap();
+    assert_eq!(reg.weapon_spec_for(legacy), None);
+    assert_eq!(reg.enchant_target(legacy), Some(TargetKind::Tool));
+    assert_eq!(reg.enchant_target(sword), Some(TargetKind::Weapon));
+    assert_eq!(reg.enchant_target(bow), Some(TargetKind::Weapon));
+    assert_eq!(reg.enchant_target(axe), Some(TargetKind::ToolWeapon));
+    assert!(reg.weapon_spec_for(sword).unwrap().sweep);
+    assert!(reg.weapon_spec_for(axe).unwrap().shield_break);
+
+    let bad_zero_cd = r#"{"items":[{"key":"s","name":"剑","category":"tool","max_stack":1,
+        "weapon":{"kind":"sword","base_damage":5,"attack_cooldown_ms":0,"reach_mm":3000}}]}"#;
+    assert!(ItemRegistry::from_json(bad_zero_cd).is_err());
+
+    let bad_stack = r#"{"items":[{"key":"s","name":"剑","category":"tool","max_stack":2,
+        "weapon":{"kind":"sword","base_damage":5,"attack_cooldown_ms":600,"reach_mm":3000}}]}"#;
+    assert!(ItemRegistry::from_json(bad_stack).is_err());
+
+    let bad_reach = r#"{"items":[{"key":"s","name":"剑","category":"tool","max_stack":1,
+        "weapon":{"kind":"sword","base_damage":5,"attack_cooldown_ms":600,"reach_mm":0}}]}"#;
+    assert!(ItemRegistry::from_json(bad_reach).is_err());
+
+    // 剑与斧均可校验并写入武器词条。
+    let mut we = EnchantData {
+        entries: vec![
+            EnchantEntry::new("ember_edge", 1),
+            EnchantEntry::new("keen_pierce", 2),
+        ],
+        ..EnchantData::default()
+    };
+    we.sort_entries();
+    assert!(mw_items::enchant::validate_state(TargetKind::Weapon, &we).is_ok());
+    assert!(mw_items::enchant::validate_state(TargetKind::ToolWeapon, &we).is_ok());
+    let enchanted_sword = reg
+        .with_enchant(ItemStack::new(sword, 1), Some(&we))
+        .unwrap();
+    let (wm, _, active, _) =
+        mw_items::enchant_stats::weapon_enchant_state(&reg, enchanted_sword, false);
+    assert!(active && wm.ember_seconds == 3 && wm.armor_pierce == 4);
 }

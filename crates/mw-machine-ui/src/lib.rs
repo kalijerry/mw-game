@@ -5,23 +5,39 @@
 //! 数值一致，两边都来自同一份注册表。
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod byproduct_atlas;
+mod byproduct_examples;
 pub mod chest;
 mod layout;
+pub mod multiblock_codec;
+mod multiblock_codec_io;
+pub mod multiblock_expand;
+pub mod overclock_hint;
 mod readout;
 mod recipes;
 mod tanks;
 
 pub use layout::{fill, hide_power, layout, sized_layout, totals, TankCell, IN_SLOTS, OUT_SLOTS};
-pub use recipes::{recipe_pick, RecipeFluids, RecipeRow};
+pub use recipes::{input_ghost, recipe_allows, recipe_pick, RecipeFluids, RecipeRow};
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
-use mw_machine::{Machine, MachineView, Status};
-use mw_ui::machine::{MachineModel, MachineSpec, Tone};
+use mw_machine::{FaceMode, Machine, MachineView, Status};
+use mw_ui::machine::{FaceIo, MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
+
+/// 把机器的通行设置转换成窗口按东、西、上、下、南、北绘制的状态。
+pub fn face_io(faces: u16) -> [FaceIo; 6] {
+    std::array::from_fn(|face| match FaceMode::of(faces, face) {
+        FaceMode::Both => FaceIo::Both,
+        FaceMode::In => FaceIo::In,
+        FaceMode::Out => FaceIo::Out,
+        FaceMode::Closed => FaceIo::Closed,
+    })
+}
 
 /// 一次界面会话内借用机器。`finish` 之前不要推进机器。
 pub struct MachineAdapter<'a> {
@@ -194,6 +210,10 @@ impl MachineModel for MachineAdapter<'_> {
         readout::tone(self.machine.status())
     }
 
+    fn face_io(&self) -> Option<[FaceIo; 6]> {
+        Some(face_io(self.machine.faces()))
+    }
+
     fn readout(&self) -> Option<String> {
         let batches = self.machine.batches();
         Some(readout::line(batches.first(), self.pick.as_ref()))
@@ -201,6 +221,18 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
         slot < IN_SLOTS && self.machine.input.space(item.0) > 0
+    }
+
+    fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
+        if !self.accepts(slot, item) {
+            return false;
+        }
+        recipe_allows(self.recipes().as_ref(), item)
+            .unwrap_or_else(|| self.machine.accepts_input(item.0))
+    }
+
+    fn ghost(&self, slot: usize) -> Option<ItemId> {
+        input_ghost(&self.slots, IN_SLOTS, self.recipes().as_ref(), slot)
     }
 
     fn recipes(&self) -> Option<RecipePick> {

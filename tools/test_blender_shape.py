@@ -74,5 +74,21 @@ class Shape(unittest.TestCase):
         self.assertTrue(same(faces, faces_of(out)))
 
 
+class Package(unittest.TestCase):
+    def test_bundled_rules_import_on_their_own(self):
+        """装好的插件身边没有仓库：打进包里的检查代码要能单独导入。"""
+        import subprocess
+        import tempfile
+        import zipfile
+
+        from blender_addon import build
+
+        with tempfile.TemporaryDirectory() as folder:
+            zipfile.ZipFile(build(folder)).extractall(folder)
+            code = "import sys; sys.path.insert(0, sys.argv[1]); import rig_model_import"
+            game = str(Path(folder) / "mw_bbmodel" / "game")
+            subprocess.run([sys.executable, "-I", "-B", "-c", code, game], check=True, cwd=folder)
+
+
 if __name__ == "__main__":
     unittest.main()

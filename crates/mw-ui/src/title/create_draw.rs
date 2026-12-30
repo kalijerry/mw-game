@@ -260,6 +260,14 @@ impl CreatePage {
             breakpoint: bp,
             ..ButtonOptions::default()
         };
+        self.draw_footer_extras(out, bp, reduced);
         draw_button(out, back, &crate::i18n::tr("ui.manage.back"), &back_opts);
+        if self.rules_modal.open {
+            self.rules_modal
+                .draw(self.size, self.pointer, &self.gamerules, out, reduced);
+        } else if self.options_modal.open {
+            self.options_modal
+                .draw(self.size, self.pointer, &self.world_options, out, reduced);
+        }
     }
 }

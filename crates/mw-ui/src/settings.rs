@@ -3,6 +3,7 @@
 mod access;
 mod appearance;
 pub mod audio;
+mod audio_registry;
 mod dev;
 pub use dev::dev_tools_default;
 mod audio_spatial;
@@ -11,6 +12,7 @@ mod control;
 mod cover;
 mod fields;
 mod graphics_backend;
+mod io;
 mod light_grid;
 mod live;
 mod map_info;
@@ -103,7 +105,8 @@ pub struct Settings {
     pub backend_override: bool,
     /// 材质包，下次进世界生效。
     pub block_pack: BlockPack,
-    /// 材质精度，像素；0 或不归当前包时用默认档，见 [`Settings::pack_size`]。
+    /// 材质精度，像素；0 或无效值用默认档，见 [`Settings::pack_size`]。
+    #[serde(deserialize_with = "block_pack::read_size")]
     pub texture_size: u32,
     /// 近处的树叶画成伸出方块的叶簇。
     pub bushy_leaves: bool,
@@ -117,6 +120,9 @@ pub struct Settings {
     pub depth_blur: bool,
     /// 光追全局光照，只有最高档光影有。
     pub global_light: bool,
+    /// 天际融合雾效：将天空背景色自然混入地形视距边缘雾气。
+    #[serde(default)]
+    pub improved_fog: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
     /// 界面风格与明暗。
@@ -127,6 +133,9 @@ pub struct Settings {
     pub show_fps: bool,
     /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
     pub look_panel: bool,
+    /// 实时朝向虚影预览：手持带朝向或状态方块时显示落格轮廓与正面指示箭头。
+    #[serde(default = "default_true")]
+    pub build_ghost_preview: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
     /// 小地图下方信息栏的项。
@@ -139,6 +148,9 @@ pub struct Settings {
     /// 隐私模式（直播/录屏）：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
     #[serde(default)]
     pub privacy_mode: bool,
+    /// 是否在多人 HUD 显示同维玩家方位指示条（仍受服务端 `locatorBar` 规则与隐私模式约束）。
+    #[serde(default = "default_true")]
+    pub show_locator_bar: bool,
     /// 死亡点历史：新死亡发生时保留旧死亡点（已转为普通路标）；关闭时只留最近 3 个。
     #[serde(default)]
     pub keep_death_history: bool,
@@ -210,16 +222,19 @@ impl Default for Settings {
             glow: false,
             depth_blur: false,
             global_light: true,
+            improved_fog: false,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
+            build_ghost_preview: true,
             map_marks: MapMarks::default(),
             map_info: MapInfo::default(),
             light_grid: LightGrid::default(),
             minimap: Minimap::default(),
             privacy_mode: false,
+            show_locator_bar: true,
             keep_death_history: false,
             scene_hints: SceneHintMode::default(),
             advanced_tips: false,
@@ -237,62 +252,5 @@ impl Default for Settings {
             quest_groups: None,
             bookmarks: Vec::new(),
         }
-    }
-}
-
-impl Settings {
-    /// 将所有数值与子结构字段收敛到合法范围。
-    pub fn clamped(mut self) -> Self {
-        self.locale = crate::i18n::Locale::parse(&self.locale)
-            .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
-        self.render_distance = self.render_distance.clamp(2, MAX_VIEW_CHUNKS);
-        self.detail_distance = self.detail_distance.clamp(2, MAX_VIEW_CHUNKS);
-        let (sim_lo, sim_hi) = sim_distance_bounds(self.render_distance);
-        self.simulation_distance = self.simulation_distance.clamp(sim_lo, sim_hi);
-        self.fov = self.fov.clamp(50.0, 110.0);
-        self.fly_speed = if self.fly_speed > 0.0 {
-            self.fly_speed.clamp(2.0, 200.0)
-        } else {
-            0.0
-        };
-        self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
-        if self.gui_scale > 0.0 {
-            self.gui_scale = self.gui_scale.clamp(1.0, 3.0);
-        } else {
-            self.gui_scale = 0.0;
-        }
-        self.master_volume = self.master_volume.clamp(0.0, 1.0);
-        self.sim_threads = self.sim_threads.clamp(1, MAX_THREADS);
-        self.chunk_threads = self.chunk_threads.clamp(1, MAX_THREADS);
-        self.accessibility = self.accessibility.clamped();
-        self.audio = self.audio.clamped();
-        self.upscale = self.upscale.clamped();
-        self.upscale.needs_smoothing = self.shaders.needs_smoothing();
-        self.output_device = self
-            .output_device
-            .map(|d| d.trim().to_owned())
-            .filter(|d| !d.is_empty());
-        if !FPS_CAPS.contains(&self.fps_cap) {
-            self.fps_cap = 0;
-        }
-        self
-    }
-
-    /// 序列化为格式化的 JSON 字符串。
-    pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).expect("settings must be serializable")
-    }
-
-    /// 文件损坏时返回错误，由调用方决定是否改用默认值。
-    pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
-        let value: serde_json::Value = serde_json::from_str(text)?;
-        let missing_sim = value
-            .as_object()
-            .is_some_and(|map| !map.contains_key("simulation_distance"));
-        let mut settings: Settings = serde_json::from_value(value)?;
-        if missing_sim {
-            settings.simulation_distance = default_sim_distance(settings.render_distance);
-        }
-        Ok(settings.clamped())
     }
 }

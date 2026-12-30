@@ -29,6 +29,10 @@ pub(super) struct CreatePage {
     pub(super) creative: bool,
     pub(super) flat: bool,
     pub(super) edition: EditionChoice,
+    pub(super) gamerules: super::GameruleSelection,
+    pub(super) rules_modal: super::create_rules::RulesModal,
+    pub(super) world_options: super::WorldOptionsSelection,
+    pub(super) options_modal: super::create_options::OptionsModal,
     pub(super) available: PackSelection,
     pub(super) packs: PackSelection,
     pub(super) size: (f32, f32),
@@ -46,6 +50,10 @@ impl CreatePage {
             creative: false,
             flat: false,
             edition: EditionChoice::Full,
+            gamerules: super::GameruleSelection::default(),
+            rules_modal: super::create_rules::RulesModal::default(),
+            world_options: super::WorldOptionsSelection::default(),
+            options_modal: super::create_options::OptionsModal::default(),
             available: PackSelection::default(),
             packs: PackSelection::default(),
             size,
@@ -72,6 +80,10 @@ impl CreatePage {
         self.creative = false;
         self.flat = false;
         self.edition = EditionChoice::Full;
+        self.gamerules = super::GameruleSelection::default();
+        self.rules_modal.reset();
+        self.world_options = super::WorldOptionsSelection::default();
+        self.options_modal.reset();
         self.packs = self.available;
         self.focus = None;
         self.scroll_px = 0.0;
@@ -194,6 +206,11 @@ impl CreatePage {
     fn toggle_terrain(&mut self) {
         if self.can_pick_terrain() {
             self.flat = !self.flat;
+            self.world_options.preset = if self.flat {
+                super::WorldPresetChoice::Flat
+            } else {
+                super::WorldPresetChoice::Standard
+            };
             self.sounds.push(UiSound::Toggle(self.flat));
         } else {
             self.sounds.push(UiSound::Denied);
@@ -219,25 +236,39 @@ impl CreatePage {
         let p = self.panel_rect();
         let y = p.bottom() - PAD - 30.0;
         let back = Rect::new(p.right() - PAD - 92.0, y, 92.0, 30.0);
-        let create = Rect::new(back.x - 116.0, y, 108.0, 30.0);
-        (create, back)
+        (Rect::new(back.x - 116.0, y, 108.0, 30.0), back)
     }
 
     fn create(&self) -> Vec<TitleAction> {
+        let mut opts = self.world_options;
+        if !self.can_pick_terrain() && opts.preset == super::WorldPresetChoice::Flat {
+            opts.preset = super::WorldPresetChoice::Standard;
+        }
         vec![TitleAction::CreateWorld {
             seed_text: self.buf.trim().to_owned(),
             profile: self.profile,
-            creative: self.creative,
+            creative: self.creative && !opts.hardcore,
             flat: self.flat && self.can_pick_terrain(),
             packs: self.packs,
             edition: self.edition,
+            gamerules: self.gamerules,
+            world_options: opts,
         }]
     }
 
     pub(super) fn click_mode_index(&mut self, idx: usize) {
         let picked = idx > 0;
+        if self.world_options.hardcore && picked {
+            self.sounds.push(UiSound::Denied);
+            return;
+        }
         if picked != self.creative {
             self.creative = picked;
+            self.world_options.mode = if picked {
+                super::CreateModeChoice::Creative
+            } else {
+                super::CreateModeChoice::Survival
+            };
             self.sounds.push(UiSound::Tab);
         }
     }

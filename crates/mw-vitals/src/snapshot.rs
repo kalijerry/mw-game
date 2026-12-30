@@ -1,9 +1,9 @@
 //! 动态状态的完整快照，供领域包编码与还原；不含 [`crate::VitalsConfig`]。
 
-use crate::{Vitals, VitalsConfig};
+use crate::{StatusEffects, Vitals, VitalsConfig};
 
-/// [`Vitals`] 的全部动态字段（生命、氧气与各计时器）。数值都以点或毫秒计。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// [`Vitals`] 的全部动态字段（生命、氧气、各计时器与生效中的状态效果）。数值都以点或毫秒计。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
     pub health: u32,
     pub air_ms: u32,
@@ -17,8 +17,14 @@ pub struct Snapshot {
     pub suffocate_ms: u32,
     pub void_ms: u32,
     pub starve_ms: u32,
+    /// 累计冻伤计量槽（整数毫秒）。
+    pub freeze_ms: u32,
+    /// 满冻伤后触发伤害的间隔计时（整数毫秒）。
+    pub freeze_tick_ms: u32,
     pub dead: bool,
     pub invulnerable: bool,
+    /// 生效中的定时状态效果（空时编码与旧版本完全一致）。
+    pub effects: StatusEffects,
 }
 
 impl Vitals {
@@ -37,8 +43,11 @@ impl Vitals {
             suffocate_ms: self.suffocate_ms,
             void_ms: self.void_ms,
             starve_ms: self.starve_ms,
+            freeze_ms: self.freeze_ms,
+            freeze_tick_ms: self.freeze_tick_ms,
             dead: self.dead,
             invulnerable: self.invulnerable,
+            effects: self.effects.clone(),
         }
     }
 
@@ -57,6 +66,9 @@ impl Vitals {
         v.suffocate_ms = s.suffocate_ms;
         v.void_ms = s.void_ms;
         v.starve_ms = s.starve_ms;
+        v.freeze_ms = s.freeze_ms.min(v.cfg.freeze_full_ms);
+        v.freeze_tick_ms = s.freeze_tick_ms;
+        v.effects = s.effects.clone();
         v.dead = v.health == 0;
         v.invulnerable = s.invulnerable;
         v

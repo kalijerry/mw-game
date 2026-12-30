@@ -1,7 +1,7 @@
 //! 预览中只推进样板人的步态和配饰，机位旋转不会给弹簧施加假速度。
 use super::Motion;
 use glam::DVec3;
-use mw_scene::voxel::figure::{Dresser, FigureBook, FigureDraw, Person, Style, Walkers};
+use mw_scene::voxel::figure::{Dresser, FigureBook, FigureDraw, Outfit, Person, Style, Walkers};
 use mw_scene::voxel::ChunkMesh;
 
 #[derive(Default)]
@@ -15,7 +15,7 @@ impl Mannequin {
     pub(super) fn frame(
         &mut self,
         book: &FigureBook,
-        id: &str,
+        outfit: Option<std::sync::Arc<Outfit>>,
         style: Style,
         action: Motion,
         dt: f32,
@@ -42,7 +42,7 @@ impl Mannequin {
             held_outline: Vec::new(),
             off_outline: Vec::new(),
             model: book.get(style),
-            outfit: book.outfit(id).cloned(),
+            outfit,
         };
         (self.dresser.meshes(&[draw], 1, 0, dt).0, rise)
     }

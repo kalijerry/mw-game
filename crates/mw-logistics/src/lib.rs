@@ -78,6 +78,7 @@ pub mod port;
 pub mod pump;
 pub mod quarry;
 pub mod route;
+pub mod storage_wall;
 pub mod store;
 pub mod supply;
 pub mod tag;

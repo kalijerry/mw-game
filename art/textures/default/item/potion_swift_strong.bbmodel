@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_swift_strong",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "a971b121-3dcd-58bb-a4b5-e6de7532a278",
+			"name": "potion_swift_strong",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a971b121-3dcd-58bb-a4b5-e6de7532a278"
+	],
+	"textures": [
+		{
+			"uuid": "a1db4fd3-5a8b-5e73-8d5d-251fc46f9a0e",
+			"name": "potion_swift_strong.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABVElEQVR4nGNgGPKAEZvg/89b/zPc3sDw7vQbMP/4hUcMh6/8YOg8fBVDPQs2A94tmwPXZKvDARY794KLRBeAANQV+FzAhC4QUr3o/9ayOoYKrzKw5q4lt+Byhk4ZEIORACO65oUtvgwn3zExnD5zByxmaqICZp8+dBXMv3v8GMP5fTPg+hjRNWffF2CIloGILX0CoY/t/Qem/xx+xGAkexjFEBZ0J4EUHzr8iIHFVo7hZsQOiGAEJDyUD1ehK2eAG2Bqpw12OgzANKt5vwLTfxWqGJgfHGBgkGXGHYgZ63jAzrw79Rpc7NZWMYZbE46BNf9VcMBwAROMAQqk/4sXgdnK2VoQwdsbwC5QnlDFwBgbx2DXoIBhAAoot9X+D0oDWzKN//8/l/pfKe7+f1W7+WA+CIPkXVVNUaISI2GA4lrZ0gocJuhReGbldIYHd45jTXxkAwBsl6cp+rB9aQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-editor"
+}

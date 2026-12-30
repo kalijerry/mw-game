@@ -39,6 +39,8 @@ pub enum Screen {
     Site(Box<SiteScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Casting(Box<crate::casting_screen::CastingScreen>),
+    /// 制图台专用界面（放大比例 / 复制分身 / 锁定副本）。
+    Cartography(Box<crate::cartography_screen::CartographyScreen>),
     /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
     Enchant(Box<crate::enchant_screen::EnchantScreen>),
     /// 载具蓝图工坊与车队/停靠管理面板。
@@ -57,6 +59,7 @@ pub enum Screen {
 }
 
 pub struct Ui {
+    pub(crate) text_sel: crate::text_select::TextSelect,
     pub screen: Screen,
     pub settings: Settings,
     pub(crate) size: (f32, f32),
@@ -67,6 +70,9 @@ pub struct Ui {
     pub(crate) quests: Option<Box<crate::quest_screen::QuestScreen>>,
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
+    pub(crate) sound_catalog: Vec<crate::sound_mute_page::SoundCatalogItem>,
+    pub(crate) recent_sounds: Vec<(String, crate::settings::audio::SoundChannel)>,
+    pub(crate) sound_mute_notice: Option<String>,
     pub(crate) sounds: Vec<crate::ui_audio::UiSound>,
     /// 宿主报告的按键场景（空即步行）和是否在飞；打开轮盘时的场景另记一份。
     pub(crate) key_scene: (Option<mw_keymap::Scene>, bool),
@@ -79,12 +85,14 @@ pub struct Ui {
     pub(crate) bookmarks: mw_items::BookmarkStore,
     pub(crate) hud_tracker: crate::hud_tracker::HudTrackerConfig,
     pub(crate) hud_avoid: Vec<crate::draw::Rect>,
+    pub(crate) quest_tracker_external: bool,
     /// 玩家是否死亡：死亡时 HUD 不画准星（死亡界面盖在上面），由 voxel_app 每帧同步。
     pub dead: bool,
     pub(crate) col_nav: crate::pad_nav::ThreeColNav,
     pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
+    pub(crate) plan_panel: Option<Box<crate::ui_lookup_win::PlanPanel>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
     pub(crate) lab: Vec<crate::menu::LabRow>,
     pub(crate) lan: Option<crate::menu::LanStatus>,
@@ -92,6 +100,14 @@ pub struct Ui {
     pub(crate) scale: f32,
     /// 当前局饮食营养平衡视图快照（创造模式为 `None`）。
     pub(crate) diet: Option<crate::diet_panel::DietView>,
+    /// 服务端按触达范围与锁权限汇总的附近可用箱子物品总量（只读展示与规划预览用）。
+    pub(crate) nearby_stock: std::collections::BTreeMap<mw_items::ItemId, u32>,
+    /// 纯底座进度里程碑树与单玩家进度/统计快照（零玩法包可用）。
+    pub(crate) adv_tree: mw_quest::AdvTree,
+    pub(crate) adv_progress: mw_quest::AdvProgress,
+    pub(crate) adv_loaded: bool,
+    pub(crate) player_stats: mw_quest::PlayerStats,
+    pub(crate) pending_adv_toasts: Vec<mw_quest::AdvNode>,
 }
 
 impl Ui {
@@ -114,6 +130,11 @@ impl Ui {
         self.lan = status;
     }
 
+    /// 替换服务端同步来的附近可用箱子合成库存总量。
+    pub fn set_nearby_stock(&mut self, stock: std::collections::BTreeMap<mw_items::ItemId, u32>) {
+        self.nearby_stock = stock;
+    }
+
     /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
     pub fn set_look(&mut self, card: Option<crate::look_card::LookCard>) {
         self.look = card;
@@ -131,6 +152,7 @@ impl Ui {
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
         let bookmarks = mw_items::BookmarkStore::migrate_legacy_keys(&settings.bookmarks);
         Self {
+            text_sel: Default::default(),
             screen: Screen::Hud,
             settings,
             size,
@@ -139,6 +161,9 @@ impl Ui {
             quests: None,
             audio_devices: Vec::new(),
             audio_notice: None,
+            sound_catalog: Vec::new(),
+            recent_sounds: Vec::new(),
+            sound_mute_notice: None,
             sounds: Vec::new(),
             key_scene: Default::default(),
             wheel_scene: Default::default(),
@@ -149,15 +174,23 @@ impl Ui {
             bookmarks,
             hud_tracker: Default::default(),
             hud_avoid: Vec::new(),
+            quest_tracker_external: false,
             dead: false,
             col_nav: Default::default(),
             overlay_hidden: false,
             flow: None,
+            plan_panel: None,
             lab: Vec::new(),
             lan: None,
             touch: false,
             scale: 1.0,
             diet: None,
+            nearby_stock: Default::default(),
+            adv_tree: mw_quest::default_advancements(),
+            adv_progress: mw_quest::AdvProgress::default(),
+            adv_loaded: false,
+            player_stats: mw_quest::PlayerStats::default(),
+            pending_adv_toasts: Vec::new(),
         }
     }
 
@@ -165,6 +198,7 @@ impl Ui {
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         self.flow = None;
+        self.plan_panel = None;
         match &mut self.screen {
             Screen::Menu(m) => m.set_size(size),
             // 宿主画的窗口自己排版；缩放窗口不能丢掉正在写的内容。
@@ -191,6 +225,7 @@ impl Ui {
         self.rail.preset = None;
         self.col_nav.action_menu = None;
         self.flow = None;
+        self.plan_panel = None;
         self.screen = Screen::Hud;
     }
 
@@ -204,6 +239,7 @@ impl Ui {
         self.dock.window.close();
         let mut screen = MachineScreen::new(self.size, machine, capacity);
         screen.set_reduced_motion(self.settings.accessibility.reduces_motion());
+        screen.panel.clone_on_middle = self.creative;
         self.screen = Screen::Machine(Box::new(screen));
     }
 }

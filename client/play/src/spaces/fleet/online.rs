@@ -92,7 +92,6 @@ impl VoxelGame {
                 self.drive_vehicle(key);
             }
         }
-        self.dim.spaces.apply_remote_armor(frame, &self.registry);
         self.settle_on(frame);
         stirred.into_iter().collect()
     }
@@ -100,9 +99,7 @@ impl VoxelGame {
     /// 下一次问服务端时带什么。还没进场时为 `None`，不用问。
     pub fn vehicle_ask(&self) -> Option<VehicleAsk> {
         let yard = self.dim.spaces.yard.as_ref()?;
-        self.remote_ready().then(|| VehicleAsk {
-            known: yard.online.playback.known(),
-        })
+        self.remote_ready().then(|| yard.online.playback.ask())
     }
 
     /// 联机时的每帧驾驶，与单机的 `drive` 对应。
@@ -116,6 +113,7 @@ impl VoxelGame {
         self.dim.spaces.riders.follow(dt);
         self.dim.spaces.fall.follow_remote(dt);
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
+            self.dim.spaces.naval_fx.tick(dt);
             return input;
         }
         self.check_driver(&mut input);
@@ -138,6 +136,7 @@ impl VoxelGame {
             yard.turn_blades(now_ms);
         }
         self.follow_seat(now_ms);
+        self.tick_naval_fx(dt);
         input
     }
 
@@ -184,6 +183,7 @@ impl VoxelGame {
         host.riders = Default::default();
         host.rider.forget_path();
         host.fall.clear_remote();
+        host.naval_fx.reset();
         let Some(yard) = host.yard.as_mut() else {
             return;
         };

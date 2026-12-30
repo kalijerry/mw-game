@@ -35,6 +35,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "mainline"
     "omni"
     "specialty"
+    "wax"
     "swords"
     "hoes"
     "wooden_shield"
@@ -47,38 +48,37 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "assay"
     "warden"
     "ruins"
+    "hull"
+    "pistons"
+    "cave_biomes"
+    "note_block"
+    "glide"
+    "paper"
+    "display_frame"
+    "cartography"
+    "transport_auto"
+    "mobility"
+    "emitters"
+    "surface_biomes"
+    "signal_extra"
+    "connectors"
+    "brewing"
+    "composter"
+    "bone"
+    "bone_meal"
+    "base_wheat"
+    "base_crops"
+    "base_saplings_core"
+    "base_saplings_extra"
+    "base_world_flora"
+    "tactical_arms"
+    "dyes_extra"
+    "camping"
+    "jukebox"
+    "portable_storage"
+    "fishing_loot"
+    "copper_golem"
 };
 
-// 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
-pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
-    match theme {
-        "swords" => Some(&["wooden_sword", "stone_sword", "copper_sword", "iron_sword"]),
-        "hoes" => Some(&["wooden_hoe", "stone_hoe", "copper_hoe", "iron_hoe"]),
-        "wooden_shield" => Some(&["shield_wood"]),
-        "blast_furnace" => Some(&["blast_furnace"]),
-        "smoker" => Some(&["smoker"]),
-        "anvil" => Some(&["anvil"]),
-        // 末尾新增的主题走这里，排在上面几组之后，不挪动它们的编号。
-        "pack_upgrades" => Some(&[
-            "pack_up_pickup",
-            "pack_up_magnet",
-            "pack_up_feed",
-            "pack_up_refill",
-            "pack_up_deposit",
-            "pack_up_compact",
-        ]),
-        "ruins" => Some(&["ruin_trace", "ruin_pattern"]),
-        "hammers" => Some(&["copper_hammer", "iron_hammer"]),
-        "preserve" => Some(&[
-            "smoked_meat",
-            "salted_meat",
-            "salted_fish",
-            "smoked_fish",
-            "dried_berry",
-            "dried_mushroom",
-        ]),
-        "assay" => Some(&["streak_plate"]),
-        "warden" => Some(&["echo_shard", "echo_plate", "echo_pick", "echo_chestplate"]),
-        _ => None,
-    }
-}
+mod tool_group;
+pub(crate) use tool_group::tool_group;

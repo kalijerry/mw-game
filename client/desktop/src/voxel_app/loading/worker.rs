@@ -3,11 +3,13 @@
 //! 本模块不接触窗口句柄或图形设备，严格遵守决策 0003。
 
 pub(super) mod continue_flow;
+mod prepare;
+pub(super) use prepare::prepare_one;
 
 use super::super::shell::fresh_seed;
 use super::state::NewDirGuard;
 use crate::storage;
-use crate::voxel_app::hosting::{self, Hosted, Route};
+use crate::voxel_app::hosting::Hosted;
 use mw_play::VoxelGame;
 use mw_ui::loading_screen::LoadingPhase;
 use std::path::PathBuf;
@@ -26,6 +28,8 @@ pub(in crate::voxel_app) enum WorkerJob {
         packs: Option<mw_ui::PackSelection>,
         edition: mw_play::Edition,
         preset: Option<&'static str>,
+        gamerules: Option<Box<mw_ui::GameruleSelection>>,
+        world_options: Option<Box<mw_ui::WorldOptionsSelection>>,
     },
     OpenWorld {
         slug: String,
@@ -160,6 +164,8 @@ fn run_worker(
             packs,
             edition,
             preset,
+            gamerules,
+            world_options,
         } => {
             if is_cancelled(&cancel) {
                 return;
@@ -183,6 +189,7 @@ fn run_worker(
                 packs,
                 edition,
                 preset,
+                (gamerules, world_options),
                 &cancel,
                 &mut emit,
             );
@@ -213,6 +220,7 @@ fn run_worker(
                 None,
                 mw_play::Edition::default(),
                 None,
+                (None, None),
                 &cancel,
                 &mut emit,
             );
@@ -235,6 +243,7 @@ fn run_worker(
                 packs,
                 mw_play::Edition::default(),
                 preset,
+                (None, None),
                 &cancel,
                 &mut emit,
             );
@@ -242,58 +251,4 @@ fn run_worker(
         }
         WorkerJob::Continue => continue_flow::run_continue(job_id, prepare_grid, &cancel, &tx),
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn prepare_one(
-    prepare_grid: bool,
-    world: Option<PathBuf>,
-    seed: i64,
-    profile: mw_play::WorldProfile,
-    creative: bool,
-    packs: Option<mw_ui::PackSelection>,
-    edition: mw_play::Edition,
-    preset: Option<&'static str>,
-    cancel: &AtomicBool,
-    on_phase: &mut dyn FnMut(LoadingPhase),
-) -> Result<Option<PreparedWorld>, String> {
-    if is_cancelled(cancel) {
-        return Ok(None);
-    }
-    on_phase(LoadingPhase::LoadPacks);
-    let settings = storage::load_settings().0;
-    let (models, problems, icons) = crate::voxel_pack::models_and_icons();
-    problems.iter().for_each(|p| eprintln!("{p}"));
-    let (budget, view_cfg) = super::super::pacing::requested_view(&settings);
-    let radius_h = view_cfg.radius_h;
-    if is_cancelled(cancel) {
-        return Ok(None);
-    }
-    let route = hosting::plan(world.as_deref())?;
-    if let Route::Create(dir) = &route {
-        on_phase(LoadingPhase::LoadWorld);
-        hosting::create(dir, seed, profile.clone(), creative, packs, edition, preset)?;
-    }
-    let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
-    if is_cancelled(cancel) {
-        return Ok(None);
-    }
-    let rigs = crate::moving::stock::Stock::begin(&game);
-    let grid = prepare_grid.then(|| {
-        crate::probe::timed("load.grid.table", || {
-            crate::voxel_grid::prepare_materials(&game)
-        })
-    });
-    Ok(Some(PreparedWorld {
-        world: None,
-        icons: Some(icons),
-        grid,
-        rigs,
-        settings,
-        radius_h,
-        game,
-        hosted: Some(hosted),
-        notes,
-        created_guard: None,
-    }))
 }

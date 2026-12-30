@@ -5,6 +5,7 @@
 //! - 断缝联动 [`crate::flood`] 破口进水与内部隔舱合并，屈曲/凹陷/断缝联动 [`crate::aero`]；
 //! - 超阈值局部凹陷由 [`crate::armor_collider`] 按滞回阈值触发碰撞体更新。
 use crate::armor_bridge::apply_armor_breaches;
+use crate::armor_carry::carry_state;
 use crate::armor_collider::{clearance_offset, ArmorColliderState};
 use crate::armor_detach::{apply_detached_fragments, refresh_neighbor_normals};
 pub use crate::armor_query::{AeroCellDegrade, TurretRingDrag};
@@ -81,16 +82,24 @@ impl World {
         let Some(craft) = self.crafts.get_mut(&id) else {
             return Err(ArmorError::InvalidInput(format!("不存在载具 {id:?}")));
         };
+        // 已经挂着装甲的（改过格子重新编译）把损伤带过去。
+        let state = craft.armor.as_ref().map_or_else(ArmorState::new, |old| {
+            carry_state(&old.topology, &old.state, &topology)
+        });
+        let severed = state.severed_seam_count();
         craft.armor = Some(CraftArmor {
             inputs: inputs.to_vec(),
             topology,
-            state: ArmorState::new(),
+            state,
             budget,
             tuning,
             root_cell,
             collider_state: ArmorColliderState::default(),
-            last_severed_count: 0,
+            last_severed_count: severed,
         });
+        if severed > 0 {
+            craft.refresh(&self.tune);
+        }
         Ok(())
     }
 

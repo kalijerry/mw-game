@@ -39,6 +39,12 @@ impl ArmorState {
         self.seam_efficiency_override.get(&seam).copied()
     }
 
+    /// 返回全部战地焊接效率覆盖项（按 [`SeamId`] 升序）。
+    #[must_use]
+    pub const fn seam_efficiency_overrides(&self) -> &BTreeMap<SeamId, f32> {
+        &self.seam_efficiency_override
+    }
+
     /// 设置或清除战地焊接覆盖的接缝效率。
     pub fn set_seam_efficiency_override(&mut self, seam: SeamId, efficiency: Option<f32>) {
         match efficiency {

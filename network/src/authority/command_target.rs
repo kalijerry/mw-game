@@ -31,6 +31,7 @@ impl AuthorityCommand {
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
+            | Self::Gun(_)
             | Self::Deck(_)
             | Self::FeedHound { .. }
             | Self::TendAnimal { .. }
@@ -52,6 +53,7 @@ impl AuthorityCommand {
                 chunk_of_block(pos)
             }
             Self::PlaceBlock { pos, .. }
+            | Self::PickBlock { pos, .. }
             | Self::Break { pos, .. }
             | Self::BreakChain { pos, .. }
             | Self::Use { pos, .. }
@@ -74,10 +76,12 @@ impl AuthorityCommand {
                 | Self::TendAnimal { .. }
                 | Self::Boat { .. }
                 | Self::Vehicle { .. }
+                | Self::Gun(_)
                 | Self::Deck(_)
                 | Self::Village { .. }
                 // 铭刻只改自己的背包和历练，回执不带目标区块。
                 | Self::Enchant(_)
+                | Self::PickBlock { .. }
         ) || chunk == self.chunk_pos()
     }
 
@@ -103,6 +107,7 @@ impl AuthorityCommand {
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
+            | Self::Gun(_)
             | Self::Deck(_)
             | Self::FeedHound { .. }
             | Self::TendAnimal { .. }
@@ -120,6 +125,7 @@ impl AuthorityCommand {
             | Self::Sleep { .. }
             | Self::Interact { .. }
             | Self::PlaceBlock { .. }
+            | Self::PickBlock { .. }
             | Self::Break { .. }
             | Self::BreakChain { .. }
             | Self::Use { .. }

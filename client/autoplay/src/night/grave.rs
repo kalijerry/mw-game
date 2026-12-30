@@ -29,6 +29,12 @@ pub(crate) fn grave_abandon_reason(
     None
 }
 
+/// 判定这次死亡是否应把遗物箱加入待取队列。
+/// 死于岩浆时遗物箱紧邻或浸在岩浆中，且重生后远端区块未载入无法预检，入队易导致回跑再死。
+pub(crate) fn should_queue_grave(source: mw_play::DamageSource, lava_deaths: u32) -> bool {
+    source != mw_play::DamageSource::Lava && lava_deaths < 2
+}
+
 impl Bot {
     /// 死过的话，天亮后回去拿遗物箱；高危（岩浆、取箱死亡）或超过重试上限则放弃并回退重建基础工具。
     pub fn fetch_grave(&mut self) {
@@ -134,7 +140,17 @@ impl Bot {
 
 #[cfg(test)]
 mod tests {
-    use super::{grave_abandon_reason, MAX_GRAVE_ATTEMPTS};
+    use super::{grave_abandon_reason, should_queue_grave, MAX_GRAVE_ATTEMPTS};
+    use mw_play::DamageSource;
+
+    #[test]
+    fn skips_lava_death_when_queueing_grave() {
+        assert!(!should_queue_grave(DamageSource::Lava, 1));
+        assert!(!should_queue_grave(DamageSource::Lava, 2));
+        assert!(!should_queue_grave(DamageSource::Fall, 2));
+        assert!(should_queue_grave(DamageSource::Fall, 0));
+        assert!(should_queue_grave(DamageSource::Fall, 1));
+    }
 
     #[test]
     fn abandons_when_attempts_reach_cap() {

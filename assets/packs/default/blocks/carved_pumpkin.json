@@ -1,0 +1,11 @@
+{
+  "base:carved_pumpkin": {
+    "faces": {
+      "down": "cloth_orange",
+      "front": "rig_lamp_amber",
+      "side": "cloth_orange",
+      "up": "cloth_yellow"
+    },
+    "model": "faces"
+  }
+}

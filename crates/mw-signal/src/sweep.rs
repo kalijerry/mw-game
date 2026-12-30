@@ -4,7 +4,7 @@
 //! 不用时间轮、驱动计数和待算名单，它们在离开全算时重建。两种算法逐步结果相同。
 
 use crate::step::SLOTS;
-use crate::{driver_ref, net_ref, Circuit, Pending, NONE};
+use crate::{driver_ref, net_ref, Circuit, Op, Pending, NONE};
 
 impl Circuit {
     /// 换成全算：把时间轮里的变化排进各元件的队列。
@@ -88,7 +88,11 @@ impl Circuit {
                 }
                 continue;
             }
-            let level = t.pipe[i] as u8 & 15;
+            let level = if t.locked[i] {
+                self.value[at]
+            } else {
+                t.pipe[i] as u8 & 15
+            };
             if self.value[at] != level {
                 self.value[at] = level;
                 if t.flips[i] == 0 {
@@ -102,12 +106,37 @@ impl Circuit {
         self.value[NONE as usize] = 0;
         let mut busy = 0;
         for i in 0..n {
-            let delay = t.delay[i];
+            let delay = self.drivers.delay[i];
             if delay == 0 {
                 continue;
             }
-            let [a, l, r] = t.input[i].map(|r| self.value[r as usize]);
-            let level = t.op[i].eval(a, l, r, t.goal[i]);
+            let input = self.drivers.input[i];
+            let [_, l, r] = input.map(|r| self.value[r as usize]);
+            let mut a = self.meter_back(i, input);
+            let t = &mut self.drivers;
+            let op = t.op[i];
+            if matches!(op, Op::Compare | Op::Subtract) {
+                a = a.max(t.back_analog[i]);
+            }
+            if op == Op::Pass {
+                let mask = t.side_lock_mask[i];
+                let now_locked = (mask & 1 != 0 && l > 0) || (mask & 2 != 0 && r > 0);
+                t.locked[i] = now_locked;
+                if now_locked {
+                    let cur = self.value[driver_ref(i as u32) as usize];
+                    t.goal[i] = cur;
+                    let fill_mask = if delay < 8 {
+                        (1u32 << (4 * delay)) - 1
+                    } else {
+                        u32::MAX
+                    };
+                    t.pipe[i] = (u32::from(cur) * 0x1111_1111) & fill_mask;
+                    continue;
+                }
+            } else {
+                t.locked[i] = false;
+            }
+            let level = op.eval(a, l, r, t.goal[i]);
             busy += usize::from(level != t.goal[i]);
             t.goal[i] = level;
             t.pipe[i] = (t.pipe[i] >> 4) | (u32::from(level) << (4 * (delay - 1)));

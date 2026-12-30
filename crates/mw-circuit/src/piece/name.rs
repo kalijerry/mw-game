@@ -48,6 +48,61 @@ impl Piece {
                 if set { "_on" } else { "" },
                 FACINGS[usize::from(front & 3)]
             ),
+            Self::SignalBlock => crate::extra_blocks::SIGNAL_BLOCK.to_owned(),
+            Self::CopperBulb { tier, lit } => {
+                let (base, _) = COPPER_BULB_TIERS[usize::from(tier) % COPPER_BULB_TIERS.len()];
+                format!("{base}{}", if lit { "_on" } else { "" })
+            }
+            Self::ExtraPlate { kind, on } => {
+                let short = PlateKind::ALL
+                    .iter()
+                    .find(|x| x.0 == kind)
+                    .map_or("pressure_plate_stone", |x| x.1);
+                format!("base:{short}{}", if on { "_on" } else { "" })
+            }
+            Self::TripwireHook { on, front } => format!(
+                "base:tripwire_hook{}{}",
+                if on { "_on" } else { "" },
+                FACINGS[usize::from(front & 3)]
+            ),
+            Self::Tripwire { on } => {
+                if on {
+                    "base:tripwire_on".to_owned()
+                } else {
+                    "base:tripwire".to_owned()
+                }
+            }
+            Self::TrappedChest => crate::extra_blocks::TRAPPED_CHEST.to_owned(),
+            Self::IronDoor { upper, open } => IRON_DOORS
+                .iter()
+                .find(|d| (d.1, d.2) == (upper, open))
+                .map_or("", |d| d.0)
+                .to_owned(),
+            Self::IronTrapdoor { open } => {
+                if open {
+                    "base:iron_trapdoor_open".to_owned()
+                } else {
+                    "base:iron_trapdoor".to_owned()
+                }
+            }
+            Self::VibrationSensor { on } => {
+                if on {
+                    "base:vibration_sensor_on".to_owned()
+                } else {
+                    "base:vibration_sensor".to_owned()
+                }
+            }
+            Self::TunedVibrationSensor { on, front } => format!(
+                "base:tuned_vibration_sensor{}{}",
+                if on { "_on" } else { "" },
+                FACINGS[usize::from(front & 3)]
+            ),
+            Self::ResonanceCrystal => crate::extra_blocks::RESONANCE_CRYSTAL.to_owned(),
+            Self::Observer { on, front } => format!(
+                "base:observer{}{}",
+                if on { "_on" } else { "" },
+                FACINGS6[usize::from(front) % FACINGS6.len()]
+            ),
         }
     }
 
@@ -59,16 +114,35 @@ impl Piece {
     /// 在电路核心里是哪种件。芯片要看装了什么，由 [`crate::Site`] 决定，这里是 `None`。
     pub(crate) fn part(self) -> Option<Part> {
         Some(match self {
-            Self::Chip { .. } => return None,
+            Self::Chip { .. } | Self::Tripwire { .. } | Self::ResonanceCrystal => return None,
             Self::Wire(color) => Part::Wire { color },
-            Self::Switch(..) | Self::Sensor(_) => Part::Source,
-            Self::Lamp(_) | Self::Indicator(_) | Self::Door { .. } | Self::Receiver(_) => {
-                Part::Sink
-            }
+            Self::Switch(..)
+            | Self::Sensor(_)
+            | Self::SignalBlock
+            | Self::ExtraPlate { .. }
+            | Self::TripwireHook { .. }
+            | Self::TrappedChest
+            | Self::VibrationSensor { .. }
+            | Self::TunedVibrationSensor { .. } => Part::Source,
+            Self::Lamp(_)
+            | Self::Indicator(_)
+            | Self::Door { .. }
+            | Self::IronDoor { .. }
+            | Self::IronTrapdoor { .. }
+            | Self::CopperBulb { .. }
+            | Self::Receiver(_) => Part::Sink,
             Self::Gate(g, _, front) => {
                 let (op, delay) = g.op();
                 let dir = Dir::ALL[usize::from((front + 2) & 3)];
                 Part::Gate { op, dir, delay }
+            }
+            Self::Observer { front, .. } => {
+                let face = mw_signal::facing6_to_face(front)?;
+                let back = mw_signal::opposite_face(face)?;
+                Part::Port {
+                    outs: 1 << back,
+                    ins: 0,
+                }
             }
         })
     }
@@ -82,6 +156,7 @@ impl Piece {
     pub(crate) fn source_level(self) -> Option<u8> {
         match self {
             Self::Switch(_, on) => Some(if on { MAX_LEVEL } else { 0 }),
+            Self::SignalBlock => Some(MAX_LEVEL),
             _ => None,
         }
     }

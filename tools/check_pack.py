@@ -9,6 +9,7 @@ from PIL import Image
 from check_entity_models import check_entity_models
 from check_icons import check_icons
 from check_surfaces import check_surface_fields, check_surfaces
+from texture_tiers import check_sizes
 from check_templates import LIMITS, check_tilt, expand
 from check_ui_env import check_environment, check_gui_assets, check_gui_tokens, check_vector_fonts
 from pack_tables import read_blocks
@@ -218,7 +219,8 @@ def check_pack(pack):
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
             clump = bool(TWO_WIDE.search(sub.stem.removesuffix("_m"))) if layer else sub.stem.removesuffix("_m") in clumps
-            full = 2 * tile if clump else tile
+            atlas = sub.stem.startswith("rig_art_")  # 手画机器的整块贴图，进单独图集，4×4 层大小
+            full = 4 * tile if atlas else 2 * tile if clump else tile
             fits = im.size[0] == full or layer and 0 < im.size[0] < full and full % im.size[0] == 0  # a layer is scaled
             if not fits and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
@@ -234,6 +236,7 @@ def check_pack(pack):
                 if im.size != (32, 32):
                     errors.append(f"colormaps/{cmap}.png must be 32x32")
     check_surfaces(pack, errors); check_entity_models(pack, errors)
+    check_sizes(pack, errors)
     check_gui(pack, errors); check_layers(pack, errors); check_fonts(pack, errors)
     check_environment(pack, errors)
     return errors

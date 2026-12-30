@@ -60,6 +60,7 @@ fn filter_matches_machine_or_output_and_keeps_original_group_index() {
                 slots: vec![Some(CardRow {
                     inputs: vec![],
                     outputs: vec![(0, 1)],
+                    ..CardRow::default()
                 })],
             },
             CardGroup {
@@ -67,6 +68,7 @@ fn filter_matches_machine_or_output_and_keeps_original_group_index() {
                 slots: vec![Some(CardRow {
                     inputs: vec![],
                     outputs: vec![(1, 2)],
+                    ..CardRow::default()
                 })],
             },
         ],
@@ -98,6 +100,7 @@ fn filter_matches_machine_or_output_and_keeps_original_group_index() {
             slots: vec![Some(CardRow {
                 inputs: vec![],
                 outputs: vec![(0, 1)],
+                ..CardRow::default()
             })],
         },
         CardGroup {
@@ -105,6 +108,7 @@ fn filter_matches_machine_or_output_and_keeps_original_group_index() {
             slots: vec![Some(CardRow {
                 inputs: vec![],
                 outputs: vec![(1, 4)],
+                ..CardRow::default()
             })],
         },
     ]);
@@ -177,6 +181,7 @@ fn filter_matches_pinyin_full_and_initials() {
                 slots: vec![Some(CardRow {
                     inputs: vec![],
                     outputs: vec![(0, 1)],
+                    ..CardRow::default()
                 })],
             },
             CardGroup {
@@ -184,6 +189,7 @@ fn filter_matches_pinyin_full_and_initials() {
                 slots: vec![Some(CardRow {
                     inputs: vec![],
                     outputs: vec![(1, 2)],
+                    ..CardRow::default()
                 })],
             },
         ],

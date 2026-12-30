@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "tool_rock_saw_t2",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "4b8507d1-5798-5ce0-8a04-0a25c2863a60",
+			"name": "tool_rock_saw_t2",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"4b8507d1-5798-5ce0-8a04-0a25c2863a60"
+	],
+	"textures": [
+		{
+			"uuid": "d90045a2-7e09-5107-b55b-ab523b42a93e",
+			"name": "tool_rock_saw_t2.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA50lEQVR4nGNgoBAwwhjqamb/kSVu3jrFSLQB6mpm/6cumg0XzI5LJdogFhjj7OmrcEGYYSCDYC7DZRALjBEbacuQkNiEIonNIHTDGGFeSMotQDHI2c0RbpCxqTbDjz1tcH7xovtwQxiRbcRlkPbHjQy2bjpwdYd3XYEbwojNX+gGnZtRAmZfdSxk0N7fDzbMLGYzbgPQDQK5ABk8u/qCoffsd8IGIBtUbMwJ50tpS8C9wMJAJABr2vEZwjmLCEQmYjSDFINsVLA2xJBjIsYAcBoQE8EqR5QB+ADxBrx6w/Dg6HlK7cMEAEjta1hKdnZjAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

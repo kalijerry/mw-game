@@ -9,6 +9,13 @@ use mw_scene::voxel::{ChunkMesh, ChunkVertex};
 const WIDTH: usize = 320;
 const HEIGHT: usize = 400;
 
+/// 仅对当前帧的样板人有效。坐标相对预览贴图，和界面缩放无关。
+#[derive(Default)]
+pub(super) struct Selection {
+    pub click: Option<egui::Pos2>,
+    pub bounds: Option<egui::Rect>,
+}
+
 struct Canvas {
     image: ColorImage,
     depth: Vec<f32>,
@@ -23,6 +30,7 @@ pub(super) fn draw(
     yaw: f32,
     zoom: f32,
     rise: f32,
+    selection: Option<(&mut Selection, &mut usize, usize)>,
 ) -> ColorImage {
     let mut canvas = Canvas {
         image: ColorImage::filled([WIDTH, HEIGHT], Color32::TRANSPARENT),
@@ -32,12 +40,50 @@ pub(super) fn draw(
         turn: Quat::from_rotation_x(0.08) * Quat::from_rotation_y(yaw),
         zoom: HEIGHT as f32 * 0.4 * zoom,
     };
+    // 样板人无持物和装备，衣橱盒子排在最后，每盒六面各两个三角形。
+    // 只在点选的那帧跟踪一个像素的深度变化，沿用可见性和透明裁剪。
+    const BOX: usize = 36;
+    let mut hit = None;
+    let mut z = f32::INFINITY;
+    let pixel = selection.as_ref().and_then(|(s, _, _)| s.click).map(|p| {
+        let x = ((p.x * WIDTH as f32) as usize).min(WIDTH - 1);
+        let y = ((p.y * HEIGHT as f32) as usize).min(HEIGHT - 1);
+        y * WIDTH + x
+    });
     for chunk in meshes {
         for part in [&chunk.opaque, &chunk.translucent] {
-            for tri in part.indices.chunks_exact(3) {
+            for (i, tri) in part.indices.chunks_exact(3).enumerate() {
                 let [a, b, c] = [0, 1, 2].map(|i| &part.vertices[tri[i] as usize]);
                 let image = tiles.get(a.tile as usize).and_then(Option::as_ref);
                 canvas.triangle([a, b, c], image);
+                if let Some(k) = pixel {
+                    if canvas.depth[k] < z {
+                        z = canvas.depth[k];
+                        hit = Some(i / 12);
+                    }
+                }
+            }
+        }
+    }
+    if let Some((state, selected, count)) = selection {
+        state.click = None;
+        state.bounds = None;
+        if let [chunk] = meshes {
+            let mesh = &chunk.opaque;
+            if let Some(first) = (mesh.indices.len() / BOX).checked_sub(count) {
+                if let Some(index) = hit
+                    .and_then(|i| i.checked_sub(first))
+                    .filter(|&i| i < count)
+                {
+                    *selected = index;
+                }
+                let start = (first + *selected) * BOX;
+                let mut rect = egui::Rect::NOTHING;
+                for &i in &mesh.indices[start..start + BOX] {
+                    let p = canvas.project(&mesh.vertices[i as usize]);
+                    rect.extend_with(egui::pos2(p.x / WIDTH as f32, p.y / HEIGHT as f32));
+                }
+                state.bounds = Some(rect);
             }
         }
     }

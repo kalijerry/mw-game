@@ -1,11 +1,21 @@
-//! 音频分类音量、失焦静音设置与开放声音登记表。
+//! 音频分类音量、失焦静音与单独静音集合设置。
 //!
 //! 本模块不依赖音频后端或具体玩法包：玩法包与资源包使用 `namespace:path`
 //! 字符串键登记音效元数据，设置层负责旧配置兼容、越界收敛与有效增益计算。
 
+pub use super::audio_registry::{SoundDef, SoundRegistry};
 pub use super::audio_spatial::SpatialAudioMode;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+
+/// 默认配乐静音间隔（秒）。
+pub const DEFAULT_MUSIC_GAP_SECS: u32 = 20;
+/// 可配置的配乐静音间隔上限（秒）。
+pub const MAX_MUSIC_GAP_SECS: u32 = 180;
+
+fn default_music_gap_secs() -> u32 {
+    DEFAULT_MUSIC_GAP_SECS
+}
 
 /// 把浮点音量收敛到 `0.0..=1.0`。`NaN` 视为 `0.0`，避免异常值进入混音输出。
 fn clamp_unit(v: f32) -> f32 {
@@ -16,7 +26,7 @@ fn clamp_unit(v: f32) -> f32 {
     }
 }
 
-/// 混音通道分类，每类拥有独立音量滑条。
+/// 混音通道分类，每类拥有独立音量。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SoundChannel {
     /// 背景音乐。
@@ -70,8 +80,8 @@ impl SoundChannel {
     }
 }
 
-/// 各混音通道音量与失焦静音选项。
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+/// 各混音通道音量、失焦静音选项与单独静音的声音 ID 集合。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AudioSettings {
     /// 音乐音量，`0.0..=1.0`。
@@ -91,6 +101,15 @@ pub struct AudioSettings {
     /// 空间音频渲染模式。
     #[serde(default)]
     pub spatial_mode: SpatialAudioMode,
+    /// 单独静音的声音 ID 集合（如 `base:step.stone`），默认为空。
+    #[serde(default)]
+    pub muted_sounds: BTreeSet<String>,
+    /// 背景配乐曲间静音间隔（秒），范围 `0..=180`。
+    #[serde(default = "default_music_gap_secs")]
+    pub music_gap_secs: u32,
+    /// 无障碍实时音效字幕开关。
+    #[serde(default)]
+    pub subtitles: bool,
 }
 
 impl Default for AudioSettings {
@@ -104,13 +123,22 @@ impl Default for AudioSettings {
             ui: 1.0,
             mute_unfocused: false,
             spatial_mode: SpatialAudioMode::Auto,
+            muted_sounds: BTreeSet::new(),
+            music_gap_secs: DEFAULT_MUSIC_GAP_SECS,
+            subtitles: false,
         }
     }
 }
 
 impl AudioSettings {
-    /// 将所有通道音量收敛到 `0.0..=1.0`；`NaN` 会被重置为 `0.0`。
+    /// 将所有通道音量收敛到 `0.0..=1.0`；`NaN` 会被重置为 `0.0`，静音 ID 去空白并丢弃空串。
     pub fn clamped(self) -> Self {
+        let muted_sounds = self
+            .muted_sounds
+            .into_iter()
+            .map(|id| id.trim().to_owned())
+            .filter(|id| !id.is_empty())
+            .collect();
         Self {
             music: clamp_unit(self.music),
             ambient: clamp_unit(self.ambient),
@@ -120,6 +148,9 @@ impl AudioSettings {
             ui: clamp_unit(self.ui),
             mute_unfocused: self.mute_unfocused,
             spatial_mode: self.spatial_mode,
+            muted_sounds,
+            music_gap_secs: self.music_gap_secs.min(MAX_MUSIC_GAP_SECS),
+            subtitles: self.subtitles,
         }
     }
 
@@ -148,139 +179,34 @@ impl AudioSettings {
         }
     }
 
+    /// 判断某个声音 ID 是否被单独静音。
+    pub fn is_sound_muted(&self, id: &str) -> bool {
+        self.muted_sounds.contains(id)
+    }
+
+    /// 设置某个声音 ID 的单独静音状态。
+    pub fn set_sound_muted(&mut self, id: &str, muted: bool) {
+        let trimmed = id.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        if muted {
+            self.muted_sounds.insert(trimmed.to_owned());
+        } else {
+            self.muted_sounds.remove(trimmed);
+        }
+    }
+
+    /// 清空全部单独静音记录。
+    pub fn clear_muted_sounds(&mut self) {
+        self.muted_sounds.clear();
+    }
+
     /// 计算总音量、通道音量与失焦状态叠加后的最终增益（`0.0..=1.0`）。
     pub fn effective_gain(&self, master: f32, ch: SoundChannel, focused: bool) -> f32 {
         if !focused && self.mute_unfocused {
             return 0.0;
         }
         clamp_unit(master) * clamp_unit(self.channel_volume(ch))
-    }
-}
-
-/// 校验音效标识是否符合 `namespace:path` 规范。
-fn is_valid_sound_id(id: &str) -> bool {
-    let Some((ns, path)) = id.split_once(':') else {
-        return false;
-    };
-    if ns.is_empty() || path.is_empty() || path.contains(':') {
-        return false;
-    }
-    let ns_ok = ns
-        .bytes()
-        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'));
-    if !ns_ok {
-        return false;
-    }
-    let path_chars_ok = path.bytes().all(|b| {
-        b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'.' | b'/')
-    });
-    if !path_chars_ok {
-        return false;
-    }
-    path.split('/')
-        .all(|seg| !seg.is_empty() && seg.split('.').all(|part| !part.is_empty()))
-}
-
-/// 一条已登记音效的元数据。
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct SoundDef {
-    /// 命名空间音效 ID，如 `base:step.stone`。
-    pub id: String,
-    /// 所属混音通道。
-    pub channel: SoundChannel,
-    /// 同名音效的最短触发间隔（毫秒）。
-    pub cooldown_ms: u32,
-    /// 可选最大衰减距离；`None` 表示不分方位或全局音。
-    pub max_distance: Option<f32>,
-    /// 可选回退音效 ID，资源缺失时按链尝试。
-    pub fallback_id: Option<String>,
-}
-
-/// 声音登记表。使用有序映射保证遍历结果确定。
-#[derive(Clone, Debug, Default)]
-pub struct SoundRegistry {
-    defs: BTreeMap<String, SoundDef>,
-}
-
-impl SoundRegistry {
-    /// 创建空的声音登记表。
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// 登记一条音效定义。
-    ///
-    /// 校验失败时会返回中文错误原因：非法 ID、重复 ID、非法距离或回退到自身。
-    pub fn register(&mut self, def: SoundDef) -> Result<(), String> {
-        if !is_valid_sound_id(&def.id) {
-            return Err(crate::i18n::tr_args(
-                "settings.audio.err.invalid_id",
-                &[("id", &def.id)],
-            ));
-        }
-        if self.defs.contains_key(&def.id) {
-            return Err(crate::i18n::tr_args(
-                "settings.audio.err.duplicate_id",
-                &[("id", &def.id)],
-            ));
-        }
-        if let Some(dist) = def.max_distance {
-            if !dist.is_finite() || dist < 0.0 {
-                let dist_s = dist.to_string();
-                return Err(crate::i18n::tr_args(
-                    "settings.audio.err.invalid_distance",
-                    &[("id", &def.id), ("dist", &dist_s)],
-                ));
-            }
-        }
-        if let Some(ref fb) = def.fallback_id {
-            if !is_valid_sound_id(fb) {
-                return Err(crate::i18n::tr_args(
-                    "settings.audio.err.invalid_fallback",
-                    &[("id", &def.id), ("fb", fb)],
-                ));
-            }
-            if fb == &def.id {
-                return Err(crate::i18n::tr_args(
-                    "settings.audio.err.self_fallback",
-                    &[("id", &def.id)],
-                ));
-            }
-        }
-        self.defs.insert(def.id.clone(), def);
-        Ok(())
-    }
-
-    /// 按 ID 查找音效定义。
-    pub fn get(&self, id: &str) -> Option<&SoundDef> {
-        self.defs.get(id)
-    }
-
-    /// 沿 `fallback_id` 解析回退链，自动防环避免死循环。
-    pub fn resolve_chain<'a>(&'a self, id: &'a str) -> Vec<&'a SoundDef> {
-        let mut chain = Vec::new();
-        let mut visited = BTreeSet::new();
-        let mut current = Some(id);
-        while let Some(key) = current {
-            if !visited.insert(key) {
-                break;
-            }
-            let Some(def) = self.defs.get(key) else {
-                break;
-            };
-            chain.push(def);
-            current = def.fallback_id.as_deref();
-        }
-        chain
-    }
-
-    /// 已登记的音效数量。
-    pub fn len(&self) -> usize {
-        self.defs.len()
-    }
-
-    /// 登记表是否为空。
-    pub fn is_empty(&self) -> bool {
-        self.defs.is_empty()
     }
 }

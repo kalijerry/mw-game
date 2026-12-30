@@ -1,7 +1,7 @@
 //! 材质图在显存里的纹理数组，分页和层号与颜色数组相同，只有最高档建。
 use super::clear::media;
 use super::geometry_group::Traced;
-use super::layers::{pages, PAGE, PAGES};
+use super::layers::{pages, ATLAS, PAGE, PAGES};
 use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
 use super::textures::{array_view, page, TileArray, TileSet};
@@ -21,7 +21,7 @@ struct SurfaceStore {
     media: [[f32; 4]; media::MOST + 1],
 }
 
-/// 介质编号分配完再按显卡实际页长建表。顶点里的第二页仍从 PAGE 起算。
+/// 介质编号分配完再按显卡实际页长建表。顶点里的各页仍按 PAGE 间隔排号。
 pub(super) struct IceLayers([Vec<bool>; PAGES]);
 
 impl IceLayers {
@@ -35,6 +35,10 @@ impl IceLayers {
     /// 认不出的层保留完整绘制。
     pub fn contains(&self, layer: u16) -> bool {
         let layer = usize::from(layer);
+        // 图集里的块没有材质。
+        if (ATLAS..usize::from(u16::MAX)).contains(&layer) {
+            return false;
+        }
         self.0
             .get(layer / PAGE)
             .and_then(|page| page.get(layer % PAGE))
@@ -123,10 +127,10 @@ impl super::VoxelRenderer {
     }
 }
 
-/// 每种数组两页的绑定号。
-const COLOR: [u32; PAGES] = [0, 4];
-const MATERIAL: [u32; PAGES] = [2, 5];
-const DETAIL: [u32; PAGES] = [3, 6];
+/// 每种数组三页的绑定号。
+const COLOR: [u32; PAGES] = [0, 4, 7];
+const MATERIAL: [u32; PAGES] = [2, 5, 8];
+const DETAIL: [u32; PAGES] = [3, 6, 9];
 
 fn array_entry(binding: u32) -> BindGroupLayoutEntry {
     BindGroupLayoutEntry {
@@ -141,9 +145,10 @@ fn array_entry(binding: u32) -> BindGroupLayoutEntry {
     }
 }
 
-/// 只有颜色时的绑定布局：两页颜色和采样器。
+/// 只有颜色时的绑定布局：三页颜色、图集和采样器。
 pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
     let mut entries = COLOR.map(array_entry).to_vec();
+    entries.push(array_entry(super::atlas::BINDING));
     entries.push(BindGroupLayoutEntry {
         binding: 1,
         visibility: ShaderStages::FRAGMENT,
@@ -159,7 +164,7 @@ pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
     entries
 }
 
-/// 最高档的绑定布局：再加两页材质、两页细节和倒影里会动的模型。
+/// 最高档的绑定布局：再加三页材质、三页细节和倒影里会动的模型。
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
     let mut entries = tile_entries();
     entries.extend(MATERIAL.into_iter().chain(DETAIL).map(array_entry));
@@ -171,7 +176,7 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
 }
 
 fn bound(bindings: [u32; PAGES], views: &[TextureView; PAGES]) -> [BindGroupEntry<'_>; PAGES] {
-    [0, 1].map(|k| BindGroupEntry {
+    std::array::from_fn(|k| BindGroupEntry {
         binding: bindings[k],
         resource: BindingResource::TextureView(&views[k]),
     })
@@ -181,6 +186,10 @@ impl TileArray {
     /// 对应 [`tile_entries`]。
     pub(super) fn entries(&self) -> Vec<BindGroupEntry<'_>> {
         let mut entries = bound(COLOR, &self.views).to_vec();
+        entries.push(BindGroupEntry {
+            binding: super::atlas::BINDING,
+            resource: BindingResource::TextureView(&self.atlas.view),
+        });
         entries.push(BindGroupEntry {
             binding: 1,
             resource: BindingResource::Sampler(&self.sampler),

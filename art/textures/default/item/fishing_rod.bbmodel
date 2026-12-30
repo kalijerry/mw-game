@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fishing_rod",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "5404101b-64f9-5e07-9905-4034004645ab",
+			"name": "fishing_rod",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"5404101b-64f9-5e07-9905-4034004645ab"
+	],
+	"textures": [
+		{
+			"uuid": "24ed4f4f-1075-5f23-b598-d5f35f4a18e6",
+			"name": "fishing_rod.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuElEQVR4nGNgGDLAVFvzf1+iw//W3hn/kcWZiNUcaSbOEORnBuYjG8JEjOb2cA2w5nWbTjFUF2cwEu0CU6hmFV1VsOai+QdQNOM1wJQIzTgNMCVSM1YDTNE0Lz/1EkUeFICFEabwgGTCp/koixYDKPSRgcGB9Qz2bjEMIEOwukBFV5VBzCwczH50bD9W5zcoyTG8OrUS0+mzDmz6H5ya9R/ExuVnmFqyNTOgAaJSIlEAZDOptlMFAADs+12gO5KLcQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

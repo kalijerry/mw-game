@@ -67,7 +67,10 @@ pub fn break_spec_from(
         .filter(|h| h.min_tier > 0)
         .map_or((None, 0), |h| (Some(h.kind), h.min_tier));
     let container = match def.name.strip_prefix("base:") {
-        Some("furnace") => Some(ContainerKind::Furnace),
+        Some(
+            "furnace" | "furnace_lit" | "blast_furnace" | "blast_furnace_lit" | "smoker"
+            | "smoker_lit",
+        ) => Some(ContainerKind::Furnace),
         Some("work_depot") => Some(ContainerKind::Chest),
         Some(rest) => rest
             .strip_prefix("chest")

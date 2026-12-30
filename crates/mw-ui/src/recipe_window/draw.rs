@@ -116,9 +116,22 @@ fn recipe_card(
     }
     if let Some(ok) = card.craftable {
         if card.process.is_some() {
-            draw_avail_pill(out, right, place.rect.y + 6.0, ok);
+            draw_avail_pill(out, right, place.rect.y + 6.0, ok, card.from_nearby);
+        } else if card.from_nearby {
+            let py = if card.shapeless || research {
+                18.0
+            } else {
+                6.0
+            };
+            draw_avail_pill(out, right, place.rect.y + py, ok, true);
         } else {
-            draw_avail_pill(out, place.arrow.right() + 18.0, place.arrow.y - 18.0, ok);
+            draw_avail_pill(
+                out,
+                place.arrow.right() + 18.0,
+                place.arrow.y - 18.0,
+                ok,
+                false,
+            );
         }
     }
     if !card.details.is_empty() {
@@ -216,13 +229,15 @@ pub(crate) fn draw(
     for (i, (place, card)) in l.cards.iter().zip(&page.cards).enumerate() {
         recipe_card(out, reg, place, card, bookmarks, pointer);
         if let Some(Some(preview)) = fill.get(i) {
-            crate::bookmark_rail::craft_btn::draw_chain_btn(
-                out,
-                place.chain,
-                place.chain.contains(pointer.0, pointer.1),
-                preview.state == crate::inventory_screen::fill::FillState::Ready
-                    || !preview.chain_craftable_slots.is_empty(),
-            );
+            if preview.machine_selected.is_none() {
+                crate::bookmark_rail::craft_btn::draw_chain_btn(
+                    out,
+                    place.chain,
+                    place.chain.contains(pointer.0, pointer.1),
+                    preview.state == crate::inventory_screen::fill::FillState::Ready
+                        || !preview.chain_craftable_slots.is_empty(),
+                );
+            }
             draw_plus(out, place.plus, preview.state, pointer);
         }
     }

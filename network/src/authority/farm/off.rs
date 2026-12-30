@@ -6,6 +6,7 @@ use crate::authority::exec_act::Planned;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
 use mw_actions::base::BaseViews;
+use mw_coord::Coord;
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
 
@@ -23,6 +24,10 @@ impl FarmServer {
         Ok(None)
     }
 
+    pub(in crate::authority) fn card(&self, _: mw_world::BlockPos) -> Option<Vec<u8>> {
+        match self.0 {}
+    }
+
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }
@@ -36,7 +41,9 @@ pub(in crate::authority) fn open(
     _: i64,
     _: u64,
 ) -> Result<(Option<FarmServer>, BlockTable)> {
-    Ok((None, BlockTable::build(block_names, items)?))
+    let mut table = BlockTable::build(block_names, items)?;
+    crate::authority::hand_use::base_farming::specs::apply_base_specs(&mut table, false);
+    Ok((None, table))
 }
 
 pub(in crate::authority) mod plan {
@@ -65,6 +72,13 @@ pub(in crate::authority) mod plan {
     }
 
     pub(in crate::authority) fn settle(_: &mut AuthorityState, _: Option<Broken>, _: u64) {}
+
+    pub(in crate::authority) fn adopt_saplings(
+        _: &mut AuthorityState,
+        _: &AuthorityCommand,
+        _: u64,
+    ) {
+    }
 }
 
 impl AuthorityState {

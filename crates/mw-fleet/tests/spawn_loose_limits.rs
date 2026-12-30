@@ -2,9 +2,9 @@
 mod common;
 
 use common::{Yard, FLOOR};
-use mw_fleet::{Stop, LOOSE_MOST, MOST};
+use mw_fleet::{Stop, LOOSE_CELLS, LOOSE_MOST};
 use mw_motion::{Pose, Quat};
-use mw_world::{coord, BlockDef, BlockId, BlockPos, BlockRegistry, HarvestReq, ToolKind, AIR};
+use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, HarvestReq, ToolKind, AIR};
 
 fn sand_block(y: &mut Yard) -> BlockId {
     if let Some(id) = y.registry.lookup("base:sand") {
@@ -41,8 +41,8 @@ fn rejects_invalid_cells_and_poses_without_mutating_spaces() {
             .spawn_loose(&mut y.spaces, &y.catalog, &[], &valid_pose),
         Err(Stop::Empty)
     );
-    let too_many: Vec<_> = (0..=MOST as i32)
-        .map(|i| (BlockPos::new(coord(i), 0, 0), sand))
+    let too_many: Vec<_> = (0..=LOOSE_CELLS)
+        .map(|i| (BlockPos::new(i.try_into().unwrap(), 0, 0), sand))
         .collect();
     assert_eq!(
         y.fleet

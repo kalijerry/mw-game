@@ -39,6 +39,7 @@ pub(super) fn run_continue(
                 None,
                 mw_play::Edition::default(),
                 None,
+                (None, None),
                 cancel,
                 on_phase,
             )

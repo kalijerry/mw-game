@@ -25,6 +25,18 @@ impl VoxelView for Occlusion<'_> {
 }
 
 impl Peers {
+    /// 只读查询远端玩家当前插值后的胸口世界坐标；超时或不在可见表时返回 `None`。
+    pub(in super::super) fn chest_of(&self, game: &VoxelGame, id: u64) -> Option<[f64; 3]> {
+        let t = self.visible.get(&id)?;
+        if t.received.elapsed() >= LEASE {
+            return None;
+        }
+        let alpha = (t.received.elapsed().as_secs_f32() / 0.08).min(1.);
+        let step = Step::between(game, &t.previous, &t.current);
+        let (feet, ground) = step.at(game, alpha);
+        Some((feet + (ground * Vec3::Y * 1.2).as_dvec3()).to_array())
+    }
+
     /// 看得见的其他玩家：身体怎么画，和头顶姓名挂在哪。
     pub(in super::super) fn visible(
         &mut self,
@@ -60,6 +72,10 @@ impl Peers {
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
                 // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
                 let wet = step.deck.is_none() && in_water(game, feet + DVec3::Y * 0.6);
+                let chest_key = self.armor.get(&id).and_then(|slots| slots[1].as_deref());
+                let wing_tile = chest_key
+                    .filter(|k| k.strip_prefix("base:").unwrap_or(k) == "aero_glider")
+                    .and_then(|k| game.armor_tile_of(k));
                 let person = Person {
                     turn,
                     pace: Some(t.pace),
@@ -70,6 +86,8 @@ impl Peers {
                             slots[i].as_deref().and_then(|key| game.armor_tile_of(key))
                         })
                     }),
+                    wing_tile,
+                    gliding: wing_tile.is_some() && t.current.prone && !t.current.crouching && !wet,
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
                     seated: game.seated_at(step.deck, feet),
@@ -133,5 +151,43 @@ impl Step {
         };
         let (feet, turn) = self.deck.and_then(on).unwrap_or((at, None));
         (feet, turn.unwrap_or(Quat::IDENTITY))
+    }
+}
+
+#[cfg(test)]
+mod chest_tests {
+    use super::*;
+
+    #[test]
+    fn chest_of_returns_remote_chest_and_none_when_missing_or_expired() {
+        let game = VoxelGame::open_remote(
+            &crate::voxel_pack::models().0,
+            mw_net::RemoteChunkSource::pair().0,
+            Vec3::ZERO,
+            mw_stream::StreamConfig::default(),
+            mw_play::PackConfig::sandbox_only(),
+        )
+        .unwrap();
+        let mut peers = Peers::default();
+        assert_eq!(peers.chest_of(&game, 7), None);
+        let pose = PlayerPose {
+            feet: [3.0, 10.0, -4.0],
+            ..Default::default()
+        };
+        peers.replace(
+            &game,
+            vec![VisiblePlayer {
+                id: 7,
+                name: "甲".into(),
+                pose,
+            }],
+            Instant::now(),
+        );
+        let chest = peers.chest_of(&game, 7).expect("visible peer chest");
+        assert!((chest[0] - 3.0).abs() < 1e-6);
+        assert!((chest[1] - 11.2).abs() < 1e-6);
+        assert!((chest[2] + 4.0).abs() < 1e-6);
+        peers.visible.get_mut(&7).unwrap().received = Instant::now() - LEASE;
+        assert_eq!(peers.chest_of(&game, 7), None);
     }
 }

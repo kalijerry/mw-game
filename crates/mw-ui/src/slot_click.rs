@@ -79,8 +79,79 @@ pub(crate) fn click(
         return;
     }
     let slot = inv.slot_mut(t.index);
+    if button == Button::Right && try_bundle_right_click(reg, slot, cur) {
+        return;
+    }
     match button {
         Button::Right => click_right(reg, slot, cur),
         _ => click_left(reg, slot, cur),
     }
+}
+
+/// 右键收纳袋格子：空手精准取出选中堆叠，手持合法物品则按权重守恒装入。
+/// 若收纳袋为空且光标为空，则交回常规右键拿起整袋。
+fn try_bundle_right_click(
+    reg: &ItemRegistry,
+    slot: &mut Option<mw_items::ItemStack>,
+    cursor: &mut mw_items::Cursor,
+) -> bool {
+    let Some(bag) = *slot else {
+        return false;
+    };
+    if bag.count != 1 || !mw_items::storage::is_bundle_key(&reg.get(bag.item).key) {
+        return false;
+    }
+    match cursor.0 {
+        None => match reg.bundle_take_selected(bag) {
+            Ok((updated, Some(taken))) => {
+                *slot = Some(updated);
+                cursor.0 = Some(taken);
+                true
+            }
+            _ => false,
+        },
+        Some(held) => {
+            if !mw_items::BundleContents::can_hold_key(&reg.get(held.item).key) {
+                return true;
+            }
+            match reg.bundle_insert(bag, held) {
+                Ok((updated, rest)) => {
+                    *slot = Some(updated);
+                    cursor.0 = rest;
+                    true
+                }
+                Err(_) => true,
+            }
+        }
+    }
+}
+
+/// 悬停在收纳袋格子上滚轮切换袋内选中条目；返回是否实际更新了收纳袋。
+pub(crate) fn scroll_bundle(
+    reg: &ItemRegistry,
+    ctx: &mut dyn Containers,
+    t: Target,
+    delta: i32,
+) -> bool {
+    if delta == 0 || matches!(t.region, Region::Result | Region::PackFilter) {
+        return false;
+    }
+    let Some((inv, _)) = ctx.parts(t.region) else {
+        return false;
+    };
+    let Some(bag) = inv.get(t.index) else {
+        return false;
+    };
+    if bag.count != 1 || !mw_items::storage::is_bundle_key(&reg.get(bag.item).key) {
+        return false;
+    }
+    let Ok(updated) = reg.bundle_scroll(bag, delta) else {
+        return false;
+    };
+    if updated == bag {
+        return false;
+    }
+    inv.set(t.index, Some(updated));
+    ctx.changed();
+    true
 }

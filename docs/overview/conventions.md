@@ -37,18 +37,17 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 
 | 变更 / 触发 | 执行 |
 | --- | --- |
-| 每个 PR、合并队列和 `main` 推送（另每天定时） | 命名与结构检查、工具测试（`naming.yml`，“命名与结构”） |
-| PR 改了 `Cargo.toml` 或锁文件 | 锁文件与清单一致性检查（`lockfiles.yml`，“锁文件检查”） |
-| PR 改了 Rust 代码、着色器或清单 | 改到的包和直接依赖者的格式、clippy、单元测试（`basic.yml`，“基本检查”）；`network` 工作区只在它自己的代码或工具链改动时查 |
-| 打 RC、正式版标签或手动启动 | 材质包一致性检查（`pack-art.yml`，“材质包一致性”） |
-| 合并队列 | 整体编译三个工作区和秒级内容冒烟（`basic.yml`） |
-| `main` 推送代码或清单 | 主干编译（`main-check.yml`，“主干编译”） |
-| 每天定时、`v*` 标签或手动 | 客户端快检（`client-check.yml`，04:05 UTC）、加密连接快检（`network.yml`，04:15 UTC）、工业回放快检（`industrial.yml`，04:25 UTC） |
-| 推 `v*` 标签（含 RC）或手动 | 安卓编译/打包（`android-check.yml`、`android-package.yml`）、四平台回归（`desktop.yml`）、自动代玩（`autoplay.yml`）、正式发版（`release.yml`） |
-| 每天定时（02:00 UTC）或手动 | 滚动测试版（`nightly.yml`：重建 `nightly` 预发布） |
-| 手动触发 | 性能基准（`perf-nightly.yml`）、存档基准（`save-perf.yml`）、实验版（`lab.yml`） |
+| 每个 PR（`basic.yml`，“PR 检查”） | 命名与结构、工具测试（`names`）；三个锁文件与清单一致（`locked`）；改到的包和直接依赖者的格式、clippy、单元测试（`基本检查`，`network` 工作区只在它自己的代码或工具链改动时查） |
+| 合并队列（`basic.yml`） | 命名与结构、锁文件；整体编译三个工作区和秒级内容冒烟 |
+| `main` 推送代码或清单（`main-check.yml`，“主干编译”） | 三个工作区整体编译，顺带查命名与结构 |
+| 每天 04:00 UTC 起、`v*` 标签或手动（`client-check.yml`，“每日检查”） | 客户端、加密连接、工业回放的 clippy 与测试，全仓库命名与结构 |
+| 推 `v*` 标签（含 RC）或手动（`desktop.yml`，“发版前检查”） | 四平台回归、安卓编译与打包、材质包一致性 |
+| 推 `v*` 标签或手动 | 自动代玩（`autoplay.yml`）、性能基准（`perf-nightly.yml`，含可手动选的存档基准）、正式发版（`release.yml`） |
+| 每天定时（02:00 UTC）或手动 | 滚动测试版（`nightly.yml`：重建 `nightly` 预发布），之后补传 macOS 包（`nightly-macos.yml`） |
+| 每小时、插件文件合入或手动（`art-catalog.yml`，“美术工具”） | 美术总目录网页、Blender 插件打包 |
+| 手动触发 | 实验版（`lab.yml`） |
 
-耗时检查（客户端快检、加密连接、工业回放等）不在 PR 上跑；合并前在本机跑 `python3 -B tools/ci/local.py`。主干上上述受控检查失败时，`main-red.yml`（“主干变红提醒”）会开/更新对应 Issue。
+耗时检查不在 PR 上跑；合并前在本机跑 `python3 -B tools/ci/local.py`。主干编译或每日检查失败时，会自动开或更新一个 Issue。
 
 ## 本地检查
 

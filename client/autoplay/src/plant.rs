@@ -7,7 +7,7 @@ use crate::sources::good_tin;
 use glam::Vec3;
 use mw_play::casting::CastingEdit;
 use mw_player::FrameInput;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, BlockRegistry};
 mod weed;
 
 /// 设备离得比这近就走过去用，更远就在身边新摆一台。
@@ -25,13 +25,14 @@ impl Bot {
             "workbench" | "furnace" | "campfire" | "casting_bed" | "bed"
         );
         let most = if cheap { NEARBY } else { WORTH_A_WALK };
-        // 走远了没载入的，按记得的来，到了再看还在不在。
-        let there = |p: &BlockPos| match self.game.block(*p) {
-            Some(b) => b == block,
-            None => self
-                .placed_as
-                .get(&[p.x, p.y, p.z])
-                .is_some_and(|k| k == item),
+        // 兼容带朝向后缀的方块变体（如 base:assembler:south）；未载入区块按摆放记录认。
+        let there = |p: &BlockPos| {
+            let live = self.game.block(*p);
+            let live_name = live
+                .and_then(|b| self.game.registry().def(b))
+                .map(|d| d.name.as_str());
+            let remembered = self.placed_as.get(&[p.x, p.y, p.z]).map(String::as_str);
+            matches_placed(live == Some(block), live_name, remembered, item)
         };
         self.mine
             .iter()
@@ -82,6 +83,7 @@ impl Bot {
     /// 在身边找个空格把 `item` 摆下，返回位置。
     pub fn set_near(&mut self, item: &str) -> Result<BlockPos, Stuck> {
         let mut why = String::new();
+        self.step_onto_deck();
         for round in 0..4 {
             let me = self.cell();
             let mut spots = Vec::new();
@@ -94,6 +96,7 @@ impl Bot {
                         if x.abs().max(z.abs()) >= 1
                             && (item != "bed" || self.roomy(p, x, z))
                             && !self.shades(p)
+                            && !self.kept_for_trees(p)
                             && open
                             && dry
                             && self.is_solid(p.offset([0, -1, 0]))
@@ -156,6 +159,14 @@ impl Bot {
         self.weed(at)?;
         self.hold(item)?;
         let old = self.game.block(at);
+        // 蹲下眼睛变低是慢慢过渡的：先蹲稳再选面、瞄准和做射线检测，免得蹲下后打偏。
+        if self.sneaking {
+            let mut crouch = FrameInput::default();
+            crouch.movement.sneak = true;
+            for _ in 0..6 {
+                self.tick(crouch);
+            }
+        }
         let mut faces = Vec::new();
         let eye = self.eye();
         for d in crate::sense::SIDES {
@@ -183,10 +194,14 @@ impl Bot {
             if (hit - face_center).abs().max_element() > 0.45 {
                 continue;
             }
-            faces.push((dot, base, point));
+            let usable = self
+                .game
+                .block(base)
+                .is_some_and(|b| self.game.registry().is_usable(b));
+            faces.push((usable, dot, base, point));
         }
-        faces.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, base, point) in faces {
+        order_faces(&mut faces);
+        for (_, _, base, point) in faces {
             self.aim(point);
             let deaths = self.diary.all.deaths;
             for _ in 0..3 {
@@ -203,10 +218,10 @@ impl Bot {
                 let had_before = self.have(item);
                 let (mouse_delta, aimed) = self.turn_to(point);
                 if !aimed {
-                    self.tick(FrameInput {
-                        mouse_delta,
-                        ..FrameInput::default()
-                    });
+                    let mut turn = FrameInput::default();
+                    turn.movement.sneak = self.sneaking;
+                    turn.mouse_delta = mouse_delta;
+                    self.tick(turn);
                     continue;
                 }
                 let eye_now = self.eye();
@@ -214,12 +229,8 @@ impl Bot {
                 if self.game.pick_far(eye_now, dir_now, 5.0) != Some([base.x, base.y, base.z]) {
                     break;
                 }
-                // 蹲下眼睛变低是慢慢过渡的，先蹲稳再按。
                 let mut press = FrameInput::default();
                 press.movement.sneak = self.sneaking;
-                for _ in 0..if self.sneaking { 6 } else { 0 } {
-                    self.tick(press);
-                }
                 press.mouse_delta = mouse_delta;
                 press.use_pressed = true;
                 self.tick(press);
@@ -256,3 +267,25 @@ impl Bot {
         Err(format!("{item} 摆不到 {},{},{}", at.x, at.y, at.z))
     }
 }
+
+/// 判断已摆放候选格是否匹配目标设备（兼容带朝向后缀的变体名与未载入区块记录）。
+fn matches_placed(
+    same_id: bool,
+    live_name: Option<&str>,
+    remembered: Option<&str>,
+    want: &str,
+) -> bool {
+    let want = crate::rigs::strip_ns(want);
+    match live_name {
+        Some(name) => same_id || crate::rigs::strip_ns(name) == want,
+        None => remembered.is_some_and(|k| crate::rigs::strip_ns(k) == want),
+    }
+}
+
+/// 选面排序：优先点不可右键交互的支撑面，避免未蹲下时点开相邻机器窗口。
+fn order_faces(faces: &mut [(bool, f32, BlockPos, Vec3)]) {
+    faces.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.total_cmp(&a.1)));
+}
+
+#[cfg(test)]
+mod tests;

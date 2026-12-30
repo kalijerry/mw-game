@@ -8,7 +8,8 @@
         "side": "tech_pearl_machine_thermo_crystal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pearl_acclimator_t3"
     },
     "base:acid_converter": {
       "emission": 0.35,
@@ -2072,7 +2073,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2085,7 +2086,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2095,14 +2096,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2130,7 +2131,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2220,7 +2221,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2233,7 +2234,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2243,14 +2244,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2278,7 +2279,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2369,7 +2370,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2382,7 +2383,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2392,14 +2393,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2427,7 +2428,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2518,7 +2519,7 @@
             "to": [
               2,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2531,7 +2532,7 @@
               0
             ],
             "to": [
-              16.0,
+              16,
               8,
               2.5
             ]
@@ -2541,14 +2542,14 @@
               "all": "planks"
             },
             "from": [
-              14.0,
+              14,
               8,
               0.5
             ],
             "to": [
               15.5,
               9,
-              2.0
+              2
             ]
           },
           {
@@ -2576,7 +2577,7 @@
               2.5
             ],
             "to": [
-              2.0,
+              2,
               6,
               16
             ]
@@ -2662,7 +2663,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -2680,7 +2681,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -2690,9 +2691,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -2740,7 +2741,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -2840,7 +2841,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -2858,7 +2859,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -2868,9 +2869,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -2918,7 +2919,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -3019,7 +3020,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -3037,7 +3038,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -3047,9 +3048,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -3097,7 +3098,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -3198,7 +3199,7 @@
             "from": [
               0.5,
               14,
-              14.0
+              14
             ],
             "to": [
               2,
@@ -3216,7 +3217,7 @@
               13.5
             ],
             "to": [
-              16.0,
+              16,
               14,
               16
             ]
@@ -3226,9 +3227,9 @@
               "all": "planks"
             },
             "from": [
-              14.0,
               14,
-              14.0
+              14,
+              14
             ],
             "to": [
               15.5,
@@ -3276,7 +3277,7 @@
               0
             ],
             "to": [
-              2.0,
+              2,
               6,
               13.5
             ]
@@ -4271,40 +4272,40 @@
     "base:buffer_chest_t0": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t0",
+        "down": "rig_buffer_chest_cover",
         "front": "tech_hull_machine_box_violet_t0",
-        "side": "tech_hull_machine_box_violet_t0",
-        "up": "tech_hull_top_t0"
+        "side": "rig_buffer_chest_service",
+        "up": "rig_buffer_chest_cover"
       },
       "model": "faces"
     },
     "base:buffer_chest_t1": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t1",
+        "down": "rig_buffer_chest_cover",
         "front": "tech_hull_machine_box_violet_t1",
-        "side": "tech_hull_machine_box_violet_t1",
-        "up": "tech_hull_top_t1"
+        "side": "rig_buffer_chest_service",
+        "up": "rig_buffer_chest_cover"
       },
       "model": "faces"
     },
     "base:buffer_chest_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t2",
+        "down": "rig_buffer_chest_cover",
         "front": "tech_hull_machine_box_violet_t2",
-        "side": "tech_hull_machine_box_violet_t2",
-        "up": "tech_hull_top_t2"
+        "side": "rig_buffer_chest_service",
+        "up": "rig_buffer_chest_cover"
       },
       "model": "faces"
     },
     "base:buffer_chest_t3": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t3",
+        "down": "rig_buffer_chest_cover",
         "front": "tech_hull_machine_box_violet_t3",
-        "side": "tech_hull_machine_box_violet_t3",
-        "up": "tech_hull_top_t3"
+        "side": "rig_buffer_chest_service",
+        "up": "rig_buffer_chest_cover"
       },
       "model": "faces"
     },
@@ -4935,10 +4936,10 @@
     "base:cable_winder": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_brass_top",
+        "down": "rig_cable_winder_cover",
         "front": "tech_brass_machine_link_amber",
-        "side": "tech_brass_machine_link_amber",
-        "up": "tech_brass_top"
+        "side": "rig_cable_winder_service",
+        "up": "rig_cable_winder_cover"
       },
       "model": "faces"
     },
@@ -7762,7 +7763,7 @@
               14
             ],
             "to": [
-              14.0,
+              14,
               16,
               15.5
             ]
@@ -7864,7 +7865,7 @@
               14
             ],
             "to": [
-              14.0,
+              14,
               16,
               15.5
             ]
@@ -7966,7 +7967,7 @@
               14
             ],
             "to": [
-              14.0,
+              14,
               16,
               15.5
             ]
@@ -9115,9 +9116,11 @@
         "boxes": [
           {
             "faces": {
-              "all": "tech_hull_side_t1",
-              "down": "tech_hull_top_t1",
-              "up": "tech_hull_pad_bolt_amber_t1"
+              "all": "tech_hull_pad_bolt_amber_t1",
+              "east": "rig_charge_pad_tier_one_fins",
+              "south": "rig_charge_pad_tier_one_deck",
+              "up": "rig_charge_pad_tier_one_deck",
+              "west": "rig_charge_pad_tier_one_fins"
             },
             "from": [
               0,
@@ -9178,50 +9181,50 @@
     "base:chem_controller_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t2",
+        "down": "rig_chem_controller_cap",
         "front": "tech_hull_control_flask_teal_t2",
-        "side": "tech_hull_control_flask_teal_t2",
-        "up": "tech_hull_top_t2"
+        "side": "rig_chem_controller_service",
+        "up": "rig_chem_controller_cap"
       },
       "model": "faces"
     },
     "base:chem_controller_t3": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t3",
+        "down": "rig_chem_controller_cap",
         "front": "tech_hull_control_flask_teal_t3",
-        "side": "tech_hull_control_flask_teal_t3",
-        "up": "tech_hull_top_t3"
+        "side": "rig_chem_controller_service",
+        "up": "rig_chem_controller_cap"
       },
       "model": "faces"
     },
     "base:chem_controller_t4": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t4",
+        "down": "rig_chem_controller_cap",
         "front": "tech_hull_control_flask_teal_t4",
-        "side": "tech_hull_control_flask_teal_t4",
-        "up": "tech_hull_top_t4"
+        "side": "rig_chem_controller_service",
+        "up": "rig_chem_controller_cap"
       },
       "model": "faces"
     },
     "base:chem_controller_t5": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t5",
+        "down": "rig_chem_controller_cap",
         "front": "tech_hull_control_flask_teal_t5",
-        "side": "tech_hull_control_flask_teal_t5",
-        "up": "tech_hull_top_t5"
+        "side": "rig_chem_controller_service",
+        "up": "rig_chem_controller_cap"
       },
       "model": "faces"
     },
     "base:chem_controller_t6": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t6",
+        "down": "rig_chem_controller_cap",
         "front": "tech_hull_control_flask_teal_t6",
-        "side": "tech_hull_control_flask_teal_t6",
-        "up": "tech_hull_top_t6"
+        "side": "rig_chem_controller_service",
+        "up": "rig_chem_controller_cap"
       },
       "model": "faces"
     },
@@ -9884,40 +9887,40 @@
     "base:climate_hood_humid_down_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t2",
-        "front": "tech_pearl_machine_drop_water_t2",
+        "down": "tech_pearl_machine_thermo_crystal_t2",
+        "front": "rig_climate_hood_humid_down",
         "side": "tech_pearl_machine_drop_water_t2",
-        "up": "tech_pearl_top_t2"
+        "up": "tech_pearl_machine_thermo_crystal_t2"
       },
       "model": "faces"
     },
     "base:climate_hood_humid_up_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t2",
-        "front": "tech_pearl_machine_drop_water_t2",
+        "down": "tech_pearl_machine_thermo_crystal_t2",
+        "front": "rig_climate_hood_humid_up",
         "side": "tech_pearl_machine_drop_water_t2",
-        "up": "tech_pearl_top_t2"
+        "up": "tech_pearl_machine_thermo_crystal_t2"
       },
       "model": "faces"
     },
     "base:climate_hood_temp_down_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t2",
-        "front": "tech_pearl_machine_thermo_crystal_t2",
-        "side": "tech_pearl_machine_thermo_crystal_t2",
-        "up": "tech_pearl_top_t2"
+        "down": "tech_pearl_machine_thermo_crystal_t2",
+        "front": "rig_climate_hood_temp_down",
+        "side": "tech_pearl_machine_drop_water_t2",
+        "up": "tech_pearl_machine_thermo_crystal_t2"
       },
       "model": "faces"
     },
     "base:climate_hood_temp_up_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t2",
-        "front": "tech_pearl_machine_thermo_crystal_t2",
-        "side": "tech_pearl_machine_thermo_crystal_t2",
-        "up": "tech_pearl_top_t2"
+        "down": "tech_pearl_machine_thermo_crystal_t2",
+        "front": "rig_climate_hood_temp_up",
+        "side": "tech_pearl_machine_drop_water_t2",
+        "up": "tech_pearl_machine_thermo_crystal_t2"
       },
       "model": "faces"
     },
@@ -10602,7 +10605,6 @@
       "faces": {
         "all": "planks"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -14717,7 +14719,6 @@
       "faces": {
         "all": "empty_frame"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -15845,7 +15846,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_wood_leaf"
+              "all": "bar_steel",
+              "north": "door_wood_leaf",
+              "south": "planks_wooddoor",
+              "west": "planks_wooddoor"
             },
             "from": [
               0,
@@ -15887,7 +15891,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_wood_leaf"
+              "all": "bar_steel",
+              "east": "door_wood_leaf",
+              "north": "door_wood_leaf",
+              "west": "planks_wooddoor"
             },
             "from": [
               0,
@@ -15902,7 +15909,8 @@
           },
           {
             "faces": {
-              "all": "bar_steel"
+              "all": "bar_steel",
+              "west": "planks_wooddoor"
             },
             "from": [
               0,
@@ -22754,42 +22762,38 @@
       "rig": "interferometer"
     },
     "base:ion_exchange": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_violet",
-        "side": "tech_hull_machine_lines_violet",
-        "up": "tech_hull_top"
+        "down": "rig_water_cabinet_ion_exchange",
+        "front": "rig_water_cabinet_ion_exchange",
+        "side": "rig_water_cabinet_ion_exchange",
+        "up": "rig_water_cabinet_ion_exchange"
       },
       "model": "faces"
     },
     "base:ion_membrane": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_bars_crystal",
-        "side": "tech_hull_machine_bars_crystal",
-        "up": "tech_hull_top"
+        "down": "rig_water_cabinet_ion_membrane",
+        "front": "rig_water_cabinet_ion_membrane",
+        "side": "rig_water_cabinet_ion_membrane",
+        "up": "rig_water_cabinet_ion_membrane"
       },
       "model": "faces"
     },
     "base:ion_polish": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_crystal_teal",
-        "side": "tech_hull_machine_crystal_teal",
-        "up": "tech_hull_top"
+        "down": "rig_water_cabinet_ion_polish",
+        "front": "rig_water_cabinet_ion_polish",
+        "side": "rig_water_cabinet_ion_polish",
+        "up": "rig_water_cabinet_ion_polish"
       },
       "model": "faces"
     },
     "base:ion_softener": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_bars_crystal",
-        "side": "tech_hull_machine_bars_crystal",
-        "up": "tech_hull_top"
+        "down": "rig_water_cabinet_ion_softener",
+        "front": "rig_water_cabinet_ion_softener",
+        "side": "rig_water_cabinet_ion_softener",
+        "up": "rig_water_cabinet_ion_softener"
       },
       "model": "faces"
     },
@@ -24733,7 +24737,7 @@
     },
     "base:line_casing_t6": {
       "faces": {
-        "all": "tech_hull_shell_glow_t6"
+        "all": "plant_gauge_bridge_side"
       },
       "model": "faces"
     },
@@ -24764,8 +24768,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t2",
-        "front": "tech_pearl_machine_pot_amber_t2",
-        "side": "tech_pearl_machine_pot_amber_t2",
+        "front": "plant_liquefier_front",
+        "side": "plant_liquefier_front",
         "up": "tech_pearl_top_t2"
       },
       "model": "faces"
@@ -24909,8 +24913,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
-        "front": "tech_hull_port_pipe_teal",
-        "side": "tech_hull_port_pipe_teal",
+        "front": "plant_longhaul_fluid_front",
+        "side": "plant_longhaul_fluid_front",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -24919,8 +24923,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
-        "front": "tech_hull_port_pipe_violet",
-        "side": "tech_hull_port_pipe_violet",
+        "front": "plant_longhaul_item_front",
+        "side": "plant_longhaul_item_front",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -24989,7 +24993,7 @@
       "faces": {
         "down": "tech_pearl_top",
         "front": "tech_pearl_machine_branch_water",
-        "side": "tech_pearl_machine_branch_water",
+        "side": "plant_magnetic_separator_side",
         "up": "tech_pearl_top"
       },
       "model": "faces"
@@ -25355,7 +25359,7 @@
           },
           {
             "faces": {
-              "all": "rig_brass"
+              "all": "rig_fan_spindle"
             },
             "from": [
               5,
@@ -25487,7 +25491,7 @@
           },
           {
             "faces": {
-              "all": "rig_cast"
+              "all": "rig_hoist_reel"
             },
             "from": [
               5,
@@ -25619,7 +25623,7 @@
           },
           {
             "faces": {
-              "all": "rig_steel"
+              "all": "rig_sump_barrel"
             },
             "from": [
               4,
@@ -25852,10 +25856,10 @@
     "base:motor_test_bench": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
+        "down": "plant_motor_test_bench_top",
         "front": "tech_hull_machine_needle_gold",
-        "side": "tech_hull_machine_needle_gold",
-        "up": "tech_hull_top"
+        "side": "plant_motor_test_bench_side",
+        "up": "plant_motor_test_bench_top"
       },
       "model": "faces"
     },
@@ -25873,7 +25877,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "tech_hull_top"
+              "all": "plant_motor_unit_base_top"
             },
             "from": [
               1,
@@ -25888,7 +25892,7 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side"
+              "all": "plant_motor_unit_shell_side"
             },
             "from": [
               4,
@@ -25903,9 +25907,9 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side",
-              "down": "tech_hull_top",
-              "up": "tech_hull_pedestal_gear_copper"
+              "all": "plant_motor_unit_shell_side",
+              "down": "plant_motor_unit_base_top",
+              "up": "plant_motor_unit_top"
             },
             "from": [
               2,
@@ -25935,7 +25939,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "tech_hull_top"
+              "all": "plant_motor_unit_base_top"
             },
             "from": [
               1,
@@ -25950,7 +25954,7 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side"
+              "all": "plant_motor_unit_shell_side"
             },
             "from": [
               4,
@@ -25965,9 +25969,9 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side",
-              "down": "tech_hull_top",
-              "up": "tech_hull_pedestal_gear_copper"
+              "all": "plant_motor_unit_shell_side",
+              "down": "plant_motor_unit_base_top",
+              "up": "plant_motor_unit_furnace_top"
             },
             "from": [
               2,
@@ -25997,7 +26001,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "tech_hull_top"
+              "all": "plant_motor_unit_base_top"
             },
             "from": [
               1,
@@ -26012,7 +26016,7 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side"
+              "all": "plant_motor_unit_shell_side"
             },
             "from": [
               4,
@@ -26027,9 +26031,9 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side",
-              "down": "tech_hull_top",
-              "up": "tech_hull_pedestal_gear_copper"
+              "all": "plant_motor_unit_shell_side",
+              "down": "plant_motor_unit_base_top",
+              "up": "plant_motor_unit_heat_top"
             },
             "from": [
               2,
@@ -26059,7 +26063,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "tech_hull_top"
+              "all": "plant_motor_unit_base_top"
             },
             "from": [
               1,
@@ -26074,7 +26078,7 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side"
+              "all": "plant_motor_unit_shell_side"
             },
             "from": [
               4,
@@ -26089,9 +26093,9 @@
           },
           {
             "faces": {
-              "all": "tech_hull_side",
-              "down": "tech_hull_top",
-              "up": "tech_hull_pedestal_gear_copper"
+              "all": "plant_motor_unit_shell_side",
+              "down": "plant_motor_unit_base_top",
+              "up": "plant_motor_unit_low_loss_top"
             },
             "from": [
               2,
@@ -26128,8 +26132,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t4",
-        "front": "tech_pearl_machine_dna_violet_t4",
-        "side": "tech_pearl_machine_dna_violet_t4",
+        "front": "plant_mutagen_chamber_front",
+        "side": "plant_mutagen_chamber_front",
         "up": "tech_pearl_top_t4"
       },
       "model": "faces"
@@ -26664,7 +26668,7 @@
     },
     "base:ore_silver": {
       "faces": {
-        "all": "ore_tin"
+        "all": "ore_silver"
       },
       "model": "faces"
     },
@@ -29270,7 +29274,7 @@
             "to": [
               16,
               8,
-              14.0
+              14
             ]
           },
           {
@@ -29298,7 +29302,7 @@
               3.5
             ],
             "to": [
-              16.0,
+              16,
               8,
               12.5
             ]
@@ -29793,20 +29797,20 @@
     "base:port_item_in": {
       "emission": 0.35,
       "faces": {
-        "down": "plant_port_item_top",
-        "front": "plant_port_item_front",
-        "side": "plant_port_item_side",
-        "up": "plant_port_item_top"
+        "down": "plant_port_item_in_top",
+        "front": "plant_port_item_in_front",
+        "side": "plant_port_item_in_side",
+        "up": "plant_port_item_in_top"
       },
       "model": "faces"
     },
     "base:port_item_out": {
       "emission": 0.35,
       "faces": {
-        "down": "plant_port_item_top",
-        "front": "plant_port_item_front",
-        "side": "plant_port_item_side",
-        "up": "plant_port_item_top"
+        "down": "plant_port_item_out_top",
+        "front": "plant_port_item_out_front",
+        "side": "plant_port_item_out_side",
+        "up": "plant_port_item_out_top"
       },
       "model": "faces"
     },
@@ -33786,7 +33790,7 @@
             ],
             "to": [
               15,
-              3.0,
+              3,
               14
             ]
           },
@@ -33801,7 +33805,7 @@
             ],
             "to": [
               15,
-              7.0,
+              7,
               14
             ]
           },
@@ -33816,7 +33820,7 @@
             ],
             "to": [
               15,
-              11.0,
+              11,
               14
             ]
           },
@@ -33831,7 +33835,7 @@
             ],
             "to": [
               15,
-              15.0,
+              15,
               14
             ]
           }
@@ -52311,9 +52315,9 @@
               3.5
             ],
             "to": [
-              5.0,
+              5,
               7,
-              5.0
+              5
             ]
           },
           {
@@ -52323,10 +52327,10 @@
             "from": [
               3.5,
               0,
-              11.0
+              11
             ],
             "to": [
-              5.0,
+              5,
               7,
               12.5
             ]
@@ -52336,14 +52340,14 @@
               "all": "workbench_leg"
             },
             "from": [
-              11.0,
+              11,
               0,
               3.5
             ],
             "to": [
               12.5,
               7,
-              5.0
+              5
             ]
           },
           {
@@ -52351,9 +52355,9 @@
               "all": "workbench_leg"
             },
             "from": [
-              11.0,
+              11,
               0,
-              11.0
+              11
             ],
             "to": [
               12.5,
@@ -54010,7 +54014,7 @@
               7
             ],
             "to": [
-              11.0,
+              11,
               16,
               8
             ]
@@ -54025,7 +54029,7 @@
               7
             ],
             "to": [
-              15.0,
+              15,
               16,
               8
             ]
@@ -59399,9 +59403,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_lower",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "north": "door_oak_lower",
+              "south": "planks_oaklower",
+              "west": "planks_oaklower"
             },
             "from": [
               0,
@@ -59427,9 +59432,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_lower",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "east": "door_oak_lower",
+              "north": "door_oak_lower",
+              "west": "planks_oaklower"
             },
             "from": [
               0,
@@ -59455,9 +59461,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_upper",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "north": "door_oak_upper",
+              "south": "planks_oakupper",
+              "west": "planks_oakupper"
             },
             "from": [
               0,
@@ -59483,9 +59490,10 @@
         "boxes": [
           {
             "faces": {
-              "all": "door_oak_upper",
-              "down": "ladder_rail",
-              "up": "ladder_rail"
+              "all": "ladder_rail",
+              "east": "door_oak_upper",
+              "north": "door_oak_upper",
+              "west": "planks_oakupper"
             },
             "from": [
               0,

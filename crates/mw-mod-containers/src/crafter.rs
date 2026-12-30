@@ -1,11 +1,11 @@
-//! 自动合成器：收到一次信号做一份。单机与服务端只经这里的 [`craft`]。
+//! 自动合成器：按记住的配方做。单机与服务端只经这里的 [`craft`]。
 //!
-//! 容器共 10 格：前 9 格是 3×3 合成格，最后一格放成品。合成格里摆出的样子就是配方：
-//! 只有每个非空格都至少两件时才动手，做完每格至少留一件做样子，漏斗往里补料时认得该补哪格。
-//! 合成手具只需一件，每做一份扣一点耐久，用坏后那一格空出来，要再放一把。
+//! 容器共 10 格：前 9 格是 3×3 合成格，最后一格放成品。做什么由 [`Memory`] 记着，
+//! 合成格里只放料，不用留样子。合成手具每做一份扣一点耐久，用坏后要再放一把。
 
 use crate::hopper::HopperWorld;
-use mw_items::{Grid, ItemRegistry, ItemStack, RecipeRegistry};
+use crate::Memory;
+use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
 use mw_runtime::Coord;
 
 /// 合成器方块名。
@@ -15,24 +15,43 @@ pub const CRAFTER_SLOTS: usize = 10;
 /// 成品格。
 pub const CRAFTER_OUTPUT: usize = 9;
 
-/// 做一份。料不够、摆法不成配方或成品格放不下时不动，返回假。
+/// 做一份。没记配方、有格缺料或摆错、成品格放不下时不动，返回假。
 pub fn craft(
     slots: &mut [Option<ItemStack>],
+    memory: Option<&Memory>,
     items: &ItemRegistry,
     recipes: &RecipeRegistry,
 ) -> bool {
+    let Some(memory) = memory else { return false };
     if slots.len() != CRAFTER_SLOTS {
         return false;
     }
-    let mut grid = Grid::new(3, 3);
-    for (i, s) in slots.iter().take(CRAFTER_OUTPUT).enumerate() {
-        if s.is_some_and(|s| s.count < 2 && !items.is_grid_tool(s.item)) {
+    let made = if memory.is_free_mode() {
+        let blocked = (0..CRAFTER_OUTPUT).any(|i| memory.is_disabled(i) && slots[i].is_some());
+        if blocked {
             return false;
         }
-        grid.cells.set(i, *s);
-    }
-    let Some(made) = grid.preview(recipes) else {
-        return false;
+        let mut grid = mw_items::Grid::new(3, 3);
+        for (i, s) in slots.iter().take(CRAFTER_OUTPUT).enumerate() {
+            grid.cells.set(i, *s);
+        }
+        let Some(recipe) = grid.find(recipes) else {
+            return false;
+        };
+        recipe.output
+    } else {
+        let ready = slots.iter().take(CRAFTER_OUTPUT).enumerate();
+        let ready = ready.into_iter().all(|(i, s)| match s {
+            Some(s) => memory.wants(i, s, items),
+            None => memory.cells[i].is_none(),
+        });
+        let Some(made) = recipes.get(&memory.recipe).map(|r| r.output) else {
+            return false;
+        };
+        if !ready {
+            return false;
+        }
+        made
     };
     let held = match slots[CRAFTER_OUTPUT] {
         None => 0,
@@ -62,7 +81,8 @@ pub fn craft_at(
     let Some(mut slots) = world.slots(pos) else {
         return false;
     };
-    let made = craft(&mut slots, items, recipes);
+    let memory = world.memory(pos);
+    let made = craft(&mut slots, memory.as_ref(), items, recipes);
     if made {
         world.set_slots(pos, slots);
     }
@@ -70,67 +90,4 @@ pub fn craft_at(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_items::ItemId;
-
-    fn tables() -> (ItemRegistry, RecipeRegistry) {
-        let items = ItemRegistry::from_json(
-            r#"{"items":[{"key":"log","name":"原木","category":"block"},
-                {"key":"plank","name":"木板","category":"block","max_stack":8}]}"#,
-        )
-        .unwrap();
-        let recipes = RecipeRegistry::from_json(
-            &items,
-            r#"{"recipes":[{"id":"plank","station":"hand","shapeless":["log"],
-                "output":{"item":"plank","count":4}}]}"#,
-        )
-        .unwrap();
-        (items, recipes)
-    }
-
-    #[test]
-    fn keeps_one_of_each_as_the_pattern_and_respects_the_output_limit() {
-        let (items, recipes) = tables();
-        let mut slots = vec![None; CRAFTER_SLOTS];
-        slots[4] = Some(ItemStack::new(ItemId(0), 4));
-        assert!(craft(&mut slots, &items, &recipes));
-        assert!(craft(&mut slots, &items, &recipes));
-        assert_eq!(slots[9].map(|s| s.count), Some(8));
-        assert!(!craft(&mut slots, &items, &recipes), "成品格放不下");
-        slots[9] = None;
-        assert!(craft(&mut slots, &items, &recipes));
-        assert_eq!(slots[4].map(|s| s.count), Some(1));
-        assert!(!craft(&mut slots, &items, &recipes), "只剩样子");
-    }
-
-    #[test]
-    fn a_grid_tool_stays_in_its_cell_and_wears_out() {
-        let items = ItemRegistry::from_json(
-            r#"{"items":[{"key":"hammer","name":"锤","category":"tool","max_stack":1,
-                "durability":2,"grid_tool":true},
-                {"key":"ore","name":"矿","category":"material"},
-                {"key":"dust","name":"粉","category":"material"}]}"#,
-        )
-        .unwrap();
-        let recipes = RecipeRegistry::from_json(
-            &items,
-            r#"{"recipes":[{"id":"dust","station":"hand","shapeless":["hammer","ore"],
-                "output":{"item":"dust","count":2}}]}"#,
-        )
-        .unwrap();
-        let mut slots = vec![None; CRAFTER_SLOTS];
-        slots[0] = Some(ItemStack::new(ItemId(0), 1));
-        slots[1] = Some(ItemStack::new(ItemId(1), 5));
-        assert!(craft(&mut slots, &items, &recipes));
-        assert_eq!(
-            slots[0].and_then(|s| items.tool_durability(s)),
-            Some((1, 2))
-        );
-        assert!(craft(&mut slots, &items, &recipes));
-        assert_eq!(slots[0], None, "耐久用尽");
-        assert_eq!(slots[1].map(|s| s.count), Some(3));
-        assert_eq!(slots[9].map(|s| s.count), Some(4));
-        assert!(!craft(&mut slots, &items, &recipes));
-    }
-}
+mod tests;

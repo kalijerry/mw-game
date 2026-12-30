@@ -112,7 +112,7 @@ fn far_output_is_reserved_once_and_only_visible_after_commit() {
             };
             let mut reserved = 0;
             let stage =
-                hopper_stage_with_output(&state, name, |_| halted, &[], &mut |pos, fits| {
+                hopper_stage_with_output(&state, name, |_| halted, &[], None, &mut |pos, fits| {
                     assert_eq!(pos, above);
                     assert!(fits(one));
                     reserved += 1;

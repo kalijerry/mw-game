@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "tool_rock_saw_t1",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "9883bcdb-4e6b-5e5c-912c-0f0b491cf1e0",
+			"name": "tool_rock_saw_t1",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"9883bcdb-4e6b-5e5c-912c-0f0b491cf1e0"
+	],
+	"textures": [
+		{
+			"uuid": "42ac910e-7454-5554-8d98-197dd9cd9f50",
+			"name": "tool_rock_saw_t1.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABDklEQVR4nGNgoBZQVzP7T5HmZ28e/wfRZBmkrmb2v3Pysv97TlwEY1IMYYEx9u7aDxecumg2iPqfHZfKcPPWKUZ8BjDCGCAXgAxZML+OYfHyw2AxY1NtMO1ioY/TEEZ0ryTlFoBd4+zmCBcHGXT29FWGeZMngPnIrmLCZipIc2ykLZzfk1/IsH/JHIZiY04GRUEelBhjxGYAuksyzO8yvD7/ECy378BthnX3mBnuv/8CdgkTvgCCuQSkGaQRhJ0cVLHHAjIAmVyeGwV3quCx2wxpyw+CXTuLgeF/kBIDQ+9ZiFomBjwAZBAs4JAByAt4XcCABcyKtIcHHMz/BF0AA71nv8NtRradJEBRZsMHAFR9epKwMj2dAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

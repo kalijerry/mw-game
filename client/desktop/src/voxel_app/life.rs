@@ -33,6 +33,13 @@ impl Play {
             crate::agent::record_event(self.game.global_time_ms(), "death", format!("{death:?}"));
             self.hurt.reset();
             self.vui.ui.close_windows();
+            let pos = [
+                death.at.x.floor() as mw_world::Coord,
+                death.at.y.floor() as mw_world::Coord,
+                death.at.z.floor() as mw_world::Coord,
+            ];
+            let dim = self.game.active_dimension().as_str().to_owned();
+            self.game.set_last_death(dim, pos);
             self.overlay.on_death(death);
             self.sync_cursor();
         }
@@ -41,6 +48,12 @@ impl Play {
     /// 播放本帧积累的界面音效并处理界面动作、死亡页按钮、大地图侧栏命令与联机提示按钮。
     pub(super) fn finish_ui_frame(&mut self, events: &winit::event_loop::ActiveEventLoop) {
         self.overlay.sfx.play_ui_sounds(self.vui.ui.take_sounds());
+        if self.vui.ui.ui.sound_mute_open() {
+            self.vui
+                .ui
+                .ui
+                .set_recent_sounds(self.overlay.sfx.recent_sounds());
+        }
         for action in self.vui.take_actions() {
             // 改设置、存档退出等会在这里当场做完。
             crate::probe::timed("ui.action", || self.ui_action(events, action));
@@ -50,6 +63,7 @@ impl Play {
         }
         self.overlay.apply_map_sidebar_cmd();
         self.finish_map_menu();
+        self.finish_realm_relink();
         if let Some(msg) = self.overlay.apply_web_pairing_cmd() {
             self.push_notice(msg);
         }

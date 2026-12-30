@@ -2,7 +2,7 @@
 //! 选做法时取最省的。只读注册表，不认识世界和玩家。
 
 use crate::foundry;
-use crate::sources::{cast_ways, dig_ways, recipe_ways};
+use crate::sources::{cast_ways, contract_ways, dense_ways, dig_ways, era7_ways, recipe_ways};
 use mw_items::ItemRegistry;
 use mw_play::VoxelGame;
 use mw_world::{BlockId, ToolKind};
@@ -83,6 +83,16 @@ pub struct Book {
 }
 
 impl Book {
+    /// 构造一张空来源表，供单元测试按需填充做法后调用 [`Self::price`]。
+    #[cfg(test)]
+    pub(crate) fn empty() -> Self {
+        Self {
+            ways: BTreeMap::new(),
+            cost: BTreeMap::new(),
+            owned: BTreeSet::new(),
+        }
+    }
+
     /// 按这一局的方块表、物品表和配方表建表。
     pub fn new(game: &VoxelGame) -> Self {
         let items = game.items();
@@ -93,6 +103,13 @@ impl Book {
         cast_ways(&mut ways);
         foundry::ways(&mut ways);
         crate::collector::ways(&mut ways);
+        dense_ways(items, &mut ways);
+        contract_ways(items, &mut ways);
+        era7_ways(items, &mut ways);
+        // 轨道矿块（`rubble_belt`/`orbital_lift`）在主世界没有来源；
+        // 在汇总全部来源（含 lift_stations）后去掉 `shardm_orbital_clump_*`。
+        ways.values_mut()
+            .for_each(|l| l.retain(|w| !is_orbital_clump_way(w)));
         let mut book = Self {
             ways,
             cost: BTreeMap::new(),
@@ -234,4 +251,49 @@ pub fn same_kind(a: mw_items::ToolKind, b: ToolKind) -> bool {
             | (I::Shovel, ToolKind::Shovel)
             | (I::Shears, ToolKind::Shears)
     )
+}
+
+/// 依赖轨道矿块的 `shardm_orbital_clump_*` 配方在主世界无来源。
+fn is_orbital_clump_way(w: &Way) -> bool {
+    matches!(
+        &w.how,
+        How::Machine(_, id) | How::Smelt(id) | How::Grid(id)
+            if id.starts_with("shardm_orbital_clump_")
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_orbital_clump_recipes_but_keeps_chemical_paths() {
+        let orbital = Way::bare(
+            How::Machine("furnace_t2".into(), "shardm_orbital_clump_silicon".into()),
+            1,
+            1.0,
+        );
+        let orbital_crush = Way::bare(
+            How::Machine("crusher".into(), "shardm_orbital_clump_b".into()),
+            1,
+            1.0,
+        );
+        let grow = Way::bare(
+            How::Machine(
+                "crystal_puller_t5".into(),
+                "fluid:crystal_puller:boule_silicon".into(),
+            ),
+            1,
+            24.0,
+        );
+        let stamper = Way::bare(
+            How::Machine("vault_stamper".into(), "shardm_vault_silicon".into()),
+            1,
+            1.0,
+        );
+        assert!(is_orbital_clump_way(&orbital));
+        assert!(is_orbital_clump_way(&orbital_crush));
+        assert!(!is_orbital_clump_way(&grow));
+        assert!(!is_orbital_clump_way(&stamper));
+    }
 }

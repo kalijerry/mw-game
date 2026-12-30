@@ -9,7 +9,7 @@
 | light:x_dew | 晨露品系（可选） | light:b_start、light:b_frost | 持有 comb_dew ×8；持有 royal_jelly ×32 | mutagen ×1 |
 | light:i_build | 工业蜂场成形 | light:b_yard、light:first_order | 放置 apiary_industrial_t3 ×1 | 铁锭 ×16 |
 | light:x_nectarine | 蜜露品系（可选） | light:x_cultured、light:b_start | 持有 comb_nectarine ×8；持有 honey ×32 | pollen_cluster ×2 |
-| light:x_humus | 沃土品系（可选） | light:x_cultured、light:b_compost | 持有 comb_humus ×8；持有 bone_meal ×32 | beeswax ×4 |
+| light:x_humus | 沃土品系（可选） | light:x_cultured、light:b_compost | 持有 comb_humus ×8；持有 骨粉 ×32 | beeswax ×4 |
 | light:x_stone | 岩心品系 | light:x_cultured、light:b_deep | 持有 comb_stone ×8；持有 砾石 ×32 | pollen_cluster ×2 |
 | light:x_arid | 旱地品系（可选） | light:x_cultured、light:b_bone | 持有 comb_arid ×8；放置 玻璃 ×16 | 火把 ×16 |
 | light:x_flax | 亚麻品系（可选） | light:x_cultured、light:b_silk | 持有 comb_flax ×8；放置 绿色信号线 ×16 | mutagen ×1 |
@@ -39,7 +39,7 @@
 | light:x_ore_iron | 赤铁蜂 | light:x_mineral、light:x_cultured | 持有 comb_ore_iron ×8；持有 fines_iron ×32 | 火把 ×16 |
 | light:i_climate | 调温调湿（可选） | light:i_power、light:x_kaolin、light:b_frost | 持有 apiary_module_temp ×1；持有 apiary_module_humid ×1 | 齿轮 ×1 |
 | light:i_hands_off | 工业蜂场无人看管 | light:i_loop、light:b_auto_comb | 放置 apiary_industrial_t3 ×2；持有 apiary_module_loop ×2；放置 vault_port_in ×1 | iron_plate ×16 |
-| light:x_propolis | 蜂胶和蜂纸（可选） | light:x_wild_lines | 机器产出 propolis ×16；机器产出 paper ×32 | beeswax ×16 |
+| light:x_propolis | 蜂胶和蜂纸（可选） | light:x_wild_lines | 机器产出 propolis ×16；机器产出 纸张 ×32 | beeswax ×16 |
 | light:x_glacier | 冰川品系（可选） | light:x_cultured、light:x_crystal、light:b_frost | 持有 comb_glacier ×8；持有 ice_shard ×32 | honey ×8 |
 | light:x_cinder | 余烬品系（可选） | light:x_coalseam、light:x_arid | 持有 comb_cinder ×8；持有 ash ×32 | honey ×8 |
 | light:x_briny | 卤盐品系（可选） | light:x_brine、light:x_crystal | 持有 comb_briny ×8；持有 lithium_salt ×32 | 铁锭 ×8 |

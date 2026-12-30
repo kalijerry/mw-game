@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crystal_pick",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "967e98ad-6ddb-5cf3-b474-c9a9a689157a",
+			"name": "crystal_pick",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"967e98ad-6ddb-5cf3-b474-c9a9a689157a"
+	],
+	"textures": [
+		{
+			"uuid": "de138fd6-bd32-5b09-92bf-2e1c299e56b4",
+			"name": "crystal_pick.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2ElEQVR4nGNgGGjAiE9SxtLnPzL/yfEteNWjaAThxR8+/7/27z8YFz98AhZDN5QRm+b27csZjPl4GOY+fspw4dhVBgMrbYbTD96A5VmfvWS4OWky3DUs+DSvjMgAixtYzWD4efkCxABhSQb1vFwQ8z+Kl2SgTrY7eOG/+ZQF/5HFm+Nc4U4H0c7Ld8L5LMgumH3xLsO9ihq480CKFsQoMRw/eR2uBioHt4AR2SYkBSiaZ95mxxkDjNgEidUMAkyUaMYwQIZEzSgGyJChGW4AuZpRALZkShcAAM8qnKjfpgTaAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

@@ -4,6 +4,35 @@ use crate::domains::*;
 use crate::{residency, structure_shapes, FactoryState};
 use mw_save::StateStore;
 
+/// 后台存档成功后交回主线程复用的机器与电力分页账本。
+pub struct SavedBlockPages(mw_machine::BlockPages);
+
+/// 已在模拟线程完成快照、留待后台写盘线程编码落盘的机器与电力域。
+pub struct DeferredBlocks {
+    machines: mw_machine::MachinesSnapshot,
+    power: mw_machine::PowerSnapshot,
+    pages: mw_machine::BlockPages,
+}
+
+impl DeferredBlocks {
+    /// 在写盘线程完成按页编码并写入存储批次，成功时交回更新后的分页账本。
+    pub fn write(mut self, store: &mut dyn StateStore) -> Result<SavedBlockPages, Vec<String>> {
+        let mut failed: Vec<String> = self
+            .pages
+            .write_machines_snapshot(store, self.machines)
+            .into_iter()
+            .chain(self.pages.write_power_snapshot(store, self.power))
+            .map(|(d, e)| format!("{d}：{e}"))
+            .collect();
+        if failed.is_empty() {
+            Ok(SavedBlockPages(self.pages))
+        } else {
+            failed.shrink_to_fit();
+            Err(failed)
+        }
+    }
+}
+
 impl FactoryState {
     /// 读档后对齐时钟，把停放的库存、热力与冶炼物料装回。
     pub fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
@@ -83,13 +112,40 @@ impl FactoryState {
         load_domain(store, SMELTER_IO, "冶炼物料状态", |b| {
             self.thermal.load_io(b)
         });
+        load_domain(store, PROCESS_SITES, "工艺结构状态", |b| {
+            self.process.load(b)
+        });
         self.resume_structures();
+        self.process.relink(&mut self.industry.shop.factory);
         self.vacuum.restore(store)
     }
 
     /// 保存全部工厂域，返回失败的域与原因。
     pub fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        let mut failed = self.industry.save_state(store);
+        let (mut failed, deferred) = self.save_domains_deferred(store);
+        match deferred.write(store) {
+            Ok(saved) => self.restore_block_pages(saved),
+            Err(errs) => failed.extend(errs),
+        }
+        failed
+    }
+
+    /// 后台存档成功后收回更新过的机器与电力分页账本。
+    pub fn restore_block_pages(&mut self, saved: SavedBlockPages) {
+        self.industry.shop.restore_pages(saved.0);
+    }
+
+    /// 保存全部轻量工厂域，并采集机器与电力快照供后台线程编码落盘。
+    pub fn save_domains_deferred(
+        &mut self,
+        store: &mut dyn StateStore,
+    ) -> (Vec<String>, DeferredBlocks) {
+        let (mut failed, machines, power, pages) = self.industry.save_state_deferred(store);
+        let deferred = DeferredBlocks {
+            machines,
+            power,
+            pages,
+        };
         if let Err(e) = store.write_state(STOCK, &self.industry.stock.save()) {
             failed.push(format!("{STOCK}：{e}"));
         }
@@ -116,6 +172,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(SMELTER_IO, &self.thermal.save_io()) {
             failed.push(format!("{SMELTER_IO}：{e}"));
+        }
+        if let Err(e) = store.write_state(PROCESS_SITES, &self.process.save()) {
+            failed.push(format!("{PROCESS_SITES}：{e}"));
         }
         let plants = self.powerplants.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(POWERPLANTS, &plants) {
@@ -179,6 +238,6 @@ impl FactoryState {
             }
         }
         self.save_logistics(store, &mut failed);
-        failed
+        (failed, deferred)
     }
 }

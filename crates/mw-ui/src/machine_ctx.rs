@@ -5,7 +5,7 @@ use mw_items::transfer::quick_move_within;
 use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, PlayerInv};
 
 use crate::machine::{MachineModel, SlotRole};
-use crate::slots::{Containers, Region, Target};
+use crate::slots::{Containers, KeyMode, Region, Target};
 
 pub(crate) struct Ctx<'a> {
     pub player: &'a mut PlayerInv,
@@ -41,9 +41,11 @@ impl Containers for Ctx<'_> {
         }
     }
 
-    // 只有箱子这类纯存放的格子能按键换和丢：机器格的进出按差额发给服务端，一换一丢对不上。
-    fn hand_keys(&self, region: Region) -> bool {
-        region != Region::Machine || self.machine.sortable()
+    fn hand_keys(&self, region: Region) -> KeyMode {
+        match region {
+            Region::Machine => self.machine.hand_keys(),
+            _ => KeyMode::Now,
+        }
     }
 
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {

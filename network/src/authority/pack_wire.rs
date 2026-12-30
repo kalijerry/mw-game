@@ -3,6 +3,7 @@
 
 pub(super) mod actor_hooks;
 pub(super) mod content;
+pub(in crate::authority) mod gates;
 pub(super) mod hooks;
 mod view;
 
@@ -91,7 +92,8 @@ pub(super) fn build_ordered(
                 }
                 mw_sandbox::append_tool_tail(catalog)?;
                 // 版本的配方差异打在全部内置内容之上。
-                let ids = plan.ordered.iter().map(|m| m.id);
+                let ids: Vec<&'static str> = plan.ordered.iter().map(|m| m.id).collect();
+                mw_packs::spawn_eggs::append_for_ids(catalog, &ids)?;
                 Edition::of_packs(ids).apply(catalog, |pack| plan.contains(pack))?;
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)
@@ -105,9 +107,12 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
     mw_packs::builtin()
         .ensure_blocks(plan, blocks)
         .map_err(|e| anyhow::anyhow!("pack blocks: {e}"))?;
-    // 远行方块随工业包走，排在最后。
+    // 远行方块与六厅纪念台随工业包走，排在最后。
     if plan.contains("machine") && blocks.lookup(mw_voyage::capsule::CONSOLE).is_none() {
         mw_voyage::blocks::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
+    }
+    if plan.contains("machine") {
+        mw_packs::realm_trophy::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
     }
     super::block_table::learn_bodies(blocks)?;
     super::block_table::learn_facings(blocks)

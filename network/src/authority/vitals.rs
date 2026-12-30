@@ -57,8 +57,6 @@ pub(super) struct VitalsHost {
     hurt_seq: BTreeMap<u64, u64>,
     /// 每名玩家近期已生效的受击记录（最多 4 条，按由旧到新排）；不落盘，重生或下线清空。
     recent_hurts: BTreeMap<u64, VecDeque<PlayerHurtSync>>,
-    /// 每名玩家生效中的定时状态效果；不落盘。
-    pub(super) effects: BTreeMap<u64, mw_mod_vitals::StatusEffects>,
 }
 
 impl Default for VitalsHost {
@@ -81,7 +79,6 @@ impl VitalsHost {
             nourish: BTreeMap::new(),
             hurt_seq: BTreeMap::new(),
             recent_hurts: BTreeMap::new(),
-            effects: BTreeMap::new(),
         }
     }
 
@@ -105,6 +102,23 @@ impl VitalsHost {
 
     pub(super) fn rec(&self, player: u64) -> Option<&VitalsRec> {
         self.state.rec(player)
+    }
+
+    /// 读取玩家当前累计的冻伤毫秒数（不存在返回 `0`）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn freeze_ms(&self, player: u64) -> u32 {
+        self.state.rec(player).map_or(0, |r| r.snap.freeze_ms)
+    }
+
+    /// 读取玩家当前冻伤计量槽千分比（`0..=1000`）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn freeze_permille(&self, player: u64) -> u32 {
+        let full = self.state.config().freeze_full_ms;
+        if full == 0 {
+            return 0;
+        }
+        let ms = self.freeze_ms(player);
+        (u64::from(ms) * 1_000 / u64::from(full)).min(1_000) as u32
     }
 
     /// 跨重启稳定的修订，新玩家为 1。

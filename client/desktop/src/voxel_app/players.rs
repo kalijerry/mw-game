@@ -20,7 +20,7 @@ const LEASE: Duration = Duration::from_millis(3500);
 const SWING: Duration = Duration::from_millis(400);
 
 #[derive(Default)]
-pub(super) struct Peers {
+pub(crate) struct Peers {
     connected: bool,
     visible: BTreeMap<u64, Track>,
     /// 谁主手里拿着什么，物品键带 `base:`。
@@ -33,6 +33,8 @@ pub(super) struct Peers {
     armor: BTreeMap<u64, [Option<String>; 4]>,
     /// 谁正在挖掘哪个方块及裂纹阶段。
     digs: BTreeMap<u64, mw_net::DigMark>,
+    /// 服务端下发的方位指示条开关与隐匿玩家编号。
+    locator: mw_net::LocatorState,
 }
 
 struct Track {
@@ -61,6 +63,12 @@ impl Peers {
         self.off.clear();
         self.armor.clear();
         self.digs.clear();
+        self.locator = mw_net::LocatorState::default();
+    }
+
+    /// 服务端发来的方位指示条规则与隐匿名单，整份替换。
+    pub(super) fn set_locator(&mut self, state: mw_net::LocatorState) {
+        self.locator = state;
     }
 
     /// 服务端发来的手持名单，整份替换。
@@ -91,6 +99,24 @@ impl Peers {
 
     pub(super) fn off_holding(&self) -> &BTreeMap<u64, String> {
         &self.off
+    }
+
+    /// 返回其他可见玩家手部杆尖的世界坐标（米），供钓线端点连接使用。
+    pub(crate) fn rod_tip_of(&self, id: u64) -> Option<[f64; 3]> {
+        let t = self.visible.get(&id)?;
+        if t.received.elapsed() >= LEASE {
+            return None;
+        }
+        let f = t.current.feet;
+        let (sy, cy) = t.current.yaw.sin_cos();
+        let (sp, cp) = t.current.pitch.sin_cos();
+        let fwd = [f64::from(sy * cp), f64::from(sp), f64::from(-cy * cp)];
+        let right = [f64::from(cy), 0.0, f64::from(sy)];
+        Some([
+            f[0] + fwd[0] * 0.55 + right[0] * 0.25,
+            f[1] + 1.38 + fwd[1] * 0.35,
+            f[2] + fwd[2] * 0.55 + right[2] * 0.25,
+        ])
     }
 
     /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。

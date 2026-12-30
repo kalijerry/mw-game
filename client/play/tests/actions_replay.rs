@@ -1,5 +1,4 @@
 //! 玩家载荷往返：背包格位原样，编码逐字节相同。
-use mw_items::PlayerInv;
 use mw_play::PlayerHost;
 use std::sync::Arc;
 
@@ -7,9 +6,7 @@ use std::sync::Arc;
 fn the_host_player_payload_round_trips_after_moving_a_stack() {
     let (items, _) = mw_play::default_items().unwrap();
     let items = Arc::new(items);
-    let mut creative = PlayerInv::new();
-    creative.sync(&items);
-    let mut host = PlayerHost::new(Arc::clone(&items), creative);
+    let mut host = PlayerHost::new(Arc::clone(&items));
     host.survival()
         .give_all([mw_items::ItemStack::new(items.id("dirt").unwrap(), 9)]);
     // 把第 0 格的 9 块泥土挪到第 5 格。
@@ -25,7 +22,7 @@ fn the_host_player_payload_round_trips_after_moving_a_stack() {
         Some((dirt, 9))
     );
     let text = host.encode();
-    let mut other = PlayerHost::new(Arc::clone(&items), PlayerInv::new());
+    let mut other = PlayerHost::new(Arc::clone(&items));
     other.decode(&text).unwrap();
     assert_eq!(other.encode(), text);
     assert_eq!(other.inv().inv.get(5), host.inv().inv.get(5));

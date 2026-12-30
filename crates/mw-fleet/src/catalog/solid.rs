@@ -66,6 +66,11 @@ fn hull(name: &str) -> Option<Cell> {
         "base:vehicle_hull_aluminum" => (0.9, 70.0),
         "base:vehicle_hull_titanium" => (1.5, 150.0),
         "base:vehicle_hull_composite" => (0.5, 100.0),
+        // 军舰钢板：一格是带肋骨的空心结构，比实心铁块轻得多；铆接的搭边多一点料。
+        "base:iron_hull_riveted" => (1.0, 120.0),
+        "base:iron_hull_welded" => (0.95, 120.0),
+        "base:steel_hull_riveted" => (0.9, 170.0),
+        "base:steel_hull_welded" => (0.85, 170.0),
         _ => return None,
     };
     Some(Cell::block(mass, toughness).lightweight())

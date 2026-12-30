@@ -38,17 +38,19 @@ impl VoxelGame {
         let Some((a, b)) = self.selected() else {
             return note(notes, "play.build.need_corners");
         };
-        let Some(setup) = self.copied_recipe else {
+        let lines: Vec<String> = if let Some((choice, faces)) = self.copied_recipe {
+            vec![
+                mw_factory_host::recipe_item(choice),
+                mw_factory_host::faces_item(faces),
+            ]
+        } else if let Some((id, pulse)) = self.copied_crafter.clone() {
+            vec![crate::remote::crafter_item(&id, pulse)]
+        } else {
             return note(notes, "play.build.no_recipe");
         };
         if blueprint_api::cell_count(a, b) > blueprint_api::MAX_BLUEPRINT_CELLS {
             return note(notes, "play.build.too_big");
         }
-        let (choice, faces) = setup;
-        let lines = [
-            mw_factory_host::recipe_item(choice),
-            mw_factory_host::faces_item(faces),
-        ];
         let count = self.queue_remote_setup(a, b, &lines).to_string();
         notes.push(crate::i18n::tr_args(
             "play.build.queued_setup",

@@ -20,7 +20,27 @@ impl Ui {
         ev: &UiEvent,
         data: &Data,
         player: &mut PlayerInv,
-        machine: Option<&mut dyn MachineModel>,
+        mut machine: Option<&mut dyn MachineModel>,
+    ) -> Vec<UiAction> {
+        let Some(erase) = self.text_sel.filter(ev) else {
+            return vec![];
+        };
+        let mut actions = Vec::new();
+        let back = UiEvent::Key(Key::Backspace);
+        for _ in 0..erase {
+            let m = machine.as_mut().map(|m| &mut **m as &mut dyn MachineModel);
+            actions.extend(self.dispatch(&back, data, player, m));
+        }
+        actions.extend(self.dispatch(ev, data, player, machine));
+        actions
+    }
+
+    fn dispatch(
+        &mut self,
+        ev: &UiEvent,
+        data: &Data,
+        player: &mut PlayerInv,
+        mut machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
         if let UiEvent::Tick { dt } = *ev {
             self.rail.tick(dt);
@@ -49,6 +69,9 @@ impl Ui {
             if let Some((key, count, mode, reuse_held)) = chain_req {
                 return self.trigger_flow_chain(&key, count, mode, reuse_held, data, player);
             }
+            return vec![];
+        }
+        if self.plan_panel_event(ev) {
             return vec![];
         }
         self.sync_vault_dispatch(data, player);
@@ -85,12 +108,21 @@ impl Ui {
             self.dock.pointer = (x, y);
         }
         let place = lay.right_dock.map(|r| placement_from(r, lay.center_shift));
+        let full_recipes = data.recipes;
         let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
         let scoped_data = Data {
             items: data.items,
             recipes: &scoped,
         };
-        if let Some(actions) = self.window_event(lay, place, ev, &scoped_data, player) {
+        if let Some(actions) = self.window_event(
+            lay,
+            place,
+            ev,
+            &scoped_data,
+            full_recipes,
+            player,
+            machine.as_deref_mut(),
+        ) {
             self.drain_dock_sounds(&actions);
             return actions;
         }

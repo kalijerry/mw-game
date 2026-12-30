@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_darkwood_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "ee3cfaf0-8536-514d-a986-5b673efe7f87",
+			"name": "rig_darkwood_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ee3cfaf0-8536-514d-a986-5b673efe7f87"
+	],
+	"textures": [
+		{
+			"uuid": "cb22ea59-bf60-5521-9c82-964b476c001f",
+			"name": "rig_darkwood_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABIklEQVR42pWTTUvEQAyGn1qlLj0KHhU/oAf/hQcPHvz/giCrwsLCXgT7MW1XeXebEoZZZHMZJpN5SN4k2Qv0A3uz8xW6ByhOgdb5qslnprfsGfoa8g1sL+BED+9QV1AG+NVdb9/Q3kOp+zj5tzDOAAsURAAf7AF2V9wO8AR9iABf0F7DQsEf0JVw9i9gs8sIjgEED1DgFRQ5ZG/wYyWsYbSyqj1g9gWvQQpgYsmU1S0sQpyBAJ+QWQdSAH1oIKgsUhkYQJ/16ag2SoMVZHJcQh4DTFwvosq9gfMehhlgJfhBWk2pxnNggEYAX0I8SFariWitTbYxNUgGkDZLaA52oT4wSB6gznhd5kk8tEzxHMT7MXfh0a2z2RK6OyiGhM+vvc4/3tH4hS7oN78AAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}

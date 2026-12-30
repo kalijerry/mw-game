@@ -30,6 +30,7 @@ fn window() -> MachineWindow {
         faces: 0,
         tanks: Vec::new(),
         page: Vec::new(),
+        process: None,
     }
 }
 
@@ -58,6 +59,7 @@ fn sent(reply: QuickReply) -> Vec<(u8, String, u32)> {
             .map(|c| (c.kind, c.item, c.count))
             .collect(),
         QuickReply::Open => panic!("opened a window"),
+        QuickReply::Container { .. } => panic!("unexpected container command"),
     }
 }
 

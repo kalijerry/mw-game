@@ -1,10 +1,10 @@
 //! 单个空间的方块格子。
+use crate::Snapshot;
 use mw_world::{
     coord, delta, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, World, WorldEvent, AIR,
     CHUNK_SIZE,
 };
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 /// 坐标三个分量的绝对值上限，超出的格子放不进去。
 pub const LIMIT: i32 = 32_768;
@@ -65,26 +65,6 @@ pub struct Change {
     pub old: BlockId,
     /// 现在的方块。
     pub new: BlockId,
-}
-
-/// 一个空间某一刻的方块，见 [`Space::snapshot`]。
-pub struct Snapshot(BTreeMap<ChunkPos, Arc<Chunk>>);
-
-impl Snapshot {
-    /// 某格的方块，没有的地方是空气。坐标要在一圈以内，不替调用方绕圈。
-    #[must_use]
-    pub fn get(&self, p: BlockPos) -> BlockId {
-        let chunk = self.0.get(&p.chunk());
-        chunk.map_or(AIR, |c| c.get(p.local()))
-    }
-
-    /// 两份副本之间方块有没有动过。没动过的区块共用数据，只比指针，很快；
-    /// 改了又改回来也算动过。
-    #[must_use]
-    pub fn same(&self, other: &Self) -> bool {
-        self.0.len() == other.0.len()
-            && (self.0.iter().zip(&other.0)).all(|(a, b)| a.0 == b.0 && Arc::ptr_eq(a.1, b.1))
-    }
 }
 
 /// 一个空间的全部方块和附加数据。

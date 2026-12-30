@@ -19,18 +19,21 @@ pub use mw_structure::power_plants::{
     aux_hall_bounds, aux_hall_cells, hall_cells, AUX_HALLS, COOLING_TOWER_HALL_ID,
     PUMP_HOUSE_HALL_ID, SWITCHYARD_HALL_ID,
 };
+/// 识别结构用的蓝图。
+pub use mw_structure::process_sample_blueprint::{
+    process_sample_blueprint_json, PROCESS_SAMPLE_CTRL, PROCESS_SAMPLE_ID,
+};
 /// 巨构成形后会转的部分。
 pub use mw_structure::rotor::{Rotor, Turning, TURNINGS};
 pub use mw_structure::star_forge_blueprint::{
     star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };
-/// 识别结构用的蓝图。
 pub use mw_structure::Blueprint;
 pub use mw_structure::Slot;
-pub use mw_structure::{Facing, PlanCell, Shape};
+pub use mw_structure::{Facing, Issue, PlanCell, PortKind, Report, Shape};
 pub use site::{
-    kiln_blueprint_json, kiln_bricks, smelter_blueprint, smelter_blueprint_parts, StructureSite,
-    KILN_BLOCKS, MINI_KILN,
+    kiln_blueprint_json, kiln_bricks, process_sample_blueprint, smelter_blueprint,
+    smelter_blueprint_parts, StructureSite, KILN_BLOCKS, MINI_KILN,
 };
 
 use mw_content::Shard;
@@ -127,3 +130,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     namespaces: &["structure"],
     domains: &[STRUCTURE_ID],
 };
+
+/// 地壳萃取塔的伸缩蓝图。
+pub use mw_structure::deposit_extractor_blueprint;

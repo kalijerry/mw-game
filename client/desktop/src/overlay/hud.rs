@@ -4,7 +4,7 @@
 use super::theme_bridge::{mono_font, paint_hud_skin, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
-use mw_hudlayout::{Layer, Shift, Stage};
+use mw_hudlayout::Layer;
 use mw_ui::i18n::tr;
 use mw_ui::skin::Look;
 use mw_ui::NoticeLevel;
@@ -82,12 +82,16 @@ pub struct HudInfo<'a> {
     pub pure_base: bool,
     /// 只读底座四幕主线 HUD 视图（未同步时为 `None`）。
     pub mainline: Option<mw_ui::mainline::MainlineHudView>,
+    /// 只读任务书引导/追踪卡片视图（取代开局目标；未同步或无待办时为 `None`）。
+    pub quest_goal: Option<mw_ui::QuestGoalView>,
     /// 只读废城探险 HUD 视图（未同步时为 `None`）。
     pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
-    /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
+    /// 当前生效中的定时状态效果列表（空时不绘制）。
+    pub status_effects: Vec<mw_play::StatusEffectHud>,
+    pub instruments: super::instruments::InstrumentView,
 }
 
 impl HudInfo<'_> {
@@ -130,26 +134,6 @@ pub(super) fn label_pal(
     rect
 }
 
-fn draw_prompt_chip(
-    p: &Painter,
-    stage: &mut Stage,
-    pal: &HudPalette,
-    skin: Option<&mw_uipaint::GuiSkin>,
-    screen: Rect,
-    hint: &str,
-) {
-    let pad = super::goal::LABEL_PAD;
-    let color = pal.text_secondary;
-    let g = p.layout_no_wrap(hint.to_owned(), FontId::proportional(12.0), color);
-    let sz = g.size() + pad * 2.0;
-    let min = Pos2::new(screen.right() - 12.0 - sz.x, screen.bottom() - 12.0 - sz.y);
-    let want = super::stage::to_layout(Rect::from_min_size(min, sz));
-    let placed =
-        super::stage::from_layout(stage.place("prompt_hint", Layer::Info, want, Shift::Up));
-    paint_hud_skin(p, placed, pal, skin, "panel_hud", pal.r1, None);
-    p.galley(placed.min + pad, g, color);
-}
-
 impl Overlay {
     pub fn draw(&self, ctx: &egui::Context, info: &HudInfo) {
         let pal = HudPalette::for_look(info.look);
@@ -163,20 +147,21 @@ impl Overlay {
         }
         if self.map.open {
             self.draw_full_map(ctx, &p, &pal, info);
-            let mut stage = super::stage::hud_stage(screen, default_hotbar(screen), info);
+            let mut stage =
+                super::stage::hud_stage(screen, super::effect_hud::default_hotbar(screen), info);
             self.draw_scene_hint(&p, &mut stage, &pal);
-            self.draw_waypoint_create(ctx, &pal);
-            self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
+            self.draw_popups(ctx, &pal, (info.pos.x, info.pos.z));
             return;
         }
-        let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
+        let hotbar = info
+            .hotbar
+            .unwrap_or_else(|| super::effect_hud::default_hotbar(screen));
         let mut stage = super::stage::hud_stage(screen, hotbar, info);
         super::stage::reserve_look_card(&mut stage, info.look_rect);
         super::stage::reserve_touch(&mut stage, &info.touch_rects);
         if self.shown {
             let mut y = 12.;
-            let show_mini = self.minimap && !self.window_open && !self.limits.no_minimap;
-            if show_mini {
+            if self.minimap && !self.window_open && !self.limits.no_minimap {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {
@@ -213,10 +198,19 @@ impl Overlay {
             }
             self.draw_goal(ctx, &p, &mut stage, &pal, info);
             self.draw_status(&p, &mut stage, &pal, info);
+            self.draw_status_effects(&p, &mut stage, &pal, info);
             self.draw_speed_dial(&p, &mut stage, &pal);
             if let Some(hint) = info.prompt_hint.as_deref() {
-                draw_prompt_chip(&p, &mut stage, &pal, info.skin.as_deref(), screen, hint);
+                super::hud_style::draw_prompt_chip(
+                    &p,
+                    &mut stage,
+                    &pal,
+                    info.skin.as_deref(),
+                    screen,
+                    hint,
+                );
             }
+            self.draw_subtitles(&p, &mut stage, &pal, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 let xp_ratio = info.xp_total.map(|_| info.xp_ratio.clamp(0.0, 1.0));
                 self.draw_vitals(
@@ -255,7 +249,10 @@ impl Overlay {
             self.draw_magic_warp_banner(ctx, &mut stage, info);
             self.draw_bio_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
+            super::instruments::draw_instruments(&p, &mut stage, &pal, screen, info);
+            self.draw_locator_bar(&p, &pal, hotbar, info);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
+            self.draw_advancement_toasts(&p, &mut stage, &pal, info.reduced_motion);
         }
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);
@@ -267,22 +264,12 @@ impl Overlay {
         };
         self.draw_chat(&chat, &mut stage, &pal, info.command_card_top);
         self.draw_net_overlays(ctx, &p, &pal, screen);
-        self.draw_waypoint_create(ctx, &pal);
-        self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
+        self.draw_popups(ctx, &pal, (info.pos.x, info.pos.z));
         self.draw_mainline_victory(ctx, info);
         self.draw_magic_victory(ctx, info);
         self.draw_bio_victory(ctx, info);
         self.draw_combat_victory(ctx, info);
     }
-}
-
-fn default_hotbar(screen: Rect) -> Rect {
-    let h = mw_ui::hud::HOTBAR_SLOT;
-    let w = 9. * h;
-    Rect::from_min_size(
-        Pos2::new(screen.center().x - w / 2., screen.bottom() - h - 8.),
-        egui::vec2(w, h),
-    )
 }
 
 #[cfg(test)]

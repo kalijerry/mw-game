@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_forage_strong",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "a595c14a-1ac4-5696-a5fa-0a98ddda4ff2",
+			"name": "potion_forage_strong",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a595c14a-1ac4-5696-a5fa-0a98ddda4ff2"
+	],
+	"textures": [
+		{
+			"uuid": "209592db-c235-59ab-a8cf-dc674e38c7f8",
+			"name": "potion_forage_strong.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABWElEQVR4nGNgoBAw4pLoCjD/j8wv23ASq1omXJoNDGQYwqPMGUA0CERaePwn2oB7b7gZXKNNGN78+MIgrMTPICnLwcDP8gurS1mwCYrWpTBcEZdjaL/7CSIgJM5w5scu4g143TSHQWe+K0Ol8ksw/9rpuwwiHPwMM4gxQMHE+D/MBRsk5MFi14XEGRicGRgUfnz8/+DMWUacBiiYGP+PbStmCLOQYzj4Yi2DuAJEXE0RpscNRKAYwoRN88Lj0xlWr7gDxvyMjAx+cuZwSxgVRMBqsbogDKr59MlPDCmRqmAxmObWmqNgmk9SkuHjAxzRuOrEI7BmGIBpNo/rA9PsYpKE08GH18xges7y2wybHp1E0fzp+XcGVSFNFPWM2AJx0+ZVDK4+3GDXvLz6iiE0OZ/h+tHLDGe2QtICciBipG/kwIR5C6QZBEAGoEcj1gyCHMrIAF0zVQAAFMyBvtLCLkIAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

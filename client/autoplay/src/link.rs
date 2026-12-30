@@ -10,6 +10,9 @@ use mw_world::BlockPos;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+mod feed;
+pub(crate) use feed::{FeedClick, FeedReceipt};
+
 /// 使用方块的工厂命令编码。
 const USE: u8 = 5;
 /// 开着的容器隔几帧向服务端要一次内容。
@@ -41,6 +44,7 @@ pub(crate) struct Link {
     pub(crate) opening: Option<BlockPos>,
     /// 发出 `opening` 查询时收过的砂床内容次数。
     opening_beds: u64,
+    pub(crate) feed_click: Option<FeedClick>,
     /// 还没推进服务端世界的空帧数。
     idle: u32,
     /// 最多按几倍速跑；`None` 能多快就多快。服务端按虚拟时钟核对速度，快慢不影响判定。
@@ -90,6 +94,7 @@ impl Link {
             since_box: 0,
             opening: None,
             opening_beds: 0,
+            feed_click: None,
             idle: 0,
             rate: None,
             last: Instant::now(),
@@ -199,17 +204,20 @@ impl Link {
             return Ok(());
         };
         self.opening = None;
+        self.note_feed_reply(at, data.is_some());
         // 和桌面端一样：先看右键时记下的快速操作，不是机器就改发一次“使用方块”。
         match game.remote_quick(at, data.as_deref()) {
             QuickReply::Done { cmds, .. } => {
                 for c in cmds {
-                    self.net.factory(pos, c.kind, &c.item, c.count);
+                    let id = self.net.factory(pos, c.kind, &c.item, c.count);
+                    self.note_feed_command(at, &c, id);
                 }
             }
             QuickReply::Open if data.is_none() => {
                 self.net.factory(pos, USE, "use", 1);
             }
             QuickReply::Open => {}
+            QuickReply::Container { .. } => {}
         }
         Ok(())
     }

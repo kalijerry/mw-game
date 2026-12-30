@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "door_wood_leaf_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "f2866d41-5989-5887-91ae-f7c7202e9881",
+			"name": "door_wood_leaf_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"f2866d41-5989-5887-91ae-f7c7202e9881"
+	],
+	"textures": [
+		{
+			"uuid": "4df00c2f-06a8-507b-a284-99e97b4d8ff1",
+			"name": "door_wood_leaf_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMElEQVR42pWTzUrDQBCAv4fILSgByQMYQkNR+j6ld6H3eBG8+gC9+RK+gmDBk9C/JELFxkOhB0tWpuyEdA3GHj4yyzIfs5kZAlgEMAtg2YYPC8W5m/kwRwQJrBPYRPCpyLmDteTWAh+mpyA5D4bvI0Efch9eE8gEiWPIhNSwezJU8hUeDdWtKxjAl0jaBDeGnctBEMJSBTFs+lCqpCmQ+AzmggcvF/DuwduhgnvDdmwZGrYiEZkr6EHWs/E1fNRdkMSJYS+MrcA+p/xLUHdBklLDPrUCKd+D3D6n7BQMnSdEsLKSQv/LAIoryFXQOgd6qQKJRaKViOQSVkeCZhfaBLGtRPvfpG5j1CHQOZgYKp2BOx2kpqALD56VcyhGTcE/F+j3MoV2NcOWVQ4d3HUWwQ+oFUcPI5gsCwAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

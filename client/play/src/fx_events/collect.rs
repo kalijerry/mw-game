@@ -47,8 +47,12 @@ impl VoxelGame {
     /// 汇总本帧所有表现事件（音效与粒子共用）。
     pub(crate) fn collect_fx_events(&mut self, inputs: FxInputs<'_>) -> Vec<FxEvent> {
         let mut out = std::mem::take(&mut self.fx.queued);
+        for cue in self.dim.spaces.take_naval_cues() {
+            out.push(FxEvent::Naval(cue));
+        }
         self.collect_block_fx(&inputs, &mut out);
         self.collect_remote_and_boom_fx(&mut out);
+        self.collect_fishing_fx(&mut out);
         self.collect_body_and_life_fx(&inputs, &mut out);
         out
     }

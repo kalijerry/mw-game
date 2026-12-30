@@ -1,0 +1,11 @@
+{
+  "base:brewing_stand": {
+    "faces": {
+      "down": "hull_iron_end",
+      "front": "deco_aged_cobble",
+      "side": "iron_block",
+      "up": "hull_iron_riveted"
+    },
+    "model": "faces"
+  }
+}

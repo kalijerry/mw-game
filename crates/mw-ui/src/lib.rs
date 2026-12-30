@@ -3,16 +3,20 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod action;
+pub mod advancements_screen;
 pub mod anim;
 mod bag_panel;
 pub mod bio_hud;
 pub mod bookmark_rail;
+pub mod brewing_screen;
 pub mod cabinet_screen;
 mod card_stock;
+pub mod cartography_screen;
 mod casting_screen;
 pub mod combat_hud;
 pub(crate) mod console_frame;
 pub(crate) mod console_picker;
+pub mod craft_station_view;
 pub mod creative_screen;
 pub mod diet_panel;
 mod disposal_screen;
@@ -36,6 +40,7 @@ pub mod label_screen;
 pub mod layout_3col;
 pub mod list_screen;
 pub mod loading_screen;
+pub mod locator_bar;
 pub mod look_card;
 pub mod lookup_dock;
 pub mod machine;
@@ -63,6 +68,7 @@ mod quest_entry;
 mod quest_screen;
 pub mod quick;
 pub mod recipe_card;
+pub mod recipe_planner;
 pub mod recipe_view;
 pub mod recipe_window;
 pub mod route_screen;
@@ -78,11 +84,17 @@ mod slot_click;
 pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;
+pub mod social;
+pub mod sound_mute_page;
+pub mod stats_screen;
+pub mod status_hud;
 mod tank_screen;
+mod text_select;
 pub mod theme;
 pub mod tips;
 mod tips_build;
 pub mod tips_card;
+mod tips_storage;
 pub mod title;
 pub mod tokens;
 pub mod ui;
@@ -112,6 +124,7 @@ pub use action::UiAction;
 pub use anim::{AlertPulse, AnimChannel, Tween};
 /// 任务书的书、进度和命令类型，转出给宿主用。
 pub use mw_quest as quests;
+pub use quest_screen::QuestGoalView;
 /// 砂床窗口。
 pub mod casting {
     pub use crate::casting_screen::{
@@ -119,6 +132,7 @@ pub mod casting {
     };
 }
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
+pub use cartography_screen::{CartographyCmd, CartographyScreen, CartographyView};
 pub use diet_panel::{DietBuffsView, DietView};
 pub use draw::{
     Corners, DrawCmd, DrawList, FontStyle, GradientDir, IconKind, Painter, Rect, Shadow,
@@ -126,7 +140,8 @@ pub use draw::{
 pub use drive_screen::{DriveDisk, DriveScreen};
 pub use enchant_screen::{
     AffixView, CatalystView, CleanseEntryView, EnchantCmd, EnchantScreen, EnchantTab, EnchantView,
-    LineageShare, OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,
+    LineageShare, OfferCardView, ReforgeMode, ReforgePoolEntryView, ReforgePoolPreviewView,
+    ReforgePreviewView, ResonanceView,
 };
 pub use fleet_screen::{
     BlueprintCard, BlueprintCategory, BlueprintPartItem, DockRow, FleetCmd, FleetRow, FleetScreen,
@@ -162,11 +177,14 @@ pub use route_screen::RouteChoice;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
 pub use site_screen::{SiteLayout, SiteScreen, SiteView};
+pub use sound_mute_page::SoundCatalogItem;
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::LanEntry;
 pub use title::{
-    ConnectMode, CrashBanner, CreditsPage, EditionChoice, PackSelection, Title, TitleAction,
-    TrialGroup, WorldEntry, WorldHealthBadge, WorldProfileKind,
+    ConnectMode, CrashBanner, CreateModeChoice, CreditsPage, DifficultyChoice, EditionChoice,
+    FlatLayersSelection, GameruleGroup, GameruleKind, GameruleSelection, GameruleSpec,
+    GameruleValue, PackSelection, Title, TitleAction, TrialGroup, WorldEntry, WorldHealthBadge,
+    WorldOptionsSelection, WorldPresetChoice, WorldProfileKind, BIOME_SLUGS, GAMERULE_SPECS,
 };
 pub use tokens::{
     Breakpoint, ColorToken, Elevation, Radius, SemanticColor, ThemeTokens, TypeScale,

@@ -17,9 +17,11 @@ mod search;
 mod side;
 mod text;
 pub(crate) mod tracker;
+pub use tracker::QuestGoalView;
 
 use mw_items::ItemId;
-use mw_quest::{Book, Layer, Progress, Snapshot};
+use mw_quest::{Book, Layer, Progress, QuestHint, Snapshot};
+use std::sync::OnceLock;
 
 use crate::draw::Rect;
 use crate::ui_audio::UiSound;
@@ -76,6 +78,8 @@ pub struct QuestScreen {
     layer: Layer,
     model: Model,
     marks: Marks,
+    /// 选中任务的提示，换任务或进度变更后重算。
+    detail_hint: OnceLock<Option<QuestHint>>,
     progress: Progress,
     player: u64,
     revision: u64,
@@ -99,12 +103,13 @@ pub struct QuestScreen {
 impl QuestScreen {
     fn new(snapshot: &Snapshot, size: (f32, f32)) -> Option<Self> {
         let layer = snapshot.book.as_ref()?;
-        let model = Model::new(&Book::build([layer]).0);
+        let model = Model::new(Book::build([layer]).0);
         let marks = Marks::new(&model, &snapshot.progress, snapshot.player);
         let mut screen = Self {
             layer: layer.clone(),
             model,
             marks,
+            detail_hint: OnceLock::new(),
             progress: snapshot.progress.clone(),
             player: snapshot.player,
             revision: snapshot.revision,
@@ -128,7 +133,7 @@ impl QuestScreen {
     /// 换上新快照，返回这次新完成的任务标题。
     fn update(&mut self, snapshot: &Snapshot) -> Vec<String> {
         if let Some(layer) = &snapshot.book {
-            self.replace_book(layer.clone(), &Book::build([layer]).0);
+            self.replace_book(layer.clone(), Book::build([layer]).0);
             self.drag = None;
             self.editor.moving = None;
         }
@@ -154,7 +159,7 @@ impl QuestScreen {
     }
 
     /// 换一本书，尽量留在原来的章节和任务上。
-    fn replace_book(&mut self, layer: Layer, book: &Book) {
+    fn replace_book(&mut self, layer: Layer, book: Book) {
         let keep = self.view.selected.map(|i| self.model.quests[i].id.clone());
         let chapter = self
             .model
@@ -172,6 +177,7 @@ impl QuestScreen {
     }
 
     fn refresh_marks(&mut self) {
+        self.detail_hint = OnceLock::new();
         self.marks = Marks::new(&self.model, &self.progress, self.player);
         if self.editor.on {
             // 编辑时隐藏任务也要看得见。
@@ -251,6 +257,7 @@ impl QuestScreen {
             self.editor.confirm = None;
             self.editor.linking = false;
             self.view.selected = Some(quest);
+            self.detail_hint = OnceLock::new();
             self.view.picks.clear();
             self.view.detail_scroll = 0.0;
         }

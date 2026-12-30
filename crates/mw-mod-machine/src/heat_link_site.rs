@@ -59,6 +59,8 @@ impl HeatLinkSite {
     /// 处理世界变化；要在工厂的机器表处理完同一批事件之后调用。
     pub fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
         let mut stale = BTreeSet::new();
+        // 有区块载入就全部重查一遍；逐个事件抄一遍清单，成批载入时是平方级的。
+        let mut all = false;
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, .. } => {
@@ -75,16 +77,23 @@ impl HeatLinkSite {
                     let Some(chunk) = world.chunk(at) else {
                         continue;
                     };
-                    for (p, _) in chunk.iter() {
-                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
-                        if takes_heat(factory, world, pos) {
-                            self.takers.insert(pos);
-                        }
-                    }
-                    stale.extend(self.takers.iter().copied());
+                    let origin = at.origin();
+                    chunk.for_each_matching(
+                        |b| factory.machines.has_heat_link_block(b),
+                        |p, _| {
+                            let pos = origin.offset([p.x, p.y, p.z].map(i32::from));
+                            if takes_heat(factory, world, pos) {
+                                self.takers.insert(pos);
+                            }
+                        },
+                    );
+                    all = true;
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
             }
+        }
+        if all {
+            stale.extend(self.takers.iter().copied());
         }
         for pos in stale {
             self.check(factory, world, pos);

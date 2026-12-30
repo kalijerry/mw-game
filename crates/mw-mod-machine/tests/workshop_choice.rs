@@ -142,3 +142,51 @@ fn unpinned_machines_save_without_a_choice_and_equality_sees_it() {
     assert_ne!(before, after);
     assert!(produced(&shop).is_empty());
 }
+
+#[test]
+fn pinned_recipe_filters_mixed_intake_and_survives_save() {
+    let (mut shop, _) = factory(DEVICE);
+    let (_, first, _) = shared_input(&shop);
+    let wanted = first.inputs[0].0;
+    let stray = shop.items().id("coal").unwrap().0;
+    assert!(first.inputs.iter().all(|&(id, _)| id != stray));
+
+    shop.set_recipe_choice(at(2), Some(first.id)).unwrap();
+    // 混送所需原料与无关物品：无关物品不进机器。
+    assert_eq!(
+        shop.read_machine(at(2), |m| m.accepts_input(stray)),
+        Some(false)
+    );
+    assert_eq!(
+        shop.read_machine(at(2), |m| m.accepts_input(wanted)),
+        Some(true)
+    );
+    assert_eq!(shop.with_machine(at(2), |m| m.insert(stray, 4)), Some(0));
+    assert_eq!(shop.with_machine(at(2), |m| m.insert(wanted, 3)), Some(3));
+    assert_eq!(shop.read_machine(at(2), |m| m.input.count(stray)), Some(0));
+    assert_eq!(shop.read_machine(at(2), |m| m.input.count(wanted)), Some(3));
+
+    // 存盘再读回，仍按所选配方过滤进料。
+    let mut store = MemoryStore::default();
+    assert!(shop.save_blocks(&mut store).is_empty());
+    let (mut shop, _) = setup(DEVICE, Some((shop.now_ms(), &mut store)));
+    assert_eq!(
+        shop.read_machine(at(2), |m| m.accepts_input(stray)),
+        Some(false)
+    );
+    assert_eq!(
+        shop.read_machine(at(2), |m| m.accepts_input(wanted)),
+        Some(true)
+    );
+    assert_eq!(shop.with_machine(at(2), |m| m.insert(stray, 2)), Some(0));
+    assert_eq!(shop.with_machine(at(2), |m| m.insert(wanted, 2)), Some(2));
+
+    // 切回自动（None）后重新放行无关物品。
+    shop.set_recipe_choice(at(2), None).unwrap();
+    assert_eq!(
+        shop.read_machine(at(2), |m| m.accepts_input(stray)),
+        Some(true)
+    );
+    assert_eq!(shop.with_machine(at(2), |m| m.insert(stray, 2)), Some(2));
+    assert_eq!(shop.read_machine(at(2), |m| m.input.count(stray)), Some(2));
+}

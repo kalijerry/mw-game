@@ -13,6 +13,7 @@ use objc2_metal::{
     MTLTexture, MTLTextureDescriptor, MTLTextureUsage, MTLViewport, MTLWinding,
 };
 
+use super::dynamic::{encode_dynamic_shadow, DynamicShadowBatch};
 use super::{build_light_vp, shadow_uniform_params, ShadowConfig, ShadowQuality, ShadowStats};
 use crate::device::MetalDevice;
 use crate::origin::RenderOrigin;
@@ -150,6 +151,7 @@ impl ShadowPass {
         origin: RenderOrigin,
         world_voxels: &crate::world_voxel::WorldVoxelStore,
         cubes: Option<ShadowCubes<'_>>,
+        dynamic: Option<DynamicShadowBatch<'_>>,
     ) -> Result<bool, String> {
         if !self.config.quality.is_enabled() || sun_dir.y <= -0.02 {
             self.light_vp = Mat4::IDENTITY;
@@ -186,10 +188,11 @@ impl ShadowPass {
         encoder.setDepthStencilState(Some(&self.depth_state));
         encoder.setDepthBias_slopeScale_clamp(1.5, 2.0, 0.0);
 
-        // 1) 世界体素不透明层投射阴影。
+        // 1) 世界体素不透明层与动态合并网格复用 `world_pso` 投射阴影。
         encoder.setRenderPipelineState(&self.world_pso);
         let light_cols = light_vp.to_cols_array();
         world_voxels.encode_shadow(&encoder, origin, &light_cols);
+        encode_dynamic_shadow(&encoder, &light_cols, dynamic);
 
         // 2) 场景与移动立方体投射阴影。
         if let Some((unit_vb, unit_ib, inst_buf, count)) = cubes {

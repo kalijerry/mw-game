@@ -24,6 +24,7 @@ from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
 from pack_vehicle_blocks import vehicle_tiles
+from pack_hull import hull_icons, hull_tiles
 from pack_voyage import voyage_tiles
 from pack_mainline import mainline_tiles
 from pack_mainline_icons import mainline_icons
@@ -148,13 +149,14 @@ def block_groups(size):
         **camera_tiles(size),
         **command_tiles(size),
         **vehicle_tiles(size),
+        **hull_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **{n: upscale(img, size // img.width) for n, img in rig_block_tiles(size).items()},
+        **{n: upscale(img, max(1, size // img.width)) for n, img in rig_block_tiles(size).items()},  # 手画的整块贴图本来就大于一层
         **lantern_tiles(size),
     }
     return legacy, machines, tube_tiles(size)
@@ -204,7 +206,7 @@ def generate(out, size=16, repaint=None, changed=frozenset()):
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
-    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS} | hand_icons())
+    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS} | hand_icons() | hull_icons())
     drawn.update(table_icons(["omni_instrument", *("omni_core_" + k for k in "factory magic kitchen apiary expedition voyage village".split())], TILE))  # theme items with their own look
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
@@ -237,7 +239,7 @@ def generate(out, size=16, repaint=None, changed=frozenset()):
         painted = texture_art.overlay(out, size=size, only=texture_art.block_color, changed=changed)
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
-    surfaces = maps(out / "textures" / "block", block_art.table(blocks()), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
+    surfaces = maps(out / "textures" / "block", block_art.table(blocks()), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)), script=blocks())
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(block_art.table(blocks()), surfaces)))
     write_rigs(out)
@@ -285,5 +287,7 @@ if __name__ == "__main__":
     out = paths[0] if paths else "assets/packs/default"
     changed = generate(out, size or TILE)
     if size is None:  # after the small tiles: the finer surfaces are judged on those
+        with tempfile.TemporaryDirectory() as fresh:  # 原地那份里还留着上次盖的原件，比不出哪些和脚本画的不一样
+            changed = generate(fresh)
         with ProcessPoolExecutor(len(FINER)) as pool:
             list(pool.map(generate_finer, [out] * len(FINER), FINER, [changed] * len(FINER)))

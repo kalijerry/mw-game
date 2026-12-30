@@ -65,6 +65,24 @@ pub fn apply_world(
                 return Applied::BoxStale;
             }
         }
+        SessionEvent::Bobbers { pos, bobbers } => {
+            let views = bobbers
+                .into_iter()
+                .filter_map(|b| {
+                    mw_play::BobberView::from_raw(
+                        b.id,
+                        b.owner,
+                        b.pos_mm,
+                        b.vel_mm_s,
+                        b.state,
+                        b.bite_at_ms,
+                        b.trail_seed,
+                        b.open_water,
+                    )
+                })
+                .collect();
+            game.set_remote_bobbers(pos, views);
+        }
         SessionEvent::ActorDeaths(deaths) => game.note_remote_deaths(&deaths),
         SessionEvent::Wildlife(view) => {
             game.set_remote_time_frozen(view.frozen);
@@ -96,6 +114,8 @@ pub fn apply_world(
             }
             return Applied::Players { players, received };
         }
+        SessionEvent::Guns(frame) => game.apply_guns(frame),
+        SessionEvent::Drops(f) => return crate::drops::apply_drop_frame(game, f, open_box),
         SessionEvent::Helm(tell) => game.apply_helm(&tell),
         SessionEvent::Vehicles(frame) => {
             session.refresh_chunks(game.apply_remote_vehicles(&frame));

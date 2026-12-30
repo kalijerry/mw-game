@@ -76,6 +76,19 @@ pub(in super::super) fn bed_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool
             || mw_sandbox::opening::rest_spots().any(|name| terrain.block_id(name) == block))
 }
 
+/// 判定床、篝火或一次性草席床是否仍在原地（用于睡眠维持检测，不影响重生点校验）。
+pub(in super::super) fn bed_or_straw_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool {
+    if bed_stands(st, bed) {
+        return true;
+    }
+    let Ok(snapshot) = st.terrain_snapshot() else {
+        return false;
+    };
+    let terrain = LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, bed, bed);
+    let block = terrain.block(bed);
+    block.is_some() && terrain.block_id(mw_sandbox::bed::STRAW_BED) == block
+}
+
 pub(super) fn commit(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
@@ -87,6 +100,7 @@ pub(super) fn commit(
         diet,
         player: stage,
         feet,
+        hardcore_spectator,
     } = planned;
     let placements = st.terrain_snapshot().map_or(0, |t| t.placements);
     let expected = CommandReceipt {
@@ -108,6 +122,9 @@ pub(super) fn commit(
     // 日志已落：玩家、体征与饮食的提交对已核对的修订不可失败。
     let at = st.world.now_ms();
     st.players.commit_stage(stage, at);
+    if hardcore_spectator {
+        st.presence.3.entry(player).or_default().fly = true;
+    }
     st.life.vitals.commit(player.0, vitals, None, at);
     st.life.vitals.clear_hurts(player.0);
     st.life.diets.commit(diet, at);

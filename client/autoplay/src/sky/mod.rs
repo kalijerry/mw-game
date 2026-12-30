@@ -1,7 +1,9 @@
 //! 空岛版的来源：岛上只有树、泥土、草和一池水，别的矿物从刷石机和筛子来。
 
+mod deck;
 mod grove;
 mod guard;
+mod plan;
 mod tap;
 
 use crate::know::{Book, How, Way};

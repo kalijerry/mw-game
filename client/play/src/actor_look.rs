@@ -219,7 +219,7 @@ impl VoxelGame {
                 .map(|id| self.slots.slot(id))
         };
         match kind {
-            crate::village::VILLAGER_KIND => {
+            crate::village::VILLAGER_KIND | crate::village::WANDERING_TRADER_KIND => {
                 let side = slot("villager_head")?;
                 let hat = [slot("villager_hat_front")?, slot("villager_hat_top")?];
                 let torso_side = slot("villager_torso_side")?;

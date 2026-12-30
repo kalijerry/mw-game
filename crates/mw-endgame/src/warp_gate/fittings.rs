@@ -20,6 +20,11 @@ impl WarpGateState {
         self.starved = sides;
     }
 
+    /// 上一次电网求解里没分到电的方位掩码。
+    pub fn starved(&self) -> u8 {
+        self.starved
+    }
+
     /// 环上各工位和合环后的点火各要多少电，供宿主分开向电网申请：供不起全部时能开几个开几个。
     pub fn loads(&self, grid_tier: u8) -> Vec<(Option<Side>, u64)> {
         if !self.ring.closed() && !self.voyage.running && grid_tier >= WARP_POWER_TIER {

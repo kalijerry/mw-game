@@ -8,7 +8,7 @@
 use crate::cells::{arr, Cells, Pos};
 use crate::fall_cluster::{collect_floating_cluster, downstream_order, up_face, GravityVec};
 use crate::waiting::Waiting;
-use mw_world::support::supports;
+use mw_world::support::{holds, supports};
 use mw_world::{coord, support_face, BlockId, BlockPos, Coord, Face, AIR, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -256,8 +256,13 @@ impl FallQueue {
             let Some(under) = cells.block(pos.neighbor(support_face(reg, block))) else {
                 continue;
             };
-            if !supports(reg, under) {
-                cells.set(pos, reg.submerged_in(block).unwrap_or(AIR));
+            if !holds(reg, block, under) {
+                let back = cells
+                    .waterlog(pos)
+                    .and_then(|f| reg.fluid_block(f.kind, f.level))
+                    .or_else(|| reg.submerged_in(block))
+                    .unwrap_or(AIR);
+                cells.set(pos, back);
                 out.changed.push(pos);
                 out.broke.push((arr(pos), block));
                 self.notice_support(pos);

@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "door_oak_upper_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "c95ec77a-4353-5961-ab67-13970f6dcc89",
+			"name": "door_oak_upper_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"c95ec77a-4353-5961-ab67-13970f6dcc89"
+	],
+	"textures": [
+		{
+			"uuid": "777dc705-1039-5135-85a7-9bd6daf458f7",
+			"name": "door_oak_upper_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABoklEQVR42u2XwUoCQRiAv4dYkDAiCc9hhB60Qy/Tyas+QUH4CNF79BIeiuhWsHYptFYPggfBiV9nZLTZ2TEsDTx8zCz88/8fM7OzO+zDaw46EcS6fYpmbTC5WY4FUmIld2zXRB4q0D+BRNoCxBXdXwc1GGimuaWOPF8pxreK8TeBInRqiwO9ZAncKEbCpUVTMZoLyFQsC6TNgMT4sGMPoFdXjFqKyYVi0tSFW7r/I4FVEQkj4mBcdwnIOuXhfp1E0NY870H3CD5SZ8AIHEMcwil0QpCceoNP95fMTAQvXoE7ePBRhp6QFXemcxoBg9SeCxi2TqANj2nYAr64/yWQ34SA2YCyO/9cQI5il4C8OjsBU8BFEd5dfRdrEShB1+YQ3qRdRSBvnYSpAoWlJfBhBEIPIltAagYJ+NbWFgjZAzuB7RWwfyALv3gOOAXsb8FOwP4cb1zgHDpZSOJQVl6CXyK27xipAlX4LGdQ9ZA2xitg7mwiUIakDP0QSpC4cMQmmQLXiqGNDKzCwBAqlYJbwBxEUrChGJqrU0MLhGBLemSdAl+dOA7W894G7AAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

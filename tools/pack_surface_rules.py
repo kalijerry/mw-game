@@ -80,7 +80,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"lantern_(iron|side|side_hung)|hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
-    (r"glass(_edge)?(_[a-z]+)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
+    (r"glass(_edge)?(_(white|black|red|orange|yellow|green|blue|purple|light_gray|gray|brown|lime|cyan|light_blue|magenta|pink))?|tinted_glass|glass_pigmented|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
     (r"factory_plant_(wall|roof)", drifts(8, 60, glint=0)),
     (r"factory_plant_(column|truss|siding)", brushed(48, 176)),
     (r"factory_plant_housing", grain(8, 190, 3)),
@@ -89,7 +89,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"voyage_(pad|console|console_near|console_deep|console_reef|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"outpost_(console|solar|thermal|scrubber|electrolyzer|recycler|grow_bay|brine_dryer|ice_melter)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
-    (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
+    (r"(carpet|cloth)_(white|black|red|orange|yellow|green|blue|purple|light_gray|gray|brown|lime|cyan|light_blue|magenta|pink)|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"tnt_(side|top)", grain(40, 120)),
     # light
     (r"tnt_lit_(side|top)", glowing(120, 0.35)),
@@ -127,7 +127,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
-    (r"vehicle_(frame|hull_aluminum|hull_titanium|hull_composite|brass|hub|engine_side|engine_front|motor_side|motor_front|dash)|dock_(out|in|power|fluid_out|fluid_in)_(front|side)", shell(170, screens=False)),
+    (r"vehicle_(frame|hull_aluminum|hull_titanium|hull_composite|brass|hub|engine_side|engine_front|motor_side|motor_front|dash)|hull_(iron|steel)_((riveted|welded)(_flat)?|end)|dock_(out|in|power|fluid_out|fluid_in)_(front|side)", shell(170, screens=False)),
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),
@@ -141,6 +141,12 @@ METAL_ORES = re.compile(r"ore_(chromium|copper|gold|iron|lead|nickel|tin|zinc)")
 def _mineral(tile, host):
     art, rock = tile.load(), host.load()
     return lambda x, y: sum(abs(art[x, y][i] - rock[x, y][i]) for i in range(3)) > 40
+
+
+def ruled(name, looks):
+    """`surface_of` 认不认得这个名字。"""
+    return bool(NO_MAP.fullmatch(name) or name in looks or name.startswith(("ore_", "vault_ore_"))
+                or any(pattern.fullmatch(name) for pattern, _ in RULES))
 
 
 def surface_of(name, tile, classic, own, by_art, looks):

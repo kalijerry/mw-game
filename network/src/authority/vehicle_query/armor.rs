@@ -5,7 +5,7 @@
 //!   有限浮点、规范序、尾随字节与元数据一致性；
 //! - 完好载具不生成任何条目（空列表仅编码 4 字节计数 `0`）。
 use crate::authority::vehicle_query::forms::{count, flag};
-use mw_fleet::{unpack_armor_delta, ArmorBudgetConfig, ArmorDeltaView};
+use mw_fleet::{unpack_armor_delta, ArmorDeltaView};
 use mw_save::{Reader, Writer};
 
 /// 单帧最多携带多少条载具装甲增量或全量快照。
@@ -18,6 +18,10 @@ pub(super) fn encode_armor_deltas(w: &mut Writer, deltas: &[ArmorDeltaView], bud
     let mut kept: Vec<&ArmorDeltaView> = Vec::with_capacity(deltas.len().min(MAX_ARMOR_DELTAS));
     let mut used = 4usize;
     for d in deltas.iter().take(MAX_ARMOR_DELTAS) {
+        // 单条超出接收上限时仍须交付船身、姿态和其他载具的装甲。
+        if d.payload.len() > MAX_ARMOR_DELTA_BYTES {
+            continue;
+        }
         let entry_len = 4 + 8 + 1 + 4 + d.payload.len();
         if used.saturating_add(entry_len) > budget_bytes {
             break;
@@ -40,7 +44,7 @@ pub(super) fn read_armor_deltas(r: &mut Reader<'_>) -> Result<Vec<ArmorDeltaView
     if total == 0 {
         return Ok(Vec::new());
     }
-    let budget = ArmorBudgetConfig::default();
+    let budget = mw_fleet::armor_budget(1 << 21);
     let mut out = Vec::with_capacity(total);
     for _ in 0..total {
         let key = r.u32()?;

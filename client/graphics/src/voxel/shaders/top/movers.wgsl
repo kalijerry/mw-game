@@ -184,7 +184,9 @@ fn self_in_glass(start: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
         let tile = body_tile(b);
         let level = body_level(b, f32(textureDimensions(tiles).x), length(start) + b.t, 0.002);
         var tex: vec4<f32>;
-        if tile >= PAGE { tex = textureSampleLevel(tiles_more, tile_sampler, b.uv, tile - PAGE, level); }
+        if tile >= ATLAS { tex = textureSampleLevel(atlas, tile_sampler, atlas_uv(b.uv, tile), atlas_layer(tile), level); }
+        else if tile >= PAGE * 2u { tex = textureSampleLevel(tiles_third, tile_sampler, b.uv, tile - PAGE * 2u, level); }
+        else if tile >= PAGE { tex = textureSampleLevel(tiles_more, tile_sampler, b.uv, tile - PAGE, level); }
         else { tex = textureSampleLevel(tiles, tile_sampler, b.uv, tile, level); }
         if tex.a >= 0.5 { return vec4(body_light(b, start, dir, tex.rgb), b.t); }
         low = b.t;

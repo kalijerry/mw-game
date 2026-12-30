@@ -114,7 +114,7 @@ impl AuthorityCommand {
             }
             21 => {
                 ensure!(
-                    input.len() == 9 + cells::BYTES && input[0] <= 5,
+                    input.len() == 9 + cells::BYTES && input[0] <= 8,
                     "bad boat command"
                 );
                 Ok(Self::Boat {
@@ -139,6 +139,8 @@ impl AuthorityCommand {
                     pos: cells::only(&input[5..])?,
                 })
             }
+            super::super::gun_query::order::TAG => super::super::gun_query::order::decode(input),
+            super::super::exec_inv::pick::TAG => super::super::exec_inv::pick::decode(input),
             super::super::command_deck::TAG => super::super::command_deck::decode(input),
             super::super::command_shoot::TAG => super::super::command_shoot::decode(input),
             super::super::command_enchant::TAG => {

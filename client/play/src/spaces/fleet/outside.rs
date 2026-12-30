@@ -85,7 +85,13 @@ impl VoxelGame {
         if self.remote_life.is_none() {
             self.edit_space(aim.key, &done, held, survival, notices);
         } else {
-            self.edit_deck(aim.key, &done, input, held, notices);
+            let tool = super::online_edit::holds_plate_tool(survival.as_deref());
+            // 左右键已经从这一帧里拿走归载具了，按下与否看 `hands`。
+            let pressed = FrameInput {
+                use_pressed: hands.press,
+                ..*input
+            };
+            self.edit_deck(aim.key, &done, &pressed, held, tool, notices);
         }
         true
     }

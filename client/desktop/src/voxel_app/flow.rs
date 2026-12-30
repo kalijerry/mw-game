@@ -8,7 +8,9 @@ use winit::keyboard::KeyCode as Key;
 fn mode_line(now: crate::survival::Mode) -> String {
     let next = match now {
         crate::survival::Mode::Creative => GameMode::Survival,
-        crate::survival::Mode::Survival => GameMode::Creative,
+        crate::survival::Mode::Survival
+        | crate::survival::Mode::Adventure
+        | crate::survival::Mode::Spectator => GameMode::Creative,
     };
     Cheat::Gamemode(next).line()
 }
@@ -19,6 +21,8 @@ impl Play {
         self.cursor_state.note_focus(focused);
         self.sync_cursor();
         if !focused {
+            #[cfg(target_os = "android")]
+            self.reset_mobile_scale_observation();
             self.pad.reset();
         }
     }
@@ -143,6 +147,11 @@ impl Play {
             super::view::marks(out, &self.game)
         };
         marks.extend(cargo);
+        marks.extend(crate::fishing_cubes::fishing_cubes(
+            &self.game,
+            &self.peers,
+            out,
+        ));
         marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         if !self.gpu.has_breach_texture() {
@@ -151,6 +160,7 @@ impl Play {
         if let Some((min, max)) = self.game.build_outline() {
             marks.extend(super::view::outline_cubes(min, max));
         }
+        marks.extend(self.build_qol_marks(out));
         marks.extend(self.pinned_cubes());
         marks.extend(self.overlay.light_cubes());
         let player = self.game.player();
@@ -195,8 +205,9 @@ impl Play {
         let ui = &self.vui.ui;
         // 开着格子窗口时右侧是物品列表，小地图和坐标让开。
         self.overlay.window_open = ui.window_open() || ui.ui.site_open();
-        self.overlay.quests_only = self.game.quests_only();
-        if ui.mode() == crate::survival::Mode::Creative {
+        self.overlay.quests_only =
+            self.game.quests_only() || self.net.is_some() || ui.ui.quests().is_some();
+        if self.overlay.quests_only || ui.mode() == crate::survival::Mode::Creative {
             return;
         }
         let (items, inv) = (ui.items(), &ui.player().inv);

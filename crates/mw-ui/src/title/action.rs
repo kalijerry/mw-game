@@ -198,6 +198,10 @@ pub enum TitleAction {
         packs: PackSelection,
         /// 新建世界选定的版本。轻量版和空岛版一定启用工厂。
         edition: EditionChoice,
+        /// 新建世界选定的初始游戏规则。
+        gamerules: super::GameruleSelection,
+        /// 新建世界选定的模式、难度、极限、奖励箱与世界预设选项。
+        world_options: super::WorldOptionsSelection,
     },
     /// 载入最近一次游玩的世界。
     Continue,
@@ -254,6 +258,11 @@ pub enum TitleAction {
         /// 要恢复的备份目录名。
         backup: String,
     },
+    /// 一键导出世界存档副本到导出目录。
+    ExportWorld {
+        /// 目标世界标识。
+        slug: String,
+    },
     /// 二次确认后删除世界存档。
     DeleteWorld {
         /// 目标世界标识。
@@ -269,6 +278,13 @@ pub enum TitleAction {
     FittingRoom,
     /// 设置改动，随时生效。
     SettingsChanged(Box<Settings>),
+    /// 单独静音页请求试听一条声音。
+    PreviewSound {
+        /// 声音 ID。
+        id: String,
+        /// 所属通道。
+        channel: crate::settings::audio::SoundChannel,
+    },
     /// 离开设置页，调用方应把设置落盘。
     SettingsDone(Box<Settings>),
     /// 玩家关闭标题页的新崩溃提示横幅，调用方应记录该文件已读。

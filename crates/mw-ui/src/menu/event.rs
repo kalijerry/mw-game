@@ -6,6 +6,8 @@ impl Menu {
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         if self.page == Page::Keys {
             return self.keys_event(ev);
+        } else if self.page == Page::SoundMute {
+            return self.sound_mute_event(ev);
         } else if self.page == Page::PadBinds {
             if let Some(actions) = self.pad_binds_nav_event(ev) {
                 return actions;
@@ -14,6 +16,26 @@ impl Menu {
             return self.lab_event(ev);
         } else if self.page == Page::Lan {
             return self.lan_event(ev);
+        } else if self.page == Page::Advancements {
+            if let UiEvent::Move { x, y } = *ev {
+                self.pointer = (x, y);
+            }
+            let back = self.advancements.event(self.size, self.pointer, ev);
+            self.sounds.extend(self.advancements.take_sounds());
+            if back {
+                self.page = Page::Main;
+            }
+            return vec![];
+        } else if self.page == Page::Stats {
+            if let UiEvent::Move { x, y } = *ev {
+                self.pointer = (x, y);
+            }
+            let back = self.stats.event(self.size, self.pointer, ev);
+            self.sounds.extend(self.stats.take_sounds());
+            if back {
+                self.page = Page::Main;
+            }
+            return vec![];
         }
         match (ev, self.page) {
             (&UiEvent::Move { x, y }, _) => {
@@ -69,7 +91,7 @@ impl Menu {
             ) => self.settings_event(ev),
             (UiEvent::Press { .. }, Page::Settings) => self.settings_event(ev),
             (UiEvent::Key(Key::Up | Key::Down), Page::Main) => {
-                let len = self.main_items().len();
+                let len = self.flat_main_keys().len();
                 let next = match (self.main_focus, ev) {
                     (None, _) => 0,
                     (Some(i), UiEvent::Key(Key::Up)) => (i + len - 1) % len,
@@ -78,24 +100,38 @@ impl Menu {
                 self.main_focus = Some(next);
                 vec![]
             }
-            (UiEvent::Key(Key::Enter), Page::Main) => self.main_action(self.main_focus),
+            (UiEvent::Key(Key::Enter), Page::Main) => {
+                let key = self
+                    .main_focus
+                    .and_then(|i| self.flat_main_keys().get(i).copied());
+                self.main_action(key)
+            }
             (
                 UiEvent::Press {
                     button: Button::Left,
                     ..
                 },
                 Page::Main,
-            ) => self.main_action(self.hit_row(self.main_items().len())),
+            ) => self.main_action(self.hit_main_key()),
             _ => vec![],
         }
     }
 
-    pub(super) fn main_action(&mut self, row: Option<usize>) -> Vec<UiAction> {
-        let key = row.and_then(|i| self.main_items().get(i).copied());
+    pub(super) fn main_action(&mut self, key: Option<&'static str>) -> Vec<UiAction> {
         match key {
             Some("ui.menu.resume") => {
                 self.sounds.push(UiSound::Back);
                 vec![UiAction::Closed]
+            }
+            Some("ui.menu.advancements") => {
+                self.sounds.push(UiSound::Click);
+                self.open_page(Page::Advancements);
+                vec![]
+            }
+            Some("ui.menu.stats") => {
+                self.sounds.push(UiSound::Click);
+                self.open_page(Page::Stats);
+                vec![]
             }
             Some("ui.menu.settings") => {
                 self.sounds.push(UiSound::Click);

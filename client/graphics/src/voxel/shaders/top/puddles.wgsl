@@ -18,7 +18,7 @@ struct Standing { depth: f32, n: vec3<f32>, reeds: f32 }
 
 fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     var o = Standing(0., vec3(0., 1., 0.), 0.);
-    let wet = g.far.w * smoothstep(0.93, 0.99, sky);
+    let wet = clamp(g.far.w, 0., 1.) * smoothstep(0.93, 0.99, sky);
     if kind != TURF || wet <= 0. { return o; }
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, to.xz + (g.eye_time.xz - eye));
@@ -34,7 +34,8 @@ fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     let lie = lie_of(to);
     o.depth = pool * lie.x;
     o.reeds = lie.y;
-    o.n = normalize(o.n + drops(spot, length(to)) + stirred(spot));
+    // 打光时水深从 0.1 才开始混合法线。浅滩仍要交出深度和草密度。
+    if o.depth > 0.1 { o.n = normalize(o.n + drops(spot, length(to)) + stirred(spot)); }
     return o;
 }
 
@@ -50,30 +51,38 @@ fn stirred(p: Spot) -> vec3<f32> {
 fn lie_of(to: vec3<f32>) -> vec2<f32> {
     let base = vec3<i32>(floor(g.eye_time.xyz));
     let at = to + fract(g.eye_time.xyz) - vec3(0., 0.5, 0.);
-    let own = vec3<i32>(floor(at));
+    let own = base + vec3<i32>(floor(at));
     let within = at.xz - floor(at.xz);
     // 网格还没读到，不知道地势，当作留不住。
-    if !holds(base + own) { return vec2(0.); }
-    for (var up = 1; up <= 2; up++) {
-        if (grid_cell(base + own + vec3(0, up, 0)) & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
-    }
-    var drop = 9.;
-    var stems = 0.;
+    if !holds(own) { return vec2(0.); }
+    let own_above = grid_cell(own + vec3(0, 1, 0));
+    if (own_above & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
+    if (grid_cell(own + vec3(0, 2, 0)) & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
+    var drop2 = 9.;
+    var stems2 = 1.;
     var reeds = 0.;
     for (var z = -2; z <= 2; z++) {
         for (var x = -2; x <= 2; x++) {
-            let cell = own + vec3(x, 0, z);
             let gap = max(max(vec2<f32>(vec2(x, z)) - within, within - vec2<f32>(vec2(x, z)) - 1.), vec2(0.));
-            let away = length(gap);
-            if !holds(base + cell) { drop = min(drop, away); }
-            let above = grid_cell(base + cell + vec3(0, 1, 0));
+            let d2 = dot(gap, gap);
+            // 中心的承托和正上方已查过，草茎仍计入深度与密度。
+            var above = own_above;
+            if x != 0 || z != 0 {
+                let cell = own + vec3(x, 0, z);
+                if !holds(cell) {
+                    // 离坡边不到 1.3 格，后面无论有多少草都不会积水。
+                    if d2 <= 1.3 * 1.3 { return vec2(0.); }
+                    drop2 = min(drop2, d2);
+                }
+                above = grid_cell(cell + vec3(0, 1, 0));
+            }
             if (above & 0xffffu) == 0u && (above & (1u << 27u)) != 0u {
-                stems = max(stems, 1. - away);
+                stems2 = min(stems2, d2);
                 reeds += 1. / 25.;
             }
         }
     }
-    return vec2(smoothstep(1.3, 2.4, drop) * (1. - 0.75 * smoothstep(0., 1., stems)), reeds);
+    return vec2(smoothstep(1.3, 2.4, sqrt(drop2)) * (1. - 0.75 * smoothstep(0., 1., 1. - sqrt(stems2))), reeds);
 }
 
 // 这一格站得住水：实心的，或者本来就是水。
@@ -96,13 +105,39 @@ fn among_reeds(seen: vec3<f32>, s: Skin, to: vec3<f32>, v: vec3<f32>, reeds: f32
 // 湿布的细丝挂着断断续续的水膜，迎着低太阳那一侧映出天边的亮光，越斜越亮。
 fn cloth_film(kind: u32, s: Skin, v: vec3<f32>, wet: f32) -> vec3<f32> {
     if kind != CLOTH || wet <= 0. { return vec3(0.); }
+    let damp = min(wet / 0.3, 1.);
+    if layered_rain() {
+        // 织物先在纤维内吸水，微湿时不起水膜；成膜后再按布面和纤维朝向补现有环境反射没算到的份额。
+        let film = smoothstep(0.2, 0.85, damp);
+        if film <= 0. { return vec3(0.); }
+        let edge = 1. - clamp(mix(max(v.y, 0.), facing_eye(s, v), 0.25), 0.02, 1.);
+        let along = max(-dot(v.xz, g.sun.xz), 0.);
+        let facing = 0.25 + 0.75 * along * along * clamp(day.haze.w, 0., 1.);
+        let water = 0.02 + 0.98 * edge * edge * edge * edge * edge;
+        let extra = water * facing - glossiness(s, v).x;
+        if extra <= 0. { return vec3(0.); }
+        return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * extra * film);
+    }
     let e = 1. - facing_eye(s, v);
     let flat = max(length(v.xz) * length(g.sun.xz), 1e-4);
     let sunward = 0.25 + 0.75 * smoothstep(-0.2, 1., -dot(v.xz, g.sun.xz) / flat);
-    return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * e * e * sunward * min(wet / 0.3, 1.));
+    return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * e * e * sunward * damp);
 }
 
-// 湿了以后表面有多粗。
+// 雨丝或水面效果关闭时沿用原来的湿润响应。
+fn layered_rain() -> bool { return on(FX_RAIN) && on(FX_WATER); }
+
+// 灯光和环境共用薄膜的粗糙度。保留粗糙基底的起伏，水洼盖住前三成时逐渐抹平。
+fn film_rough(rough: f32, limit: f32, damp: f32, pool: f32, layered: bool) -> f32 {
+    let grain = max(rough - 0.6, 0.) * 0.5 * (1. - smoothstep(0., 0.3, pool));
+    let floor_rough = limit + select(0., grain, layered);
+    return mix(rough, min(rough, floor_rough), smoothstep(0.6, 1., damp) * 0.85);
+}
+
 fn wet_rough(rough: f32, wet: f32) -> f32 {
-    return mix(rough, min(rough, 0.3), smoothstep(0.3, 0.5, wet) * 0.85);
+    if wet <= 0.3 { return rough; }
+    let layered = layered_rain();
+    let pool = clamp(wet * 2. - 1., 0., 1.);
+    let film = film_rough(rough, 0.3, clamp(wet * 2., 0., 1.), pool, layered);
+    return select(film, mix(film, 0.06, pool), layered);
 }

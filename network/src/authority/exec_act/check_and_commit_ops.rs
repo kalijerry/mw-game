@@ -2,6 +2,9 @@
 
 use super::*;
 
+mod adventure;
+#[cfg(test)]
+pub(in crate::authority) use adventure::check_use_terrain;
 mod chain;
 pub(super) fn check_and_commit(
     st: &mut AuthorityState,
@@ -29,7 +32,9 @@ pub(super) fn check_and_commit(
     let mut expect = Vec::new();
     let mut drops = DropsSnap::new(None, st.world.revision(DROPS_ID).unwrap_or(0));
     let picked = match *cmd {
-        AuthorityCommand::Break { pos, .. } if chain => chain::pick(st, ticket, player, pos),
+        AuthorityCommand::Break { pos, face, .. } if chain && face < 6 => {
+            chain::pick(st, ticket, player, &snap, pos)
+        }
         _ => None,
     };
     let (action, chunk, cells) = match *cmd {
@@ -125,7 +130,7 @@ pub(super) fn check_and_commit(
             let joined =
                 held.and_then(|h| super::super::line_join::of_use(snapshot, table, &action, h));
             let what = (held, joined);
-            // 连锁带出的格子不过触达，只要拷进视图。
+            // 选格已核对额外格，这里只把它们拷进视图。
             let more = picked.iter().flat_map(|p| p.cells.iter().copied());
             let all: Vec<_> = cells.iter().copied().chain(more).collect();
             super::super::act_window::around(snapshot, table, &st.chunk_revs, (&all, feet), what)
@@ -156,11 +161,11 @@ pub(super) fn check_and_commit(
         },
         gate: &rules.as_ref(),
     };
-    let use_tx = match hooks::on_use(st, &views, who, cmd)? {
+    let mut use_tx = match hooks::on_use(st, &views, who, cmd)? {
         hooks::UseHook::Done(done) => return Ok(done),
         hooks::UseHook::Continue(tx) => tx,
     };
-    // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
+    // 扩展右键钩子（水桶、工具、钓鱼、农耕、畜牧）在提交前须统一通过冒险模式白名单。
     if let Action::UseBlock {
         pos,
         face,
@@ -168,54 +173,9 @@ pub(super) fn check_and_commit(
         look,
     } = action
     {
-        let expect_rev = match *cmd {
-            AuthorityCommand::Use {
-                expect_chunk_rev, ..
-            } => expect_chunk_rev,
-            _ => 0,
-        };
-        if let Some(key) = super::super::factory::card::check(&views, player, pos, expect_rev)? {
-            let receipt = st.apply_card(who, pos, key)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
-            return Ok(receipt);
-        }
-        if let Some(done) =
-            super::super::fishing::hook(st, &views, player, (pos, face, look), expect_rev)?
+        if let Some(receipt) =
+            adventure::run_use_hooks(st, &views, ticket, who, cmd, (pos, face, look), &mut use_tx)?
         {
-            // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权。
-            let written = match &done {
-                super::super::fishing::Used::Commit(p) => Some(&p.outcome.stages.terrain),
-                super::super::fishing::Used::Move(m) => Some(&m.0.outcome.stages.terrain),
-                super::super::fishing::Used::Quiet(_) => None,
-            };
-            if let Some(terrain) = written {
-                super::super::exec_act_commit::may_write(st, ticket, terrain)?;
-            }
-            let receipt = done.finish(st, who, cmd)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
-            return Ok(receipt);
-        }
-        let now_ms = st.world.now_ms();
-        if let Some(p) =
-            super::super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
-        {
-            let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
-            return Ok(receipt);
-        }
-        if let Some(p) =
-            super::super::husbandry::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
-        {
-            let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
             return Ok(receipt);
         }
     }
@@ -249,8 +209,7 @@ pub(super) fn check_and_commit(
             return Err(Refusal::measured(r, &views, player.0, target));
         }
     };
-    let asked = (&views, &terrain);
-    let break_hook = hooks::on_break(st, asked, &req, tuning.as_ref(), &mut outcome)?;
+    let break_hook = hooks::on_break(st, (&views, &terrain), &req, tuning.as_ref(), &mut outcome)?;
     // 玩法包接管了点中格时不连锁。
     let extended = match (&picked, req.action.clone()) {
         (Some(p), Action::Break { pos, face }) if break_hook.taken.is_none() => {
@@ -266,14 +225,33 @@ pub(super) fn check_and_commit(
         }
         _ => Vec::new(),
     };
+    super::super::srv_cmd::gamerule::filter_tile_drops(st, &req.action, &mut outcome);
     super::super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
-        st.gate_charges(player, &placed)?;
+        st.gate_player_charges(player, &placed)?;
         st.ensure_unoccupied(player, &placed)?;
         let table = &st.catalog.block_table;
         st.chests
             .create_placed(table, &placed, &mut outcome.stages.containers)?;
+        let hand = match req.action {
+            Action::UseBlock { hand, .. } => hand & !mw_world::HAND_SNEAK,
+            _ => 0,
+        };
+        let held = st.players.core(player).and_then(|c| {
+            if hand == 1 {
+                c.active().off_held()
+            } else {
+                c.active().held()
+            }
+        });
+        super::super::exec_inv::pick::restore_picked_container(
+            st,
+            player,
+            held,
+            &placed,
+            &mut outcome.stages.containers,
+        )?;
     }
     let (extra, effects) = break_hook
         .taken

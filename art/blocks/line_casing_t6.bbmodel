@@ -1,0 +1,149 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "base:line_casing_t6",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "9a566bfc-f815-5113-8f37-199e3a195dbe",
+			"name": "block",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"9a566bfc-f815-5113-8f37-199e3a195dbe"
+	],
+	"textures": [
+		{
+			"uuid": "5802868e-b1b9-51eb-aab1-c795a51f5739",
+			"name": "plant_gauge_bridge_side.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABFUlEQVR4nGNU1TH7z0ABYFHXNWXg/vwXzPnKy0yUJmT1jCAXGCkYgQXufn1BlAHK3BJg+tyDcwwsuDSCFP0Q/Admc7xnQlGDzGYBER9fP8PiTgkGOUUFhkf3HzDgVAMzAARCXcIYYGD1nlUM2AA2NSwwgf2HdsEltQwNGBjeo2oGiSGrgQEWZI6JjwOcreerzbBl81Yw2yXOk+HSlatgL4HAmS0HsBuADnx8vRkIAUZYQhJhE4ALStkYMbDc+8AgZiQHDkRQLPxREmB4duQcXM2bXx/ANBM2Uy/t20eUGIoX3kBNxAewqWEBEfyiUlg1wNIALjWgtAE2AJY0MVLbV+wugSfl188YGH0is/9TnJmI0oUDAACGUmycn/HzpQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "aee1c137-0b4b-5bf5-a2dc-e60f3a59c8b0",
+			"name": "plant_gauge_bridge_side@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABgUlEQVR4nGNU1TH7zzCAgIlhgAGLuq4pmMH9+S+KxFdeZqpahMt8JoYBBoywNGCkYIQicffrC6papMwtgcI/9+Dc4AgBFlJ9DPPJD8F/KOIc75nwmoNLnImBDPDo2T0Uvo+vNwPFIfDx9TPidEBDQE5RAeKY+w9QpIk2BwqYGAYYsKALhLqEYVW4es8qkgwm1hwmhsEWAvsP7cKqUMvQAMJ4j99AmDpc5hB0ADKQk1KCs38woGa7Hes2oDqMTMCCS8LExwGruJ6vNsO8jqkY4i5xnmD60pWrKLkEBs5sOYDVPCaGAQZMlBpASSFEFQdQrTaEARE2AQZsQMoGUluy3PsALophaQRUEoJCYc+i7WD+HyWI/mdHILUdOnjz68PgCgEWYhVe2rePAVu7AZc6XCGJDpgYBlsIvEGLI3IBseYwMQyWEOAXlSJJI3o7gFRzYO0GJgYyAHIdAQJbNm9loDgElNFarQTbdl8pbBVTEgLUBIw+kdngknC0ZzRQYMDTAACghHz8B2d4RQAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "1",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "24795d15-4268-5f9d-8264-f1abeb911989",
+			"name": "plant_gauge_bridge_side@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACdElEQVR4nO2bS0scQRDH/1YKESREwciywqIGEdRIXDSnHHLwEqLHePTz5At4zcFjhCBoSAhixKuyinmAhxhZiCxJwIgsSIga3LDCVHqnt3dm52Ht79JMTXV19Ux190w/2obGHl5CMQTlEJRDUA4P35/yCDpPz30zlG/fQpJx9Z+gHIJy2CQsHBb+k+X780gLLv7z/oetuhSrlErfkGTudWZ878v6EpTDJmGawj2o/wTlsBR8KZea2ibPui989TuOKZA/rvoE5XBUBRWPDippb3e/8f7M7NNKurb4BlFCUA5LwcmPo3BLEH1AbsAbAcWvh77ZQ/dHQFAOxVm47e3f+AeQE80hkaPAs+k5J4NLay/RTML2hxAjrSYwEH8TICiHbQrvN985GRyZeOAVHDv75GvP1R8bBOVwoxlz2UGj/Az+f3tXvH21XDtiIoagHHbNMDnz2El/fHa0kr54vlDX0Dc9/8Rzvffxk9PIsb26Ee/v8PjYvwqnBYJyOGyDMmSTHhEcdYFXMz+fd3Y916oegCsygmSEBYWgHEbCkW/8e6Fo1OvN5xqy32bbI9TT3uVkMPvIuyrDB788s8LyO6L6XVBrVvjPYJfRnqRqX/Lzt1n/2h5SRq2KNgpBOQTlcNgG99bX616prWdKTNpz7ZNsEGKkNSWWAEj7rDDbFGzjaNAm4PoQwvaHoByCcgjKYSm4czfb1AJd23zY/sj9BgTlcFQFVdcRaq0brK68rqQdEb8TgnLYda9t4H17ZTQVm/+FVh/ghaAchvbzAsPizBAsZ24ymT4kGov/sr4E5bBJmKZwN9E6LxDmusBNh6AcgnIobgfi5i9YGLMc5LuDwQAAAABJRU5ErkJggg==",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "2",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

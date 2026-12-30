@@ -1,6 +1,7 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
 use crate::cruise::CruiseConfig;
+use crate::glide::AeroGlideConfig;
 pub use crate::swim::LiquidFeel;
 use crate::swim::DEFAULT_LAVA;
 use crate::voxel::Surface;
@@ -60,6 +61,10 @@ pub struct PlayerConfig {
     pub mine_scale: f32,
     /// 滑翔时的（下落，水平）速度，格每秒；宿主每帧按手持物品写入，`None` 为不滑翔。
     pub glide: Option<(f32, f32)>,
+    /// 是否装备且未破损的气动滑翔翼（胸甲槽），宿主每帧写入。
+    pub aero_glide: bool,
+    /// 气动滑翔翼的俯仰升力、失速与撞墙伤害参数。
+    pub glide_cfg: AeroGlideConfig,
     /// 缓降时的最大下落速度，格每秒，水平照常操控；`None` 为不缓降。
     pub slow_fall: Option<f32>,
     // 水平速度与加速度
@@ -73,12 +78,25 @@ pub struct PlayerConfig {
     pub drive_grip: f32,
     pub ground_friction: f32,
     pub ice: SurfaceFeel,
+    pub pack_ice: SurfaceFeel,
+    pub blue_ice: SurfaceFeel,
     pub sand: SurfaceFeel,
+    pub soul_sand: SurfaceFeel,
     pub mud: SurfaceFeel,
     pub snow: SurfaceFeel,
     /// 两档路面：只走得快，起步刹车和平地一样。
     pub road: SurfaceFeel,
     pub paved_road: SurfaceFeel,
+    /// 蜂蜜块上起跳速度倍率（压低跳跃高度）。
+    pub honey_jump_scale: f32,
+    /// 蛛网内水平速度倍率及上下移动限速（格/秒）。
+    pub cobweb_horiz_scale: f32,
+    pub cobweb_sink_speed: f32,
+    pub cobweb_rise_speed: f32,
+    /// 气泡柱升降目标速度与加速度（格/秒、格/秒²）。
+    pub bubble_up_speed: f32,
+    pub bubble_down_speed: f32,
+    pub bubble_accel: f32,
     /// 玩家脚底与支撑面配对时的默认材质参数。
     pub player_material: MaterialDef,
     /// 启动时冻结的只读物理注册表（底座默认材质 + 玩法包声明）。
@@ -157,6 +175,8 @@ impl Default for PlayerConfig {
             gear_scale: 1.0,
             mine_scale: 1.0,
             glide: None,
+            aero_glide: false,
+            glide_cfg: AeroGlideConfig::default(),
             slow_fall: None,
             walk_speed: 4.3,
             sprint_speed: 5.6,
@@ -166,11 +186,21 @@ impl Default for PlayerConfig {
             drive_grip: 2.4,
             ground_friction: 24.0,
             ice: feel(0.25, 0.12, 1.0),
+            pack_ice: feel(0.16, 0.05, 1.0),
+            blue_ice: feel(0.10, 0.02, 1.0),
             sand: feel(0.8, 1.6, 0.85),
+            soul_sand: feel(0.65, 1.9, 0.40),
             mud: feel(0.7, 2.0, 0.75),
             snow: feel(0.85, 1.2, 0.9),
             road: feel(1.0, 1.0, 1.25),
             paved_road: feel(1.0, 1.0, 1.45),
+            honey_jump_scale: 0.48,
+            cobweb_horiz_scale: 0.25,
+            cobweb_sink_speed: 0.6,
+            cobweb_rise_speed: 0.8,
+            bubble_up_speed: 6.5,
+            bubble_down_speed: 4.5,
+            bubble_accel: 28.0,
             player_material: MaterialDef {
                 static_friction: 0.98,
                 kinetic_friction: 0.98,
@@ -228,11 +258,18 @@ impl PlayerConfig {
         match s {
             Surface::Plain => feel(1.0, 1.0, 1.0),
             Surface::Ice => self.ice,
+            Surface::PackedIce => self.pack_ice,
+            Surface::BlueIce => self.blue_ice,
             Surface::Sand => self.sand,
+            Surface::SoulSand => self.soul_sand,
             Surface::Mud => self.mud,
             Surface::Snow => self.snow,
             Surface::Road => self.road,
             Surface::PavedRoad => self.paved_road,
+            Surface::Slime | Surface::BounceFungusSmall | Surface::BounceFungusLarge => {
+                feel(0.9, 0.9, 0.8)
+            }
+            Surface::Honey => feel(0.7, 1.4, 0.45),
         }
     }
 

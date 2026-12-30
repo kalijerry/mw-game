@@ -41,7 +41,13 @@ impl Worker {
                 ) {
                     self.chunk_diag.mark_error(pos, &err);
                 }
-                self.invalidate_scene(pos);
+                // 新区块解码失败时没有旧场景可撤，下载队列已为它安排重试。
+                if code.is_some()
+                    || self.views.contains_key(&pos)
+                    || self.source.may_have_cached(pos)
+                {
+                    self.invalidate_scene(pos);
+                }
                 self.record_chunk_cooldown(pos, code);
             }
         }

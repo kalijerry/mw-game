@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "bronze_axe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "ac7ff2b0-f16d-528b-a135-a94a1679264c",
+			"name": "bronze_axe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ac7ff2b0-f16d-528b-a135-a94a1679264c"
+	],
+	"textures": [
+		{
+			"uuid": "c52e2bbe-4555-5c81-a80f-8a6135b6aa32",
+			"name": "bronze_axe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA00lEQVR4nGNgoBAwEqsw0ErjP4y9/tgNuD4WYjSAwLqVLQzXj+9m2LnzGoj7H2YICy7NC6dkMfCKSoE1vX35muHIhmUMzx68w1DLQoxmbBphgAmXBEjz5ZM3Gc5ceM2w4vgLMBZU12M4dP01YQOe3LkKthkEQBpA/s1McGO4e/Mhg5GiLGED3r58DbcZBqYv2MXw5sU3hnP3HxOOhb7l4JCGKwSFS1qQDcOZ8w9JTweBSJrRbcfpBWI14zUgkAjNOA0IJFIzVgNI0QwCGJK4Mg3NAAAVNJZLBjU/vQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

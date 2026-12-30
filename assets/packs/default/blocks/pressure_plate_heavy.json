@@ -1,0 +1,28 @@
+{
+  "base:pressure_plate_heavy": {
+    "faces": {
+      "all": "iron_block"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            1,
+            15
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

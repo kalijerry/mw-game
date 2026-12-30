@@ -197,9 +197,8 @@ impl Renderer {
     pub fn set_armor_overlay(
         &mut self,
         list: Option<&mw_scene::scene::armor_overlay::ArmorOverlayList>,
-        origin_blocks: [i64; 2],
     ) {
-        self.inner.set_armor_overlay(list, origin_blocks);
+        self.inner.set_armor_overlay(list);
     }
 
     /// 在单条 `MTLCommandBuffer` 内完成场景、体素、MetalFX 与 `egui` 界面绘制；

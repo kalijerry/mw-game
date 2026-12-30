@@ -264,6 +264,22 @@
     {
      "item": "resin",
      "count": 2
+    },
+    {
+     "item": "shroom_brown",
+     "count": 2
+    },
+    {
+     "item": "bounce_fungus_large",
+     "count": 1
+    },
+    {
+     "item": "log_pale",
+     "count": 2
+    },
+    {
+     "item": "pale_heart",
+     "count": 1
     }
    ]
   },
@@ -357,6 +373,18 @@
     },
     {
      "item": "specialty_wax_berry",
+     "count": 1
+    },
+    {
+     "item": "glow_fern",
+     "count": 1
+    },
+    {
+     "item": "shroom_brown",
+     "count": 1
+    },
+    {
+     "item": "shroom_red",
      "count": 1
     }
    ]
@@ -481,6 +509,14 @@
     },
     {
      "item": "regolith_t3",
+     "count": 2
+    },
+    {
+     "item": "dripstone_spike",
+     "count": 2
+    },
+    {
+     "item": "soul_shale",
      "count": 2
     }
    ]

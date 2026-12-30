@@ -1,0 +1,113 @@
+{
+  "base:realm_trophy_3": {
+    "faces": {
+      "down": "realm_seal_stone",
+      "side": "realm_ground_3",
+      "up": "gold_plaque"
+    },
+    "feature": "factory",
+    "light": {
+      "color": "#a68cf4",
+      "level": 4
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "realm_seal_stone"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            2,
+            15
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            2.5,
+            2,
+            2.5
+          ],
+          "to": [
+            13.5,
+            3.5,
+            13.5
+          ]
+        },
+        {
+          "faces": {
+            "down": "realm_gate_frame",
+            "side": "realm_ground_3",
+            "up": "gold_plaque"
+          },
+          "from": [
+            4,
+            3.5,
+            4
+          ],
+          "to": [
+            12,
+            10,
+            12
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            3.5,
+            10,
+            3.5
+          ],
+          "to": [
+            12.5,
+            11.5,
+            12.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_ground_3"
+          },
+          "from": [
+            4.5,
+            11.5,
+            4.5
+          ],
+          "glow": true,
+          "to": [
+            11.5,
+            13.5,
+            11.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_ground_3"
+          },
+          "from": [
+            6,
+            13.5,
+            6
+          ],
+          "glow": true,
+          "to": [
+            10,
+            16,
+            10
+          ]
+        }
+      ]
+    }
+  }
+}

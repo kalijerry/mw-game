@@ -17,7 +17,7 @@ pub(crate) use rockets::launch_work;
 use rockets::models;
 
 /// 发射场的四种方块。
-const BLOCKS: Blocks<'static> = Blocks {
+pub(crate) const BLOCKS: Blocks<'static> = Blocks {
     pad: "launch_pad_t6",
     dock: "crawler_dock_t6",
     tower: "launch_tower_t6",

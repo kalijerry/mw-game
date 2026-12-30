@@ -35,10 +35,11 @@ impl SettingsPage {
         let hover = g.viewport.contains(pointer.0, pointer.1) && r.contains(pointer.0, pointer.1);
         let focused = self.focus.is_some_and(|f| f.index == idx);
         match entry {
-            Entry::Cell(Cell::Keys | Cell::PadBinds | Cell::PerfTest) => {
+            Entry::Cell(Cell::Keys | Cell::PadBinds | Cell::SoundMute | Cell::PerfTest) => {
                 let key = match entry {
                     Entry::Cell(Cell::Keys) => "settings.keys_btn",
                     Entry::Cell(Cell::PadBinds) => "settings.pad_btn",
+                    Entry::Cell(Cell::SoundMute) => "settings.audio.mute_btn",
                     _ => "settings.perf_btn",
                 };
                 let opts = ButtonOptions {

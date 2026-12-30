@@ -267,3 +267,27 @@ pub(crate) fn footprint(
     let cells = cells_for(bp, segments).map(move |(offset, _)| at(origin, facing, offset));
     std::iter::once(origin).chain(cells)
 }
+
+impl Blueprint {
+    /// Active port cells of a formed structure as `(pos, kind, index)`, sorted by
+    /// `(kind, index, pos)`. Empty optional ports are omitted.
+    pub fn port_slots(
+        &self,
+        origin: BlockPos,
+        facing: Facing,
+        segments: u32,
+        world: &dyn BlockAccess,
+    ) -> Vec<(BlockPos, PortKind, u8)> {
+        let mut out = Vec::new();
+        for (offset, slot) in cells_for(self, segments) {
+            if let Slot::Port { kind, index, .. } = *slot {
+                let pos = at(origin, facing, offset);
+                if world.block(pos).is_some_and(|b| b != AIR) {
+                    out.push((pos, kind, index));
+                }
+            }
+        }
+        out.sort_by_key(|&(pos, kind, index)| (kind, index, pos));
+        out
+    }
+}

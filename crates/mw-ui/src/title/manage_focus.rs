@@ -1,4 +1,4 @@
-//! 世界管理面板的完整键盘/手柄焦点链（列表 ↔ 备份翻页 ↔ 6 项操作钮 ↔ 文件夹/返回）。
+//! 世界管理面板的完整键盘/手柄焦点链（列表 ↔ 备份翻页 ↔ 7 项操作钮 ↔ 文件夹/返回）。
 
 use super::manage::{Prompt, WorldManager};
 use crate::input::Key;
@@ -15,7 +15,7 @@ pub(super) enum ManageFocus {
     BackupPrev,
     /// 下一份备份按钮。
     BackupNext,
-    /// 底部 6 项世界操作按钮（0..6）。
+    /// 7 项世界操作按钮（0..7）。
     Action(usize),
     /// 打开存档文件夹按钮。
     Folder,
@@ -24,7 +24,7 @@ pub(super) enum ManageFocus {
 }
 
 impl ManageFocus {
-    const ORDER: [Self; 11] = [
+    const ORDER: [Self; 12] = [
         Self::List,
         Self::BackupPrev,
         Self::BackupNext,
@@ -34,6 +34,7 @@ impl ManageFocus {
         Self::Action(3),
         Self::Action(4),
         Self::Action(5),
+        Self::Action(6),
         Self::Folder,
         Self::Back,
     ];
@@ -82,15 +83,16 @@ impl WorldManager {
                         self.focus = ManageFocus::List;
                     }
                     ManageFocus::Action(i) => {
-                        if self.actions_wrapped() && i >= 3 {
-                            self.focus = ManageFocus::Action(i - 3);
+                        let cols = self.action_columns();
+                        if i >= cols {
+                            self.focus = ManageFocus::Action(i - cols);
                         } else {
                             self.focus = ManageFocus::BackupPrev;
                         }
                     }
                     ManageFocus::Folder | ManageFocus::Back => {
-                        self.focus =
-                            ManageFocus::Action(if self.actions_wrapped() { 3 } else { 0 });
+                        let cols = self.action_columns();
+                        self.focus = ManageFocus::Action(6 / cols * cols);
                     }
                 }
                 (vec![], false)
@@ -110,8 +112,9 @@ impl WorldManager {
                         self.focus = ManageFocus::Action(0);
                     }
                     ManageFocus::Action(i) => {
-                        if self.actions_wrapped() && i < 3 {
-                            self.focus = ManageFocus::Action(i + 3);
+                        let next = i + self.action_columns();
+                        if next < 7 {
+                            self.focus = ManageFocus::Action(next);
                         } else {
                             self.focus = ManageFocus::Folder;
                         }
@@ -203,6 +206,10 @@ impl WorldManager {
                 (vec![], false)
             }
             5 => {
+                self.sounds.push(UiSound::Click);
+                (vec![TitleAction::ExportWorld { slug: world.slug }], false)
+            }
+            6 => {
                 self.sounds.push(UiSound::Click);
                 self.prompt = Prompt::DeleteConfirm;
                 self.delete_modal

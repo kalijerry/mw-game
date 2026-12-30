@@ -1,0 +1,12 @@
+{
+  "base:signal_block": {
+    "faces": {
+      "all": "signal_led_on"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#ff5848",
+      "level": 6
+    }
+  }
+}

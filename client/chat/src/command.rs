@@ -107,6 +107,17 @@ pub enum Command {
     Dock(Option<u32>),
     /// 动作消息：`* 名字 文本`。
     Me(String),
+    /// 向指定在线玩家发送私聊消息（`/msg`、`/tell`、`/whisper`）。
+    Msg {
+        target: String,
+        text: String,
+    },
+    /// 向所在队伍成员发送消息（`/teammsg`）。
+    TeamMsg {
+        text: String,
+    },
+    /// 打开好友列表与房间邀请码面板（`/friends`）。
+    Friends,
     ClearChat,
     /// 自杀，走死亡流程（需要作弊开关或创造模式）。
     Kill,
@@ -118,6 +129,11 @@ pub enum Command {
     Diet,
     /// 死亡不掉落；`None` 为查询。
     KeepInventory(Option<bool>),
+    /// 查询或修改世界游戏规则（`/gamerule <规则名> [新值]`）。
+    Gamerule {
+        rule: String,
+        value: Option<String>,
+    },
     /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
     Dim(Option<String>),
     /// 可以走上去的大环。
@@ -133,6 +149,8 @@ pub enum Command {
     },
     /// 强制加载票据管理命令（`/forceload add|remove|list|query`）。
     Forceload(crate::forceload::ForceloadOp),
+    /// `/shell [1-10]`：朝视线打一发试射炮弹。
+    Shell(u8),
     /// 对指定玩家执行 `cmd`；只在联机（含单机的本地服务）里可用。
     For {
         who: String,
@@ -184,17 +202,22 @@ impl Command {
             Self::Waypoint(_) => "waypoint",
             Self::Dock(_) => "dock",
             Self::Me(_) => "me",
+            Self::Msg { .. } => "msg",
+            Self::TeamMsg { .. } => "teammsg",
+            Self::Friends => "friends",
             Self::ClearChat => "clearchat",
             Self::Kill => "kill",
             Self::Heal(_) => "heal",
             Self::Spawnpoint => "spawnpoint",
             Self::Diet => "diet",
             Self::KeepInventory(_) => "keepinventory",
+            Self::Gamerule { .. } => "gamerule",
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
+            Self::Shell(_) => "shell",
             Self::For { cmd, .. } => cmd.name(),
             Self::TpOther { .. } => "tp",
         }

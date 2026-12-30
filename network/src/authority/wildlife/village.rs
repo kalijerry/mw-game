@@ -13,6 +13,8 @@ use mw_world::{ChunkPos, Coord};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod raid_reward;
+
 /// 存档域，也是日志里的域名。
 pub(in crate::authority) const DOMAIN: &str = "authority-village";
 
@@ -30,6 +32,12 @@ pub(in crate::authority) struct Village {
     pub(in crate::authority) state: VillageState,
     /// 各玩家的工分。`state.coins` 平时为零，询价和落账时临时换入。
     pub(in crate::authority) purses: BTreeMap<u64, u64>,
+    /// 各玩家的村落英雄限时折扣。`state.hero` 平时为 `None`，同步和询价时临时换入。
+    #[serde(default)]
+    pub(in crate::authority) heroes: BTreeMap<u64, mw_village::HeroBuff>,
+    /// 主维度已结算的最后一个胜利序号，从 1 开始连续递增。
+    #[serde(default)]
+    settled_hero_victory: u64,
     /// 下一次查附近小村的游戏时刻。
     #[serde(skip)]
     pub(in crate::authority) checked_ms: u64,
@@ -44,7 +52,7 @@ impl Village {
     }
 
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        if self.rev > 0 || !self.state.is_empty() {
+        if self.rev > 0 || !self.state.is_empty() || !self.heroes.is_empty() {
             store.write_state(DOMAIN, &self.encode())?;
         }
         Ok(())
@@ -58,10 +66,11 @@ impl Village {
         serde_json::from_slice(bytes).map_err(|e| anyhow!("{DOMAIN}: {e}"))
     }
 
-    /// 这名玩家看到的村庄：工分换成他自己的。
+    /// 这名玩家看到的村庄：工分与村落英雄折扣换成他自己的。
     pub(in crate::authority) fn seen_by(&self, player: u64) -> VillageState {
         let mut state = self.state.clone();
         state.coins = self.purses.get(&player).copied().unwrap_or(0);
+        state.hero = self.heroes.get(&player).copied();
         state
     }
 }
@@ -69,8 +78,17 @@ impl Village {
 impl Wildlife {
     /// 在 `pos_mm` 生成一位村民，返回生物编号。
     pub(in crate::authority) fn spawn_villager(&mut self, pos_mm: [Coord; 3]) -> Result<u64> {
+        self.spawn_persistent(VILLAGER_KIND, pos_mm)
+    }
+
+    /// 在 `pos_mm` 生成常驻实体（村民、流浪商人或饰毯驮兽）。
+    pub(in crate::authority) fn spawn_persistent(
+        &mut self,
+        kind: &str,
+        pos_mm: [Coord; 3],
+    ) -> Result<u64> {
         let op = ActorOp::SpawnWith {
-            kind: VILLAGER_KIND.to_owned(),
+            kind: kind.to_owned(),
             pos_mm,
             residency: Residency::Persistent,
         };
@@ -89,13 +107,19 @@ impl Wildlife {
         Ok(id)
     }
 
-    /// 活动中的村民的位姿。
+    /// 活动中的村民或流浪商人的位姿。
     pub(in crate::authority) fn villager_pose(&self, id: u64) -> Option<ActorPose> {
         let names = self.actors.names();
         self.actors
             .book()
             .active()
-            .find(|r| r.id == id && names.name(r.kind) == Some(VILLAGER_KIND))
+            .find(|r| {
+                r.id == id
+                    && matches!(
+                        names.name(r.kind),
+                        Some(VILLAGER_KIND | mw_village::WANDERING_TRADER_KIND)
+                    )
+            })
             .map(|r| r.pose)
     }
 

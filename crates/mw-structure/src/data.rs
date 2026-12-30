@@ -21,6 +21,9 @@ struct CellDef {
     port: Option<PortKind2>,
     #[serde(default)]
     optional: bool,
+    /// Optional port slot index for multiple ports of the same kind (defaults to 0).
+    #[serde(default)]
+    index: u8,
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -92,6 +95,7 @@ fn cell(reg: &dyn BlockRegistry, d: &CellDef) -> Result<Cell, BlueprintError> {
             },
             allowed,
             optional: d.optional,
+            index: d.index,
         },
     };
     Ok(Cell { at: d.at, slot })

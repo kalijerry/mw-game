@@ -74,7 +74,7 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
     if held == Some(HIVE_SCOOP) && block.starts_with(WILD_HIVE_PREFIX) {
         return Some(UseKind::Scoop);
     }
-    let soil = matches!(block, "base:dirt" | "base:grass" | "base:topsoil_loam");
+    let soil = is_sapling_soil(block);
     if let Some(sapling) = held.and_then(sapling_for_item).filter(|_| soil) {
         return Some(UseKind::PlantSapling(sapling));
     }
@@ -115,6 +115,11 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
     } else {
         None
     }
+}
+
+/// 树苗能在上面长成树的土。
+pub fn is_sapling_soil(block: &str) -> bool {
+    matches!(block, "base:dirt" | "base:grass" | "base:topsoil_loam")
 }
 
 #[cfg(test)]

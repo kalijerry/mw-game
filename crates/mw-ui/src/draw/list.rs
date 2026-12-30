@@ -19,6 +19,7 @@ pub struct DrawList {
     pub(crate) semantics: Option<Vec<UiNodeHint>>,
     /// 当前外观，见 [`crate::skin`]。
     pub(crate) look: Look,
+    pub(crate) edit: crate::text_select::EditMark,
 }
 
 impl DrawList {
@@ -44,6 +45,7 @@ impl DrawList {
     pub fn clear(&mut self) {
         self.cmds.clear();
         self.skins.clear();
+        self.edit.focused_len = 0;
         if let Some(hints) = &mut self.semantics {
             hints.clear();
         }

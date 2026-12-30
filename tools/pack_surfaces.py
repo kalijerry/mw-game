@@ -6,10 +6,12 @@ from pathlib import Path
 
 from PIL import Image
 
+import art_painted
 import pack_handdrawn
 
 from pack_palette import save
-from pack_surface_rules import _raised as raised, surface_of
+import texture_art
+from pack_surface_rules import _raised as raised, ruled, surface_of
 from pack_tech_blocks import surface_looks
 
 DARK_METAL = 95  # mean brightest channel under which hand-drawn metal would read as black
@@ -26,10 +28,11 @@ def _painted_if_dark(found, art):
     return found
 
 
-def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=False):
+def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=False, script=None):
     """Name -> surface map of every color tile in the directory `tiles`. A pack with its own art passes the 16 px
     tiles as `classic_dir` and says with `painted` which tiles it painted itself; `hand_art` says that it shows the hand-drawn machines."""
-    looks, source = surface_looks(blocks), Path(classic_dir or tiles)
+    # `script` 是没套美术改动的方块表：美术换掉某个方块的贴图后，脚本贴图照样认得自己的材质。
+    looks, source = {**surface_looks(script or {}), **surface_looks(blocks)}, Path(classic_dir or tiles)
 
     @lru_cache(None)
     def classic(name):
@@ -40,6 +43,9 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=Fa
         return Image.open(Path(tiles) / (name + ".png")).convert("RGBA")
 
     out = {}
+    # 美术新起名字的贴图没有脚本材质规则：不猜，材质图用美术自己画的（没画就没有）。
+    drawn_new = art_painted.names() | {key.rsplit("/", 1)[1] for pack in texture_art.PACKS
+                                       for key in texture_art.sources(pack) if "block/" in key}
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
             hand = path.stem in pack_handdrawn.NAMES
@@ -50,6 +56,8 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=Fa
                 continue
             # 别的材质包画的是脚本版样子，和手绘原稿对不上，仍照脚本版定材质。
             drawn = pack_handdrawn.scripted if hand and classic_dir else classic
+            if path.stem in drawn_new and not ruled(path.stem, looks):
+                continue
             found = surface_of(path.stem, own(path.stem), drawn, own, painted(path.stem), looks)
             if found:
                 out[path.stem] = found

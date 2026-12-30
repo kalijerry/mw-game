@@ -46,6 +46,7 @@ impl AuthorityState {
 mod beams;
 mod build;
 mod build_post;
+mod deposit_extractor;
 mod dim_build;
 mod dim_new;
 mod dim_slot;
@@ -57,8 +58,10 @@ mod refresh;
 mod residency;
 mod shared;
 mod sim_range;
+pub(super) mod warp_pearl;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
+mod bonus_chest;
 
 #[cfg(test)]
 mod dwell_tests;

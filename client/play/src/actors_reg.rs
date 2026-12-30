@@ -33,6 +33,16 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         tile_block: crate::village::VILLAGER_TILE,
     });
     regs.push(ActorTypeReg {
+        kind: crate::village::WANDERING_TRADER_KIND,
+        spec: crate::village::WANDERING_SPEC,
+        tile_block: crate::village::WANDERING_TILE,
+    });
+    regs.push(ActorTypeReg {
+        kind: crate::village::PACK_BEAST_KIND,
+        spec: crate::village::PACK_BEAST_SPEC,
+        tile_block: crate::village::PACK_BEAST_TILE,
+    });
+    regs.push(ActorTypeReg {
         kind: crate::vehicles::MOUNT_KIND,
         spec: crate::vehicles::MOUNT_SPEC,
         tile_block: crate::vehicles::MOUNT_TILE,
@@ -58,6 +68,68 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         },
         tile_block: "base:sanctum_brick",
     });
+    // 纯底座生态 6 物种（规格与服务端 `network/src/authority/wildlife/ecology/rules.rs` 一致）。
+    for (kind, hw, h, speed, residency, tile_block) in [
+        (
+            "base:bone_archer",
+            320,
+            1_900,
+            2_400,
+            mw_runtime::Residency::Ephemeral,
+            "base:sand",
+        ),
+        (
+            "base:farm_fowl",
+            240,
+            700,
+            2_100,
+            mw_runtime::Residency::Persistent,
+            "base:sand",
+        ),
+        (
+            "base:meadow_sheep",
+            450,
+            1_250,
+            2_000,
+            mw_runtime::Residency::Persistent,
+            "base:clay",
+        ),
+        (
+            "base:night_stalker",
+            350,
+            1_900,
+            2_800,
+            mw_runtime::Residency::Ephemeral,
+            "base:stone",
+        ),
+        (
+            "base:ridge_boar",
+            450,
+            950,
+            2_200,
+            mw_runtime::Residency::Persistent,
+            "base:dirt",
+        ),
+        (
+            "base:spark_burst",
+            350,
+            1_700,
+            2_600,
+            mw_runtime::Residency::Ephemeral,
+            "base:leaves",
+        ),
+    ] {
+        regs.push(ActorTypeReg {
+            kind,
+            spec: ActorSpec {
+                half_width_mm: hw,
+                height_mm: h,
+                speed_mm_s: speed,
+                residency,
+            },
+            tile_block,
+        });
+    }
     for pack in packs {
         regs.extend(pack.register_actors());
     }

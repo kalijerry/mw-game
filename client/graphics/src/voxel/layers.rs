@@ -1,7 +1,7 @@
 //! 贴图槽位到纹理数组层的映射：图像和材质都相同的槽位共用一层。
 //!
-//! 网格里带的是槽位号，上传顶点时按表换成层号。一个纹理数组装不下时接着放第二页，层号从
-//! [`PAGE`] 起算，着色器按层号选页。两页都满时，多出来的图像
+//! 网格里带的是槽位号，上传顶点时按表换成层号。一个纹理数组装不下时依次放到后续页，每页层号从
+//! `page * `[`PAGE`] 起算，着色器按层号选页。所有页都满时，多出来的图像
 //! 画成缺失贴图（第 0 层），让玩家仍能进世界。
 
 use super::surface::Surface;
@@ -10,15 +10,21 @@ use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
-/// 第二页的第一个层号，也是一页最多的层数，与着色器里的 `PAGE` 相同。
+/// 相邻两页层号的间距，也是一页最多的层数，与着色器里的 `PAGE` 相同。
 pub const PAGE: usize = 2048;
 /// 每种贴图有几页。
-pub const PAGES: usize = 2;
+pub const PAGES: usize = 3;
+/// 整张贴图（手画机器）的块从这个号起，不占上面各页的层，见 [`super::atlas`]。与着色器里的 `ATLAS` 相同。
+pub const ATLAS: usize = PAGE * PAGES;
 
 /// 按页切开；`per_page` 是显卡一个纹理数组能装的层数。
 pub(super) fn pages<T>(layers: &[T], per_page: usize) -> [&[T]; PAGES] {
-    let (first, second) = layers.split_at(per_page.min(layers.len()));
-    [first, second]
+    let mut rest = layers;
+    std::array::from_fn(|_| {
+        let (head, tail) = rest.split_at(per_page.min(rest.len()));
+        rest = tail;
+        head
+    })
 }
 
 /// 一套贴图去重后的结果。
@@ -27,7 +33,9 @@ pub struct Layers {
     pub set: TileSet,
     /// 下标是槽位号，值是层号。
     pub table: LayerTable,
-    /// 因层数不够而画成缺失贴图的不同图像数。
+    /// 整张贴图的块，编号 [`ATLAS`]` + 下标`。
+    pub atlas: Vec<Vec<u8>>,
+    /// 因层数或编号不够而画成缺失贴图的不同图像数。
     pub dropped: usize,
 }
 
@@ -41,11 +49,17 @@ impl LayerTable {
         self.0.get(usize::from(slot)).copied().unwrap_or(0)
     }
 
-    /// 第 `per_page` 层起挪到第二页的层号上。
+    /// 按显卡单页上限 `per_page` 把层号换算到各页（每页从 `page * PAGE` 起算）。
     pub fn paged(mut self, per_page: usize) -> Self {
+        let cap = per_page.saturating_mul(PAGES).min(ATLAS);
         for layer in &mut self.0 {
-            if usize::from(*layer) >= per_page {
-                *layer = (usize::from(*layer) - per_page + PAGE) as u16;
+            let idx = usize::from(*layer);
+            if idx < ATLAS {
+                *layer = if idx < cap {
+                    ((idx / per_page) * PAGE + idx % per_page) as u16
+                } else {
+                    0
+                };
             }
         }
         self
@@ -126,11 +140,12 @@ fn contents<'a>(set: &'a TileSet, plain: &'a Surface) -> Vec<Content<'a>> {
     })
 }
 
-/// 去重以后要上传几层。只数不复制，估显存用。
+/// 去重以后各页里要上传几层，整张贴图的块不算（它自己按显存降档）。只数不复制，估显存用。
 pub fn distinct(set: &TileSet) -> usize {
     let plain = Surface::default();
     contents(set, &plain)
         .into_iter()
+        .filter(|content| !content.surface.atlas)
         .collect::<HashSet<_>>()
         .len()
 }
@@ -138,16 +153,20 @@ pub fn distinct(set: &TileSet) -> usize {
 /// 合并颜色和材质都相同的层，保持首次出现的顺序，最多保留 `limit` 层。
 pub fn dedupe(set: &TileSet, limit: usize) -> Layers {
     let mut seen: HashMap<Content, Option<u16>> = HashMap::new();
-    let (mut layers, mut surfaces) = (Vec::new(), Vec::new());
+    let (mut layers, mut surfaces, mut atlas) = (Vec::new(), Vec::new(), Vec::new());
     let mut dropped = 0;
-    let limit = limit.min(usize::from(u16::MAX));
+    let limit = limit.min(ATLAS);
+    let most_blocks = usize::from(u16::MAX) - ATLAS;
     let plain = Surface::default();
     let table = contents(set, &plain)
         .into_iter()
         .map(|content| {
             let (pixels, surface) = (content.pixels, content.surface);
             let layer = *seen.entry(content).or_insert_with(|| {
-                if layers.len() < limit {
+                if surface.atlas && atlas.len() < most_blocks {
+                    atlas.push(pixels.to_vec());
+                    Some((ATLAS + atlas.len() - 1) as u16)
+                } else if !surface.atlas && layers.len() < limit {
                     layers.push(pixels.to_vec());
                     surfaces.push(surface.clone());
                     Some((layers.len() - 1) as u16)
@@ -166,104 +185,10 @@ pub fn dedupe(set: &TileSet, limit: usize) -> Layers {
             surfaces,
         },
         table: LayerTable(table),
+        atlas,
         dropped,
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn set(values: &[u8]) -> TileSet {
-        TileSet {
-            size: 1,
-            layers: values.iter().map(|&v| vec![v; 4]).collect(),
-            surfaces: vec![],
-        }
-    }
-
-    #[test]
-    fn direct_and_buffered_packing_preserve_order_and_remap_only_tiles() {
-        let layers = LayerTable(vec![0, 1, 2, 1]).paged(2);
-        let a = ChunkVertex {
-            pos: [-3.25, 0.125, 17.],
-            normal: 3,
-            u: 241,
-            v: 5,
-            tile: 2,
-            block_light: 19,
-            sky_light: 227,
-            ao: 2,
-            flags: 7,
-        };
-        let b = ChunkVertex {
-            tile: 3,
-            block_light: 64,
-            ..a
-        };
-        let c = ChunkVertex {
-            tile: u16::MAX,
-            pos: [1., 2., 3.],
-            ..a
-        };
-        let order = [c, a, b, a];
-        let second = ChunkVertex {
-            tile: PAGE as u16,
-            ..a
-        };
-        let expected = [
-            ChunkVertex { tile: 0, ..c },
-            second,
-            ChunkVertex { tile: 1, ..b },
-            second,
-        ]
-        .map(|v| v.to_bytes());
-        assert_eq!(
-            layers.pack(order.iter()).as_slice(),
-            expected.as_flattened()
-        );
-
-        let mut bytes = [0xab; 4 * VERTEX_BYTES + 8];
-        let end = 4 + 4 * VERTEX_BYTES;
-        layers.pack_into(order.iter(), wgpu::WriteOnly::from_mut(&mut bytes[4..end]));
-        layers.pack_into(
-            std::iter::empty(),
-            wgpu::WriteOnly::from_mut(&mut bytes[..0]),
-        );
-        assert_eq!(&bytes[4..end], expected.as_flattened());
-        assert_eq!(bytes[..4], [0xab; 4]);
-        assert_eq!(bytes[end..], [0xab; 4]);
-    }
-
-    #[test]
-    fn identical_images_share_a_layer() {
-        let got = dedupe(&set(&[0, 7, 9, 7, 0]), 2048);
-        assert_eq!(got.set.layers, set(&[0, 7, 9]).layers);
-        let layers: Vec<u16> = (0..6).map(|s| got.table.layer(s)).collect();
-        assert_eq!(layers, [0, 1, 2, 1, 0, 0]);
-        assert_eq!(got.dropped, 0);
-    }
-
-    #[test]
-    fn overflowing_images_fall_back_to_the_missing_layer() {
-        let got = dedupe(&set(&[0, 1, 2, 3, 1, 3]), 3);
-        assert_eq!(got.set.layers.len(), 3);
-        let layers: Vec<u16> = (0..6).map(|s| got.table.layer(s)).collect();
-        assert_eq!(layers, [0, 1, 2, 0, 1, 0]);
-        assert_eq!(got.dropped, 1);
-    }
-
-    #[test]
-    fn the_same_colours_with_another_surface_get_their_own_layer() {
-        let mut two = set(&[5, 5, 5]);
-        let shiny = Surface {
-            map: vec![255; 4],
-            ..Surface::default()
-        };
-        two.surfaces = vec![Surface::default(), shiny.clone()];
-        let got = dedupe(&two, 2048);
-        let layers: Vec<u16> = (0..3).map(|s| got.table.layer(s)).collect();
-        assert_eq!(layers, [0, 1, 0]);
-        assert_eq!(got.set.surfaces, [Surface::default(), shiny]);
-    }
-}
+mod tests;

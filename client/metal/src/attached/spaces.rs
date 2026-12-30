@@ -1,4 +1,4 @@
-//! 附着空间与动态实体网格 GPU 仓库（64 位 [`Coord`] 区块键与双精度相对原点摆放）。
+//! 附着空间 GPU 仓库（64 位 [`Coord`] 区块键与双精度相对原点摆放）。
 
 use std::collections::HashMap;
 
@@ -11,7 +11,6 @@ use objc2_metal::{
 
 use super::mesh::{draw_mesh_part, upload_chunk, ChunkGpu, SpaceUniform};
 use crate::origin::{Coord, RenderOrigin, CHUNK_EDGE};
-use crate::tiles::{TileArray, TILE_PAGES};
 
 struct SpaceEntry {
     chunks: HashMap<[Coord; 3], ChunkGpu>,
@@ -22,8 +21,6 @@ struct SpaceEntry {
 #[derive(Default)]
 pub(super) struct SpacesLayer {
     spaces: HashMap<SpaceId, SpaceEntry>,
-    dynamic: Vec<([Coord; 3], ChunkGpu)>,
-    unseen_count: usize,
 }
 
 impl SpacesLayer {
@@ -55,6 +52,10 @@ impl SpacesLayer {
         self.spaces.len()
     }
 
+    pub(super) fn is_empty(&self) -> bool {
+        self.spaces.is_empty()
+    }
+
     pub(super) fn upload_space(
         &mut self,
         device: &ProtocolObject<dyn MTLDevice>,
@@ -78,69 +79,19 @@ impl SpacesLayer {
         }
     }
 
-    pub(super) fn set_dynamic(
-        &mut self,
-        device: &ProtocolObject<dyn MTLDevice>,
-        meshes: &[ChunkMesh],
-    ) {
-        self.dynamic.clear();
-        for mesh in meshes {
-            if let Some(gpu) = upload_chunk(device, mesh) {
-                self.dynamic.push((mesh.key, gpu));
-            }
-        }
-    }
-
-    pub(super) fn set_unseen_count(&mut self, count: usize) {
-        self.unseen_count = count;
-    }
-
-    pub(super) fn dynamic_count(&self) -> usize {
-        self.dynamic.len() + self.unseen_count
-    }
-
-    pub(super) fn clear_dynamic(&mut self) {
-        self.dynamic.clear();
-        self.unseen_count = 0;
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn encode(
+    pub(super) fn encode_layer(
         &self,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
-        tiles: &TileArray,
-        opaque_pso: &ProtocolObject<dyn MTLRenderPipelineState>,
-        trans_pso: &ProtocolObject<dyn MTLRenderPipelineState>,
-        depth_opaque: &ProtocolObject<dyn MTLDepthStencilState>,
-        depth_trans: &ProtocolObject<dyn MTLDepthStencilState>,
-        origin: RenderOrigin,
-    ) {
-        if self.spaces.is_empty() && self.dynamic.is_empty() {
-            return;
-        }
-        // SAFETY: 纹理页与采样器归属当前设备，匹配着色器槽位 0..4。
-        unsafe {
-            for page in 0..TILE_PAGES {
-                encoder.setFragmentTexture_atIndex(Some(tiles.page(page)), page);
-            }
-            encoder.setFragmentSamplerState_atIndex(Some(&tiles.sampler), 0);
-        }
-
-        encoder.setRenderPipelineState(opaque_pso);
-        encoder.setDepthStencilState(Some(depth_opaque));
-        self.draw_pass(encoder, origin, false);
-
-        encoder.setRenderPipelineState(trans_pso);
-        encoder.setDepthStencilState(Some(depth_trans));
-        self.draw_pass(encoder, origin, true);
-    }
-
-    fn draw_pass(
-        &self,
-        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        pso: &ProtocolObject<dyn MTLRenderPipelineState>,
+        depth_state: &ProtocolObject<dyn MTLDepthStencilState>,
         origin: RenderOrigin,
         translucent: bool,
     ) {
+        if self.spaces.is_empty() {
+            return;
+        }
+        encoder.setRenderPipelineState(pso);
+        encoder.setDepthStencilState(Some(depth_state));
         for space in self.spaces.values() {
             let Some(place) = space.place else {
                 continue;
@@ -177,29 +128,6 @@ impl SpacesLayer {
                     },
                 );
             }
-        }
-
-        let ident = glam::Mat4::IDENTITY.to_cols_array();
-        for (key, chunk) in &self.dynamic {
-            let part = if translucent {
-                &chunk.translucent
-            } else {
-                &chunk.opaque
-            };
-            let Some(part) = part else {
-                continue;
-            };
-            let Some(off3) = origin.chunk_local_offset(*key) else {
-                continue;
-            };
-            draw_mesh_part(
-                encoder,
-                part,
-                SpaceUniform {
-                    model: ident,
-                    ring: [off3[0], off3[1], off3[2], 1.0],
-                },
-            );
         }
     }
 

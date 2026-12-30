@@ -1,0 +1,28 @@
+{
+  "base:tripwire_on": {
+    "faces": {
+      "all": "signal_led_on"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "signal_led_on"
+          },
+          "from": [
+            0,
+            1,
+            7.5
+          ],
+          "to": [
+            16,
+            2,
+            8.5
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

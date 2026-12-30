@@ -1,6 +1,9 @@
 //! 发出操作，并记下按键、排队和交付这几步（[`crate::optrace`]）。
 
-use crate::worker::{attacks::SUPERSEDED, WorkerMsg};
+use crate::worker::{
+    attacks::{REAIMED, SUPERSEDED},
+    WorkerMsg,
+};
 use crate::{CommandFailure, NetSession, PredictionId, SessionCmd, SessionEvent};
 use mw_network::authority::AuthorityCommand;
 use mw_network::authority::{Pull, PullRule};
@@ -120,7 +123,7 @@ pub(crate) fn conclusion(kind: Kind, ev: &SessionEvent) -> Option<Event> {
             refusal,
         } => {
             let outcome = match failure {
-                _ if error == SUPERSEDED => Outcome::Superseded,
+                _ if error == SUPERSEDED || error == REAIMED => Outcome::Superseded,
                 CommandFailure::NotSent => Outcome::NotSent,
                 CommandFailure::NotExecuted => Outcome::NotExecuted,
                 CommandFailure::Unknown => Outcome::Unknown,
@@ -180,6 +183,7 @@ fn describe(cmd: &SessionCmd) -> (Action, Option<Button>, Option<[Coord; 3]>) {
         | C::GridClear
         | C::Throw { .. }
         | C::Palette { .. }
+        | C::PickBlock { .. }
         | C::Vault { .. }
         | C::Enchant(_) => (Action::Inventory, None, None),
         _ => (Action::Other, None, None),

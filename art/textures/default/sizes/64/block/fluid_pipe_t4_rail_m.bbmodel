@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_rail_m",
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"uuid": "8210d2ce-144b-582a-ab66-fa2145efa25d",
+			"name": "fluid_pipe_t4_rail_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"8210d2ce-144b-582a-ab66-fa2145efa25d"
+	],
+	"textures": [
+		{
+			"uuid": "f27c8117-329c-5fdd-9d67-57e0da53bb8a",
+			"name": "fluid_pipe_t4_rail_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACF0lEQVR4nO2b32oUMRTGf/NtSrFUEIoXhfUNeiHe+BJ9Fl/PZ/BGvOgLiEIRKRRWlKI1cugOpoPSjZk/C5+/myFDNjnJJifJ+TLdK/hKA88zB18gb+BnpB+DjqF71/G9pdy56hHmCHOEOcIcYY4wR5gjzBHmCHNSawGXcBvPNx3f4vky82gzhmUz1ZNaC3gBh1eQn2ZW/buP8IORuYG8hnSeOY70EaxOoHvNXYf8K8IcYU5qLeDDdrhPMeyHlHWsaTzHb0lxzq5xRDHny8ZfjHzu/xvXHflemrt6zzIHz4o/8i3cnPLbHz1EiiBDjSFXlfnnYGhTTZtSH2HZhViCpvb2tYQNMR1KG2OJ3PX3wpwUsbVdM9f07FKEjTVtShFY3DXzZk+G/ZDSpkPoatqUxo7ezs1wdQDypwq/JswR5ghzhDnCHGGOMEeYI8wR5ghzhDnCHGGOMEeYI8wR5ghzUq0yFCrtAzG5WXmS7wdAIyg6qTK0LmSofYkQlzZ9httJlaHzrT6/r/xXhqZWho6K+bUuVNolh39p0+TK0EmRfwx9fgxKm94DNW3qWr8XCH3+Tw5x7NVh6O17x9d6PyG1GhaXE0KfLyXqqVaH0tv3l6QuGqegMEeYk1oLiDs5wwuMsRsLlZYRiTJjk1PWEw5v8Q44hVXsvPrLE/3HTDUS9ZL1CHOEOcIcYY4wR5gjzBHmCHO0tAFL8wvlLqIVZfr6RgAAAABJRU5ErkJggg==",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}

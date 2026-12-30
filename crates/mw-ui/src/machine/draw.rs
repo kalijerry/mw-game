@@ -3,7 +3,7 @@
 use super::deposit::Deposit;
 use mw_items::PlayerInv;
 
-use super::{MachineModel, MachineScreen};
+use super::{MachineModel, MachineScreen, ROW_HEIGHT};
 use crate::console_frame::{draw_console_button, draw_console_panel, draw_console_scrim};
 use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::input::{Button, Key, UiEvent};
@@ -110,6 +110,11 @@ impl MachineScreen {
         draw_console_panel(out, self.rect, &machine.spec().title, Some(accent));
         self.draw_blocks(machine, out);
         self.draw_readout_rows(machine, out);
+        let readout = machine.readout();
+        let machine_bottom = self.origin.1
+            + machine.spec().height
+            + if readout.is_some() { ROW_HEIGHT } else { 0.0 };
+        let face_hint = self.draw_face_groups(machine, machine_bottom, out);
         let stack_at = |t: Target| match t.region {
             Region::Player => player.inv.get(t.index),
             Region::Machine => machine.inv().get(t.index),
@@ -119,6 +124,7 @@ impl MachineScreen {
             t.region == Region::Player && t.index == player.selected
         });
         draw_locks(out, &self.panel, &player.locked);
+        self.draw_slot_ghosts(reg, machine, out);
         for &(rect, t) in &self.panel.slots {
             if t.region == Region::Player && player.locked.contains(&t.index) {
                 out.frame(rect.inset(1.0), tokens.func_power.fg, 1.0);
@@ -130,7 +136,7 @@ impl MachineScreen {
             }
         }
         let (px, py) = self.panel.pointer;
-        if let Some(text) = machine.readout() {
+        if let Some(text) = readout {
             let y = self.origin.1 + machine.spec().height;
             out.styled_text(
                 self.origin.0,
@@ -215,9 +221,10 @@ impl MachineScreen {
             );
             return;
         }
+        self.draw_side(machine, out);
         machine_recipe::draw_controls(out, self.origin, machine, (px, py), self.size);
         draw_pointer(out, reg, &self.panel, player.cursor, &stack_at, self.size);
-        if let Some(h) = hint {
+        if let Some(h) = hint.or(face_hint) {
             let _ = FONT_MICRO;
             tooltip(out, &h, px, py, self.size);
         }

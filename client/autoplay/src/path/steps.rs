@@ -24,7 +24,7 @@ impl Map<'_> {
                             break;
                         }
                         if self.holds(q) {
-                            out.push((walk(q), PACE + 0.15 * k as f32 + head + feet));
+                            out.push((walk(q), PACE + drop_cost(k) + head + feet));
                             break;
                         }
                     }

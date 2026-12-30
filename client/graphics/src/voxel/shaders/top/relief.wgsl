@@ -2,27 +2,39 @@
 // 只改颜色和法线，不改深度，方块的轮廓仍是平的。
 @group(1) @binding(2) var surfaces: texture_2d_array<f32>; // 粗糙度、金属、发光（开方）、高度，高度 0 表示没有材质图
 @group(1) @binding(3) var details: texture_2d_array<f32>;  // 法线 xy、透光（高 4 位）、渗水（1 位）和像素级别（低 3 位）、缝隙遮蔽
-// 第二页，见 surface.wgsl 的 tile_color。
+// 第二页和第三页，见 surface.wgsl 的 tile_color。
 @group(1) @binding(5) var surfaces_more: texture_2d_array<f32>;
 @group(1) @binding(6) var details_more: texture_2d_array<f32>;
+@group(1) @binding(8) var surfaces_third: texture_2d_array<f32>;
+@group(1) @binding(9) var details_third: texture_2d_array<f32>;
 
 fn tile_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    if tile >= ATLAS { return textureSampleGrad(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), x * ATLAS_STEP, y * ATLAS_STEP); }
+    if tile >= PAGE * 2u { return textureSampleGrad(tiles_third, tile_sampler, uv, tile - PAGE * 2u, x, y); }
     if tile >= PAGE { return textureSampleGrad(tiles_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(tiles, tile_sampler, uv, tile, x, y);
 }
-fn surface_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+fn surface_grad(uv: vec2<f32>, at: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureSampleGrad(surfaces_third, tile_sampler, uv, tile - PAGE * 2u, x, y); }
     if tile >= PAGE { return textureSampleGrad(surfaces_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(surfaces, tile_sampler, uv, tile, x, y);
 }
-fn detail_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+fn detail_grad(uv: vec2<f32>, at: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureSampleGrad(details_third, tile_sampler, uv, tile - PAGE * 2u, x, y); }
     if tile >= PAGE { return textureSampleGrad(details_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(details, tile_sampler, uv, tile, x, y);
 }
-fn surface_load(p: vec2<i32>, tile: u32, level: i32) -> vec4<f32> {
+fn surface_load(p: vec2<i32>, at: u32, level: i32) -> vec4<f32> {
+    let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureLoad(surfaces_third, p, tile - PAGE * 2u, level); }
     if tile >= PAGE { return textureLoad(surfaces_more, p, tile - PAGE, level); }
     return textureLoad(surfaces, p, tile, level);
 }
-fn detail_load(p: vec2<i32>, tile: u32, level: i32) -> vec4<f32> {
+fn detail_load(p: vec2<i32>, at: u32, level: i32) -> vec4<f32> {
+    let tile = mapless(at);
+    if tile >= PAGE * 2u { return textureLoad(details_third, p, tile - PAGE * 2u, level); }
     if tile >= PAGE { return textureLoad(details_more, p, tile - PAGE, level); }
     return textureLoad(details, p, tile, level);
 }
@@ -106,6 +118,7 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
     var cell = vec2<i32>(floor(start));
     let turn = select(vec2(-1), vec2(1), go >= vec2(0.));
     let pace = 1. / max(abs(go), vec2(1e-5));
+    let corner = 1e-4 * min(pace.x, pace.y);
     // 走到下一条竖线、横线时的深度。
     var next = (select(start - floor(start), floor(start) + 1. - start, go >= vec2(0.))) * pace;
     var z = 0.;
@@ -122,15 +135,11 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
         let leave = min(next.x, next.y);
         if leave >= floor_at { z = floor_at; landed = true; break; }
         z = leave;
-        if next.x < next.y {
-            cell.x += turn.x;
-            next.x += pace.x;
-            wall = vec2(-f32(turn.x), 0.);
-        } else {
-            cell.y += turn.y;
-            next.y += pace.y;
-            wall = vec2(0., -f32(turn.y));
-        }
+        // 正好或误差内穿过格角时两轴一起走，擦过的格子没有宽度，不该撞墙或挡光；撞角法线取对称对角方向。
+        let crossed = next <= next.yx + corner;
+        cell += select(vec2(0), turn, crossed);
+        next += select(vec2(0.), pace, crossed);
+        wall = select(vec2(0.), -vec2<f32>(turn), crossed);
     }
     // 走不完就当落在这一格的底上，不画悬空的侧壁。
     if !landed { wall = vec2(0.); }
@@ -142,7 +151,8 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
 
 // 从落点朝太阳走，看旁边的凸起挡不挡得住。`l` 是贴图坐标里指向太阳的方向，z 为正。
 fn relief_sun(base: Relief, l: vec3<f32>, tile: u32, shrink: f32) -> f32 {
-    if l.z <= 0.01 || base.deep <= 0. { return 1.; }
+    // bumped 的权重至多 smoothstep(0.004, 0.02, 0.008) = 5/32，小于四档受光的半档。
+    if l.z <= 0.01 || base.deep <= 0.008 { return 1.; }
     let level = drawn_level(tile);
     let side = i32(textureDimensions(surfaces, level).x);
     let size = f32(side);
@@ -151,20 +161,17 @@ fn relief_sun(base: Relief, l: vec3<f32>, tile: u32, shrink: f32) -> f32 {
     var cell = vec2<i32>(floor(start));
     let turn = select(vec2(-1), vec2(1), go >= vec2(0.));
     let pace = 1. / max(abs(go), vec2(1e-5));
+    let corner = 1e-4 * min(pace.x, pace.y);
     var next = (select(start - floor(start), floor(start) + 1. - start, go >= vec2(0.))) * pace;
     for (var k = 0; k < RELIEF_SUN_STEPS; k++) {
         let risen = min(next.x, next.y);
         let z = base.deep - risen;
         if z <= 0. { return 1.; }
-        if next.x < next.y {
-            cell.x += turn.x;
-            next.x += pace.x;
-        } else {
-            cell.y += turn.y;
-            next.y += pace.y;
-        }
+        let crossed = next <= next.yx + corner;
+        cell += select(vec2(0), turn, crossed);
+        next += select(vec2(0.), pace, crossed);
         if z > hollow(cell, tile, side, level) * shrink + 1e-4 { return 0.; }
     }
-    // 太阳几乎贴着面，走这么远还没出坑，算照不到。
-    return 0.;
+    // 只算这段内实际碰到的遮挡，免得低角度阳光把平底也照黑。
+    return 1.;
 }

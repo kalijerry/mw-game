@@ -96,6 +96,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Inv { .. } => {
             super::exec_inv::run_inv(st, ticket, player, op, digest, cmd, now)
         }
+        AuthorityCommand::PickBlock { .. } => {
+            super::exec_inv::pick::run_pick(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Attack { .. } => {
             super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
         }
@@ -111,6 +114,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Vehicle { .. } => {
             super::exec_fleet::run_fleet(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Gun(_) => {
+            super::exec_gun::run_gun(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Deck(_) => {
             super::exec_deck::run_deck(st, ticket, (player, op, digest), cmd, now)
         }
@@ -122,17 +128,20 @@ pub(super) fn execute_command(
         }
         AuthorityCommand::TendAnimal { .. } => {
             let who = (player, op, now, digest);
-            let done = match super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd) {
-                super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
-                super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
-                    let done = super::husbandry::tend::run(st, ticket, who, cmd);
-                    if done.is_ok() {
-                        if let Some(tx) = tx {
-                            tx.commit();
+            let done = match super::wildlife::ecology::try_tend(st, ticket, who, cmd) {
+                Some(done) => done,
+                None => match super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd) {
+                    super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
+                    super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
+                        let done = super::husbandry::tend::run(st, ticket, who, cmd);
+                        if done.is_ok() {
+                            if let Some(tx) = tx {
+                                tx.commit();
+                            }
                         }
+                        done
                     }
-                    done
-                }
+                },
             };
             super::exec_life::settle(st, (player, op, digest), now, done)
         }

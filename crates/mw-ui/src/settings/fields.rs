@@ -21,6 +21,8 @@ pub enum Field {
     Volume,
     /// 音乐音量。
     AudioMusic,
+    /// 配乐曲间静音间隔（秒）。
+    MusicGap,
     /// 环境音音量。
     AudioAmbient,
     /// 方块音效音量。
@@ -33,6 +35,8 @@ pub enum Field {
     AudioUi,
     /// 失焦静音。
     MuteUnfocused,
+    /// 无障碍实时音效字幕。
+    Subtitles,
     /// 空间音效模式。
     SpatialAudio,
     /// 垂直同步。
@@ -56,6 +60,8 @@ pub enum Field {
     /// 最高档光影的景深。
     DepthBlur,
     GlobalLight,
+    /// 天际融合雾效。
+    ImprovedFog,
     /// 渲染比例。
     RenderScale,
     /// 时域超分开关。
@@ -72,6 +78,8 @@ pub enum Field {
     ShowFps,
     /// 准星信息面板。
     LookPanel,
+    /// 朝向虚影预览。
+    BuildGhostPreview,
     UiStyle,
     UiBrightness,
     /// 切场景按键提示的档位。
@@ -124,6 +132,8 @@ pub enum Field {
     LightGrid(LightField),
     /// 隐私模式：隐藏界面上的路标/地图坐标与服务器地址。
     PrivacyMode,
+    /// 是否显示多人玩家方位指示条。
+    ShowLocatorBar,
     /// 保留死亡点历史（旧死亡点转普通路标后不自动清理）。
     KeepDeathHistory,
 }
@@ -144,12 +154,14 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::GuiScale, "settings.field.gui_scale"),
     (Field::Volume, "settings.field.volume"),
     (Field::AudioMusic, "settings.field.audio_music"),
+    (Field::MusicGap, "settings.field.music_gap"),
     (Field::AudioAmbient, "settings.field.audio_ambient"),
     (Field::AudioBlocks, "settings.field.audio_blocks"),
     (Field::AudioMovement, "settings.field.audio_movement"),
     (Field::AudioCreatures, "settings.field.audio_creatures"),
     (Field::AudioUi, "settings.field.audio_ui"),
     (Field::MuteUnfocused, "settings.field.mute_unfocused"),
+    (Field::Subtitles, "settings.field.subtitles"),
     (Field::SpatialAudio, "settings.field.spatial_audio"),
     (Field::Vsync, "settings.field.vsync"),
     (Field::Shaders, "settings.field.shaders"),
@@ -161,6 +173,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::Particles, "settings.field.particles"),
     (Field::Glow, "settings.field.glow"),
     (Field::GlobalLight, "settings.field.global_light"),
+    (Field::ImprovedFog, "settings.field.improved_fog"),
     (Field::DepthBlur, "settings.field.depth_blur"),
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),
@@ -170,6 +183,10 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (
+        Field::BuildGhostPreview,
+        "settings.field.build_ghost_preview",
+    ),
     (Field::SceneHints, "settings.field.scene_hints"),
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),
@@ -276,5 +293,6 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.light_max",
     ),
     (Field::PrivacyMode, "settings.field.privacy_mode"),
+    (Field::ShowLocatorBar, "settings.field.show_locator_bar"),
     (Field::KeepDeathHistory, "settings.field.keep_death_history"),
 ];

@@ -18,6 +18,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Attack { actor_id, seen } => SessionCmd::Attack { actor_id, seen },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
         RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+        RemoteCmd::Gun(order) => SessionCmd::Gun(order),
         RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
         RemoteCmd::Crew { post, order } => SessionCmd::Crew { post, order },
         RemoteCmd::Village {
@@ -70,6 +71,15 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
         RemoteCmd::PasteBlocks(cells) => SessionCmd::PasteBlocks(cells),
         RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
+        RemoteCmd::PickBlock {
+            pos,
+            with_data,
+            slot,
+        } => SessionCmd::PickBlock {
+            pos,
+            with_data,
+            slot,
+        },
         RemoteCmd::Container {
             pos,
             kind,

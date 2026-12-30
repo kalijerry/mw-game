@@ -118,6 +118,56 @@ pub enum FxEvent {
         /// 死亡世界坐标。
         at: [f64; 3],
     },
+    /// 烟花火箭尾迹粒子。
+    FireworkTrail {
+        /// 尾迹位置。
+        at: [f64; 3],
+        /// 归一化 RGB 颜色。
+        color: [f32; 3],
+    },
+    /// 烟花爆裂粒子（支持 16 色与 4 种形态）。
+    FireworkBurst {
+        /// 爆裂中心位置。
+        at: [f64; 3],
+        /// 归一化 RGB 颜色。
+        color: [f32; 3],
+        /// 形态编号：`0` 球形、`1` 星形、`2` 爆裂、`3` 闪烁星簇。
+        shape: u8,
+        /// 是否带闪烁。
+        twinkle: bool,
+    },
+    /// 海战视听事件（炮口火光与烟、装甲火花/焦烟/断缝、碎片、水柱、进水）。
+    Naval(crate::spaces::NavalFxCue),
+    /// 钓鱼浮漂落水溅起水花。
+    FishingSplash {
+        /// 入水世界坐标。
+        at: [f64; 3],
+        /// 强弱倍率。
+        strength: f32,
+    },
+    /// 咬钩前向浮漂汇聚的水花轨迹粒子。
+    FishingTrail {
+        /// 轨迹粒子世界坐标。
+        at: [f64; 3],
+        /// 指向浮漂的初速度（格每秒）。
+        vel: [f32; 3],
+    },
+    /// 鱼咬钩瞬间的猛沉水花与冒泡声。
+    FishingBite {
+        /// 浮漂世界坐标。
+        at: [f64; 3],
+    },
+    /// 音符盒演奏事件（空间音频与按音高变色的音符粒子共用）。
+    NotePlay {
+        /// 音符盒中心世界坐标。
+        at: [f64; 3],
+        /// 乐器或生物头颅短键名（对应音效 `base:note.<voice>`）。
+        voice: String,
+        /// 半音档位（0..=24）。
+        pitch: u8,
+        /// 音符粒子 RGB 颜色（`0.0..=1.0`）。
+        color: [f32; 3],
+    },
 }
 
 /// 跨帧去重与事件采集状态，仅服务表现层，不进入存档或模拟状态。
@@ -132,6 +182,10 @@ pub(crate) struct FxState {
     pub(crate) remote_down: bool,
     /// 联机已消费的最新服务端受击序号。
     pub(crate) remote_hurt_seq: u64,
+    /// 联机已消费的最新服务端音符盒演奏序号。
+    pub(crate) remote_note_seq: u64,
+    /// 上一帧是否按住攻击键（用于音符盒左键按下沿触发）。
+    pub(crate) note_attack_was_held: bool,
     /// 联机新收到的待发射受击表现 `(扣血量, 可选来源坐标)`。
     pub(crate) remote_hurts: Vec<(u32, Option<[f64; 3]>)>,
     last_eating: f32,
@@ -147,6 +201,8 @@ impl FxState {
     pub(crate) fn reset_remote_hurt(&mut self) {
         self.vitals_synced = false;
         self.remote_hurt_seq = 0;
+        self.remote_note_seq = 0;
+        self.note_attack_was_held = false;
         self.remote_hurts.clear();
         self.last_hurt_from = None;
         self.last_health = None;
@@ -171,6 +227,11 @@ impl FxState {
 
     pub(crate) fn push(&mut self, event: FxEvent) {
         self.queued.push(event);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn queued_for_test(&self) -> &[FxEvent] {
+        &self.queued
     }
 }
 

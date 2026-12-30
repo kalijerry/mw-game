@@ -43,6 +43,8 @@ mod diagnosis;
 mod dismantle;
 mod entities;
 mod face_mode;
+mod face_tools;
+mod face_tools_codec;
 mod faces;
 mod factory;
 mod fluid_codec;
@@ -85,6 +87,7 @@ mod persist_line;
 mod persist_paged;
 mod persist_power;
 mod persist_remote;
+mod persist_snap;
 mod plant;
 mod power_blocks;
 mod power_view;
@@ -92,6 +95,7 @@ pub mod press_line;
 mod probe;
 mod produced;
 mod recipe;
+mod recipe_filter;
 mod recovery;
 mod remote;
 mod tie;
@@ -114,6 +118,12 @@ pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use face_mode::{face_toward, FaceMode, FACE_STEPS};
+pub use face_tools::{CopyError, FaceConfig, InputReject, MachineConfigCard};
+pub use face_tools_codec::{
+    decode_config_card, decode_face_config, encode_config_card, encode_face_config,
+    validate_config_card, validate_face_config, CardCodecError, CONFIG_CARD_MAGIC,
+    CONFIG_CARD_VERSION, MAX_ALLOWED_INPUTS, MAX_KIND_BYTES,
+};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};
 pub use fuel_feed::FluidFuel;
@@ -127,7 +137,12 @@ pub use machine::{Batch, Beam, Block, Machine};
 pub use machine_blocks::{
     is_device_block, machine_block_glow, machine_block_names, register_machine_blocks,
 };
+pub use machine_fluids::transfer_tank;
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
+pub use mw_geartrain::{
+    Axis as GearAxis, Fault as GearFault, Part as GearPart, Side as GearSide, Train as GearTrain,
+    Turning as GearTurning,
+};
 pub use mw_millrace::Drought;
 pub use mw_plating::{Fault, Part, Rack};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};
@@ -135,6 +150,7 @@ pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
 pub use persist_paged::BlockPages;
 pub use persist_power::{PowerSave, POWER_DOMAIN};
 pub use persist_remote::{RemoteLinksSave, REMOTE_LINKS_DOMAIN};
+pub use persist_snap::{MachinesSnapshot, PowerSnapshot};
 pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,
@@ -146,6 +162,7 @@ pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use produced::Produced;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Product, Recipe};
+pub use recipe_filter::RecipeInputs;
 pub use solar::{is_daylight, next_daylight_edge_ms, sun_permille, FreeModel, DAYLIGHT_MS, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use turn::{PowerClass, Turn};

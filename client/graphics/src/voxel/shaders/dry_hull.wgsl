@@ -6,10 +6,10 @@ struct DryHull {
 }
 struct DryHulls {
     count: vec4<u32>,  // x 有几艘
-    all: array<DryHull, 4>,
-    bits: array<vec4<u32>, 1003>,
+    all: array<DryHull, 16>,
 }
 @group(0) @binding(5) var<uniform> dry_hulls: DryHulls;
+@group(0) @binding(6) var dry_cells: texture_2d<u32>; // 一个字 32 格，一行 2048 个字
 
 fn in_dry_hull(world: vec3<f32>) -> bool {
     for (var k = 0u; k < dry_hulls.count.x; k++) {
@@ -19,7 +19,8 @@ fn in_dry_hull(world: vec3<f32>) -> bool {
         let c = vec3<u32>(p);
         let bit = c.x + size.x * (c.y + size.y * c.z);
         let word = size.w + (bit >> 5u);
-        if ((dry_hulls.bits[word >> 2u][word & 3u] >> (bit & 31u)) & 1u) != 0u { return true; }
+        let bits = textureLoad(dry_cells, vec2(word % 2048u, word / 2048u), 0).x;
+        if ((bits >> (bit & 31u)) & 1u) != 0u { return true; }
     }
     return false;
 }

@@ -89,6 +89,20 @@ pub struct Mount {
 }
 
 impl Mount {
+    /// 从已核实的炮塔快照还原预画所需的几何，以座圈为局部原点。
+    #[must_use]
+    pub fn preview(caliber: Caliber, facing: Facing, barrel: u32) -> Option<Self> {
+        let spec = caliber.spec();
+        (spec.min_barrel..=spec.max_barrel)
+            .contains(&barrel)
+            .then_some(Self {
+                ring: [0; 3],
+                facing,
+                barrel,
+                caliber,
+            })
+    }
+
     /// 把一组部件拼成炮塔。
     ///
     /// # Errors

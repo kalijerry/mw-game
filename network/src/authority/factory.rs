@@ -13,7 +13,7 @@ use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_save::StateStore;
 use mw_world::{BlockPos, ChunkPos, World};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub(super) mod magic_victory;
 mod star_forges;
 pub(super) mod victory;
@@ -51,12 +51,19 @@ pub(super) struct FactoryHost {
     /// 控制器接着的熔炉。
     furnaces: furnaces::Furnaces,
     changes: Vec<torn::Change>,
+    /// 本刻正在播放、禁止库网导入端口抽盘的唱片机坐标。
+    playing_jukeboxes: BTreeSet<[Coord; 3]>,
 }
 
 impl FactoryHost {
     /// 工厂状态，搬载具上停放的内容时用。
     pub(super) fn state_mut(&mut self) -> &mut FactoryState {
         &mut self.state
+    }
+
+    /// 这里是否登记了工厂机器。
+    pub(super) fn is_machine(&self, at: BlockPos) -> bool {
+        self.state.industry.is_machine(at)
     }
 
     /// 产量读数，见 [`FactoryState::machine_outputs`]。

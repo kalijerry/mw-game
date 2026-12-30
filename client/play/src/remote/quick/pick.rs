@@ -32,7 +32,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
         ask: &mut WindowAsk,
     ) {
-        if let Some(pos) = ask.opened {
+        if let Some(pos) = ask.opened.or(ask.chest) {
             self.forget_quick(pos);
         }
         if !input.use_held {
@@ -63,11 +63,41 @@ impl VoxelGame {
             }
             return;
         }
+        if self.is_crafter_at(pos) {
+            if !wrench {
+                return;
+            }
+            let want = if sneak && !swept {
+                Ask::Copy
+            } else if !sneak && (self.copied_crafter.is_some() || self.copied_recipe.is_some()) {
+                Ask::Use {
+                    upgrade: false,
+                    hand: None,
+                    wrench: true,
+                    face: None,
+                    swept,
+                }
+            } else {
+                return;
+            };
+            if let Some(edits) = self.remote_edits.as_mut() {
+                edits.sync.quick.insert(pos, want);
+                edits.sync.chest_queries.push([pos.x, pos.y, pos.z]);
+                ask.chest = None;
+            }
+            return;
+        }
         // 能不能算机器，与开窗用同一套判断；潜行时本机不给 `Use`，所以自己按方块问。
         let candidate = self
             .pick_remote_window(Some(UseAction::Use(hit.cell)))
             .opened;
-        if candidate.is_none() || self.controller_here(pos) {
+        // 工艺结构控制器成形后直接打开机器窗口，允许手持原料右键投料或空手潜行取货；
+        // 未成形时服务端返回 PlanSheet，resolve 会退回正常开窗。
+        let is_process = self
+            .block(pos)
+            .and_then(|id| self.registry.def(id))
+            .is_some_and(|d| mw_factory_host::is_process_controller(&d.name));
+        if candidate.is_none() || (self.controller_here(pos) && !is_process) {
             return;
         }
         let want = if input.movement.sneak {
@@ -160,6 +190,19 @@ impl VoxelGame {
                 return super::apply_lines(&[]);
             }
             _ => {}
+        }
+        if matches!(ask, Ask::Copy) {
+            self.copied_crafter = None;
+        }
+        if matches!(ask, Ask::Use { wrench: true, .. })
+            && self.copied_recipe.is_none()
+            && self.copied_crafter.is_some()
+            && window.is_some()
+        {
+            return QuickReply::Done {
+                cmds: Vec::new(),
+                notes: vec![crate::i18n::tr("play.quick.paste_refused")],
+            };
         }
         resolve(ask, window.as_ref(), &mut self.copied_recipe)
     }

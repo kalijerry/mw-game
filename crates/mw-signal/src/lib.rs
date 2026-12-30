@@ -18,6 +18,7 @@ mod actuators;
 mod actuators_host;
 mod cells;
 mod chip;
+mod meter;
 mod part;
 mod port;
 mod save;
@@ -25,14 +26,17 @@ mod split;
 mod step;
 mod sweep;
 mod topology;
+mod vibration;
 
 pub use activity::Activity;
 pub use actuators::{
-    plan_piston_push, DispenserState, NotePitch, ObserverState, PistonAction, PistonMove,
-    PistonPlan, PistonReject, OBSERVER_PULSE_TICKS, PISTON_PUSH_LIMIT,
+    plan_piston_push, plan_sticky_piston_push, DispenserState, NotePitch, ObserverState,
+    PistonAction, PistonMove, PistonPlan, PistonReject, StickyKind, OBSERVER_PULSE_TICKS,
+    PISTON_PUSH_LIMIT,
 };
 pub use actuators_host::{
-    face_index_from_name, face_offset, offset_cell, offset_cell_checked, step_dispenser_slot,
+    face_index_from_name, face_offset, facing6_to_face, offset_cell, offset_cell_checked,
+    opposite_face, piston_face_from_block_name, step_dispenser_slot, step_dropper_slot,
     step_observer_cell, ActuatorKind,
 };
 pub use cells::FACES;
@@ -40,6 +44,10 @@ pub use chip::{Chip, Design};
 use mw_coord::Coord;
 pub use part::{Dir, Op, Part, MAX_DELAY};
 pub use port::PortChange;
+pub use vibration::{
+    line_blocked_by_wool, sensor_accepts, within_vibration_radius, VibrationEvent, VibrationKind,
+    MAX_RESONANCE_HOPS, MAX_VIBRATION_EVENTS_PER_STEP, VIBRATION_RADIUS,
+};
 
 use cells::Cells;
 use std::collections::HashMap;
@@ -141,6 +149,12 @@ pub(crate) struct Drivers {
     pub flips: Vec<u8>,
     /// 上次取活动记录时算不算频繁。
     pub busy: Vec<bool>,
+    /// 侧面可作为延时锁定源的输入掩码：第 0 位左侧，第 1 位右侧。
+    pub side_lock_mask: Vec<u8>,
+    /// 延时元件上一拍结束时是否被侧面强信号锁定。
+    pub locked: Vec<bool>,
+    /// 比较/相减元件从背面（或隔一实心块）读到的外部 0–15 模拟强度。
+    pub back_analog: Vec<u8>,
     pub free: Vec<u32>,
 }
 
@@ -198,6 +212,8 @@ pub struct Circuit {
     pub(crate) sweeping: bool,
     pub(crate) busy_steps: u8,
     pub(crate) evaluated: usize,
+    /// 容器与雕像提供给比较器/相减器背面的只读强度，不驱动导线或受控端。
+    pub(crate) meters: CellMap<u8>,
 }
 
 impl Circuit {

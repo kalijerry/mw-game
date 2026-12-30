@@ -31,6 +31,7 @@ impl Play {
         window.request_redraw();
         let now = Instant::now();
         crate::trace::entered();
+        let (hotbar_presets, preset_note) = crate::storage::load_hotbar_presets();
         let mut play = Self {
             window,
             gui,
@@ -61,6 +62,8 @@ impl Play {
             attack_pressed: false,
             shot: false,
             pick: false,
+            pick_data: false,
+            hotbar_presets,
             using: false,
             use_pressed: false,
             holding: String::new(),
@@ -96,11 +99,19 @@ impl Play {
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);
+        if let Some(err) = preset_note {
+            play.push_notice_for(err, Duration::from_secs(6));
+        }
         let undrawn = play.game.undrawn_machines();
         if undrawn > 0 {
             let count = undrawn.to_string();
             let text = mw_ui::i18n::tr_args("desk.pack.stale", &[("count", &count)]);
             play.push_notice_for(text, Duration::from_secs(30));
+        }
+        let gpu = play.gpu.as_wgpu_mut();
+        let note = gpu.and_then(|g| g.voxels()?.0.atlas_note().map(String::from));
+        if let Some(note) = note {
+            play.push_notice_for(note, Duration::from_secs(30));
         }
         play.init_settings();
         play.sync_cursor();

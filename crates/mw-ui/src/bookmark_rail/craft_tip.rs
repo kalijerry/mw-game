@@ -169,6 +169,7 @@ pub(crate) fn draw_recipe_window_tip(
     bookmarks: &BookmarkStore,
     data: &Data,
     player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
     tier: WorkstationTier,
     pointer: (f32, f32),
     screen: (f32, f32),
@@ -176,17 +177,25 @@ pub(crate) fn draw_recipe_window_tip(
 ) {
     if window.plus_menu.is_none() {
         if let Some(Hit::Chain(i)) = window.hit(area, page, pointer) {
+            if fill
+                .get(i)
+                .and_then(Option::as_ref)
+                .is_some_and(|p| p.machine_selected.is_some())
+            {
+                return;
+            }
             if let Some(recipe) = page
                 .cards
                 .get(i)
                 .and_then(|c| c.recipe.as_deref())
                 .and_then(|id| data.recipes.get(id))
             {
-                let res = super::craft_btn::plan_for_recipe(
+                let res = super::craft_btn::plan_for_recipe_with(
                     recipe,
                     bookmarks,
                     data,
                     player,
+                    extra,
                     tier,
                     ChainModeKind::Once,
                 );

@@ -79,9 +79,17 @@ impl TitleScene {
                             flat,
                             packs,
                             edition,
+                            gamerules,
+                            world_options,
                         } => {
                             match create::launch(
-                                &seed_text, profile, creative, flat, packs, edition,
+                                &seed_text,
+                                profile,
+                                creative,
+                                flat,
+                                packs,
+                                edition,
+                                (gamerules, world_options),
                             ) {
                                 Some(new) => launch = Some(new),
                                 None => self.push_toast(
@@ -107,10 +115,15 @@ impl TitleScene {
                         TitleAction::SettingsChanged(s) => {
                             storage::sync_locale(&s.locale);
                             self.sync_sfx_settings(&s);
+                            self.shell.sfx.preview_slider_change(&s);
                             // 玩家可能直接关闭窗口重启，不再经过“完成”。
                             if s.graphics_backend != previous_backend {
                                 self.save_title_settings();
                             }
+                        }
+                        TitleAction::PreviewSound { id, channel } => {
+                            let notice = self.shell.sfx.preview_sound(&id, channel);
+                            self.title.set_sound_mute_notice(notice);
                         }
                         TitleAction::DismissCrashBanner { file_name } => {
                             if let Err(e) = crate::diag::acknowledge_crash(&file_name) {
@@ -129,6 +142,9 @@ impl TitleScene {
                 }
             }
             self.shell.sfx.play_ui_sounds(self.title.take_sounds());
+            if self.title.sound_mute_open() {
+                self.title.set_recent_sounds(self.shell.sfx.recent_sounds());
+            }
             self.serve_keymap_request();
             let keyboard = self.title.wants_keyboard();
             let tapped = input.iter().any(|e| {

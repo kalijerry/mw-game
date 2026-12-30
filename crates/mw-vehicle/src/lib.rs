@@ -21,6 +21,7 @@ mod aero;
 mod aero_drag;
 mod armor;
 mod armor_bridge;
+mod armor_carry;
 mod armor_collider;
 mod armor_detach;
 mod armor_query;

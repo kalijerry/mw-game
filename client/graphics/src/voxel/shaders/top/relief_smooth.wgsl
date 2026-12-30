@@ -7,43 +7,56 @@ const SMOOTH_GRAZE = 0.16;      // 视线贴着面时横移不再加长，免得
 
 fn is_smooth(tile: u32, side: f32) -> bool { return side >= SMOOTH_FROM || level_mark(tile) == FINE_LEVEL; }
 
-// `p` 处凹下去多少格，四个像素之间连成斜面。
-fn hollow_smooth(p: vec2<f32>, tile: u32, level: i32) -> f32 {
-    if tile >= PAGE { return (1. - textureSampleLevel(surfaces_more, smooth_sampler, p, tile - PAGE, f32(level)).a) * RELIEF_DEPTH; }
-    return (1. - textureSampleLevel(surfaces, smooth_sampler, p, tile, f32(level)).a) * RELIEF_DEPTH;
+// `p` 处凹下去多少格，四个像素之间连成斜面，小数级由采样器在相邻两级间平滑过渡。
+fn hollow_smooth(p: vec2<f32>, tile: u32, level: f32) -> f32 {
+    if tile >= PAGE * 2u { return (1. - textureSampleLevel(surfaces_third, smooth_sampler, p, tile - PAGE * 2u, level).a) * RELIEF_DEPTH; }
+    if tile >= PAGE { return (1. - textureSampleLevel(surfaces_more, smooth_sampler, p, tile - PAGE, level).a) * RELIEF_DEPTH; }
+    return (1. - textureSampleLevel(surfaces, smooth_sampler, p, tile, level).a) * RELIEF_DEPTH;
 }
 
-// 一个点有 `wide` 格宽时该看哪一级，不比画上去的那级 `finest` 更细。
-fn level_for(wide: f32, finest: i32) -> i32 {
-    let most = i32(textureNumLevels(surfaces)) - 1;
-    return clamp(i32(round(log2(max(wide * f32(textureDimensions(surfaces).x), 1.)))), finest, most);
+// 一个点有 `wide` 格宽时该看哪一级（保留小数以消除跨层跳变），不比画上去的那级 `finest` 更细。
+fn level_for(wide: f32, finest: i32) -> f32 {
+    let most = f32(textureNumLevels(surfaces) - 1u);
+    return clamp(log2(max(wide * f32(textureDimensions(surfaces).x), 1.)), f32(finest), most);
 }
 
 // 同 `sink`，没有直立的侧壁。`wide` 是一个像素盖住几格方块。
 fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -> Relief {
     let go = d.xy / max(-d.z, SMOOTH_GRAZE); // 每深一格横移多少
     let most = RELIEF_DEPTH * shrink;
-    // 步子大过一个像素，细缝就断成虚线；步数不够时宁可看粗一级。
-    let level = level_for(max(wide, length(go) * most / SMOOTH_STEPS), drawn_level(tile));
-    let texel = 1. / f32(textureDimensions(surfaces, level).x);
-    let steps = clamp(ceil(length(go) * most / texel), 6., SMOOTH_STEPS);
+    let lean = length(go);
+    let travel = lean * most;
+    // 步数不够时看粗一级。整条视线用同一连续层级，步距和退量都随层级平滑变化。
+    let level = level_for(max(wide, travel / SMOOTH_STEPS), drawn_level(tile));
+    var gap = hollow_smooth(uv, tile, level) * shrink; // 视线还高出表面多少
+    // 正视时整条射线都在同一坐标，入口采样已给出落点深度。
+    if all(go == vec2(0.)) { return Relief(uv, vec2(0.), gap, 0.); }
+    let texel = exp2(level) / f32(textureDimensions(surfaces).x);
+    // 只在末尾截短最后一步，视角稍变时前面的采样点就不会跟着取整而移动。
+    let steps = clamp(travel / texel, 6., SMOOTH_STEPS);
     let pace = most / steps;
     var z = 0.;
-    var gap = hollow_smooth(uv, tile, level) * shrink; // 视线还高出表面多少
-    var over = 0.; // 刚走过的那几步，坑底离视线多远
+    var previous = 0.;
     for (var k = 0.; k < steps && gap > 0.; k += 1.) {
-        let next = z + pace;
+        let next = min(z + pace, most);
         let left = hollow_smooth(uv + go * next, tile, level) * shrink - next;
+        let drop = gap - left - (next - z); // 扣掉视线下降的距离，平底不算陡壁
         if left <= 0. {
             // 两步之间按直线估落点。落在陡壁上时往坑里退一点再取颜色，斜着看细缝才不会只剩对面的边。
-            let drop = max(gap, over);
-            z += pace * gap / max(gap - left, 1e-6);
-            // 草皮到处是细坑，全往坑里取会整片变暗，照落点取就好。
-            let steep = select(smoothstep(0.7, 2., drop / texel), 0., soaks_up(detail_load(vec2(0), tile, 0).z));
-            return Relief(uv + go * z - normalize(go + vec2(1e-6, 0.)) * texel * 1.3 * steep, vec2(0.), z, 0.);
+            // 两端已夹住交点，gap > 0 且 left <= 0，分母必为正。
+            let t = gap / (gap - left);
+            z = mix(z, next, t);
+            // 估计落点往前一步内的高差，让落点跨过采样点时退量连续。
+            let rise = mix(previous, drop, t);
+            // 草皮上的细坑不退。退回的距离最多到入射点，正对表面时没有横移。
+            if rise > 0.7 * texel && !soaks_up(detail_load(vec2(0), tile, 0).z) {
+                let back = min(z, 1.3 * texel / max(lean, 1e-6));
+                return Relief(uv + go * (z - back * smoothstep(0.7, 2., rise / texel)), vec2(0.), z, 0.);
+            }
+            break;
         }
+        previous = drop;
         z = next;
-        over = max(gap, over * 0.6);
         gap = left;
     }
     return Relief(uv + go * z, vec2(0.), z, 0.);
@@ -54,21 +67,25 @@ fn relief_sun_smooth(base: Relief, l: vec3<f32>, tile: u32, shrink: f32, wide: f
     if l.z <= 0.01 || base.deep <= 0. { return 1.; }
     let slope = l.xy / l.z;
     let lean = length(slope);
-    let finest = drawn_level(tile);
     // 步子只看太阳的方向，不看这一点有多深：同一小块的四个像素要取同一级贴图，软件渲染才不会取错。
     let rise = min(RELIEF_DEPTH * shrink, SMOOTH_SUN_REACH / max(lean, 1e-3));
+    let first = rise / (SMOOTH_SUN_STEPS * SMOOTH_SUN_STEPS);
+    // 四档受光，smoothstep(0., 1., 0.25) = 5/32 不到半档。半影至少宽 0.012。
+    if first + 0.003 >= base.deep { return 1.; }
+    let finest = drawn_level(tile);
     var dark = 0.;
     for (var k = 1.; k <= SMOOTH_SUN_STEPS; k += 1.) {
-        let t = k / SMOOTH_SUN_STEPS;
-        let up = rise * t * t;
-        // 升到表面以上就不会再被挡住。
-        if up >= base.deep { break; }
-        let stride = lean * rise * 2. * t / SMOOTH_SUN_STEPS;
+        let up = first * k * k;
+        // 光线只会升高、半影只会变宽，最高的凸起也不能让影子再深时就停。
+        let width = 0.012 + lean * up * 0.08;
+        if base.deep - up <= max(dark, 0.25) * width { break; }
+        // 两点间的实际距离。用终点的斜率会把第一步算成两倍，漏掉近处的细棱。
+        let stride = lean * first * (2. * k - 1.);
         let ground = hollow_smooth(base.uv + slope * up, tile, level_for(max(wide, stride), finest)) * shrink;
         // 挡住太阳的那块比光线高出多少，离得越远半影越宽。
-        dark = max(dark, (base.deep - up - ground) / (0.012 + lean * up * 0.08));
+        dark = max(dark, (base.deep - up - ground) / width);
+        if dark >= 1. { return 0.; }
     }
-    // 几何贴图里这一项只有四档。
     return 1. - smoothstep(0., 1., dark);
 }
 

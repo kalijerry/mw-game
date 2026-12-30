@@ -104,6 +104,26 @@ pub(super) fn verify_declared_motion(
     free_float: bool,
     creative: bool,
 ) -> Result<(), &'static str> {
+    verify_declared_motion_capped(claimed, server_seated, free_float, creative, 55.0)
+}
+
+/// 同 [`verify_declared_motion`]，供路径校验在主世界/冰道按权威水平限速放宽主动速度包络。
+pub(super) fn verify_motion_cap(
+    claimed: Option<&MotionState>,
+    creative: bool,
+    horiz_cap: f32,
+) -> Result<(), &'static str> {
+    verify_declared_motion_capped(claimed, false, false, creative, horiz_cap.max(55.0))
+}
+
+/// 同 [`verify_declared_motion`]，允许服务端按冰道小船等权威状态放宽主动速度包络。
+pub(super) fn verify_declared_motion_capped(
+    claimed: Option<&MotionState>,
+    server_seated: bool,
+    free_float: bool,
+    creative: bool,
+    active_cap: f32,
+) -> Result<(), &'static str> {
     let Some(m) = claimed else {
         return Ok(());
     };
@@ -114,9 +134,9 @@ pub(super) fn verify_declared_motion(
     let max_speed = if creative {
         MAX_REL_SPEED
     } else if free_float || m.mode == MotionMode::Passive {
-        MAX_PASSIVE_SPEED
+        MAX_PASSIVE_SPEED.max(active_cap)
     } else {
-        55.0
+        active_cap
     };
     if !speed.is_finite() || speed > max_speed {
         return Err("unauthorized speed override");

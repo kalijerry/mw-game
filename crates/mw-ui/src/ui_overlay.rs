@@ -106,15 +106,18 @@ impl Ui {
         }
     }
 
-    /// 处理配方窗口的鼠标按下（含 `+` 按钮修饰键填料与右键菜单）。
-    pub(crate) fn handle_window_press(
+    /// 处理配方窗口的鼠标按下（含 `+` 按钮修饰键填料、机器选配方与右键菜单）。
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn handle_window_press<'m>(
         &mut self,
         page: &Page,
         hit: Option<Hit>,
         ev: &UiEvent,
         at: (f32, f32),
         data: &Data,
+        full_recipes: &mw_items::RecipeRegistry,
         player: &PlayerInv,
+        machine: Option<&mut (dyn crate::machine::MachineModel + 'm)>,
     ) -> Vec<UiAction> {
         self.dock.focus = false;
         let (button, mods) = ev.press_info().unwrap_or((Button::Left, Modifiers::NONE));
@@ -126,8 +129,25 @@ impl Ui {
         let uses = button == Button::Right;
         match hit {
             Some(Hit::Chain(i)) => {
+                if matches!(self.screen, Screen::Machine(_)) {
+                    return vec![];
+                }
                 let mode = crate::bookmark_rail::craft_btn::mode_from_mods(mods);
                 return self.trigger_recipe_chain(page, i, mode, data, player);
+            }
+            Some(Hit::Plus(i)) if matches!(self.screen, Screen::Machine(_)) => {
+                if !uses {
+                    if let (Some(card), Some(m)) = (page.cards.get(i), machine) {
+                        if let Some(id) = m.recipes().and_then(|pick| {
+                            crate::machine_recipe::match_card(full_recipes, card, &pick)
+                        }) {
+                            m.choose_recipe(Some(id));
+                            self.dock.window.close();
+                            self.dock.push_sound(UiSound::Click);
+                        }
+                    }
+                }
+                return vec![];
             }
             Some(Hit::Plus(i))
                 if uses && matches!(self.screen, Screen::Inventory(_) | Screen::Vault(_)) =>
@@ -163,7 +183,9 @@ impl Ui {
         data: &Data,
         player: &PlayerInv,
     ) -> Vec<UiAction> {
-        let (close, actions) = fill_card_action(&mut self.screen, page, i, mode, data, player);
+        let extra = self.extra_container_snaps(data.items);
+        let (close, actions) =
+            fill_card_action(&mut self.screen, page, i, mode, data, player, &extra);
         if close {
             self.dock.window.close();
         }
@@ -180,7 +202,7 @@ impl Ui {
             plan_for_entry_with, plan_for_group_with, screen_tier,
         };
         let tier = screen_tier(&self.screen);
-        let extra = self.vault_container_snaps(data.items);
+        let extra = self.extra_container_snaps(data.items);
         let res = match trigger {
             crate::bookmark_rail::RailChainTrigger::Group { group_id, mode } => {
                 let Some(group) = self.bookmarks.group(&group_id) else {
@@ -223,7 +245,7 @@ impl Ui {
             return vec![];
         };
         let tier = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
-        let extra = self.vault_container_snaps(data.items);
+        let extra = self.extra_container_snaps(data.items);
         let res = crate::bookmark_rail::craft_btn::plan_for_recipe_with(
             recipe,
             &self.bookmarks,

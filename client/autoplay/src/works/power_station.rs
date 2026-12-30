@@ -1,8 +1,11 @@
 //! 蒸汽动力站小工程：接单、分期交料、成套箱运到工地、拿图纸，造绕缆机绕出第一批电缆。
-//! 两张台子和绕缆机都靠蒸汽传动，不用电缆。要交的货、台子和传动零件开作弊发下。
+//! 里程碑在生存世界备料，显式 `--works power_station` 在发料场地探路。
 
 use crate::bot::{Bot, Stuck};
 use crate::fluid::Rig;
+use mw_world::BlockPos;
+
+mod survival;
 
 /// 工程每一期要交的货。
 const PHASES: [&[(&str, u32)]; 2] = [
@@ -20,6 +23,11 @@ const PHASES: [&[(&str, u32)]; 2] = [
         ("conveyor", 256),
     ],
 ];
+/// 每一期各分项的编号（对应 `data/contracts/eras.json` 的 `era_steam`），送样通过后整批免检。
+const PHASE_LOTS: [&[&str]; 2] = [
+    &["lining", "steel_pipes", "boiler_parts"],
+    &["engines", "shafting", "brass_pipes"],
+];
 const CRATE: &str = "era_power_crate";
 const CRATES: u32 = 4;
 const PLAN: &str = "era_plan_electric";
@@ -27,7 +35,6 @@ const PLAN: &str = "era_plan_electric";
 const REWARDS: [(&str, u32); 2] = [("ingot_copper", 128), (PLAN, 1)];
 /// 绕多少电缆；和原来直接发的一批一样多。
 const CABLES: u32 = 64;
-/// 开工前背包至少空这么多格。
 const SLOTS: usize = 14;
 /// 合同要求工地台离合同台至少这么远（水平）。
 const SITE_MIN: i64 = 48;
@@ -37,20 +44,7 @@ const SITE_AWAY: i32 = 76;
 const PATIENCE: f64 = 18_000.0;
 
 impl Bot {
-    /// 进电气时代要过的一关：没有绕缆机、手里也没电缆时，做完动力站工程绕出第一批。
-    pub fn first_cables(&mut self) -> Result<(), Stuck> {
-        if self.have("cable") > 0 || self.placed("cable_winder").is_some() {
-            return Ok(());
-        }
-        // 传动零件和要交的货要占十来格。
-        if self.room() < SLOTS {
-            self.stow()?;
-            eprintln!("  动力站开工前背包空 {} 格", self.room());
-        }
-        self.run_power_station().map(|_| ())
-    }
-
-    /// 做完动力站工程并绕出电缆，返回手里多出的电缆数。
+    /// 在显式探路场地推完动力站工程，返回手里多出的电缆数。
     pub(crate) fn run_power_station(&mut self) -> Result<u32, Stuck> {
         let before = self.have("cable");
         // 这里验的是工程流程和接线：等检测要很久，怪物和过夜都先不管。
@@ -61,7 +55,7 @@ impl Bot {
         self.give("bucket", 1)?;
         let desk = self.steam_rig("contract_desk")?;
         self.give("contract_bench", 1)?;
-        self.place_bench(&desk)?;
+        self.place_bench(desk.home)?;
         let away = desk.home.offset([SITE_AWAY, 0, 0]);
         self.go(crate::path::mid(away), &move |_, p| p.x >= away.x)?;
         let site = self.steam_rig("contract_site")?;
@@ -71,6 +65,7 @@ impl Bot {
         }
         self.order_at(&desk, "contract_take:era_steam")?;
         for (at, lot) in PHASES.iter().enumerate() {
+            self.sample_phase(&desk, at)?;
             for &(item, n) in *lot {
                 self.deliver(&desk, item, n)?;
             }
@@ -87,11 +82,16 @@ impl Bot {
     }
 
     /// 检测台摆在合同台北面够得着的平地上：野外地形高低不平，挨个找。
-    fn place_bench(&mut self, desk: &Rig) -> Result<(), Stuck> {
+    fn place_bench(&mut self, desk: BlockPos) -> Result<(), Stuck> {
         let spots = [-2, -3, -4].into_iter();
-        let spots = spots.flat_map(|z| [0, 1, -1, 2, -2].map(|x| desk.home.offset([x, 0, z])));
+        let spots = spots.flat_map(|z| [0, 1, -1, 2, -2].map(|x| desk.offset([x, 0, z])));
         let flat: Vec<_> = spots
-            .filter(|p| self.is_solid(p.offset([0, -1, 0])) && !self.is_solid(*p) && !self.wet(*p))
+            .filter(|&p| {
+                self.is_solid(p.offset([0, -1, 0]))
+                    && !self.is_solid(p)
+                    && !self.wet(p)
+                    && !self.shades(p)
+            })
             .collect();
         let mut why = "合同台旁没处摆检测台".to_owned();
         for spot in flat {
@@ -130,6 +130,28 @@ impl Bot {
         self.configure(desk.home, &format!("{}{key}", mw_play::SITE_SPEC))
     }
 
+    /// 这一期的分项先送样：每样留一件上检测台，通过后整批免检。
+    fn sample_phase(&mut self, desk: &Rig, phase: usize) -> Result<(), Stuck> {
+        self.face(desk.home)?;
+        for &lot in PHASE_LOTS[phase] {
+            let key = format!("{}contract_sample:{lot}", mw_play::SITE_SPEC);
+            self.configure(desk.home, &key)?;
+        }
+        Ok(())
+    }
+
+    /// 取货前保证背包有足够空位；不足时先存箱子，避免因背包满而反复被拒。
+    fn ensure_room(&mut self, need: usize) -> Result<(), Stuck> {
+        if self.room() >= need {
+            return Ok(());
+        }
+        // 超平坦世界没有树，手里和附近都没有箱子时先发一只箱子。
+        if self.have("chest") == 0 && self.stashes.is_empty() && self.room() > 0 {
+            self.give("chest", 1)?;
+        }
+        self.stow()
+    }
+
     /// 交 `n` 件 `item`：进货格满了就添煤等检测台消化。
     fn deliver(&mut self, desk: &Rig, item: &str, n: u32) -> Result<(), Stuck> {
         let mut left = n;
@@ -166,22 +188,63 @@ impl Bot {
     fn await_output(&mut self, rig: &Rig, item: &str, n: u32) -> Result<(), Stuck> {
         let mut waited = 0.0;
         let mut got = 0;
+        let want_slots = (n as usize).min(4);
         loop {
+            if self.room() < want_slots {
+                self.ensure_room(want_slots)?;
+            }
             self.face(rig.home)?;
             got += self.take_named(rig.home, item, n - got);
             if got >= n {
                 return Ok(());
             }
             if waited > PATIENCE || self.late() {
-                return Err(format!("等了 {waited:.0} 秒台子只出 {got}/{n} 件 {item}"));
+                let state = self.office_status(rig);
+                return Err(format!(
+                    "等了 {waited:.0} 秒台子只出 {got}/{n} 件 {item}{state}"
+                ));
             }
             self.tend(rig, 8)?;
             self.wait(60.0);
             waited += 60.0;
             if waited % 600.0 == 0.0 {
-                self.note_station(format!("等 {item} 已 {waited:.0} 秒"));
+                let state = self.office_status(rig);
+                self.note_station(format!(
+                    "等 {item} 已 {waited:.0} 秒（空 {} 格{state}）",
+                    self.room()
+                ));
             }
         }
+    }
+
+    /// 读合同台或工地台页面的状态与检测台数；非合同台回退到 [`Self::rig_diag`]。
+    fn office_status(&mut self, rig: &Rig) -> String {
+        let Some(data) = self.station_window(rig.home) else {
+            return String::new();
+        };
+        if let Some(page) = decode_station_page(&data) {
+            let pick = |k| page.rows.iter().find(|(l, _)| l == k).map(|(_, v)| v);
+            let (st, bn) = (pick("contract_state"), pick("contract_benches"));
+            format!("，state={st:?} benches={bn:?}")
+        } else {
+            self.rig_diag(rig)
+        }
+    }
+
+    fn station_window(&mut self, at: BlockPos) -> Option<Vec<u8>> {
+        self.await_server();
+        let pos = [at.x, at.y, at.z];
+        self.link.net.query_machine(pos);
+        for _ in 0..200 {
+            self.tick(mw_player::FrameInput::default());
+            if self.link.take_machine_failed(pos) {
+                return None;
+            }
+            if let Some(data) = self.link.take_machine_reply(pos) {
+                return data;
+            }
+        }
+        None
     }
 
     /// 拿图纸造绕缆机，带上传动绕出第一批电缆。
@@ -212,5 +275,26 @@ impl Bot {
             crate::diary::clock(self.diary.all.total())
         );
         self.diary.note(line);
+    }
+}
+
+fn decode_station_page(data: &[u8]) -> Option<mw_packs::SitePage> {
+    let (_, body) = mw_play::LockWindow::window(data).ok()?;
+    mw_packs::SitePage::decode(body).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn phase_lots_match_phases_and_are_non_empty() {
+        assert_eq!(PHASE_LOTS.len(), PHASES.len());
+        for lots in PHASE_LOTS {
+            assert!(!lots.is_empty());
+            for lot in lots {
+                assert!(!lot.is_empty());
+            }
+        }
     }
 }

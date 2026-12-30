@@ -12,6 +12,7 @@ pub use crate::area_tool::is_area_builder;
 pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
+pub use crate::build_qol::{BuildAssist, GhostPreview, RangePreview};
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 pub use crate::combat_hud::{CombatHudView, CombatVictorySummary, EliteTargetView, TrialHudPhase};
 pub use crate::combat_motion::{
@@ -27,6 +28,7 @@ pub use crate::dimension_travel::{
 pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
+pub use crate::drop_smooth::{DropCoverage, DropFeedEvent, DropFeedFrame, DropFeedItem};
 pub use crate::dropped::Dropped;
 pub use crate::expedition_hud::{
     ExpeditionHudState, ExpeditionOrderItem, ExpeditionOrderSnapshot, ExpeditionPowerPriority,
@@ -34,6 +36,7 @@ pub use crate::expedition_hud::{
     ExpeditionSnapshotInput, ExpeditionStopReason, ExpeditionVictorySummary,
 };
 pub use crate::far_terrain::{FarTerrain, HamletClearings};
+pub use crate::fishing_view::BobberView;
 pub use crate::furnaces::{
     fuel_burn_ms, is_fuel_only, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces,
     SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT,
@@ -41,8 +44,9 @@ pub use crate::furnaces::{
 };
 pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, VoxelGame};
+pub use crate::hotbar_presets::{HotbarPresets, PresetSlot, MAX_PRESET_FILE_BYTES, PRESET_COUNT};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
-pub use crate::life::{Death, VitalsView};
+pub use crate::life::{Death, StatusEffectHud, VitalsView};
 pub use crate::load_tickets::LOCAL_TICKET_OWNER;
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
@@ -67,14 +71,16 @@ pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceH
 pub use crate::spaces::{
     vehicle_blueprints, ArmorFxCue, ArmorFxKind, BlueprintKind, BlueprintPartView, BlueprintView,
     CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
-    FleetEntryView, Gauge, RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
-    Stance, VehicleCenterMarks,
+    FleetEntryView, Gauge, NavalFxCue, NavalFxKind, RemoteDecks, RingPlan, RingSpinMode,
+    SpaceBlockAction, SpaceBlockCue, Stance, VehicleCenterMarks,
 };
+pub use crate::spectacle_view::JukeboxView;
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
+pub use mw_actions::base::recipe_memory;
 pub use mw_actions::chain::ChainRules;
 pub use mw_actions::enchant::{
     catalyst_item, station_block, EnchantOp, EnchantOutcome, EnchantStation, ResonanceSummary,
@@ -84,6 +90,7 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{select_rule, HAND_SIEVE, SCRIPT_PREFIX};
 pub use mw_mod_containers::Access as LockWindow;
+pub use mw_mod_containers::Memory as CrafterMemory;
 #[cfg(feature = "husbandry")]
 pub use mw_pack_view::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
@@ -92,6 +99,7 @@ pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
 };
+pub use mw_sculpt::MirrorAxis;
 pub use mw_space_walk::Footing;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
@@ -114,8 +122,8 @@ pub use {
     crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
-        item_color, CartMark, FaceMark, FaceMode, Loco, PipeCargo, PipeFlow, TrainMark, Wagon,
-        WorkshopMarks, FACE_STEPS,
+        item_color, CartMark, FaceMark, FaceMode, GateToolMark, Loco, PipeCargo, PipeFlow,
+        TrainMark, Wagon, WorkshopMarks, FACE_STEPS,
     },
     crate::pipes::{FilterError, Pipes},
     crate::registry_setup::station_book,

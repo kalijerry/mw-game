@@ -1,4 +1,4 @@
-//! 玩家域接线模块（背包段）：两套背包、模式、选中格、权威位姿与个人重生点。
+//! 玩家域接线模块（背包段）：唯一背包、模式、选中格、权威位姿与个人重生点。
 //!
 //! 仅依赖 `mw-runtime` 与 `mw-items`，不依赖其他 `mw-mod-*`、宿主、客户端或图形。
 //! 实现 `mw_runtime::action::Domain`：[`PlayerDomain::check`] 产出带 `Pin` 与守恒账的
@@ -35,6 +35,7 @@ pub use crate::core::{Mode, PlayerCore, PlayersState, Pose, Respawn};
 pub use commit::commit;
 pub use domain::{scope, Plan, PlayerDomain};
 pub use intent::{Intent, InvKind, InvOp, Op};
+pub use palette_ops::{creative_pick_stage, survival_pick_stage};
 pub use read::PlayerRead;
 pub use rec::StackRec;
 pub use stage::PlayerStage;

@@ -24,6 +24,7 @@ macro_rules! forward_with {
     ($sampling:literal) => {
         concat!(
             include_str!("voxel.wgsl"),
+            include_str!("shaders/atlas.wgsl"),
             include_str!("shaders/creature_pose.wgsl"),
             include_str!("shaders/creature.wgsl"),
             include_str!("shaders/dry_hull.wgsl"),
@@ -42,6 +43,7 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/atlas.wgsl"),
             include_str!("shaders/creature_pose.wgsl"),
             include_str!("shaders/creature.wgsl"),
             include_str!("shaders/dry_hull.wgsl"),

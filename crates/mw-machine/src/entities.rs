@@ -24,14 +24,6 @@ pub struct MachineKind {
     pub tanks_out: Vec<u32>,
 }
 
-impl Machine {
-    /// 方块机器查配方用的本局方块编号。由放置或加载事件绑定，独立机器没有此编号。
-    /// 该编号不跨存档，恢复库存和在制批次时仍沿用新世界注册表中的编号。
-    pub fn recipe_block(&self) -> Option<BlockId> {
-        self.recipe_block
-    }
-}
-
 /// Items returned to the player when a machine block is broken or replaced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dropped {
@@ -64,8 +56,9 @@ pub struct BlockEntities {
     /// 机器方块的换产清洗表；没登记的机器换配方不用洗。
     flushes: BTreeMap<BlockId, std::sync::Arc<BTreeMap<u32, u64>>>,
     /// 机器方块里要拉开距离的配方。
-    standoffs: BTreeMap<BlockId, std::sync::Arc<crate::Standoff>>,
-    heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
+    pub(crate) standoffs: BTreeMap<BlockId, std::sync::Arc<crate::Standoff>>,
+    pub(crate) heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
+    pub(crate) recipe_inputs: BTreeMap<BlockId, Arc<crate::recipe_filter::RecipeInputs>>,
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。
     bulks: BTreeMap<BlockId, u32>,
@@ -81,6 +74,7 @@ pub struct BlockEntities {
     pub(crate) daylight_machines: std::collections::BTreeSet<BlockPos>,
     /// 新放置或重建、尚未核对世界条件的机器位置。
     pub(crate) pending_world: std::collections::BTreeSet<BlockPos>,
+    pub(crate) resident_rev: u64,
 }
 
 impl BlockEntities {
@@ -149,6 +143,11 @@ impl BlockEntities {
         self.kinds.contains_key(&block)
     }
 
+    /// 方块对应的机器规格；不是机器时为 `None`。
+    pub fn kind(&self, block: BlockId) -> Option<&MachineKind> {
+        self.kinds.get(&block)
+    }
+
     /// 占好几格的机器从任意一格都查得到。
     pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
         let at = |p: BlockPos| self.at.get(&p).copied();
@@ -179,15 +178,10 @@ impl BlockEntities {
     pub fn keep_on_swap(&mut self, pos: BlockPos) {
         self.swapping.insert(pos);
     }
-
-    // Plant ids increase on attachment and are never recycled. Avoid taking
-    // a machine lock or reading its inventory to reconstruct that order.
     pub(crate) fn attachments(&self) -> impl Iterator<Item = (usize, BlockPos)> + '_ {
         self.at.iter().map(|(&pos, &id)| (id, pos))
     }
-
-    /// Positions of all machine blocks, ascending. Pass them to
-    /// [`crate::CableMap::network`] as terminals.
+    /// Positions of all machine blocks, ascending.
     pub fn positions(&self) -> Vec<BlockPos> {
         self.at.keys().copied().collect()
     }
@@ -231,6 +225,7 @@ impl BlockEntities {
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
+                    self.resident_rev = self.resident_rev.wrapping_add(1);
                     self.observed.remove(pos);
                     self.untrack_world_machine(pos);
                     if keep {
@@ -271,6 +266,7 @@ impl BlockEntities {
                 .with_flush(self.flushes.get(&base).cloned().unwrap_or_default())
                 .with_standoff(self.standoffs.get(&base).cloned().unwrap_or_default())
                 .with_heat_links(self.heat_links.get(&base).cloned().unwrap_or_default())
+                .with_recipe_inputs(self.recipe_inputs.get(&base).cloned().unwrap_or_default())
                 .with_world_input(world_input)
                 .with_controlled(controlled);
                 machine.world_blocked = world_input.is_some();
@@ -292,6 +288,7 @@ impl BlockEntities {
                 self.track_world_machine(pos, world_input);
                 self.track_outfall(pos, base);
                 self.at.insert(pos, id);
+                self.resident_rev = self.resident_rev.wrapping_add(1);
                 self.observed.insert(pos, new);
             }
         }

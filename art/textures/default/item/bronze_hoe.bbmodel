@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "bronze_hoe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "cdbb7e69-ddce-5a81-8d68-fb616d1843c1",
+			"name": "bronze_hoe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"cdbb7e69-ddce-5a81-8d68-fb616d1843c1"
+	],
+	"textures": [
+		{
+			"uuid": "a45dde28-86a7-5a16-8981-84b85f8c913a",
+			"name": "bronze_hoe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxUlEQVR4nGNgGGjAiE/S00LjPzbx7SduwPWx4NO0beNUhk/P7jDwSakw3Dy4huHS+bsMj1//AEn9hxnCgq65v8gRzj+2fj6YfvpwLU5XsmATfPvuM0PLgjMoYrNbAhh27LzCsOfKIxRxJnTNW3ddxfArTPPDl3/wh8F2iMT/PVdeoRh66sxHsOYztx6gaCYqFlIDHBnOX7uPVTNWL5CiGacBnkRqxmqAJwmaMQzwJFEzigEgzTkhtiRpBgG4IuQkTKxmqgAAss6Fa66f8ZsAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

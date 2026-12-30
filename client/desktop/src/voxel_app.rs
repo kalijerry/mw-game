@@ -9,10 +9,13 @@ use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
+#[cfg(not(target_os = "android"))]
 mod auto_scale;
 pub(crate) mod backdrop;
 mod background;
 pub(crate) mod binds;
+mod build_qol;
+mod build_qol_draw;
 mod clipboard;
 mod command;
 mod cursor;
@@ -36,6 +39,8 @@ mod lifecycle;
 mod loading;
 mod lookat;
 mod map_sync;
+#[cfg(any(target_os = "android", test))]
+mod mobile_scale;
 mod open;
 mod pacer;
 mod pacing;
@@ -57,7 +62,9 @@ mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
+mod signal_probe;
 mod snapshot;
+mod social;
 mod speed_dial;
 mod status;
 mod title;
@@ -99,6 +106,10 @@ pub(crate) struct Play {
     /// 下一帧截图；中键则在下一帧选取准星对着的东西。
     shot: bool,
     pick: bool,
+    /// `Ctrl+中键` 带数据选取标记（严格由服务端创造模式权限核验）。
+    pick_data: bool,
+    /// 9 套独立创造快捷栏预设（本地持久化，有界校验）。
+    hotbar_presets: mw_play::HotbarPresets,
     using: bool,
     use_pressed: bool,
     holding: String,
@@ -144,5 +155,5 @@ pub(crate) struct Play {
 }
 pub use shell::run;
 pub(crate) use shell::run_with_backend;
-#[cfg(feature = "factory")]
+#[cfg(any(feature = "factory", test))]
 pub(crate) use status::hud_info;

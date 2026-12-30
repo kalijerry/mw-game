@@ -58,6 +58,24 @@ pub trait Backend {
     fn take_notice(&mut self) -> Option<String> {
         None
     }
+
+    /// 开始播放可停止、可跳秒的 3D 空间音乐轨（如唱片机）。默认无操作以兼容记录后端。
+    fn start_music(
+        &mut self,
+        _id: &str,
+        _track: u8,
+        _offset_ms: u64,
+        _gain: f32,
+        _pan: f32,
+        _cutoff_hz: Option<f32>,
+    ) {
+    }
+
+    /// 实时更新正在播放的空间音乐增益、左右声像与水下低通截止频率。
+    fn update_music(&mut self, _gain: f32, _pan: f32, _cutoff_hz: Option<f32>) {}
+
+    /// 立即停止当前播放的空间音乐轨。
+    fn stop_music(&mut self) {}
 }
 
 /// 把收到的指令记下来，不出声。没有声卡时也用它。

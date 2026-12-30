@@ -18,10 +18,15 @@ enum RawBackend {
     Custom(Box<dyn Backend>),
 }
 
+use std::collections::VecDeque;
+
+const MAX_CAPTURED_PLAYS: usize = 32;
+
 /// 桌面音频后端包装：保留设备查询、切换、限频重连与通知语义，并可选挂载旁路采集。
 pub(super) struct AudioBackend {
     inner: RawBackend,
     tap: Option<TapHandle>,
+    played: VecDeque<Play>,
 }
 
 impl AudioBackend {
@@ -32,7 +37,15 @@ impl AudioBackend {
                 t.set_muted_by_env(true);
             }
         }
-        Self { inner, tap }
+        Self {
+            inner,
+            tap,
+            played: VecDeque::new(),
+        }
+    }
+
+    pub(super) fn take_played(&mut self) -> Vec<Play> {
+        self.played.drain(..).collect()
     }
 
     pub(super) fn device(s: Box<mw_audio_out::FallbackSpeaker>) -> Self {
@@ -107,6 +120,10 @@ impl Backend for AudioBackend {
         if let Some(t) = &self.tap {
             t.record_play(play);
         }
+        if self.played.len() >= MAX_CAPTURED_PLAYS {
+            self.played.pop_front();
+        }
+        self.played.push_back(play.clone());
         match &mut self.inner {
             RawBackend::Device(s) => s.play(play),
             RawBackend::Custom(b) => b.play(play),
@@ -117,6 +134,35 @@ impl Backend for AudioBackend {
         match &mut self.inner {
             RawBackend::Device(s) => s.take_notice(),
             RawBackend::Custom(b) => b.take_notice(),
+        }
+    }
+
+    fn start_music(
+        &mut self,
+        id: &str,
+        track: u8,
+        offset_ms: u64,
+        gain: f32,
+        pan: f32,
+        cutoff_hz: Option<f32>,
+    ) {
+        match &mut self.inner {
+            RawBackend::Device(s) => s.start_music(id, track, offset_ms, gain, pan, cutoff_hz),
+            RawBackend::Custom(b) => b.start_music(id, track, offset_ms, gain, pan, cutoff_hz),
+        }
+    }
+
+    fn update_music(&mut self, gain: f32, pan: f32, cutoff_hz: Option<f32>) {
+        match &mut self.inner {
+            RawBackend::Device(s) => s.update_music(gain, pan, cutoff_hz),
+            RawBackend::Custom(b) => b.update_music(gain, pan, cutoff_hz),
+        }
+    }
+
+    fn stop_music(&mut self) {
+        match &mut self.inner {
+            RawBackend::Device(s) => s.stop_music(),
+            RawBackend::Custom(b) => b.stop_music(),
         }
     }
 }

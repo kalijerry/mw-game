@@ -16,6 +16,7 @@ mod interface_rows;
 mod layout;
 mod minimap_rows;
 mod nav;
+mod preview;
 mod sections;
 mod segmented;
 
@@ -46,6 +47,8 @@ pub enum Outcome {
     OpenKeys,
     /// 点了“手柄按键…”。
     OpenPadBinds,
+    /// 点了“单独静音…”。
+    OpenSoundMute,
     /// 点了“性能测试…”。
     OpenPerf,
 }
@@ -91,8 +94,8 @@ impl SettingsPage {
         self.audio_notice = notice;
     }
 
-    fn geo(&self, size: (f32, f32), _s: &Settings) -> Geometry {
-        geometry(size)
+    fn geo(&self, size: (f32, f32), s: &Settings) -> Geometry {
+        geometry(size, self.tab == 0 && s.look() == crate::skin::Look::Glass)
     }
 
     /// 声音页错误提示，或画面页视距/超分警示。

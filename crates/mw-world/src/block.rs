@@ -63,6 +63,8 @@ pub struct BlockDef {
     pub falling: bool,
     /// 需要支撑：正下方不是整格实心方块时自己掉落成物品（花草、作物），见 [`crate::support`]。
     pub needs_support: bool,
+    /// 需要支撑的方块也能立在同种方块上（海带这类一节节往上长的植物）。
+    pub stacks: bool,
     /// 采集门槛：需要对应工具与最低等级才能按正常速度挖掘并掉落。
     pub harvest: Option<HarvestReq>,
     /// 坡面连草、蓬松树叶等附加画法，由资源包填。
@@ -99,6 +101,7 @@ impl BlockDef {
             fluid: None,
             falling: false,
             needs_support: false,
+            stacks: false,
             harvest: None,
             finish: BlockFinish::default(),
             body: None,
@@ -252,5 +255,20 @@ pub trait BlockRegistry: Send + Sync {
     /// 是否可见，参与网格生成。
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
+    }
+    /// 是否默认允许作为含水方块与水源共存（半砖、楼梯、栅栏、墙、活板门、梯子等非满格方块）。
+    fn is_waterloggable(&self, id: BlockId) -> bool {
+        id != AIR
+            && self
+                .def(id)
+                .is_some_and(crate::waterlog::is_waterloggable_def)
+    }
+    /// 方块 `id` 能否容纳给定流体 `fluid`（仅允许水类源方块共存）。
+    fn can_waterlog(&self, id: BlockId, fluid: FluidInfo) -> bool {
+        fluid.is_source()
+            && self.is_waterloggable(id)
+            && self
+                .fluid_kind(fluid.kind)
+                .is_some_and(|k| k.class == FluidClass::Water)
     }
 }

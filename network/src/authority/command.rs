@@ -132,6 +132,8 @@ pub enum AuthorityCommand {
     },
     /// 站在载具或大环上挖一格或放一格。
     Deck(mw_fleet::DeckEdit),
+    /// 指定船上座圈的舰炮操作，装填、瞄准、退弹或开火。
+    Gun(mw_gun_deck::GunOrder),
     /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
     Crew {
         /// 指挥台方块的世界坐标。
@@ -238,6 +240,15 @@ pub enum AuthorityCommand {
         item: u32,
         /// 0 左键、1 右键、2 放进背包、3 垃圾格、4 取满。
         button: u8,
+    },
+    /// 中键选取方块（`with_data = true` 仅创造模式允许，生存一律拒绝）。
+    PickBlock {
+        /// 目标世界坐标 `[x, y, z]`。
+        pos: [Coord; 3],
+        /// 是否复制容器载荷。
+        with_data: bool,
+        /// 创造模式写入的快捷栏格号（`0..9`）。
+        slot: u8,
     },
     /// 工厂窗口操作：往机器放入物品（`kind` 0）、给发电机加燃料（1）或从机器取走成品（2）。
     ///

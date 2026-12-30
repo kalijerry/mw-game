@@ -1,6 +1,7 @@
 //! 从 `ports` 拆出：`import`、`export`、`plain`。
 
 use super::*;
+use mw_mod_containers::{crafter_gives, crafter_room};
 use mw_vault::vault::Stock;
 
 // 同一口相邻的箱子和站点共用一个额度。只从来源扣掉实际入库的件数。
@@ -59,9 +60,18 @@ impl VaultNet {
                 continue;
             };
             let mut changed = false;
+            let memory = world.memory(near);
+            let gives: Vec<bool> = (0..slots.len())
+                .map(|i| match kind {
+                    Port::Furnace => i == FURNACE_OUTPUT_SLOT as usize,
+                    Port::Crafter => crafter_gives(memory.as_ref(), &slots, i, items),
+                    Port::Jukebox => world.jukebox_can_extract(near),
+                    Port::Store => true,
+                })
+                .collect();
             for (i, slot) in slots.iter_mut().enumerate() {
                 let Some(stack) = *slot else { continue };
-                let output_only = kind == Port::Furnace && i != FURNACE_OUTPUT_SLOT as usize;
+                let output_only = !gives[i];
                 if output_only || !admits(stack.item) {
                     continue;
                 }
@@ -103,6 +113,7 @@ impl VaultNet {
                 continue;
             };
             let mut changed = false;
+            let memory = world.memory(near);
             while left > 0 {
                 // 箱里数量最少的先送，几样东西轮着补齐；一样送不了换下一样。
                 let held = |id| {
@@ -114,7 +125,12 @@ impl VaultNet {
                 let sent = order.into_iter().find_map(|(key, one)| {
                     // 燃料进熔炉的燃料槽，其余进原料槽。
                     let into_top = fuel_burn_ms(&items.get(one.item).key).is_none();
-                    let j = room(&slots, kind, into_top, &one, items)?;
+                    let j = match kind {
+                        Port::Crafter => {
+                            crafter_room(memory.as_ref(), &slots, &one, items).map(|s| s.0)
+                        }
+                        _ => room(&slots, kind, into_top, &one, items),
+                    }?;
                     let taken = self.network.take(pos, Medium::Item, key, 1, 1);
                     matches!(taken, Some(Ok(1))).then_some((j, one))
                 });

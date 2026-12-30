@@ -14,11 +14,17 @@ use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 pub(super) mod extra;
+pub(super) mod gamerule;
+#[cfg(test)]
+mod gamerule_tests;
 pub(super) mod hold;
+pub(super) mod msg;
 pub(super) mod quests;
 mod receipt;
 pub(super) mod summon;
 pub(super) mod target;
+#[cfg(test)]
+mod world_opts_tests;
 pub use receipt::{ServerCommandOutcome, ServerCommandReceipt};
 pub use target::{Destination, Target};
 pub(crate) const SERVER_CMD_REQUEST: &[u8; 4] = b"MWX1";
@@ -104,6 +110,13 @@ pub enum ServerCommand {
     Dock(Option<u32>),
     /// 领地与队伍命令（`/claim`、`/unclaim`、`/team`），规范化后交给领地域。
     Claim(String),
+    /// 门网络命令（`/gate`）；`write` 为真时需要创造/作弊或管理员权限。
+    Gate {
+        /// 规范化后交给 `base:gates` 的命令文本。
+        line: String,
+        /// 是否修改门网络状态（只读查询为 `false`）。
+        write: bool,
+    },
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
     WebPair,
     /// 创造、调试与回家指令，语法在 `mw-cheats`。
@@ -131,6 +144,8 @@ pub enum ServerCommand {
     Forceload(super::srv_cmd_forceload::ForceloadCmd),
     /// 生成一只生物。
     Summon(summon::SummonCmd),
+    /// 沿视线朝载具打一发穿甲弹，参数是威力 1–10。
+    Shell(u8),
     /// 停住、继续或单步推进整个世界。
     Tick(hold::TickOp),
     /// 重读或导出任务书。
@@ -139,6 +154,25 @@ pub enum ServerCommand {
     Locate(mw_cheats::LocateTarget),
     /// 查询或设置服务端世界难度。
     Difficulty(Option<mw_cheats::Difficulty>),
+    /// 查询或修改持久化游戏规则。
+    Gamerule {
+        /// 规范规则名（来自 `mw_cheats::RULE_SPECS`）。
+        rule: &'static str,
+        /// `None` 为查询，`Some` 为新取值。
+        value: Option<mw_cheats::RuleValue>,
+    },
+    /// 向指定在线玩家发送私聊消息（`/msg`、`/tell`、`/whisper`、`/w`）。
+    Msg {
+        /// 目标玩家名或 `#编号`。
+        target: String,
+        /// 私聊正文。
+        text: String,
+    },
+    /// 向所在队伍成员发送队伍消息（`/teammsg`、`/tm`）。
+    TeamMsg {
+        /// 队伍消息正文。
+        text: String,
+    },
 }
 
 impl ServerCommand {
@@ -181,6 +215,7 @@ impl ServerCommand {
             "dock" => parse_dock(&parts[1..]),
             "claim" | "unclaim" => super::claims::parse_claim(parts[0], &parts[1..]),
             "team" => super::claims::parse_team(&parts[1..]),
+            "gate" => super::pack_wire::gates::parse(&parts[1..]),
             "webpair" => {
                 ensure!(parts.len() == 1, "usage: /webpair");
                 Ok(Self::WebPair)
@@ -192,8 +227,12 @@ impl ServerCommand {
             "tick" => hold::parse(&parts[1..]),
             "quests" => quests::parse(&parts[1..]),
             "summon" => summon::parse(&parts[1..]),
+            "shell" => extra::parse_shell(&parts[1..]),
             "locate" => parse_locate(&parts[1..]),
             "difficulty" => parse_difficulty(&parts[1..]),
+            "gamerule" => gamerule::parse(&parts[1..]),
+            "msg" | "tell" | "whisper" | "w" => msg::parse_msg(&parts[1..]),
+            "teammsg" | "tm" => msg::parse_teammsg(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -207,10 +246,19 @@ impl ServerCommand {
             Self::For { cmd, .. } => cmd.required_perm(),
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
             Self::Cheat(_) | Self::Tick(_) | Self::Quests(_) => CommandPerm::Player,
-            Self::Locate(_) | Self::Difficulty(None) => CommandPerm::Player,
-            Self::Summon(_) | Self::Difficulty(Some(_)) => CommandPerm::Creative,
+            Self::Locate(_)
+            | Self::Difficulty(None)
+            | Self::Gamerule { value: None, .. }
+            | Self::Msg { .. }
+            | Self::TeamMsg { .. } => CommandPerm::Player,
+            Self::Summon(_) | Self::Difficulty(Some(_)) | Self::Gamerule { value: Some(_), .. } => {
+                CommandPerm::Creative
+            }
+            Self::Shell(_) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,
+            Self::Gate { write: true, .. } => CommandPerm::Creative,
+            Self::Gate { write: false, .. } => CommandPerm::Player,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,

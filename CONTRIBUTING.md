@@ -189,7 +189,7 @@ python3 -B -m unittest discover -s tools
 | `mw-construct` | `mw-structure`、`mw-world` |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
-| `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |
+| `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-oredist`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |
 | `mw-mod-settle` | `mw-runtime`、`mw-settle` |
 | `mw-mod-logistics` | `mw-logistics`、`mw-machine`、`mw-pathfind`、`mw-power`、`mw-runtime`、`mw-world` |
 | `mw-mod-fluidfield` | `mw-fluidfield`、`mw-machine`、`mw-runtime`、`mw-world`、`mw-worldgen` |
@@ -229,7 +229,7 @@ python3 -B -m unittest discover -s tools
 | `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-packs`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-waypoints`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
 | `mw-relayd` | `mw-relay` |
 | `mw-pack-host` | `mw-runtime`，位于 `apps/`，供本地宿主和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
-| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-accounts`、`mw-portmap`、`mw-actions`、`mw-command`、`mw-construct`、`mw-crashdump`、`mw-crew`、`mw-items`、`mw-journal`、`mw-mainline`、`mw-mod-actors`、`mw-mod-blast`、`mw-mod-blocks`、`mw-mod-claims`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-voxel-sim`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-packs`、`mw-physics`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-sculpt`、`mw-session`、`mw-space-fall`、`mw-telemetry`、`mw-transport`、`mw-vehicle-plan`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`quinn-proto`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
+| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-accounts`、`mw-portmap`、`mw-actions`、`mw-combat`、`mw-command`、`mw-construct`、`mw-crashdump`、`mw-crew`、`mw-items`、`mw-journal`、`mw-mainline`、`mw-mod-actors`、`mw-mod-blast`、`mw-mod-blocks`、`mw-mod-claims`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-voxel-sim`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-packs`、`mw-physics`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-sculpt`、`mw-session`、`mw-space-fall`、`mw-telemetry`、`mw-transport`、`mw-vehicle-plan`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`quinn-proto`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-transport` | `mw-coord`、`glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，本地宿主与服务端共用 |
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-physics`、`mw-world`，仅测试可引用 `mw-ring` 与 `mw-space`，位于 `crates/`，客户端与无窗口宿主共用 |
@@ -239,10 +239,11 @@ python3 -B -m unittest discover -s tools
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
 | `mw-landmark` | `glam`、`mw-scene`、`mw-stream`、`mw-world`，位于客户端工作区 |
+| `mw-far-terrain` | 远处地表取样与远景地标（自然小村、前沿高塔与奇观）轮廓宿主适配：`glam`、`mw-hamlet`、`mw-landmark`、`mw-scene`、`mw-sites`、`mw-stream`、`mw-world`、`mw-worldgen`，不依赖游戏局、窗口或图形库，位于客户端工作区 |
 | `mw-space-mesh` | `glam`、`mw-ring`、`mw-scene`、`mw-space-store`、`mw-world`；出图示例另用 `egui`、`mw-graphics`，位于客户端工作区 |
-| `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
+| `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；`trace` 特性启用区块流式加载打点，测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-pack-view` | 客户端玩法包适配。共用 `mw-core`、`mw-items`、`mw-packs`、`mw-runtime`、`mw-world`。`farm` 引用 `mw-crops`、`mw-mod-farm`，`husbandry` 引用 `mw-mod-husbandry`，`combat` 引用 `mw-mod-combat`、`mw-mod-economy`。不依赖游戏局、窗口或图形库。 |
-| `mw-play` | 客户端游戏局，允许的直接依赖见 [宿主清单](tools/host_deps/mw-play.txt) 和 [接线模块表](tools/wiring_rules.py)。通过 `mw-pack-view` 挂载内置玩法包适配器并转出原接口。农耕和战斗还直接使用 `mw-mod-farm`、`mw-mod-combat` 的交互规则。 |
+| `mw-play` | 客户端游戏局，允许的直接依赖见 [宿主清单](tools/host_deps/mw-play.txt) 和 [接线模块表](tools/wiring_rules.py)。通过 `mw-pack-view` 挂载内置玩法包适配器并转出原接口，井位勘测读取 `mw-factory-host` 的结果，`trace` 转发给 `mw-stream` 与运行内核。农耕和战斗还直接使用 `mw-mod-farm`、`mw-mod-combat` 的交互规则。 |
 | `mw-showcase` | `glam`、`mw-items`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，仅示例可引用 `mw-runtime`、`mw-trace-model`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`mw-trace`（时间线打点，默认编译为空）、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；Windows 另用 `wgpu-ffx-shaders-spv`（同一套锁定的计算着色器，供 `upscale/shared/dx12` 转换和调度）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分、锐化与 macOS 26+ 帧插值，只在 `upscale/system/` 与 `framegen/metalfx.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（用于超分与图形设备接入，`debris.rs` 复用 `libloading` 按需载入只读装饰碎块的本地计算库） |
 | `mw-metal` | 并行原生 macOS Metal 后端：`mw-scene`、`mw-trace`、`egui`、`bytemuck`、`glam`、`png`、`raw-window-handle`；仅 macOS 另用 `naga`、`objc2`、`objc2-foundation`、`objc2-metal`、`objc2-quartz-core`、`raw-window-metal`；与 `mw-graphics`、`wgpu` 互不引用，位于客户端工作区 |
@@ -262,11 +263,11 @@ python3 -B -m unittest discover -s tools
 | --- | --- |
 | 每个 PR、合并队列和主干推送 | 命名（只查改到的文件和公开文本，全仓库那遍每天一次）、结构及工具测试。任务、评论、评审与发布内容不在 CI 里查，发出前自己核对 |
 | PR 改了 Rust 代码、着色器或清单 | “基本检查”：改到的包和直接依赖它们的包做格式、clippy 和单元测试（要搭整个世界或厂区的几项单元测试除外，见 `tools/ci/basic.py`）。`network` 工作区只在它自己的代码或工具链改动时查 |
-| 主干每天一次（04:00 UTC 起） | 客户端快检、工业回放、加密连接：clippy 和全部测试（含集成测试），失败自动开 Issue |
-| 推送 `v*` 版本标签，或手动启动 | 耗时检查（clippy、玩法与工业测试、加密连接、安卓、性能基准、自动代玩）和全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
+| 主干每天一次（04:00 UTC 起） | “每日检查”：客户端、工业回放、加密连接的 clippy 和全部测试（含集成测试），全仓库命名与结构；失败自动开 Issue |
+| 推送 `v*` 版本标签，或手动启动 | 耗时检查（clippy、玩法与工业测试、加密连接、安卓、性能基准、自动代玩）和全量：“发版前检查”里的四平台回归、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
 | 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版不做。手动启动勾选 `pgo` 会演练一遍训练与优化构建 |
 
-集成测试、玩法、回放、联机整链和多平台打包不在 PR 上跑：改到代码的，合并前在本机跑 `python3 -B tools/ci/local.py`，只测关键部分（见下）。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
+集成测试、玩法、回放、联机整链和多平台打包不在 PR 上跑：改到代码的，合并前在本机跑 `python3 -B tools/ci/local.py`，只测关键部分（见下）。正式发版和发版前检查只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
 
 ### 命名与回放
 

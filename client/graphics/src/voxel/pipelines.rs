@@ -32,7 +32,7 @@ pub(super) fn build(
     device: &Device,
     queue: &Queue,
     output: Output,
-    (tiles, per_page): (&TileSet, usize),
+    (tiles, blocks, per_page): (&TileSet, &[Vec<u8>], usize),
     pack: &ShaderPack,
 ) -> Result<Built, String> {
     crate::guarded(device, || {
@@ -55,7 +55,7 @@ pub(super) fn build(
         };
         let mut first = vec![uniform(0, false, both), uniform(1, false, both)];
         first.extend(heavens::layout_entries());
-        first.push(dry_hulls::layout_entry());
+        first.extend(dry_hulls::layout_entries());
         let globals_layout = layout_of(&first);
         let tiles_layout = layout_of(&surface_array::tile_entries());
         let origin_layout = origin_layout(device);
@@ -90,7 +90,7 @@ pub(super) fn build(
         let dynamic_origin_group = origin_group(&dynamic_origin);
         let array = {
             mw_trace::zone!("load.color-upload");
-            TileArray::new(device, queue, tiles, per_page)
+            TileArray::new(device, queue, tiles, per_page, blocks)
         };
         let heavens = Heavens::new(device);
         let mut first = vec![
@@ -105,7 +105,7 @@ pub(super) fn build(
         ];
         first.extend(heavens.entries());
         let dry_hulls = DryHulls::new(device);
-        first.push(dry_hulls.entry());
+        first.extend(dry_hulls.entries());
         let groups = [
             device.create_bind_group(&BindGroupDescriptor {
                 label: None,

@@ -19,7 +19,9 @@ use mw_autoplay::batch::json::seed_to_json;
 use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
-use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
+use mw_autoplay::goals_factory::{
+    needs_factory_vault_order, needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS,
+};
 use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_autoplay::goals_side::SIDE_GOALS;
 use mw_autoplay::goals_sky::sky_goals;
@@ -137,11 +139,17 @@ fn run_attempt(
     }
     for (idx, g) in goals.iter().enumerate().skip(start_idx) {
         bot.kept.clear();
+        bot.pinned.clear();
         bot.chasing.clear();
         bot.sense.trips.clear();
         // 动力站工程要几个小时游戏时间，不算在这个里程碑的时限里。
-        if g.era == "电气" && !opts.light {
+        // 轻量版和空岛版的电缆能手搓，不用做动力站工程。
+        if g.era == "电气" && !opts.light && !opts.sky {
             bot.first_cables()?;
+        }
+        // 原来的岛摆不下这么多机器，有了刷石机就往外接一片台面，草地留给树。
+        if opts.sky && g.era != "起步" {
+            bot.ensure_sky_space(g.era)?;
         }
         bot.deadline = bot.diary.all.total() + f64::from(g.minutes) * 60.0;
         let leg_clock = Instant::now();
@@ -159,27 +167,27 @@ fn run_attempt(
             }
         }
         if stuck.is_none() {
-            for (item, n) in g.items {
-                if let Err(e) = bot.get(item, *n) {
-                    let c = bot.cell();
-                    stuck = Some(e);
-                    stuck_pos = Some([c.x, c.y, c.z]);
-                    break;
-                }
+            if let Err(e) = bot.run_goal_items(g.items, opts.know_all) {
+                let c = bot.cell();
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
             }
         }
         if stuck.is_none() && (opts.light || opts.sky) && g.name == LIGHT_ORDER_GOAL {
             if let Err(e) = bot.run_first_order() {
                 let c = bot.cell();
-                stuck = Some(e);
-                stuck_pos = Some([c.x, c.y, c.z]);
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
+            }
+        }
+        if stuck.is_none() && opts.factory && needs_factory_vault_order(g.era, g.name) {
+            if let Err(e) = bot.run_factory_first_order() {
+                let c = bot.cell();
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
             }
         }
         if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {
             if let Err(e) = bot.run_factory_ignition() {
                 let c = bot.cell();
-                stuck = Some(e);
-                stuck_pos = Some([c.x, c.y, c.z]);
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
             }
         }
         let leg_wall = leg_clock.elapsed().as_secs_f64();
@@ -250,7 +258,8 @@ fn run_single(opts: &Opts) -> Result<(), String> {
     if opts.out.is_none() {
         println!("{last_report}");
     }
-    let result = build_seed_result(opts.seed, target, attempts);
+    let mut result = build_seed_result(opts.seed, target, attempts);
+    result.know_all = opts.know_all;
     if let Some(path) = &opts.json_out {
         write_file(path, &seed_to_json(&result))?;
     }
@@ -281,7 +290,9 @@ fn run_batch(seeds: &[i64], opts: &Opts) -> Result<(), String> {
                 break;
             }
         }
-        results.push(build_seed_result(seed, target, attempts));
+        let mut sr = build_seed_result(seed, target, attempts);
+        sr.know_all = opts.know_all;
+        results.push(sr);
     }
     emit_summary(results, opts)
 }

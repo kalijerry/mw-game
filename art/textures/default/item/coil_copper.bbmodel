@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "coil_copper",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "0814e143-f7fa-572f-8fb4-ff61e01e7a78",
+			"name": "coil_copper",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"0814e143-f7fa-572f-8fb4-ff61e01e7a78"
+	],
+	"textures": [
+		{
+			"uuid": "c02aac07-d48e-577b-b5a7-4b44ab498a36",
+			"name": "coil_copper.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABeUlEQVR4nM1SPUsDQRB9yR02AYsEEkhI460ISaogCEIKC630GiFWlhb5E8E/ECxTWAg2oiAEk8omRUCw2crzg3w0hwEFUwiHICQns5tb1xgDYuNUuzvz3pt5s8AfI/SbYivO/ODcfe4IrDmraDKud+YR210H2zxXb+YksNPYBpY2gJODL2BWvsdt10PZrn0fwYozXwe2LtqqIGNFEMsmgXwW4A6qhz1U3PcpI3AHrf0ayhxwR0P1nOYeWKOHfLSHUnULxdU+cAVUwHwiMYNCUj2+M+COPtmFWQDcOPObHoBSHaW9BeS6bcCV+bDeaj463ciA8OxxKIRunowfPKDgDl6cPlZOX6HHWmROCFAHQZ6IQwHB0bKBgr0ozSIzHy4lkjuKhIC0CRq16clRTV2FHOYDMqwu7rnEULXLB0DnTZpbTAHCE30LGSuCgp2Ul/HKSBGQlbkEFJm+xlAwQjosk8WUIdQEz9jU4E4d0Ir1LanDrC+shw7+H/EBJ4qqUrZGa3UAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

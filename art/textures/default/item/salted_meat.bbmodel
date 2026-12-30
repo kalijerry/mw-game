@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "salted_meat",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "b8663fbc-dbd3-5b26-8899-8510211559fa",
+			"name": "salted_meat",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"b8663fbc-dbd3-5b26-8899-8510211559fa"
+	],
+	"textures": [
+		{
+			"uuid": "e92f4fba-cf3c-5825-8d8d-00636a684edb",
+			"name": "salted_meat.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABEUlEQVR4nGNgGGjAiE/SV8/8P7rY5ksnGQka4AvVuGhWMZj//toDBkk3B4YfTx4wxKX1ohjCgk0zSCNI0+2dJ+Hib+auZFB1N8ewjAmb5hOzdzC8efyS4e2j92BxEC0iK87AIaOA3wAYEJYTRNEMA2FeuQw4DfCF+hubLerWGgz5E9ZiiKMYAAITC4IZLs9dCXauRaoH2CUgGgZqg23AAYscOywgAiQA0ozsbxAbZBAoMEG2w+RB4YPTBW+x+FtQC+ElkPjzVx+xGyCopQB2MroCULyDbD+w/iRYbv3DJyjpgBHGAHkD5EeQs2HOBzkdJLZ+12WwmiufP+JPidiSrg4vP1gjCKBrJghABmIzlKoAAGcfixuavQgRAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

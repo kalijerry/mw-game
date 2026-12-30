@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_light_long",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "89f826a3-8b69-54b1-9678-61c6adbd4d1c",
+			"name": "potion_light_long",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"89f826a3-8b69-54b1-9678-61c6adbd4d1c"
+	],
+	"textures": [
+		{
+			"uuid": "2c74185b-91bf-53c6-bc75-a27347a2b97c",
+			"name": "potion_light_long.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCUlEQVR4nGNgoBAw4pLoCjD/j8wv23ASq1omXJoNDGQYwqPMGUA0CERaePwn2oD9H9gYGFTNGaQco8E0h4EVwweOrwxEG7D9wGG4c2/cfs6w/cAZFDGCBsDAgbmpDIQAEzZBTwfb/45u9mC2JsdeBk8HE7AYNrUs2DQXpvqC2f9lY8BegIibgIXQvcKEzVSQ7SwCPAyuYd4MiWEcYFeQ5AUQ+H6+G0zzqMaAaVyGMGEVZWBgeHT/LdwQl+LlDPde8RNvwP5dBxke33/IcHTfObghsRHKpLng3it+BllFebAh1RFpuJRhxgI0lMExoexkz/Bo10EGiR/PGYLLsCcmnJkJPd5xpUSKAQBWtFwd2Vf1UwAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

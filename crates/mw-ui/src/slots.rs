@@ -13,6 +13,8 @@ use crate::slot_ops::{
 };
 use crate::ui_audio::UiSound;
 mod keys;
+pub use keys::KeyMode;
+pub(crate) use move_all_same::clone_full;
 #[cfg(test)]
 mod keys_tests;
 mod move_all_same;
@@ -69,8 +71,8 @@ pub trait Containers {
         false
     }
     /// 这一区的格子能不能指着按数字键、副手键、丢弃键。
-    fn hand_keys(&self, _region: Region) -> bool {
-        true
+    fn hand_keys(&self, _region: Region) -> KeyMode {
+        KeyMode::Now
     }
     /// Shift 加左键的去向。
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target);
@@ -105,6 +107,9 @@ pub struct SlotPanel {
     /// 自上次取走以来对主背包做过的操作，按发生顺序。
     pub ops: Vec<SlotOp>,
     sounds: Vec<UiSound>,
+    paced: keys::Paced,
+    /// 创造模式：中键点格子复制一整组到光标上，不再是上锁。
+    pub(crate) clone_on_middle: bool,
 }
 
 impl SlotPanel {
@@ -229,6 +234,14 @@ impl SlotPanel {
             UiEvent::Key(key @ (Key::Drop | Key::DropStack)) => {
                 if let Some(s) = self.drop_from(reg, ctx, key == Key::DropStack) {
                     out.push(SlotEvent::Dropped(s));
+                }
+            }
+            UiEvent::Scroll(delta) | UiEvent::ScrollMod { delta, .. } => {
+                if let Some(t) = self.hit() {
+                    if crate::slot_click::scroll_bundle(reg, ctx, t, delta) {
+                        self.sounds.push(UiSound::Tick);
+                        out.push(SlotEvent::Changed);
+                    }
                 }
             }
             _ => {}

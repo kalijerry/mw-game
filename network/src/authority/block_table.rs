@@ -23,7 +23,7 @@ mod wrench;
 pub(super) use bodies::learn_bodies;
 pub(super) use packs::{learn_facings, packs, warm_packs};
 use physical::physical;
-pub(super) use reference::{build_reference, reference};
+pub(super) use reference::{build_reference, reference, register_tail_blocks};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};
 pub(in crate::authority) use walk::{WalkBoxes, WalkDefs};
@@ -49,6 +49,7 @@ pub(super) struct BlockTable {
     selectable: Vec<bool>,
     replaceable: Vec<bool>,
     liquid: Vec<bool>,
+    fluids: Vec<Option<mw_world::FluidInfo>>,
     boxes: Vec<Vec<Aabb>>,
     walk: WalkDefs,
     sight: Vec<Vec<Aabb>>,
@@ -73,6 +74,7 @@ impl BlockTable {
             selectable: Vec::with_capacity(names.len()),
             replaceable: Vec::with_capacity(names.len()),
             liquid: Vec::with_capacity(names.len()),
+            fluids: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
             walk: WalkDefs::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
@@ -112,6 +114,7 @@ impl BlockTable {
             table.selectable.push(found.selectable);
             table.replaceable.push(found.replaceable);
             table.liquid.push(found.liquid);
+            table.fluids.push(known.and_then(|id| reference.fluid(id)));
             if !is_solid && door.is_none() {
                 table.sight[i] = Vec::new();
             }
@@ -155,6 +158,14 @@ impl BlockTable {
 
     pub(super) fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
         self.submerged.get(block.0 as usize).copied().flatten()
+    }
+
+    pub(super) fn fluid(&self, block: BlockId) -> Option<mw_world::FluidInfo> {
+        self.fluids.get(block.0 as usize).copied().flatten()
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.names.len()
     }
 
     /// 用宿主已知的规则覆盖某个名称的破坏规格与实心属性，名称不在存档方块表里则忽略。

@@ -32,6 +32,23 @@ impl Choice {
         (style.unwrap_or_default(), None)
     }
 
+    pub fn apply_pack_tiles(
+        &self,
+        game: &VoxelGame,
+        draw: &mut mw_scene::voxel::figure::FigureDraw,
+    ) {
+        if (draw.person.id != 0 && !self.preview) || draw.outfit.is_none() {
+            return;
+        }
+        for (i, slot_name) in mw_scene::voxel::figure::TILE_NAMES.into_iter().enumerate() {
+            let key = format!("player_pack:{}:{slot_name}", self.id);
+            let slot = game.icon_slot(&key);
+            if slot != 0 {
+                draw.tiles[i] = slot;
+            }
+        }
+    }
+
     fn cycle(&mut self, book: &FigureBook) -> (String, String) {
         // 只在按键时拼一次列表，让内置项与当前包的标识使用同一借用范围。
         let mut ids: Vec<&str> = Vec::new();
@@ -83,7 +100,16 @@ mod tests {
             preview: false,
         };
         assert_eq!(choice.worn(&book, 0).0, Style::Smith);
-        for id in ["ranger", "suit", "dawnwing", "redleaf", "smith"] {
+        for id in ["dawnwing", "redleaf", "seedbell", "skypost", "tidewick"] {
+            assert!(book.outfit(id).is_some(), "未载入预设 {id}");
+        }
+        // 从失效的选择起步，走完内置造型和整份衣橱后再回到默认造型。
+        let outfits = book.outfits().map(|(id, _)| id);
+        for id in ["ranger", "suit"]
+            .into_iter()
+            .chain(outfits)
+            .chain(["smith"])
+        {
             assert_eq!(choice.cycle(&book).0, id);
             let (style, item) = choice.worn(&book, 0);
             assert_eq!(item.is_some(), book.outfit(id).is_some());

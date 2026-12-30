@@ -105,4 +105,61 @@ fn a_moved_furnace_keeps_its_fire_and_swaps_lose_nothing() {
     stage.put(a, Write::Remove);
     let there = stage.shifted(|p| p.map(|v| v + 1));
     assert_eq!(there.write([2, 3, 4]), Some(&Write::Remove));
+
+    // 搬家同时搬移容器锁与弃置记录，互换不丢失。
+    let mut access_a = mw_mod_containers::Access::placed(7);
+    assert!(access_a.install(7, true));
+    let mut setup = ContainersStage::default();
+    setup.set_access(a, Some(access_a.clone()));
+    let mut disp = mw_mod_containers::disposal::Disposal::default();
+    disp.append(10, plain("stone"), 2).unwrap();
+    setup.set_disposal(b, disp.clone());
+    commit(&mut c, setup, 10);
+
+    let mut swap = ContainersStage::default();
+    swap.relocate([(a, b), (b, a)]);
+    commit(&mut c, swap, 20);
+    assert_eq!(c.locks.get(b).map(|x| x.owner()), Some(7));
+    assert!(c.locks.get(a).is_none());
+    assert_eq!(c.disposals.get(a), Some(&disp));
+    assert!(c.disposals.get(b).is_none());
+}
+
+#[test]
+fn reprogram_round_trips_and_commits_slots_and_memory_atomically() {
+    let mut c = Containers::new(items());
+    let old_mem = mw_mod_containers::Memory {
+        recipe: "old".into(),
+        cells: Default::default(),
+        pulse: false,
+        disabled: 0,
+    };
+    let mut setup = ContainersStage::default();
+    setup.put(POS, Write::Program(10, Some(Box::new(old_mem))));
+    commit(&mut c, setup, 0);
+
+    let mut new_cells: [Option<String>; mw_mod_containers::GRID_CELLS] = Default::default();
+    new_cells[0] = Some("stone".into());
+    let new_mem = mw_mod_containers::Memory {
+        recipe: "new".into(),
+        cells: new_cells,
+        pulse: true,
+        disabled: 0,
+    };
+    let mut slots = vec![None; 10];
+    slots[0] = Some((plain("stone"), 3));
+    let mut stage = ContainersStage::default();
+    stage.put(
+        POS,
+        Write::Reprogram(slots.clone(), Some(Box::new(new_mem.clone()))),
+    );
+    let bytes = stage.encode();
+    assert_eq!(ContainersStage::decode(&bytes).unwrap(), stage);
+    for end in 0..bytes.len() {
+        assert!(ContainersStage::decode(&bytes[..end]).is_err());
+    }
+    commit(&mut c, stage, 1);
+    let saved = c.get(POS).unwrap();
+    assert_eq!(saved.keyed(), slots);
+    assert_eq!(saved.memory(), Some(&new_mem));
 }

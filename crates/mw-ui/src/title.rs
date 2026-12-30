@@ -17,9 +17,15 @@ mod crash_banner_draw;
 mod crash_banner_tests;
 mod create;
 mod create_draw;
+mod create_options;
+mod create_options_draw;
+mod create_options_draw_sub;
 mod create_packs;
+mod create_rules;
+mod create_rules_draw;
 mod credits;
 mod draw;
+mod gamerules;
 mod hero;
 mod manage;
 mod manage_draw;
@@ -33,17 +39,26 @@ mod pad;
 mod polish_tests;
 mod trials;
 mod trials_draw;
+mod world_options;
 
 pub use action::{
     ConnectMode, EditionChoice, PackSelection, TitleAction, TrialGroup, WorldProfileKind,
 };
 pub use crash_banner::CrashBanner;
 pub use credits::CreditsPage;
+pub use gamerules::{
+    GameruleGroup, GameruleKind, GameruleSelection, GameruleSpec, GameruleValue, GAMERULE_SPECS,
+};
 pub use manage_types::{WorldEntry, WorldHealthBadge};
+pub use world_options::{
+    CreateModeChoice, DifficultyChoice, FlatLayersSelection, WorldOptionsSelection,
+    WorldPresetChoice, BIOME_SLUGS,
+};
 
 use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
 use crate::settings::Settings;
+use crate::skin::Look;
 use crate::ui_audio::UiSound;
 use crate::widgets::ToastStack;
 use connect::ConnectPage;
@@ -67,6 +82,7 @@ const CREDITS: usize = ITEMS.len();
 const TRIALS: usize = CREDITS + 1;
 
 pub struct Title {
+    text_sel: crate::text_select::TextSelect,
     menu: Menu,
     manage: WorldManager,
     create: CreatePage,
@@ -91,11 +107,13 @@ pub struct Title {
 
 impl Title {
     pub fn new(size: (f32, f32), settings: Settings, has_save: bool) -> Self {
+        let glass = settings.look() == Look::Glass;
         let mut menu = Menu::new(size, settings);
         menu.page = Page::Settings;
         Self {
+            text_sel: Default::default(),
             menu,
-            manage: WorldManager::new(size),
+            manage: WorldManager::new(size, glass),
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
             credits: CreditsPage::new(size),
@@ -139,22 +157,23 @@ impl Title {
             || (self.in_settings && self.menu.typing())
     }
 
-    pub fn set_size(&mut self, size: (f32, f32)) {
-        self.size = size;
-        self.menu.set_size(size);
-        self.manage.set_size(size);
-        self.create.set_size(size);
-        self.connect.set_size(size);
-        self.credits.set_size(size);
-        self.trials.set_size(size);
-        self.crash.set_size(size);
-    }
-
     pub fn settings(&self) -> &Settings {
         &self.menu.settings
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
+        let Some(erase) = self.text_sel.filter(ev) else {
+            return vec![];
+        };
+        let mut actions = Vec::new();
+        for _ in 0..erase {
+            actions.extend(self.dispatch(&UiEvent::Key(Key::Backspace)));
+        }
+        actions.extend(self.dispatch(ev));
+        actions
+    }
+
+    fn dispatch(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
         let reduced = self.settings().accessibility.reduces_motion();
         if let UiEvent::Tick { dt } = *ev {
             self.toasts.tick(dt, reduced);
@@ -174,6 +193,14 @@ impl Title {
                 return vec![TitleAction::PerfTest];
             }
             self.sounds.extend(menu_sounds);
+            for a in &actions {
+                if let crate::UiAction::PreviewSound { id, channel } = a {
+                    out.push(TitleAction::PreviewSound {
+                        id: id.clone(),
+                        channel: *channel,
+                    });
+                }
+            }
             if actions
                 .iter()
                 .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)))
@@ -185,6 +212,8 @@ impl Title {
             if self.menu.page == Page::Main {
                 self.menu.page = Page::Settings;
                 self.in_settings = false;
+                self.manage
+                    .set_glass(self.menu.settings.look() == Look::Glass);
                 out.push(TitleAction::SettingsDone(Box::new(
                     self.menu.settings.clone(),
                 )));

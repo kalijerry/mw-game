@@ -7,10 +7,13 @@
 //! 坐标按 `mw_coord` 的格式写：默认是 `i32`，开 `wide` 是 64 位。
 //! 欠时不单独存：流体欠时为现时毫秒减 50 倍流体步数，下落欠时同理。
 
+use crate::cave_sim_codec::CAVE_TAG;
 use crate::cells::Pos;
+use crate::composter::COMPOSTER_TAG;
 use crate::fall::{key_of, pos_of};
 use crate::flood::Flood;
 use crate::leaves_codec::{LEAVES_TAG, PLACED_TAG};
+use crate::random_tick::RANDOM_TICK_TAG;
 use crate::waiting::Waiting;
 use crate::{PhysicsState, FALL_STEP_MS, FLUID_STEP_MS};
 use mw_runtime::{Reader, Writer};
@@ -44,6 +47,9 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
     }
     s.flood.encode(&mut w);
     s.leaves.encode(&mut w);
+    s.cave.encode(&mut w);
+    s.random.encode(&mut w);
+    s.composters.encode(&mut w);
     w.finish()
 }
 
@@ -86,12 +92,23 @@ pub fn decode_v1(bytes: &[u8]) -> Result<PhysicsState, String> {
     }
     s.fall.gravity = read_keys(&mut r)?;
     s.fall.support = read_keys(&mut r)?;
-    // 灌水段在前（首字节是流体类别），后面是树叶的各段。
+    // 灌水段在前（首字节是流体类别），后面是树叶、随机刻与堆肥桶的可选段。
     let mut first = true;
+    let mut seen_random = false;
+    let mut seen_composter = false;
     while !r.is_empty() {
         let tag = r.u8()?;
         match tag {
             LEAVES_TAG | PLACED_TAG => s.leaves.decode_section(tag, &mut r)?,
+            CAVE_TAG => s.cave.decode_section(&mut r)?,
+            RANDOM_TICK_TAG if !seen_random => {
+                seen_random = true;
+                s.random.decode_section(&mut r)?;
+            }
+            COMPOSTER_TAG if !seen_composter => {
+                seen_composter = true;
+                s.composters.decode_section(&mut r)?;
+            }
             _ if first => s.flood = Flood::decode_with_kind(tag, &mut r)?,
             _ => return Err("物理存档存在多余字节".into()),
         }

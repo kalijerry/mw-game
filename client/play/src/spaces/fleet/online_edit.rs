@@ -3,6 +3,7 @@ use crate::game::VoxelGame;
 use crate::game_edit::face_of;
 use crate::remote::RemoteCmd;
 use crate::survival::Hand;
+use crate::survival::Survival;
 use mw_actions::BREAK_NO_DROP;
 use mw_fleet::DeckEdit;
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
@@ -18,15 +19,33 @@ impl VoxelGame {
         out: &FrameOutput,
         input: &FrameInput,
         (block, hand): (Option<BlockId>, Hand),
+        plate_tool: bool,
         notices: &mut Vec<String>,
     ) {
-        if let MiningEvent::Break(c) = out.mining {
+        if plate_tool && input.use_pressed && out.action.is_none() {
+            self.mend_plate(key, out);
+        } else if let MiningEvent::Break(c) = out.mining {
             self.dig_deck(key, BlockPos::new(c.x, c.y, c.z), input);
         } else if let (Some(UseAction::Place(c)), Some(block)) = (out.action, block) {
             let at = BlockPos::new(c.x, c.y, c.z);
             if !self.fill_deck(key, at, out, (block, hand), notices) {
                 notices.push(crate::i18n::tr("play.space.not_yet"));
             }
+        }
+    }
+
+    /// 拿整形锤或补焊枪右键载具上的钢板。修不修得成由服务端说。
+    fn mend_plate(&mut self, key: SpaceKey, out: &FrameOutput) {
+        let Some(hit) = out.target else {
+            return;
+        };
+        if let Some(face) = face_of(hit.normal) {
+            self.push_remote_use(RemoteCmd::Deck(DeckEdit {
+                space: key.0,
+                pos: hit.cell.to_array(),
+                face,
+                put: Some((0, mw_world::LOOK_NONE)),
+            }));
         }
     }
 
@@ -121,4 +140,16 @@ impl VoxelGame {
             playback.guess(&mut host.spaces, key, at, block)
         })
     }
+}
+
+/// 主手拿的是整形锤或补焊枪。
+pub(in crate::spaces) fn holds_plate_tool(survival: Option<&Survival<'_>>) -> bool {
+    survival.is_some_and(|s| {
+        s.inv.held().is_some_and(|h| {
+            matches!(
+                s.items.get(h.item).key.as_str(),
+                "hull_hammer" | "welding_torch"
+            )
+        })
+    })
 }

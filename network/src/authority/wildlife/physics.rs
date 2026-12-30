@@ -22,6 +22,7 @@ use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, Coord, 
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+mod hazards;
 mod step_physics;
 
 /// 物理状态的存储域名，与单机宿主一致。
@@ -31,11 +32,12 @@ pub(super) struct PhysicsHost {
     state: PhysicsState,
     /// 没有物理存档：新装载的区块按坐标并入全部待查项。
     legacy: bool,
-    blocks: Option<Arc<PhysicsBlocks>>,
     terrain_cursor: Option<u64>,
     /// 上次见到的区块内容。
     seen: BTreeMap<ChunkPos, Chunk>,
     revs: BTreeMap<[Coord; 3], u64>,
+    pending_compost: Option<crate::authority::hand_use::base_farming::plan_use::PendingCompost>,
+    compost_nonce: u64,
 }
 
 fn at(c: ChunkPos) -> Pos {
@@ -47,10 +49,11 @@ impl PhysicsHost {
         let mut host = Self {
             state: PhysicsState::at(now_ms),
             legacy: true,
-            blocks: None,
             terrain_cursor: None,
             seen: BTreeMap::new(),
             revs: BTreeMap::new(),
+            pending_compost: None,
+            compost_nonce: 0,
         };
         if let Some(bytes) = store.read_state(PHYSICS_DOMAIN)? {
             match decode_v1(&bytes) {
@@ -135,14 +138,13 @@ impl PhysicsHost {
 }
 
 impl AuthorityState {
-    /// 存档方块表上的方块规则，首次用到时建，物理与爆炸共用。
+    /// 存档方块表上的方块规则，首次用到时建并跨维度共用，物理与爆炸共用。
     pub(in crate::authority) fn physics_blocks(&mut self) -> Result<Arc<PhysicsBlocks>> {
-        let slot = &mut self.dim.wildlife.physics.blocks;
-        if let Some(blocks) = slot {
-            return Ok(blocks.clone());
+        if let Some(blocks) = &self.catalog.physics_blocks {
+            return Ok(Arc::clone(blocks));
         }
         let built = Arc::new(PhysicsBlocks::build(&self.catalog.block_names)?);
-        Ok(slot.insert(built).clone())
+        Ok(Arc::clone(self.catalog.physics_blocks.insert(built)))
     }
 
     /// 爆炸刚写下这些空格：挨着大水体的缺口稍后灌满，见 `PhysicsState::flood_after_blast`。

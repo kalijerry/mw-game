@@ -32,6 +32,14 @@ pub mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 mod gate;
+/// 门网络同源门面（转发自 `mw-mod-gates`，供 `mw-play` 与 `mw-network` 合规接入）。
+#[cfg(feature = "gates")]
+pub mod gates {
+    pub use mw_mod_gates::{
+        address_text, parse_address, Address, Ends, GateEvent, GatesModule, GatesSnapshot,
+        LinkPhase, GATES_ID, MANIFEST,
+    };
+}
 #[cfg(feature = "husbandry")]
 mod husbandry;
 #[cfg(feature = "diet")]
@@ -58,6 +66,8 @@ pub mod quests;
 mod quiet;
 #[cfg(feature = "blocks")]
 pub mod rack;
+#[cfg(feature = "machine")]
+pub mod realm_trophy;
 mod registry;
 pub mod server;
 mod site_page;
@@ -68,8 +78,9 @@ mod sites_magic;
 #[cfg(feature = "survey")]
 pub mod survey {
     pub use mw_mod_survey::{
-        apply_layer_delta, export_layer_delta, layer_hash, merge_entry, merge_vein_meta,
-        record_survey_meta, Entry, Layer, Reading, SiteKey, SiteKind, VeinMeta, SURVEY_ID,
+        apply_layer_delta, deposit_view, export_layer_delta, layer_hash, merge_entry,
+        merge_vein_meta, record_survey_meta, DepositInfo, DepositSurveyWorld, Entry, FieldInfo,
+        Layer, Reading, SiteKey, SiteKind, VeinMeta, DETECTOR_RANGE, SURVEY_ID,
     };
 }
 #[cfg(feature = "structure")]
@@ -118,6 +129,11 @@ pub use mw_mod_magic::garden::{Garden, GARDEN_ID};
 pub use mw_mod_magic::{
     AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
     BEAM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
+};
+/// 改装舱。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{
+    AugmentPodView, AUGMENT_BLOCK, AUGMENT_ESSENCES, AUGMENT_ESSENCE_CAP, AUGMENT_ID, AUGMENT_SLOTS,
 };
 /// 充谐台。
 #[cfg(feature = "magic")]
@@ -259,3 +275,5 @@ pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]
 pub use sites::RESEARCH_BOARD_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};
+/// 生物召唤卵清单与物品登记（单机与独立服务端共用）。
+pub mod spawn_eggs;

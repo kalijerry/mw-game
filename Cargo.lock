@@ -903,6 +903,7 @@ dependencies = [
 name = "mw-cheats"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vehicle-plan",
 ]
 
@@ -946,6 +947,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-physics",
+ "mw-vitals",
  "serde",
  "serde_json",
 ]
@@ -1108,6 +1110,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-demo-scene"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-items",
+ "mw-machine",
+ "mw-power",
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
@@ -1160,6 +1175,15 @@ dependencies = [
  "mw-coord",
  "mw-endgame",
  "mw-power",
+]
+
+[[package]]
+name = "mw-enemy-ship"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-gunnery",
+ "mw-motion",
 ]
 
 [[package]]
@@ -1301,6 +1325,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-geartrain"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-genome"
 version = "0.2.0"
 dependencies = [
@@ -1320,6 +1351,16 @@ name = "mw-gridstore"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+]
+
+[[package]]
+name = "mw-gun-deck"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]
@@ -1496,6 +1537,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-core",
+ "mw-geartrain",
  "mw-industry",
  "mw-items",
  "mw-logistics",
@@ -1967,6 +2009,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-optics",
+ "mw-oredist",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",

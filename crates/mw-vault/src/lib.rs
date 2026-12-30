@@ -5,6 +5,8 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod access;
+pub mod auto_codec;
+pub mod blocking;
 pub mod bulk;
 pub mod card;
 pub mod channels;
@@ -16,6 +18,7 @@ pub mod federation;
 pub mod feed;
 pub mod index;
 pub mod job;
+pub mod level_keeper;
 pub mod media;
 mod ores;
 use mw_coord::Coord;
@@ -29,12 +32,17 @@ pub mod restock;
 mod rings;
 pub mod roster;
 mod routing;
+pub mod subnet;
 pub mod terminal;
+pub mod topology;
 pub mod tunnel;
 pub mod vault;
 pub mod vault_blocks;
 mod vault_table;
 pub mod wireless;
+pub mod wireless_config;
+pub mod wireless_relay;
+pub mod wireless_terminal;
 
 pub use vault_blocks::{register_vault_blocks, vault_block_names};
 

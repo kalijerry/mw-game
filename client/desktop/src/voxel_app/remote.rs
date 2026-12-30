@@ -85,6 +85,7 @@ impl Play {
         let rigs = crate::moving::stock::Stock::begin(&game);
         let now = Instant::now();
         crate::trace::entered();
+        let (hotbar_presets, preset_note) = crate::storage::load_hotbar_presets();
         let mut play = Self {
             window,
             gui,
@@ -115,6 +116,8 @@ impl Play {
             attack_pressed: false,
             shot: false,
             pick: false,
+            pick_data: false,
+            hotbar_presets,
             using: false,
             use_pressed: false,
             holding: String::new(),
@@ -149,6 +152,7 @@ impl Play {
             command: Default::default(),
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
+        let _ = preset_note;
         play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
         play.sync_cursor();
@@ -178,8 +182,7 @@ impl Play {
         let Some(session) = &self.net else { return };
         self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
-            let cmd = mw_net_glue::edit_cmd(pos, block, click);
-            session.send(cmd).map(|key| key.0)
+            mw_net_glue::send_edit(session, pos, block, click).map(|key| key.0)
         });
         mw_net_glue::note_edits(&mut self.game, session);
     }

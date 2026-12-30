@@ -1,0 +1,275 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "base:cable_winder",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "b72f1be0-444b-5819-9fd3-6f05730fc8f2",
+			"name": "cable_winder",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 6
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 6
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 6
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"b72f1be0-444b-5819-9fd3-6f05730fc8f2"
+	],
+	"textures": [
+		{
+			"uuid": "760719c1-0e8a-56f1-8d53-caebcb0db381",
+			"name": "tech_brass_machine_link_amber.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABSUlEQVR4nGNU1TT6b2LpwEAOOHP8AAMLSPPzp4/IMoCbV4CBBcZ5+ugeyZpBgAUm8O7tGwZOLh4Gz8AoMH/7+mUoGmDi65bOQjGACV3R65fPGPhOLWeYYMbOEC7NCKfdn64Fq7F18UExmAWZo6aqCDbAUpqNQVNPCOQuFPq+EEQeGTDBGEHRaXBBkGJJfTUMGptaFhjj9NF9DAwMTmD29UvvGBgYbsFpEHh+8RbDrbfSSGrRXPD4wR244PGnvxjmbX8Bp0EARqOrZUH2DyjkTawcGBbc/gwXk1VQYUhiYGDY+1ucgeHoPhTNGAZ8//aFgZODg8HNJwQh9uMHw2uh7wwKKpxgOXQDGCOTiv7DUuKH9yA/EwcEBIXA6lnQBUkFKEk5dPlOMHt1pDs8pYHA188fUDSB5GCWMRqYOf2HOYccwAIyHd0GUgAALm2EkzIEDMsAAAAASUVORK5CYII=",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "d5aee401-651e-50b5-9a38-010e6f13df9e",
+			"name": "rig_cable_winder_cover.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjklEQVR4nGNU1TT6b2LpwEAOOHP8AAMLSPPzp4/IMoCbV4CBBcZ5+ugeyZpBgAWbICEgICjE8OH9O0wDYJL4AEwjDLCgK7h8/hReA2QVVPAb4OIbiteAm5fP4zdgz+bVI94FN9ECiRBgQeYQSgN4DQClQvREgg/AUiPL9SsXwBxybAe74OvnD2RpBAGQXgC9gTRPgjanAAAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "1",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "345fe0ea-93a8-5773-a31a-1d9e8a7fc2d2",
+			"name": "tech_brass_machine_link_amber@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACJklEQVR4nGOMTCr6zzBA4PqVCwwsIMbzp48Gyg0MTAwDDFiQOU8f3aO5hdqGFgwf3r7C7gAQePf2DQM9AQu6ACcXD5xt6+QBpg/v20GW4cToZ8El4RkYBWeLiEkwvHn1giTLidXPQsig1y+fgelwaUaSHPAJTT/JuUBNVRGruKU0G1E0Lv1EO4BegAmZw80rAI4vEMYGQL5zirUgSGMDMHMf3LmBOw1EJyQz0Aogm71143rsDrh1+z6cjSsOn1+8RRSNDpDNRgYsyJzTR/chOQAzNI4//QUqqgjS2ACy2QKCQoQT4S0cLsYHkjwlSNbPgsz5+vkDw/fvPxhoAWAFkYmVA0pdwIRPE7ZCBBLMhGlc+gddOcCCSwI50YDAyqeEG05JSOpE0PQT7QBDGwcGZVVlhsVTJzLIKqiAxR4/uIPXEFsXHzBdfQ0Ux+rgwgakB1l/bHY+w93bdxkY/hFwAAiAFAZFpzHAgKm1EwM+AIrrv0wMDMVW3xl6j3GCxdD1gy3HAljQBZ49egCmedg48FqKTV/I/jsM8soQX3/5+A6rubIyCvgd8ODGFRSaGAALahlpGYa/PyDZeNeWNdjV4nOAtiH2ioQcoKCiQZQ6FhDx4T0kuGA0PQELetlMTwDyMEYaADXNQ5fvRBFbHekOpqXllAgaCCrOcQFQewPdsyzYFMIsJAeALCEFsKALEPIlPkBOVLIMVOKDAUZVTaMB6x2DwIDXhgCeKedtCLkC5QAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "2",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "76c3869f-2c21-5a67-ae5a-9223db5dcd1f",
+			"name": "tech_brass_machine_link_amber@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADeklEQVR4nO2a3UtUQRTAz05DaCqZaGirtaVrLolmH6ClUCJU0EP5EiZCFPXSQ9Brf0IU9OBDQU/20CcVFEQPUoQp1EOGoPiRy8qqaamZtRKUca/N4r3euXNn71xz9/h7mTlzZuacvXc+zs4dX9PZywuAkN6eD3pKADmUZWLz84D6Acx8nQCMEEAOAeRQniIa+QSpwK6qatspTu0ax2LJvzC+f/sK9h04xNVTUQexn3OQzNQ1HLfVE0AOFVVI35BpWV5Xf9Qgv2l/ASuJKvsEkENlGxw7edogz32bgsyNOZC7OV+Xv0yMq/NuBewTQA5V0cnk59F4/pTfB14yK7AvCwHkUNkGpcHt8Xz/wLBlnRr/+ni+M/pLqTzswL4MBJBDvOg0VJHjqawSAsihPEVGVjZkZMl3qM3XgspSKKj8V9DWpVS+PWJvn8UDjPBgn55mb7IeRQSQQ3mK5jPnIBnh+f386WPLcgLIoTwFb49lcYDdHjzW3e+dnFNra182NiCAHMpTvOtotywvDdqvDVrkFqoA6P045YkM/NMtW7/XdgFV/wX6Hcyx+NtyIde3VOtzvzM6btCriP+XQgA5lKf48X0mKY/FzSdC7Eic912AAHJoog3ZKUx6WpqlXlu93cjc/vzO7DuFgAe4/fGyD8cNBJBDADlUtoE50gqV747/59a4F1Vz5egKp79cgX1ZCCDHx26JjUUjy+4HaHFAVe3iPlocLNbTttYbeloUKDHUHwkPevoVl71lZodnv+XiJT0dGhjS03V/wDIOmJlejC4JIIfKNmhsvmBZvv9gvStH2L4e2Lk40k7k9ejpk8lywwhQbZ86rXjn1k2oOdwA+XlbwEvY0D1/t1tPy/amS7Vnfip7AKORsCHP5pQqzJEcszc9O7fMPvsaLGJpm6LCgJoRsK24REno6TXMT6dQUYVwX4+trArzql7oL9TT36YbrC+fPZTrVzACCCCHiu7XuYmyVmKkuIWKKgRKygDHZelp4+pqllP+AQRS/E2bYVObsoK16/JIoaIK7Nb4tY7XhvKuiHF/ftB0xCD7t+5w5Rhbg7TT6UTQ7jfYfRGSjgSvXr8PqQh1WnH8USv8D1g8IovT+IXCKsfrQIyKKridy4kimruqIIAcii3yM0MAOb5gaM+C1f4pItH92SsS9ZsAcuhqf7NOSdRvotyTJOMv1e6Q+osmmiAAAAAASUVORK5CYII=",
+			"path": "",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "3",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "9ee82d6b-39d9-5f57-9608-beba3f5c5a1d",
+			"name": "rig_cable_winder_cover@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAtUlEQVR4nGOMTCr6zzBA4PqVCwwsIMbzp48Gyg0MTAwDDFiQOU8f3aO5hdqGFgwf3r7C7gAQkJZTYqAVwOZBFmwKP7x/xzBi0gDTqAMYBhiwEFLw+MEdiiyQVVChzAGcXDwMtAQshBRYO3tSZMHNy+cpc8BNAgZQClgIKRhNA9ajaeDBaDngObzLASaamj7qACIAE8NIdwALugA9+gY4HaBtaEFXyzEcgNxjGTlp4PqVCwPqAAAVADaZhyei6wAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "4",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "62ad7d0d-4d98-5d1a-86c3-839d49834e5c",
+			"name": "rig_cable_winder_cover@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABgElEQVR4nO3bsUoDQRAG4N9hGsVCbWwUUxycaCVYiJWvYesj+IRWIiJESESLIDGaQkE9ELl0CsKBzSXujbC3+edrEri9yWRz2Z+DvYXjk9MvELrtX/+8Cshp9aacTEA9AcXrCxgJyAnIad2B8ege82B372DqX1ynnVyW6S+MV+dn2D88qj2uswpk+Q5SVF3B1RVQR0BO/zqweH/DPJKQwSura/j8KNBWTfqTkMFtT4Ym/WnI4GpBGQ7u0EZN+tOQD2jrF7f0JyAnICcgJyAnIKfWAo/DAWLa7GSm8wXk1FpgcWkZ1BOQRb5dtt6kqbWB9Y0tUE/A89MDUqbWAr3uJWLyFDBSawFPgdxTADF5ChiptYCnQOLUWsBTIPcUQEyeAkZqLeApkDi1FvAUyD0FEJOnQOw1oEh854iAnICcgJyAnICcgJyEDPZ9giPfJwi6fYLjX7/6TfcCbdakPwE5TXVb7H/RWQM62TYoJ6AgeYxOQE5ATkBOq6eoWUnsBmL7BhcpiUOPJXbjAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "5",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "6fbc80e7-fc9c-46f9-977e-1bb24d13c13f",
+			"name": "rig_cable_winder_service.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA0ElEQVR4nGNU1TT6b2LpwEAOOHP8AAMLSPPzp4/IMoCbV4CBBcb58P4dw9fPH4jWKCAoBGazoEuQCliQOTBTQUBSWg5FIbI3Qa6FASaSrcTnApjNoNCN1vzIgAy6jr9l0Da0YPjw9hWKOBMDHlCx7CYY4wNM6ALff/xgoMgLMNC18y2DrIIKnA0CD+7cQAlorAZ8ePuKQVpOiUFAWAxDHIUPjQkWbILobGwA5BKQGhZkAXIASlKGAVxJGjmlwixkNDBz+g9zDlkuANlGbCbCBgDFdE6CNK9fGwAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"folder": "",
+			"namespace": "",
+			"id": "6",
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"relative_path": ""
+		},
+		{
+			"uuid": "efc23625-ffe0-4d25-9547-d975650b55a1",
+			"name": "rig_cable_winder_service@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABYklEQVR4nGOMTCr6zzBA4PqVCwwsIMbzp48Gyg0MTAwDDFiQOU8f3aO5hdqGFgwf3r7C7gAQkJZTYqAVwOZBFmwKP7x/xzAy0wA+ICAoxEAKIDYUWYi1HGSgpo4B0fn7zasXDCJiEtRxAAiALAcZbGrtxIAPnD66j+Hr5w8MxAIWolUyMIAtB1kA8h02APIxKLRo5gAQgAVtthUzAzKYeuwvg4KKBkoep4kDQABkecWymwzIQFZBhWFIZkOmgXYACzmaQPFNbpBT7AARMQlwYsMGHty5QXKBxUKKYlAWBBdKOFI6rMCiiQOuX7kAzt/E5HFuXgGG799fUM8BH96/w1n4YAMgy4kphol2AAgQa+DQz4ZP6dAsw+kAbUMLuloOdwAs69CzKYbiAAESCw9qAZCHic4F2NIGqAWNS5xYwEKsQlDhQoo41R0ggCOaKI0+loFKfDDAqKppNGC9YxAY8JIQAAI9dwD6gDfMAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"folder": "",
+			"namespace": "",
+			"id": "7",
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"relative_path": ""
+		},
+		{
+			"uuid": "5e64b3a4-8d52-4e09-98c1-18a3473e1f90",
+			"name": "rig_cable_winder_service@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACPElEQVR4nO2asUoDQRCG/4zTiRAliCDIIZEYtTCiILER30JLWzsrH8EX8BV8DLExjRYWggoiIggimgRELo1EcjgiB5fcXvYud5l8zSTZvbnJzu7s7uzmdvcP21DI7c21JwnKYfngtlpQ3QDNjzdohKAcgnI4qODl+RHDwHJls+sQ524Pu272A+NV7Rzr1e3Acu6loFhaQhaRHiw9IAiCcjhsxWajjmGETCrnJ6fw9dlEWoliH5lUTvvMEMU+NqksAeXp4Q5pJIp9bPKCMIo73TBOusWiKI4hKIdtKRLPi4fKK6uIY//+/vbqycL0jBW9BOWwbYXiefHYxtZOX/ouL848Gdf0S1AOx6VYPC8elLEbFhnjEltGPSBrPUDwR+2D6pgnj07vPXm8V8J/TmrfnnSKi4mk6gjK4aRe5Pe84P/e6RHSC5KAoByCcgjKISiHoBxO6kUS2f3zflC9oWuAQf3BgTdA4XcFKCu7sEh2J+4ME0E5HJdi2QX+ZYoM1/T+DFNcEJTDthVKJkj277b28eMTeU+6rlleoRcE5bAtRTJWTTM/YRHP28oGC6T9bJBtn73Z9pAJo7PBSgrOBgfJ6GwwApz1OwH9QlAOZ/UyRGJDwDHcxmb3snSjruJWWGADOEPuaT8ytFl+GF2XVwrbVhi0bpidm7dSbhuCcti2QsncxFWe+gZwAmYTCbL9lqe+AZo9DO233DYE5bC2lZ8fgnJyC+W1dpQonLbkaFS7CcrhtHs2LFHtJuuWZIwfEcXiDmJv8dYAAAAASUVORK5CYII=",
+			"path": "",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"folder": "",
+			"namespace": "",
+			"id": "8",
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"relative_path": ""
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

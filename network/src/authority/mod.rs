@@ -27,6 +27,7 @@ mod client_chat;
 mod client_chest;
 mod client_death;
 mod client_decks;
+mod client_drops;
 mod client_factory;
 mod client_motion;
 mod client_vault;
@@ -55,8 +56,10 @@ mod command_target;
 #[cfg(test)]
 mod command_tests;
 mod command_village;
+mod copper_golem;
 mod core_sample;
 mod cut_codec;
+pub mod datapack;
 mod death;
 mod death_armor;
 #[cfg(test)]
@@ -86,6 +89,7 @@ mod drop_space_exit_tests;
 mod drop_space_ring_tests;
 #[cfg(test)]
 mod drop_space_tests;
+mod drops_query;
 mod economy;
 mod exec;
 mod exec_act;
@@ -104,6 +108,7 @@ mod exec_deck_sight;
 mod exec_enchant;
 mod exec_factory;
 mod exec_fleet;
+mod exec_gun;
 mod exec_intent;
 mod exec_inv;
 mod exec_kill;
@@ -132,6 +137,7 @@ mod frontier_villages;
 mod gate;
 mod grants;
 mod grants_policy;
+mod gun_query;
 mod hamlets;
 mod hand_use;
 mod handoff;
@@ -187,8 +193,8 @@ mod publish;
 mod quest;
 pub use mw_wire::{
     wire_feet, Aboard, ArmorList, DigList, DigMark, FrameStamp, HandUse, HeldList, LiftDir,
-    MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, PlayerPose, Presence,
-    Pull, PullRule, VisiblePlayer, MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
+    LocatorState, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, PlayerPose,
+    Presence, Pull, PullRule, VisiblePlayer, MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
 };
 pub use presence::MoveRejectCounts;
 pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, PRESENCE_REQUEST};
@@ -227,26 +233,17 @@ mod wildlife;
 mod writers;
 pub use accounts::BUILD;
 pub(crate) use accounts::{ACCOUNT_REQUEST, BUILD_REQUEST};
-pub(crate) use cargo_query::CARGO_REQUEST;
-pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
-pub use cart_codec::{decode_carts, encode_carts, MAX_CARTS};
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
 };
 pub(crate) use chat::{CHAT_POLL_REQUEST, CHAT_SEND_REQUEST};
-pub(crate) use chest_query::CHEST_REQUEST;
-pub use chest_query::{ChestSnapshot, MAX_CHEST_BYTES};
 pub use client::LiveClient;
 pub use client_motion::MotionClient;
 pub use client_vehicle::VehicleClient;
 pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
 pub use command_enchant::EnchantCmd;
-pub(crate) use death_query::DEATH_REQUEST;
-pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
-pub(crate) use decks_query::DECKS_REQUEST;
-pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES};
 mod exports;
 pub use exports::*;
 pub(crate) use factory_query::FACTORY_REQUEST;
@@ -259,8 +256,6 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub(crate) use inv_query::INV_REQUEST;
 pub use inv_query::{EnchantProgress, InvSnapshot};
 pub use land::{FarLand, MapRules};
-pub use motion_query::MAX_MOTIONS;
-pub(crate) use motion_query::MOTION_REQUEST;
 pub use mw_accounts::{self as accounts_api};
 pub use mw_crew::Order as CrewOrder;
 pub use mw_factory_host::{Beat, CargoMark, CartMark, FaceMark, Motion, Sight, WorkshopMarks};
@@ -294,7 +289,3 @@ pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use stage::{FactoryState, Scene};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub(crate) use vault_query::VAULT_REQUEST;
-pub use vehicle_query::VEHICLE_RANGE;
-pub(crate) use vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};
-pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
-pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};

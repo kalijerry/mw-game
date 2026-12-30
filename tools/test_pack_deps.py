@@ -131,10 +131,12 @@ ALLOWED = {
         "pack_camera_blocks",
         "pack_command_blocks",
         "pack_vehicle_blocks",
+        "pack_hull",
         "pack_expedition_blocks",
         "pack_rack",
     },
-    "pack_vehicle_blocks": {"pack_palette", "pack_canvas"}, "pack_rack": {"pack_palette", "pack_canvas", "pack_iso"}, "pack_expedition_blocks": {"pack_palette", "pack_canvas"}, "pack_door_blocks": set(), "pack_furniture_blocks": set(), "pack_puzzle_blocks": set(), "pack_utility_blocks": set(), "pack_camera_blocks": {"pack_palette", "pack_canvas"}, "pack_command_blocks": {"pack_palette", "pack_canvas"},
+    "pack_gun_blocks": set(),
+    "pack_vehicle_blocks": {"pack_palette", "pack_canvas", "pack_gun_blocks"}, "pack_hull": {"pack_palette", "pack_canvas", "pack_hand_tools"}, "pack_rack": {"pack_palette", "pack_canvas", "pack_iso"}, "pack_expedition_blocks": {"pack_palette", "pack_canvas"}, "pack_door_blocks": set(), "pack_furniture_blocks": set(), "pack_puzzle_blocks": set(), "pack_utility_blocks": set(), "pack_camera_blocks": {"pack_palette", "pack_canvas"}, "pack_command_blocks": {"pack_palette", "pack_canvas"},
     "pack_flora_specialty": {"pack_palette", "pack_plants"},
     "pack_manifest": {
         "pack_flora_specialty",
@@ -204,6 +206,7 @@ ALLOWED = {
         "pack_casting",
         "pack_command_blocks",
         "pack_vehicle_blocks",
+        "pack_hull",
         "pack_icons_index",
         "pack_palette",
         "pack_compose",
@@ -273,7 +276,7 @@ ALLOWED = {
     "gen_modern_pack": {"pack_palette", "pack_hd", "pack_hd_chunky", "pack_hd_materials"},
     "pack_real_kit": set(),
     "pack_hd": {"pack_hd_detail", "pack_hd_height", "pack_hd_sward"}, "pack_hd_height": set(), "pack_hd_detail": {"pack_real_kit"},
-    "pack_hd_sward": {"pack_real_kit"}, "pack_hd_chunky": {"pack_real_kit"}, "pack_hd_materials": set(),
+    "pack_hd_sward": {"pack_real_kit"}, "pack_hd_chunky": {"pack_real_kit"}, "pack_hd_materials": set(), "pack_spawn_eggs": {"pack_fauna"},
 }
 for user in ("pack_manifest", "gen_default_pack"):
     ALLOWED[user] |= {"pack_charge", "pack_farm_blocks", "pack_glass"}

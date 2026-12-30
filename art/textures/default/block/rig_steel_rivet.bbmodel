@@ -1,0 +1,113 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_steel_rivet",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "856436a9-637d-5c45-8076-cc8d8d2626ad",
+			"name": "rig_steel_rivet",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"856436a9-637d-5c45-8076-cc8d8d2626ad"
+	],
+	"textures": [
+		{
+			"uuid": "21fd607d-ec9e-5008-893d-ccb485440321",
+			"name": "rig_steel_rivet.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5klEQVR42o1SPQvCQAzt/3NwculUkK4WEQc/6CAO2sVCQREVbymCxd948k4Scukddngll757eZckubad1TDdhxH6L5Hgczgbm81WDog1dvXNQfMW5fEngMT99XZATBcklvu6x/MEmoexZXWyaT632+rCkCKaxwJkDclNNma7ZL95thwTD+IsQBWQlG8moZAbIC/WvoCEfIYGcTwHqASrZDc0BS3MAv8qyZ5I0V4PQsSQC3LiTSHWKC0kJ9IbI21Y7Bk4E88T0BsWszx4E2P2B21ibB8QV0XqONPJyG8iAg1sGaBz+vwF5mShx34Xhy8AAAAASUVORK5CYII=",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true
+}

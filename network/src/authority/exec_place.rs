@@ -120,7 +120,7 @@ fn check(
         return Err(refuse(RefuseRule::NoRoom));
     }
     if let Some(id) = st.catalog.block_table.id(block) {
-        st.gate_charges(player, &[(*pos, id)])?;
+        st.gate_player_charges(player, &[(*pos, id)])?;
         let fill = |p: &whole_cells::Part| Some((p.at, st.catalog.block_table.id(&p.name)?));
         let all: Vec<_> = parts.iter().filter_map(fill).chain([(*pos, id)]).collect();
         st.ensure_unoccupied(player, &all)?;
@@ -166,25 +166,27 @@ fn check(
         st.notice_blocked(why);
         return Err(refuse(RefuseRule::Locked));
     }
-    let intent = Intent {
-        player: player.0,
-        expect_rev: None,
-        op: Op::Take {
-            key: ResKey::plain(item),
-            count: 1,
-        },
-    };
-    let checked = PlayerDomain::check(&snap, &intent).map_err(anyhow::Error::from)?;
+    let held = views.player.core(player.0).and_then(|c| c.active().held());
     let mut stage = PlayerStage::default();
-    PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(anyhow::Error::from)?;
-    // 放下的是箱子则同一次提交里创建空容器。
+    if !(creative && super::exec_inv::pick::has_pick_payload(st, held, &item)) {
+        let intent = Intent {
+            player: player.0,
+            expect_rev: None,
+            op: Op::Take {
+                key: ResKey::plain(item),
+                count: 1,
+            },
+        };
+        let checked = PlayerDomain::check(&snap, &intent).map_err(anyhow::Error::from)?;
+        PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(anyhow::Error::from)?;
+    }
     let mut boxes_stage = ContainersStage::default();
     if mw_mod_containers::lock_slots(block).is_some() {
         boxes_stage.set_access(*pos, Some(mw_mod_containers::Access::placed(player.0)));
     }
     if let Some(id) = st.catalog.block_table.id(block) {
-        st.chests
-            .create_placed(&st.catalog.block_table, &[(*pos, id)], &mut boxes_stage)?;
+        let p = [(*pos, id)];
+        super::exec_inv::pick::create_and_restore(st, player, held, &p, &mut boxes_stage)?;
     }
     Ok((stage, boxes_stage, parts))
 }
@@ -251,6 +253,7 @@ fn submit(
     st.dim.chests.commit(boxes, st.dim.world.now_ms());
     if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
         st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
+        let _ = crate::authority::copper_golem::interact::try_summon_on_place(st, *pos, block)?;
         st.life.xp.mark_placed(*pos, block);
         st.debug.inspect_log.record(
             st.world.now_ms(),

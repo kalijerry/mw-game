@@ -141,7 +141,9 @@ impl MetalHost {
     ) -> bool {
         self.follow(out.camera.eye);
         let removed: Vec<[Coord; 3]> = out.removed.drain(..).collect();
-        self.upload_chunks(&removed, &out.meshes);
+        crate::probe::timed("upload.chunks", || {
+            self.upload_chunks(&removed, &out.meshes)
+        });
 
         let sight = self.fog_end;
         let spaces = game.space_draws(out.camera.eye, sight);
@@ -262,9 +264,11 @@ impl MetalHost {
             self.renderer.set_turned(&turned);
             let cracks = crate::voxel_view::build_cracks(out, game, others);
             self.renderer.set_cracks(&cracks);
+            self.renderer.set_armor_overlay(Some(game.armor_overlay()));
         } else {
             self.renderer.set_turned(&[]);
             self.renderer.set_cracks(&[]);
+            self.renderer.set_armor_overlay(None);
         }
     }
 

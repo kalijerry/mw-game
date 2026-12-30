@@ -42,6 +42,11 @@ pub fn supports(reg: &dyn BlockRegistry, id: BlockId) -> bool {
         .is_some_and(|d| d.solid && matches!(d.shape, Shape::Full))
 }
 
+/// `under` 能否托住需要支撑的 `block`：整格实心，或 `block` 可叠长且下面正是它自己。
+pub fn holds(reg: &dyn BlockRegistry, block: BlockId, under: BlockId) -> bool {
+    supports(reg, under) || (block == under && reg.def(block).is_some_and(|d| d.stacks))
+}
+
 /// 在 `pos` 放下 `block` 是否有支撑。不需要支撑的方块总是可以；下方未加载时不能放。
 pub fn can_stand(
     world: &dyn BlockAccess,
@@ -54,7 +59,7 @@ pub fn can_stand(
     }
     world
         .block(pos.neighbor(support_face(reg, block)))
-        .is_some_and(|under| supports(reg, under))
+        .is_some_and(|under| holds(reg, block, under))
 }
 
 impl Support {
@@ -107,8 +112,13 @@ impl Support {
             let Some(under) = world.block(at.neighbor(support_face(reg, block))) else {
                 continue;
             };
-            if !supports(reg, under) {
-                world.set_block(at, reg.submerged_in(block).unwrap_or(AIR));
+            if !holds(reg, block, under) {
+                let back = world
+                    .waterlog(at)
+                    .and_then(|f| reg.fluid_block(f.kind, f.level))
+                    .or_else(|| reg.submerged_in(block))
+                    .unwrap_or(AIR);
+                world.set_block(at, back);
                 out.push(Broke { at, block });
                 self.notice(at);
             }

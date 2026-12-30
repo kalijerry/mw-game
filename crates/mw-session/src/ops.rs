@@ -9,13 +9,23 @@ use std::sync::atomic::{
 };
 use std::sync::{Arc, Weak};
 
+/// 操作幂等接纳结果。
 #[derive(Debug, PartialEq, Eq)]
 pub enum Admit {
+    /// 新操作，已登记为在途状态。
     New,
+    /// 操作已完成且摘要一致，返回存活回执供重放。
     Replay(Receipt),
+    /// 同号且摘要一致的操作仍在执行中。
     InFlight,
+    /// 同号但请求摘要与既有记录不一致。
     Conflict,
-    Stale { floor: OpId },
+    /// 操作号已退役或被账本淘汰，需使用不低于 `floor` 的编号。
+    Stale {
+        /// 当前允许提交的最小操作号。
+        floor: OpId,
+    },
+    /// 操作号无效（如 `OpId(0)`）。
     Invalid,
 }
 
@@ -89,6 +99,7 @@ impl OpTable {
         }
     }
 
+    /// 返回指定玩家当前最小可接受操作号（无记录时为 `OpId(1)`）。
     pub fn floor(&self, p: PlayerId) -> OpId {
         self.players.get(&p).map_or(OpId(1), History::floor)
     }
@@ -114,6 +125,7 @@ impl OpTable {
             .max(OpId(h.prefix()))
     }
 
+    /// 校验并登记一次操作请求，同时向共享账本记录命中/过期计数。
     pub fn admit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit {
         let result = self.check(p, op, d);
         self.ledger.record(&result);
@@ -151,6 +163,7 @@ impl OpTable {
         Admit::New
     }
 
+    /// 提交不含共享回复体的完成结果并缓存回执；操作不在途时返回 `NotInFlight`。
     pub fn commit(&mut self, p: PlayerId, op: OpId, result: Vec<u8>) -> Result<(), SessionError> {
         self.commit_payload(p, op, Payload::plain(result))
     }

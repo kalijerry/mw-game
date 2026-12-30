@@ -15,9 +15,8 @@ use mw_play::{PackConfig, VoxelGame};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
-use std::path::Path;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
+use std::{path::Path, sync::Arc};
 
 const TICKET: [u8; 32] = [42; 32];
 const ORIGIN_CHUNK: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -25,9 +24,7 @@ const ORIGIN_CHUNK: ChunkPos = ChunkPos::new(0, 0, 0);
 fn create_save(dir: &Path, registry: &Registry) {
     let mut store = DirStore::create(dir, registry, WorldMeta::default()).expect("create save");
     let mut chunk = Chunk::default();
-    let stone = registry
-        .lookup("base:stone")
-        .expect("base:stone registered");
+    let stone = registry.lookup("base:stone").unwrap();
     chunk.set(LocalPos::new(1, 1, 1), stone);
     store.put(ORIGIN_CHUNK, &chunk);
     store.flush().expect("flush save");
@@ -83,17 +80,20 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 }
                 SessionEvent::StateChanged(s) => format!("{s:?}"),
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
+                SessionEvent::Bobbers { pos, .. } => format!("Bobbers({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
-                SessionEvent::Held(_) | SessionEvent::Armor(_) | SessionEvent::Dig(_) => {
-                    "Peer".into()
-                }
+                SessionEvent::Held(_)
+                | SessionEvent::Armor(_)
+                | SessionEvent::Dig(_)
+                | SessionEvent::Locator(_) => "Peer".into(),
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
-                SessionEvent::Waypoints(_) => "Waypoints".into(),
-                SessionEvent::Mainline { .. } => "Mainline".into(),
+                SessionEvent::Waypoints(_) | SessionEvent::Mainline { .. } => "World".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
                 SessionEvent::Wildlife(_) | SessionEvent::ActorDeaths(_) => "Wildlife".into(),
+                SessionEvent::Guns(f) => format!("Guns({})", f.step),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
+                SessionEvent::Drops(f) => format!("Drops({})", f.upserts.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),
                 SessionEvent::PipeCargo(m) => format!("PipeCargo({})", m.cargo.len()),
                 SessionEvent::SceneClearing => "SceneClearing".into(),
@@ -129,6 +129,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::DeckBlocks { space, .. } => format!("DeckBlocks({space})"),
                 SessionEvent::Decks { list, .. } => format!("Decks({})", list.rings.len()),
                 SessionEvent::DimensionChanged { scope } => format!("DimensionChanged({scope:?})"),
+                SessionEvent::NearbyStock(v) => format!("NearbyStock({})", v.len()),
             });
             if matched {
                 return;
@@ -293,7 +294,6 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
         saw_ack && saw_air
     });
     assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
-
     traffic_check::verify(&session);
     session.disconnect();
     handle2.abort();

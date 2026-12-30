@@ -23,11 +23,13 @@ pub use crate::machine_status::Tone;
 mod blocks;
 mod deposit;
 mod draw;
+mod faces;
 mod gauges;
 mod model;
 mod place;
+mod side;
 use deposit::Deposit;
-pub use model::{MachineModel, ROW_HEIGHT};
+pub use model::{FaceIo, MachineModel, ROW_HEIGHT};
 use place::Placement;
 
 pub struct MachineScreen {
@@ -175,7 +177,10 @@ impl MachineScreen {
             if !self.reduced_motion && machine.tone() == Tone::Running {
                 self.phase = (self.phase + dt * 1.4).rem_euclid(1.0);
             }
-            return Vec::new();
+            let mut ctx = Ctx { player, machine };
+            let dropped = self.panel.step(data.items, &mut ctx);
+            self.sounds.extend(self.panel.take_sounds());
+            return dropped.into_iter().map(UiAction::Drop).collect();
         }
         if self.picker.is_some() {
             if let Some(sound) = self.picker_event(ev, machine) {
@@ -224,6 +229,10 @@ impl MachineScreen {
             ..
         } = ev
         {
+            if self.side_click(machine) {
+                self.sounds.push(UiSound::Click);
+                return Vec::new();
+            }
             let (x, y) = self.panel.pointer;
             if machine.sortable() {
                 for which in [Deposit::All, Deposit::Matching] {

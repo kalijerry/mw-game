@@ -1,6 +1,8 @@
 //! 会发声的事件与材质类别。
+mod catalog;
 mod key;
 mod machine;
+pub use catalog::{all_sounds, SoundInfo};
 pub use machine::MachineNoise;
 
 /// 方块的材质类别，决定脚步、挖掘、放置的音色。

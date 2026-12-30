@@ -7,6 +7,8 @@ use super::{push_box, Quad, FACES};
 pub const SLAB_SIZE: f32 = 0.5;
 /// 厚度相对边长。
 const THICK: f32 = 1. / 16.;
+/// 长柄工具的图标里不透明像素最多占这么多。
+const HANDLE_COVER: f32 = 0.4;
 /// 透明度低于它的像素当成空的。
 const SOLID: u8 = 128;
 
@@ -20,7 +22,8 @@ pub enum Grip {
 }
 
 impl Grip {
-    /// 左上和右下两角几乎是空的、左下和右上有东西，就是斜着画的工具。
+    /// 左上和右下两角几乎是空的、左下和右上有东西，而且整张图大半是空的，就是斜着画的工具；
+    /// 同样斜着画、但铺满大半的（锭、矿块）仍然托着。
     pub fn of(px: &[u8], width: u32, height: u32) -> Self {
         let (w, h) = (width as usize, height as usize);
         if w < 2 || h < 2 || px.len() < w * h * 4 {
@@ -40,7 +43,13 @@ impl Grip {
         };
         let along = filled(true, false).min(filled(false, true));
         let across = filled(true, true).max(filled(false, false));
-        if along > 0.1 && across < along * 0.6 {
+        let cover = px
+            .chunks_exact(4)
+            .take(w * h)
+            .filter(|p| p[3] >= SOLID)
+            .count() as f32
+            / (w * h) as f32;
+        if along > 0.1 && across < along * 0.6 && cover < HANDLE_COVER {
             Self::Handle
         } else {
             Self::Base
@@ -175,6 +184,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_thick_diagonal_lump_is_carried_not_gripped_like_a_tool() {
+        // 同样从左下斜到右上：细的是柄，粗到铺满大半张图的是锭。
+        let diagonal = |half: i32| {
+            let rows: Vec<String> = (0..9)
+                .map(|y| {
+                    (0..9)
+                        .map(|x: i32| if (x + y - 8).abs() <= half { '#' } else { '.' })
+                        .collect()
+                })
+                .collect();
+            icon(&rows.iter().map(String::as_str).collect::<Vec<_>>())
+        };
+        assert_eq!(Grip::of(&diagonal(1), 9, 9), Grip::Handle);
+        assert_eq!(Grip::of(&diagonal(3), 9, 9), Grip::Base);
     }
 
     #[test]

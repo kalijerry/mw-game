@@ -68,6 +68,10 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPadBinds
             }
+            Entry::Cell(Cell::SoundMute) => {
+                self.sounds.push(UiSound::Click);
+                Outcome::OpenSoundMute
+            }
             Entry::Cell(Cell::PerfTest) => {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPerf
@@ -161,7 +165,13 @@ impl SettingsPage {
                             return Outcome::None;
                         }
                         ControlKind::Slider => {
-                            let next = (s.fraction(*field) + delta as f32 * 0.05).clamp(0.0, 1.0);
+                            // 离散材质档位按整档移动，通用步长会被舍回原值。
+                            let step = match field {
+                                Field::BlockPack => 1.0,
+                                Field::TextureSize => 1.0 / (s.block_pack.sizes().len() - 1) as f32,
+                                _ => 0.05,
+                            };
+                            let next = s.fraction(*field) + delta as f32 * step;
                             s.set_fraction(*field, next);
                             self.record_slider_tick(*field, s.fraction(*field));
                             return Outcome::Changed;
@@ -217,6 +227,10 @@ impl SettingsPage {
             Some(Entry::Cell(Cell::PadBinds)) => {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPadBinds
+            }
+            Some(Entry::Cell(Cell::SoundMute)) => {
+                self.sounds.push(UiSound::Click);
+                Outcome::OpenSoundMute
             }
             Some(Entry::Cell(Cell::PerfTest)) => {
                 self.sounds.push(UiSound::Click);

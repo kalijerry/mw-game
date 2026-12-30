@@ -196,6 +196,8 @@ pub(crate) fn read(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         cursor: Cursor(read_stack(r, reg)?),
         grid: Inventory::new(mw_items::player::GRID_SLOTS),
         armor: Inventory::new(mw_items::armor::ARMOR_SLOTS),
+        // 绑定储物箱另存在玩家记录的 `bound_chest`。
+        bound: mw_items::BoundChest::default().0,
     };
     validate(reg, &p)?;
     Ok(p)

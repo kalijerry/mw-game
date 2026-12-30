@@ -121,23 +121,27 @@ fn solid_layers(i: Solid) -> Layers {
         // 几乎看不出的起伏不画侧壁，也不投影子，只靠法线，缓坡才不会变成一条条黑线。
         steep = smoothstep(0.006, 0.022, hit.rise);
     }
-    var tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
-    // 一个像素还盖不满一个画上去的像素时才看得出断口。
-    if smooth_bumps && drawn < 1. && (sways || slant || tex.a < 0.99) && mapped(i.tile) {
-        tex = soft_cut(uv, i.tile, side, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    let bias = exp2(g.range.w);
+    let near_cut = smooth_bumps && drawn < 1.;
+    let soft_leaf = sways && near_cut && mapped(i.tile); // 摆动的草叶走软边时直接取四邻。
+    var tex: vec4<f32>;
+    if !soft_leaf { tex = tile_grad(uv, i.tile, ux * bias, uy * bias); }
+    if soft_leaf || (!sways && near_cut && (slant || tex.a < 0.99) && mapped(i.tile)) {
+        tex = soft_cut(uv, i.tile, side, ux * bias, uy * bias);
     }
-    let skin = surface_grad(uv, i.tile, ux, uy);
+    let hole = tex.a < 0.5; // 只有中距离的树叶方块需要读透光来决定是否补孔。
+    if hole && (slant || !plugged(coarse)) { discard; }
     let fine = detail_grad(uv, i.tile, ux, uy);
-
     var n = i.normal;
     var flat_n = i.normal;
     let sunk = below_tip(i.flags, i.uv);
     let canopy = thinness(fine.z) > 0. && in_canopy(i, slant, sunk);
-    if tex.a < 0.5 {
-        if !canopy || slant || !plugged(coarse) { discard; }
+    if hole {
+        if !canopy { discard; }
         tex = tile_grad(uv, i.tile, vec2(1., 0.), vec2(0., 1.)) * 0.6;
     }
     if canopy && !slant && far_gap(i.at, i.normal, coarse, max(length(ux), length(uy))) { discard; }
+    let skin = surface_grad(uv, i.tile, ux, uy);
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }

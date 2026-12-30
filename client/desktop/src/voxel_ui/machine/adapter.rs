@@ -6,8 +6,10 @@ mod size;
 use super::generator::layout as generator_layout;
 use look::{name_power, readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
-use mw_machine_ui::{fill, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS};
-use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
+use mw_machine_ui::{
+    fill, input_ghost, recipe_allows, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS,
+};
+use mw_play::window_text::{meter_lines, outage_lines, process_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec, Tone};
@@ -66,6 +68,8 @@ pub(super) struct Adapter {
     tone: Tone,
     /// 只有加工机器有读数行。
     readout: Option<String>,
+    /// 普通加工机器窗口快照提供的只读面状态。
+    faces: Option<u16>,
     /// 断电记录仪的逐条文字。
     rows: Vec<String>,
     gauges: [(u64, u64); 2],
@@ -126,6 +130,7 @@ impl Adapter {
         let mut lines = outage_lines(win);
         lines.extend(pumped_lines(win));
         lines.extend(meter_lines(win));
+        lines.extend(process_lines(win, &item_name));
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
             _ if readout_only(win) => {
                 let (spec, gauges) = readout_layout(name, &lines, win);
@@ -144,6 +149,9 @@ impl Adapter {
                 tank_levels = size::levels(win);
                 let mut spec = sized_layout(name, ins, outs, &tanks);
                 name_power(&mut spec, win.feed);
+                if !lines.is_empty() {
+                    spec.height += lines.len() as f32 * mw_ui::machine::ROW_HEIGHT + 12.0;
+                }
                 (spec, shown_in, shown_out, Vec::new(), gauges)
             }
             (Shape::Fuel, Some(g)) => {
@@ -217,6 +225,7 @@ impl Adapter {
             tone: tone(win),
             readout: (shape == Shape::Machine && !readout_only(win))
                 .then(|| readout(win.progress.1)),
+            faces: (shape == Shape::Machine && win.process.is_none()).then_some(win.faces),
             rows: lines,
             gauges,
             shown_in,

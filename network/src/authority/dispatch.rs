@@ -87,6 +87,15 @@ pub(super) enum SimRequest {
         pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::chest_query::ChestSnapshot>>,
     },
+    NearbyStockQuery {
+        ticket: [u8; 32],
+        reply: oneshot::Sender<Result<Vec<(String, u32)>>>,
+    },
+    DropsQuery {
+        ticket: [u8; 32],
+        ask: super::drops_query::DropAsk,
+        reply: oneshot::Sender<Result<super::drops_query::DropFrame>>,
+    },
     FactoryQuery {
         ticket: [u8; 32],
         pos: [Coord; 3],
@@ -102,6 +111,7 @@ pub(super) enum SimRequest {
     DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
     Steer(super::vehicle_query::helm::Steer),
+    GunQuery(super::gun_query::Query),
     MotionQuery(super::motion_query::Query),
     Quest {
         ticket: [u8; 32],

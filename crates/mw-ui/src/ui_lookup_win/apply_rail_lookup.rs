@@ -26,10 +26,19 @@ impl Ui {
                 output_key,
             } => {
                 if let Some(id) = data.items.id(&output_key) {
-                    let stock = crate::card_stock::of(&self.screen, data, player);
-                    self.dock
-                        .window
-                        .open_recipe(id, &recipe_id, data, &stock, &self.dock.book);
+                    let stock = crate::card_stock::with_nearby(
+                        &self.screen,
+                        data,
+                        player,
+                        &self.nearby_stock,
+                    );
+                    self.dock.window.open_recipe(
+                        id,
+                        &recipe_id,
+                        data,
+                        &stock.total,
+                        &self.dock.book,
+                    );
                 }
             }
         }
@@ -90,10 +99,10 @@ impl Ui {
             }
         }
         let item = self.hovered(data, player, machine)?;
-        let stock = crate::card_stock::of(&self.screen, data, player);
+        let stock = crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
         let changed =
             self.rail
-                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &stock);
+                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &stock.total);
         Some(if changed {
             vec![UiAction::BookmarksChanged]
         } else {

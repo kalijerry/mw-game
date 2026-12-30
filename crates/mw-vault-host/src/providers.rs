@@ -4,6 +4,7 @@ use crate::{card_stack, read_card, ItemNames, VaultNet, CARD_ENTRY};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_vault::card::{Amount, CardKind};
 use mw_vault::codec::decode_card;
+use mw_vault::media::Medium;
 use mw_vault_site::CARD_SLOTS;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
@@ -16,6 +17,10 @@ pub struct CardView {
     pub inputs: Vec<(u32, u64)>,
     /// 产物的物品编号与数量。
     pub outputs: Vec<(u32, u64)>,
+    /// 输入的流体编号与毫升数。
+    pub fluid_inputs: Vec<(u32, u64)>,
+    /// 产物的流体编号与毫升数。
+    pub fluid_outputs: Vec<(u32, u64)>,
 }
 
 /// 供料终端上的一组：一台装配台或一个供料口。
@@ -31,16 +36,31 @@ pub struct ProviderView {
     pub cards: Vec<Option<CardView>>,
 }
 
-fn pairs(list: &[Amount]) -> Vec<(u32, u64)> {
-    list.iter().map(|a| (a.key, a.qty)).collect()
+type SplitAmounts = (Vec<(u32, u64)>, Vec<(u32, u64)>);
+
+fn split_amounts(list: &[Amount]) -> SplitAmounts {
+    let mut items = Vec::new();
+    let mut fluids = Vec::new();
+    for a in list {
+        match a.medium {
+            Medium::Item => items.push((a.key, a.qty)),
+            Medium::Fluid => fluids.push((a.key, a.qty)),
+        }
+    }
+    (items, fluids)
 }
 
 fn card_view(items: &ItemRegistry, bytes: &[u8]) -> Option<CardView> {
     let c = decode_card(bytes, &ItemNames(items)).ok()?;
+    let (inputs, fluid_inputs) = split_amounts(&c.inputs);
+    let (outputs, fluid_outputs) = split_amounts(&c.outputs);
+    let output = outputs.first().map_or(0, |&(k, _)| k);
     Some(CardView {
-        output: c.outputs.first()?.key,
-        inputs: pairs(&c.inputs),
-        outputs: pairs(&c.outputs),
+        output,
+        inputs,
+        outputs,
+        fluid_inputs,
+        fluid_outputs,
     })
 }
 
@@ -69,6 +89,29 @@ pub(crate) fn neighbor(
 }
 
 impl VaultNet {
+    /// 设置供料口本次运行的阻塞模式。开启后，目标机器的输入仓和输入罐都清空才推送加工批次。
+    /// 新放置的供料口默认关闭。位置未加载或不是供料口时返回 `false`。
+    pub fn set_feed_blocking(
+        &mut self,
+        pos: BlockPos,
+        enabled: bool,
+        world: &dyn BlockAccess,
+        blocks: &dyn BlockRegistry,
+    ) -> bool {
+        let Some(block) = world.block(pos).and_then(|id| blocks.def(id)) else {
+            return false;
+        };
+        if !block.name.ends_with("vault_port_feed") {
+            return false;
+        }
+        if enabled {
+            self.blocking_feed_ports.insert(pos);
+        } else {
+            self.blocking_feed_ports.remove(&pos);
+        }
+        true
+    }
+
     /// 供料终端的分组，按组名再按位置排。`title` 把方块名换成显示名。
     pub fn providers_view(
         &mut self,

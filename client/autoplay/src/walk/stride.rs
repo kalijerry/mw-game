@@ -67,14 +67,15 @@ impl Bot {
                     0.0
                 };
             }
-            input.movement.jump = goal.y > p.y + 0.1 && (wet || flat.length() < 1.3 || i > 20);
-            // 头没在水里就一直往上浮。
+            let climbing = goal.y > p.y + 0.1;
+            input.movement.jump = climbing && (wet || flat.length() < 1.3 || i > 20);
             input.movement.jump |= self.under_water() && goal.y > p.y - 0.5;
-            // 跑步耗饱食度，自动玩家不会找吃的：只在还很饱时跑。
-            input.sprint_pressed = run && on > 0.95 && self.game.hunger_view().bar > 16;
-            input.movement.sprint = input.sprint_pressed;
-            // 崖边蹲着走，走不出边。
-            input.movement.sneak = !drop && !wet && self.by_cliff();
+            let bar = self.game.hunger_view().bar;
+            let (sneak, sp) =
+                crate::path::stride_stance(drop, wet, climbing, self.by_cliff(), run, on, bar);
+            input.sprint_pressed = sp;
+            input.movement.sprint = sp;
+            input.movement.sneak = sneak;
             self.tick(input);
         }
         Err(format!("四秒走不到下一格（挡路的是 {}）", self.name(to)))
@@ -214,7 +215,7 @@ impl Bot {
     }
 
     /// 探身到边上，贴着脚下那块的侧面往外接一块。
-    pub(super) fn bridge(&mut self, from: BlockPos, at: BlockPos) -> Result<(), Stuck> {
+    pub(crate) fn bridge(&mut self, from: BlockPos, at: BlockPos) -> Result<(), Stuck> {
         let deaths = self.diary.all.deaths;
         self.ensure_filler()?;
         let d = Vec3::new((at.x - from.x) as f32, 0.0, (at.z - from.z) as f32);

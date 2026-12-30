@@ -13,22 +13,31 @@ use crate::recipe_window::{Cell, Hit, Page};
 use crate::ui::{Data, Ui};
 use crate::ui_audio::UiSound;
 mod apply_rail_lookup;
+mod plan_panel;
+
+pub(crate) use plan_panel::PlanPanel;
 
 impl Ui {
     /// 配方窗口开着时的输入。返回 `None` 表示交由左收藏栏或右查询栏处理。
-    pub(crate) fn window_event(
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn window_event<'m>(
         &mut self,
         lay: Layout3Col,
         place: Option<Placement>,
         ev: &UiEvent,
         data: &Data,
+        full_recipes: &mw_items::RecipeRegistry,
         player: &mut PlayerInv,
+        machine: Option<&mut (dyn MachineModel + 'm)>,
     ) -> Option<Vec<UiAction>> {
         if !self.dock.window.is_open() {
             return None;
         }
-        let stock = crate::card_stock::of(&self.screen, data, player);
-        let page = self.dock.window.page(data, &stock, &self.dock.book)?;
+        let stock = crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
+        let page =
+            self.dock
+                .window
+                .page_with_stock(data, &stock.total, &stock.own, &self.dock.book)?;
         if !self.dock.focus {
             if let Some((key, mods)) = ev.key_info() {
                 match key {
@@ -65,6 +74,9 @@ impl Ui {
         let in_dock =
             place.is_some_and(|p| p.rect.contains(at.0, at.1) || p.mark.contains(at.0, at.1));
         let in_rail = lay.rail.contains(at.0, at.1) || self.rail.is_dragging();
+        if !in_rail && !in_dock && self.open_plan_panel(lay, ev, data) {
+            return Some(vec![]);
+        }
         if !self.dock.focus && !in_rail && !in_dock {
             if let Some((Key::ChainAutoCraft, mods)) = ev.key_info() {
                 if let Some(idx) = self
@@ -121,7 +133,16 @@ impl Ui {
                 self.dock.window.act(&Hit::Page(d.signum()), false, &page);
             }
             UiEvent::Press { .. } => {
-                return Some(self.handle_window_press(&page, hit, ev, at, data, player));
+                return Some(self.handle_window_press(
+                    &page,
+                    hit,
+                    ev,
+                    at,
+                    data,
+                    full_recipes,
+                    player,
+                    machine,
+                ));
             }
             UiEvent::Move { .. } | UiEvent::Char(_) => return None,
             _ => {}

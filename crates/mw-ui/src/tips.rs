@@ -28,6 +28,7 @@ pub(crate) fn category_text(c: Category) -> String {
         Category::Block => "ui.tips.cat.block",
         Category::Material => "ui.tips.cat.material",
         Category::Other => "ui.tips.cat.other",
+        Category::SpawnEgg => "ui.tips.cat.spawn_egg",
     };
     crate::i18n::tr(key)
 }
@@ -101,6 +102,22 @@ pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
         crate::i18n::item_def_name(def),
         mw_core::names::standard_name(&def.key),
     ];
+    if let Some(weapon) = def.weapon {
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.weapon_damage",
+            &[("damage", &weapon.base_damage.to_string())],
+        ));
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.weapon_cooldown",
+            &[("ms", &weapon.attack_cooldown_ms.to_string())],
+        ));
+        if weapon.sweep {
+            lines.push(crate::i18n::tr("ui.tips.weapon_sweep"));
+        }
+        if weapon.shield_break {
+            lines.push(crate::i18n::tr("ui.tips.weapon_shield_break"));
+        }
+    }
     if let Some(armor) = def.armor.filter(|a| a.defense > 0) {
         lines.push(crate::i18n::tr_args(
             "ui.tips.armor_defense",
@@ -220,5 +237,6 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             lines.push(crate::i18n::tr_args("ui.tips.synergy", &[("name", &syn)]));
         }
     }
+    crate::tips_storage::append_storage_lines(&mut lines, reg, stack);
     lines
 }

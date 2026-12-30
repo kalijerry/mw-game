@@ -90,6 +90,10 @@ impl Fleet {
         let base: [Coord; 3] = std::array::from_fn(|i| mid[i].floor() as Coord - coord(moved[i]));
 
         let source = spaces.get(key).ok_or(Stuck::Missing)?.cells();
+        // 可用区块的总容量都不够时，不必摆正大船并逐个尝试偏移。
+        if source.len() > world.loaded_count().saturating_mul(mw_world::CHUNK_VOLUME) {
+            return Err(Stuck::Unloaded);
+        }
         let upright = spaces.create(None);
         if let Some(s) = spaces.get_mut(upright) {
             for (p, block) in &source {
@@ -150,6 +154,18 @@ impl Fleet {
         }
         spaces.remove(upright);
         Err(why)
+    }
+
+    /// 整辆拿掉，方块不放回世界。布景重来时用。返回有没有这辆。
+    pub fn scrap(&mut self, spaces: &mut Spaces, key: SpaceKey) -> bool {
+        let Some(berth) = self.berths.remove(&key) else {
+            return false;
+        };
+        if let State::Live(id) = berth.state {
+            self.physics.remove(id);
+        }
+        spaces.remove(key);
+        true
     }
 
     /// 停稳了、等着清理的残骸。

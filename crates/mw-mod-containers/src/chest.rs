@@ -1,9 +1,11 @@
 //! 单个箱子：固定格数，按物品表限制单格容量。自客户端箱子实现复制抽出。
 
-use crate::Burn;
+use crate::{Burn, FurnaceKind};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use std::sync::Arc;
+
+mod furnace_state;
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
@@ -20,11 +22,16 @@ fn limit_for(cap: Option<u32>, items: &ItemRegistry, item: mw_items::ItemId) -> 
 pub struct Chest {
     pub(crate) slots: Vec<Option<ChestStack>>,
     pub(crate) burn: Option<Burn>,
+    pub(crate) furnace_kind: FurnaceKind,
     /// 每格容量，覆盖物品的堆叠上限（抽屉柜）；`None` 按物品堆叠上限。
     slot_cap: Option<u32>,
     /// 换算抽屉。
     converting: bool,
+    /// 便携折叠储物箱（禁止嵌套放入任何便携箱）。
+    portable: bool,
     rank: i8,
+    /// 合成器记住的配方。
+    pub(crate) memory: Option<Box<crate::Memory>>,
     items: Arc<ItemRegistry>,
 }
 
@@ -34,9 +41,12 @@ impl Chest {
         Self {
             slots: vec![None; slots],
             burn: None,
+            furnace_kind: FurnaceKind::Standard,
             slot_cap: None,
             converting: false,
+            portable: false,
             rank: 0,
+            memory: None,
             items,
         }
     }
@@ -47,9 +57,12 @@ impl Chest {
         Self {
             slots,
             burn: None,
+            furnace_kind: FurnaceKind::Standard,
             slot_cap: None,
             converting: false,
+            portable: false,
             rank: 0,
+            memory: None,
             items,
         }
     }
@@ -59,9 +72,12 @@ impl Chest {
         Self {
             slots,
             burn: Some(burn),
+            furnace_kind: FurnaceKind::Standard,
             slot_cap: None,
             converting: false,
+            portable: false,
             rank: 0,
+            memory: None,
             items,
         }
     }
@@ -72,11 +88,23 @@ impl Chest {
         self
     }
 
-    /// 存档与差量里的容量字：低位是每格容量（0 为没有），高位是收货顺序和换算抽屉标记。
+    /// 存档与差量里的容量字：低位是每格容量（0 为没有），高位是收货顺序、换算与便携箱标记。
     pub fn with_cap_word(mut self, word: u32) -> Self {
         self.converting = word & crate::CONVERT_FLAG != 0;
+        self.portable = word & crate::PORTABLE_FLAG != 0;
         self.rank = crate::rank_of_word(word);
         self.with_slot_cap(Some(crate::cap_of_word(word)))
+    }
+
+    /// 标记或清除便携折叠储物箱身份。
+    pub fn with_portable(mut self, portable: bool) -> Self {
+        self.portable = portable;
+        self
+    }
+
+    /// 是否便携折叠储物箱。
+    pub fn is_portable(&self) -> bool {
+        self.portable
     }
 
     /// 与 [`Chest::with_cap_word`] 相反。
@@ -85,8 +113,23 @@ impl Chest {
             crate::CONVERT_FLAG
         } else {
             0
+        } | if self.portable {
+            crate::PORTABLE_FLAG
+        } else {
+            0
         };
         self.slot_cap.unwrap_or(0) | crate::rank_bits(self.rank) | flag
+    }
+
+    /// 合成器记住的配方；别的容器为 `None`。
+    pub fn memory(&self) -> Option<&crate::Memory> {
+        self.memory.as_deref()
+    }
+
+    /// 记下或清掉配方。
+    pub fn with_memory(mut self, memory: Option<crate::Memory>) -> Self {
+        self.memory = memory.map(Box::new);
+        self
     }
 
     /// 抽屉柜的收货顺序：1 优先，0 普通，-1 溢出。
@@ -106,16 +149,6 @@ impl Chest {
 
     fn limit_of(&self, item: mw_items::ItemId) -> u32 {
         limit_for(self.slot_cap, &self.items, item)
-    }
-
-    /// 是否熔炉：有燃烧状态的容器。
-    pub fn is_furnace(&self) -> bool {
-        self.burn.is_some()
-    }
-
-    /// 熔炉的燃烧状态，箱子为 `None`。
-    pub fn burn(&self) -> Option<&Burn> {
-        self.burn.as_ref()
     }
 
     /// 箱内物品总件数。
@@ -138,6 +171,11 @@ impl Chest {
     /// 只读查看全部槽位。
     pub fn slots(&self) -> &[Option<ChestStack>] {
         &self.slots
+    }
+
+    /// 原位修改全部槽位（供宿主同步写入，避免整箱拷贝）。
+    pub fn slots_mut(&mut self) -> &mut [Option<ChestStack>] {
+        &mut self.slots
     }
 
     /// 本箱使用的物品登记表。

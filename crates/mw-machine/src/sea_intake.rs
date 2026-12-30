@@ -1,8 +1,8 @@
 //! 取海水的条件：挨着海平面上的水面，而且附近没有排水口（排出去的水会被原样抽回来）。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
-use mw_world::{BlockAccess, BlockId, BlockPos, Coord, WorldEvent};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, Coord, WorldEvent};
 
 use crate::entities::BlockEntities;
 use crate::factory::Factory;
@@ -69,19 +69,76 @@ impl Factory {
     }
 }
 
-/// 这条世界事件会不会改变 `pos` 旁边有没有水面。
-pub(crate) fn touches_water_surface(pos: BlockPos, event: &WorldEvent) -> bool {
-    match *event {
-        WorldEvent::BlockChanged { pos: p, .. } => {
-            (p.x - pos.x).abs() <= 1
-                && (p.z - pos.z).abs() <= 1
-                && p.y >= pos.y - 1
-                && p.y <= pos.y + 2
+/// 批量筛出本批事件可能影响水面条件的取水机，避免按机器数×事件数逐对扫描。
+pub(crate) fn touched_water_machines(
+    machines: &[BlockPos],
+    events: &[WorldEvent],
+) -> Vec<BlockPos> {
+    let loaded: HashSet<ChunkPos> = events
+        .iter()
+        .filter_map(|e| match *e {
+            WorldEvent::ChunkLoaded(c) => Some(c),
+            _ => None,
+        })
+        .collect();
+    let near_loaded = |pos: BlockPos| {
+        if loaded.is_empty() {
+            return false;
         }
-        WorldEvent::ChunkLoaded(c) => {
-            let here = pos.chunk();
-            (c.x - here.x).abs() <= 1 && (c.y - here.y).abs() <= 1 && (c.z - here.z).abs() <= 1
+        let here = pos.chunk();
+        (-1i64..=1).any(|dx| {
+            let Some(x) = here.x.checked_add(dx) else {
+                return false;
+            };
+            (-1i64..=1).any(|dy| {
+                let Some(y) = here.y.checked_add(dy) else {
+                    return false;
+                };
+                (-1i64..=1).any(|dz| {
+                    here.z
+                        .checked_add(dz)
+                        .is_some_and(|z| loaded.contains(&ChunkPos::new(x, y, z)))
+                })
+            })
+        })
+    };
+    let mut changed: Option<HashSet<BlockPos>> = None;
+    let mut out = Vec::new();
+    for &pos in machines {
+        if near_loaded(pos) {
+            out.push(pos);
+            continue;
         }
-        WorldEvent::ChunkUnloaded(_) => false,
+        let set = changed.get_or_insert_with(|| {
+            events
+                .iter()
+                .filter_map(|e| match *e {
+                    WorldEvent::BlockChanged { pos, .. } => Some(pos),
+                    _ => None,
+                })
+                .collect()
+        });
+        if set.is_empty() {
+            continue;
+        }
+        let hit = (-1i64..=1).any(|dx| {
+            let Some(x) = pos.x.checked_add(dx) else {
+                return false;
+            };
+            (-1i64..=2).any(|dy| {
+                let Some(y) = pos.y.checked_add(dy) else {
+                    return false;
+                };
+                (-1i64..=1).any(|dz| {
+                    pos.z
+                        .checked_add(dz)
+                        .is_some_and(|z| set.contains(&BlockPos::new(x, y, z)))
+                })
+            })
+        });
+        if hit {
+            out.push(pos);
+        }
     }
+    out
 }

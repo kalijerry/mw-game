@@ -155,10 +155,15 @@ impl AuthorityState {
             if let Some(w) = self.packs.waypoints.as_mut() {
                 w.record_death(who.0 .0, &dim, at);
             }
+            self.tools.cartography.record_death(who.0 .0, &dim, at);
         }
         if died {
+            if self.server.srv_world.world_options.hardcore {
+                self.server.srv_world.hardcore_fallen.insert(who.0 .0);
+            }
             self.announce_death(who.0, cause);
             self.story.mainline.note_death();
+            super::quest::advancements::record_death(self, who.0, cause);
             self.notify_players_changed();
         }
         if !hit_landed {
@@ -172,6 +177,9 @@ impl AuthorityState {
 
     /// 向其他在线玩家的聊天栏播报死讯。死者自己那行由客户端写（带坐标），这里不重复发。
     fn announce_death(&mut self, dead: PlayerId, cause: DamageSource) {
+        if !self.server.srv_world.gamerules.show_death_messages {
+            return;
+        }
         let name = self.grants.display_name(dead);
         let name = name.unwrap_or_else(|| format!("玩家 #{}", dead.0));
         let text = format!("{name} {}", cause.cause());

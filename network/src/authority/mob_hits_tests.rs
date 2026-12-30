@@ -88,7 +88,7 @@ fn the_same_hits_give_the_same_vitals_at_any_step_size() {
         // 20 - 6 - 5；末次受伤后只过去 3000 ms，仍不回复。
         assert_eq!(health(&st), 9, "{step}");
         seen.push((
-            *st.life.vitals.rec(P.0).unwrap(),
+            st.life.vitals.rec(P.0).unwrap().clone(),
             st.life.vitals.stable_rev(P.0),
         ));
     }
@@ -202,8 +202,26 @@ fn peaceful_discards_pending_hits_even_when_switched_back_before_next_tick() {
     hit(&mut st, 2100, 3);
     run(&mut st, 1000, 1000);
     assert_eq!(health(&st), 20);
+    // 困难难度下 4 点原始伤害按 1.5× 放大为 6 点（20 - 6 = 14）。
     run_difficulty(&mut st, Some(Difficulty::Hard)).unwrap();
     hit(&mut st, 3100, 4);
     run(&mut st, 1000, 1000);
-    assert_eq!(health(&st), 16);
+    assert_eq!(health(&st), 14);
+}
+
+#[test]
+fn easy_normal_and_hard_scale_mob_hit_damage() {
+    use super::srv_cmd::extra::run_difficulty;
+    use mw_cheats::Difficulty;
+    for (diff, expected_hp) in [
+        (Difficulty::Easy, 18),
+        (Difficulty::Normal, 16),
+        (Difficulty::Hard, 14),
+    ] {
+        let mut st = armed(20);
+        run_difficulty(&mut st, Some(diff)).unwrap();
+        hit(&mut st, 1100, 4);
+        run(&mut st, 1000, 1000);
+        assert_eq!(health(&st), expected_hp, "{diff:?}");
+    }
 }

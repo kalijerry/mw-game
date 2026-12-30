@@ -1,4 +1,11 @@
-//! 联机叠加界面：右上角状态徽标、`Tab` 统一表格玩家列表、E4 断线/重连模态卡片（零裸 `egui::Window`）。
+//! 联机叠加界面：右上角状态徽标、`Tab` 统一表格玩家列表、方位指示条、好友邀请面板与断线弹窗。
+
+mod api;
+mod locator_bar;
+mod social_invites;
+mod social_panel;
+pub use social_panel::{SocialCmd, SocialState};
+use std::cell::RefCell;
 
 use super::stage::to_layout;
 use super::theme_bridge::{
@@ -7,7 +14,7 @@ use super::theme_bridge::{
 use super::Overlay;
 use egui::{Align2, Area, Color32, Id, Order, Painter, Pos2, Rect};
 use mw_hudlayout::{Layer, Stage};
-use mw_ui::i18n::tr;
+use mw_ui::i18n::{tr, tr_args};
 
 /// 联机弹窗按钮产生的动作，由窗口循环每帧取走处理。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,9 +40,19 @@ pub struct NetHudState {
     pub kind: NetBadgeKind,
     pub label: String,
     pub detail: Option<String>,
-    pub players: Vec<u64>,
+    pub players: Vec<(u64, String)>,
     pub revision: u64,
     pub show_modal: bool,
+    /// 本机最近一次测得的往返延迟（毫秒）。
+    pub self_rtt_ms: Option<u32>,
+    /// 服务端 `locatorBar` 游戏规则是否开启（默认开启）。
+    pub locator_enabled: bool,
+    /// 客户端设置里是否开启玩家方位指示条（默认开启）。
+    pub show_locator_bar: bool,
+    /// 同维度其他玩家的方位采样（含潜行与隐匿标志）。
+    pub locator_samples: Vec<mw_ui::locator_bar::LocatorSample>,
+    /// 好友列表与房主临时邀请码面板状态。
+    pub social: RefCell<SocialState>,
 }
 
 impl NetHudState {
@@ -47,6 +64,11 @@ impl NetHudState {
             players: Vec::new(),
             revision: 0,
             show_modal: false,
+            self_rtt_ms: None,
+            locator_enabled: true,
+            show_locator_bar: true,
+            locator_samples: Vec::new(),
+            social: RefCell::new(SocialState::default()),
         }
     }
 
@@ -75,10 +97,19 @@ impl Overlay {
         state.show_modal = show_modal;
     }
 
-    pub fn set_net_roster(&mut self, revision: u64, players: Vec<u64>) {
+    pub fn set_net_roster(&mut self, revision: u64, players: Vec<(u64, String)>) {
         let state = self.net.get_or_insert_with(NetHudState::connecting);
         state.revision = revision;
         state.players = players;
+    }
+
+    /// 聊天里称呼一名玩家：名单里的名字，名单上没有就用编号。
+    pub fn player_name(&self, id: u64) -> String {
+        let rows = self.net.iter().flat_map(|n| n.players.iter());
+        rows.into_iter()
+            .find(|(p, name)| *p == id && !name.is_empty())
+            .map(|(_, name)| name.clone())
+            .unwrap_or_else(|| tr_args("desk.net.player_row", &[("id", &id.to_string())]))
     }
 
     pub fn take_net_action(&mut self) -> Option<NetAction> {
@@ -144,8 +175,11 @@ impl Overlay {
         let Some(net) = &self.net else {
             return;
         };
-        if self.show_players && !net.show_modal {
+        if self.show_players && !net.show_modal && !net.social_open() {
             self.draw_players(p, pal, screen, net);
+        }
+        if net.social_open() && !net.show_modal {
+            net.social.borrow_mut().draw(ctx, pal, screen);
         }
         if net.show_modal {
             self.draw_net_modal(ctx, pal, screen, net);

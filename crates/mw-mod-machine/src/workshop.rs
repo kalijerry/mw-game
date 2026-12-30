@@ -33,6 +33,7 @@ pub struct Workshop {
     research: researched::Research,
     selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
+    pub(crate) item_keys: std::sync::Arc<[String]>,
     pub(crate) pages: mw_machine::BlockPages,
     haste: haste::Haste,
 }
@@ -43,6 +44,11 @@ impl Workshop {
         let (items, recipes): (ItemRegistry, RecipeRegistry) =
             default_items().map_err(|e| format!("物品表：{e:?}"))?;
         Self::with_catalog(blocks, items, &recipes)
+    }
+
+    /// 与 [`Self::new`] 相同，但不打印缺物品配方提示，供连接臂规则等只读接线查询使用。
+    pub fn new_quiet(blocks: &dyn BlockRegistry) -> Result<Self, String> {
+        mw_content::quiet_unmade(|| Self::new(blocks))
     }
 
     /// 用调用方装配好的物品与配方表建立工场，避免强行拉入未启用的扩展表。
@@ -67,6 +73,13 @@ impl Workshop {
         // 电力分片：已登记的燃料发电机接入同一电网。
         let mut power = Content::load_power_shard(&items, recipes, blocks).map_err(|e| e.0)?;
         power.install(&mut factory);
+        for spec in crate::PROCESS_SPECS {
+            if let Some(ctrl) = blocks.lookup(spec.controller_block) {
+                factory
+                    .machines
+                    .register(ctrl, spec.default_kind.machine_kind());
+            }
+        }
         crate::glow::alias_glow_blocks(&mut factory, blocks);
         factory.register_bodies(blocks);
         let tables = [&content, &chem, &shell, &shell_chem, &power];
@@ -74,7 +87,7 @@ impl Workshop {
             researched::Research::new(recipes, tables.into_iter().flat_map(|t| t.labs()));
         let mut defaults = auto_marks::default_ids(&items, recipes)?;
         defaults.retain(|id| !research.all().contains(id));
-        let choices = choices::Choices::new(
+        let mut choices = choices::Choices::new(
             [
                 &mut content,
                 &mut chem,
@@ -86,7 +99,14 @@ impl Workshop {
             &auto_marks::manual_ids(recipes),
             &research.all(),
         );
-        let mut choices = choices;
+        for spec in crate::PROCESS_SPECS {
+            if let (Some(ctrl), Some(station)) = (
+                blocks.lookup(spec.controller_block),
+                blocks.lookup(spec.station_block),
+            ) {
+                choices.alias_station(ctrl, station);
+            }
+        }
         for key in auto_marks::PICK_FIRST {
             if let Some(block) = blocks.lookup(key) {
                 choices.pick_first(block);
@@ -96,8 +116,12 @@ impl Workshop {
             &items,
             mw_content::precision::GRADED,
         ));
+        choices.install_recipe_inputs(&mut factory);
         let choices = share::shared(choices);
         let selector = researched::selector(&choices, &research);
+        let item_keys = (0..items.len())
+            .map(|i| items.get(mw_items::ItemId(i as u32)).key.clone())
+            .collect();
         Ok(Self {
             factory,
             content,
@@ -106,6 +130,7 @@ impl Workshop {
             research,
             selector,
             items,
+            item_keys,
             pages: Default::default(),
             haste: Default::default(),
         })
@@ -233,6 +258,11 @@ impl Workshop {
     /// 这种方块有没有加工配方。
     pub fn has_recipes(&self, block: mw_world::BlockId) -> bool {
         self.choices.has(block)
+    }
+
+    /// 某个工位全部配方用到的输入物品编号（供工艺结构入口口开容量）。
+    pub(crate) fn station_inputs(&self, block: mw_world::BlockId) -> Vec<u32> {
+        self.choices.station_inputs(block)
     }
 
     /// 该位置的机器放进 `item` 时自动会做的配方（默认配方）。没有机器或不能加工该料为 `None`。

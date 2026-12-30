@@ -1,0 +1,60 @@
+{
+  "base:glass_pane_pink": {
+    "faces": {
+      "all": "glass_pink"
+    },
+    "inside": {
+      "tint": "#f4a8c0"
+    },
+    "joins": "line",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_pink",
+            "east": "glass_pink",
+            "north": "glass_pink",
+            "south": "glass_pink",
+            "up": "glass_edge_pink",
+            "west": "glass_pink"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_pink",
+            "east": "glass_pink",
+            "north": "glass_pink",
+            "south": "glass_pink",
+            "up": "glass_edge_pink",
+            "west": "glass_pink"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}

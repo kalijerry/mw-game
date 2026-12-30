@@ -1,17 +1,22 @@
 //! 物理域测试。夹具 [`Host`] 用 `mw_world` 的世界与注册表实现只读视图。
 
 mod bodies;
+mod cave_sim;
 mod codec;
+mod composter;
 mod domain;
 mod falling;
 mod far;
 mod flood;
 mod gravity_cluster;
+mod growth;
 mod leaves;
 mod notice;
 mod parity;
 mod schedule;
 mod sim_freeze;
+mod waterlog;
+mod weather_sim;
 
 use crate::cells::bp;
 use crate::{PhysicsRead, Pos, Proposed};
@@ -42,6 +47,17 @@ impl PhysicsRead for Host {
     fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
         let at = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
         self.world.chunk(at).map(|c| c.palette().to_vec())
+    }
+
+    fn waterlog(&self, pos: Pos) -> Option<mw_world::FluidInfo> {
+        self.world.waterlog(bp(pos))
+    }
+
+    fn chunk_waterlog(&self, chunk: Pos) -> Option<Vec<(usize, mw_world::FluidInfo)>> {
+        let at = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        self.world
+            .waterlog_chunk(at)
+            .map(|m| m.iter().map(|(&k, &v)| (usize::from(k), v)).collect())
     }
 }
 

@@ -13,11 +13,13 @@ mod edit;
 mod fall;
 mod fleet;
 mod frontier_landmarks;
+mod guns;
 mod hamlet_landmarks;
 #[cfg(feature = "factory")]
 mod landmark;
 mod look;
 mod machines;
+mod naval_fx;
 mod passengers;
 mod remote;
 mod ring;
@@ -36,6 +38,7 @@ pub use fleet::{
     CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
     FleetEntryView, Gauge, VehicleCenterMarks,
 };
+pub use naval_fx::{NavalFxCue, NavalFxKind};
 pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
@@ -98,6 +101,8 @@ pub(crate) struct SpaceHost {
     told: Option<remote::Told>,
     /// 车队。
     yard: Option<fleet::Yard>,
+    /// 当前维度的炮位和舰炮快照。
+    guns: guns::Guns,
     /// 附着空间内的重力方块物理与渲染宿主。
     fall: fall::FallHost,
     /// 载具和大环上的机器，工厂知道哪些。
@@ -136,6 +141,8 @@ pub(crate) struct SpaceHost {
     riders: passengers::Told,
     /// 各向异性装甲叠加层、脏区块斜置变形与爆裂粒子线索宿主。
     armor_draw: armor_draw::ArmorDrawHost,
+    /// 海战炮口、受击火花/碎片、水柱与舱室进水表现宿主。
+    naval_fx: naval_fx::NavalFxHost,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
     /// 自己的身体怎么站，第三人称、影子和倒影用。

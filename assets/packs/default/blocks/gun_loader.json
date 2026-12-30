@@ -1,0 +1,73 @@
+{
+  "base:gun_loader": {
+    "faces": {
+      "all": "vehicle_brass"
+    },
+    "feature": "factory",
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "vehicle_frame"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            4,
+            15
+          ]
+        },
+        {
+          "faces": {
+            "all": "vehicle_brass"
+          },
+          "from": [
+            3,
+            4,
+            3
+          ],
+          "to": [
+            7,
+            14,
+            13
+          ]
+        },
+        {
+          "faces": {
+            "all": "vehicle_brass"
+          },
+          "from": [
+            9,
+            4,
+            3
+          ],
+          "to": [
+            13,
+            14,
+            13
+          ]
+        },
+        {
+          "faces": {
+            "all": "vehicle_frame"
+          },
+          "from": [
+            2,
+            14,
+            2
+          ],
+          "to": [
+            14,
+            16,
+            14
+          ]
+        }
+      ]
+    }
+  }
+}

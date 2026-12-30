@@ -8,6 +8,11 @@ use mw_world::fluid_def::FluidKindDef;
 use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, ChunkPos, Registry};
 use std::collections::BTreeMap;
 
+enum DefSlot {
+    Static(&'static BlockDef),
+    Owned(u32),
+}
+
 /// 存档方块表上的方块规则。
 ///
 /// 存档只记名称与编号，下落、流体与需支撑等属性按名称取自参考注册表；
@@ -15,7 +20,8 @@ use std::collections::BTreeMap;
 /// 再按名称换回存档编号，存档里没有对应方块的液位视为不可流入。
 pub(in crate::authority) struct PhysicsBlocks {
     reference: &'static Registry,
-    defs: Vec<BlockDef>,
+    defs: Vec<DefSlot>,
+    owned: Vec<BlockDef>,
     ids: BTreeMap<String, BlockId>,
     /// 参考编号到存档编号。
     back: BTreeMap<BlockId, BlockId>,
@@ -29,13 +35,14 @@ impl PhysicsBlocks {
     /// 同上，参考表里没有的名称改从 `packs` 查，载具上的机器要知道自己的真实定义。
     pub(in crate::authority) fn build_with(
         names: &[String],
-        packs: Option<&Registry>,
+        packs: Option<&'static Registry>,
     ) -> Result<Self> {
         let reference = reference()?;
-        let other = |name: &str| packs?.def(packs?.lookup(name)?).cloned();
+        let other = |name: &str| packs?.def(packs?.lookup(name)?);
         let mut out = Self {
             reference,
             defs: Vec::with_capacity(names.len()),
+            owned: Vec::new(),
             ids: BTreeMap::new(),
             back: BTreeMap::new(),
         };
@@ -46,12 +53,15 @@ impl PhysicsBlocks {
             if let Some(r) = known {
                 out.back.entry(r).or_insert(id);
             }
-            out.defs.push(
-                known
-                    .and_then(|r| reference.def(r).cloned())
-                    .or_else(|| other(name))
-                    .unwrap_or_else(|| BlockDef::solid(name, 1)),
-            );
+            let slot = match known.and_then(|r| reference.def(r)).or_else(|| other(name)) {
+                Some(def) => DefSlot::Static(def),
+                None => {
+                    let idx = out.owned.len() as u32;
+                    out.owned.push(BlockDef::solid(name, 1));
+                    DefSlot::Owned(idx)
+                }
+            };
+            out.defs.push(slot);
         }
         Ok(out)
     }
@@ -59,7 +69,10 @@ impl PhysicsBlocks {
 
 impl BlockRegistry for PhysicsBlocks {
     fn def(&self, id: BlockId) -> Option<&BlockDef> {
-        self.defs.get(id.0 as usize)
+        match self.defs.get(id.0 as usize)? {
+            DefSlot::Static(def) => Some(*def),
+            DefSlot::Owned(idx) => self.owned.get(*idx as usize),
+        }
     }
     fn lookup(&self, name: &str) -> Option<BlockId> {
         self.ids.get(name).copied()
@@ -78,9 +91,9 @@ impl BlockRegistry for PhysicsBlocks {
 }
 
 /// 一次推进用的只读世界：地形快照加方块规则。
-pub(super) struct Cells<'a> {
-    pub(super) terrain: &'a TerrainSnapshot,
-    pub(super) blocks: &'a PhysicsBlocks,
+pub(in crate::authority) struct Cells<'a> {
+    pub(in crate::authority) terrain: &'a TerrainSnapshot,
+    pub(in crate::authority) blocks: &'a PhysicsBlocks,
 }
 
 impl mw_world::BlockAccess for Cells<'_> {

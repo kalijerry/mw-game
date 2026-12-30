@@ -937,6 +937,7 @@ dependencies = [
 name = "mw-cheats"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vehicle-plan",
 ]
 
@@ -972,6 +973,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-physics",
+ "mw-vitals",
  "serde",
  "serde_json",
 ]
@@ -1167,6 +1169,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enemy-ship"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
+]
+
+[[package]]
 name = "mw-expedition"
 version = "0.2.0"
 dependencies = [
@@ -1303,6 +1313,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-geartrain"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-genome"
 version = "0.2.0"
 dependencies = [
@@ -1322,6 +1339,25 @@ name = "mw-gridstore"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+]
+
+[[package]]
+name = "mw-gun-deck"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
+ "mw-space-store",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-gunnery"
+version = "0.2.0"
+dependencies = [
+ "mw-armor",
+ "mw-coord",
+ "mw-motion",
 ]
 
 [[package]]
@@ -1416,6 +1452,7 @@ name = "mw-machine"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-geartrain",
  "mw-items",
  "mw-logistics",
  "mw-millrace",
@@ -1745,6 +1782,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-gates"
+version = "0.2.0"
+dependencies = [
+ "mw-gates",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-gear"
 version = "0.2.0"
 dependencies = [
@@ -1824,6 +1869,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-optics",
+ "mw-oredist",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
@@ -2045,6 +2091,7 @@ dependencies = [
  "mw-casting",
  "mw-cheats",
  "mw-circuit",
+ "mw-combat",
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
@@ -2052,9 +2099,12 @@ dependencies = [
  "mw-core",
  "mw-crashdump",
  "mw-crew",
+ "mw-enemy-ship",
  "mw-factory-host",
  "mw-fleet",
  "mw-forge-ring",
+ "mw-gun-deck",
+ "mw-gunnery",
  "mw-hamlet",
  "mw-items",
  "mw-journal",
@@ -2201,6 +2251,7 @@ dependencies = [
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gates",
  "mw-mod-gear",
  "mw-mod-haul",
  "mw-mod-highbay",

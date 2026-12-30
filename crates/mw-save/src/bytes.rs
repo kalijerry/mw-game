@@ -21,6 +21,11 @@ impl Writer {
         self.buf.push(v);
         self
     }
+    /// 追加 2 字节小端无符号整数。
+    pub fn u16(&mut self, v: u16) -> &mut Self {
+        self.buf.extend_from_slice(&v.to_le_bytes());
+        self
+    }
     /// 追加 4 字节小端无符号整数。
     pub fn u32(&mut self, v: u32) -> &mut Self {
         self.buf.extend_from_slice(&v.to_le_bytes());
@@ -87,6 +92,11 @@ impl<'a> Reader<'a> {
     /// 读一个字节；数据不足返回 `Err`。
     pub fn u8(&mut self) -> Result<u8, String> {
         Ok(self.take(1)?[0])
+    }
+    /// 读 2 字节小端无符号整数；数据不足返回 `Err`。
+    pub fn u16(&mut self) -> Result<u16, String> {
+        let b = self.take(2)?;
+        Ok(u16::from_le_bytes([b[0], b[1]]))
     }
     /// 读 4 字节小端无符号整数；数据不足返回 `Err`。
     pub fn u32(&mut self) -> Result<u32, String> {

@@ -154,6 +154,12 @@ fn pack_registry_enforces_manifest_deps_for_pair_overrides() {
     assert_eq!(phys.override_log().len(), 1);
     assert_eq!(phys.override_log()[0].replaced_pack, "pack_a");
     assert_eq!(phys.override_log()[0].active_pack, "pack_b");
+    let built_via_builder = dep_reg
+        .physics_builder(&dep_plan)
+        .unwrap()
+        .freeze()
+        .unwrap();
+    assert_eq!(built_via_builder, phys);
 }
 
 #[cfg(feature = "farm")]

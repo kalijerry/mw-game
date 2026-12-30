@@ -147,6 +147,7 @@ pub(super) fn use_portal_block(
 
 /// 每拍扫描当前维度在线玩家的脚底与腰部方块，踏入三类传送门时自动触发换维。
 pub(super) fn step_portals(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
+    super::portal_drops::step_portal_drops(st, now_ms)?;
     let online: Vec<(PlayerId, [f64; 3])> = st
         .online_feet()
         .into_iter()
@@ -188,21 +189,29 @@ pub(super) fn enter_portal(
     now_ms: u64,
 ) -> Result<()> {
     let player = who.0;
+    let is_spectator = st.spectator(player);
     let cur = st.route.cur_dim.as_str().to_owned();
     let mut next_ledger = st.story.mainline.ledger.clone();
-    let (target, leave, landing_override) = match (block, cur.as_str()) {
+    let (target, leave, landing_override, update_story) = match (block, cur.as_str()) {
         (BLOCK_CINDER_PORTAL, OVERWORLD_DIM) => {
-            next_ledger
-                .mark_milestone(MS_ENTERED_CINDER_RIFT)
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
+            if !is_spectator {
+                next_ledger
+                    .mark_milestone(MS_ENTERED_CINDER_RIFT)
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
+            }
             let target = cinder_rift_id()?;
-            ensure_cinder_arrival(st, &target)?;
-            (target, Some(feet), None)
+            if !is_spectator {
+                ensure_cinder_arrival(st, &target)?;
+            }
+            (target, Some(feet), None, !is_spectator)
         }
-        (BLOCK_CINDER_PORTAL, CINDER_RIFT_DIM) => (overworld_id()?, Some(feet), None),
+        (BLOCK_CINDER_PORTAL, CINDER_RIFT_DIM) => {
+            (overworld_id()?, Some(feet), None, !is_spectator)
+        }
         (BLOCK_SANCTUM_PORTAL, OVERWORLD_DIM) => {
-            // 击败首领才会开启归途星门。不能让玩家进入既不刷首领、也没有出口的圣所。
-            if st.server.srv_world.peaceful()
+            // 击败首领才会开启归途星门。不能让玩家进入既不刷首领、也没有出口的圣所；旁观者可直接穿门观察。
+            if !is_spectator
+                && st.server.srv_world.peaceful()
                 && !next_ledger.warden_spawned
                 && !next_ledger.warden_defeated
             {
@@ -214,24 +223,32 @@ pub(super) fn enter_portal(
                 let _ = st.online.chat.tell(player, hint.into());
                 return Ok(());
             }
-            next_ledger
-                .mark_milestone(MS_ENTERED_VOID_SANCTUM)
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
             let target = void_sanctum_id()?;
-            combat_boss::ensure_void_arrival(st, &target, &mut next_ledger, now_ms)?;
-            (target, Some(feet), None)
+            if !is_spectator {
+                next_ledger
+                    .mark_milestone(MS_ENTERED_VOID_SANCTUM)
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
+                combat_boss::ensure_void_arrival(st, &target, &mut next_ledger, now_ms)?;
+            }
+            (target, Some(feet), None, !is_spectator)
         }
         (BLOCK_RETURN_PORTAL, VOID_SANCTUM_DIM) => {
-            if next_ledger.record_return_victory(now_ms) {
+            if !is_spectator && next_ledger.record_return_victory(now_ms) {
                 let _ = st
                     .online
                     .chat
                     .tell(player, "终境主线通关！已返回主世界安全点。".into());
             }
-            (overworld_id()?, None, Some(return_home_feet(st, player)))
+            (
+                overworld_id()?,
+                None,
+                Some(return_home_feet(st, player)),
+                !is_spectator,
+            )
         }
         _ => return Ok(()),
     };
+    let dest = target.clone();
     switch_player_dim(
         st,
         DimTransfer {
@@ -241,10 +258,19 @@ pub(super) fn enter_portal(
             target,
             leave,
             landing_override,
-            mainline_next: Some(next_ledger),
+            mainline_next: update_story.then_some(next_ledger),
             now_ms,
         },
-    )
+    )?;
+    let arrival = landing_override
+        .or_else(|| st.players.remembered(player, dest.as_str()))
+        .or_else(|| {
+            let spawn = st.route.dim_spawns.get(&dest)?;
+            Some([0, 1, 2].map(|k| spawn[k] as f64 + if k == 1 { 1.0 } else { 0.5 }))
+        })
+        .unwrap_or(feet);
+    super::portal_drops::grant_portal_arrival_ticket(st, &dest, arrival, now_ms)?;
+    Ok(())
 }
 
 /// 归途星门返回落点：优先个人重生点，其次主世界出生点。

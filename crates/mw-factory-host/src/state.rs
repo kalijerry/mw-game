@@ -107,24 +107,20 @@ pub struct FactoryState {
     pub cold: mw_mod_cold::ColdSite,
     /// 天线、控制台和远端终端。
     pub radio: mw_mod_machine::RadioSite,
-    /// 断电记录仪。
+    /// 通用工艺结构宿主与方块名查表（窗口缺错块清单用）。
+    pub process: mw_mod_machine::ProcessSite,
+    pub(crate) process_blocks: std::collections::BTreeMap<BlockId, String>,
     pub(crate) outage: OutageSite,
-    /// 电网计量表的时段累计。
     pub(crate) meter_log: MeterLog,
-    /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
+    /// 站点宿主。
     pub sites: Option<crate::SiteHost>,
-    /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
     pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pub(crate) site_loads: crate::camera_power::CameraLoads,
     pub(crate) generation: crate::site_generation::Generation,
-    /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
-    /// 已经告诉电路的站点端口。
     pub(crate) signal_sent: crate::site_signal::Ports,
     pub(crate) pending: Option<residency::Pending>,
-    /// 工场位置索引上次写出或读入的页。
-    pub(crate) site_pages: mw_save::paged::PageLedger,
-    /// 读档时按存下的形状接回来的结构，等设备状态读回后接手。
+    pub(crate) site_pages: residency::SiteLedger,
     pub(crate) recalled: Vec<(BlockPos, BlockId)>,
 }
 
@@ -194,6 +190,8 @@ impl FactoryState {
         industry.shop.factory.plant.advance_to(now)?;
         let mut thermal = ThermalSite::install(&mut industry.shop.factory, registry);
         thermal.bind_items(industry.items());
+        let (process, process_blocks) =
+            crate::blueprints::open_process(&mut industry.shop, registry);
         let blueprints = structure_blueprints(registry);
         let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
         let mut structures = StructureSite::new(registry, &blueprints)?;
@@ -274,6 +272,8 @@ impl FactoryState {
                 dense_works,
                 quantum,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
+                process,
+                process_blocks,
                 extraction,
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),

@@ -4,6 +4,8 @@ use super::super::remote::{KIND_TAKE, KIND_WITHDRAW};
 use super::*;
 use mw_items::ItemStack;
 use mw_play::CMD_HAND;
+use mw_ui::machine::FaceIo;
+use mw_ui::slots::KeyMode;
 
 impl Deltas {
     /// 翻成 (命令种类, 物品编号, 件数)。`before`、`after` 是画这一帧前后鼠标上拿着的那堆：
@@ -46,8 +48,19 @@ impl Deltas {
 }
 
 impl MachineModel for Adapter {
+    fn hand_keys(&self) -> KeyMode {
+        match self.shape {
+            Shape::Free => KeyMode::Off,
+            _ => KeyMode::Paced,
+        }
+    }
+
     fn tone(&self) -> Tone {
         self.tone
+    }
+
+    fn face_io(&self) -> Option<[FaceIo; 6]> {
+        self.faces.map(mw_machine_ui::face_io)
     }
 
     fn readout(&self) -> Option<String> {
@@ -79,8 +92,25 @@ impl MachineModel for Adapter {
         }
     }
     fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
-        let wanted = self.ingredients.is_empty() || self.ingredients.contains(&item.0);
-        self.accepts(slot, item) && (self.shape != Shape::Machine || wanted)
+        if !self.accepts(slot, item) {
+            return false;
+        }
+        if self.shape != Shape::Machine {
+            return true;
+        }
+        recipe_allows(self.recipes().as_ref(), item)
+            .unwrap_or_else(|| self.ingredients.is_empty() || self.ingredients.contains(&item.0))
+    }
+    fn ghost(&self, slot: usize) -> Option<ItemId> {
+        if self.shape != Shape::Machine {
+            return None;
+        }
+        input_ghost(
+            &self.slots,
+            self.cells.inputs,
+            self.recipes().as_ref(),
+            slot,
+        )
     }
     fn rows(&self) -> &[String] {
         &self.rows

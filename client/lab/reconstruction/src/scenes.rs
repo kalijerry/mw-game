@@ -132,13 +132,31 @@ impl Sequence {
         start + self.variant() as f32 + (self.seed % 60) as f32 / 60.
     }
 
-    /// 向已用 [`tiles`] 初始化的渲染器上传一次地形，并设置时刻、雾和降雨。
-    pub fn upload(&self, gpu: &mut Renderer) -> Result<(), String> {
-        let terrain = self
-            .terrain
+    /// 取得缓存的静态地形网格切片，避免导出运动真值时重复建网。
+    pub(super) fn cached_meshes(&self) -> Result<&[mw_scene::voxel::ChunkMesh], String> {
+        Ok(&self.cached_terrain()?.meshes)
+    }
+
+    /// 取得缓存的静态地形数据，避免导出运动真值时重复建网。
+    fn cached_terrain(&self) -> Result<&Terrain, String> {
+        self.terrain
             .get_or_init(|| self.terrain())
             .as_ref()
-            .map_err(Clone::clone)?;
+            .map_err(Clone::clone)
+    }
+
+    /// 取得指定帧的动态生物网格，与 [`Self::animate`] 共享同一姿态源。
+    pub(super) fn actor_meshes_at(&self, index: u32) -> Vec<mw_scene::voxel::ChunkMesh> {
+        if self.scene == Scene::Meadow {
+            actor_meshes(&[self.actor(index)], u64::from(index) + 1)
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// 向已用 [`tiles`] 初始化的渲染器上传一次地形，并设置时刻、雾和降雨。
+    pub fn upload(&self, gpu: &mut Renderer) -> Result<(), String> {
+        let terrain = self.cached_terrain()?;
         let weather = WeatherRegistry::new();
         let mut env = Environment::new(DEFAULT_DAY_MS)?;
         gpu.time_of_day = self.hour() / 24.;

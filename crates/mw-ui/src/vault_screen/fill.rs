@@ -157,6 +157,7 @@ impl VaultScreen {
                 batches: batches.min(u64::from(u32::MAX)) as u32,
                 slot_deficits: Vec::new(),
                 chain_craftable_slots: Vec::new(),
+                machine_selected: None,
             });
         }
         let partial_ok = reqs
@@ -185,6 +186,7 @@ impl VaultScreen {
             batches: 0,
             slot_deficits,
             chain_craftable_slots,
+            machine_selected: None,
         })
     }
 

@@ -108,12 +108,17 @@ def building_tiles(size=16):
 
 # Survival base shapes; their geometry comes from the game, so only the tiles are named here.
 BASE_SHAPES = {"plank": "planks", "cobble": "rubble", "stone": "stone"}
-CLOTH = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
+CLOTH = (
+    "white", "black", "red", "orange", "yellow", "green", "blue", "purple",
+    "light_gray", "gray", "brown", "lime", "cyan", "light_blue", "magenta", "pink",
+)
+EXTRA_BANNERS = ("light_gray", "gray", "brown", "lime", "cyan", "light_blue", "magenta", "pink")
 
 
 def _base_blocks():
     out = {f"{m}_{s}": {"model": "faces", "faces": {"all": t}} for m, t in BASE_SHAPES.items() for s in ("slab", "stairs")}
     out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": "cloth"} for c in CLOTH})
+    out.update({f"banner_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": "cloth"} for c in EXTRA_BANNERS})
     out["ladder_wood"] = {"model": "faces", "faces": {"all": "ladder_rail"}}
     out.update(lantern_blocks())
     return out

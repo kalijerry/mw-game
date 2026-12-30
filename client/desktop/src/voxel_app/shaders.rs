@@ -10,6 +10,10 @@ mod status;
 use self::host::{from_host_tier, settle_host};
 pub(super) use start::{startup_tier, Starting};
 
+#[cfg(not(target_os = "android"))]
+use super::auto_scale::AutoScale;
+#[cfg(target_os = "android")]
+use super::mobile_scale::MobileScale as AutoScale;
 use super::Play;
 use crate::render_host::HostQuality;
 use crate::voxel_view as view;
@@ -31,7 +35,7 @@ pub(super) struct Shaders {
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
     unavailable: bool,
     /// “自动”渲染比例的判断。
-    auto: super::auto_scale::AutoScale,
+    auto: AutoScale,
 }
 
 /// 设置里的档位对应哪一档着色器。
@@ -235,9 +239,13 @@ impl Play {
         let tier = from_host_tier(self.gpu.active_tier());
         let layered = self.gpu.is_layered();
         let s = &mut self.vui.ui.ui.settings;
-        s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
         // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = layered;
+        let automatic = s.upscale.scale.is_none()
+            && s.upscale.temporal()
+            && !self.shaders.unavailable
+            && self.gpu.capabilities().upscale;
+        s.upscale.auto_scale = self.shaders.auto.choose(size, tier, automatic);
         let u = s.upscale;
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
         let temporal = u.temporal() || wants_gen;
@@ -248,6 +256,7 @@ impl Play {
             sharpness: u.sharpness(),
             glow,
             depth_blur,
+            improved_fog: s.improved_fog,
         };
         #[cfg(feature = "lab")]
         let quality = crate::lab::upscale::quality(quality);

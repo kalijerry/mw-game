@@ -11,6 +11,7 @@ use mw_vault::media::Medium;
 use mw_world::{put_pos, take_pos};
 
 const VERSION: u8 = 2;
+const VERSION_WITH_RECLAIM: u8 = 3;
 
 fn put(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend((bytes.len() as u32).to_le_bytes());
@@ -40,7 +41,12 @@ fn blob<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], String> {
 impl Orders {
     pub(crate) fn save(&self, items: &ItemRegistry) -> Result<Vec<u8>, String> {
         let names = ItemNames(items);
-        let mut out = vec![VERSION];
+        let version = if self.reclaim.is_empty() {
+            VERSION
+        } else {
+            VERSION_WITH_RECLAIM
+        };
+        let mut out = vec![version];
         out.extend(self.next_id.to_le_bytes());
         out.extend((self.list.len() as u32).to_le_bytes());
         for o in &self.list {
@@ -56,19 +62,28 @@ impl Orders {
             put(&mut out, &o.engine.save(&names)?);
             put(&mut out, &o.dispatch.save());
         }
+        if !self.reclaim.is_empty() {
+            out.extend((self.reclaim.len() as u32).to_le_bytes());
+            for (&machine, &term) in &self.reclaim {
+                out.extend(machine.to_le_bytes());
+                put_pos(&mut out, term);
+            }
+        }
         Ok(out)
     }
 
     pub(crate) fn load(bytes: &[u8], items: &ItemRegistry) -> Result<Self, String> {
         let names = ItemNames(items);
         let mut rest = bytes;
-        if take(&mut rest, 1)?[0] != VERSION {
+        let version = take(&mut rest, 1)?[0];
+        if version != VERSION && version != VERSION_WITH_RECLAIM {
             return Err("订单存档版本不认识".into());
         }
         let mut out = Self {
             next_id: u64::from_le_bytes(number(&mut rest)?),
             finished: Vec::new(),
             list: Vec::new(),
+            reclaim: std::collections::BTreeMap::new(),
         };
         for _ in 0..u32::from_le_bytes(number(&mut rest)?) {
             let id = u64::from_le_bytes(number(&mut rest)?);
@@ -92,6 +107,13 @@ impl Orders {
                 engine,
                 dispatch: Dispatch::load(blob(&mut rest)?)?,
             });
+        }
+        if version == VERSION_WITH_RECLAIM {
+            for _ in 0..u32::from_le_bytes(number(&mut rest)?) {
+                let machine = u32::from_le_bytes(number(&mut rest)?);
+                let term = take_pos(&mut rest).map_err(|e| e.to_string())?;
+                out.reclaim.insert(machine, term);
+            }
         }
         if !rest.is_empty() {
             return Err("订单存档末尾有多余数据".into());

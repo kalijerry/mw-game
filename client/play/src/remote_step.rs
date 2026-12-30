@@ -4,8 +4,7 @@ use crate::{
     survival::{Hand, Survival},
 };
 use mw_player::{FrameInput, UseAction};
-use mw_world::BlockPos;
-use mw_world::BlockRegistry as _;
+use mw_world::{BlockPos, BlockRegistry as _};
 
 impl VoxelGame {
     pub(crate) fn remote_step(
@@ -16,6 +15,7 @@ impl VoxelGame {
     ) -> (FrameOutput, bool) {
         let mut input = self.ride(self.gate_input(*input), dt); // 死着时只保留视角转动
         let mut notes = std::mem::take(&mut self.life.pending_notices);
+        self.gun_input(&mut input, dt, &mut notes);
         input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
         self.times.finish_part("vehicles");
         let mut hand = Hand::Main;
@@ -61,14 +61,14 @@ impl VoxelGame {
             input.movement.sprint = false;
             input.sprint_pressed = false;
         }
-        self.wear_effects(survival.as_deref());
+        self.wear_and_glide_effects(&mut input, survival.as_deref(), &mut notes);
         self.note_remote_magnet(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         self.times.finish_part("input");
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.times.finish_part("player");
-        self.carry_remote_drops();
+        self.step_remote_drops(dt);
         self.aim_at_home(&mut out);
         // 选区权杖和扳手点掉的这一下，不再挖、放、开窗。
         if self.step_hand_tools(&input, &mut out, survival.as_deref(), &mut notes) {
@@ -78,7 +78,7 @@ impl VoxelGame {
         }
         let held_by = survival.as_deref();
         let pre_break = self.remote_mine(&mut out.mining, out.target, &input, held_by, &mut notes);
-        self.tick_lift(&out.report); // 升降台与弹跳垫
+        self.tick_motion_events(&out.report, &mut notes); // 升降台、弹跳垫与滑翔撞墙
         if let Some(landing) = out.report.landed {
             self.bounce_on_pad(&landing);
         }
@@ -156,13 +156,8 @@ impl VoxelGame {
                 survival.as_deref(),
                 &mut notes,
             );
-        // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
-        #[cfg(feature = "farm")]
         let used = used
-            || self.pick_remote_farm(&input, &mut out, survival.as_deref()) && {
-                self.warn_remote_wear(survival.as_deref(), &mut notes);
-                true
-            };
+            || self.pick_remote_base_farming(&input, &mut out, survival.as_deref(), &mut notes);
         // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
         #[cfg(feature = "factory")]
         let cover = (!used)
@@ -170,7 +165,7 @@ impl VoxelGame {
             .flatten();
         #[cfg(feature = "factory")]
         let used = used || cover.is_some();
-        let used = used || self.pick_remote_omni(&input, &out, survival.as_deref());
+        let used = used || self.pick_remote_props(&input, &out, survival.as_deref());
         let used = used || self.pick_custom_use(&input, &out);
         if !used {
             ask = self.pick_window(&input, &out, survival.as_deref());

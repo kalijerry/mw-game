@@ -20,9 +20,14 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
     st.tick_load_tickets();
     st.step_world()
         .map(|_| st.reconcile_residency())
+        .and_then(|_| st.step_warp_pearls())
         .and_then(|_| st.step_wildlife())
+        .and_then(|_| st.step_base_ecology())
         .and_then(|_| st.step_nature())
         .and_then(|_| st.step_fleet())
+        .and_then(|_| st.step_guns())
+        .and_then(|_| st.step_enemy_ships())
+        .and_then(|_| st.step_wreck_salvage())
         .and_then(|_| st.step_space_fall())
         .and_then(|_| st.step_passengers())
         .and_then(|_| st.step_hamlets())
@@ -34,6 +39,9 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_packs())
         .and_then(|_| st.step_factory())
         .and_then(|_| st.step_hoppers())
+        .and_then(|_| st.step_copper_golems())
+        .and_then(|_| st.step_emitters())
+        .and_then(|_| st.step_jukeboxes())
 }
 
 pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
@@ -51,7 +59,10 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|()| st.step_forces())
         .and_then(|()| st.step_armor_enchants())
         .and_then(|()| st.tick_life())
+        .and_then(|()| st.step_brewing())
+        .and_then(|()| st.step_cauldrons())
         .and_then(|()| st.step_campfires())
+        .and_then(|()| st.step_furnaces())
         .and_then(|()| st.step_freight())
         .and_then(|()| st.step_supply())
         .and_then(|()| super::quest::step(st))

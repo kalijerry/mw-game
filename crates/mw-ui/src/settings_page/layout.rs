@@ -30,6 +30,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Glow),
             Cell::Field(Field::GlobalLight),
             Cell::Field(Field::DepthBlur),
+            Cell::Field(Field::ImprovedFog),
             // ③ 超分与帧生成
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
@@ -57,6 +58,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::InvertPadY),
             Cell::Field(Field::Comfort),
             Cell::Field(Field::ReducedMotion),
+            Cell::Field(Field::Subtitles),
             Cell::Field(Field::SprintFov),
             Cell::Field(Field::VehicleTilt),
             Cell::Field(Field::BlastShake),
@@ -73,11 +75,13 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::MuteUnfocused),
             Cell::Field(Field::SpatialAudio),
             Cell::Field(Field::AudioMusic),
+            Cell::Field(Field::MusicGap),
             Cell::Field(Field::AudioAmbient),
             Cell::Field(Field::AudioBlocks),
             Cell::Field(Field::AudioMovement),
             Cell::Field(Field::AudioCreatures),
             Cell::Field(Field::AudioUi),
+            Cell::SoundMute,
         ],
     ),
     ("settings.tab.interface", INTERFACE),
@@ -101,6 +105,8 @@ pub enum Cell {
     Keys,
     /// 打开手柄按键设置。
     PadBinds,
+    /// 打开单独静音列表。
+    SoundMute,
     /// 打开性能测试页。
     PerfTest,
 }
@@ -125,6 +131,7 @@ const FOOT_H: f32 = 34.0;
 pub(super) const BAR_W: f32 = 6.0;
 /// 双列分界：内容视口至少这么宽才排两列。
 const MIN_TWO_COL_W: f32 = 440.0;
+const PREVIEW_W: f32 = 206.0;
 
 /// 当前窗口大小下的设置页几何。
 pub(super) struct Geometry {
@@ -133,6 +140,7 @@ pub(super) struct Geometry {
     pub(super) panel: Rect,
     pub(super) tabs: Vec<Rect>,
     pub(super) viewport: Rect,
+    pub(super) preview: Option<Rect>,
     pub(super) cols: usize,
     pub(super) cell_w: f32,
     pub(super) desc_rect: Rect,
@@ -188,7 +196,7 @@ pub(super) fn build_rows(
     (rows, offsets, y)
 }
 
-pub(super) fn geometry(size: (f32, f32)) -> Geometry {
+pub(super) fn geometry(size: (f32, f32), show_preview: bool) -> Geometry {
     let bp = Breakpoint::from_size(size.0, size.1);
     let sidebar = bp != Breakpoint::Compact && size.0 >= 760.0;
     let max_w = if !sidebar {
@@ -230,7 +238,7 @@ pub(super) fn geometry(size: (f32, f32)) -> Geometry {
         (width - 2.0 * PAD).max(80.0),
         desc_h,
     );
-    let (tabs, viewport) = if sidebar {
+    let (tabs, mut viewport) = if sidebar {
         let nav_x = panel.x + PAD;
         let tabs = (0..TABS.len())
             .map(|i| Rect::new(nav_x, body_top + i as f32 * 36.0, SIDEBAR_W, 32.0))
@@ -256,6 +264,15 @@ pub(super) fn geometry(size: (f32, f32)) -> Geometry {
         let vp_h = (desc_rect.y - vp_y - 6.0).max(60.0);
         (tabs, Rect::new(panel.x + PAD, vp_y, vp_w, vp_h))
     };
+    let preview = (show_preview && sidebar).then(|| {
+        viewport.w -= PREVIEW_W + GAP;
+        Rect::new(
+            viewport.right() + BAR_W + 4.0 + GAP,
+            viewport.y,
+            PREVIEW_W,
+            viewport.h.min(322.0),
+        )
+    });
     let cols = if viewport.w >= MIN_TWO_COL_W { 2 } else { 1 };
     let cell_w = ((viewport.w - GAP * (cols as f32 - 1.0)) / cols as f32).max(100.0);
     Geometry {
@@ -264,6 +281,7 @@ pub(super) fn geometry(size: (f32, f32)) -> Geometry {
         panel,
         tabs,
         viewport,
+        preview,
         cols,
         cell_w,
         desc_rect,

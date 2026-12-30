@@ -10,11 +10,12 @@ mw-core
 mw-crew
 mw-diet
 mw-factory-host
+mw-far-terrain
 mw-fleet
-mw-fluidfield
 mw-forge-ring
 mw-gear
-mw-hamlet
+mw-gun-deck
+mw-gunnery
 mw-items
 mw-landmark
 mw-logistics
@@ -28,7 +29,6 @@ mw-passengers
 mw-physics
 mw-player
 mw-player-store
-mw-power
 mw-ring
 mw-ruins
 mw-runtime
@@ -36,14 +36,12 @@ mw-sandbox
 mw-save
 mw-scene
 mw-sculpt
-mw-sites
 mw-space
 mw-space-fall
 mw-space-mesh
 mw-space-store
 mw-space-walk
 mw-stream
-mw-trace
 mw-transport
 mw-vault
 mw-vault-host

@@ -10,7 +10,7 @@ use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
 use mw_coord::Coord;
 use mw_factory_host::PourClock;
-use mw_fleet::{Catalog, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
+use mw_fleet::{BlockLog, Catalog, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 use mw_worldgen::Palette;
@@ -118,7 +118,8 @@ impl Decks {
                 eprintln!("mw-network: {} 辆载具读不懂，原样留在存档里", bad.len());
             }
             self.restore_loose_keys(&mut yard);
-            self.known = yard.fleet.keys().map(|k| (k, self.stamp)).collect();
+            let fresh = |k| (k, BlockLog::new(self.stamp));
+            self.known = yard.fleet.keys().map(fresh).collect();
             self.stamp += 1;
             self.yard = Some(yard);
         }
@@ -134,16 +135,20 @@ impl AuthorityState {
         }
         self.let_go_adrift();
         if !self.decks.any_craft() {
+            self.dim.decks.craft_terrain = Default::default();
             return Ok(());
         }
         self.dim.decks.ready(&self.catalog.block_names)?;
         let now = self.world.now_ms();
         self.check_drivers(now);
+        self.land_gun_hits(now);
+        self.hold_craft_terrain(now);
         let (_, terrain) = self
             .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;
+        let wrecks = self.wreck_candidates(false);
         let pre_poses = self.space_drop_poses();
         let decks = &mut self.dim.decks;
         let ring_decks = decks.ring_decks(now, &self.motion.physics);
@@ -159,6 +164,7 @@ impl AuthorityState {
         yard.prune_loose();
         let has_loose = yard.has_settled_loose();
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
+            self.stage_destroyed_wrecks(wrecks);
             let drops = self.gone_space_drops_payload(&out.gone, &pre_poses);
             self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)?;
         }

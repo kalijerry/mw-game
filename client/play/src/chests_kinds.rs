@@ -6,9 +6,50 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 29] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 69] = [
     ("base:crafter", 10),
+    ("base:jukebox", 1),
+    ("base:dispenser", 9),
+    ("base:dispenser:east", 9),
+    ("base:dispenser:south", 9),
+    ("base:dispenser:west", 9),
+    ("base:dispenser:up", 9),
+    ("base:dispenser:down", 9),
+    ("base:dropper", 9),
+    ("base:dropper:east", 9),
+    ("base:dropper:south", 9),
+    ("base:dropper:west", 9),
+    ("base:dropper:up", 9),
+    ("base:dropper:down", 9),
     ("base:chest", CHEST_SLOTS),
+    // 内容按玩家各存一份，服务端按发问人回内容。
+    ("base:bound_chest", CHEST_SLOTS),
+    ("base:portable_box", CHEST_SLOTS),
+    ("base:portable_box_white", CHEST_SLOTS),
+    ("base:portable_box_orange", CHEST_SLOTS),
+    ("base:portable_box_magenta", CHEST_SLOTS),
+    ("base:portable_box_light_blue", CHEST_SLOTS),
+    ("base:portable_box_yellow", CHEST_SLOTS),
+    ("base:portable_box_lime", CHEST_SLOTS),
+    ("base:portable_box_pink", CHEST_SLOTS),
+    ("base:portable_box_gray", CHEST_SLOTS),
+    ("base:portable_box_light_gray", CHEST_SLOTS),
+    ("base:portable_box_cyan", CHEST_SLOTS),
+    ("base:portable_box_purple", CHEST_SLOTS),
+    ("base:portable_box_blue", CHEST_SLOTS),
+    ("base:portable_box_brown", CHEST_SLOTS),
+    ("base:portable_box_green", CHEST_SLOTS),
+    ("base:portable_box_red", CHEST_SLOTS),
+    ("base:portable_box_black", CHEST_SLOTS),
+    ("base:trapped_chest", CHEST_SLOTS),
+    ("base:copper_chest", CHEST_SLOTS),
+    ("base:copper_chest_exposed", CHEST_SLOTS),
+    ("base:copper_chest_weathered", CHEST_SLOTS),
+    ("base:copper_chest_oxidized", CHEST_SLOTS),
+    ("base:waxed_copper_chest", CHEST_SLOTS),
+    ("base:waxed_copper_chest_exposed", CHEST_SLOTS),
+    ("base:waxed_copper_chest_weathered", CHEST_SLOTS),
+    ("base:waxed_copper_chest_oxidized", CHEST_SLOTS),
     ("base:work_depot", CHEST_SLOTS),
     ("base:hopper", 5),
     ("base:hopper_east", 5),
@@ -62,4 +103,12 @@ pub(crate) fn resolve(registry: &dyn BlockRegistry) -> Vec<(BlockId, usize, Opti
         .chain(DRAWER_KINDS.iter().map(|&(name, n, c)| (name, n, Some(c))))
         .filter_map(|(name, n, cap)| registry.lookup(name).map(|b| (b, n, cap)))
         .collect()
+}
+
+/// 在既有方块表末尾追加万象仪、活塞与音符盒、六向发射器/投掷器与六向侦测器，避免扰动旧编号。
+pub(crate) fn register_tail_blocks(registry: &mut mw_world::Registry) -> Result<(), String> {
+    mw_sandbox::omni::register_omni_block(registry)?;
+    mw_circuit::register_actuator_blocks(registry)?;
+    mw_sandbox::emitter::register_emitter_blocks(registry)?;
+    mw_circuit::register_observer_blocks(registry)
 }

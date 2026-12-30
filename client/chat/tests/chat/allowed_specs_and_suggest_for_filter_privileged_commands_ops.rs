@@ -6,25 +6,30 @@ use super::*;
 fn allowed_specs_and_suggest_for_filter_privileged_commands() {
     let non_priv: Vec<&str> = spec::allowed_specs(false).map(|s| s.name).collect();
     assert_eq!(spec::allowed_specs(true).count(), SPECS.len());
-    assert_eq!(non_priv.len(), 14);
+    assert_eq!(non_priv.len(), 17);
     let priv_cmds = "gamemode tp time weather give clear fly speed gravity kill heal spawnpoint";
     for name in priv_cmds.split_ascii_whitespace() {
         assert!(!non_priv.contains(&name), "{name} should be privileged");
     }
     let open_cmds =
-        "help pos seed cheats map minimap waypoint dock me clearchat diet spawn home sethome";
+        "help pos seed cheats map minimap waypoint dock me msg teammsg friends clearchat diet spawn home sethome";
     for name in open_cmds.split_ascii_whitespace() {
         assert!(non_priv.contains(&name), "{name} should be non-privileged");
     }
     assert!(spec::suggest_for("/g", false).is_empty());
     assert_eq!(
         spec::suggest_for("/g", true),
-        vec!["/gamemode", "/give", "/gravity"]
+        vec!["/gamemode", "/gamerule", "/give", "/gravity"]
     );
     assert!(spec::suggest_for("/help g", false).is_empty());
     assert_eq!(
         spec::suggest_for("/help g", true),
-        vec!["/help gamemode", "/help give", "/help gravity"]
+        vec![
+            "/help gamemode",
+            "/help gamerule",
+            "/help give",
+            "/help gravity"
+        ]
     );
     assert_eq!(spec::suggest_for("/tp ", false), vec!["/tp @s"]);
     assert_eq!(spec::suggest_for("/teleport @", true), vec!["/teleport @s"]);
@@ -35,7 +40,7 @@ fn allowed_specs_and_suggest_for_filter_privileged_commands() {
 fn tab_cycles_candidates_and_escape_closes() {
     let mut c = Chat::default();
     c.open("/t");
-    for want in ["/time", "/tntspeed", "/tp", "/time"] {
+    for want in ["/teammsg", "/time", "/tntspeed", "/tp", "/teammsg"] {
         c.key(ChatKey::Tab);
         assert_eq!(c.line.text(), want);
     }

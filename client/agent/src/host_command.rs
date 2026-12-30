@@ -18,9 +18,11 @@ pub(crate) fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String>
             let (mode, name) = match m {
                 GameMode::Creative => (Mode::Creative, "创造"),
                 GameMode::Survival => (Mode::Survival, "生存"),
+                GameMode::Adventure => (Mode::Adventure, "冒险"),
+                GameMode::Spectator => (Mode::Spectator, "旁观"),
             };
             s.mode = mode;
-            s.game.allow_flight(mode == Mode::Creative);
+            s.game.allow_flight(mode.has_flight());
             Ok(vec![format!("已切换到{name}模式")])
         }
         Command::Tp(to @ (TpTarget::Coords(_) | TpTarget::Spawn)) => {
@@ -87,6 +89,7 @@ pub(crate) fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String>
             Ok(vec![format!("重力已切换为 {} m/s²", if old { 32 } else { 20 })])
         }
         Command::Forceload(op) => Ok(vec![words(s.server_line(&op.line())?)]),
+        Command::Shell(power) => Ok(vec![words(s.server_line(&format!("/shell {power}"))?)]),
         Command::Kill => Ok(vec![words(s.server_line("/kill")?)]),
         other => match other.cheat() {
             Some(cheat) => Ok(vec![words(s.server_line(&cheat.line())?)]),

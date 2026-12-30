@@ -82,6 +82,8 @@ whole_machine_topics! {
     driveline_items,
     board_items,
     retrofit_items,
+    process_sample_items,
+    deposit_extractor_items,
 }
 
 pub mod catalog;
@@ -95,6 +97,7 @@ mod content_lines;
 mod content_recipes;
 mod content_shell;
 mod content_unmade;
+pub use content_unmade::quiet_unmade;
 pub mod cross_pack_synergy;
 mod data;
 mod defaults;

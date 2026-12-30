@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "tool_rock_saw_t3",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "237bfb33-e8e0-5996-b5a7-56eb4d7b9fa7",
+			"name": "tool_rock_saw_t3",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"237bfb33-e8e0-5996-b5a7-56eb4d7b9fa7"
+	],
+	"textures": [
+		{
+			"uuid": "272cd910-cca9-5ad6-9977-5836e99d66c5",
+			"name": "tool_rock_saw_t3.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABKUlEQVR4nGNgoDZQVzP7D8MwPkkGdE5e9v/Zm8f/QTRIM4zGZRATuu2xkbYMi5cfBvPl1fUZjE21GZJyC3BayATTCLJp/7G1KJLObo4MXa1TMLyHrIYRJjF10WyGs6evwiVANsP4e3ftZ3j4/ilC16s3DDdvnWJE8cJZNM3ZJZVgGgaSOuvgmEFMBB64jDAXgBUh+RXZBfNWLmFQsDaEyzn5+TLMS8wDu4IFJABigAxB1oTsfJDmVcEccAPC1m6Gs1mQAwRZU1l1DjwAHxw9zxDGgHABMmBB5sybPAHDMFBMgLyADEAGYhhwExqqyGHy8OZFhnk3L4IDDUUzUiywYHUXAwNDeW4UOFxAmkFhANOI1wvYXAMHUM3ocpgK0YC6jRck5SE5m6oAADd/ml9+SvXYAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-call"
+}

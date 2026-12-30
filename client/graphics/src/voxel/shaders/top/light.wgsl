@@ -82,10 +82,12 @@ fn turfy(s: Skin) -> f32 {
     return greenness(s.albedo) * smoothstep(0.45, 0.65, s.rough) * (1. - s.metal);
 }
 
-// 湿草坪逆着低太阳看，光穿过挂水的叶尖，整片发亮，被草影一道道切断；太阳高或顺着光时看不见。
+// 湿草坪逆着低太阳看，光穿过挂水的叶尖，整片发亮，被草影一道道切断；太阳高、夜间或顺着光时看不见。
 fn dewy(v: vec3<f32>) -> f32 {
+    let sun_share = select(1., clamp(day.haze.w, 0., 1.), layered_rain());
+    if sun_share <= 0. { return 0.; }
     let facing = max(-dot(v.xz, g.sun.xz), 0.);
-    return DEW_SHINE * facing * facing * (1. - smoothstep(0.3, 0.5, g.sun.y));
+    return DEW_SHINE * facing * facing * (1. - smoothstep(0.3, 0.5, g.sun.y)) * sun_share;
 }
 
 // 同一条亮带的正中间：叶尖上连成片的水膜像起伏很小的水面，低太阳在正前方映出一条又窄又长的白光。
@@ -107,11 +109,16 @@ fn gleaming(v: vec3<f32>, n: vec3<f32>) -> f32 {
 
 // 相对相机的一点上水膜厚不厚：草根低的地方存得住水，反光连成片；高出来的地方只挂着水珠，亮带在那里断开。
 fn filmed(at: vec3<f32>) -> f32 {
+    // 此时 gleaming 的低太阳权重已经为零，省下两次三维噪声。
+    if g.sun.y >= 0.5 { return 1.; }
+    let sun_share = select(1., clamp(day.haze.w, 0., 1.), layered_rain());
+    // 夜间不再给湿草坪叠暖色低太阳反光，同时省下两次三维噪声。
+    if sun_share <= 0. { return 0.; }
     let eye = floor(g.eye_time.xyz);
     let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
     let local = at + (g.eye_time.xyz - eye);
     let low = puff(base, local, 1, 2) * 0.6 + puff(base, local, 5, 4) * 0.4;
-    return mix(0.12, 1.6, smoothstep(0.42, 0.58, low));
+    return mix(0.12, 1.6, smoothstep(0.42, 0.58, low)) * sun_share;
 }
 
 // 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；

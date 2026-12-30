@@ -8,6 +8,7 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_containers::hopper::{port, HopperWorld};
 use mw_mod_containers::{Chest, Containers};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use std::collections::BTreeSet;
 
 pub(super) struct PortWorld<'a> {
     pub(super) world: &'a World,
@@ -15,6 +16,8 @@ pub(super) struct PortWorld<'a> {
     pub(super) chests: &'a mut Containers,
     /// 库网自己的物品表。和箱子那份互不相通，进出时附加数据的句柄要换过来。
     pub(super) items: &'a ItemRegistry,
+    /// 当前正在播放、禁止库网导入端口抽盘的唱片机坐标集合。
+    pub(super) playing_jukeboxes: &'a BTreeSet<[Coord; 3]>,
 }
 
 fn at(p: [Coord; 3]) -> BlockPos {
@@ -35,6 +38,10 @@ impl HopperWorld for PortWorld<'_> {
         Some(chest.slots().iter().map(|s| s.map(own)).collect())
     }
 
+    fn memory(&self, pos: [Coord; 3]) -> Option<mw_mod_containers::Memory> {
+        self.chests.get(pos)?.memory().cloned()
+    }
+
     fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         let theirs = std::sync::Arc::clone(self.chests.items());
         let back = |s: ItemStack| theirs.adopt(s, self.items);
@@ -47,9 +54,18 @@ impl HopperWorld for PortWorld<'_> {
         let owner = locks.get(from).map_or(0, |a| a.owner());
         locks.allows(target, owner)
     }
+
+    fn jukebox_can_extract(&self, pos: [Coord; 3]) -> bool {
+        !self.playing_jukeboxes.contains(&pos)
+    }
 }
 
 impl FactoryHost {
+    /// 绑定本刻正在播放的唱片机集合，避免库网导入端口抽走播放中的唱片。
+    pub(in crate::authority) fn bind_playing_jukeboxes(&mut self, playing: BTreeSet<[Coord; 3]>) {
+        self.playing_jukeboxes = playing;
+    }
+
     /// 恢复开头或日志刚改过地形时，查询接口前先把方块变动交给库网。
     pub(in crate::authority) fn port_mirror_stale(&self, terrain_end: u64) -> bool {
         self.vault.is_some() && self.terrain_cursor != Some(terrain_end)
@@ -101,8 +117,44 @@ impl FactoryHost {
             blocks: &v.blocks,
             chests,
             items: &v.items,
+            playing_jukeboxes: &self.playing_jukeboxes,
         };
         let tanks = (&mut self.state, &self.mirror);
         v.net.tick_ports(&mut world, &v.items, dt_ms, Some(tanks))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    #[test]
+    fn port_world_blocks_extracting_playing_jukebox() {
+        let items = Arc::new(ItemRegistry::from_json(r#"{"items":[],"recipes":[]}"#).unwrap());
+        let world = World::new();
+        let blocks = mw_world::Registry::new();
+        let mut chests = Containers::new(items.clone());
+        let jb = [4, 1, 2];
+        let mut playing = BTreeSet::new();
+        playing.insert(jb);
+        let port = PortWorld {
+            world: &world,
+            blocks: &blocks,
+            chests: &mut chests,
+            items: &items,
+            playing_jukeboxes: &playing,
+        };
+        assert!(!port.jukebox_can_extract(jb));
+        assert!(port.jukebox_can_extract([4, 1, 3]));
+        let idle = BTreeSet::new();
+        let port_idle = PortWorld {
+            world: &world,
+            blocks: &blocks,
+            chests: &mut chests,
+            items: &items,
+            playing_jukeboxes: &idle,
+        };
+        assert!(port_idle.jukebox_can_extract(jb));
     }
 }

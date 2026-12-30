@@ -46,6 +46,11 @@ fn create_page_picks_creative_mode_shows_note_and_resets() {
             flat: false,
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
+            world_options: mw_ui::WorldOptionsSelection {
+                mode: mw_ui::CreateModeChoice::Creative,
+                ..Default::default()
+            },
         }]
     );
 
@@ -97,6 +102,11 @@ fn keyboard_toggles_creative_mode_on_sandbox_host() {
             flat: false,
             packs: PackSelection::sandbox_only(),
             edition: EditionChoice::Full,
+            gamerules: Default::default(),
+            world_options: mw_ui::WorldOptionsSelection {
+                mode: mw_ui::CreateModeChoice::Creative,
+                ..Default::default()
+            },
         }]
     );
 }

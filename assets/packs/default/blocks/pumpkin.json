@@ -1,0 +1,10 @@
+{
+  "base:pumpkin": {
+    "model": "faces",
+    "faces": {
+      "up": "terracotta",
+      "side": "cloth_orange",
+      "down": "terracotta"
+    }
+  }
+}

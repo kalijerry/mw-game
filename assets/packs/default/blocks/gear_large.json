@@ -1,0 +1,10 @@
+{
+  "base:gear_large": {
+    "faces": {
+      "all": "rig_brass"
+    },
+    "feature": "factory",
+    "model": "faces",
+    "rig": "gear_large"
+  }
+}

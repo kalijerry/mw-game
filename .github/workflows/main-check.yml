@@ -70,6 +70,16 @@ jobs:
           WORKSPACE: ${{ matrix.workspace }}
           GOOD: ${{ steps.seen.outputs.good }}
         run: python3 -B tools/ci/main_check.py "$WORKSPACE" --good "$GOOD" --report report.txt
+      # 两个各自通过的 PR 合起来超行数、断链接或撞名字，靠这里发现；不另占一台机器。
+      - name: 命名与结构
+        if: ${{ !cancelled() && matrix.workspace == 'root' && steps.seen.outputs.done != '1' }}
+        env:
+          GOOD: ${{ steps.seen.outputs.good }}
+        run: |
+          base=HEAD^1
+          if [ -n "$GOOD" ] && git cat-file -e "$GOOD^{commit}" 2>/dev/null; then base="$GOOD"; fi
+          python3 -B tools/check_names.py --jobs "$(nproc)" --base "$base"
+          bash tools/ci/structure.sh
       - name: 在引起问题的 PR 上留言
         if: ${{ failure() }}
         env:
@@ -84,3 +94,28 @@ jobs:
           seen=$(gh api "repos/$REPO/issues/$number/comments?per_page=100" --jq '.[].body')
           if grep -qF "$(cat report.txt)" <<< "$seen"; then exit 0; fi
           gh api -X POST "repos/$REPO/issues/$number/comments" -f body="$(cat report.txt) $(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .html_url)" >/dev/null
+
+  report:
+    name: 主干变红提醒
+    needs: [compile]
+    if: ${{ failure() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 开或追加 Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          NAME: ${{ github.workflow }}
+          KIND: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+        run: bash tools/ci/main_red.sh

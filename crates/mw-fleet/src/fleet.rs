@@ -62,6 +62,10 @@ pub struct Fleet {
     pub(crate) helms: BTreeMap<SpaceKey, Helm>,
     /// 稀疏装甲损伤持久化与增量同步侧车（完好载具不占条目）。
     pub(crate) armor: BTreeMap<SpaceKey, crate::armor_sync::ArmorRecord>,
+    /// 装甲已经按现在的方块挂好（或确认没有钢板）的载具。
+    pub(crate) fitted: BTreeMap<SpaceKey, Body>,
+    /// 打中了、还没结算的炮弹，方向和起点是物理坐标。
+    pub(crate) shells: Vec<(SpaceKey, mw_armor::shell::ShellImpact)>,
     /// 走到第几步。第一次推进时才知道。
     pub(crate) done: Option<u64>,
     /// 画面在上一步和这一步之间的什么位置，0 到 1。
@@ -77,6 +81,8 @@ impl Fleet {
             berths: BTreeMap::new(),
             helms: BTreeMap::new(),
             armor: BTreeMap::new(),
+            fitted: BTreeMap::new(),
+            shells: Vec::new(),
             done: None,
             blend: 1.0,
         }

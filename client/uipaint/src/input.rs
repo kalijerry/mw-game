@@ -231,6 +231,7 @@ impl Translator {
                 .resolve(K::Backspace, mods, window_open)
                 .unwrap_or(Key::Backspace),
             K::Backspace => return None,
+            K::A if typing && mods.command && !repeat => Key::SelectAll,
             K::Tab if !repeat => Key::Tab,
             K::Enter if !repeat => Key::Enter,
             K::ArrowLeft => Key::Left,

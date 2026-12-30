@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "dried_mushroom",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "1bd4e550-73be-502a-8e34-86c38a089513",
+			"name": "dried_mushroom",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"1bd4e550-73be-502a-8e34-86c38a089513"
+	],
+	"textures": [
+		{
+			"uuid": "27ea2045-1e3e-59c4-9186-2123d7d586b5",
+			"name": "dried_mushroom.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABL0lEQVR4nGNgGGjAiEvC1kD7PzL/8IWrWNWy4NI4tciRQVhajuHC0ZMMsgqSDNl9DP+xGcSCrjnGTIbBJ9yZ4e3TR2AxkObHD54zgMSh4D+yIYzomi1tVMEanjz5AhaXkeEBs++9+Q7mP3nzleHRpx9wl7AgawYpPn7kNlgxSKGMCDfDoRtvwBqslITBYjjD4N6b72DbGRiew70ACwNkF2A14DDYOdr/j/XtZ9i+tIrh3tnjYM38EtJww4/de4s1RhixxQLIkI8vnoJdAfMSyABsUcmE1V0MDHDNS049gfsdPW1gGGCLZDtMMyjw7DREwLQcHweGIUzoJoI0IwOQ06Pz4xjysn0YolwUMFyKkRJhoQ6yHeRnkI2gQF264RLWcMAaiCAaphDZybjyA0UAAI5TuO8hYkSKAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

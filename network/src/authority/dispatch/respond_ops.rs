@@ -120,6 +120,24 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|r| r);
             let _ = reply.send(res);
         }
+        SimRequest::NearbyStockQuery { ticket, reply } => {
+            let dim = issuer_dim(st, &ticket);
+            let res = st
+                .in_dim(&dim, |st| {
+                    super::super::exports::nearby_query::answer(st, &ticket)
+                })
+                .and_then(|r| r);
+            let _ = reply.send(res);
+        }
+        SimRequest::DropsQuery { ticket, ask, reply } => {
+            let dim = issuer_dim(st, &ticket);
+            let res = st
+                .in_dim(&dim, |st| {
+                    super::super::drops_query::answer(st, &ticket, ask)
+                })
+                .and_then(|r| r);
+            let _ = reply.send(res);
+        }
         SimRequest::FactoryQuery { ticket, pos, reply } => {
             // 机器按玩家当前所在维度读。
             let dim = issuer_dim(st, &ticket);
@@ -146,6 +164,7 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::VaultQuery(q) => q.respond(st),
         SimRequest::CargoQuery(q) => q.respond(st),
         SimRequest::DecksQuery(q) => q.respond(st),
+        SimRequest::GunQuery(q) => q.respond(st),
         SimRequest::VehicleQuery(q) => q.respond(st),
         SimRequest::Steer(q) => q.respond(st),
         SimRequest::MotionQuery(q) => q.respond(st),

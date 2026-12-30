@@ -3,18 +3,36 @@ use crate::voxel_pack;
 use mw_graphics::voxel::{compose::Image, pack_load};
 use mw_scene::voxel::figure::{FigureBook, Style, TILE_NAMES};
 use mw_scene::voxel::resource::parse_manifest;
+use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(super) struct Catalog {
     pub book: FigureBook,
+    pub root: Option<PathBuf>,
+    pub warnings: Vec<String>,
+    pub sources: HashMap<String, Value>,
+    pub packs: HashMap<String, super::model_pack::PackInfo>,
     pub tiles: HashMap<&'static str, Vec<Option<Image>>>,
 }
 
 impl Catalog {
-    pub fn read(layers: &[PathBuf]) -> Result<Self, String> {
+    pub fn tiles_for(&self, id: &str, style: Style) -> Vec<Option<Image>> {
+        let mut base = self.tiles[style.key()].clone();
+        if let Some(pack) = self.packs.get(id) {
+            for (slot, img) in base.iter_mut().zip(TILE_NAMES) {
+                if let Some(custom) = pack.tiles.get(img) {
+                    *slot = Some(custom.clone());
+                }
+            }
+        }
+        base
+    }
+
+    pub fn read(layers: &[PathBuf], root: Option<PathBuf>) -> Result<Self, String> {
         let base = layers.first().ok_or("找不到材质包目录")?;
         let mut book = FigureBook::default();
+        let mut sources = HashMap::new();
         let mut problems = Vec::new();
         if let Some(text) = optional(&base.join("models/players.json"))? {
             let (models, errors) = FigureBook::parse(&text);
@@ -30,11 +48,26 @@ impl Catalog {
             let json = std::fs::read_to_string(&manifest)
                 .map_err(|e| format!("{} · {e}", manifest.display()))?;
             parse_manifest(&json).map_err(|e| format!("{} · {e}", dir.display()))?;
-            voxel_pack::load_wardrobe(dir, &mut book, &mut problems);
+            if let Some(text) = voxel_pack::load_wardrobe(dir, &mut book, &mut problems) {
+                let mut root: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                if let Value::Object(models) = root["models"].take() {
+                    sources.extend(models);
+                }
+            }
         }
         if !problems.is_empty() {
             return Err(problems.join("\n"));
         }
+        let mut warnings = root.as_ref().map_or_else(Vec::new, |dir| {
+            super::personal::load(dir, &mut book, |key, model| {
+                sources.insert(key, model);
+            })
+        });
+        let (packs, pack_warnings) = root.as_ref().map_or_else(
+            || (HashMap::new(), Vec::new()),
+            |dir| super::model_pack::load_dir(dir, &mut book),
+        );
+        warnings.extend(pack_warnings);
         let size = voxel_pack::chosen_size();
         let default = voxel_pack::default_dir().filter(|d| !layers.contains(d));
         let tile = |path: &str| -> Result<Option<Image>, String> {
@@ -75,7 +108,14 @@ impl Catalog {
                 .collect::<Result<Vec<_>, String>>()?;
             tiles.insert(key, set);
         }
-        Ok(Self { book, tiles })
+        Ok(Self {
+            book,
+            tiles,
+            root,
+            warnings,
+            sources,
+            packs,
+        })
     }
 }
 

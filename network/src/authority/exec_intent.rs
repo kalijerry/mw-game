@@ -22,6 +22,14 @@ pub(super) fn run_intent(
     {
         return super::farm::basket::run(st, ticket, who, cmd, now);
     }
+    if matches!(cmd, AuthorityCommand::Intent { system, .. } if system == super::hand_use::realm_relink::SYSTEM)
+    {
+        return super::hand_use::realm_relink::run_intent(st, ticket, who, cmd, now);
+    }
+    if matches!(cmd, AuthorityCommand::Intent { system, .. } if system == super::circuit::notes::SYSTEM)
+    {
+        return super::circuit::notes::run_intent(st, ticket, who, cmd, now);
+    }
     let (player, op, digest) = who;
     match apply(st, ticket, player, cmd, now) {
         Ok(()) => {
@@ -66,6 +74,12 @@ fn apply(
     }
     if system == super::hand_use::omni::SYSTEM {
         return super::hand_use::omni::apply(st, player, verb, arg, now);
+    }
+    if system == super::chests::jukebox::SYSTEM {
+        return super::chests::jukebox::apply(st, player, verb, arg, now);
+    }
+    if system == super::hand_use::cartography::SYSTEM {
+        return super::hand_use::cartography::apply(st, player, verb, arg, now);
     }
     let core = st
         .players

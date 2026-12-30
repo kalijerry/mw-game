@@ -9,7 +9,7 @@ use mw_physics::MAX_PLASTIC_DENT_RATIO;
 pub const DEFAULT_CELL_SIZE: f32 = 1.0;
 
 /// 单个模块化动态载具默认最大格数上限。
-pub const MAX_VEHICLE_CELLS: usize = 4096;
+pub const MAX_VEHICLE_CELLS: usize = 131_072;
 
 /// 性能预算、并发队列上限与远距 LOD 可调配置。
 ///

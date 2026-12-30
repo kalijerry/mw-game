@@ -1,22 +1,65 @@
-name: 美术总目录
-# 主干上的模型、贴图或生成它们的脚本变了就重新生成。网页打包挂在本次运行的附件里；
-# 仓库设置里开了 Pages（来源选工作流部署）时同时发布成网页，没开就只有附件。
+name: 美术工具
+# 两件事：美术总目录网页，和 Blender 插件打包（插件或它带的检查代码合入主干后跑，放到固定标签
+# blender-addon 的发布里，下载链接不变；只标预发布，不占“最新版本”）。
+# 总目录每小时看一次：网页上那份生成之后美术相关文件变过才重新生成并发布，没变直接跳过。批量合美术改动时
+# 不会一个改动跑一次。手动触发总是重新生成。网页打包挂在本次运行的附件里；仓库设置里开了 Pages
+#（来源选工作流部署）时同时发布成网页，没开就只有附件。
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'art/**'
-      - 'tools/**'
-      - 'assets/packs/default/**'
-      - 'crates/mw-factory-host/data/prints/**'
+      - 'tools/blender/**'
+      - 'tools/blender_addon.py'
+      - 'tools/rig_model_import.py'
+      - 'tools/rig_model_prism.py'
+      - 'tools/rig_skin.py'
+      - 'tools/gen_bodies_extent.py'
+  schedule:
+    - cron: '23 * * * *'
 permissions:
   contents: read
 concurrency:
-  group: art-catalog
-  cancel-in-progress: false  # 正在生成的让它做完，排队的只留最新一次
+  group: art-${{ github.event_name == 'push' && 'addon' || 'catalog' }}
+  cancel-in-progress: false  # 一次只跑一个；正在发布的让它做完，更早排队的自动取消
 jobs:
+  check:
+    if: ${{ github.event_name != 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pages: ${{ steps.ask.outputs.pages }}
+      build: ${{ steps.ask.outputs.build }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      # 网页根目录的 built.txt 记着它是从哪个提交生成的；读不到就当作要重新生成。
+      - id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          pages=false build=true
+          if site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null); then
+            pages=true
+            old=$(curl -sSfL "${site%/}/built.txt?t=$(date +%s)" 2>/dev/null || true)
+            if [[ "$TRIGGER" == schedule && "$old" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] \
+              && git fetch -q --depth=1 origin "$old" \
+              && git diff --quiet "$old" HEAD -- \
+                   art tools assets/packs/default crates/mw-factory-host/data/prints; then
+              build=false
+              echo "上次发布（$old）后美术相关文件没变，跳过。"
+            fi
+          fi
+          echo "pages=$pages" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
   build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
@@ -26,7 +69,14 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
-      - run: /tmp/pics/bin/python -W ignore -B tools/art_catalog.py /tmp/catalog
+      # 网页顶部的插件下载链接按本仓库地址现拼，源码里不写死。
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          home=$(gh api "repos/$GITHUB_REPOSITORY" --jq .html_url)
+          MW_ADDON_URL="$home/releases/download/blender-addon/mw_bbmodel_addon.zip" \
+            /tmp/pics/bin/python -W ignore -B tools/art_catalog.py /tmp/catalog
+      - run: git rev-parse HEAD > /tmp/catalog/built.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: art-catalog
@@ -39,21 +89,9 @@ jobs:
           name: art-site
           path: /tmp/artifact.tar
           retention-days: 1
-  enabled:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      pages: read
-    outputs:
-      pages: ${{ steps.ask.outputs.pages }}
-    steps:
-      - id: ask
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1 && echo pages=true >> "$GITHUB_OUTPUT" || echo pages=false >> "$GITHUB_OUTPUT"
   publish:
-    needs: [build, enabled]
-    if: needs.enabled.outputs.pages == 'true'
+    needs: [check, build]
+    if: needs.check.outputs.pages == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -70,3 +108,35 @@ jobs:
         run: |
           token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/deployments" -F artifact_id="$SITE" -f pages_build_version="$GITHUB_SHA" -f oidc_token="$token" -q '"url=" + .page_url' >> "$GITHUB_OUTPUT"
+
+  addon:
+    name: 建模插件
+    if: ${{ github.event_name != 'schedule' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools -p 'test_blender_*.py'
+      - run: python3 -B tools/blender_addon.py /tmp/addon
+      # 覆盖上传而不是删了重建，链接不会有打不开的空档。
+      - name: 发布
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          notes="Blender 插件，直接打开和保存 art/ 里的 .bbmodel。需要 Blender 5.0 以上。
+          安装：编辑 → 偏好设置 → 插件 → 右上角箭头 → 从磁盘安装，选下面的压缩包（不用解压）。
+          用法见仓库 tools/blender/README.md。版本：${GITHUB_SHA::8}"
+          title="Blender 建模插件"
+          if gh release view blender-addon --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload blender-addon /tmp/addon/mw_bbmodel_addon.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/blender-addon" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit blender-addon --repo "$GITHUB_REPOSITORY" --title "$title" --notes "$notes" --prerelease
+          else
+            gh release create blender-addon /tmp/addon/mw_bbmodel_addon.zip --repo "$GITHUB_REPOSITORY" \
+              --prerelease --latest=false --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+          fi

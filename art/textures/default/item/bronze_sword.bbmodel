@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "bronze_sword",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "f4623b3a-e218-56c7-a00f-7f20ca87af23",
+			"name": "bronze_sword",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"f4623b3a-e218-56c7-a00f-7f20ca87af23"
+	],
+	"textures": [
+		{
+			"uuid": "f6af4e55-7e43-5a80-9300-30cf622a10b0",
+			"name": "bronze_sword.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvklEQVR4nGNgoDew1tX+D8Jkaz45wfX/zxt9cEOYSNHclyzFICUvzHBhx3a4OBOpmp89fMuw7jID8QZYY9F85NQzhqOXrzISNMCagGa8BlgToRnDAGtoyBKrGcUAa6gmUBSB+MRoBgFGbM6GAUKaMbxw9PJVxqK5zxj2HfsCdkGQLqrXiHNBuhnDvkM3GD7w8oBth7kIZDA2l8AFkDVvuf4JLJZlzwempx38hNMbLMgcLnE2sGaY4qNIKY5mAACac41zRmEb+wAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

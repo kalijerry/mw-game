@@ -1,0 +1,8 @@
+{
+  "base:tall_dry_grass": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "dry_tuft"
+  }
+}

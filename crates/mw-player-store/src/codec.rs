@@ -1,20 +1,28 @@
-//! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置，版本 4 追加两套背包的合成格（只在任一格非空时才写，见 `grid_wire`）；更早版本的分片读作主维度、空记录与空合成格。服内物品号、网络身份和权限都不写入。
+//! 玩家分片的版本化小端编码。版本 8 起仅保存一份统一背包（`inv`）；
+//! 读入旧版版本 1..=7（含 `survival` 与 `creative` 两份）时交由 `codec_legacy` 迁移，
+//! **以生存那份为准**，创造那份放不下/多余物品丢弃。服内物品号、网络身份和权限都不写入。
 
-use crate::{armor_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
+use crate::{armor_wire, bound_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
 use mw_coord::Coord;
-use mw_items::{ItemRegistry, PlayerProgress};
+use mw_items::{BoundChest, ItemRegistry, PlayerProgress};
 use mw_save::{Reader, Writer};
 use mw_session::PlayerId;
 
 pub(crate) const MAX_BYTES: usize = 4 * 1024 * 1024;
-const MAX_DIET: usize = 64 * 1024;
+pub(super) const MAX_DIET: usize = 64 * 1024;
+pub(super) const MAX_STATS: usize = 512 * 1024;
+pub(super) const MAX_ADVANCEMENTS: usize = 256 * 1024;
 /// 主维度标识，版本 1 的分片没有维度字段时读作它。
 pub(crate) const MAIN_DIMENSION: &str = "base:overworld";
 const MAX_DIM_NAME: usize = 128;
 /// 记住位置的维度数上限。
 pub(crate) const MAX_AT: usize = 64;
+/// 单份统一背包的分片版本号。
+pub(crate) const CURRENT_VERSION: u32 = 9;
+/// 这个版本起只存一份统一背包，更早的双背包分片走迁移。
+const SINGLE_INV_VERSION: u32 = 8;
 
-fn validate(state: &PlayerState) -> Result<(), String> {
+pub(super) fn validate(state: &PlayerState) -> Result<(), String> {
     let valid = |pos: [f64; 3]| {
         pos.into_iter()
             .all(|v| (Coord::MIN as f64..=Coord::MAX as f64).contains(&v))
@@ -29,6 +37,12 @@ fn validate(state: &PlayerState) -> Result<(), String> {
     }
     if state.diet.len() > MAX_DIET {
         return Err("玩家饮食记录超限".into());
+    }
+    if state.stats.len() > MAX_STATS {
+        return Err("玩家统计账本超限".into());
+    }
+    if state.advancements.len() > MAX_ADVANCEMENTS {
+        return Err("玩家进度账本超限".into());
     }
     if state.dimension.is_empty()
         || state.dimension.len() > MAX_DIM_NAME
@@ -57,7 +71,7 @@ fn write_pos(w: &mut Writer, pos: [f64; 3]) {
     }
 }
 
-fn read_pos(r: &mut Reader<'_>) -> Result<[f64; 3], String> {
+pub(super) fn read_pos(r: &mut Reader<'_>) -> Result<[f64; 3], String> {
     Ok([r.u64()?, r.u64()?, r.u64()?].map(f64::from_bits))
 }
 
@@ -67,18 +81,9 @@ pub(crate) fn encode(
     state: &PlayerState,
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
-    let version = if !state.progress.is_default() {
-        6
-    } else if !armor_wire::both_empty(&state.survival, &state.creative) {
-        5
-    } else if !grid_wire::both_empty(&state.survival, &state.creative) {
-        4
-    } else {
-        3
-    };
     let mut out = Writer::new();
     out.str("MWPL")
-        .u32(version)
+        .u32(CURRENT_VERSION)
         .u64(generation)
         .u64(state.player.0)
         .u64(state.revision);
@@ -97,28 +102,44 @@ pub(crate) fn encode(
     out.u8(match state.mode {
         Mode::Survival => 0,
         Mode::Creative => 1,
+        Mode::Adventure => 2,
+        Mode::Spectator => 3,
     });
     // 先逐项约束可变长物品数据，再对含固定槽位头的整份快照计费。
     let mut remaining = MAX_BYTES;
-    inventory::write(&mut out, reg, &state.survival, &mut remaining)?;
-    inventory::write(&mut out, reg, &state.creative, &mut remaining)?;
+    inventory::write(&mut out, reg, &state.inv, &mut remaining)?;
     out.str(&state.dimension);
     out.u32(state.at.len() as u32);
     for (name, pos) in &state.at {
         out.str(name);
         write_pos(&mut out, *pos);
     }
-    if version >= 4 {
-        grid_wire::write(&mut out, reg, &state.survival, &mut remaining)?;
-        grid_wire::write(&mut out, reg, &state.creative, &mut remaining)?;
+    if grid_wire::is_empty(&state.inv) {
+        out.u8(0);
+    } else {
+        out.u8(1);
+        grid_wire::write(&mut out, reg, &state.inv, &mut remaining)?;
     }
-    if version >= 5 {
-        armor_wire::write(&mut out, reg, &state.survival, &mut remaining)?;
-        armor_wire::write(&mut out, reg, &state.creative, &mut remaining)?;
+    if armor_wire::is_empty(&state.inv) {
+        out.u8(0);
+    } else {
+        out.u8(1);
+        armor_wire::write(&mut out, reg, &state.inv, &mut remaining)?;
     }
-    if version >= 6 {
+    if state.progress.is_default() {
+        out.u8(0);
+    } else {
         let p = state.progress;
-        out.u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
+        out.u8(1).u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
+    }
+    out.u64(state.journal_rev.unwrap_or(state.revision))
+        .bytes(&state.stats)
+        .bytes(&state.advancements);
+    if bound_wire::is_empty(&state.bound_chest) {
+        out.u8(0);
+    } else {
+        out.u8(1);
+        bound_wire::write(&mut out, reg, &state.bound_chest, &mut remaining)?;
     }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
@@ -137,7 +158,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1..=6) || r.u64()? != generation {
+    if !matches!(version, 1..=CURRENT_VERSION) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -155,9 +176,75 @@ pub(crate) fn decode(
     };
     let health = r.u32()?;
     let air_ms = r.u32()?;
-    let diet = r.bytes()?;
+    let diet = r.bytes()?.to_owned();
     if diet.len() > MAX_DIET {
         return Err("玩家饮食记录超限".into());
+    }
+    let mode = match r.u8()? {
+        0 => Mode::Survival,
+        1 => Mode::Creative,
+        2 => Mode::Adventure,
+        3 => Mode::Spectator,
+        _ => return Err("玩家模式无效".into()),
+    };
+    if version < SINGLE_INV_VERSION {
+        return super::codec_legacy::decode_legacy(
+            &mut r, reg, version, player, revision, position, yaw, pitch, respawn, health, air_ms,
+            diet, mode,
+        );
+    }
+    let mut inv = inventory::read(&mut r, reg)?;
+    let dimension = r.str()?.to_owned();
+    let n = r.u32()? as usize;
+    if n > MAX_AT {
+        return Err("玩家各维度的上次位置超限".into());
+    }
+    let mut at = Vec::with_capacity(n.min(8));
+    for _ in 0..n {
+        let name = r.str()?.to_owned();
+        at.push((name, read_pos(&mut r)?));
+    }
+    match r.u8()? {
+        0 => {}
+        1 => grid_wire::read(&mut r, reg, &mut inv)?,
+        _ => return Err("合成格标记无效".into()),
+    }
+    match r.u8()? {
+        0 => {}
+        1 => armor_wire::read(&mut r, reg, &mut inv)?,
+        _ => return Err("护甲标记无效".into()),
+    }
+    let progress = match r.u8()? {
+        0 => PlayerProgress::default(),
+        1 => PlayerProgress {
+            xp: r.u64()?,
+            total_xp_earned: r.u64()?,
+            ench_nonce: r.u64()?,
+        },
+        _ => return Err("进度标记无效".into()),
+    };
+    let jr = r.u64()?;
+    if jr == 0 || jr > revision {
+        return Err("玩家日志修订无效".into());
+    }
+    let stats = r.bytes()?;
+    if stats.len() > MAX_STATS {
+        return Err("玩家统计账本超限".into());
+    }
+    let advancements = r.bytes()?;
+    if advancements.len() > MAX_ADVANCEMENTS {
+        return Err("玩家进度账本超限".into());
+    }
+    let mut bound_chest = BoundChest::default();
+    if version >= 9 {
+        match r.u8()? {
+            0 => {}
+            1 => bound_wire::read(&mut r, reg, &mut bound_chest)?,
+            _ => return Err("个人绑定箱标记无效".into()),
+        }
+    }
+    if !r.is_empty() {
+        return Err("玩家分片含多余字节".into());
     }
     let state = PlayerState {
         player,
@@ -166,54 +253,19 @@ pub(crate) fn decode(
         yaw,
         pitch,
         respawn,
+        mode,
+        inv,
         health,
         air_ms,
-        diet: diet.to_owned(),
-        mode: match r.u8()? {
-            0 => Mode::Survival,
-            1 => Mode::Creative,
-            _ => return Err("玩家模式无效".into()),
-        },
-        survival: inventory::read(&mut r, reg)?,
-        creative: inventory::read(&mut r, reg)?,
-        dimension: String::new(),
-        at: Vec::new(),
-        progress: PlayerProgress::default(),
+        diet,
+        dimension,
+        at,
+        progress,
+        stats: stats.to_owned(),
+        advancements: advancements.to_owned(),
+        journal_rev: (jr != revision).then_some(jr),
+        bound_chest,
     };
-    let mut state = state;
-    state.dimension = if version >= 2 {
-        r.str()?.to_owned()
-    } else {
-        MAIN_DIMENSION.to_owned()
-    };
-    if version >= 3 {
-        let n = r.u32()? as usize;
-        if n > MAX_AT {
-            return Err("玩家各维度的上次位置超限".into());
-        }
-        for _ in 0..n {
-            let name = r.str()?.to_owned();
-            state.at.push((name, read_pos(&mut r)?));
-        }
-    }
-    if version >= 4 {
-        grid_wire::read(&mut r, reg, &mut state.survival)?;
-        grid_wire::read(&mut r, reg, &mut state.creative)?;
-    }
-    if version >= 5 {
-        armor_wire::read(&mut r, reg, &mut state.survival)?;
-        armor_wire::read(&mut r, reg, &mut state.creative)?;
-    }
-    if version >= 6 {
-        state.progress = PlayerProgress {
-            xp: r.u64()?,
-            total_xp_earned: r.u64()?,
-            ench_nonce: r.u64()?,
-        };
-    }
-    if !r.is_empty() {
-        return Err("玩家分片含多余字节".into());
-    }
     validate(&state)?;
     Ok(state)
 }

@@ -40,6 +40,29 @@ pub(super) fn run_life_cmd(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    if let AuthorityCommand::Sleep { bed } = *cmd {
+        if explode_straw_bed_if_foreign(st, player, bed)? {
+            return settle(st, who, now, Err(anyhow!("straw bed exploded")));
+        }
+    }
+    if let AuthorityCommand::Eat { slot } = *cmd {
+        let is_milk = st
+            .players
+            .state
+            .core(player.0)
+            .and_then(|c| c.inv.inv.get(usize::from(slot)))
+            .is_some_and(|s| {
+                mw_sandbox::brewing_recipes::is_milk_bucket(&st.players.registry().get(s.item).key)
+            });
+        if is_milk {
+            let done = st.drink_milk_bucket(player, slot).map(|()| CommandReceipt {
+                chunk: mw_world::ChunkPos::new(0, 0, 0),
+                revision: st.life.vitals.stable_rev(player.0),
+                placements: 0,
+            });
+            return settle(st, who, now, done);
+        }
+    }
     let splash = match *cmd {
         AuthorityCommand::Eat { slot } => st.splash_in(player, slot),
         _ => None,
@@ -96,6 +119,7 @@ fn commit(
         vitals,
         diet,
         env,
+        ..
     } = out.stages;
     let BaseStages {
         player: player_stage,
@@ -108,9 +132,9 @@ fn commit(
     }
     // 回执首字节是操作表给的类别，与命令一一对应。
     let head = match cmd {
-        AuthorityCommand::Door { .. } => 11,
-        AuthorityCommand::Sleep { .. } => 12,
-        _ => 14,
+        AuthorityCommand::Door { .. } => mw_actions::life::TAG_DOOR,
+        AuthorityCommand::Sleep { .. } => mw_actions::life::TAG_SLEEP,
+        _ => mw_actions::life::TAG_EAT,
     };
     if out.output.first() != Some(&head) || out.handoff.is_some() {
         bail!("unexpected life receipt");
@@ -189,15 +213,24 @@ fn commit(
     }
     if let AuthorityCommand::Sleep { bed } = *cmd {
         let skipped = !Stage::is_empty(&env);
+        // 草席床在 note_sleep 里就被销毁，床的信息要在那之前取。
+        let is_straw = is_straw_bed_at(st, bed);
+        let bed_name = bed_name_at(st, bed);
         st.note_sleep(player, bed, skipped);
         if skipped {
-            let said = if is_bed_at(st, bed) {
-                "已入睡至黎明，并绑定床铺重生点"
-            } else {
-                "靠着篝火睡到了天亮（没有床，重生点不变）"
-            };
-            if let Err(e) = st.online.chat.tell(player, said.into()) {
-                eprintln!("mw-network: sleep notice skipped: {e:#}");
+            if bed_name.is_some() {
+                super::quest::advancements::record_sleep(st, player, is_straw);
+            }
+            // 草席床睡完即毁、不绑定重生点，不报重生提示。
+            if !is_straw {
+                let said = if bed_name.is_some() {
+                    "已入睡至黎明，并绑定床铺重生点"
+                } else {
+                    "靠着篝火睡到了天亮（没有床，重生点不变）"
+                };
+                if let Err(e) = st.online.chat.tell(player, said.into()) {
+                    eprintln!("mw-network: sleep notice skipped: {e:#}");
+                }
             }
         }
     }
@@ -207,15 +240,39 @@ fn commit(
     Ok(expected)
 }
 
-/// `at` 处是床，不是能靠着过夜的篝火。
-fn is_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
+/// 若 `at` 处是床（含普通床与草席床），返回其方块名；篝火等临时休息点返回 `None`。
+fn bed_name_at(st: &AuthorityState, at: [Coord; 3]) -> Option<String> {
     let block = st.terrain_snapshot().ok().and_then(|snapshot| {
         let terrain =
             LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, at, at);
         terrain.block(at)
     });
-    let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize));
-    name.is_some_and(|n| mw_sandbox::bed::is_bed(n))
+    let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize))?;
+    (mw_sandbox::bed::is_bed(name) || name.contains("straw_bed") || name.contains("mat_bed"))
+        .then(|| name.clone())
+}
+
+fn is_straw_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
+    st.terrain_snapshot()
+        .ok()
+        .and_then(|s| super::hand_use::campfire::block_at(s, at))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
+        .is_some_and(|n| mw_sandbox::bed::is_straw_bed(n))
+}
+
+/// 非主世界使用一次性草席床会爆裂销毁并造成爆炸伤害，不跳过黑夜也不改重生点。
+fn explode_straw_bed_if_foreign(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    bed: [Coord; 3],
+) -> Result<bool> {
+    if st.route.dims.current(player).dim.is_main() || !is_straw_bed_at(st, bed) {
+        return Ok(false);
+    }
+    let _ = st.land_bulk(&super::terrain::bulk::group(&[(bed, mw_world::BlockId(0))]))?;
+    let _ = st.hurt(player, 4, mw_mod_vitals::DamageSource::Explosion);
+    let _ = st.online.chat.tell(player, "草席床在异界炸裂了！".into());
+    Ok(true)
 }
 
 /// 环境差量的日志部分：修订取太阳偏移（补码按 `u64` 存），提交前后相同则没有。

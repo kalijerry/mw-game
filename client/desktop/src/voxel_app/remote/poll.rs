@@ -78,6 +78,7 @@ impl Play {
             SessionEvent::Held(list) => self.peers.hold(list),
             SessionEvent::Armor(list) => self.peers.wear(list),
             SessionEvent::Dig(list) => self.peers.set_digs(list),
+            SessionEvent::Locator(state) => self.peers.set_locator(state),
             SessionEvent::Roster {
                 revision,
                 players,
@@ -86,8 +87,8 @@ impl Play {
                 self.remote_inv.chest_dirty |= self
                     .game
                     .remote_vacuum_publication(revision, self.vui.open_box_pos());
-                let ids = players.into_iter().map(|p| p.id.0).collect();
-                self.overlay.set_net_roster(revision, ids);
+                let rows = players.iter().map(|p| p.id.0).zip(names.iter().cloned());
+                self.overlay.set_net_roster(revision, rows.collect());
                 names.retain(|n| !n.is_empty());
                 crate::probe::bundle_players(&names);
                 self.overlay.chat.names.players = names;
@@ -144,6 +145,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::StateChanged(_) => "state",
         SessionEvent::Spawn { .. } => "spawn",
         SessionEvent::ChunkUpdated { .. } => "chunk_update",
+        SessionEvent::Bobbers { .. } => "bobbers",
         SessionEvent::Wildlife(_) => "wildlife",
         SessionEvent::ActorDeaths(_) => "actor_deaths",
         SessionEvent::Village(_) => "village",
@@ -151,6 +153,8 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::Mainline { .. } => "mainline",
         SessionEvent::Fuses(_) => "fuses",
         SessionEvent::Vehicles(_) => "vehicles",
+        SessionEvent::Drops(_) => "drops",
+        SessionEvent::Guns(_) => "guns",
         SessionEvent::Helm(_) => "helm",
         SessionEvent::Motions(_) => "motions",
         SessionEvent::PipeCargo(_) => "pipe_cargo",
@@ -162,9 +166,11 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::Held(_) => "held",
         SessionEvent::Armor(_) => "armor",
         SessionEvent::Dig(_) => "dig",
+        SessionEvent::Locator(_) => "locator",
         SessionEvent::DimensionChanged { .. } => "dimension",
         SessionEvent::Roster { .. } => "roster",
         SessionEvent::Inventory { .. } => "inventory",
+        SessionEvent::NearbyStock(_) => "nearby",
         SessionEvent::Progress(_) => "progress",
         SessionEvent::Died { .. } => "died",
         SessionEvent::Vitals { .. } => "vitals",

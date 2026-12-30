@@ -23,7 +23,14 @@ pub(crate) fn signal_item(name: &str) -> Option<&str> {
     let name = name
         .strip_suffix("_on")
         .or_else(|| name.strip_suffix("_busy"))
+        .or_else(|| name.strip_suffix("_open"))
         .unwrap_or(name);
+    if matches!(
+        name,
+        "iron_door_lower_closed" | "iron_door_upper_closed" | "iron_door_lower" | "iron_door_upper"
+    ) {
+        return Some("iron_door");
+    }
     let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
     Some(mode.map_or(name, |(_, item)| item))
 }
@@ -40,23 +47,87 @@ pub(crate) const STICKY_PISTON_KEY: &str = "sticky_piston";
 #[allow(dead_code)]
 pub(crate) const OBSERVER_KEY: &str = "observer";
 
-/// 投掷器标准键名。
+/// 发射器标准键名。
 #[allow(dead_code)]
 pub(crate) const DISPENSER_KEY: &str = "dispenser";
+
+/// 投掷器标准键名。
+#[allow(dead_code)]
+pub(crate) const DROPPER_KEY: &str = "dropper";
 
 /// 音符盒标准键名。
 #[allow(dead_code)]
 pub(crate) const NOTE_BLOCK_KEY: &str = "note_block";
 
-/// 全部 5 类信号执行器标准键名。
+/// 音符盒方块全名。
+pub const NOTE_BLOCK: &str = "base:note_block";
+
+/// 普通活塞方块全名（无朝向后缀时朝北）。
+pub const PISTON_BLOCK: &str = "base:piston";
+
+/// 粘性活塞方块全名（无朝向后缀时朝北）。
+pub const STICKY_PISTON_BLOCK: &str = "base:sticky_piston";
+
+/// 活塞臂/伸出头方块全名（无朝向后缀时朝北）。
+pub const PISTON_HEAD_BLOCK: &str = "base:piston_head";
+
+/// 移动中方块占位全名（不可破坏、不可推动）。
+pub const MOVING_BLOCK: &str = "base:moving_block";
+
+/// 粘液块方块全名。
+pub const SLIME_BLOCK: &str = "base:slime_block";
+
+/// 蜂蜜块方块全名。
+pub const HONEY_BLOCK: &str = "base:honey_block";
+
+/// 全部 6 类信号执行器标准键名。
 #[allow(dead_code)]
-pub(crate) const ACTUATOR_KEYS: [&str; 5] = [
+pub(crate) const ACTUATOR_KEYS: [&str; 6] = [
     PISTON_KEY,
     STICKY_PISTON_KEY,
     OBSERVER_KEY,
     DISPENSER_KEY,
+    DROPPER_KEY,
     NOTE_BLOCK_KEY,
 ];
+
+/// 判断方块全名是否属于活塞本体（普通或粘性，含 `:朝向` 变体）。
+pub fn is_piston_body(name: &str) -> bool {
+    let base = name.split(':').take(2).collect::<Vec<_>>();
+    matches!(base.as_slice(), ["base", "piston" | "sticky_piston"])
+}
+
+/// 判断方块全名是否属于粘性活塞本体（含 `:朝向` 变体）。
+pub fn is_sticky_piston_body(name: &str) -> bool {
+    let base = name.split(':').take(2).collect::<Vec<_>>();
+    matches!(base.as_slice(), ["base", "sticky_piston"])
+}
+
+/// 判断方块全名是否属于活塞臂/伸出头（含 `:朝向` 变体）。
+pub fn is_piston_head(name: &str) -> bool {
+    let base = name.split(':').take(2).collect::<Vec<_>>();
+    matches!(base.as_slice(), ["base", "piston_head"])
+}
+
+/// 判断方块全名是否为移动中方块占位。
+pub fn is_moving_block(name: &str) -> bool {
+    name == MOVING_BLOCK
+}
+
+/// 判断方块全名是否为粘液块。
+pub fn is_slime_block(name: &str) -> bool {
+    name == SLIME_BLOCK
+}
+
+/// 判断方块全名是否为蜂蜜块。
+pub fn is_honey_block(name: &str) -> bool {
+    name == HONEY_BLOCK
+}
+
+/// 判断方块全名是否为音符盒。
+pub fn is_note_block(name: &str) -> bool {
+    name == NOTE_BLOCK
+}
 
 /// 判断方块名或标准键名（忽略朝向与 `_on`/`_busy` 状态后缀）是否属于信号执行器。
 #[allow(dead_code)]
@@ -80,7 +151,11 @@ mod tests {
         assert!(is_actuator_key("sticky_piston:up"));
         assert!(is_actuator_key("observer_on:east"));
         assert!(is_actuator_key("dispenser_busy:south"));
+        assert!(is_actuator_key("dropper:up"));
+        assert!(is_actuator_key("dropper_on:down"));
         assert!(is_actuator_key("note_block_on"));
+        assert!(is_note_block(NOTE_BLOCK));
+        assert!(!is_note_block("base:note_block_on"));
         assert!(!is_actuator_key("indicator_lamp_red"));
         assert!(!is_actuator_key("stone"));
         assert!(!is_actuator_key(""));

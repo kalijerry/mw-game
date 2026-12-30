@@ -24,6 +24,11 @@ impl LockPanel {
         self.remote = access;
     }
 
+    /// 合成器窗口的指令走同一个容器命令队列。
+    pub(super) fn queue(&mut self, pos: BlockPos, op: ContainerOp) {
+        self.pending = Some((pos, op));
+    }
+
     #[cfg(feature = "factory")]
     pub(super) fn tank_pos(&self) -> Option<BlockPos> {
         self.pos.filter(|_| self.tank)

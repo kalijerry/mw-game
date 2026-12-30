@@ -135,7 +135,11 @@ fn stage_container(
         } else if spec.as_ref().and_then(|s| s.container)
             == Some(mw_mod_terrain::ContainerKind::Furnace)
         {
-            if !existing.is_furnace() {
+            let fresh = !existing.is_furnace();
+            if let Some(spec) = &spec {
+                st.chests.register_furnace_block(pos, &spec.name);
+            }
+            if fresh {
                 boxes.put(
                     pos,
                     mw_mod_containers::Write::Furnace(vec![None; mw_mod_containers::FURNACE_SLOTS]),

@@ -21,6 +21,7 @@ type Bits = Option<Box<[u64; CHUNK_VOLUME / 64]>>;
 /// 按需建立的位图：某一类方块在哪些格子。
 struct Marks {
     wanted: fn(&dyn BlockRegistry, BlockId) -> bool,
+    include_waterlog: bool,
     index: BTreeMap<Pos, usize>,
     bits: Vec<Bits>,
     /// 最近查过的区块、它的位图序号，以及连同四周 26 个区块在内有没有这类方块。
@@ -36,9 +37,10 @@ fn has(bits: &Bits, q: Pos) -> bool {
 }
 
 impl Marks {
-    fn new(wanted: fn(&dyn BlockRegistry, BlockId) -> bool) -> Self {
+    fn new(wanted: fn(&dyn BlockRegistry, BlockId) -> bool, include_waterlog: bool) -> Self {
         Self {
             wanted,
+            include_waterlog,
             index: BTreeMap::new(),
             bits: Vec::new(),
             last: None,
@@ -47,7 +49,13 @@ impl Marks {
 
     fn build(&self, cells: &Cells, chunk: Pos) -> Bits {
         let reg = cells.reg();
-        if !cells.chunk_may_have(chunk, |b| (self.wanted)(reg, b)) {
+        let wl = self
+            .include_waterlog
+            .then(|| cells.chunk_waterlog(chunk))
+            .flatten();
+        if wl.as_ref().is_none_or(Vec::is_empty)
+            && !cells.chunk_may_have(chunk, |b| (self.wanted)(reg, b))
+        {
             return None;
         }
         let mut bits: Bits = None;
@@ -64,6 +72,14 @@ impl Marks {
                     1 << (i % 64);
             }
         });
+        if let Some(list) = wl {
+            for (i, _) in list {
+                if i < CHUNK_VOLUME {
+                    bits.get_or_insert_with(|| Box::new([0; CHUNK_VOLUME / 64]))[i / 64] |=
+                        1 << (i % 64);
+                }
+            }
+        }
         bits
     }
 
@@ -135,14 +151,24 @@ impl PhysicsState {
                 reg.def(b).is_some_and(|d| d.falling || d.needs_support)
             };
             (
-                Marks::new(|reg, b| reg.fluid(b).is_some()),
-                Marks::new(loose),
-                Marks::new(crate::leaves::is_leaf),
+                Marks::new(|reg, b| reg.fluid(b).is_some(), true),
+                Marks::new(loose, false),
+                Marks::new(crate::leaves::is_leaf, false),
             )
         });
         self.leaves.note_placed(cells, changed);
+        self.cave.observe_changed(cells, changed);
         let mut leaf_changed = Vec::new();
         for &p in changed {
+            if !self.composters.is_empty()
+                && self.composters.level(arr(p)) > 0
+                && cells
+                    .block(p)
+                    .and_then(|b| reg.def(b))
+                    .is_none_or(|d| d.name != crate::composter::COMPOSTER_BLOCK)
+            {
+                self.composters.remove(arr(p));
+            }
             if !self.fall.handed.is_empty()
                 || !self.fall.grid_only.is_empty()
                 || !self.fall.defer_counts.is_empty()

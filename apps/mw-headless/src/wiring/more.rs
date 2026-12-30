@@ -145,10 +145,9 @@ pub(super) fn more() -> Vec<Scenario> {
             },
             ms: 1200000,
             commands: &[
-                "observe 1 1 place base:crusher",
-                "observe 2 1 obtain base:torch",
-                "claim crusher",
-                "claim torch",
+                "reward 1 1",
+                "stage_set 1 2",
+                "bag_issue 1 1 1",
                 "open 1 0",
                 "buy wire 1",
             ],

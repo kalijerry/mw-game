@@ -3,6 +3,9 @@
 //! 书 = 底座与各玩法包默认层 → 版本层 → 世界目录里的 `quests.json`。进度按队伍记在 `quest_state`
 //! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
 
+pub(in crate::authority) mod advancements;
+#[cfg(test)]
+mod advancements_tests;
 mod built;
 mod command;
 mod contract;
@@ -27,7 +30,7 @@ pub(in crate::authority) use step::step;
 
 use super::state::AuthorityState;
 use anyhow::{anyhow, Result};
-use mw_packs::quests::{default_layers, Book, Layer, Ledger};
+use mw_packs::quests::{default_advancements, default_layers, AdvTree, Book, Layer, Ledger};
 use mw_packs::Edition;
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
@@ -38,11 +41,14 @@ const TEAM_BIT: u64 = 1 << 63;
 
 /// 权威服务端持有的任务书。
 pub(in crate::authority) struct QuestHost {
-    /// 合并好的默认层；改自定义层时在它上面重新合书。
-    defaults: Vec<Layer>,
+    /// 生成默认层所需的玩法包标识；`None` 表示尚未装配（如 `Default`），`Some([])` 为纯底座。
+    pack_ids: Option<Vec<&'static str>>,
+    edition: Edition,
     /// 世界自定义层和它的文件。
     custom: custom::Custom,
     book: Book,
+    /// 内置数据驱动进度里程碑树（纯底座六大分支）。
+    pub(in crate::authority) adv_tree: AdvTree,
     /// 本版本的终局任务；完成它算通关。
     goal: Option<String>,
     /// 书内容的版本号，界面据此决定要不要重取整本书。
@@ -67,10 +73,12 @@ pub(in crate::authority) struct QuestHost {
 impl Default for QuestHost {
     fn default() -> Self {
         Self {
-            defaults: Vec::new(),
+            pack_ids: None,
+            edition: Edition::Full,
             goal: None,
             custom: Default::default(),
             book: Book::build(&[]).0,
+            adv_tree: default_advancements(),
             revision: 0,
             rev: 0,
             ledger: Ledger::default(),
@@ -85,21 +93,33 @@ impl Default for QuestHost {
 }
 
 impl QuestHost {
-    /// 按本局玩法包装默认层，并读回进度。
+    /// 按本局玩法包记录默认层来源并读回进度，默认章节在建书/编辑/重载时按需读取，不常驻两份。
     pub(in crate::authority) fn open(plan: &PackPlan, store: &mut dyn StateStore) -> Result<Self> {
-        let mut defaults = default_layers(|pack| plan.contains(pack)).map_err(|e| anyhow!(e))?;
-        let edition = Edition::of_packs(plan.ordered.iter().map(|p| p.id));
-        for text in edition.quest_layers() {
-            defaults.push(Layer::from_json(text).map_err(|e| anyhow!(e.to_string()))?);
-        }
+        let pack_ids: Vec<&'static str> = plan.ordered.iter().map(|p| p.id).collect();
+        let edition = Edition::of_packs(pack_ids.iter().copied());
         let mut host = Self {
-            defaults,
+            pack_ids: Some(pack_ids),
+            edition,
             goal: edition.settings().goal.clone(),
             ..Self::default()
         };
+        // 启动时先校验默认层可解析（与改前故障语义一致），校验完立即释放。
+        let _ = host.load_defaults()?;
         host.load(store)?;
         host.made.load(store)?;
         Ok(host)
+    }
+
+    fn load_defaults(&self) -> Result<Vec<Layer>> {
+        let Some(pack_ids) = self.pack_ids.as_deref() else {
+            return Ok(Vec::new());
+        };
+        let mut defaults =
+            default_layers(|pack| pack_ids.contains(&pack)).map_err(|e| anyhow!(e))?;
+        for text in self.edition.quest_layers() {
+            defaults.push(Layer::from_json(text).map_err(|e| anyhow!(e.to_string()))?);
+        }
+        Ok(defaults)
     }
 
     /// 任务书时钟：跨重启单调，只随游戏时间走。
@@ -111,6 +131,20 @@ impl QuestHost {
 /// 只有房主和管理员能改任务书。
 fn can_edit(st: &AuthorityState, player: PlayerId) -> bool {
     st.grants.host().is_some_and(|(id, _)| id == player) || st.grants.is_admin(player)
+}
+
+/// 只读获取玩家当前所在队伍（未入队时为本人）的任务书与合并后进度，不改任何状态。
+pub(in crate::authority) fn peek_team(
+    st: &AuthorityState,
+    player: PlayerId,
+) -> (&Book, mw_packs::quests::Progress) {
+    let team = st.packs.claims.as_ref().and_then(|c| c.team_of(player));
+    let key = team.map_or(player.0, |t| TEAM_BIT | t);
+    let mut progress = st.story.quest.ledger.team(key);
+    if key != player.0 {
+        progress.merge(&st.story.quest.ledger.team(player.0));
+    }
+    (&st.story.quest.book, progress)
 }
 
 /// 玩家现在记进度用的键；刚入队时把单独做过的并进队伍。
@@ -147,5 +181,59 @@ impl AuthorityState {
     pub(in crate::authority) fn quest_done_for_test(&mut self, id: &str) -> bool {
         let team = team_key(self, PlayerId(1));
         self.story.quest.ledger.team_mut(team).rounds(id) > 0
+    }
+
+    /// 测试用：替换为指定任务书。
+    pub(in crate::authority) fn set_quest_book_for_test(&mut self, book: Book) {
+        self.story.quest.book = book;
+    }
+
+    /// 测试用：直接访问玩家所属队伍的进度账本。
+    pub(in crate::authority) fn with_quest_team_for_test<R>(
+        &mut self,
+        player: PlayerId,
+        f: impl FnOnce(&Book, &mut mw_packs::quests::Progress) -> R,
+    ) -> R {
+        let team = team_key(self, player);
+        let progress = self.story.quest.ledger.team_mut(team);
+        f(&self.story.quest.book, progress)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Default)]
+    struct MemStore(BTreeMap<String, Vec<u8>>);
+
+    impl StateStore for MemStore {
+        fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, mw_save::SaveError> {
+            Ok(self.0.get(domain).cloned())
+        }
+        fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), mw_save::SaveError> {
+            self.0.insert(domain.to_owned(), bytes.to_vec());
+            Ok(())
+        }
+        fn remove_state(&mut self, domain: &str) -> Result<(), mw_save::SaveError> {
+            self.0.remove(domain);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn base_only_plan_keeps_default_base_chapters() {
+        let plan = PackPlan {
+            ordered: Vec::new(),
+        };
+        let mut store = MemStore::default();
+        let mut host = QuestHost::open(&plan, &mut store).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        host.build(dir.path());
+        let expected_layers = default_layers(|_| false).unwrap();
+        let (expected, _) = Book::build(expected_layers.iter());
+        assert!(!expected.chapters().is_empty(), "base 默认层应包含默认章节");
+        assert_eq!(host.book.chapters().len(), expected.chapters().len());
+        assert_eq!(host.book.quests().count(), expected.quests().count());
     }
 }

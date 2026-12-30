@@ -15,7 +15,13 @@ impl Play {
             }
         }
         match action {
-            UiAction::Opened => self.sync_cursor(),
+            UiAction::Opened => {
+                self.vui
+                    .ui
+                    .ui
+                    .set_recent_sounds(self.overlay.sfx.recent_sounds());
+                self.sync_cursor();
+            }
             UiAction::Closed => {
                 self.last = Instant::now();
                 self.sync_cursor();
@@ -23,6 +29,20 @@ impl Play {
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
+            UiAction::Cartography(cmd) => {
+                let verb = match cmd {
+                    mw_ui::CartographyCmd::ScaleUp => "scale",
+                    mw_ui::CartographyCmd::Clone => "clone",
+                    mw_ui::CartographyCmd::Lock => "lock",
+                };
+                if let (Some(session), Some(pos)) = (&self.net, self.game.cartography_table_pos()) {
+                    session.send(mw_net::SessionCmd::Intent {
+                        system: "cartography".into(),
+                        verb: verb.into(),
+                        arg: format!("{} {} {}", pos[0], pos[1], pos[2]),
+                    });
+                }
+            }
             UiAction::Enchant(cmd) => self.vui.apply_enchant(&mut self.game, cmd),
             UiAction::Fleet(cmd) => self.handle_fleet_cmd(cmd),
             UiAction::RunAction(id) => self.run_action(&id),
@@ -139,7 +159,16 @@ impl Play {
             | UiAction::DrivePartition { .. }
             | UiAction::DriveInsert { .. }
             | UiAction::CabinetClick { .. } => {}
-            UiAction::SettingsChanged(_) => self.apply_settings(),
+            UiAction::SettingsChanged(_) => {
+                self.apply_settings();
+                self.overlay
+                    .sfx
+                    .preview_slider_change(&self.vui.ui.ui.settings);
+            }
+            UiAction::PreviewSound { id, channel } => {
+                let notice = self.overlay.sfx.preview_sound(&id, channel);
+                self.vui.ui.ui.set_sound_mute_notice(notice);
+            }
             #[cfg(feature = "lab")]
             UiAction::ToggleLab(row, on) => {
                 if let Some(gpu) = self.gpu.as_wgpu_mut() {

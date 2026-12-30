@@ -1,10 +1,9 @@
 //! 服务端权威执行 `AuthorityCommand::FillGrid`：同步复核 `locks.allows(pos, player)`、
 //! 按权威背包与可达容器经 `mw_actions::base::run_base` 原子规划并提交；失败零修改回滚。
 
-use super::reject;
+use super::{commit_planned, reject};
 use crate::authority::act_terrain::LocalTerrain;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
-use crate::authority::exec_act::Planned;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -14,7 +13,6 @@ use mw_items::fill_plan::FillMode;
 use mw_mod_containers::fill_pull::MAX_FILL_CONTAINERS;
 use mw_runtime::action::Stage;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::ChunkPos;
 
 pub(super) fn run_fill_grid(
     st: &mut AuthorityState,
@@ -35,23 +33,7 @@ pub(super) fn run_fill_grid(
             outcome.stages.player,
         );
     }
-    let planned = Planned {
-        outcome,
-        chunk: ChunkPos::new(0, 0, 0),
-    };
-    match crate::authority::exec_act_commit::commit(st, (player, op, now, digest), cmd, planned) {
-        Ok(receipt) => {
-            let saved = st
-                .online
-                .sessions
-                .commit(player, op, receipt.encode().to_vec())
-                .map_err(|_| anyhow!("session commit failed"));
-            st.online.sessions.disconnected(player, now);
-            saved?;
-            Ok(receipt)
-        }
-        Err(e) => reject(st, who, now, &e),
-    }
+    commit_planned(st, who, cmd, now, outcome)
 }
 
 fn plan_fill_grid(
@@ -75,13 +57,20 @@ fn plan_fill_grid(
         bail!("too many containers");
     }
     st.ensure_player(player, ticket, now)?;
-    // 服务端权威层同步复核所有候选容器的锁权限，严禁越权取用他人已上锁箱子。
-    for &pos in containers {
-        if !st.chests.containers.locks.allows(pos, player.0) {
-            bail!("container locked");
+    // 未显式指定候选容器时，由服务端按触达范围与锁权限筛选可用箱子；显式名单仍严格复核锁权限。
+    let resolved;
+    let containers = if containers.is_empty() {
+        resolved = super::nearby::discover(st, player);
+        &resolved
+    } else {
+        for &pos in containers {
+            if !st.chests.containers.locks.allows(pos, player.0) {
+                bail!("container locked");
+            }
         }
-    }
-    let snap = st.players.snap(player, st.player_feet(player));
+        containers
+    };
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     let terrain = LocalTerrain::gather(
         st.world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

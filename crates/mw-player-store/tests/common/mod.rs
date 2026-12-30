@@ -58,13 +58,16 @@ pub fn player(id: u64, revision: u64) -> PlayerState {
             bed: Some([1, 5, -10]),
         }),
         mode: Mode::Survival,
-        survival: PlayerInv::new(),
-        creative: PlayerInv::new(),
+        inv: PlayerInv::new(),
         health: 9,
         air_ms: 3125,
         diet: vec![1, 0, 255],
         dimension: "base:overworld".into(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     }
 }

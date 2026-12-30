@@ -91,6 +91,10 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 合成器的配方列表，第一次开合成器时建。
+    crafter_options: Option<std::rc::Rc<Vec<mw_ui::machine_recipe::RecipeOption>>>,
+    /// 从某台合成器复制下来、可粘到别台的配方。
+    crafter_clip: Option<chest::CrafterClip>,
     /// 当前方块窗口是哪一格、开窗时眼睛在哪。
     opened_from: Option<(BlockPos, glam::DVec3)>,
     /// 正在显示的手提篮窗口对应的快捷栏格号。
@@ -133,8 +137,6 @@ impl VoxelUi {
         let (bookmarks, bookmark_notice) = storage::load_bookmarks(&settings.bookmarks);
         let mut ui = GameUi::with_catalog(settings, game.shared_catalog());
         ui.ui.set_bookmarks(bookmarks);
-        let kit = game.bindings().creative_kit(ui.items(), game.registry());
-        ui.set_other_inventory(kit);
         let mut startup_notices: Vec<String> = Vec::new();
         if let Some(note) = bookmark_notice {
             crate::diag::log(mw_telemetry::Level::Warn, "voxel_ui", &note);
@@ -155,6 +157,8 @@ impl VoxelUi {
             enchant: None,
             trading: None,
             chest: None,
+            crafter_options: None,
+            crafter_clip: None,
             opened_from: None,
             #[cfg(feature = "farm")]
             basket: None,

@@ -1,0 +1,3 @@
+item.observer=侦测器
+item.dispenser=发射器
+item.dropper=投掷器

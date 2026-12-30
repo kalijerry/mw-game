@@ -54,12 +54,14 @@ impl Scene<'_> {
         st.wildlife.save(store)?;
         st.load_tickets.save(store)?;
         st.circuit.save(store)?;
+        st.copper_golems.save(store)?;
         st.tools.area.save(store)?;
         st.decks.save(store, &reg)?;
         st.story.voyage.save(store)?;
         st.tools.casting.save(store)?;
         st.tools.omni.save(store)?;
         st.tools.angling.save(store)?;
+        st.tools.relink.save(store)?;
         if let Some(farm) = &st.farm {
             farm.save(store)?;
         }

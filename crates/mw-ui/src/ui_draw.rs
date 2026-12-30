@@ -1,6 +1,6 @@
 //! 按当前界面画到绘制清单上；常驻查询栏与外观由 `ui_dock.rs` 处理。
 
-use mw_items::PlayerInv;
+use mw_items::{ItemStack, PlayerInv};
 
 use crate::draw::DrawList;
 use crate::machine::MachineModel;
@@ -14,13 +14,20 @@ impl Ui {
         player: &PlayerInv,
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
-    ) {
+        defer_workbench_tip: bool,
+    ) -> Option<(ItemStack, (f32, f32))> {
+        let mut workbench_tip = None;
         match &self.screen {
             Screen::Hud => {
                 // 外壳自己画快捷栏时也走这里，准星信息卡不能只在 `draw` 里画。
                 if let Some(card) = &self.look {
                     crate::look_card::draw(card, data.items, self.size, out);
                 }
+            }
+            Screen::Inventory(s) if defer_workbench_tip && s.dim == 3 => {
+                workbench_tip = s
+                    .draw_with_item_tip(data, player, out, true)
+                    .map(|stack| (stack, s.panel.pointer));
             }
             Screen::Inventory(s) => s.draw(data, player, out),
             Screen::Creative(s) => s.draw(data, player, out),
@@ -35,8 +42,9 @@ impl Ui {
                     items: data.items,
                     recipes: &scoped,
                 };
-                let stock = crate::card_stock::of(&self.screen, data, player);
-                s.draw(&scoped_data, &stock, out)
+                let stock =
+                    crate::card_stock::with_nearby(&self.screen, data, player, &self.nearby_stock);
+                s.draw_with_stock(&scoped_data, &stock.total, &stock.own, out)
             }
             Screen::Label(s) => s.draw(out),
             Screen::External => {}
@@ -54,6 +62,7 @@ impl Ui {
             }
             Screen::Disposal(s) => s.draw(out),
             Screen::Casting(s) => s.draw(out),
+            Screen::Cartography(s) => s.draw(out),
             Screen::Enchant(s) => s.draw(data.items, player, out),
             Screen::Fleet(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, player, out),
@@ -74,5 +83,6 @@ impl Ui {
             Screen::Quick(s) => s.draw(out),
         }
         self.draw_quest_button(out);
+        workbench_tip
     }
 }

@@ -117,6 +117,7 @@ impl AuthorityCommand {
                 cells::put(&mut out, *pos);
                 Ok(out)
             }
+            Self::Gun(order) => Ok(super::gun_query::order::encode(order)),
             Self::Deck(edit) => Ok(super::command_deck::encode(edit)),
             Self::Shoot { dir, held_ms } => Ok(super::command_shoot::encode(dir, *held_ms)),
             Self::Enchant(cmd) => super::command_enchant_codec::encode(cmd),
@@ -128,6 +129,11 @@ impl AuthorityCommand {
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
             }
+            Self::PickBlock {
+                pos,
+                with_data,
+                slot,
+            } => Ok(super::exec_inv::pick::encode(*pos, *with_data, *slot)),
             Self::FillGrid { .. } => super::command_craft::fill::encode(self),
             Self::ChainCraft { .. } => super::command_craft::chain::encode(self),
             Self::Interact { pos } => {

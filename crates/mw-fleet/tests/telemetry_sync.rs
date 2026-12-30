@@ -3,8 +3,8 @@ mod common;
 mod telemetry_state;
 use common::{Yard, CAR};
 use mw_fleet::{
-    decode_note, extract_hydro, Controls, Fleet, Heading, Playback, Spaces, TelemetryView, Tune,
-    VehicleBlocks, VehicleFrame, VehicleView, NOTE_VERSION, PHYSICS_HZ,
+    decode_note, extract_hydro, BlockUpdate, Controls, Fleet, Heading, Playback, Spaces,
+    TelemetryView, Tune, VehicleBlocks, VehicleFrame, VehicleView, NOTE_VERSION, PHYSICS_HZ,
 };
 use mw_motion::{Pose, Quat};
 use mw_save::Writer;
@@ -183,7 +183,12 @@ fn playback_mirrors_server_telemetry_and_warnings() {
             driver: Some(1),
             levers: [0.0; 3],
             pose: y.fleet.pose(key).unwrap(),
-            blocks: Some(blocks),
+            blocks: Some(BlockUpdate::Page {
+                base: 1,
+                after: None,
+                last: true,
+                blocks,
+            }),
             telemetry: Some(snap),
         }],
         ..VehicleFrame::default()

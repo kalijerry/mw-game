@@ -1,9 +1,17 @@
-//! 供料口后面的机器：订单的料送进工厂机器的输入格，产物从输出格收走。
+//! 供料口后面的机器：订单的料（含流体）整批送进工厂机器，产物及未写明副产物/容器全部收回库网。
 
-use std::collections::BTreeSet;
+mod blocking;
+mod fluids;
+mod pool;
+mod tick;
 
-use crate::order::{FINISHED_KEPT, JOB};
-use crate::VaultNet;
+use std::collections::{BTreeMap, BTreeSet};
+
+use self::fluids::{
+    collect_fluid, machine_has_inputs, plan_fluids, recipe_exact_inputs, recipe_fits_inputs,
+    reclaim_machine, split_machine_id, sum_amounts,
+};
+pub(crate) use self::pool::{machine_id, machine_pools, machine_pos, neighbor};
 use mw_factory_host::FactoryState as Factory;
 use mw_items::{ItemId, ItemRegistry};
 use mw_machine::{Block, MachineView, Status};
@@ -11,37 +19,20 @@ use mw_power::Wait;
 use mw_vault::card::{Amount, Card, MachineId};
 use mw_vault::dispatch::Endpoints;
 use mw_vault::engine::Stall;
-use mw_vault::job::State;
 use mw_vault::media::Medium;
 use mw_vault::vault::Stock;
 use mw_vault_site::Providers;
 use mw_world::{BlockAccess, BlockPos};
-
-const AROUND: [[i32; 3]; 6] = [
-    [1, 0, 0],
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, -1, 0],
-    [0, 0, 1],
-    [0, 0, -1],
-];
 
 pub(crate) struct Machines<'a> {
     factory: Option<&'a mut Factory>,
     world: &'a dyn BlockAccess,
     providers: &'a Providers,
     items: &'a ItemRegistry,
-    /// 被别的订单占着的机器。
+    /// 被别的订单占着的机器编号与对应的工厂物理机器编号（挡住多供料口贴同一台机器或多格机器混单）。
     busy: BTreeSet<MachineId>,
-}
-
-/// 供料口挨着的第一台机器。
-pub(crate) fn neighbor(factory: Option<&Factory>, at: BlockPos) -> Option<BlockPos> {
-    let machines = &factory?.industry.shop.factory.machines;
-    AROUND
-        .iter()
-        .map(|&d| at.offset(d))
-        .find(|&p| machines.machine_at(p).is_some())
+    busy_machines: BTreeSet<usize>,
+    blocking_ports: Option<&'a BTreeSet<BlockPos>>,
 }
 
 impl<'a> Machines<'a> {
@@ -52,24 +43,34 @@ impl<'a> Machines<'a> {
         items: &'a ItemRegistry,
         busy: BTreeSet<MachineId>,
     ) -> Self {
+        let busy_machines = busy
+            .iter()
+            .filter_map(|&m| machine_id(providers, factory.as_deref(), m))
+            .collect();
         Self {
             factory,
             world,
             providers,
             items,
             busy,
+            busy_machines,
+            blocking_ports: None,
         }
+    }
+
+    fn with_blocking_ports(mut self, ports: &'a BTreeSet<BlockPos>) -> Self {
+        self.blocking_ports = Some(ports);
+        self
     }
 
     /// 供料口还在且挨着机器时，机器的位置。区块没载入时当作不在。
     fn place(&self, machine: MachineId) -> Option<BlockPos> {
-        let port = self.providers.position(machine)?;
+        let (port_id, _) = split_machine_id(machine);
+        let port = self.providers.position(port_id)?;
         self.world.block(port)?;
-        neighbor(self.factory.as_deref(), port)
+        machine_pos(self.providers, self.factory.as_deref(), machine)
     }
-}
 
-impl Machines<'_> {
     /// 库网用的物品编号换成工厂表里的编号。
     fn factory_item(&self, key: u32) -> Option<u32> {
         let items = self.items;
@@ -82,52 +83,77 @@ impl Machines<'_> {
 }
 
 impl Endpoints for Machines<'_> {
-    /// 供料口拆掉、或旁边不再是机器，才算没了；区块没载入不算。
+    /// 供料口拆掉、或对应槽位不再是机器，才算没了；区块没载入不算。
     fn exists(&self, machine: MachineId) -> bool {
-        match self.providers.position(machine) {
+        let (port_id, _) = split_machine_id(machine);
+        match self.providers.position(port_id) {
             Some(port) => {
                 self.world.block(port).is_none()
-                    || neighbor(self.factory.as_deref(), port).is_some()
+                    || machine_pos(self.providers, self.factory.as_deref(), machine).is_some()
             }
             None => false,
         }
     }
 
-    /// 按料自动做不出订单那条配方的机器，按这张卡的料和主产物点上配方。格里还有别的做法的料就等着。
+    /// 按料自动做不出订单那条配方的机器，按这张卡的物品和流体输入及主产物点上配方。
     fn prepare(&mut self, machine: MachineId, card: &Card) -> Result<(), Stall> {
         let pos = self.place(machine).ok_or(Stall::Isolated)?;
-        let ids = |v: &[Amount]| -> BTreeSet<u32> {
-            v.iter().filter_map(|a| self.factory_item(a.key)).collect()
-        };
-        let (inputs, made) = (ids(&card.inputs), ids(&card.outputs[..1]));
-        let amounts: Vec<(u32, u64)> = card
-            .inputs
-            .iter()
-            .filter_map(|a| Some((self.factory_item(a.key)?, a.qty)))
-            .collect();
+        if self.busy.contains(&machine) {
+            return Err(Stall::Busy);
+        }
+        if self
+            .factory
+            .as_ref()
+            .and_then(|f| f.industry.shop.factory.machines.machine_at(pos))
+            .is_some_and(|id| self.busy_machines.contains(&id))
+        {
+            return Err(Stall::Busy);
+        }
+        self.check_feed_blocking(machine, pos, card.id)?;
+        let item_in = sum_amounts(
+            card.inputs
+                .iter()
+                .filter(|a| a.medium == Medium::Item)
+                .filter_map(|a| Some((self.factory_item(a.key)?, a.qty))),
+        );
+        let fluid_in = sum_amounts(
+            card.inputs
+                .iter()
+                .filter(|a| a.medium == Medium::Fluid)
+                .map(|a| (a.key, a.qty)),
+        );
+        let primary = card.outputs.first().copied().ok_or(Stall::Isolated)?;
+        let primary_item = (primary.medium == Medium::Item)
+            .then(|| self.factory_item(primary.key))
+            .flatten();
         let factory = self.factory.as_deref_mut().ok_or(Stall::Isolated)?;
         let shop = &mut factory.industry.shop;
         let fits: Vec<_> = shop
             .recipes_at(pos)
             .into_iter()
             .filter(|r| {
-                r.inputs.iter().map(|&(i, _)| i).collect::<BTreeSet<_>>() == inputs
-                    && r.outputs.first().is_some_and(|(i, _)| made.contains(i))
+                let out_ok = match primary.medium {
+                    Medium::Item => r.outputs.first().map(|&(i, _)| i) == primary_item,
+                    Medium::Fluid => r
+                        .fluids
+                        .outputs
+                        .first()
+                        .is_some_and(|&(f, _)| f == primary.key),
+                };
+                out_ok && recipe_fits_inputs(r, &item_in, &fluid_in)
             })
             .collect();
-        // 同样的料和产物有几档做法时，取用量和卡上一致的那条。
-        let exact = |r: &&mw_machine::Recipe| {
-            let same = |&(i, n): &(u32, u32)| amounts.contains(&(i, u64::from(n)));
-            r.inputs.iter().all(same)
-        };
-        let wanted = fits.iter().find(exact).or_else(|| fits.first());
+        let wanted = fits
+            .iter()
+            .find(|r| recipe_exact_inputs(r, &item_in, &fluid_in))
+            .or_else(|| fits.first());
         let Some(recipe) = wanted else {
             return Ok(());
         };
         if !shop.needs_choice_at(pos, recipe.id) {
             return Ok(());
         }
-        let held = shop.read_machine(pos, |m| (m.recipe_choice(), !m.input.items().is_empty()));
+        let held = shop.read_machine(pos, |m| (m.recipe_choice(), machine_has_inputs(m)));
         match held {
             Some((choice, _)) if choice == Some(recipe.id) => Ok(()),
             Some((_, true)) => Err(Stall::Busy),
@@ -138,46 +164,84 @@ impl Endpoints for Machines<'_> {
     }
 
     fn feed(&mut self, machine: MachineId, inputs: &[Amount]) -> Result<(), Stall> {
+        let pos = self.place(machine).ok_or(Stall::Isolated)?;
         if self.busy.contains(&machine) {
             return Err(Stall::Busy);
         }
-        let pos = self.place(machine).ok_or(Stall::Isolated)?;
-        let list: Vec<(u32, u32)> = inputs
-            .iter()
-            .map(|a| {
-                let n = u32::try_from(a.qty).ok()?;
-                let item = (a.medium == Medium::Item).then(|| self.factory_item(a.key))?;
-                Some((item?, n))
-            })
-            .collect::<Option<_>>()
-            .ok_or(Stall::Isolated)?;
+        let mut items_in = Vec::new();
+        let mut fluids_in = Vec::new();
+        for a in inputs {
+            let n = u32::try_from(a.qty).map_err(|_| Stall::Isolated)?;
+            match a.medium {
+                Medium::Item => {
+                    let item = self.factory_item(a.key).ok_or(Stall::Isolated)?;
+                    items_in.push((item, n));
+                }
+                Medium::Fluid => {
+                    let ok = self
+                        .factory
+                        .as_ref()
+                        .and_then(|f| f.industry.fluid_key(a.key))
+                        .is_some();
+                    if !ok {
+                        return Err(Stall::Isolated);
+                    }
+                    fluids_in.push((a.key, n));
+                }
+            }
+        }
         let factory = self.factory.as_deref_mut().ok_or(Stall::Isolated)?;
-        factory
-            .industry
-            .with_machine(pos, |m| {
-                if list.iter().any(|&(k, n)| m.input.space(k) < n) {
-                    return Err(Stall::OutputFull);
-                }
-                for &(k, n) in &list {
-                    m.input.insert(k, n);
-                }
-                Ok(())
-            })
-            .ok_or(Stall::Isolated)?
+        let shop = &mut factory.industry.shop;
+        let recipes = shop.recipes_at(pos);
+        let id = shop
+            .factory
+            .machines
+            .machine_at(pos)
+            .ok_or(Stall::Isolated)?;
+        if self.busy_machines.contains(&id) {
+            return Err(Stall::Busy);
+        }
+        let mut m = shop.factory.plant.machine_mut(id);
+        let tank_plan = plan_fluids(&m, &recipes, &fluids_in)?;
+        if items_in.iter().any(|&(k, n)| m.input.space(k) < n) {
+            return Err(Stall::OutputFull);
+        }
+        for &(k, n) in &items_in {
+            m.input.insert(k, n);
+        }
+        for (slot, fid, ml) in tank_plan {
+            let _ = m.tanks_in[slot]
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .fill(fid, ml);
+        }
+        Ok(())
     }
 
     fn collect(&mut self, machine: MachineId, want: Amount) -> u64 {
-        let item = (want.medium == Medium::Item)
-            .then(|| self.factory_item(want.key))
-            .flatten();
-        let (Some(pos), Some(item)) = (self.place(machine), item) else {
+        let Some(pos) = self.place(machine) else {
             return 0;
         };
-        let n = u32::try_from(want.qty).unwrap_or(u32::MAX);
-        self.factory
-            .as_deref_mut()
-            .and_then(|f| f.industry.with_machine(pos, |m| m.output.extract(item, n)))
-            .map_or(0, u64::from)
+        match want.medium {
+            Medium::Item => {
+                let Some(item) = self.factory_item(want.key) else {
+                    return 0;
+                };
+                let n = u32::try_from(want.qty).unwrap_or(u32::MAX);
+                self.factory
+                    .as_deref_mut()
+                    .and_then(|f| f.industry.with_machine(pos, |m| m.output.extract(item, n)))
+                    .map_or(0, u64::from)
+            }
+            Medium::Fluid => self
+                .factory
+                .as_deref_mut()
+                .and_then(|f| {
+                    f.industry
+                        .with_machine(pos, |m| collect_fluid(m, want.key, want.qty))
+                })
+                .unwrap_or(0),
+        }
     }
 
     fn stalled(&self, machine: MachineId) -> Option<Stall> {
@@ -187,93 +251,33 @@ impl Endpoints for Machines<'_> {
         match factory.plant.machine(id).status() {
             Status::Paused(Wait::None) | Status::Running => None,
             Status::Paused(_) => Some(Stall::NoPower),
-            Status::Idle(Block::OutputFull(_)) => Some(Stall::OutputFull),
+            Status::Idle(Block::OutputFull(_) | Block::FluidFull(_)) => Some(Stall::OutputFull),
             Status::Idle(_) => None,
         }
     }
-}
 
-impl VaultNet {
-    /// 下一张订单会用的号；下单前后比较就知道刚下的是哪张。
-    pub fn next_order_id(&self) -> u64 {
-        self.orders.next_id
-    }
-
-    /// 取走做完的订单号。
-    pub fn take_finished_orders(&mut self) -> Vec<u64> {
-        std::mem::take(&mut self.orders.finished)
-    }
-
-    /// 全部订单按游戏时间走一步：推进引擎、送料收料、把放不下的再试一次。
-    pub fn tick_orders(
+    fn reclaim(
         &mut self,
-        mut factory: Option<&mut Factory>,
-        world: &dyn BlockAccess,
-        items: &ItemRegistry,
-        dt_ms: u64,
-    ) {
-        if let Some(factory) = factory.as_deref_mut() {
-            for want in factory.take_restocks() {
-                self.top_up(&want, items, Some(factory));
-            }
+        machine: MachineId,
+        keep: &BTreeMap<(Medium, u32), u64>,
+        vault: &mut dyn Stock,
+    ) -> bool {
+        let (port_id, _) = split_machine_id(machine);
+        if self
+            .providers
+            .position(port_id)
+            .is_some_and(|port| self.world.block(port).is_none())
+        {
+            return true;
         }
-        self.tick_keeps(dt_ms, items, factory.as_deref());
-        if let Some(factory) = factory.as_deref_mut() {
-            self.tick_works(factory, items, dt_ms);
-        }
-        self.tick_compute(dt_ms);
-        if let Some(factory) = factory.as_deref_mut() {
-            self.tick_machine_ports(factory, world, dt_ms);
-        }
-        if self.orders.list.is_empty() {
-            return;
-        }
-        let mut orders = std::mem::take(&mut self.orders);
-        let providers = self.providers.clone();
-        let mut busy: BTreeSet<MachineId> = orders
-            .list
-            .iter()
-            .flat_map(|o| o.dispatch.holding(&o.engine))
-            .collect();
-        for o in &mut orders.list {
-            let live = o.live();
-            // 还在排队的订单不走时间。
-            let waiting = live && !self.compute.granted(o.id);
-            if !live && o.engine.overflow.is_empty() {
-                continue;
-            }
-            let Some(mut stock) = self.stock(o.term) else {
-                continue;
-            };
-            retry_overflow(&mut o.engine.overflow, &mut stock);
-            if waiting {
-                continue;
-            }
-            let running = o.engine.job(JOB).is_some_and(|j| j.state == State::Running);
-            o.engine.advance(o.engine.now_ms() + dt_ms, &mut stock);
-            let mine: BTreeSet<MachineId> = o.dispatch.holding(&o.engine).collect();
-            let others = busy.difference(&mine).copied().collect();
-            let mut ends = Machines::new(factory.as_deref_mut(), world, &providers, items, others);
-            o.dispatch.tick(&mut o.engine, &mut ends, &mut stock);
-            busy.extend(o.dispatch.holding(&o.engine));
-            if running && o.engine.job(JOB).is_none_or(|j| j.state == State::Done) {
-                orders.finished.push(o.id);
-            }
-        }
-        let extra = orders.finished.len().saturating_sub(FINISHED_KEPT);
-        orders.finished.drain(..extra);
-        self.orders = orders;
+        let Some(pos) = self.place(machine) else {
+            return false;
+        };
+        let Some(factory) = self.factory.as_deref_mut() else {
+            return true;
+        };
+        reclaim_machine(factory, pos, self.items, keep, vault)
     }
-}
-
-fn retry_overflow(
-    overflow: &mut std::collections::BTreeMap<(Medium, u32), u64>,
-    stock: &mut dyn Stock,
-) {
-    overflow.retain(|&(m, k), n| {
-        *n = stock.insert(m, k, *n).rest;
-        *n > 0
-    });
 }
 
 #[cfg(test)]

@@ -26,6 +26,8 @@ pub struct CartParams {
     pub friction: f32,
     /// 刹车减速度。
     pub brake: f32,
+    /// 断电加速铁轨的急刹减速度。
+    pub booster_brake: f32,
     /// 上下坡的加速度。
     pub slope_accel: f32,
     /// 轨道尽头的卡口挡得住多快的车。
@@ -44,6 +46,7 @@ impl Default for CartParams {
             // 轨道约束下的滚动阻力、刹车和坡道分量都按重力的比例给。
             friction: 0.015 * GRAVITY,
             brake: 0.4 * GRAVITY,
+            booster_brake: 1.2 * GRAVITY,
             slope_accel: 0.2 * GRAVITY,
             // 手推到头停住，坐过加速铁轨的才冲得出去。
             end_hold: 4.0,
@@ -205,9 +208,11 @@ impl Cart {
         if d.throttle < 0.0 {
             v -= p.brake * dt;
         }
-        // 停在加速铁轨上也会起步。
+        // 停在通电加速铁轨上也会起步；断电加速铁轨强力急刹。
         if rail == Rail::Booster && d.throttle >= 0.0 {
             v += p.boost_accel * dt;
+        } else if rail == Rail::BoosterOff {
+            v -= p.booster_brake * dt;
         }
         let slope = if self.t >= 0.5 { self.rise } else { 0 };
         v -= slope as f32 * p.slope_accel * dt;
@@ -260,10 +265,18 @@ impl Cart {
         }
     }
 
-    /// 直行优先；岔路按驾驶者的左右，只有一边能走就走那边。
+    /// 直行优先；驾驶者主动转向时服从驾驶者，否则服从信号道岔，最后按常规弯道自动连接。
     fn choose_exit<R: RailView + ?Sized>(&mut self, rails: &R, turn: f32) {
         let ahead = self.from.turned(2);
         let (right, left) = (ahead.turned(1), ahead.turned(3));
+        if turn == 0.0 {
+            if let Some(switched) = rails.switch_heading(self.cell, self.from) {
+                if let Some(next) = neighbor(rails, self.cell, switched) {
+                    (self.to, self.rise) = (switched, delta(next.y, self.cell.y));
+                    return;
+                }
+            }
+        }
         let order = if turn > 0.0 {
             [right, ahead, left]
         } else if turn < 0.0 {

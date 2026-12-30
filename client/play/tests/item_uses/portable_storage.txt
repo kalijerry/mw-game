@@ -1,0 +1,19 @@
+# 纯底座收纳袋、16 色便携折叠储物箱与跨维个人绑定储物箱：
+# 收纳袋交互由 mw-items 与 mw-ui 处理；便携箱与绑定箱在服务端 authority 与 mw-mod-containers 处理，
+# 客户端方块已登记；打开与存取见 #6441。
+bundle_white crates/mw-items/src/bundle.rs
+bundle_light_gray crates/mw-items/src/bundle.rs
+bundle_gray crates/mw-items/src/bundle.rs
+bundle_black crates/mw-items/src/bundle.rs
+bundle_brown crates/mw-items/src/bundle.rs
+bundle_red crates/mw-items/src/bundle.rs
+bundle_orange crates/mw-items/src/bundle.rs
+bundle_yellow crates/mw-items/src/bundle.rs
+bundle_lime crates/mw-items/src/bundle.rs
+bundle_green crates/mw-items/src/bundle.rs
+bundle_cyan crates/mw-items/src/bundle.rs
+bundle_light_blue crates/mw-items/src/bundle.rs
+bundle_blue crates/mw-items/src/bundle.rs
+bundle_purple crates/mw-items/src/bundle.rs
+bundle_magenta crates/mw-items/src/bundle.rs
+bundle_pink crates/mw-items/src/bundle.rs

@@ -17,14 +17,17 @@ pub use flow::ChunkStats;
 pub use inspect_feed::{InspectFeed, InspectView};
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
-    HandUse, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
+    HandUse, HeldList, LiftDir, LocatorState, MotionMode, MotionState, MoveMeta, PlayerPose,
+    VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
+pub use mw_network::authority::{
+    DropFrame, HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS,
+};
 pub use mw_network::authority::{
     MainlineHudSnapshot, MainlineVictorySummary, MapRules, WildlifeView,
 };
@@ -82,7 +85,7 @@ mod session_open;
 mod session_quest;
 mod session_trace;
 mod session_vehicle;
-pub use event::{CommandFailure, PredictionId, SessionEvent};
+pub use event::{CommandFailure, PredictionId, SceneBobber, SessionEvent};
 
 pub(crate) use worker::WorkerMsg;
 

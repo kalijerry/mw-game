@@ -1,0 +1,213 @@
+{
+ "items": [
+  {
+   "key": "signal_block",
+   "name": "常亮信号块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12865608
+  },
+  {
+   "key": "copper_bulb",
+   "name": "铜灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13535556
+  },
+  {
+   "key": "copper_bulb_exposed",
+   "name": "斑驳铜灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10389350
+  },
+  {
+   "key": "copper_bulb_weathered",
+   "name": "锈蚀铜灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7049080
+  },
+  {
+   "key": "copper_bulb_oxidized",
+   "name": "氧化铜灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5347458
+  },
+  {
+   "key": "pressure_plate_stone",
+   "name": "石压力板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9079434
+  },
+  {
+   "key": "pressure_plate_light",
+   "name": "轻质测重压力板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14660682
+  },
+  {
+   "key": "pressure_plate_heavy",
+   "name": "重质测重压力板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12500670
+  },
+  {
+   "key": "tripwire_hook",
+   "name": "绊线钩",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10259580
+  },
+  {
+   "key": "tripwire",
+   "name": "绊线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13882323
+  },
+  {
+   "key": "trapped_chest",
+   "name": "陷阱箱",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10844214
+  },
+  {
+   "key": "iron_door",
+   "name": "铁门",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12632256,
+   "icon": "ruin_door_t1"
+  },
+  {
+   "key": "iron_trapdoor",
+   "name": "铁活板门",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11579568
+  },
+  {
+   "key": "vibration_sensor",
+   "name": "振动传感器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3305832
+  },
+  {
+   "key": "tuned_vibration_sensor",
+   "name": "调谐振动传感器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6772136
+  },
+  {
+   "key": "signal_resonance_crystal",
+   "name": "共鸣晶块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10514658
+  }
+ ],
+ "recipes": [
+  {
+   "id": "signal_block",
+   "station": "workbench",
+   "shape": ["WWW", "WWW", "WWW"],
+   "key": {"W": "signal_wire"},
+   "output": {"item": "signal_block", "count": 1}
+  },
+  {
+   "id": "copper_bulb",
+   "station": "workbench",
+   "shape": [" C ", "CGC", " W "],
+   "key": {"C": "copper_block", "G": "signal_lamp", "W": "signal_wire"},
+   "output": {"item": "copper_bulb", "count": 4}
+  },
+  {
+   "id": "pressure_plate_stone",
+   "station": "hand",
+   "shape": ["SS"],
+   "key": {"S": "stone"},
+   "output": {"item": "pressure_plate_stone", "count": 1}
+  },
+  {
+   "id": "pressure_plate_light",
+   "station": "hand",
+   "shape": ["CC"],
+   "key": {"C": "copper_ingot"},
+   "output": {"item": "pressure_plate_light", "count": 1}
+  },
+  {
+   "id": "pressure_plate_heavy",
+   "station": "hand",
+   "shape": ["II"],
+   "key": {"I": "iron_ingot"},
+   "output": {"item": "pressure_plate_heavy", "count": 1}
+  },
+  {
+   "id": "tripwire_hook",
+   "station": "workbench",
+   "shape": ["I", "S", "P"],
+   "key": {"I": "iron_ingot", "S": "stick", "P": "plank"},
+   "output": {"item": "tripwire_hook", "count": 2}
+  },
+  {
+   "id": "tripwire",
+   "station": "hand",
+   "shapeless": ["fiber"],
+   "output": {"item": "tripwire", "count": 4}
+  },
+  {
+   "id": "trapped_chest",
+   "station": "hand",
+   "shapeless": ["chest", "tripwire_hook"],
+   "output": {"item": "trapped_chest", "count": 1}
+  },
+  {
+   "id": "iron_door",
+   "station": "workbench",
+   "shape": ["II", "II", "II"],
+   "key": {"I": "iron_ingot"},
+   "output": {"item": "iron_door", "count": 3}
+  },
+  {
+   "id": "iron_trapdoor",
+   "station": "workbench",
+   "shape": ["II", "II"],
+   "key": {"I": "iron_ingot"},
+   "output": {"item": "iron_trapdoor", "count": 1}
+  },
+  {
+   "id": "vibration_sensor",
+   "station": "workbench",
+   "shape": ["WWW", "QWQ", "SSS"],
+   "key": {"W": "signal_wire", "Q": "glass", "S": "stone"},
+   "output": {"item": "vibration_sensor", "count": 1}
+  },
+  {
+   "id": "tuned_vibration_sensor",
+   "station": "workbench",
+   "shape": [" R ", "RVR"],
+   "key": {"R": "signal_resonance_crystal", "V": "vibration_sensor"},
+   "output": {"item": "tuned_vibration_sensor", "count": 1}
+  },
+  {
+   "id": "signal_resonance_crystal",
+   "station": "workbench",
+   "shape": [" G ", "GWG", " G "],
+   "key": {"G": "glass", "W": "signal_wire"},
+   "output": {"item": "signal_resonance_crystal", "count": 2}
+  }
+ ],
+ "sources": {
+  "copper_bulb_exposed": "铜灯随时间轻度氧化而成",
+  "copper_bulb_weathered": "铜灯继续氧化而成",
+  "copper_bulb_oxidized": "铜灯完全氧化而成"
+ }
+}

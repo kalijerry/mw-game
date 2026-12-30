@@ -185,6 +185,31 @@ impl Inventory {
             .collect()
     }
 
+    pub(crate) fn raw_slot_state(&self) -> crate::persist_snap::RawSlots {
+        use crate::persist_snap::RawSlots;
+        use crate::state::SlotState;
+        let to_state = |(&item, s): (&ItemId, &Slot)| SlotState {
+            item,
+            count: s.count,
+            reserved: s.reserved,
+            cap: s.cap,
+        };
+        match &self.slots {
+            Slots::Empty => RawSlots::Empty,
+            Slots::One(item, s) if self.is_blank(s.count, s.reserved, s.cap) => {
+                let _ = (item, s);
+                RawSlots::Empty
+            }
+            Slots::One(item, s) => RawSlots::One(to_state((item, s))),
+            Slots::Many(map) => RawSlots::from_vec(
+                map.iter()
+                    .filter(|(_, s)| !self.is_blank(s.count, s.reserved, s.cap))
+                    .map(to_state)
+                    .collect(),
+            ),
+        }
+    }
+
     /// Put a slot back exactly as saved. Stock plus reservation is clamped to the
     /// cap so a smaller cap in a newer build cannot break the invariant.
     pub(crate) fn restore_slot(&mut self, item: ItemId, count: u32, reserved: u32, cap: u32) {

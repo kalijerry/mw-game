@@ -20,25 +20,49 @@ const LIVESTOCK_KINDS: [&str; 3] = [
     "base:animal_fleece",
 ];
 const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
+const BASE_PASSIVE_KINDS: [&str; 3] = ["base:meadow_sheep", "base:ridge_boar", "base:farm_fowl"];
+const BASE_TEND_ITEMS: [&str; 14] = [
+    "stasis_bloom",
+    "name_tag",
+    "leash",
+    "wheat_bundle",
+    "root_tuber",
+    "sweet_berry",
+    "grain_seed",
+    "berry",
+    "produce_wheat",
+    "wheat",
+    "produce_carrot",
+    "produce_potato",
+    "seed_wheat",
+    "wheat_seed",
+];
 
-/// 可近战的生物种类：战斗包敌怪、畜牧包牲畜与底座主线敌怪/首领；野生动物与工作犬按 `base:fauna_` 前缀认。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
-const TARGET_KINDS: [&str; 11] = [
+/// 可近战的生物种类：战斗包敌怪、畜牧包牲畜、纯底座生态生物与底座主线敌怪/首领；野生动物与工作犬按 `base:fauna_` 前缀认。
+const TARGET_KINDS: [&str; 17] = [
     "base:animal_dairy",
     "base:animal_fowl",
     "base:animal_fleece",
+    "base:bone_archer",
+    "base:farm_fowl",
+    "base:meadow_sheep",
     "base:mob_wanderer",
     "base:mob_wanderer_ranged",
     "base:mob_shocker",
     "base:mob_blinker",
     "base:mob_crawler",
     "base:mob_glider",
+    "base:night_stalker",
+    "base:ridge_boar",
     "base:rift_sentinel",
     "base:sanctum_warden",
+    "base:spark_burst",
 ];
 
 impl VoxelGame {
-    /// 每个远端帧调用：冷却走完且按住攻击时，记下视线上最近的敌怪。
+    /// 每个远端帧调用：处理音符盒左键按下沿敲击，以及冷却走完且按住攻击时的近战选目标。
     pub(crate) fn pick_remote_attack(&mut self, input: &FrameInput, out: &PlayerOutput, dt: f32) {
+        self.pick_remote_note_strike(input, out);
         let dt_ms = (dt.max(0.) * 1000.) as u64;
         self.attack_cooldown_ms = self.attack_cooldown_ms.saturating_sub(dt_ms);
         if !input.attack_held || self.attack_cooldown_ms > 0 {
@@ -97,6 +121,13 @@ impl VoxelGame {
         }
         if TEND_ITEMS.contains(&key) {
             if let Some(actor_id) = self.aimed_actor(out, |k| LIVESTOCK_KINDS.contains(&k)) {
+                self.push_remote_use(RemoteCmd::TendAnimal { actor_id });
+                return true;
+            }
+        }
+        let bare = key.strip_prefix("base:").unwrap_or(key);
+        if BASE_TEND_ITEMS.contains(&bare) {
+            if let Some(actor_id) = self.aimed_actor(out, |k| BASE_PASSIVE_KINDS.contains(&k)) {
                 self.push_remote_use(RemoteCmd::TendAnimal { actor_id });
                 return true;
             }

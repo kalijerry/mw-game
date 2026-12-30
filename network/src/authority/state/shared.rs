@@ -37,7 +37,7 @@ pub(in crate::authority) struct PlayerLife {
     /// 各玩家挖掘时的铭刻状态。
     pub(in crate::authority) dig: BTreeMap<u64, mw_actions::enchant::DigState>,
     pub(in crate::authority) armor_ench: crate::authority::command_enchant::armor::ArmorHost,
-    pub(in crate::authority) sleepers: BTreeMap<PlayerId, crate::authority::life_sleep::Sleeper>,
+    pub(in crate::authority) sleepers: crate::authority::life_sleep::SleepHost,
 }
 
 /// 存档、交接日志和异步保存进度。
@@ -48,7 +48,29 @@ pub(in crate::authority) struct Persistence {
     pub(in crate::authority) handoff: Option<crate::authority::handoff::HandoffLog>,
     /// 正在后台写盘的存档。
     pub(in crate::authority) saving: crate::authority::boundary_bg::Saving,
+    /// 复用已校验的代文件存储，避免每次自动存档重新扫描并校验全部状态域。
+    pub(in crate::authority) store: Option<(std::path::PathBuf, mw_save::DirStore)>,
     pub(super) unreadable: mount::UnreadableReport,
+}
+
+pub(super) fn persistence(
+    save_dir: std::path::PathBuf,
+    pack_history: SavedPacks,
+    handoff: crate::authority::handoff::HandoffLog,
+    store: &mw_save::DirStore,
+) -> Persistence {
+    let cached = store
+        .try_clone_writable()
+        .ok()
+        .map(|s| (save_dir.clone(), s));
+    Persistence {
+        save_dir,
+        pack_history,
+        handoff: Some(handoff),
+        saving: Default::default(),
+        store: cached,
+        unreadable: Default::default(),
+    }
 }
 
 /// 玩家与管理命令的会话账本、在线记录及消息。
@@ -66,6 +88,8 @@ pub(in crate::authority) struct Sessions {
 /// 世界元数据、管理命令状态与开服时钟。
 pub(in crate::authority) struct ServerWorld {
     pub(in crate::authority) spawn: Option<[i64; 3]>,
+    /// 主世界虚空阈值（格）；圣所维度固定使用默认阈值。
+    pub(in crate::authority) void_y: f32,
     /// 权威世界种子（铭刻候选池唯一来源，不信任客户端传值）。
     pub(in crate::authority) world_seed: u64,
     /// 种子、生成器版本与预设，`/seed` 用。
@@ -83,6 +107,12 @@ pub(in crate::authority) struct Interactions {
     pub(in crate::authority) area: crate::authority::area::AreaLog,
     pub(in crate::authority) sculpt: crate::authority::sculpt::SculptHost,
     pub(in crate::authority) angling: crate::authority::fishing::Angling,
+    pub(in crate::authority) relink: crate::authority::hand_use::realm_relink::RelinkHost,
+    pub(in crate::authority) brewing: crate::authority::hand_use::brewing::BrewingHost,
+    pub(in crate::authority) cauldrons: crate::authority::hand_use::cauldron::CauldronHost,
+    pub(in crate::authority) potion_clouds:
+        crate::authority::life_tick::potion_cloud::PotionCloudHost,
+    pub(in crate::authority) cartography: crate::authority::hand_use::cartography::CartographyHost,
 }
 
 /// 全服共用的方块与物品表和装配标记。
@@ -93,6 +123,12 @@ pub(in crate::authority) struct Catalog {
     pub(in crate::authority) items: Arc<NameTable>,
     pub(in crate::authority) drops_enabled: bool,
     pub(in crate::authority) explicit_items: bool,
+    /// 各维度共用的只读整机外形表（仅启用战斗包时构建一次）。
+    pub(in crate::authority) combat_hulls: Option<Arc<crate::authority::block_table::WalkDefs>>,
+    /// 各维度共用的只读物理方块定义表（按需构建一次）。
+    pub(in crate::authority) physics_blocks: Option<Arc<crate::authority::wildlife::PhysicsBlocks>>,
+    /// 各维度共用的只读载具方块定义表（含玩法包方块，按需构建一次）。
+    pub(in crate::authority) deck_blocks: Option<Arc<crate::authority::wildlife::PhysicsBlocks>>,
 }
 
 /// 全服物理配置和受力请求。
@@ -128,6 +164,31 @@ pub(in crate::authority) struct Progression {
     /// 底座四幕主线权威状态（全局单份，不随额外维度切换而换出）。
     pub(in crate::authority) mainline: crate::authority::mainline::MainlineHost,
     pub(in crate::authority) quest: crate::authority::quest::QuestHost,
+}
+
+impl Interactions {
+    /// 打开全服共用的物品交互与建造工具持久化状态。
+    pub(super) fn open(
+        store: &mut impl mw_save::StateStore,
+        seed: i64,
+        default_preset: bool,
+    ) -> anyhow::Result<Self> {
+        use crate::authority::hand_use::{cartography, casting, omni, realm_relink};
+        Ok(Self {
+            bells: Default::default(),
+            campfires: crate::authority::hand_use::campfire::Campfires::open(store)?,
+            casting: casting::CastingHost::open(store)?,
+            omni: omni::OmniHost::open(store)?,
+            area: crate::authority::area::AreaLog::open(store)?,
+            sculpt: Default::default(),
+            angling: crate::authority::fishing::Angling::open(seed, default_preset, store)?,
+            relink: realm_relink::RelinkHost::open(store)?,
+            cartography: cartography::CartographyHost::open(store)?,
+            brewing: crate::authority::hand_use::brewing::BrewingHost::open(store)?,
+            cauldrons: crate::authority::hand_use::cauldron::CauldronHost::open(store)?,
+            potion_clouds: Default::default(),
+        })
+    }
 }
 
 impl Sessions {

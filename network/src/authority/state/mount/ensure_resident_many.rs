@@ -12,13 +12,80 @@ impl AuthorityState {
         self.install_many(list, None)
     }
 
-    /// 同上，但这一批先不受常驻上限约束，一块也不淘汰。调用方读完这批后要调
-    /// [`Self::trim_resident`] 收回上限。
+    /// 同上，但这一批先不受常驻上限约束，一块也不淘汰。整批挂载完再统一刷新一次发布。
+    /// 调用方读完这批后要调 [`Self::trim_resident`] 收回上限。
     pub(in crate::authority) fn ensure_resident_over(
         &mut self,
         list: &[ChunkPos],
     ) -> Result<usize> {
-        self.install_many(list, Some(usize::MAX))
+        let loader = self
+            .route
+            .loaders
+            .get(&self.route.cur_dim)
+            .cloned()
+            .ok_or_else(|| {
+                anyhow!(
+                    "no chunk source for dimension {}",
+                    self.route.cur_dim.as_str()
+                )
+            })?;
+        let (existing, mut loaded) = (self.publications.read().unwrap(), 0);
+        let mut seen = BTreeSet::new();
+        let mut pending = Vec::with_capacity(list.len());
+        for &pos in list {
+            if !seen.insert(pos) {
+                continue;
+            }
+            if existing.contains_key(&pos) {
+                loaded += 1;
+            } else {
+                pending.push(pos);
+            }
+        }
+        drop(existing);
+        if pending.is_empty() {
+            return Ok(loaded);
+        }
+        let mut store = loader.open_store()?;
+        let mut added = Vec::with_capacity(pending.len());
+        for pos in pending {
+            match loader.load_in(&mut store, pos) {
+                Ok(chunk) => {
+                    self.update_resident(pos, Some(chunk))?;
+                    self.resident.insert(pos);
+                    self.publish_dirty.insert(pos);
+                    added.push(pos);
+                }
+                Err(e) if e.downcast_ref::<mw_save::SaveError>().is_some() => {
+                    let dim = self.route.cur_dim.clone();
+                    self.report_unreadable_chunk(&dim, pos, &format!("{e:#}"), &[]);
+                }
+                Err(e) => eprintln!("mw-network: 区块 {pos:?} 没能登记为常驻：{e}"),
+            }
+        }
+        if !added.is_empty() {
+            // 新驻留块中的静止掉落也必须首帧出现。
+            let prev_drops_rev = self.last_drops_rev;
+            self.last_drops_rev = self.world.revision(DROPS_ID).unwrap_or(0).wrapping_sub(1);
+            if let Err(e) = refresh_publications(self) {
+                for pos in added {
+                    let _ = self.update_resident(pos, None);
+                    self.resident.remove(&pos);
+                    self.publish_dirty.remove(&pos);
+                }
+                self.last_drops_rev = prev_drops_rev;
+                return Err(e);
+            }
+            let now = self.dim.world.now_ms();
+            for pos in added {
+                if self.is_chunk_active(pos) {
+                    self.dim.last_in_window.insert(pos, now);
+                    self.wildlife.load(pos);
+                }
+                loaded += 1;
+            }
+        }
+        Ok(loaded)
     }
 
     /// 超出常驻上限的部分现在就淘汰掉；剩下的都不能丢时停手。
@@ -84,6 +151,21 @@ impl AuthorityState {
         if self.server.srv_world.staging {
             return usize::MAX;
         }
+        let ordinary = self.ordinary_resident_limit(centers);
+        ordinary
+            + self
+                .craft_held_count()
+                .min(MAX_RESIDENT_HARD.saturating_sub(ordinary))
+    }
+
+    /// 只扣除必须常驻的加载票和工地，多个玩家的视野可能互相重叠。
+    /// 安装时由 resident_limit 按真实驻留量执行总上限，不提前扣掉理论视野。
+    pub(in crate::authority) fn craft_chunk_budget(&self) -> usize {
+        let held = self.load_tickets.world_chunk_count() + self.crew_held_count();
+        MAX_RESIDENT_HARD.saturating_sub(held)
+    }
+
+    fn ordinary_resident_limit(&self, centers: &[ChunkPos]) -> usize {
         let active = centers.len().max(self.presence.len());
         // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
         let window = |view: [u8; 2]| {

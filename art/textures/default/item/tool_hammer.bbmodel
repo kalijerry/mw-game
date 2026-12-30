@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "tool_hammer",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "5b19944f-e5f3-5903-990b-f93cb7957b6e",
+			"name": "tool_hammer",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"5b19944f-e5f3-5903-990b-f93cb7957b6e"
+	],
+	"textures": [
+		{
+			"uuid": "5766431d-f216-53bf-9214-ecf2cffd37f3",
+			"name": "tool_hammer.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA50lEQVR4nGNgoBAwYhPUtPT6D2NfP74NqxqcQNPS6/+l52/+f/r14/+qo5f+IxuGDTCha165bhGDgjAPw47TtxgWLVmLIofNMCZsps5cfwSs+e6F0wyNrbVgzY09HQzKBqYo3gMBFmQOyL/hQXFgBSDFMADS/PDJKwZNTR2Y0H9Y2LCg244UaP9Btp85f5XBxMIMLPDxy3viY2FCmDzDyXN3GZbfgdhh6xvA8OzxUzAb5DWcLtBE04zsIpC3kDVjtXlnf+b/plg3rCGOTYyRCJvxAiZKNMMNYGBgIEsz3ACQJlhoDz0AABOFhzj1OcBCAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

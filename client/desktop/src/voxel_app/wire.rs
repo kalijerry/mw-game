@@ -30,8 +30,20 @@ impl Wire<'_> {
     pub(crate) fn handle(&mut self, ev: SessionEvent) -> Handled {
         match ev {
             SessionEvent::Inventory { creative, data, .. } => self.inv.offer(creative, data),
+            SessionEvent::NearbyStock(entries) => {
+                let items = self.vui.ui.items();
+                let stock = entries
+                    .into_iter()
+                    .filter_map(|(key, count)| items.id(&key).map(|id| (id, count)))
+                    .collect();
+                self.vui.ui.ui.set_nearby_stock(stock);
+            }
             SessionEvent::ChestContents { pos, data, .. } => {
                 let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                #[cfg(feature = "factory")]
+                if self.run_quick_chest(pos, data.as_deref()) {
+                    return Handled::Done;
+                }
                 let shown = self.vui.open_box_pos();
                 let inv = &mut self.inv;
                 if inv.looked_arrived(self.game, pos, shown, data.as_deref()) {
@@ -72,6 +84,8 @@ impl Wire<'_> {
             }
             SessionEvent::ChestQueryFailed { pos, error } => {
                 let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                #[cfg(feature = "factory")]
+                self.game.remote_quick_failed(at);
                 let shown = self.vui.open_box_pos();
                 let inv = &mut self.inv;
                 if inv.looked_arrived(self.game, at, shown, None) {
@@ -96,7 +110,6 @@ impl Wire<'_> {
                 prediction,
                 failure,
                 error,
-                #[cfg(feature = "factory")]
                 refusal,
                 ..
             } => {
@@ -110,6 +123,8 @@ impl Wire<'_> {
                     self.notices.push(note);
                     return Handled::Done;
                 }
+                // 原因已经在聊天里的，不再弹“服务端拒绝”。
+                let told = refusal.is_some_and(|why| why.told_in_chat());
                 // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
                 // 进食、开门、睡觉被拒时说明原因。
                 let tell = self.inv.take_tell(prediction);
@@ -129,7 +144,7 @@ impl Wire<'_> {
                         return Handled::Done;
                     }
                     // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
-                    if !matches!(tell, Tell::Quiet | Tell::Use) {
+                    if !told && !matches!(tell, Tell::Quiet | Tell::Use) {
                         self.notices
                             .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
                     }
@@ -141,8 +156,10 @@ impl Wire<'_> {
                     }
                     CommandFailure::Unknown => self.game.await_remote_snapshot(prediction.0),
                 }
-                self.notices
-                    .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
+                if !told {
+                    self.notices
+                        .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
+                }
             }
             other => return Handled::Left(other),
         }
@@ -176,5 +193,35 @@ impl Wire<'_> {
         self.inv.settle(prediction);
         self.game.await_remote_snapshot(prediction.0);
         respawned
+    }
+
+    #[cfg(feature = "factory")]
+    fn run_quick_chest(&mut self, pos: mw_world::BlockPos, data: Option<&[u8]>) -> bool {
+        let reply = self.game.remote_quick_chest(pos, data);
+        if matches!(reply, mw_play::QuickReply::Open) {
+            return false;
+        }
+        self.inv.chest_arrived(pos, None);
+        match reply {
+            mw_play::QuickReply::Open => unreachable!(),
+            mw_play::QuickReply::Done { notes, .. } => self.notices.extend(notes),
+            mw_play::QuickReply::Container { op, notes } => {
+                self.notices.extend(notes);
+                let cmd = mw_net::SessionCmd::Container {
+                    pos: [pos.x, pos.y, pos.z],
+                    kind: op.kind,
+                    slot: op.slot,
+                    count: op.count,
+                    expect_rev: 0,
+                };
+                if let Some(key) = self.session.send(cmd) {
+                    self.inv.note_sent(key, Tell::Fail);
+                }
+                if self.vui.open_box_pos() == Some(pos) {
+                    self.inv.chest_dirty = true;
+                }
+            }
+        }
+        true
     }
 }

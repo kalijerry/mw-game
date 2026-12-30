@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "cylinder_liner",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "d9fdbb9e-87e8-5a20-9a48-8fb83088c12a",
+			"name": "cylinder_liner",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d9fdbb9e-87e8-5a20-9a48-8fb83088c12a"
+	],
+	"textures": [
+		{
+			"uuid": "1ac8969f-2f8c-5940-bb25-94d3234c71c9",
+			"name": "cylinder_liner.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADDSURBVDhPY2CgBbj96uP/HWfvgvGkVfvAuKBjwX90dRgApPH3j+f/zT1T/6saeqJgkBjIkIDURuwGgWwDGQBSKCpngKEIJAaSA7kGqyEwZ4MUocvBAMglIHVYDQCZDHI+SAHIqcjegNmMLIeunwFkKgiDFMK8A8OwwISFAchQdP1gAFIIswEdw1yD1fkwALMd5BVYYMG8AApEEB9vdA68ASBJWACSZQByLMBCHD068QYiLJSRo5LoKEQHMFthGF2eagAAnXo/O98GWj8AAAAASUVORK5CYII=",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

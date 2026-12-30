@@ -10,10 +10,8 @@ use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
 use crate::cells;
 use anyhow::{Context, Result};
-use mw_actions::life::LifeAction;
 use mw_coord::Coord;
-use mw_mod_vitals::{DamageSource, Intent, Op, VitalsDomain, VitalsState};
-use mw_runtime::action::Domain;
+use mw_mod_vitals::DamageSource;
 use mw_session::PlayerId;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
@@ -88,30 +86,6 @@ impl DeathNotice {
     }
 }
 
-/// 这个动作若致死，死因是什么。`Tick` 的来源由体征域在动手前的副本上预演得出。
-pub(super) fn cause_of(vitals: &VitalsState, player: u64, action: &LifeAction) -> DamageSource {
-    let op = match *action {
-        LifeAction::Damage { cause, .. } => return cause,
-        LifeAction::Tick { dt_ms, env, .. } => Op::Tick { dt_ms, env },
-        _ => return DamageSource::Other,
-    };
-    let intent = Intent {
-        player,
-        expect_rev: None,
-        op,
-    };
-    VitalsDomain::check(vitals, &intent)
-        .ok()
-        .and_then(|c| {
-            c.plan
-                .outcome
-                .death
-                .map(|d| d.source)
-                .or_else(|| c.plan.outcome.hits.last().map(|h| h.source))
-        })
-        .unwrap_or(DamageSource::Other)
-}
-
 /// 受击同步文本里的伤害来源标签，与客户端 `apply_remote_status` 约定一致。
 fn source_tag(source: DamageSource) -> &'static str {
     match source {
@@ -122,6 +96,10 @@ fn source_tag(source: DamageSource) -> &'static str {
         DamageSource::Lava => "lava",
         DamageSource::Fire => "fire",
         DamageSource::Starvation => "starve",
+        DamageSource::Freeze => "freeze",
+        DamageSource::Wither => "wither",
+        DamageSource::Poison => "poison",
+        DamageSource::Magic => "magic",
         DamageSource::Void => "void",
         DamageSource::Explosion => "blast",
         DamageSource::Turret | DamageSource::Command | DamageSource::Other => "other",
@@ -157,6 +135,16 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
     if let Some(shield) = st.combat_shield_status(player, st.world.now_ms()) {
         let _ = write!(out, "\n{shield}");
     }
+    for eff in rec.effects().iter() {
+        let _ = write!(
+            out,
+            "\neffect {} {} {}",
+            eff.kind.code(),
+            eff.amplifier,
+            eff.remaining_ms
+        );
+    }
+    out.push_str(&super::circuit::notes::status_lines(st, player));
     out
 }
 

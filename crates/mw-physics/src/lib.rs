@@ -35,6 +35,7 @@ mod math;
 pub mod medium;
 mod registry;
 mod registry_defaults;
+mod registry_drop_defaults;
 mod registry_frozen;
 mod requests;
 mod requests_support;
@@ -60,6 +61,8 @@ pub use medium::{
     DEFAULT_WATER_DENSITY,
 };
 pub use registry::{PhysicsRegistryBuilder, DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
+pub use registry_defaults::default_armor_material;
+pub use registry_drop_defaults::{default_drop_pair_overrides, DROP_MATERIAL, DROP_MATERIAL_ID};
 pub use registry_frozen::{OverrideRecord, PhysicsRegistry};
 pub use requests::{ForceAuthority, ForceQueue};
 pub use requests_support::{

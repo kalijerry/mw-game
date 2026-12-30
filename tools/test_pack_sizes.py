@@ -11,6 +11,7 @@ try:
     import pack_compose
     import texture_art
     from gen_default_pack import FINER, block_groups, generate
+    from pack_digest import file_digest
     from pack_fine import finer, icon_material, material_of
     from pack_fine_detail import only_enlarged, refine
     from pack_palette import TILE
@@ -23,7 +24,7 @@ PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 
 
 def files(root):
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in Path(root).rglob("*") if p.is_file()}
+    return {p.relative_to(root).as_posix(): file_digest(p) for p in Path(root).rglob("*") if p.is_file()}
 
 
 def average(img):
@@ -46,7 +47,12 @@ class PackSizes(unittest.TestCase):
             list(pool.map(generate, packs, FINER, [None] * len(FINER), [changed] * len(FINER)))
             made = {f"{size}/textures/{name}": data for size, pack in zip(FINER, packs) for name, data in files(pack / "textures").items()
                     if name.startswith(("block/", "item/"))}
-            kept = files(PACK / "sizes")
+            shipped = files(PACK / "sizes")
+            kept = {name: data for name, data in shipped.items() if int(name.split("/")[0]) in FINER}
+            # 脚本不画的尺寸只能来自画师的原件
+            drawn = {f"{int(key.split('/')[1])}/textures/{key.split('/', 2)[2]}.png" for key in texture_art.sources("default")
+                     if key.startswith("sizes/") and int(key.split("/")[1]) not in FINER}
+            self.assertEqual({n for n in shipped if n not in kept and n.endswith(".png")}, drawn)
             self.assertEqual(set(made), set(kept))
             self.assertEqual([name for name in made if made[name] != kept[name]], [], "run tools/gen_default_pack.py")
             for size, pack in zip(FINER, packs):
@@ -78,7 +84,8 @@ class PackSizes(unittest.TestCase):
     def test_every_tile_has_the_size_and_the_names_stay(self):
         for group, small in zip(self.groups, self.small):
             self.assertEqual(set(group), set(small))
-        self.assertEqual([n for n, img, _ in self.tiles() if img.width != SIZE], [])
+        # 手画机器的整块贴图是四层大小。
+        self.assertEqual([n for n, img, _ in self.tiles() if img.width != SIZE * (4 if n.startswith("rig_art_") else 1)], [])
 
     def test_only_lights_and_small_signs_are_plain_enlargements(self):
         plain = [n for n, img, small in self.tiles() if only_enlarged(img, small) and len(small.convert("RGBA").getcolors()) > 1]

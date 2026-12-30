@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "wooden_axe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "dfed33ed-206d-5c61-959a-6b21cd5ecb79",
+			"name": "wooden_axe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"dfed33ed-206d-5c61-959a-6b21cd5ecb79"
+	],
+	"textures": [
+		{
+			"uuid": "4a417948-ce7f-5231-a824-2ccdf70459c7",
+			"name": "wooden_axe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxElEQVR4nGNgoBAwElLgZaT+H5m/7dxNFD0shDSunFXJcPXkYYaL154xvHr7FST0H9kQFlyaZzRFMghKKKBoFuDnZsiNsEIxhAmf85E1H7/1kkHXWJ1h8opjKN5gwqX52cPHDB/ef4FrBoF3z99iqGPCZQBI8+krzxlqVxwC25bib8Zw+tpz4mPBCyn0YZov3n6MEQtMuAyAKcSnGa8BXkbq/wlpxmmAF5GasRrgRYJmDAO8SNSMYgA5mjEAyBD0zENzAACM0JOhmdCn0QAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

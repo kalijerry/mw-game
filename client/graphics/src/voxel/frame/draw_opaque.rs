@@ -2,32 +2,61 @@
 
 use super::*;
 
+#[cfg(test)]
+mod tests;
+
+fn needs_opaque_bind(opaque_runs: usize, has_spaces: bool, has_dynamic: bool) -> bool {
+    opaque_runs > 0 || has_spaces || has_dynamic
+}
+
+fn needs_frames_pass(
+    frame_runs: usize,
+    has_spaces: bool,
+    spaces_have_clear: impl FnOnce() -> bool,
+) -> bool {
+    frame_runs > 0 || (has_spaces && spaces_have_clear())
+}
+
+fn needs_translucent_bind(translucent_runs: usize, has_spaces: bool) -> bool {
+    translucent_runs > 0 || has_spaces
+}
+
 impl VoxelRenderer {
     /// 不透明区块。`indirect` 是间接参数，排布须与本帧的批计划一致。
     pub(crate) fn draw_opaque(&self, pass: &mut RenderPass<'_>, indirect: Option<&Buffer>) {
+        let opaque = &self.selection.opaque;
+        if !needs_opaque_bind(
+            opaque.runs.len(),
+            !self.spaces.all.is_empty(),
+            self.dynamic.has_draw(),
+        ) {
+            return;
+        }
         self.bind_solid(pass, &self.active().opaque);
-        batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
+        if !opaque.runs.is_empty() {
+            batch::record_plan(pass, &self.arena, opaque, indirect);
+        }
     }
 
     /// 会动的格子，掉落物、生物等动态模型，成批的机器部件和生物，以及玻璃的边框。
-    pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
-        if !self.spaces.all.is_empty() {
-            self.bind_solid(pass, &self.active().opaque);
+    /// 紧接同一通道的 draw_opaque。运动空间和动态模型仅替换第 2 组原点。
+    pub(in super::super) fn draw_models(&self, pass: &mut RenderPass<'_>) {
+        let has_spaces = !self.spaces.all.is_empty();
+        if has_spaces {
             self.record_spaces(pass);
         }
         if self.dynamic.has_draw() {
-            self.bind_solid(pass, &self.active().opaque);
             pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
             self.dynamic.draw(pass);
         }
         self.draw_parts(pass);
         self.draw_creatures(pass);
-        if let Some(frames) = self
-            .active()
-            .frames
-            .as_ref()
-            .filter(|_| self.sheets().clear)
-        {
+        if let Some(frames) = self.active().frames.as_ref().filter(|_| {
+            // 静止世界的边框计划已按 clear 筛过，运动空间单独判断。
+            needs_frames_pass(self.selection.frames.runs.len(), has_spaces, || {
+                self.spaces.sheets().clear
+            })
+        }) {
             self.bind_solid(pass, frames);
             self.record_frames(pass, &self.selection.frames);
         }
@@ -39,11 +68,15 @@ impl VoxelRenderer {
         pass: &mut RenderPass<'_>,
         plan: &batch::BatchPlan,
     ) {
-        batch::record_plan(pass, &self.translucent_arena, plan, None);
-        self.record_clear_spaces(pass, 2);
+        if !plan.runs.is_empty() {
+            batch::record_plan(pass, &self.translucent_arena, plan, None);
+        }
+        if !self.spaces.all.is_empty() {
+            self.record_clear_spaces(pass, 2);
+        }
     }
 
-    /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。
+    /// 紧接同一通道的 draw_opaque，接着画动态网格、`far` 画的远处景物、天空、半透明区块。
     pub(crate) fn draw_rest(
         &self,
         pass: &mut RenderPass<'_>,
@@ -69,14 +102,22 @@ impl VoxelRenderer {
             t.open(pass);
         }
         self.draw_surface_overlays(pass);
-        self.bind(pass, &self.active().translucent);
-        batch::record_plan(
-            pass,
-            &self.translucent_arena,
-            &self.selection.translucent,
-            self.indirect.as_ref().map(|args| args.translucent.buffer()),
-        );
-        self.record_clear_spaces(pass, 2);
+        let translucent = &self.selection.translucent;
+        let has_spaces = !self.spaces.all.is_empty();
+        if needs_translucent_bind(translucent.runs.len(), has_spaces) {
+            self.bind(pass, &self.active().translucent);
+            if !translucent.runs.is_empty() {
+                batch::record_plan(
+                    pass,
+                    &self.translucent_arena,
+                    translucent,
+                    self.indirect.as_ref().map(|args| args.translucent.buffer()),
+                );
+            }
+            if has_spaces {
+                self.record_clear_spaces(pass, 2);
+            }
+        }
         self.draw_translucent_effects(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "translucent");

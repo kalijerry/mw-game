@@ -18,6 +18,7 @@ pub(super) enum XpBefore {
         pos: [Coord; 3],
         name: String,
         hardness_ms: u32,
+        furnace_xp: u64,
     },
     Use {
         pos: [Coord; 3],
@@ -64,10 +65,12 @@ pub(super) fn capture(st: &AuthorityState, player: PlayerId, cmd: &AuthorityComm
             let Some((name, hardness_ms)) = block_at(st, pos) else {
                 return XpBefore::None;
             };
+            let furnace_xp = st.chests.stored_furnace_xp(pos);
             XpBefore::Break {
                 pos,
                 name,
                 hardness_ms,
+                furnace_xp,
             }
         }
         AuthorityCommand::Use { pos, face, .. } => {
@@ -98,7 +101,13 @@ pub(super) fn settle(
             pos,
             name,
             hardness_ms,
-        } => st.life.xp.settle_break(pos, hardness_ms, &name),
+            furnace_xp,
+        } => {
+            let mine = st.life.xp.settle_break(pos, hardness_ms, &name);
+            let bonus = dug.map_or(mine, |d| d.xp(mine));
+            award_xp(st, player, bonus.saturating_add(furnace_xp));
+            return;
+        }
         XpBefore::Use {
             pos,
             face,
@@ -115,7 +124,25 @@ pub(super) fn settle(
         }
         XpBefore::FurnaceOut { pos, item: before } => {
             let after = furnace_out_at(st, pos);
-            furnace_delta_xp(before.as_ref(), after.as_ref())
+            let stored = st.chests.stored_furnace_xp(pos);
+            if stored > 0 {
+                if let Some((key, prev_count)) = before.as_ref() {
+                    let now_count = after
+                        .as_ref()
+                        .filter(|(k, _)| k == key)
+                        .map_or(0, |(_, n)| *n);
+                    if now_count < *prev_count {
+                        st.chests
+                            .take_furnace_output_xp(pos, prev_count - now_count, now_count)
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                }
+            } else {
+                furnace_delta_xp(before.as_ref(), after.as_ref())
+            }
         }
         XpBefore::None => 0,
     };
