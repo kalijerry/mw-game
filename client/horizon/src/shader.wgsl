@@ -163,8 +163,8 @@ fn begin(dir: vec3<f32>, flat_len: f32, o: vec2<f32>, d: vec2<f32>, fill: bool) 
     // 起点已经钻进地下，而镜头在地面之上：真方块还没载入，从镜头处找起，免得拿起点那一格顶替。
     // 倒影的视线从水面起算。抬高一点，免得把起点那格水面当成碰上的东西。
     if (u.eye.y < u.main_light.w) { t = max(t, (u.main_light.w + 0.3 - u.eye.y) / max(dir.y, 1e-5)); }
-    let buried = u.eye.y + dir.y * t < surface(o + d * t);
-    return select(t, 0.0, fill && buried && u.eye.y > surface(o));
+    if (fill && u.eye.y + dir.y * t < surface(o + d * t) && u.eye.y > surface(o)) { return 0.0; }
+    return t;
 }
 
 // 地面或水面有多高，不算树。
@@ -178,6 +178,8 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
     let miss = missed();
     let dir = view_ray(at, size);
     let flat_len = max(length(dir.xz), 1e-4);
+    // 镜头已高过整张高度场，平视和仰视都可以省去起点的地表取样。
+    if (dir.y >= 0.0 && u.eye.y > u.field.w) { return miss; }
     // 以格为单位的水平起点和方向，避开方向分量恰好为零。
     let o = (u.eye.xz - u.field.xy) / u.field.z;
     var d = dir.xz / u.field.z;
@@ -189,42 +191,52 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
     // 离开一格远时，一个像素有多高。
     let up_row = vec3<f32>(u.eye_proj[0][1], u.eye_proj[1][1], u.eye_proj[2][1]);
     let pixel = 2.0 / (length(up_row) * size.y);
+    // 细分同一个区间时，格内起点和射线高度都不变。
+    var p = o + d * t;
+    var y = u.eye.y + dir.y * t;
+    var hit: Struck;
+    var here: vec2<i32>;
+    var corners: Corners;
+    var crown: Crown;
     for (var i = 0; i < i32(u.detail.z); i++) {
-        let p = o + d * t;
         if (any(p < vec2<f32>(0.0)) || any(p >= vec2<f32>(SIZE))) { break; }
-        let y = u.eye.y + dir.y * t;
         if (dir.y >= 0.0 && y > u.field.w) { break; }
         let width = f32(1 << u32(level));
         let cell = floor(p / width);
         let tx = ((cell + ahead) * width - o) / d;
         let exit = max(min(tx.x, tx.y), t);
         let top = metres(textureLoad(heights, vec2<i32>(cell), level).rr).x;
-        if (min(y, u.eye.y + dir.y * exit) > top) {
-            side = select(1, 0, tx.x < tx.y);
-            t = exit + 0.02;
-            level = min(level + 1, TOP_LEVEL);
-        } else if (level > 0) {
-            level -= 1;
-        } else {
-            let here = vec2<i32>(cell * width);
-            let hit = inside(here, o, d, dir.y, t, exit, side, pixel);
-            if (hit.found) {
-                if (hit.kind == 1u) { return on_water(wet_corner(here), dir, flat_len, hit.t); }
-                var albedo = BARK;
-                var broad = hit.smooth_;
-                if (hit.kind == 0u) {
-                    albedo = pow(ground_color(here, hit.block, u.eye.y + dir.y * hit.t - 0.01), vec3<f32>(2.2));
-                    broad = slope(here, hit.block);
-                }
-                if (hit.kind == 2u) { albedo = pow(crown_of(here).color, vec3<f32>(2.2)); }
-                let seen = smoothstep(STEPS_SEEN.x, STEPS_SEEN.y, 1.0 / max(hit.t * pixel, 1e-4));
-                let normal = normalize(mix(broad, hit.face, seen));
-                return Ground(true, here, normal, hit.t * flat_len, hit.t, u.eye.xyz + dir * hit.t, albedo, false, hit.shade);
+        if (min(y, u.eye.y + dir.y * exit) <= top) {
+            if (level > 0) {
+                level -= 1;
+                continue;
             }
-            side = select(1, 0, tx.x < tx.y);
-            t = exit + 0.02;
-            level = min(level + 1, TOP_LEVEL);
+            here = vec2<i32>(cell * width);
+            // 格内求交和命中着色共用同一批样本。
+            corners = corners_of(here);
+            crown = crown_of(here);
+            hit = inside(here, corners, crown, o, d, dir.y, t, exit, side, pixel);
+            if (hit.found) { break; }
         }
+        side = select(1, 0, tx.x < tx.y);
+        t = exit + 0.02;
+        p = o + d * t;
+        y = u.eye.y + dir.y * t;
+        level = min(level + 1, TOP_LEVEL);
+    }
+    // 只为命中的面取颜色和坡面朝向。
+    if (hit.found) {
+        if (hit.kind == 1u) { return on_water(wet_corner(here, corners.water), dir, flat_len, hit.t); }
+        var albedo = BARK;
+        var broad = hit.smooth_;
+        if (hit.kind == 0u) {
+            albedo = pow(ground_color(here, hit.block, u.eye.y + dir.y * hit.t - 0.01), vec3<f32>(2.2));
+            broad = slope(here, hit.block);
+        }
+        if (hit.kind == 2u) { albedo = pow(crown.color, vec3<f32>(2.2)); }
+        let seen = smoothstep(STEPS_SEEN.x, STEPS_SEEN.y, 1.0 / max(hit.t * pixel, 1e-4));
+        let normal = normalize(mix(broad, hit.face, seen));
+        return Ground(true, here, normal, hit.t * flat_len, hit.t, u.eye.xyz + dir * hit.t, albedo, false, hit.shade);
     }
     return miss;
 }

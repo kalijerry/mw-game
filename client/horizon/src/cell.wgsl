@@ -91,16 +91,17 @@ fn crossing(span: vec2<f32>, y0: f32, y1: f32, climb: f32, t0: f32) -> Cross {
     if (span.x >= span.y) { return Cross(-1.0, false); }
     // 跨格时多走的一小步会略低于顶面，那不算撞在侧面上。
     if (y0 > span.x && y0 <= span.y - 0.1) { return Cross(t0, true); }
-    if (y0 > span.y - 0.1 && y1 <= span.y) { return Cross(max(t0, (span.y - u.eye.y) / climb), false); }
-    if (y0 <= span.x && y1 > span.x) { return Cross(max(t0, (span.x - u.eye.y) / climb), false); }
+    // 很薄的一段可能同时满足两侧的判定，沿用顶面优先。
+    let enter_top = y0 > span.y - 0.1 && y1 <= span.y;
+    let enter_bottom = y0 <= span.x && y1 > span.x;
+    if (enter_top || enter_bottom) { return Cross(max(t0, (select(span.x, span.y, enter_top) - u.eye.y) / climb), false); }
     return Cross(-1.0, false);
 }
 
 // 沿视线在第 `cell` 格里找。`o`、`d` 以格为单位，`side` 是从哪个方向跨进来的。
-fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, end: f32, side: i32, pixel: f32) -> Struck {
+fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>, climb: f32,
+    start: f32, end: f32, side: i32, pixel: f32) -> Struck {
     var none: Struck;
-    let c = corners_of(cell);
-    let crown = crown_of(cell);
     let wet = max(max(c.water.x, c.water.y), max(c.water.z, c.water.w));
     let foot = terrace(c, crown.trunk);
     // 一次跨几个方块。
@@ -164,8 +165,7 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
 }
 
 // 一格水面里最高的那片水在哪个角上，颜色和水底从那里取。
-fn wet_corner(cell: vec2<i32>) -> vec2<i32> {
-    let w = corners_of(cell).water;
+fn wet_corner(cell: vec2<i32>, w: vec4<f32>) -> vec2<i32> {
     var best = vec2<i32>(0);
     var high = w.x;
     if (w.y > high) { best = vec2<i32>(1, 0); high = w.y; }
