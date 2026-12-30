@@ -8,9 +8,11 @@ use super::stained::Stained;
 use super::{lighting, VoxelRenderer};
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::DEPTH;
+use crate::view::View;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use pick::{Entry, Roster};
+use std::sync::OnceLock;
 use wgpu::*;
 
 use bindings::bind;
@@ -155,6 +157,7 @@ impl VoxelRenderer {
         &mut self,
         encoder: &mut CommandEncoder,
         eye: Vec3,
+        view: &View,
         timer: Option<&GpuTimer>,
     ) {
         let tier = self.tier();
@@ -195,7 +198,22 @@ impl VoxelRenderer {
                 .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
             return;
         }
-        let jobs = maps.roster.choose(&self.chunks, eye, &turned);
+        static RESERVOIR: OnceLock<bool> = OnceLock::new();
+        let enabled = *RESERVOIR.get_or_init(|| {
+            std::env::var_os("MW_SHADOW_RESERVOIR").is_some_and(|value| value == "1")
+        });
+        // 沿用主视图不抖动的旋转和投影，末列换成相对视点的深度偏移。
+        let screen = enabled.then(|| {
+            Mat4::from_cols(
+                view.steady.x_axis,
+                view.steady.y_axis,
+                view.steady.z_axis,
+                view.eye_proj.w_axis,
+            )
+        });
+        let jobs = maps
+            .roster
+            .choose_with_view(&self.chunks, eye, &turned, screen);
         {
             mw_trace::zone!("draw.scene.lamps.record");
             for (slot, mask) in jobs {

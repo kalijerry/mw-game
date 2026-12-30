@@ -7,6 +7,8 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::lamps::Lamp;
 
+mod experiment;
+
 /// 这么多格以外的灯不投影子。
 const REACH: f32 = 48.;
 /// 离名额边缘不到这么多格的灯逐渐淡掉，进出名额时看不出跳变。
@@ -58,6 +60,7 @@ pub struct Roster {
     order: Vec<usize>,
     version: Option<u64>,
     eye: Option<Vec3>,
+    reservoir: Option<Box<experiment::State>>,
 }
 
 impl Roster {
@@ -152,14 +155,28 @@ impl Roster {
     }
 
     /// 让离 `eye` 最近的灯占着图，返回本帧重画的槽和面掩码，近的在前。
+    #[cfg(test)]
     pub fn choose(
         &mut self,
         table: &ChunkTable,
         eye: Vec3,
         projections: &[Mat4; 6],
     ) -> Vec<(usize, u8)> {
+        self.choose_with_view(table, eye, projections, None)
+    }
+
+    pub(super) fn choose_with_view(
+        &mut self,
+        table: &ChunkTable,
+        eye: Vec3,
+        projections: &[Mat4; 6],
+        view: Option<Mat4>,
+    ) -> Vec<(usize, u8)> {
         mw_trace::zone!("draw.scene.lamps.choose");
-        if self.rank_nearby(table, eye) {
+        let changed = self.rank_nearby(table, eye);
+        if let Some(view) = view {
+            self.select_maps(table, eye, view, projections, changed);
+        } else if changed {
             self.keep_slots(table, projections);
             self.assign_slots();
         }
@@ -225,7 +242,12 @@ impl Roster {
             let mapped = (self.held.iter().flatten())
                 .find(|h| h.lamp == *lamp && h.drawn)
                 .map_or(0., |h| h.fade);
-            let part = (1. - mapped).min(((cut - away) / FADE).clamp(0., 1.));
+            let total = ((cut - away) / FADE).clamp(0., 1.);
+            let part = if self.reservoir.is_some() {
+                (total - mapped).max(0.)
+            } else {
+                (1. - mapped).min(total)
+            };
             if part > 0. {
                 into[count] = entry(lamp, part);
                 count += 1;
