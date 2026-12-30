@@ -6,7 +6,6 @@ use mw_items::bom::{IngredientPool, StockSource};
 use mw_items::PlayerInv;
 
 use crate::draw::Rect;
-use crate::i18n::{locale, DEFAULT_LOCALE};
 use crate::input::{is_left_press, Key, UiEvent};
 use crate::layout_3col::Layout3Col;
 use crate::recipe_planner::{
@@ -50,14 +49,6 @@ impl PlanPanel {
             *ledger = summarize_ledger(&self.tree, pool);
             self.page = 0;
         }
-    }
-}
-
-fn local(zh: &'static str, en: &'static str) -> &'static str {
-    if locale().as_str() == DEFAULT_LOCALE {
-        zh
-    } else {
-        en
     }
 }
 

@@ -2,7 +2,7 @@
 
 use mw_items::{ItemRegistry, PlayerInv};
 
-use super::{local, panel_rect, Controls, MAX_COUNT, ROW_HEIGHT, ROW_TOP};
+use super::{panel_rect, Controls, MAX_COUNT, ROW_HEIGHT, ROW_TOP};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::i18n::{item_def_name, tr, tr_args};
 use crate::layout_3col::Layout3Col;
@@ -52,7 +52,7 @@ impl Ui {
             return true;
         }
         if let Some(rect) = self.plan_button(lay) {
-            self.plan_control(out, rect, local("算料", "Plan"), true);
+            self.plan_control(out, rect, &tr("ui.plan.open"), true);
         }
         false
     }
@@ -114,18 +114,12 @@ impl Ui {
         );
         let row = |top: f32| Rect::new(panel.x + 12.0, panel.y + top, panel.w - 24.0, ROW_HEIGHT);
         let partial = ledger.has_cycle || plan.tree.nodes.iter().any(|node| node.depth_limited);
-        let status = if partial {
-            local(
-                "配方有循环或达到深度上限，清单不完整",
-                "Partial list: recipe cycle or depth limit",
-            )
+        let status = tr(if partial {
+            "ui.plan.partial"
         } else {
-            local(
-                "按首选或默认配方 · 仅扣原料库存",
-                "Preferred or default recipes · raw stock only",
-            )
-        };
-        line(out, row(79.0), status.to_owned(), partial);
+            "ui.plan.note"
+        });
+        line(out, row(79.0), status, partial);
         let count = ledger.raw_items.len() + ledger.fluids.len();
         let pages = count.div_ceil(controls.rows).max(1);
         let page = plan.page.min(pages - 1);
