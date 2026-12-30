@@ -8,6 +8,7 @@ pub mod blocks;
 pub mod brewing;
 pub mod brewing_recipes;
 pub mod bucket;
+pub mod building_ext;
 pub mod building_palette;
 mod building_palette_rules;
 pub mod campfire;
@@ -54,10 +55,12 @@ pub mod signal_names;
 pub mod stonecutter;
 pub mod storage_blocks;
 mod themes;
+mod themes_tail;
 pub mod utility_blocks;
 pub mod wand;
 
 pub use themes::THEMES;
+pub use themes_tail::EXT_THEMES;
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
@@ -71,17 +74,10 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
     Ok(())
 }
 
-/// 末尾补齐未由内置玩法包提供的剑、锄和木盾，已有整套工具及配方沿用原顺序。
+/// 末尾补齐未由内置玩法包提供的工具、主题与 [`EXT_THEMES`]，已有整套工具沿用原顺序，
+/// 存在部分重名时通过 [`Catalog::append_missing`] 仅补齐缺失条目。
 pub fn append_tool_tail(catalog: &mut Catalog) -> Result<(), DataError> {
-    for (name, data) in THEMES {
-        let Some(keys) = themes::tool_group(name) else {
-            continue;
-        };
-        if !keys.iter().all(|key| catalog.has_item(key)) {
-            catalog.append(data, data)?;
-        }
-    }
-    Ok(())
+    themes_tail::append_tool_tail(catalog)
 }
 
 /// 地区包在装配分片前需要遗迹材料，纯底座则在工具之后追加，保留旧编号。
