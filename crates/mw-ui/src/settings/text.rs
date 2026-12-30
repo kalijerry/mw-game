@@ -65,6 +65,7 @@ impl Settings {
             Field::GlobalLight => on_off(self.global_light),
             Field::ImprovedFog => on_off(self.improved_fog),
             Field::DepthBlur => on_off(self.depth_blur),
+            Field::Occlusion => on_off(self.occlusion_culling),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::GraphicsBackend => {
                 crate::i18n::tr(self.graphics_backend.for_platform().label_key())

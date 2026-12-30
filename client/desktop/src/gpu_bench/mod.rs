@@ -116,9 +116,15 @@ pub fn run(
     view::fit_fog(&mut gpu, plan.radius);
     #[cfg(feature = "lab")]
     crate::lab::apply(&mut gpu, game);
-    let (series, notes, chunks_took) = route::run(&mut world, &mut gpu, &plan, dir)?;
+    let route::Run {
+        series,
+        notes,
+        chunks_took,
+        checks,
+    } = route::run(&mut world, &mut gpu, &plan, dir)?;
     let mut head = report::Head::new(&gpu, plan.rounds, plan.radius, notes);
     head.world_view = plan.world_view;
+    head.pixel_checks = checks;
     head.entry = Some(entry::Entry {
         world: world_took,
         tiles: tiles_took,

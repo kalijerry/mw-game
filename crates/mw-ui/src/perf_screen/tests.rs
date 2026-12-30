@@ -24,7 +24,9 @@ fn buttons_follow_the_view_and_escape_cancels_only_a_run() {
     let mut s = PerfScreen::default();
     assert_eq!(click(&mut s, 0), Some(PerfAction::Quick));
     assert_eq!(s.take_sounds(), vec![UiSound::Click]);
-    assert_eq!(click(&mut s, 2), Some(PerfAction::Back));
+    assert_eq!(click(&mut s, 2), Some(PerfAction::Occlusion));
+    assert_eq!(s.take_sounds(), vec![UiSound::Click]);
+    assert_eq!(click(&mut s, 3), Some(PerfAction::Back));
     assert_eq!(s.take_sounds(), vec![UiSound::Back]);
     let esc = UiEvent::Key(Key::Escape);
     assert_eq!(s.event(SIZE, &esc), Some(PerfAction::Back));

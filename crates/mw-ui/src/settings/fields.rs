@@ -72,6 +72,7 @@ pub enum Field {
     Sharpness,
     /// 插帧。
     FrameGen,
+    Occlusion,
     /// 帧率上限（0 为不限）。
     FpsCap,
     /// 显示帧率。
@@ -180,6 +181,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::UpscaleMethod, "settings.field.upscale_method"),
     (Field::Sharpness, "settings.field.sharpness"),
     (Field::FrameGen, "settings.field.frame_gen"),
+    (Field::Occlusion, "settings.field.occlusion"),
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),

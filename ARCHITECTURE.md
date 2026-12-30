@@ -106,7 +106,7 @@
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。内容组规则（`endgame_cls_*` 模块）测试读内容分片，因此仅测试引用 `mw-content` 与 `serde_json`。
 - `mw-keymap` 登记可绑键的动作（id、场景、建议键）并判定冲突；扩展只登记动作，物理键由玩家决定。界面与存盘由 `mw-ui` 和客户端完成。
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
-- `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
+- `client/occlusion`（`mw-occlusion`）做区块遮挡剔除，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端按画面设置装上或拆下。
 - `client/lab/neural`（`mw-lab-neural`）是实验版的超分修正网络：读 `.mwnn` 权重、用计算着色器推理，只经 `mw_graphics::Upscaler` 接入（`Renderer::set_upscaler`），引擎把通用超分交给它打底；用不了时退回内置算法。桌面端在 `lab` 编译开关下装配。
 - `client/horizon`（`mw-horizon`）是低档以上的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
 - `client/radiance`（`mw-radiance`）是高档和最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。

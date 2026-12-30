@@ -198,6 +198,8 @@ pub(crate) struct HostQuality {
     pub depth_blur: bool,
     /// 是否启用天际融合雾效。
     pub improved_fog: bool,
+    /// 是否用遮挡剔除（被墙挡住的区块不画）。
+    pub occlusion: bool,
 }
 
 /// 应用 [`HostQuality`] 后的非致命反馈。
@@ -205,6 +207,8 @@ pub(crate) struct HostQuality {
 pub(crate) struct HostQualityOutcome {
     /// 光晕开启失败的原因（如不支持时上层应关闭设置并提示）。
     pub glow_error: Option<String>,
+    /// 遮挡剔除装不上的原因，上层应关闭设置并提示。
+    pub occlusion_error: Option<String>,
 }
 
 /// 插帧生成器累计送出的真实帧与生成帧计数。

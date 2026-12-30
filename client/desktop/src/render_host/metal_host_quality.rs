@@ -122,7 +122,12 @@ impl MetalQualityState {
         } else {
             None
         };
-        HostQualityOutcome::default()
+        HostQualityOutcome {
+            occlusion_error: q
+                .occlusion
+                .then(|| mw_ui::i18n::tr("desk.occlusion.native_metal")),
+            ..HostQualityOutcome::default()
+        }
     }
 
     pub(super) fn upscale_method(

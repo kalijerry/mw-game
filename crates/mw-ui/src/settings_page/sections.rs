@@ -184,6 +184,7 @@ pub(super) fn describe_entry(
                     "settings.desc.upscale"
                 }
                 Field::Vsync | Field::FpsCap | Field::ShowFps => "settings.desc.fps",
+                Field::Occlusion => "settings.desc.occlusion",
                 _ => tab_desc_key(tab),
             };
             (crate::i18n::tr(key), effect_badge(*f), false)

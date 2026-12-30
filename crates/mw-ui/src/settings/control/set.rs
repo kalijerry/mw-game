@@ -58,6 +58,7 @@ impl Settings {
             | Field::GlobalLight
             | Field::ImprovedFog
             | Field::DepthBlur
+            | Field::Occlusion
             | Field::ShowFps
             | Field::BushyLeaves
             | Field::LookPanel

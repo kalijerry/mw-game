@@ -1,6 +1,7 @@
 //! 测试子进程：就是本程序带 `--gpu-bench`。关掉页面或退出游戏时一起结束。
 
 use crate::gpu_bench::progress;
+use mw_ui::settings::ShaderTier;
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -15,6 +16,42 @@ const TAIL: usize = 6;
 pub(super) enum Depth {
     Quick,
     Full,
+    /// 玩家当前的画面设置，关、开遮挡剔除各测一遍。
+    Occlusion(Current),
+}
+
+/// 遮挡剔除对比用的画面设置。
+#[derive(Clone, Copy)]
+pub(super) struct Current {
+    pub size: [u32; 2],
+    pub shaders: ShaderTier,
+    pub glow: bool,
+    pub radius: u32,
+}
+
+/// 对比只测一种配置，参数拼成和命令行一样的样子。
+fn occlusion_args(now: Current) -> Vec<String> {
+    let mut args = vec![
+        "--occlusion-compare".to_owned(),
+        "--size".to_owned(),
+        format!("{}x{}", now.size[0].max(1), now.size[1].max(1)),
+        "--radius".to_owned(),
+        now.radius.clamp(2, 32).to_string(),
+        "--rounds".to_owned(),
+        "3".to_owned(),
+    ];
+    let tier = match now.shaders {
+        ShaderTier::Basic => None,
+        ShaderTier::Low => Some("--low"),
+        ShaderTier::Medium => Some("--medium"),
+        ShaderTier::High => Some("--high"),
+        ShaderTier::Top => Some("--top"),
+    };
+    args.extend(tier.map(str::to_owned));
+    if now.glow && tier.is_some() {
+        args.push("--glow".to_owned());
+    }
+    args
 }
 
 pub(super) enum State {
@@ -59,10 +96,11 @@ impl Run {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let mut command = Command::new(exe);
         // 游戏内只测通用超分，独立命令行仍可用原矩阵作算法对照。
-        command
-            .arg("--gpu-bench")
-            .arg(&dir)
-            .args(["--matrix", "--general-only"]);
+        command.arg("--gpu-bench").arg(&dir);
+        match depth {
+            Depth::Occlusion(now) => command.args(occlusion_args(now)),
+            Depth::Quick | Depth::Full => command.args(["--matrix", "--general-only"]),
+        };
         // 用窗口实际使用的接口，不读取玩家尚未重启的选择，也不继承相冲突的环境偏好。
         let backend = match active {
             "dx12" | "vulkan" if cfg!(windows) => active,

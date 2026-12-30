@@ -72,6 +72,8 @@ pub(super) struct Case {
     pub off: Option<Toggle>,
     /// 用自研超分；比例为 100% 时只做时域抗锯齿。
     pub own: bool,
+    /// 装遮挡剔除。
+    pub cull: bool,
 }
 
 /// 报告里档位的名字，页面上的叫法是语言条目 `desk.perf.tier.名字`。
@@ -99,12 +101,20 @@ impl Case {
             glow,
             off: None,
             own: false,
+            cull: false,
         }
     }
 
     pub fn own_upscale(&self) -> Self {
         Self {
             own: true,
+            ..self.clone()
+        }
+    }
+
+    pub fn culled(&self) -> Self {
+        Self {
+            cull: true,
             ..self.clone()
         }
     }
@@ -136,6 +146,9 @@ impl Case {
         }
         if self.own {
             key += "/own";
+        }
+        if self.cull {
+            key += "/cull";
         }
         if let Some(off) = self.off {
             key += "/";

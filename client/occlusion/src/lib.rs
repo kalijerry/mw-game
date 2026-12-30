@@ -1,4 +1,4 @@
-//! 实验：显卡两遍遮挡剔除。
+//! 显卡两遍遮挡剔除：被墙挡住的区块不画。
 //!
 //! 第一遍画上一帧看得见的区块；用这时的深度做一个逐级取最远值的金字塔，再测全部区块，
 //! 补画新露出来的。判断全在显卡上做，结果直接写进间接绘制参数。只依赖渲染器公开的
@@ -12,9 +12,6 @@ use buffers::Buffers;
 use mw_graphics::voxel::cull::{ChunkCuller, CullDepth, CullFrame, OVERHANG};
 use pipelines::Pipelines;
 use wgpu::{Buffer, CommandEncoder, ComputePassDescriptor, Device, Queue};
-
-/// 实验编号，和清单里的一致。
-pub const ID: &str = "occlusion-culling";
 
 /// 每个工作组处理的条数，与着色器一致。
 const GROUP: u32 = 64;

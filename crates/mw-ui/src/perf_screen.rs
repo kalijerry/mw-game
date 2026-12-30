@@ -45,6 +45,8 @@ pub enum PerfView {
 pub enum PerfAction {
     Quick,
     Full,
+    /// 用玩家当前画面设置，关、开遮挡剔除各测一遍。
+    Occlusion,
     Cancel,
     OpenFolder,
     Back,
@@ -84,7 +86,10 @@ impl PerfScreen {
     fn sound_for(action: PerfAction) -> UiSound {
         match action {
             PerfAction::Cancel | PerfAction::Back => UiSound::Back,
-            PerfAction::Quick | PerfAction::Full | PerfAction::OpenFolder => UiSound::Click,
+            PerfAction::Quick
+            | PerfAction::Full
+            | PerfAction::Occlusion
+            | PerfAction::OpenFolder => UiSound::Click,
         }
     }
 
@@ -94,6 +99,7 @@ impl PerfScreen {
             PerfView::Ready => &[
                 (Quick, "ui.perf.quick"),
                 (Full, "ui.perf.full"),
+                (Occlusion, "ui.perf.occlusion"),
                 (Back, "ui.perf.back"),
             ],
             PerfView::Running { .. } => &[(Cancel, "ui.perf.cancel")],
@@ -105,7 +111,7 @@ impl PerfScreen {
 
     fn body_height(&self) -> f32 {
         match &self.view {
-            PerfView::Ready => LINE + 4.0 + 48.0 + 8.0 + LINE,
+            PerfView::Ready => LINE + 4.0 + 48.0 + 8.0 + 2.0 * LINE,
             PerfView::Running { .. } => 3.0 * LINE + 12.0,
             PerfView::Done { rows, .. } => (rows.len() + 3) as f32 * LINE + 4.0,
             PerfView::Failed(why) => (why.lines().count() + 1) as f32 * LINE + 4.0,

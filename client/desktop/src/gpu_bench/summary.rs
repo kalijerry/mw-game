@@ -30,6 +30,51 @@ struct Key {
     own: bool,
 }
 
+/// 遮挡剔除对比：每个机位关、开的帧数。
+#[derive(Debug, PartialEq)]
+pub(crate) struct Occlusion {
+    pub adapter: String,
+    /// 机位名和关、开的帧数。
+    pub rows: Vec<(String, [Option<f64>; 2])>,
+    /// 画面差异不超过关着连测两次的底噪为真；没核对成为空。
+    pub same_picture: Option<bool>,
+}
+
+/// 底噪之外再容许这么多像素：缺一块区块是成千上万个。
+const SLACK: u64 = 100;
+
+/// 只认带画面核对的对比报告。开的那份没测成时对应格为空。
+pub(crate) fn occlusion(json: &str) -> Option<Occlusion> {
+    let root: Value = serde_json::from_str(json).ok()?;
+    let series = root["series"].as_array()?;
+    let checks = root["pixel_checks"].as_array()?;
+    if checks.is_empty() {
+        return None;
+    }
+    let mut rows: Vec<(String, [Option<f64>; 2])> = Vec::new();
+    for s in series {
+        let (station, case) = (s["station"].as_str()?, s["case"].as_str()?);
+        let ms = s["ms"][super::stats::FRAME]["p50"].as_f64();
+        let fps = ms.filter(|ms| *ms > 0.).map(|ms| 1000. / ms);
+        if !rows.iter().any(|r| r.0 == station) {
+            rows.push((station.to_owned(), [None, None]));
+        }
+        let row = rows.iter_mut().find(|r| r.0 == station)?;
+        row.1[usize::from(case.ends_with("/cull"))] = fps;
+    }
+    let same = checks
+        .iter()
+        .all(|c| match (c["changed"].as_u64(), c["noise"].as_u64()) {
+            (Some(changed), Some(noise)) => changed <= noise * 2 + SLACK,
+            _ => false,
+        });
+    Some(Occlusion {
+        adapter: root["adapter"].as_str().unwrap_or_default().to_owned(),
+        rows,
+        same_picture: Some(same),
+    })
+}
+
 /// 读配置名，如 `3840x2160/high+glow/67%/own`；单项开关返回 `None`。
 fn key(text: &str) -> Option<Key> {
     let mut parts = text.split('/');
@@ -101,6 +146,26 @@ mod tests {
 
     fn series(case: &str, ms: f64) -> String {
         format!(r#"{{"case":"{case}","ms":{{"frame":{{"p50":{ms}}}}}}}"#)
+    }
+
+    #[test]
+    fn occlusion_rows_pair_off_and_on_and_judge_pixels_against_noise() {
+        let one = |case: &str, ms: f64| {
+            format!(r#"{{"station":"pool","case":"{case}","ms":{{"frame":{{"p50":{ms}}}}}}}"#)
+        };
+        let json = |changed: u32| {
+            format!(
+                r#"{{"adapter":"卡","series":[{},{}],"pixel_checks":[{{"changed":{changed},"noise":3}}]}}"#,
+                one("2x2/top", 10.),
+                one("2x2/top/cull", 5.)
+            )
+        };
+        // 底噪 3：不超过两倍底噪加宽限算一致。
+        let got = occlusion(&json(106)).unwrap();
+        assert_eq!(got.rows, [("pool".to_owned(), [Some(100.), Some(200.)])]);
+        assert_eq!(got.same_picture, Some(true));
+        assert_eq!(occlusion(&json(107)).unwrap().same_picture, Some(false));
+        assert_eq!(occlusion(r#"{"series":[],"pixel_checks":[]}"#), None);
     }
 
     #[test]

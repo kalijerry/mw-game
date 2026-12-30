@@ -224,9 +224,14 @@ impl Play {
         if crate::fast_raster::enabled() {
             crate::global_light::set(false);
             self.gpu.remove_frame_generator();
-            if let Some(e) = self.gpu.apply_quality(host::FAST_RASTER).glow_error {
+            let outcome = self.gpu.apply_quality(HostQuality {
+                occlusion: self.vui.ui.ui.settings.occlusion_culling,
+                ..host::FAST_RASTER
+            });
+            if let Some(e) = outcome.glow_error {
                 report(&e);
             }
+            self.occlusion_failed(outcome.occlusion_error);
             return;
         }
         let glow = self.vui.ui.ui.settings.glow;
@@ -257,6 +262,7 @@ impl Play {
             glow,
             depth_blur,
             improved_fog: s.improved_fog,
+            occlusion: s.occlusion_culling,
         };
         #[cfg(feature = "lab")]
         let quality = crate::lab::upscale::quality(quality);
@@ -266,7 +272,19 @@ impl Play {
             crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
             self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
         }
+        self.occlusion_failed(outcome.occlusion_error);
         self.apply_generation();
+    }
+
+    /// 遮挡剔除装不上时关掉设置，并告诉玩家。
+    fn occlusion_failed(&mut self, error: Option<String>) {
+        let Some(e) = error else {
+            return;
+        };
+        self.vui.ui.ui.settings.occlusion_culling = false;
+        report(&e);
+        self.set_notice(mw_ui::i18n::tr("desk.occlusion.failed"));
+        self.save_settings_now();
     }
 }
 

@@ -20,6 +20,7 @@ fn report(temporal: bool, spatial: bool, interp: bool) -> MetalReport {
 
 fn quality(temporal: bool, scale: f32) -> HostQuality {
     HostQuality {
+        occlusion: false,
         scale,
         temporal,
         sharpness: 0.3,

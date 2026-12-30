@@ -42,6 +42,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Vsync),
             Cell::Field(Field::FpsCap),
             Cell::Field(Field::ShowFps),
+            Cell::Field(Field::Occlusion),
             Cell::PerfTest,
         ],
     ),

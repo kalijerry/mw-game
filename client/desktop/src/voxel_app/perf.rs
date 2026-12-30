@@ -12,7 +12,7 @@ use mw_scene::scene::Frame;
 use mw_ui::perf_screen::{PerfAction, PerfScreen, PerfView};
 use mw_ui::{DrawList, Settings};
 use mw_uipaint::{paint_with_skin, FlatIcons, Translator};
-use run::{Depth, Run, State};
+use run::{Current, Depth, Run, State};
 use std::time::Instant;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
 
@@ -105,6 +105,12 @@ impl PerfScene {
         match action {
             PerfAction::Quick => self.start(Depth::Quick),
             PerfAction::Full => self.start(Depth::Full),
+            PerfAction::Occlusion => self.start(Depth::Occlusion(Current {
+                size: self.shell.window.inner_size().into(),
+                shaders: self.settings.shaders,
+                glow: self.settings.glow,
+                radius: self.settings.render_distance,
+            })),
             PerfAction::Cancel => {
                 self.run = None;
                 self.screen.view = PerfView::Ready;
