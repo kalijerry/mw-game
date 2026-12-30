@@ -63,26 +63,29 @@ fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
         pow(tint, vec3(2.2)), false, 1.);
 }
 
+// 水底只在细场内重建。外圈压缩过深度，不能从最后的落点反推是否出界。
+struct HorizonHit { hit: Ground, outside: bool }
+
 // 原有近地视图，穿出高度场之后接三层外圈。
-fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
-    if (u.field.w < -100000.) { return missed(); }
+fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
+    if (u.field.w < -100000.) { return HorizonHit(missed(), true); }
     let hit = trace(at, size, fill);
     let reach = u.detail.x * u.field.z;
-    if (hit.found && hit.flat_distance <= reach) { return hit; }
-    if (u.rings.w > 0.) { return beyond(view_ray(at, size), reach, !fill); }
-    if (fill) { return hit; }
-    return open_sea(at, size, reach);
+    if (hit.found && hit.flat_distance <= reach) { return HorizonHit(hit, false); }
+    if (u.rings.w > 0.) { return HorizonHit(beyond(view_ray(at, size), reach, !fill), true); }
+    if (fill) { return HorizonHit(hit, true); }
+    return HorizonHit(open_sea(at, size, reach), true);
 }
 
-fn horizon_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
+fn horizon_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
     if (u.aerial.w == 0. || u.eye.y <= u.aerial.z + 4096.) {
         return normal_ground(at, size, fill);
     }
     var high = high_ground(at, size);
     if (!high.found) { return normal_ground(at, size, fill); }
     let k = smoothstep(4096., 6144., u.eye.y - u.aerial.z);
-    if (k >= 1.) { return high; }
-    let low = normal_ground(at, size, fill);
+    if (k >= 1.) { return HorizonHit(high, true); }
+    let low = normal_ground(at, size, fill).hit;
     let d = mix(select(u.fog.y, low.distance, low.found), high.distance, k);
     high.at = u.eye.xyz + view_ray(at, size) * d;
     high.distance = d;
@@ -90,6 +93,8 @@ fn horizon_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
         let albedo = select(low.albedo, vec3(0.015, 0.075, 0.17), low.wet);
         high.albedo = mix(albedo, high.albedo, k);
         high.normal = normalize(mix(low.normal, high.normal, k));
+        high.flat_distance = mix(low.flat_distance, high.flat_distance, k);
+        high.shade = mix(low.shade, high.shade, k);
     }
-    return high;
+    return HorizonHit(high, true);
 }
