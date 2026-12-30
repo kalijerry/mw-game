@@ -11,8 +11,13 @@ use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
+mod compartment_tank;
 mod machine_window_2;
 mod process;
+pub use compartment_tank::{
+    COMPARTMENT_AUTO_FULL, COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN,
+    COMPARTMENT_TANK_READY,
+};
 pub(crate) use process::block_names;
 pub use process::{ProcessIssueRow, ProcessPortRow, ProcessWindow};
 
@@ -43,7 +48,7 @@ pub struct MachineWindow {
     /// 仍是 11、12；要挨着柜子的机器另有 23 缺控制柜、24 缺配电柜、25 缺上下料台、26 控制柜关着，27 发电设备缺部件，28 缺工序段；激光工位另有 32 没有光、33 光太弱、34 精度太差；35 畜力转盘旁没有牲口，36 处理设备没东西可处理，37 地热井没有热源；38 要挨着水面的机器旁边没有水面，39 靠日光的机器天黑了，40 潮汐机不在海里或正逢平潮，41 余热回收机旁边没有在用电的机器；50 筛分台等人手筛；63 要先选配方；0 为无。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满）；暂停原因 1、2 时是
-    /// `最低:最高:现在接的` 电压档。其他原因各自约定，没有则为空。
+    /// `最低:最高:现在接的` 电压档。分格罐使用从一开始的格号。其他原因各自约定，没有则为空。
     pub reason_item: String,
     /// 缺料时缺哪几种、差多少。
     pub missing: Vec<MissingRow>,

@@ -15,7 +15,7 @@ use std::sync::{Arc, RwLock};
 mod on_events;
 
 /// 储罐方块的名字和单罐容量（毫升），由小到大。
-pub(crate) const TANK_KINDS: [(&str, u32); 24] = [
+pub(crate) const TANK_KINDS: [(&str, u32); 23] = [
     ("base:tank", 12_000),
     ("base:tank_t1", 36_000),
     ("base:tank_t2", 96_000),
@@ -29,9 +29,7 @@ pub(crate) const TANK_KINDS: [(&str, u32); 24] = [
     ("base:mass_tank_t5", 262_144_000),
     ("base:mass_tank_t6", 1_048_576_000),
     ("base:mass_tank_t7", 4_194_304_000),
-    // 分格储罐控制器（单方块近似）：一格单罐 100 升（分片 industry-misc 的 tank_cell_t1），
-    // t1 至 t4 按 4、8、16、32 格计；只装一种流体，分格预留暂不建模。
-    ("base:compartment_tank_controller_t1", 400_000),
+    // 分格储罐 T2 至 T4 的单方块近似，容量按 8、16、32 格折算。
     ("base:compartment_tank_controller_t2", 800_000),
     ("base:compartment_tank_controller_t3", 1_600_000),
     ("base:compartment_tank_controller_t4", 3_200_000),

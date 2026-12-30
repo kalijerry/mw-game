@@ -225,7 +225,7 @@ impl FactoryState {
             }
             _ => feed,
         };
-        Some(MachineWindow {
+        let mut window = MachineWindow {
             rev,
             state,
             reason,
@@ -248,6 +248,8 @@ impl FactoryState {
             tanks: ind.side_tanks(pos),
             page: Vec::new(),
             process,
-        })
+        };
+        self.describe_compartment_tank(pos, &mut window);
+        Some(window)
     }
 }

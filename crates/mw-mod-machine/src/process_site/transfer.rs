@@ -36,12 +36,17 @@ impl PowerClient for ProcessClient {
         if transfer {
             state.last_transfer_ms = now_ms;
         }
-        for unit in state.units.values_mut() {
+        let SharedState {
+            units, fluid_keys, ..
+        } = &mut *state;
+        for unit in units.values_mut() {
             if !unit.formed {
                 set_ctrl_held(unit, true);
                 continue;
             }
-            if transfer {
+            if transfer && unit.compartments.is_some() {
+                super::compartment_tank::transfer(unit, fluid_keys);
+            } else if transfer {
                 unit.transfer_in();
                 unit.refill_supply();
                 unit.transfer_out();

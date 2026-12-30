@@ -1,0 +1,5 @@
+play.compartment_tank.ready = Fluid storage ready
+play.compartment_tank.broken = Storage paused: structure incomplete
+play.compartment_tank.auto_full = Automatic inlet: no compatible compartment has enough room
+play.compartment_tank.cell_full = Compartment {cell}: insufficient space after reservations
+play.compartment_tank.cell_mixed = Compartment {cell}: assigned to a different fluid

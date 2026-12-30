@@ -4,6 +4,7 @@
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
+mod compartment_tank;
 mod relink;
 mod save;
 mod specs;
@@ -55,6 +56,7 @@ pub(super) struct SpecMeta {
 
 pub(super) struct Unit {
     pub(super) spec_idx: usize,
+    compartments: Option<compartment_tank::Compartments>,
     pub(super) ctrl_id: Option<usize>,
     pub(super) ctrl_machine: Option<Weak<RwLock<Machine>>>,
     pub(super) formed: bool,
@@ -78,6 +80,7 @@ pub(super) struct Unit {
 #[derive(Default)]
 pub(super) struct SharedState {
     pub(super) units: BTreeMap<BlockPos, Unit>,
+    fluid_keys: Vec<String>,
     pub(super) last_transfer_ms: u64,
     pub(super) dropped: Vec<Dropped>,
 }
@@ -117,6 +120,7 @@ impl ProcessSite {
         }
         let shared = Arc::new(RwLock::new(SharedState {
             units: BTreeMap::new(),
+            fluid_keys: compartment_tank::fluid_keys(shop, &kept_specs),
             last_transfer_ms: u64::MAX,
             dropped: Vec::new(),
         }));
@@ -171,8 +175,9 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
-                        if old != new && !self.is_controller(new) {
+                        if old != new && compartment_tank::replace_unit(self, old, new) {
                             if let Some(removed) = state.units.remove(&pos) {
+                                compartment_tank::drop_contents(pos, &removed, &mut state.dropped);
                                 transfer::refund_supply(pos, removed, &mut state.dropped);
                                 touched = true;
                             }
@@ -256,6 +261,7 @@ impl ProcessSite {
         let meta = &self.meta[spec_idx];
         state.units.entry(pos).or_insert_with(|| Unit {
             spec_idx,
+            compartments: compartment_tank::new(spec),
             ctrl_id: None,
             ctrl_machine: None,
             formed: false,

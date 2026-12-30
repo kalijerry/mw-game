@@ -97,4 +97,4 @@ pub const SAMPLE_SPEC: ProcessSpec = ProcessSpec {
 };
 
 /// 宿主自动安装的工艺结构清单；新结构在此追加一行。
-pub const PROCESS_SPECS: &[ProcessSpec] = &[SAMPLE_SPEC];
+pub const PROCESS_SPECS: &[ProcessSpec] = &[SAMPLE_SPEC, super::compartment_tank::SPEC];

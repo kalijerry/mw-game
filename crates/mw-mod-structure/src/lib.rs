@@ -10,6 +10,7 @@
 mod shard_adapter;
 mod site;
 mod system;
+pub use mw_structure::compartment_tank_blueprint::compartment_tank_blueprint;
 pub use mw_structure::gyro_forge_blueprint::{
     gyro_forge_blueprint, GYRO_FORGE_CORE, GYRO_FORGE_ID,
 };

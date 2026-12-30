@@ -200,7 +200,9 @@ pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed, ProcessIssueRow,
-    ProcessPortRow, ProcessWindow, RecipeRow, WindowState, CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE,
+    ProcessPortRow, ProcessWindow, RecipeRow, WindowState, COMPARTMENT_AUTO_FULL,
+    COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN, COMPARTMENT_TANK_READY,
+    CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE,
     NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
     PICK_RECIPE_IDLE, PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE,
     SINK_EMPTY_IDLE, STEAM_EXTRACTING, UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,

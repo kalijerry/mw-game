@@ -1,7 +1,7 @@
 //! 工艺结构宿主存档：版本、条目数，每台控制器记录位置、蓝图编号、成形状态、
 //! 朝向、伸缩层数、是否曾经成形、耗材缓冲、已扣批序与全部口位坐标。
 //!
-//! 控制器与各口的物品、流体、在制批次和预留空间仍由 `machines` 域保存，这里不存第二份。
+//! 机器及口位缓冲仍由 `machines` 域保存。分格罐的独立储液格在这里保存。
 
 use super::{PortEntry, ProcessSite, ProcessStall, Unit};
 use mw_runtime::{Reader, Writer};
@@ -67,6 +67,7 @@ impl ProcessSite {
             for p in &u.ports {
                 w.pos(p.pos).u8(kind_to_u8(p.kind)).u8(p.index);
             }
+            super::compartment_tank::save(&mut w, u, &units.fluid_keys);
         }
         w.finish()
     }
@@ -79,6 +80,7 @@ impl ProcessSite {
             return Err(format!("不支持的工艺结构存档版本 {version}"));
         }
         let count = r.u32()? as usize;
+        let saved_state = self.shared.read().unwrap_or_else(|e| e.into_inner());
         let mut loaded = BTreeMap::new();
         for _ in 0..count {
             let pos = r.pos()?;
@@ -120,6 +122,7 @@ impl ProcessSite {
             let meta = &self.meta[spec_idx];
             let unit = Unit {
                 spec_idx,
+                compartments: super::compartment_tank::load(&mut r, spec, &saved_state.fluid_keys)?,
                 ctrl_id: None,
                 ctrl_machine: None,
                 formed,
@@ -150,6 +153,7 @@ impl ProcessSite {
         if !r.is_empty() {
             return Err("工艺结构存档末尾有多余字节".into());
         }
+        drop(saved_state);
         let mut shared = self.shared.write().unwrap_or_else(|e| e.into_inner());
         shared.units = loaded;
         shared.last_transfer_ms = u64::MAX;
