@@ -4,6 +4,7 @@ use super::super::remote::{KIND_TAKE, KIND_WITHDRAW};
 use super::*;
 use mw_items::ItemStack;
 use mw_play::CMD_HAND;
+use mw_ui::machine::FaceIo;
 use mw_ui::slots::KeyMode;
 
 impl Deltas {
@@ -56,6 +57,10 @@ impl MachineModel for Adapter {
 
     fn tone(&self) -> Tone {
         self.tone
+    }
+
+    fn face_io(&self) -> Option<[FaceIo; 6]> {
+        self.faces.map(mw_machine_ui::face_io)
     }
 
     fn readout(&self) -> Option<String> {
