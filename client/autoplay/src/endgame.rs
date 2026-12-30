@@ -42,6 +42,7 @@ const TOOLS: [(&str, [[i32; 3]; 4]); 2] = [
     ),
 ];
 mod notice;
+pub mod star_smelter;
 mod voyage;
 use notice::victory_since;
 pub use notice::{parse_factory_victory_notice, FACTORY_VICTORY_PREFIX};

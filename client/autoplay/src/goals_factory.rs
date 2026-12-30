@@ -80,9 +80,11 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("蒸汽", "组装机", &[("assembler", 1)], 30),
     goal("蒸汽", "合金炉", &[("alloyer_t1", 1)], 60),
     goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
-    // 时代 5：电气
+    // 时代 5：电气（电网分档、变压器与发电机、铝与电解链、石油与化工起步、不锈钢、真空管）
     goal("电气", "发电机", &[("generator", 1)], 60),
+    goal("电气", "线缆钳", &[("cable_cutter", 1)], 30),
     goal("电气", "一档电缆", &[("cable_t1", 2)], 40),
+    goal("电气", "二档电缆", &[("cable_t2", 2)], 90),
     goal(
         "电气",
         "熔化机和铸造机",
@@ -92,10 +94,26 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("电气", "二级发电机", &[("generator_t2", 1)], 180),
     goal("电气", "二档机壳", &[("casing_t2", 1)], 180),
     goal("电气", "三档机壳", &[("casing_t3", 1)], 180),
+    goal("电气", "三档电缆", &[("cable_t3", 2)], 120),
+    goal("电气", "三档变压器", &[("transformer_t3", 1)], 180),
     goal("电气", "电解机", &[("electrolyzer_t3", 1)], 180),
+    goal("电气", "铝土矿", &[("ore_bauxite", 8)], 60),
+    goal("电气", "氧化铝", &[("alumina", 4)], 120),
+    goal("电气", "阳极块", &[("anode_block", 2)], 120),
+    goal("电气", "铝锭", &[("ingot_aluminum", 4)], 120),
     goal("电气", "铝板", &[("plate_aluminum", 4)], 180),
+    goal("电气", "铝导线", &[("wire_aluminum", 4)], 90),
+    goal("电气", "铝管", &[("tube_aluminum", 2)], 120),
     goal("电气", "电池", &[("battery", 1)], 180),
+    goal("电气", "削峰储能", &[("battery_t2", 1)], 180),
+    goal("电气", "四档电缆", &[("cable_t4", 2)], 180),
+    goal("电气", "硫磺", &[("powder_sulfur", 4)], 60),
+    goal("电气", "柴油发电机", &[("gas_generator_t2", 1)], 180),
+    goal("电气", "润滑脂", &[("lubricating_grease", 2)], 120),
+    goal("电气", "生胶", &[("raw_rubber", 2)], 120),
     goal("电气", "橡胶板", &[("plate_rubber", 4)], 180),
+    goal("电气", "密封圈", &[("part_seal_ring", 2)], 60),
+    goal("电气", "不锈钢锭", &[("ingot_stainless", 2)], 120),
     goal("电气", "真空管", &[("vacuum_tube", 2)], 120),
     // 时代 6：信息（四档库网与控制）
     goal("信息", "四档机壳", &[("casing_t4", 2)], 240),
@@ -171,46 +189,4 @@ pub const FACTORY_GOALS: &[Goal] = &[
 ];
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn covers_all_eight_eras_and_ends_with_victory_goal() {
-        let mut eras = Vec::new();
-        for g in FACTORY_GOALS {
-            if eras.last() != Some(&g.era) {
-                eras.push(g.era);
-            }
-        }
-        assert_eq!(eras.len(), FACTORY_ERA_COUNT);
-        assert_eq!(
-            eras,
-            vec!["石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越"]
-        );
-        let last = FACTORY_GOALS.last().expect("non-empty goals");
-        assert_eq!(last.name, FACTORY_ENDGAME_GOAL);
-        assert!(last.items.contains(&("warp_gate_core", 1)));
-        assert!(last.items.contains(&("star_core_fuel", 10)));
-    }
-
-    #[test]
-    fn far_voyage_dispatch_and_endgame_rigs_align() {
-        assert!(needs_factory_vault_order("信息", FACTORY_VAULT_ORDER_GOAL));
-        assert!(!needs_factory_vault_order("电气", FACTORY_VAULT_ORDER_GOAL));
-        assert!(!needs_factory_vault_order("信息", "四档机壳"));
-        assert!(FACTORY_GOALS
-            .iter()
-            .any(|g| g.era == "信息" && g.name == FACTORY_VAULT_ORDER_GOAL));
-
-        assert!(needs_far_voyage("智能", FACTORY_FAR_VOYAGE_GOAL));
-        assert!(!needs_far_voyage("石器", "工作台"));
-        assert!(!needs_far_voyage("超越", FACTORY_ENDGAME_GOAL));
-
-        assert!(era_rig_stations("石器").is_empty());
-        let stations = era_rig_stations("智能");
-        assert_eq!(stations, era_rig_stations("超越"));
-        for &station in stations {
-            assert!(crate::rigs::is_rig_station(station), "{station}");
-        }
-    }
-}
+mod tests;

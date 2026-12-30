@@ -241,9 +241,9 @@ python3 -B -m unittest discover -s tools
 | `mw-landmark` | `glam`、`mw-scene`、`mw-stream`、`mw-world`，位于客户端工作区 |
 | `mw-far-terrain` | 远处地表取样与远景地标（自然小村、前沿高塔与奇观）轮廓宿主适配：`glam`、`mw-hamlet`、`mw-landmark`、`mw-scene`、`mw-sites`、`mw-stream`、`mw-world`、`mw-worldgen`，不依赖游戏局、窗口或图形库，位于客户端工作区 |
 | `mw-space-mesh` | `glam`、`mw-ring`、`mw-scene`、`mw-space-store`、`mw-world`；出图示例另用 `egui`、`mw-graphics`，位于客户端工作区 |
-| `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
+| `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；`trace` 特性启用区块流式加载打点，测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-pack-view` | 客户端玩法包适配。共用 `mw-core`、`mw-items`、`mw-packs`、`mw-runtime`、`mw-world`。`farm` 引用 `mw-crops`、`mw-mod-farm`，`husbandry` 引用 `mw-mod-husbandry`，`combat` 引用 `mw-mod-combat`、`mw-mod-economy`。不依赖游戏局、窗口或图形库。 |
-| `mw-play` | 客户端游戏局，允许的直接依赖见 [宿主清单](tools/host_deps/mw-play.txt) 和 [接线模块表](tools/wiring_rules.py)。通过 `mw-pack-view` 挂载内置玩法包适配器并转出原接口。农耕和战斗还直接使用 `mw-mod-farm`、`mw-mod-combat` 的交互规则。 |
+| `mw-play` | 客户端游戏局，允许的直接依赖见 [宿主清单](tools/host_deps/mw-play.txt) 和 [接线模块表](tools/wiring_rules.py)。通过 `mw-pack-view` 挂载内置玩法包适配器并转出原接口，井位勘测读取 `mw-factory-host` 的结果，`trace` 转发给 `mw-stream` 与运行内核。农耕和战斗还直接使用 `mw-mod-farm`、`mw-mod-combat` 的交互规则。 |
 | `mw-showcase` | `glam`、`mw-items`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，仅示例可引用 `mw-runtime`、`mw-trace-model`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`mw-trace`（时间线打点，默认编译为空）、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；Windows 另用 `wgpu-ffx-shaders-spv`（同一套锁定的计算着色器，供 `upscale/shared/dx12` 转换和调度）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分、锐化与 macOS 26+ 帧插值，只在 `upscale/system/` 与 `framegen/metalfx.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（用于超分与图形设备接入，`debris.rs` 复用 `libloading` 按需载入只读装饰碎块的本地计算库） |
 | `mw-metal` | 并行原生 macOS Metal 后端：`mw-scene`、`mw-trace`、`egui`、`bytemuck`、`glam`、`png`、`raw-window-handle`；仅 macOS 另用 `naga`、`objc2`、`objc2-foundation`、`objc2-metal`、`objc2-quartz-core`、`raw-window-metal`；与 `mw-graphics`、`wgpu` 互不引用，位于客户端工作区 |

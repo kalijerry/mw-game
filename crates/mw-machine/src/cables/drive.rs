@@ -86,15 +86,14 @@ impl Drives {
         if !has && stale.is_empty() {
             return false;
         }
-        let origin = c.origin();
-        let found: BTreeMap<BlockPos, Part> = chunk
-            .iter()
-            .filter(|_| has)
-            .filter_map(|(l, b)| {
-                let pos = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
-                self.kinds.get(&b).map(|&part| (pos, part))
-            })
-            .collect();
+        let (origin, mut found) = (c.origin(), BTreeMap::new());
+        let (kinds, cell) = (&self.kinds, super::skeleton::cell_pos);
+        chunk.for_each_matching(
+            |b| kinds.contains_key(&b),
+            |l, b| {
+                found.insert(cell(origin, l), kinds[&b]);
+            },
+        );
         let mut changed = false;
         for p in stale.into_iter().filter(|p| !found.contains_key(p)) {
             changed |= self.at.remove(&p).is_some();

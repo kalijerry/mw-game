@@ -59,11 +59,15 @@ impl Diodes {
             return false;
         }
         let origin = c.origin();
-        let found: BTreeSet<BlockPos> = chunk
-            .iter()
-            .filter(|(_, b)| has && self.kinds.contains(b))
-            .map(|(l, _)| origin.offset([l.x.into(), l.y.into(), l.z.into()]))
-            .collect();
+        let mut found = BTreeSet::new();
+        if has {
+            chunk.for_each_matching(
+                |b| self.kinds.contains(&b),
+                |l, _| {
+                    found.insert(origin.offset([l.x.into(), l.y.into(), l.z.into()]));
+                },
+            );
+        }
         let stale: Vec<BlockPos> = stale.into_iter().filter(|p| !found.contains(p)).collect();
         let mut changed = !stale.is_empty();
         for p in stale {

@@ -130,6 +130,8 @@ pub enum SessionEvent {
     Vehicles(mw_network::authority::VehicleFrame),
     /// 附近的权威炮塔、在飞炮弹和近期落点。
     Guns(mw_network::authority::GunFrame),
+    /// 轻量掉落物同步帧（`MWD2`），活跃 20 Hz / 静止且通知正常时 0 Hz。
+    Drops(DropFrame),
     /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。
     Helm(mw_network::authority::HelmTell),
     /// 上一份名单里各台机器的主格和状态，见 [`crate::NetSession::ask_motions`]。
@@ -180,8 +182,7 @@ pub enum SessionEvent {
     Dig(mw_network::authority::DigList),
     /// 方位指示条游戏规则开关与服务端隐匿名单，变化时才有。
     Locator(mw_network::authority::LocatorState),
-    /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
-    /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
+    /// 权威端换维或推进 `dim_epoch`；工作线程已清空旧缓存，主线程据此重置加载与渲染。
     DimensionChanged {
         /// 新的维度与代次。
         scope: DimScope,

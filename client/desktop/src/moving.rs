@@ -1,123 +1,31 @@
 //! 世界里每帧都在动的东西交给渲染器：掉落物、生物、载具、玩家，和机器的立体造型。
 
+mod cast;
 mod creatures;
 #[cfg(all(test, feature = "factory"))]
 mod crowd_bench;
+mod drops;
 mod held_outline;
 mod people;
+pub use cast::Cast;
 pub use people::People;
 mod keep;
 mod outfit;
 pub(crate) mod stock;
 mod warden;
 
+use crate::particles::ParticleHost;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
 use mw_scene::voxel::actor_attack::Attacks;
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_scene::voxel::figure::{Dresser, FigureDraw, Gesture, GestureLayer, Person, Walkers};
+use mw_scene::voxel::figure::Gesture;
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::Viewpoint;
-use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
+use mw_scene::voxel::{actor_mesh, ChunkMesh};
 use std::time::Instant;
-
-/// 玩家的步子和拼网格。
-#[derive(Default)]
-pub struct Cast {
-    walkers: Walkers,
-    gestures: GestureLayer,
-    choice: outfit::Choice,
-    dresser: Dresser,
-    revision: u64,
-    /// 手持物品的轮廓，和第一人称的手出自同一套模型。
-    outline: held_outline::Outline,
-}
-
-impl Cast {
-    /// 只有离屏摆拍才会给所有样板同时试穿。
-    pub(crate) fn preview() -> Self {
-        let mut cast = Self::default();
-        cast.choice.preview = true;
-        cast.outline.wait();
-        cast
-    }
-
-    /// 离屏样板只上传最后一帧，预热不写显卡。
-    pub(crate) fn preview_step(&mut self, game: &VoxelGame, people: &People, dt: f32) {
-        self.build(game, people, dt, Vec::new(), false);
-    }
-
-    fn build(
-        &mut self,
-        game: &VoxelGame,
-        people: &People,
-        dt: f32,
-        others: Vec<ChunkMesh>,
-        shadows: bool,
-    ) -> (Vec<ChunkMesh>, Vec<ChunkMesh>) {
-        self.revision += 1;
-        let all: Vec<Person> = people.seen.iter().chain(&people.unseen).copied().collect();
-        // 步态始终推进。没有画面需要第一人称全身时，跳过其网格。
-        let count = if shadows {
-            all.len()
-        } else {
-            people.seen.len()
-        };
-        // 第一人称的自己也在步态名单里，只投影子和进倒影。隐藏时清空，切回来不补播。
-        let gesture = if people.seen.iter().any(|p| p.id == 0) {
-            Some((0, &mut self.gestures))
-        } else {
-            self.gestures.clear();
-            None
-        };
-        let poses = self.walkers.update_with_gesture(dt, &all, gesture);
-        let book = game.figure_book();
-        let mut draws: Vec<FigureDraw> = all
-            .iter()
-            .zip(poses)
-            .take(count)
-            .map(|(&person, pose)| {
-                let (style, outfit) = self.choice.worn(book, person.id);
-                let mut draw = game.figure_draw(person, pose, style);
-                draw.outfit = outfit;
-                self.choice.apply_pack_tiles(game, &mut draw);
-                draw
-            })
-            .collect();
-        for draw in &mut draws {
-            if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
-                let key = people.holding.get(&draw.person.id);
-                draw.held_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
-            }
-            if matches!(draw.person.off, Some(drops::DropShape::Sprite { .. })) {
-                let key = people.off_holding.get(&draw.person.id);
-                draw.off_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
-            }
-        }
-        let (seen, unseen) = self
-            .dresser
-            .meshes(&draws, people.seen.len(), self.revision, dt);
-        (actor_mesh::merge_dynamic(others, seen), unseen)
-    }
-
-    /// 把玩家和 `others`（掉落物、生物等）一起交给渲染器。第一人称的自己另交，只投影子和进倒影。
-    pub fn show(
-        &mut self,
-        gpu: &mut Renderer,
-        game: &VoxelGame,
-        people: &People,
-        dt: f32,
-        others: Vec<ChunkMesh>,
-    ) {
-        let (meshes, unseen) = self.build(game, people, dt, others, gpu.needs_unseen());
-        if let Some((voxels, device)) = gpu.voxels() {
-            voxels.set_dynamic(device, &meshes);
-            voxels.set_unseen(device, &unseen);
-        }
-    }
-}
 
 #[cfg(target_os = "macos")]
 pub(crate) type HostMovingStep<'a> = (
@@ -135,6 +43,8 @@ pub struct Moving {
     revision: u64,
     /// 本帧的掉落物、生物和载具，等玩家拼好一起交。
     meshes: Vec<ChunkMesh>,
+    /// 掉落物动画状态机、轮廓缓存与同帧姿态。
+    drop_fx: drops::DropFx,
     /// 生物的步子和转头。
     animator: Animator,
     attacks: Attacks,
@@ -162,6 +72,17 @@ impl Moving {
             stock,
             ..Self::default()
         }
+    }
+
+    /// 在粒子上传前推进掉落物动画，并把本帧微尘/闪光提示与接触阴影写入 `particles`。
+    pub(crate) fn step_drops(
+        &mut self,
+        game: &mut VoxelGame,
+        particles: &mut ParticleHost,
+        dt: f32,
+        peer_chest: impl Fn(&VoxelGame, u64) -> Option<[f64; 3]>,
+    ) {
+        self.drop_fx.step(game, particles, dt, peer_chest);
     }
 
     /// 每帧调用一次，没有东西时清空上一帧的。
@@ -227,12 +148,12 @@ impl Moving {
         Some((crowd.shapes(), &self.parts))
     }
 
-    /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头，
+    /// 掉落物：方块用真实贴图的小方块，其他物品按立体像素轮廓或回退薄片绘制。生物是盒子拼的模型，按 [`Animator`] 迈步和转头，
     /// 给出 `gpu` 时能合批的直接交过去。
     fn drops(
         &mut self,
         gpu: Option<&mut Renderer>,
-        game: &VoxelGame,
+        game: &mut VoxelGame,
         actors: &[ActorRenderInstance],
         dt: f32,
         eye: [f64; 3],
@@ -258,10 +179,8 @@ impl Moving {
             &monitors,
             self.revision,
         );
-        let meshes = actor_mesh::merge_dynamic(
-            drops::drop_meshes(&game.drop_instances(), self.revision),
-            creatures,
-        );
+        let meshes =
+            actor_mesh::merge_dynamic(self.drop_fx.meshes(game, dt, self.revision), creatures);
         let meshes = actor_mesh::merge_dynamic(meshes, wardens);
         self.meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(self.revision));
     }

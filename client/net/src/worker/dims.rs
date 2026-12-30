@@ -30,6 +30,8 @@ impl Worker {
     /// 随后按新维度里的落点重新等待碰撞区块（同入场：`Spawn` 事件，位姿上报暂停到主线程就绪）。
     pub(super) fn dimension_changed(&mut self, scope: DimScope, feet: [f64; 3]) {
         self.reset_actors();
+        self.polls.news.reset_drops_rev();
+        self.drops.reset();
         // 服务端换维时已经清掉在场，旧租约作废：就绪后立刻重新入场，不等某个请求被拒。
         self.presence.lease = 0;
         self.install_spawn_in(feet, Some(scope));
