@@ -34,6 +34,39 @@ fn lamp_weight(lamp: NearLamp, to: vec3<f32>, face: vec3<f32>, thin: f32) -> f32
     return lamp_bright(lamp, d) * bright_of(lamp.color.rgb);
 }
 
+// 每盏灯在三个轴上各占连续几段，交集就是这个八格立方体的候选。
+// 最高位不对应灯号，留作顺序扫描标记。密区不为跳过少数灯逐个解位。
+const SCAN_MORE = vec2(0xffffffffu);
+
+fn lamp_axis(axis: u32, cell: u32) -> vec2<u32> {
+    let pair = near.static_axes[axis * 8u + (cell >> 1u)];
+    return select(pair.xy, pair.zw, (cell & 1u) != 0u);
+}
+
+fn lamp_candidates(world: vec3<f32>) -> vec2<u32> {
+    let start = near.static_start;
+    if start.w == 0. { return SCAN_MORE; }
+    let pos = (world - start.xyz) * 0.125;
+    if !all((pos >= vec3(0.)) & (pos < vec3(16.))) { return SCAN_MORE; }
+    let cell = vec3<u32>(pos);
+    let mask = lamp_axis(0u, cell.x) & lamp_axis(1u, cell.y) & lamp_axis(2u, cell.z);
+    let counts = countOneBits(mask);
+    return select(mask, SCAN_MORE, counts.x + counts.y + 4u >= u32(start.w));
+}
+
+// 两轮都按原灯号升序，等亮时的排名和抽签时的累加顺序不变。
+fn next_lamp(bits: ptr<function, vec2<u32>>, index: u32) -> u32 {
+    let left = *bits;
+    if left.y == SCAN_MORE.y { return index; }
+    if left.x != 0u {
+        *bits = vec2(left.x & (left.x - 1u), left.y);
+        return firstTrailingBit(left.x);
+    }
+    if left.y == 0u { return LAMP_MORE; }
+    *bits = vec2(0u, left.y & (left.y - 1u));
+    return 32u + firstTrailingBit(left.y);
+}
+
 fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, bounced: Bounced) -> MoreLamps {
     var sum = MoreLamps(vec3(0.), 0., bounced);
     let picks = min(i32(tracing.lamps), PICKED);
@@ -43,8 +76,12 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     var best = vec4(0.);
     var which = vec4<u32>(0u);
     var fifth = 0.;
+    let candidates = lamp_candidates(world);
+    var remaining = candidates;
     // 循环次数写死、到头就停：次数从缓冲里读时，软件渲染的驱动会崩。
-    for (var k = 0u; k < LAMP_MORE; k++) {
+    for (var i = 0u; i < LAMP_MORE; i++) {
+        let k = next_lamp(&remaining, i);
+        if k >= LAMP_MORE { break; }
         let lamp = near.more[k];
         if lamp.color.w <= 0. { break; }
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
@@ -79,7 +116,10 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         var total = 0.;
         var drawn = 0u;
         var held = 0.;
-        for (var k = 0u; k < LAMP_MORE; k++) {
+        remaining = candidates;
+        for (var i = 0u; i < LAMP_MORE; i++) {
+            let k = next_lamp(&remaining, i);
+            if k >= LAMP_MORE { break; }
             let lamp = near.more[k];
             if lamp.color.w <= 0. { break; }
             if any(keep & (which == vec4(k)) & (best > vec4(0.))) { continue; }
