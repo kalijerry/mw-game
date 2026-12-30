@@ -1,0 +1,5 @@
+# 成型车间：模具装进工位后按模具开工，代码在下面的文件里。
+forming_mold_draw crates/mw-mod-machine/src/process_site/forming.rs
+forming_mold_press crates/mw-mod-machine/src/process_site/forming.rs
+forming_mold_shape crates/mw-mod-machine/src/process_site/forming.rs
+forming_mold_turn crates/mw-mod-machine/src/process_site/forming.rs

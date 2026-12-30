@@ -1,0 +1,139 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "plant_pressure_off",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"name": "plant_pressure_off",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						16
+					]
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						16
+					]
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						0
+					]
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						0
+					]
+				}
+			},
+			"type": "cube",
+			"uuid": "97a0fd48-cab4-4fa9-b454-ffbcc3fdb0e4"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"97a0fd48-cab4-4fa9-b454-ffbcc3fdb0e4"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "plant_pressure_off.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "7e3d6f4e-cf7f-445f-a503-6a8d3bb1e1c3",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADKklEQVR42r1XT0gUURz+3sy4+2Y3ayEPmiJeVrxEYYggIhQV5CmkDQ+R0UEogsKwe5cOSpIhitsl7SIoYtcSDyYeovYigbkeNm1FRUxcd2Z23d3psL75s+vuzo7LfvBjmcfs+773vd/7vd+Q9c1dFXbACQVfkSXF9ByNxU3PVRdcEERRLDyRLJuflQSAhGWtjNglUtO4FE9BINANEJ0VaYLYcfoFWck7sUgFiKIISTnOJlXSpG7qQDQWh9vpAFIpkwuRIxkCdTq0AVX7JQCAgQ8zKAUe3+/URRjIAYCE9yLqaat//f4TfHdvlkTA9Nw8+nu7NVcYDo9kCCZyWcbnbz/gHxvH4MAbTEyVxoG21hb4HvVi+qNf2x6OAJ5KUXeAga18YmoGbdcul0TA8s8V9HTfw/TcPJ71dCES1ZPaJMBIDgCBpUUAwFYoaIv4UoMXANDc3qGNuagHTx924fAkB3IeZkYuRf7Bc7GqIFkymcwaixzsodJThcDSoklEVJLBcyflRJZlsABg2vetUBA8z58pjO6FN7bTYlN6CHZWdhp4nre8NWz1ACBkVie7AopBMmUQIMUSZRdw/pxorgPlFsBOAM8BgqpaE/B2eKgokld9/ZbywJID70aGEfj1uygBA0ODePm8r3ASKgVuPABFk7P/5No+YxJyoouCRS5Mjo0WLcDqf7QcKOSEHRFW6gBHCEAI8jpQarhdol4JM/u2ckBRdE6hnCs3InYiglNVgEW5EE+ocFKq54CbCiBqIud9fhbkm8NJadqBqJLQ+nx2ZbL7u6auAWri2FbU1DVkNSTMfhYk+HdfZX2amzow6J9CcG0VtfXVWmNy4/YtW6tf+PJVIw9vbMPb2IQHXXfMdYAQdh4BORbH1StefF9eAADU1lejub0DB1LMlgBG3tbaAn9gHL4XT7Tk03rCleCWln5JoleI0clZBNdWS5J03sYm+DqvZ+0/APMWMCcYRiZmSyIg0/acDmR+POYDpRSHR7Kpuch11nNhd3sHZD28rwmQDF8uxt69mBarUOExkod2DiBIGZ9LmcRWJjdeLvnOPMNm6A/C/yRUOBz4D0RUryfuICm9AAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}

@@ -1,3 +1,5 @@
+//! First-tier dissolving furnace with output-space protection and power integration.
+
 use crate::essence::{Essence, Spectrum};
 use mw_power::{LoadReq, Port, Power, PowerClient};
 
@@ -17,6 +19,7 @@ pub fn dissolve_ms(s: &Spectrum) -> u64 {
 /// Why the furnace does not start the next item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Waiting {
+    /// Essence whose output tank lacks space.
     pub essence: Essence,
     /// Units of tank space missing.
     pub short: u32,
@@ -47,6 +50,7 @@ pub struct Furnace {
 }
 
 impl Furnace {
+    /// Create an idle furnace connected to power `port`.
     pub fn new(port: Port) -> Furnace {
         Furnace {
             port,
@@ -67,10 +71,12 @@ impl Furnace {
         self.try_start();
     }
 
+    /// Current essence amounts held in output tanks.
     pub fn tanks(&self) -> &Spectrum {
         &self.tanks
     }
 
+    /// Reason the next queued item has not started, if blocked.
     pub fn waiting(&self) -> Option<Waiting> {
         self.waiting
     }

@@ -6,6 +6,7 @@ use super::{
 };
 
 impl Trial {
+    /// 处理试炼实体移除：首领被移除时判定胜利，波次清场时立即推进下一波。
     pub fn on_entity_removed(&mut self, seed: u64, id: u64, now_ms: u64) -> Vec<TrialEvent> {
         if !self.entities.remove(&id) {
             return Vec::new();
@@ -28,6 +29,7 @@ impl Trial {
         out
     }
 
+    /// 根据首领当前生命值推进阶段（1–3）并在阶段切换时生成护卫刷怪指令。
     pub fn on_boss_hp(
         &mut self,
         seed: u64,
@@ -89,6 +91,7 @@ impl Trial {
         out
     }
 
+    /// 以指定原因中止当前活跃试炼并输出待清理实体编号。
     pub fn fail(&mut self, reason: FailReason, now_ms: u64) -> Option<TrialEvent> {
         let run_id = match self.phase {
             TrialPhase::Prep { run_id, .. }
@@ -114,6 +117,7 @@ impl Trial {
         })
     }
 
+    /// 将试炼状态机按精确时间戳推进至 `now_ms` 并返回触发的事件列表。
     pub fn advance(&mut self, seed: u64, now_ms: u64) -> Vec<TrialEvent> {
         let mut out = Vec::new();
         while self.is_active() {

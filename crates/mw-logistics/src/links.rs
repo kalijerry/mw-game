@@ -19,7 +19,9 @@ use mw_power::{LoadReq, Power as Watts, PowerClient};
 /// The lines that run now. Item lines come first in requests and grants.
 #[derive(Default)]
 pub struct LinkSet {
+    /// Active item transport links.
     pub items: Vec<ItemLink>,
+    /// Active fluid transport links.
     pub fluids: Vec<FluidLink>,
     // 无泵物品线休眠到下一段到期，带泵的线每次回调都处理。
     sleepers: Sleepers,

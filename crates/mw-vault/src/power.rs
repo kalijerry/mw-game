@@ -14,23 +14,29 @@ pub const DISK_LOAD: u32 = 1;
 /// 一台耗电设备：基础 1 加上盘数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Consumer {
+    /// 设备编号。
     pub id: DeviceId,
+    /// 设备内插入的存储盘数量。
     pub disks: u32,
     /// 保电：排在普通设备之后停用。
     pub protected: bool,
 }
 
 impl Consumer {
+    /// 计算该设备的每秒待机负载。
     pub fn load(&self) -> u32 {
         DEVICE_LOAD + DISK_LOAD * self.disks
     }
 }
 
+/// 供电核算与停用结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Supply {
+    /// 因供电不足被停用的设备编号集合。
     pub offline: BTreeSet<DeviceId>,
     /// 控制器最后停用。停用时全网离线。
     pub controller_offline: bool,
+    /// 停用后保留的每秒总负载。
     pub load: u32,
 }
 

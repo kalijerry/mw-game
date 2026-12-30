@@ -11,6 +11,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+/// T1 储液格设置命令的正文与拒绝原因。
+pub mod compartment_spec;
 mod cover_spec;
 mod domain;
 pub mod frequency;

@@ -11,6 +11,7 @@ impl Grid {
         }
     }
 
+    /// Returns the energy currently held by `store`, in milliunits.
     pub fn stored(&self, store: usize) -> Energy {
         self.stored[store]
     }
@@ -41,6 +42,7 @@ impl Grid {
                 .all(|(i, &power)| self.source_available(i) == power)
     }
 
+    /// Allocates `loads` with `allocator`, taking certified mesh or greedy-line fast paths when eligible.
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
         debug_assert!(self.deferred.is_none(), "topology batch still open");
         let spec = &self.spec;

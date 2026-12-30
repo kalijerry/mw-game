@@ -1,3 +1,5 @@
+//! 饮食强度预设、双层饱食状态与基于活动消耗的结算规则。
+
 use crate::{
     Activity, ExhaustionRates, RegenMode, EXHAUSTION_STEP, FAST_REGEN_FOOD, INITIAL_SATURATION,
     MAX_FOOD, MAX_SATURATION, MILLI, NORMAL_REGEN_FOOD, SPRINT_MIN_FOOD,
@@ -6,25 +8,39 @@ use crate::{
 /// 历史饮食强度枚举（为存档与配置兼容保留；运行规则已统一为双层活动消耗）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Intensity {
+    /// 宽松档位（兼容值）。
     Relaxed,
+    /// 标准档位（兼容值）。
     Standard,
+    /// 严格档位（兼容值）。
     Strict,
 }
 
+/// 低饱食或空腹时的行动与回复限制。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ZeroEffect {
+    /// 无限制。
     None,
+    /// 停止自然回血。
     NoRegen,
+    /// 停止自然回血且禁止疾跑。
     NoRegenNoSprint,
 }
 
+/// 饮食节奏预设参数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preset {
+    /// 饱食条上限；`None` 表示不启用饱食条。
     pub bar_max: Option<u8>,
+    /// 被动衰减周期（毫秒）；`None` 表示不按时间被动衰减。
     pub decay_ms: Option<u32>,
+    /// 空腹或低饱食时的限制策略。
     pub zero: ZeroEffect,
+    /// 饱足值缩放百分比。
     pub satiety_percent: u32,
+    /// 作物生长阶段耗时百分比（兼容字段）。
     pub crop_stage_percent: u32,
+    /// 畜牧周期耗时百分比（兼容字段）。
     pub pen_cycle_percent: u32,
 }
 
@@ -47,6 +63,7 @@ impl Intensity {
     }
 }
 
+/// 按预设百分比缩放基础饱足值；正数基础值结果至少为 1。
 pub fn effective_satiety(base: u32, p: &Preset) -> u32 {
     let value = u64::from(base) * u64::from(p.satiety_percent) / 100;
     value.clamp(u64::from(base > 0), u64::from(u32::MAX)) as u32
@@ -59,19 +76,27 @@ pub(crate) fn decay(acc_ms: &mut u32, dt: u64, period: u32) -> u8 {
     (dt / period + carry / period).min(255) as u8
 }
 
+/// 饱食度分区状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HungerStatus {
+    /// 饱足（不低于上限的 3/4）。
     Full,
+    /// 微饿（达到上限的 1/2 且低于 3/4）。
     Slight,
+    /// 饥饿（达到上限的 1/4 且低于 1/2）。
     Hungry,
+    /// 很饿（大于 0 且低于上限的 1/4）。
     VeryHungry,
+    /// 空腹（为 0）。
     Empty,
 }
 
 /// 双层饱食状态：可见饱食度 `bar`、隐藏饱和度 `saturation`（毫点）、隐藏消耗 `exhaustion`（微点）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Hunger {
+    /// 可见饱食度（`0..=MAX_FOOD`）。
     pub bar: u8,
+    /// 隐藏饱和度（毫点，`0..=bar * MILLI`）。
     pub saturation: u32,
     pub(crate) exhaustion: u32,
 }
@@ -197,6 +222,7 @@ impl Hunger {
         }
     }
 
+    /// 按预设饱食条上限返回当前饱食度分区状态；上限为 `None` 时返回 `None`。
     pub fn status(&self, p: &Preset) -> Option<HungerStatus> {
         let max = u32::from(p.bar_max?);
         let q = u32::from(self.bar) * 4;

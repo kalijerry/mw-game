@@ -1,3 +1,5 @@
+//! 饮食与厨房状态的二进制存档编解码实现。
+
 use crate::{
     codec::*, Cabinet, DietRules, Hunger, Intensity, Kitchen, Nutrients, Pos, Variety,
     EXHAUSTION_STEP, MAX_FOOD, MILLI,
@@ -5,12 +7,14 @@ use crate::{
 use std::collections::BTreeSet;
 
 impl Hunger {
+    /// 将双层饱食状态编码为第 2 版字节记录。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![2, self.bar];
         put(&mut b, self.saturation);
         put(&mut b, self.exhaustion);
         b
     }
+    /// 解码饱食状态，兼容第 1 版迁移与第 2 版双层格式。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let (ver, mut d) = Reader::versioned(b)?;
         match ver {
@@ -43,12 +47,14 @@ impl Hunger {
     }
 }
 impl Nutrients {
+    /// 将营养均衡状态编码为第 1 版字节记录。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         b.extend(self.vals);
         put(&mut b, self.acc_ms);
         b
     }
+    /// 从第 1 版字节记录解码并校验营养值范围与衰减余量。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut d = Reader::new(b)?;
         let mut vals = [0; 4];
@@ -61,6 +67,7 @@ impl Nutrients {
     }
 }
 impl Variety {
+    /// 将饮食多样性记录编码为第 1 版字节记录。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1, self.0.len() as u8];
         for key in &self.0 {
@@ -68,6 +75,7 @@ impl Variety {
         }
         b
     }
+    /// 从第 1 版字节记录解码饮食多样性记录（至多 12 条）。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut d = Reader::new(b)?;
         let n = d.byte()?;
@@ -82,6 +90,7 @@ impl Variety {
     }
 }
 impl Intensity {
+    /// 将历史饮食强度枚举编码为第 1 版字节记录。
     pub fn encode(&self) -> Vec<u8> {
         vec![
             1,
@@ -92,6 +101,7 @@ impl Intensity {
             },
         ]
     }
+    /// 从第 1 版字节记录解码历史饮食强度枚举。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut d = Reader::new(b)?;
         let v = match d.byte()? {
@@ -104,9 +114,11 @@ impl Intensity {
     }
 }
 impl DietRules {
+    /// 将饮食子规则开关编码为第 1 版字节记录。
     pub fn encode(&self) -> Vec<u8> {
         vec![1, u8::from(self.nutrients), u8::from(self.variety)]
     }
+    /// 从第 1 版字节记录解码饮食子规则开关。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut d = Reader::new(b)?;
         let v = Self {
@@ -117,6 +129,7 @@ impl DietRules {
     }
 }
 impl Kitchen {
+    /// 将厨房水量、工序集合与橱柜列表编码为第 1 版字节记录。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         put(&mut b, self.water_micro);
@@ -140,6 +153,7 @@ impl Kitchen {
         }
         b
     }
+    /// 从第 1 版字节记录解码并校验厨房状态（至多 32 个不重复橱柜，每柜至多 18 格）。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut d = Reader::new(b)?;
         let mut k = Self {

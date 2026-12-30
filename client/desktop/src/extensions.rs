@@ -11,6 +11,9 @@ pub(crate) const GESTURES: [(&str, &str, Option<Gesture>); 4] = [
     ("figure:cancel", "key.gesture.cancel", None),
 ];
 
+#[cfg(feature = "factory")]
+pub(crate) const DEMO_SCENE: &str = "factory:demo_scene";
+
 /// 玩法包在这里登记动作、菜单项和订阅，写法见 `crates/mw-keymap/README.md`。
 pub fn build() -> Extensions {
     let mut extensions = Extensions::default();
@@ -24,6 +27,15 @@ pub fn build() -> Extensions {
             })
             .expect("手势标识必须有效且唯一");
     }
+    #[cfg(feature = "factory")]
+    extensions
+        .register(ActionDef {
+            id: DEMO_SCENE.into(),
+            name: "按住查看机器演示".into(),
+            scene: Scene::Global,
+            suggested: "F12".into(),
+        })
+        .expect("演示动作标识必须有效且唯一");
     extensions
 }
 

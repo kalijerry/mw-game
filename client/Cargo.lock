@@ -2005,6 +2005,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-physics",
+ "mw-vitals",
  "serde",
  "serde_json",
 ]
@@ -2147,6 +2148,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-demo-scene"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-items",
+ "mw-machine",
+ "mw-power",
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-desktop"
 version = "0.2.0"
 dependencies = [
@@ -2163,6 +2177,7 @@ dependencies = [
  "mw-console-gateway",
  "mw-crashdump",
  "mw-crew",
+ "mw-demo-scene",
  "mw-graphics",
  "mw-horizon",
  "mw-hudlayout",
@@ -3132,6 +3147,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-optics",
+ "mw-oredist",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
@@ -3411,6 +3427,7 @@ dependencies = [
  "mw-casting",
  "mw-cheats",
  "mw-circuit",
+ "mw-combat",
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
@@ -3700,7 +3717,6 @@ dependencies = [
  "mw-factory-host",
  "mw-far-terrain",
  "mw-fleet",
- "mw-fluidfield",
  "mw-forge-ring",
  "mw-gear",
  "mw-gun-deck",
@@ -3748,7 +3764,6 @@ dependencies = [
  "mw-space-store",
  "mw-space-walk",
  "mw-stream",
- "mw-trace",
  "mw-transport",
  "mw-vault",
  "mw-vault-host",

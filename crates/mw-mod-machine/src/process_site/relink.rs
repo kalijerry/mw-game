@@ -97,6 +97,11 @@ impl ProcessSite {
                                 }
                             }
                         } else if port.kind == PortKind::Supply {
+                            if let Some(forming) = &unit.forming {
+                                for item in forming.items() {
+                                    m.input.set_capacity(item, 1);
+                                }
+                            }
                             if let Some(item) = unit.supply_item {
                                 m.input.set_capacity(item, SUPPLY_BUF_CAP);
                             }
@@ -107,6 +112,7 @@ impl ProcessSite {
             unit.settle_supply();
             unit.sync_stall();
             unit.sync_budget();
+            unit.sync_forming(factory.plant.now_ms());
             let hold = unit.assembly.is_some() || unit.should_hold();
             if let Some(ctrl_arc) = unit.ctrl_machine.as_ref().and_then(Weak::upgrade) {
                 ctrl_arc

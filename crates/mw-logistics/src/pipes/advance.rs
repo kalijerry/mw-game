@@ -1,3 +1,5 @@
+//! Time advancement, delivery settlement, and round-robin handoffs for [`Pipes`].
+
 use super::{faces, Pipes};
 use crate::route::Arbiter;
 use crate::store::ItemStore;

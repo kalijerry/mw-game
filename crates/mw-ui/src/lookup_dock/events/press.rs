@@ -42,6 +42,8 @@ impl LookupDock {
             self.toolbar.sort = self.toolbar.sort.next();
             self.page = 0;
             self.push_sound(UiSound::Tab);
+        } else if button == Button::Left && self.press_page_track(rect, view, marks) {
+            return actions;
         } else if let Some((cell, slot)) = self.cell_slot_at(place, view, marks) {
             let toggle_group = match &slot {
                 CatalogSlot::CollapsedGroup { group_key, .. } => group_badge_rect(cell)

@@ -2,6 +2,7 @@
 //! 供电、管线和共享流体提交点仍由同一个事件时钟驱动。
 mod page;
 mod rank;
+mod reading;
 mod solve;
 mod wake;
 use std::sync::{Arc, Weak};

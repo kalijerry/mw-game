@@ -62,6 +62,11 @@ mw-zone = { path = "../../crates/mw-zone" }
 # 大规模信号电路测速（examples/signal_scale、signal_factory）。
 mw-signal.workspace = true
 mw-circuit.workspace = true
+# 玩家检查点的文件与数据库对照（examples/player_checkpoint）。
+mw-player-db = { path = "../../crates/mw-player-db" }
+mw-player-store.workspace = true
+mw-items.workspace = true
+mw-session.workspace = true
 
 [features]
 # 仅开发与测试：时间加速压测（--time-scale）。默认关，发布构建不启用。

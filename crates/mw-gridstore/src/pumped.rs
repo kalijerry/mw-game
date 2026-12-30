@@ -4,31 +4,40 @@ mod save;
 use crate::{bounded, Mu, Units};
 const SCALE: u128 = 4_140;
 
+/// 抽水或水轮机组规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Unit {
+    /// 机组能级。
     pub tier: u8,
+    /// 单台机组端口功率上限（单位/秒）。
     pub port_cap: Units,
+    /// 转换效率百分比（0 至 100）。
     pub efficiency_pct: u64,
+    /// `true` 表示抽水机组，`false` 表示水轮机组。
     pub pump: bool,
 }
+/// 2 级抽水机组预设。
 pub const PUMP_T2: Unit = Unit {
     tier: 2,
     port_cap: 90,
     efficiency_pct: 80,
     pump: true,
 };
+/// 2 级水轮机组预设。
 pub const TURBINE_T2: Unit = Unit {
     tier: 2,
     port_cap: 90,
     efficiency_pct: 90,
     pump: false,
 };
+/// 4 级大型抽水机组预设。
 pub const PUMP_T4: Unit = Unit {
     tier: 4,
     port_cap: 810,
     efficiency_pct: 85,
     pump: true,
 };
+/// 4 级大型水轮机组预设。
 pub const TURBINE_T4: Unit = Unit {
     tier: 4,
     port_cap: 810,
@@ -37,13 +46,17 @@ pub const TURBINE_T4: Unit = Unit {
 };
 const TYPES: [Unit; 4] = [PUMP_T4, PUMP_T2, TURBINE_T4, TURBINE_T2];
 
+/// 水库高差变化时的账本策略。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum HeadPolicy {
+    /// 保持水量不变，按新水头重算储能。
     #[default]
     Recompute,
+    /// 保持储能账本不变（不超过新上限），重设锚点水头。
     BookKeep,
 }
 
+/// 抽水蓄能站状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Station {
     max_water: u64,
@@ -57,10 +70,14 @@ pub struct Station {
     units: [u32; 4],
 }
 
+/// 蓄能站单次推进的能量结算明细（毫单位）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StationStep {
+    /// 抽水消耗的毫单位电能。
     pub drawn_mu: Mu,
+    /// 发电送出的毫单位电能。
     pub delivered_mu: Mu,
+    /// 站内储能净变化量（毫单位，正增负减）。
     pub stored_delta_mu: i64,
 }
 
@@ -92,6 +109,7 @@ impl Station {
         self.units = counts;
         true
     }
+    /// 设置蓄能站损坏状态；损坏时停止推进。
     pub fn set_broken(&mut self, broken: bool) {
         self.broken = broken
     }
@@ -102,18 +120,23 @@ impl Station {
         (self.anchor_ticks * u128::from(self.head) / u128::from(self.anchor_head))
             .min(self.max_ticks())
     }
+    /// 返回当前储能（毫单位）。
     pub fn stored_mu(&self) -> Mu {
         (self.stored_ticks() / SCALE) as u64
     }
+    /// 返回当前高差下的最大储能（单位）。
     pub fn max_units(&self) -> u64 {
         (self.max_ticks() / (1000 * SCALE)) as u64
     }
+    /// 返回当前储能（单位，向下取整）。
     pub fn stored_units(&self) -> u64 {
         self.stored_mu() / 1000
     }
+    /// 返回按锚点水量折算的水量。
     pub fn water(&self) -> u64 {
         (self.anchor_ticks / (u128::from(self.anchor_head) * 9000 * SCALE)) as u64
     }
+    /// 设置水量（不超过 `max_water`），并按当前高差更新锚点。
     pub fn set_water(&mut self, water: u64) {
         self.anchor_head = self.head.max(1);
         self.anchor_ticks =
@@ -121,6 +144,7 @@ impl Station {
                 .min(i64::MAX as u128)
                 * SCALE;
     }
+    /// 更新高差（格），按 [`HeadPolicy`] 决定重算储能或保持账本。
     pub fn set_head(&mut self, head: u32) {
         let held = self.stored_ticks();
         self.head = head;

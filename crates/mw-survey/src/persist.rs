@@ -6,6 +6,7 @@ use crate::{Layer, Seen};
 use mw_save::{Persist, Reader, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 勘测存档域标识。
 pub const DOMAIN: &str = "survey";
 const VERSION: u8 = 1;
 const SCROLL_VERSION_META: u8 = 2;
@@ -30,9 +31,12 @@ fn ordered<T: Ord + Copy>(prev: &mut Option<T>, current: T) -> Result<(), String
     Ok(())
 }
 
+/// 勘探域持久化快照，保存各玩家的勘测图层与已见区块集合。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SurveySave {
+    /// 按玩家编号索引的勘测图层。
     pub layers: BTreeMap<u64, Layer>,
+    /// 按玩家编号索引的已见区块集合。
     pub seen: BTreeMap<u64, Seen>,
 }
 

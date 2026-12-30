@@ -48,7 +48,9 @@ impl Machine {
     /// 缩短结构时暂停仍需要被拆掉的后段的批次。
     pub fn assembly_fits(&self, segments: u32) -> bool {
         let duration = u64::from(segments) * ASSEMBLY_STAGE_MS;
-        self.batches.iter().all(|batch| batch.mode.duration_ms <= duration)
+        self.batches
+            .iter()
+            .all(|batch| batch.mode.duration_ms <= duration)
     }
 
     /// 结构宿主用控制器的供电口及档位申请一段的负载。
@@ -73,7 +75,10 @@ impl Machine {
     /// 首段接单前还须确认最终产物的预留空间。
     pub fn assembly_can_start(&self, recipe: &Recipe) -> bool {
         self.assembly_can_accept(recipe)
-            && recipe.outputs.iter().all(|&(item, n)| self.output.space(item) >= n)
+            && recipe
+                .outputs
+                .iter()
+                .all(|&(item, n)| self.output.space(item) >= n)
     }
 
     /// 上述条件通过且首段已由入口领料，记账并返回这个新批次的序号。

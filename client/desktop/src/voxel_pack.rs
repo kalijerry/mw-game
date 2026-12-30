@@ -243,12 +243,11 @@ pub(crate) fn load_wardrobe(
     use std::io::{ErrorKind, Read};
     let path = dir.join("models/wardrobe.json");
     // 叠层清单无效时，造型也要跟贴图一起跳过。
-    if !path.is_file()
-        || !fs::read_to_string(dir.join("pack.json"))
-            .is_ok_and(|m| mw_scene::voxel::resource::parse_manifest(&m).is_ok())
-    {
+    if !path.is_file() {
         return None;
     }
+    let manifest = fs::read_to_string(dir.join("pack.json")).ok()?;
+    let manifest = mw_scene::voxel::resource::parse_manifest(&manifest).ok()?;
     let mut text = String::new();
     let read = fs::File::open(&path).and_then(|f| {
         f.take(MAX_WARDROBE_BYTES as u64 + 1)
@@ -256,7 +255,8 @@ pub(crate) fn load_wardrobe(
     });
     match read {
         Ok(_) => {
-            let errors = figures.add_wardrobe(&text);
+            let errors =
+                figures.add_pack_wardrobe(&text, &manifest.id, manifest.version.as_deref());
             if errors.is_empty() {
                 return Some(text);
             }

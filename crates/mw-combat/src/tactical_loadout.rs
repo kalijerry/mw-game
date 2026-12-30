@@ -3,6 +3,8 @@
 //! 整合重锤、风弹、三叉戟、长矛、冰球、弩烟花与不死图腾的独立冷却表，
 //! 并处理致命伤优先级、风弹升空接重锤坠击链路、冰球减速接长矛冲锋协同。
 
+mod types;
+
 use mw_coord::Coord;
 
 use crate::tactical_mace::*;
@@ -10,101 +12,22 @@ use crate::tactical_polearm::*;
 use crate::tactical_proj::*;
 use crate::tactical_totem::*;
 
-/// 各兵器默认冷却与协同窗口常量（20TPS 游戏刻）。
-pub const WIND_CHARGE_COOLDOWN_TICKS: u32 = 10;
-pub const MACE_SMASH_COOLDOWN_TICKS: u32 = 16;
-pub const TRIDENT_THROW_COOLDOWN_TICKS: u32 = 12;
-pub const ICE_BALL_COOLDOWN_TICKS: u32 = 8;
-pub const CROSSBOW_FIREWORK_COOLDOWN_TICKS: u32 = 10;
-pub const WIND_LAUNCH_WINDOW_TICKS: u32 = 40;
-/// 风弹升空链路额外折算的坠落高度（毫米，1 格）。
-pub const WIND_MACE_SYNERGY_BONUS_MM: u64 = 1_000;
-/// 目标处于冰球减速/霜冻状态时，长矛冲锋的协同增伤（千分比，25%）。
-pub const ICE_SPEAR_SYNERGY_BONUS_PERMILLE: u16 = 250;
-
-/// 特色兵器与战术道具槽位标识。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TacticalSlot {
-    Mace,
-    WindCharge,
-    Trident,
-    Spear,
-    IceBall,
-    FireworkCrossbow,
-    Totem,
-}
-
-impl TacticalSlot {
-    pub const ALL: [Self; 7] = [
-        Self::Mace,
-        Self::WindCharge,
-        Self::Trident,
-        Self::Spear,
-        Self::IceBall,
-        Self::FireworkCrossbow,
-        Self::Totem,
-    ];
-
-    pub const fn index(self) -> usize {
-        self as usize
-    }
-}
-
-/// 各兵器独立的冷却表（单位：游戏刻）。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TacticalCooldowns {
-    remaining_ticks: [u32; 7],
-}
-
-impl TacticalCooldowns {
-    pub const fn new() -> Self {
-        Self {
-            remaining_ticks: [0; 7],
-        }
-    }
-    pub const fn remaining(&self, slot: TacticalSlot) -> u32 {
-        self.remaining_ticks[slot.index()]
-    }
-    pub const fn is_ready(&self, slot: TacticalSlot) -> bool {
-        self.remaining(slot) == 0
-    }
-    pub fn set(&mut self, slot: TacticalSlot, ticks: u32) {
-        self.remaining_ticks[slot.index()] = ticks;
-    }
-    pub fn advance_ticks(&mut self, ticks_delta: u32) {
-        for cd in &mut self.remaining_ticks {
-            *cd = cd.saturating_sub(ticks_delta);
-        }
-    }
-}
-
-/// 一次受击结算输入（用于优先级判定）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct IncomingHit {
-    pub current_hp: u32,
-    pub incoming_damage: u32,
-    pub main_hand_has_totem: bool,
-    pub off_hand_has_totem: bool,
-    pub allow_totem: bool,
-    pub fall_negated_by_smash: bool,
-}
-
-/// 一次受击结算结果（按优先级互斥）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DefenseOutcome {
-    NegatedBySmash,
-    SavedByTotem(TotemOutcome),
-    Damaged { remaining_hp: u32, fatal: bool },
-}
+pub use types::*;
 
 /// 特色兵器协同结算状态机。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TacticalLoadout {
+    /// 各槽位独立冷却表。
     pub cooldowns: TacticalCooldowns,
+    /// 三叉戟投掷状态机。
     pub trident_state: TridentState,
+    /// 烟花弩蓄力与装填状态。
     pub crossbow_state: CrossbowChargeState,
+    /// 风弹升空后衔接重锤的剩余窗口刻数。
     pub wind_launch_window_ticks: u32,
+    /// 目标当前剩余的冰球减速刻数。
     pub target_slow_ticks: u32,
+    /// 目标当前剩余的冰球霜冻刻数。
     pub target_freeze_ticks: u32,
 }
 
@@ -115,6 +38,7 @@ impl Default for TacticalLoadout {
 }
 
 impl TacticalLoadout {
+    /// 创建初始就绪的特色兵器协同状态机。
     pub const fn new() -> Self {
         Self {
             cooldowns: TacticalCooldowns::new(),
@@ -234,10 +158,12 @@ impl TacticalLoadout {
             .set(TacticalSlot::Spear, outcome.next_cooldown_ticks);
         (outcome, ice_synergy)
     }
+    /// 推进三叉戟投掷蓄力刻数并返回新状态。
     pub fn step_trident_charge(&mut self, ticks_delta: u32) -> TridentState {
         self.trident_state = trident_step_charge(self.trident_state, ticks_delta);
         self.trident_state
     }
+    /// 释放三叉戟进入飞行状态并开启冷却；冷却中或蓄力不足返回 `None`。
     pub fn release_trident(&mut self, in_water: bool) -> Option<TridentState> {
         if !self.cooldowns.is_ready(TacticalSlot::Trident) {
             return None;
@@ -248,13 +174,16 @@ impl TacticalLoadout {
             .set(TacticalSlot::Trident, TRIDENT_THROW_COOLDOWN_TICKS);
         Some(next)
     }
+    /// 按忠诚词条等级推进三叉戟返还进度并返回新状态。
     pub fn advance_trident_return(&mut self, loyalty_level: u8) -> TridentState {
         self.trident_state = trident_advance_return(self.trident_state, loyalty_level);
         self.trident_state
     }
+    /// 结算一次三叉戟投掷命中结果。
     pub fn resolve_trident_hit(&self, input: TridentImpactInput) -> Option<TridentImpactOutcome> {
         resolve_trident_impact(input)
     }
+    /// 推进弩装填烟花弹的蓄力状态并返回新状态。
     pub fn advance_crossbow(
         &mut self,
         dt: u32,
@@ -268,6 +197,7 @@ impl TacticalLoadout {
         self.crossbow_state
     }
 
+    /// 发射已装填的烟花弹并结算爆炸与穿透；冷却中或未装填返回 `None`。
     pub fn fire_crossbow_firework(
         &mut self,
         center_mm: [Coord; 3],

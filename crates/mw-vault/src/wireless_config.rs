@@ -10,8 +10,10 @@ use mw_world::load_tickets::LoadTickets;
 use mw_world::{BlockPos, ChunkPos};
 
 mod parse;
+mod types;
 
-use crate::federation::NetId;
+pub use types::{RelayChannel, RelayMedium, RelayRole, RelayTier, RelayTierSpec};
+
 use crate::wireless::Area;
 use crate::Cell;
 
@@ -61,168 +63,34 @@ impl TerminalTier {
 /// 单档便携无线终端的数值规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerminalTierSpec {
+    /// 是否允许跨维度实时访问。
     pub allow_cross_dim: bool,
+    /// 同维度允许的最大覆盖半径（格）。
     pub max_radius: i64,
+    /// 单次远程操作的基础耗电。
     pub op_cost: u32,
     /// 无专属跨维中继覆盖时，直连主库网核心采用的附加能耗万分比。
     pub cross_dim_loss_bps: u32,
 }
 
-/// 无线中继锚点的档位。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[repr(u8)]
-pub enum RelayTier {
-    /// 标准档：仅限同维度中继。
-    Standard = 0,
-    /// 增强档：支持跨维度中继，较高带宽与中等损耗。
-    Enhanced = 1,
-    /// 高维档：支持跨维度中继，高带宽与低损耗。
-    Dimensional = 2,
-}
-
-impl RelayTier {
-    /// 由字节编码还原档位。
-    pub fn from_byte(b: u8) -> Option<Self> {
-        match b {
-            0 => Some(Self::Standard),
-            1 => Some(Self::Enhanced),
-            2 => Some(Self::Dimensional),
-            _ => None,
-        }
-    }
-
-    /// 由命令行名称解析档位。
-    pub fn parse_name(s: &str) -> Option<Self> {
-        match s {
-            "standard" => Some(Self::Standard),
-            "enhanced" => Some(Self::Enhanced),
-            "dimensional" => Some(Self::Dimensional),
-            _ => None,
-        }
-    }
-
-    /// 规范名称。
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Standard => "standard",
-            Self::Enhanced => "enhanced",
-            Self::Dimensional => "dimensional",
-        }
-    }
-}
-
-/// 无线中继传递的单一介质类型。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[repr(u8)]
-pub enum RelayMedium {
-    Power = 0,
-    Item = 1,
-    Fluid = 2,
-}
-
-impl RelayMedium {
-    /// 由字节编码还原介质。
-    pub fn from_byte(b: u8) -> Option<Self> {
-        match b {
-            0 => Some(Self::Power),
-            1 => Some(Self::Item),
-            2 => Some(Self::Fluid),
-            _ => None,
-        }
-    }
-
-    /// 由命令行名称解析介质。
-    pub fn parse_name(s: &str) -> Option<Self> {
-        match s {
-            "power" => Some(Self::Power),
-            "item" => Some(Self::Item),
-            "fluid" => Some(Self::Fluid),
-            _ => None,
-        }
-    }
-}
-
-/// 无线中继锚点角色：发射端或接收端。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[repr(u8)]
-pub enum RelayRole {
-    Transmitter = 0,
-    Receiver = 1,
-}
-
-impl RelayRole {
-    /// 由字节编码还原角色。
-    pub fn from_byte(b: u8) -> Option<Self> {
-        match b {
-            0 => Some(Self::Transmitter),
-            1 => Some(Self::Receiver),
-            _ => None,
-        }
-    }
-
-    /// 由命令行名称解析角色。
-    pub fn parse_name(s: &str) -> Option<Self> {
-        match s {
-            "tx" | "transmitter" => Some(Self::Transmitter),
-            "rx" | "receiver" => Some(Self::Receiver),
-            _ => None,
-        }
-    }
-}
-
-/// 无线中继配对频道：按所属网络与频道号双键隔离，避免不同网络或频道串流。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct RelayChannel {
-    pub net: NetId,
-    pub id: u32,
-}
-
-/// 单档无线中继的权威带宽、能耗与跨维损耗规格。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RelayTierSpec {
-    pub allow_cross_dim: bool,
-    pub items_per_window: u64,
-    pub fluid_ml_per_window: u64,
-    pub power_per_window: u64,
-    pub standby_energy: u64,
-    pub item_energy_cost: u64,
-    pub fluid_energy_per_l: u64,
-    pub cross_dim_loss_bps: u32,
-}
-
-impl RelayTierSpec {
-    /// 指定介质在单个 1,000 毫秒窗口内的最大吞吐量。
-    pub fn bandwidth(self, medium: RelayMedium) -> u64 {
-        match medium {
-            RelayMedium::Power => self.power_per_window,
-            RelayMedium::Item => self.items_per_window,
-            RelayMedium::Fluid => self.fluid_ml_per_window,
-        }
-    }
-
-    /// 计算转移 `amount` 单位指定介质的能耗（流体按每升向上取整）。
-    pub fn transfer_energy(self, medium: RelayMedium, amount: u64) -> u64 {
-        match medium {
-            RelayMedium::Power => 0,
-            RelayMedium::Item => self.item_energy_cost.saturating_mul(amount),
-            RelayMedium::Fluid => {
-                let numer = u128::from(amount).saturating_mul(u128::from(self.fluid_energy_per_l));
-                numer.div_ceil(1_000).min(u128::from(u64::MAX)) as u64
-            }
-        }
-    }
-}
-
 /// 从 `data/vault_wireless.json` 读取的无线系统总规则。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WirelessRules {
+    /// 便携终端满电容量。
     pub terminal_battery_full: u32,
+    /// 打开便携终端界面的耗电。
     pub terminal_open_cost: u32,
+    /// 初期档终端规则。
     pub local: TerminalTierSpec,
+    /// 基地档终端规则。
     pub base: TerminalTierSpec,
+    /// 跨维档终端规则。
     pub cross_dim: TerminalTierSpec,
+    /// 标准档中继规则。
     pub standard: RelayTierSpec,
+    /// 增强档中继规则。
     pub enhanced: RelayTierSpec,
+    /// 高维档中继规则。
     pub dimensional: RelayTierSpec,
 }
 

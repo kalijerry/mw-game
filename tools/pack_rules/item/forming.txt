@@ -1,0 +1,4 @@
+forming_mold_press | plate steel
+forming_mold_turn | gear steel
+forming_mold_draw | ring copper
+forming_mold_shape | plate tin

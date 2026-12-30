@@ -1,11 +1,13 @@
 //! 按住键的连锁挖掘：开关与数值、哪些方块能连、从点中的格子往外选哪些格。
 //!
 //! 单机、服务端和客户端的“将挖 N 格”共用这一份。客户端只报点中的格子，
-//! 带出的格子由权威一侧用 [`select`] 重算，再用 [`extend`] 并进同一次挖掘。
+//! 权威一侧用 [`select_vein`] 或 [`select`] 重算，再用 [`extend`] 并进同一次挖掘。
 
 mod extend;
+mod vein;
 
 pub use extend::{eligible, extend, Extended, Request};
+pub use vein::select_vein;
 
 use mw_gear::magic_corruption_tier_gear::{is_chain_tool, CHAIN_EXTRA_WEAR, CHAIN_LIMIT};
 

@@ -18,6 +18,7 @@ pub struct GateOpts {
     pub one_way: bool,
 }
 
+/// 隔离口连接失败原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GateError {
     /// 会形成有向访问环。
@@ -26,6 +27,7 @@ pub enum GateError {
     Unknown,
 }
 
+/// 由隔离口互联的多张库网集合。
 #[derive(Default)]
 pub struct Federation {
     nets: BTreeMap<NetId, Vault>,
@@ -34,18 +36,22 @@ pub struct Federation {
 }
 
 impl Federation {
+    /// 创建空网络联邦。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 登记或替换指定编号的库网。
     pub fn add_net(&mut self, id: NetId, vault: Vault) {
         self.nets.insert(id, vault);
     }
 
+    /// 获取指定库网的只读引用。
     pub fn net(&self, id: NetId) -> Option<&Vault> {
         self.nets.get(&id)
     }
 
+    /// 获取指定库网的可变引用。
     pub fn net_mut(&mut self, id: NetId) -> Option<&mut Vault> {
         self.nets.get_mut(&id)
     }
@@ -76,6 +82,7 @@ impl Federation {
         Ok(())
     }
 
+    /// 断开下游网到上游网的隔离口连接。
     pub fn disconnect(&mut self, down: NetId, up: NetId) {
         if let Some(g) = self.gates.get_mut(&down) {
             g.remove(&up);

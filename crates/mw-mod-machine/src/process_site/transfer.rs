@@ -1,17 +1,17 @@
 //! 工艺结构宿主的游戏时间推进、口位搬运与耗材结算。
 //! 先确认目标容量，再同步扣源端与入目标端；散架时保留缓冲、预留与在制。
 
+mod supply;
+pub(super) use supply::SUPPLY_BUF_CAP;
+
 use super::{SharedState, Unit};
-use mw_machine::{transfer_tank, Dropped};
+use mw_machine::transfer_tank;
 use mw_power::{LoadReq, Power, PowerClient};
 use mw_structure::PortKind;
-use mw_world::BlockPos;
 use std::sync::{Arc, RwLock, Weak};
 
 /// 口位与控制器之间按游戏时间搬运的周期（毫秒）。
 pub const PROCESS_PERIOD_MS: u64 = 100;
-/// 耗材口与控制器的默认缓冲上限（件）。
-pub(super) const SUPPLY_BUF_CAP: u32 = 64;
 
 #[derive(Clone, Default)]
 pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
@@ -19,17 +19,32 @@ pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
 impl PowerClient for ProcessClient {
     fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        state.assembly_requests()
+        let mut requests = state.assembly_requests();
+        let request = |unit: &Unit| unit.extractor_request(state.extractor_medium);
+        requests.extend(state.units.values().filter_map(request));
+        requests
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let active = state.units.values().any(|u| u.formed);
-        let transfer = active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        let formed = || state.units.values().filter(|unit| unit.formed);
+        let transfer = formed()
+            .next()
+            .map(|_| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        let forming = formed()
+            .filter_map(|unit| unit.forming.as_ref()?.next_event())
+            .filter(|&ready_at| ready_at > now_ms);
         state
             .units
             .values()
-            .filter_map(|unit| unit.assembly_deadline(now_ms))
+            .filter_map(|unit| unit.extractor_event(now_ms))
+            .chain(forming)
+            .chain(
+                state
+                    .units
+                    .values()
+                    .filter_map(|unit| unit.assembly_deadline(now_ms)),
+            )
             .chain(transfer)
             .min()
     }
@@ -40,7 +55,12 @@ impl PowerClient for ProcessClient {
         if transfer {
             state.last_transfer_ms = now_ms;
         }
-        for unit in state.units.values_mut() {
+        let medium = state.extractor_medium;
+        let SharedState {
+            units, fluid_keys, ..
+        } = &mut *state;
+        for unit in units.values_mut() {
+            unit.deliver_extractor(now_ms, medium);
             if unit.assembly.is_some() {
                 unit.assembly_deliver(now_ms);
                 continue;
@@ -49,7 +69,9 @@ impl PowerClient for ProcessClient {
                 set_ctrl_held(unit, true);
                 continue;
             }
-            if transfer {
+            if transfer && unit.compartments.is_some() {
+                super::compartment_tank::transfer(unit, fluid_keys);
+            } else if transfer {
                 unit.transfer_in();
                 unit.refill_supply();
                 unit.transfer_out();
@@ -57,6 +79,7 @@ impl PowerClient for ProcessClient {
             unit.settle_supply();
             unit.sync_stall();
             unit.sync_budget();
+            unit.sync_forming(now_ms);
             let hold = unit.should_hold();
             set_ctrl_held(unit, hold);
         }
@@ -64,7 +87,11 @@ impl PowerClient for ProcessClient {
 
     fn step(&mut self, now_ms: u64, granted: &[Power]) {
         let mut state = self.0.write().unwrap_or_else(|e| e.into_inner());
-        state.assembly_step(now_ms, granted);
+        let mut grants = state.assembly_step(now_ms, granted).iter().copied();
+        let medium = state.extractor_medium;
+        for unit in state.units.values_mut() {
+            unit.extractor_step(now_ms, medium, &mut grants);
+        }
     }
 }
 
@@ -153,7 +180,7 @@ impl Unit {
                     let mut p = port_arc.write().unwrap_or_else(|e| e.into_inner());
                     move_items(&mut c.output, &mut p.output, &[]);
                 }
-                PortKind::FluidOut => {
+                PortKind::FluidOut if self.tower_outlets.is_none() => {
                     let slot = usize::from(port.index);
                     let src = ctrl_arc
                         .read()
@@ -174,122 +201,8 @@ impl Unit {
                 _ => {}
             }
         }
-    }
-
-    fn refill_supply(&mut self) {
-        let Some(item) = self.supply_item else {
-            return;
-        };
-        if self.supply_per_batch == 0 {
-            return;
+        if let Some(outlets) = &self.tower_outlets {
+            outlets.transfer(self, &ctrl_arc);
         }
-        for port in self.ports.iter().filter(|p| p.kind == PortKind::Supply) {
-            let need = SUPPLY_BUF_CAP.saturating_sub(self.supply_buf);
-            if need == 0 {
-                break;
-            }
-            let Some(port_arc) = port.machine.as_ref().and_then(Weak::upgrade) else {
-                continue;
-            };
-            let mut p = port_arc.write().unwrap_or_else(|e| e.into_inner());
-            self.supply_buf += p.input.extract(item, need);
-        }
-    }
-
-    pub(super) fn settle_supply(&mut self) {
-        let Some(ctrl_arc) = self.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
-            return;
-        };
-        let next_seq = ctrl_arc
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .next_seq();
-        if next_seq > self.last_seq {
-            let started = next_seq - self.last_seq;
-            self.last_seq = next_seq;
-            if self.supply_per_batch > 0 {
-                let due = started
-                    .saturating_mul(u64::from(self.supply_per_batch))
-                    .min(u64::from(u32::MAX)) as u32;
-                self.supply_owed = self.supply_owed.saturating_add(due);
-            }
-        } else if next_seq < self.last_seq {
-            self.last_seq = next_seq;
-        }
-        if self.supply_owed > 0 {
-            let paid = self.supply_buf.min(self.supply_owed);
-            self.supply_buf -= paid;
-            self.supply_owed -= paid;
-        }
-    }
-
-    pub(super) fn sync_budget(&self) {
-        let Some(ctrl_arc) = self.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
-            return;
-        };
-        let budget = if self.supply_per_batch == 0 {
-            None
-        } else if self.supply_owed > 0 {
-            Some(0)
-        } else {
-            Some(u64::from(self.supply_buf / self.supply_per_batch))
-        };
-        ctrl_arc
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .set_start_budget(budget);
-    }
-
-    pub(super) fn sync_stall(&mut self) {
-        if !self.formed {
-            self.stall = super::ProcessStall::Unformed;
-            return;
-        }
-        if self.supply_per_batch > 0
-            && (self.supply_owed > 0 || self.supply_buf < self.supply_per_batch)
-        {
-            self.stall = super::ProcessStall::MissingSupply;
-            return;
-        }
-        if self.energy_port.is_some() && self.energy_node.is_none() {
-            self.stall = super::ProcessStall::NoPowerPort;
-            return;
-        }
-        self.stall = super::ProcessStall::None;
-    }
-
-    pub(super) fn should_hold(&self) -> bool {
-        matches!(
-            self.stall,
-            super::ProcessStall::Unformed | super::ProcessStall::NoPowerPort
-        )
-    }
-}
-
-/// 拆除控制器时把缓存耗材退回存活的耗材口，放不下的部分转为掉落物。
-pub(super) fn refund_supply(pos: BlockPos, unit: Unit, dropped: &mut Vec<Dropped>) {
-    let Some(item) = unit.supply_item else {
-        return;
-    };
-    let mut rem = unit.supply_buf;
-    if rem == 0 {
-        return;
-    }
-    for port in unit.ports.iter().filter(|p| p.kind == PortKind::Supply) {
-        if rem == 0 {
-            break;
-        }
-        if let Some(m) = port.machine.as_ref().and_then(Weak::upgrade) {
-            let mut m = m.write().unwrap_or_else(|e| e.into_inner());
-            let put = m.input.insert(item, rem);
-            rem -= put;
-        }
-    }
-    if rem > 0 {
-        dropped.push(Dropped {
-            pos,
-            items: vec![(item, rem)],
-            fluids: Vec::new(),
-        });
     }
 }

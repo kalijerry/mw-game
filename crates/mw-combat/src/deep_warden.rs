@@ -47,51 +47,88 @@ pub const DEEP_WARDEN_DARKNESS_RADIUS: u32 = 20;
 /// 深暗盲守状态机阶段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeepWardenPhase {
+    /// 蛰伏地底，等待尖啸警告达到阈值唤醒。
     Dormant,
+    /// 正在破土而出。
     Emerging {
+        /// 破土剩余游戏刻。
         remaining_ticks: u32,
     },
+    /// 向最后已知震动位置调查，闲置超时后钻地返回蛰伏。
     Investigating {
+        /// 当前调查目标坐标。
         target_pos: [Coord; 3],
+        /// 距开始钻地的剩余闲置刻数。
         idle_remaining_ticks: u32,
     },
+    /// 狂怒追击指定目标。
     Chasing {
+        /// 当前追击目标编号。
         target_id: u64,
     },
+    /// 正在蓄力释放穿墙音爆。
     SonicCharging {
+        /// 音爆锁定目标编号。
         target_id: u64,
+        /// 蓄力剩余游戏刻。
         charge_remaining_ticks: u32,
     },
+    /// 正在钻地退场。
     Burrowing {
+        /// 钻地剩余游戏刻。
         remaining_ticks: u32,
     },
+    /// 已被击败。
     Defeated,
 }
 
 /// 推进状态机或接收外部输入后上报给宿主的事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeepWardenEvent {
+    /// 开始破土而出。
     StartedEmerging,
+    /// 完成破土并进入活动状态。
     FinishedEmerging,
-    EnteredChasing { target_id: u64 },
-    StartedSonicCharge { target_id: u64 },
+    /// 锁定新目标并进入追击阶段。
+    EnteredChasing {
+        /// 目标编号。
+        target_id: u64,
+    },
+    /// 开始对目标蓄力音爆。
+    StartedSonicCharge {
+        /// 目标编号。
+        target_id: u64,
+    },
+    /// 释放了一次穿墙音爆冲击波。
     SonicBlastFired(SonicBlastHit),
+    /// 闲置超时开始钻地退场。
     StartedBurrowing,
+    /// 完成钻地并返回蛰伏状态。
     ReturnedDormant,
+    /// 生命归零被击败。
     Defeated,
 }
 
 /// 深暗盲守确定性运行时状态。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeepWardenState {
+    /// 当前世界格坐标。
     pub pos: [Coord; 3],
+    /// 当前生命值。
     pub health: u32,
+    /// 最大生命值。
     pub max_health: u32,
+    /// 当前状态机阶段。
     pub phase: DeepWardenPhase,
+    /// 尖啸警告等级与衰减计时器。
     pub warning: WarningTracker,
+    /// 各目标当前积累的愤怒值（`0..=150`）。
     pub anger_by_target: BTreeMap<u64, u16>,
+    /// 愤怒自然衰减累计刻数余数。
     pub anger_decay_accum_ticks: u64,
+    /// 音爆剩余冷却刻数。
     pub sonic_cooldown_ticks: u32,
+    /// 累计推进游戏刻数。
     pub elapsed_ticks: u64,
     /// 最近一次已知的目标位置（用于蓄力/音爆释放计算）。
     pub last_known_positions: BTreeMap<u64, [Coord; 3]>,
@@ -114,6 +151,7 @@ impl DeepWardenState {
         }
     }
 
+    /// 是否已被击败。
     pub const fn is_defeated(&self) -> bool {
         matches!(self.phase, DeepWardenPhase::Defeated)
     }

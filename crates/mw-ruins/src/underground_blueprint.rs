@@ -4,33 +4,13 @@
 //! 按 64 位 [`Coord`] 与 4 向顺时针旋转生成相对方块清单，保证全部方块落在包围盒内，
 //! 且按 16×16 区块切分的并集与整块生成完全一致。
 
+mod types;
+pub use types::*;
+
 pub use crate::surface_blueprint::{rotate_local_xz, BLUEPRINT_CHUNK_SIZE};
 use crate::underground_sites::{underground_site_bbox, UndergroundSiteAnchor, UndergroundSiteKind};
 use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
-
-/// 地下蓝图方块在结构中的语义角色。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum UndergroundRole {
-    Foundation,
-    Shell,
-    SpawnerAnchor,
-    LootChest,
-    Vault,
-    SuspiciousNode,
-    Detail,
-}
-
-/// 一个已完成旋转与世界坐标映射的确定性地下蓝图方块。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct UndergroundBlueprintBlock {
-    pub x: Coord,
-    pub y: Coord,
-    pub z: Coord,
-    pub block_id: &'static str,
-    pub role: UndergroundRole,
-    pub loot_table: Option<&'static str>,
-}
 
 struct Builder<'a> {
     anchor: &'a UndergroundSiteAnchor,

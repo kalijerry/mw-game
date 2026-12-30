@@ -4,54 +4,14 @@
 //! 按 64 位 [`Coord`] 与 4 向顺时针旋转输出相对落点方块清单，保证所有方块严格落在包围盒内，
 //! 且按 16×16 区块切分的并集与整块生成完全一致。
 
+mod types;
+pub use types::*;
+
 use crate::surface_sites::SurfaceStructureKind;
 use crate::surface_sites_query::{surface_site_bbox, SurfaceSiteAnchor};
 use crate::surface_sites_themes::{CampPalette, CampTheme};
 use mw_world::Coord;
 use std::collections::BTreeMap;
-
-/// 水平区块边长（世界格）。
-pub const BLUEPRINT_CHUNK_SIZE: Coord = 16;
-
-/// 蓝图方块在结构中的语义角色。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum BlueprintRole {
-    /// 地基、基座或地下室地板。
-    Foundation,
-    /// 外壳、墙体、屋顶或柱架。
-    Shell,
-    /// 绑定战利品表 ID 的宝箱槽位。
-    LootChest,
-    /// 关键机关、标识点或功能核心。
-    Marker,
-}
-
-/// 一个已完成旋转与世界坐标映射的确定性蓝图方块。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct BlueprintBlock {
-    pub x: Coord,
-    pub y: Coord,
-    pub z: Coord,
-    pub block_id: &'static str,
-    pub role: BlueprintRole,
-    pub loot_table: Option<&'static str>,
-}
-
-/// 将未旋转尺寸 `(sx, sz)` 内的局部 `(lx, lz)` 顺时针旋转 `rotation % 4` 次。
-pub const fn rotate_local_xz(
-    sx: Coord,
-    sz: Coord,
-    lx: Coord,
-    lz: Coord,
-    rot: u8,
-) -> (Coord, Coord) {
-    match rot % 4 {
-        0 => (lx, lz),
-        1 => (sz - 1 - lz, lx),
-        2 => (sx - 1 - lx, sz - 1 - lz),
-        _ => (lz, sx - 1 - lx),
-    }
-}
 
 struct Builder<'a> {
     anchor: &'a SurfaceSiteAnchor,

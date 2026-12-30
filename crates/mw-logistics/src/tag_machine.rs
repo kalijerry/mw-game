@@ -11,8 +11,10 @@ use mw_world::{BlockAccess, BlockPos, Face};
 /// Energy units for one working cycle that changed at least one cell.
 pub const LABEL_COST: u32 = 2;
 
+/// Labeler machine placement and target tag.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TagMachine {
+    /// World block position of the machine.
     pub at: BlockPos,
     /// The tag it applies. 0 would only clear, so it is refused.
     pub tag: Tag,

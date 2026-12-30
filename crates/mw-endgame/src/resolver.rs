@@ -15,8 +15,11 @@ pub const BASE_BATCH_MS: u32 = 600_000;
 /// 三类环的级别。压缩环 1 到 3，时滞环与稳定环 0 到 3。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rings {
+    /// 压缩环级别（1 到 3）。
     pub compress: u8,
+    /// 时滞环级别（0 到 3）。
     pub lag: u8,
+    /// 稳定环级别（0 到 3）。
     pub stable: u8,
 }
 
@@ -55,15 +58,20 @@ impl Rings {
 /// 样本产出表的一行：一份样本的满额产出。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Yield {
+    /// 产物物品键。
     pub item: Key,
+    /// 单份样本的满额产出数量。
     pub full: u32,
 }
 
 /// 一类区域样本：等级与满额产出表。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SampleKind {
+    /// 样本物品键。
     pub item: Key,
+    /// 所需最低结构等级。
     pub level: u8,
+    /// 满额产出表。
     pub yields: Vec<Yield>,
 }
 
@@ -82,13 +90,27 @@ pub struct Intake {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blocked {
     /// 结构等级低于样本等级。
-    LevelTooLow { need: u8, have: u8 },
+    LevelTooLow {
+        /// 所需最低结构等级。
+        need: u8,
+        /// 当前结构等级。
+        have: u8,
+    },
     /// 样本不足，缺几份。
-    Samples { missing: u32 },
+    Samples {
+        /// 缺少的样本份数。
+        missing: u32,
+    },
     /// 工质不足，缺几毫升。
-    WorkingFluid { missing_ml: u64 },
+    WorkingFluid {
+        /// 缺少的工质毫升数。
+        missing_ml: u64,
+    },
     /// 高温工质出口罐空间不足，缺几毫升。
-    OutputSpace { missing_ml: u64 },
+    OutputSpace {
+        /// 缺少的出口罐空间毫升数。
+        missing_ml: u64,
+    },
     /// 已有批次在制。
     Busy,
 }
@@ -96,32 +118,40 @@ pub enum Blocked {
 /// 一次开工要从库存扣除的东西。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Draw {
+    /// 应扣除的样本份数。
     pub samples: u32,
+    /// 应扣除的工质毫升数。
     pub working_ml: u64,
 }
 
 /// 一批完工的结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Batch {
+    /// 产出的物品键与数量清单。
     pub products: Vec<(Key, u32)>,
+    /// 返还的高温工质毫升数。
     pub return_ml: u64,
 }
 
 /// 在制批次：开工时锁定的环级别与已走的毫秒数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Active {
+    /// 开工时锁定的环级别。
     pub rings: Rings,
+    /// 已推进的毫秒数。
     pub progress_ms: u32,
 }
 
 /// 可存档的全部状态。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Saved {
+    /// 当前在制批次。
     pub active: Option<Active>,
     /// 每种产物的余量，千分之一份，与产出表同序。
     pub remainders: Vec<u32>,
 }
 
+/// 天体解析炉状态与批次结算器。
 #[derive(Clone, Debug)]
 pub struct Resolver {
     rings: Rings,
@@ -132,6 +162,7 @@ pub struct Resolver {
 }
 
 impl Resolver {
+    /// 按环级、结构等级与样本种类创建解析炉。
     pub fn new(rings: Rings, structure_level: u8, kind: SampleKind) -> Self {
         let remainders = vec![0; kind.yields.len()];
         Self {
@@ -143,10 +174,12 @@ impl Resolver {
         }
     }
 
+    /// 返回当前配置的环级别。
     pub fn rings(&self) -> Rings {
         self.rings
     }
 
+    /// 返回当前在制批次。
     pub fn active(&self) -> Option<Active> {
         self.active
     }
@@ -233,6 +266,7 @@ impl Resolver {
         }
     }
 
+    /// 导出可存档状态。
     pub fn save(&self) -> Saved {
         Saved {
             active: self.active,

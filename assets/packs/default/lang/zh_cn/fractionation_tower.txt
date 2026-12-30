@@ -1,0 +1,2 @@
+play.fractionation_tower.layer_blocked = 第 {layer} 层出口无可用容量 ({x},{y},{z})：{contents}
+play.fractionation_tower.residue_blocked = 塔底残油口无可用容量 ({x},{y},{z})：{contents}

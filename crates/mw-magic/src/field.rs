@@ -1,9 +1,14 @@
+//! Regenerating area essence fields and the towers that draw from them.
+
 /// One 64 × 64 area's essence field. All amounts are whole units; the field
 /// settles once per full second, so any way of cutting time gives the same result.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Zone {
+    /// Maximum stored essence amount.
     pub cap: u64,
+    /// Currently stored essence amount.
     pub cur: u64,
+    /// Essence regenerated per full second.
     pub regen_per_s: u64,
     carry_ms: u64,
 }
@@ -11,12 +16,16 @@ pub struct Zone {
 /// A tower drawing `rate` per second from its zone into a flow tank.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tower {
+    /// Maximum essence drawn per full second.
     pub rate: u64,
+    /// Essence currently buffered in the tower tank.
     pub tank: u64,
+    /// Maximum buffer capacity of the tower tank.
     pub tank_cap: u64,
 }
 
 impl Tower {
+    /// Create an empty tower drawing `rate` per second into a tank of capacity `tank_cap`.
     pub fn new(rate: u64, tank_cap: u64) -> Tower {
         Tower {
             rate,
@@ -27,6 +36,7 @@ impl Tower {
 }
 
 impl Zone {
+    /// Create a full zone with capacity `cap` and regeneration rate `regen_per_s`.
     pub fn new(cap: u64, regen_per_s: u64) -> Zone {
         Zone {
             cap,

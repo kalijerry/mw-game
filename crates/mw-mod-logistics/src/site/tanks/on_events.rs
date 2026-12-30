@@ -7,10 +7,15 @@ impl Tanks {
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
         let mut drops = Vec::new();
         for event in events {
-            let WorldEvent::BlockChanged { pos, .. } = *event else {
+            let WorldEvent::BlockChanged { pos, old, new } = *event else {
                 continue;
             };
-            if self.is_tank(world, pos) {
+            if self.legacy_t1_positions.contains(&pos) {
+                if self.legacy_t1_block == Some(new) && (old == mw_world::AIR || old == new) {
+                    continue;
+                }
+                self.legacy_t1_positions.remove(&pos);
+            } else if self.is_tank(world, pos) {
                 continue;
             }
             let Some(t) = self.tanks.remove(&pos) else {
@@ -30,6 +35,9 @@ impl Tanks {
 
     /// 从对接口 `from` 往对接口 `to` 最多能送多少毫升，不超过 `most`。液体不同就一点也不能送。
     pub fn fits(&self, from: BlockPos, to: BlockPos, most: u32) -> u32 {
+        if self.legacy_t1_positions.contains(&from) || self.legacy_t1_positions.contains(&to) {
+            return 0;
+        }
         let read = |p| {
             Some(
                 self.tanks
@@ -73,6 +81,7 @@ impl Tanks {
         let Some(old) = self.tanks.remove(&from) else {
             return;
         };
+        self.legacy_t1_positions.remove(&from);
         let mut old = old.write().unwrap_or_else(|e| e.into_inner());
         let mut tank = Tank::new(old.capacity());
         tank.restore(old.contents());
@@ -92,6 +101,7 @@ impl Tanks {
 
     /// 停放在 `pos` 的罐不要了，液体一起倒掉。
     pub fn discard(&mut self, pos: BlockPos) {
+        self.legacy_t1_positions.remove(&pos);
         self.tanks.remove(&pos);
     }
 
@@ -105,6 +115,11 @@ impl Tanks {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, tank: Tank) {
+        if tank.capacity() == super::legacy_t1::CAPACITY {
+            self.legacy_t1_positions.insert(pos);
+        } else {
+            self.legacy_t1_positions.remove(&pos);
+        }
         self.tanks.insert(pos, Arc::new(RwLock::new(tank)));
     }
 }

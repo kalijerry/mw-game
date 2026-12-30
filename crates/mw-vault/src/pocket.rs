@@ -10,14 +10,19 @@ use crate::federation::NetId;
 use crate::wireless::{covered, AccessPoint, Area};
 use crate::Cell;
 
+/// 随身终端满电容量。
 pub const BATTERY_FULL: u32 = 2_000;
+/// 打开随身终端界面的耗电。
 pub const OPEN_COST: u32 = 10;
+/// 单次成功查询、存取或下单的耗电。
 pub const OP_COST: u32 = 2;
 /// 保留最近多少次操作的结果供重发核对。更早的操作编号会被当成新操作。
 pub const DONE_KEPT: usize = 1_024;
 
+/// 随身终端操作失败原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PocketError {
+    /// 终端尚未绑定到任何库网。
     Unbound,
     /// 绑定者和当前持有者的权限交集里没有所需权限。
     Permission,
@@ -31,10 +36,15 @@ pub enum PocketError {
 
 /// 一次操作的环境：谁在用、在哪里、网络与权限。
 pub struct Ctx<'a> {
+    /// 当前持有终端的操作者编号。
     pub holder: PlayerId,
+    /// 操作者所在区域编号。
     pub area: Area,
+    /// 操作者所在方块格坐标。
     pub pos: Cell,
+    /// 目标网络的权限表。
     pub acl: &'a Acl,
+    /// 场景内全部接入点列表。
     pub points: &'a [AccessPoint],
 }
 
@@ -47,8 +57,10 @@ pub enum Gate {
     Replay(u64),
 }
 
+/// 绑定单张库网的随身终端状态。
 #[derive(Clone, Debug)]
 pub struct Pocket {
+    /// 当前剩余电量。
     pub battery: u32,
     bound: Option<(NetId, PlayerId)>,
     done: BTreeMap<u64, (u64, u64)>,
@@ -57,6 +69,7 @@ pub struct Pocket {
 }
 
 impl Pocket {
+    /// 创建满电且未绑定的随身终端。
     pub fn new() -> Self {
         Self {
             battery: BATTERY_FULL,
@@ -125,6 +138,7 @@ impl Pocket {
         }
     }
 
+    /// 将随身终端充满电。
     pub fn recharge(&mut self) {
         self.battery = BATTERY_FULL;
     }

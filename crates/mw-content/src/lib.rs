@@ -83,6 +83,7 @@ whole_machine_topics! {
     board_items,
     retrofit_items,
     process_sample_items,
+    deposit_extractor_items,
     segmented_assembly_items,
 }
 

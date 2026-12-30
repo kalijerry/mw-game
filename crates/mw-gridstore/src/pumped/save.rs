@@ -1,6 +1,8 @@
+//! 抽水蓄能站的二进制编解码（标签 4）。
 use super::*;
 use crate::codec::{Dec, DecodeError, Enc};
 impl Station {
+    /// 将蓄能站状态编码为字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(4);
         e.word(self.max_water);
@@ -15,6 +17,7 @@ impl Station {
         }
         e.finish()
     }
+    /// 从字节序列解码蓄能站状态并校验锚点与容量边界。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 4)?;
         let max_water = d.word()?;

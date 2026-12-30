@@ -3,12 +3,16 @@
 /// 仍有效的承诺，三项互斥计数：已申请未开工、在制、在途。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Commitments {
+    /// 已申请但尚未开工的数量。
     pub requested: u64,
+    /// 正在制作中的数量。
     pub in_progress: u64,
+    /// 已完工但仍在运输途中的数量。
     pub in_transit: u64,
 }
 
 impl Commitments {
+    /// 返回三项有效承诺之和。
     pub fn total(&self) -> u64 {
         self.requested + self.in_progress + self.in_transit
     }
@@ -33,8 +37,10 @@ impl Commitments {
     }
 }
 
+/// 自动补货策略参数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Restock {
+    /// 目标维持的库存与承诺总量。
     pub target: u64,
     /// 单次下单上限。
     pub cap: u64,

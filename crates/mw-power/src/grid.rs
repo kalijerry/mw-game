@@ -11,6 +11,7 @@ pub use settlement::{FuelWindow, SourceIndex};
 use std::sync::Arc;
 mod set_free_output;
 
+/// Mutable grid state owning the network spec, topology, fuel, free output, and stored energy.
 #[derive(Clone, Debug)]
 pub struct Grid {
     pub(crate) spec: GridSpec,
@@ -27,6 +28,7 @@ pub struct Grid {
 }
 
 impl Grid {
+    /// Builds a grid from `spec` with empty fuel, zero free output, and empty stores.
     pub fn new(spec: GridSpec) -> Self {
         let topo = build_topology(&spec);
         Self {
@@ -43,10 +45,12 @@ impl Grid {
         }
     }
 
+    /// Returns the current [`GridSpec`].
     pub fn spec(&self) -> &GridSpec {
         &self.spec
     }
 
+    /// Returns the current [`Topology`] (stale while a topology batch is open).
     pub fn topology(&self) -> &Topology {
         &self.topo
     }
@@ -143,11 +147,13 @@ impl Grid {
         self.rebuild_after_edit();
     }
 
+    /// Moves `source` to `node` and rebuilds topology (or marks a deferred batch dirty).
     pub fn set_source_node(&mut self, source: usize, node: usize) {
         self.spec.sources[source].port.node = node;
         self.rebuild_after_edit();
     }
 
+    /// Moves `store` to `node` and rebuilds topology (or marks a deferred batch dirty).
     pub fn set_store_node(&mut self, store: usize, node: usize) {
         self.spec.stores[store].port.node = node;
         self.rebuild_after_edit();
@@ -162,6 +168,7 @@ impl Grid {
         self.spec.sources.len() - 1
     }
 
+    /// Appends a store terminal with zero stored energy and returns its permanent index.
     pub fn add_store(&mut self, store: Store) -> usize {
         self.spec.stores.push(store);
         self.stored.push(0);
@@ -178,6 +185,7 @@ impl Grid {
         std::mem::take(&mut self.fuel[source])
     }
 
+    /// Adds `energy` milliunits to `source`'s fuel buffer and bumps the supply token if availability changes.
     pub fn add_fuel(&mut self, source: usize, energy: Energy) {
         let before = self.source_available(source);
         self.fuel[source] += energy;
@@ -186,6 +194,7 @@ impl Grid {
         }
     }
 
+    /// Returns the remaining fuel energy in `source`, in milliunits.
     pub fn fuel(&self, source: usize) -> Energy {
         self.fuel[source]
     }

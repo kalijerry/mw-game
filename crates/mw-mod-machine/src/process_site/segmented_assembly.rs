@@ -21,18 +21,30 @@ impl SharedState {
         requests
     }
 
-    pub(super) fn assembly_step(&mut self, now_ms: u64, mut grants: &[Power]) {
-        for unit in self.units.values_mut().filter(|unit| unit.assembly.is_some()) {
+    /// 按请求顺序消费装配段的供电，返回留给其余结构的部分。
+    pub(super) fn assembly_step<'a>(
+        &mut self,
+        now_ms: u64,
+        mut grants: &'a [Power],
+    ) -> &'a [Power] {
+        for unit in self
+            .units
+            .values_mut()
+            .filter(|unit| unit.assembly.is_some())
+        {
             unit.assembly_step(now_ms, &mut grants);
         }
+        grants
     }
 }
 
 pub(super) fn is_assembly(id: &str) -> bool {
-    ASSEMBLY_TIERS.iter().any(|&(blueprint, _, _)| blueprint == id)
+    ASSEMBLY_TIERS
+        .iter()
+        .any(|&(blueprint, _, _)| blueprint == id)
 }
 
-pub(super) struct Assembly {
+pub(crate) struct Assembly {
     recipes: Arc<[Recipe]>,
     last_ms: Option<u64>,
     powered: Vec<u64>,
@@ -83,7 +95,11 @@ fn input(ports: &Inlets, stage: usize, item: u32, n: u32, take: bool) -> bool {
         }
         false
     } else {
-        port.read().unwrap_or_else(|e| e.into_inner()).input.count(item) >= n
+        port.read()
+            .unwrap_or_else(|e| e.into_inner())
+            .input
+            .count(item)
+            >= n
     }
 }
 
@@ -97,7 +113,10 @@ impl Unit {
     ) -> u8 {
         if self.assembly.is_some() && kind == PortKind::ItemIn {
             // 每个口沿水平轴离控制器恰为段号，旋转后距离不变。
-            let distance = controller.x.abs_diff(port.x).max(controller.z.abs_diff(port.z));
+            let distance = controller
+                .x
+                .abs_diff(port.x)
+                .max(controller.z.abs_diff(port.z));
             (distance as u8).saturating_sub(1)
         } else {
             index
@@ -106,11 +125,22 @@ impl Unit {
 
     fn inlets(&self) -> Inlets {
         let mut inlets: Inlets = Default::default();
-        for port in self.ports.iter().filter(|port| port.kind == PortKind::ItemIn) {
+        for port in self
+            .ports
+            .iter()
+            .filter(|port| port.kind == PortKind::ItemIn)
+        {
             if let Some(slot) = inlets.get_mut(usize::from(port.index)) {
-                *slot = port.machine.as_ref().filter(|handle| {
-                    !self.ctrl_machine.as_ref().is_some_and(|ctrl| ctrl.ptr_eq(handle))
-                }).and_then(Weak::upgrade);
+                *slot = port
+                    .machine
+                    .as_ref()
+                    .filter(|handle| {
+                        !self
+                            .ctrl_machine
+                            .as_ref()
+                            .is_some_and(|ctrl| ctrl.ptr_eq(handle))
+                    })
+                    .and_then(Weak::upgrade);
             }
         }
         inlets
@@ -131,7 +161,10 @@ impl Unit {
         let machine = machine.read().unwrap_or_else(|e| e.into_inner());
         let mut loads = [machine.assembly_load(0, 0); MAX_STAGES];
         if machine.assembly_enabled() && machine.assembly_fits(self.segments) {
-            for stage in machine.assembly_stages().filter(|stage| stage.remaining_ms != 0) {
+            for stage in machine
+                .assembly_stages()
+                .filter(|stage| stage.remaining_ms != 0)
+            {
                 loads[stage.index] = machine.assembly_load(stage.power, stage.tier);
             }
             if let Some(recipe) = assembly.recipe(self.segments, &machine) {

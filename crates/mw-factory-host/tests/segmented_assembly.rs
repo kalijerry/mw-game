@@ -152,13 +152,17 @@ fn full_output_and_controller_buffer_leave_first_segment_inputs_untouched() {
     let inlet_plates = |state: &FactoryState| {
         state
             .industry
-            .read_machine(CTRL.offset([1, 1, 0]), |machine| machine.input.count(plates))
+            .read_machine(CTRL.offset([1, 1, 0]), |machine| {
+                machine.input.count(plates)
+            })
             .unwrap()
     };
     let ledger = |state: &FactoryState| {
         state
             .industry
-            .read_machine(CTRL, |machine| (machine.batches().len(), machine.output.reserved(drive)))
+            .read_machine(CTRL, |machine| {
+                (machine.batches().len(), machine.output.reserved(drive))
+            })
             .unwrap()
     };
     rig.state.advance(4_000).unwrap();

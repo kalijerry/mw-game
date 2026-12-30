@@ -3,7 +3,7 @@
 //! Game diet and deterministic local kitchen rules. The caller supplies
 //! elapsed in-world time and commits the resulting buffs to the player.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 #[macro_use]
 mod dish_book;
 pub mod bio_cls_dish_later_1;

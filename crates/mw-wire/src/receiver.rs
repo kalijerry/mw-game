@@ -1,18 +1,30 @@
+//! 区块与实体增量修订链的接收端缓冲、去重、乱序重排与窗口收尾。
+
 use crate::{ChunkDelta, ChunkFull, EntityDelta};
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
+/// 接收区块快照或增量后的处理结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Applied {
+    /// 已按序接受并推进修订号，可从 [`Receiver::take_ready`] 取出就绪增量。
     Applied,
+    /// 修订号不高于当前已接收版本，已忽略。
     Duplicate,
+    /// 前驱增量尚未到达，已暂存等待补齐。
     Buffered,
+    /// 出现无法衔接的修订缺口或缓冲超限，需重新请求该区块全量快照。
     NeedFull(ChunkPos),
 }
+/// 接收实体快照或增量后的处理结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntityApplied {
+    /// 已按序接受并推进修订号。
     Applied,
+    /// 修订号不高于当前已接收版本，已忽略。
     Duplicate,
+    /// 前驱增量尚未到达，已暂存等待补齐。
     Buffered,
+    /// 出现无法衔接的修订缺口或缓冲超限，需重新请求全量快照。
     NeedFull,
 }
 
@@ -86,6 +98,7 @@ impl<D> Chain<D> {
     }
 }
 
+/// 按区块维护修订链与待应用增量缓冲的接收端状态机。
 pub struct Receiver {
     max_pending: usize,
     chunks: BTreeMap<ChunkPos, Chain<ChunkDelta>>,
@@ -97,6 +110,7 @@ impl Default for Receiver {
     }
 }
 impl Receiver {
+    /// 创建接收端，限制每个区块最多缓冲 `max_pending` 条乱序增量。
     pub fn new(max_pending: usize) -> Self {
         Self {
             max_pending,
@@ -114,6 +128,7 @@ impl Receiver {
         chain.full(f.rev, &mut self.ready);
         Applied::Applied
     }
+    /// 尝试按修订链追加区块增量，返回接受、去重、缓冲或重传请求状态。
     pub fn on_delta(&mut self, d: ChunkDelta) -> Applied {
         let pos = d.pos;
         let chain = self.chunks.entry(pos).or_default();
@@ -133,9 +148,11 @@ impl Receiver {
     pub fn tracked_chunks(&self) -> usize {
         self.chunks.len()
     }
+    /// 取出并清空当前已连续就绪的区块增量列表。
     pub fn take_ready(&mut self) -> Vec<ChunkDelta> {
         std::mem::take(&mut self.ready)
     }
+    /// 查询指定区块当前已接受的最新修订号。
     pub fn revision(&self, pos: ChunkPos) -> Option<u64> {
         self.chunks.get(&pos)?.rev
     }
@@ -166,6 +183,7 @@ impl Default for EntityReceiver {
     }
 }
 impl EntityReceiver {
+    /// 创建实体接收端，限制最多缓冲 `max_pending` 条乱序增量。
     pub fn new(max_pending: usize) -> Self {
         Self {
             max_pending,
@@ -173,22 +191,27 @@ impl EntityReceiver {
             ready: Vec::new(),
         }
     }
+    /// 接受修订号高于当前版本的实体全量基线，并冲刷可衔接的缓冲增量。
     pub fn on_full(&mut self, rev: u64) -> EntityApplied {
         if self.chain.rev.is_none_or(|v| v < rev) {
             self.ready.clear()
         }
         self.chain.full(rev, &mut self.ready)
     }
+    /// 尝试按修订链追加实体增量。
     pub fn on_delta(&mut self, d: EntityDelta) -> EntityApplied {
         self.chain
             .append(d.base_rev, d.new_rev, d, self.max_pending, &mut self.ready)
     }
+    /// 返回当前已接受的最新实体修订号。
     pub fn revision(&self) -> Option<u64> {
         self.chain.rev
     }
+    /// 取出并清空当前已连续就绪的实体增量列表。
     pub fn take_ready(&mut self) -> Vec<EntityDelta> {
         std::mem::take(&mut self.ready)
     }
+    /// 结束当前接收窗口并清空残留乱序缓冲；若存在未补齐缺口则返回 `true`。
     pub fn finish_window(&mut self) -> bool {
         let gap = !self.chain.pending.is_empty();
         self.chain.pending.clear();

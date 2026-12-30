@@ -3,12 +3,14 @@
 //! Integer combat rules. The host supplies target classifications, positions,
 //! clocks and deterministic rolls and applies damage to its own entities.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod anger;
 pub mod beacon_conduit;
+pub mod boss_beacon_codec;
 pub mod boss_event_ledger;
 mod damage;
 pub mod deep_warden;
+pub mod deep_warden_codec;
 mod deep_warden_sonic;
 mod deep_warden_step;
 mod drops;
@@ -26,7 +28,6 @@ pub mod tactical_loadout_codec;
 mod tactical_mace;
 mod tactical_polearm;
 mod tactical_proj;
-mod tactical_totem;
 pub mod tools_base_turrets_later;
 pub mod tools_hostile_fauna_later;
 pub mod tools_mob_variants_later;
@@ -38,6 +39,7 @@ pub mod village_raid_persist;
 mod village_raid_validate;
 mod village_raid_waves;
 pub mod wither_boss;
+pub mod wither_boss_codec;
 mod wither_boss_summon;
 
 pub use anger::*;
@@ -50,6 +52,7 @@ pub use hound::*;
 pub use knockback::*;
 pub use mobs::*;
 use mw_coord::Coord;
+use mw_vitals::tactical_totem;
 pub use shield::*;
 pub use suffocate::*;
 pub use tactical_mace::*;
@@ -61,7 +64,9 @@ pub use village_raid::*;
 pub use village_raid_persist::*;
 pub use wither_boss::*;
 
+/// 判定值上界（不含）：[`judge`] 的返回值落在 `0..JUDGE_RANGE`。
 pub const JUDGE_RANGE: u32 = 10_000;
+/// 按种子与按键列表计算确定性伪随机判定值（`0..JUDGE_RANGE`）。
 pub fn judge(seed: u64, keys: &[u64]) -> u32 {
     const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
     let mut h = seed;

@@ -1,3 +1,5 @@
+//! Powerless essence cauldron rule with half-yield rounding and capacity limits.
+
 use crate::essence::Spectrum;
 
 /// Time the cauldron needs for one item.
@@ -5,6 +7,7 @@ pub const CAULDRON_MS: u64 = 60_000;
 const MAX_KINDS: usize = 4;
 const MAX_EACH: u32 = 20;
 
+/// Why the cauldron refused to dissolve an item.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CauldronError {
     /// The yield has more than 4 kinds of essence.

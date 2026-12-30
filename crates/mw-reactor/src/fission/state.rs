@@ -1,7 +1,9 @@
+//! 裂变堆芯运行时状态、元件装卸、手动停堆与事件时间查询。
 use super::*;
 mod advance_with_steam;
 use advance_with_steam::bit;
 
+/// 5×5 裂变堆芯的运行时状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Core {
     pub(super) layout: Layout,
@@ -14,10 +16,14 @@ pub struct Core {
     pub(super) spent_coolant: u32,
 }
 
+/// 一次推进的电量、模式与事件汇总。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step {
+    /// 本次推进产出能量（毫单位）。
     pub energy_mu: u64,
+    /// 推进结束后的运行模式。
     pub mode: Mode,
+    /// 推进过程中依次触发的状态事件。
     pub events: Vec<Event>,
     /// Cooling left unused because heat cannot go below zero.
     pub discarded_cooling_x24: u128,
@@ -25,13 +31,25 @@ pub struct Step {
     pub steam_heat_x24: u64,
 }
 
+/// 推进期间触发的堆芯状态变化事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
+    /// 堆温达到降功率线，从满功率切入降功率。
     Derated,
+    /// 堆温回落至恢复线，从降功率恢复满功率。
     Recovered,
+    /// 堆温达到停堆线，自动停堆。
     Stopped,
+    /// 堆温回落至重启线，从停堆恢复满功率。
     Restarted,
-    RodSpent { row: u8, col: u8 },
+    /// 指定格子的可损耗元件耗尽。
+    RodSpent {
+        /// 元件所在行索引。
+        row: u8,
+        /// 元件所在列索引。
+        col: u8,
+    },
+    /// 自动停堆时棋盘内没有任何散热片。
     NoCooling,
 }
 
@@ -52,6 +70,7 @@ impl Core {
         }
     }
 
+    /// 在空格或已有 [`Cell::Rod`] 的位置装入指定剩余寿命的燃料棒；越界或超上限时忽略。
     pub fn load_rod(&mut self, row: usize, col: usize, life_half_ms: u64) {
         if row >= ROWS || col >= COLS || life_half_ms > ROD_LIFE_HALF_MS {
             return;
@@ -89,6 +108,7 @@ impl Core {
         }
     }
 
+    /// 取出已耗尽的燃料棒并清空该格，成功移除时返回 `true`。
     pub fn take_spent(&mut self, row: usize, col: usize) -> bool {
         if row >= ROWS
             || col >= COLS
@@ -101,6 +121,7 @@ impl Core {
         true
     }
 
+    /// 设置或解除手动停堆；状态变化时按当前堆壳热量重算运行模式。
     pub fn set_manual_stop(&mut self, stop: bool) {
         if self.manual_stop == stop {
             return;
@@ -135,21 +156,27 @@ impl Core {
             }
         }
     }
+    /// 当前运行模式。
     pub fn mode(&self) -> Mode {
         self.mode
     }
+    /// 当前堆壳热量（毫热，向下取整）。
     pub fn shell_mheat(&self) -> i64 {
         self.shell_x24 / 24
     }
+    /// 当前堆壳热量（`1/24` 毫热）。
     pub fn shell_x24(&self) -> i64 {
         self.shell_x24
     }
+    /// 当前棋盘布局的只读引用。
     pub fn layout(&self) -> &Layout {
         &self.layout
     }
+    /// 查询指定格子的剩余寿命（`life_half_ms` 单位），越界返回 `None`。
     pub fn life_half_ms(&self, row: usize, col: usize) -> Option<u64> {
         self.life.get(row)?.get(col).copied()
     }
+    /// 按当前布局、存活状态和模式计算瞬时速率。
     pub fn current_rates(&self) -> Rates {
         rates(
             &self.layout,
@@ -185,6 +212,7 @@ impl Core {
             .chain(thermal)
             .min()
     }
+    /// 不经蒸汽口取热时，距下次模式切换或元件耗尽的毫秒数；无待触发事件时为 `None`。
     pub fn next_event_ms(&self) -> Option<u64> {
         self.next_event_with_steam_ms(0)
     }
@@ -200,6 +228,7 @@ impl Core {
             .min()
     }
 
+    /// 在不使用蒸汽口取热的条件下推进 `dt_ms` 毫秒。
     pub fn advance(&mut self, dt_ms: u64) -> Step {
         self.advance_with_steam(dt_ms, SteamDraw::default())
     }

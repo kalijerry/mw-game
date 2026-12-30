@@ -68,6 +68,8 @@ pub(super) struct Adapter {
     tone: Tone,
     /// 只有加工机器有读数行。
     readout: Option<String>,
+    /// 普通加工机器窗口快照提供的只读面状态。
+    faces: Option<u16>,
     /// 断电记录仪的逐条文字。
     rows: Vec<String>,
     gauges: [(u64, u64); 2],
@@ -82,6 +84,9 @@ pub(super) struct Adapter {
     /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
     valve: Option<ValveSetting>,
     pub(super) valve_set: Option<u64>,
+    /// 分格罐窗的旁侧按钮与点击。
+    pub(super) compartment_settings: bool,
+    pub(super) edit_compartments: bool,
     /// 是否有配套厂房可补盖。
     hall: bool,
     /// 是否为抽水蓄能站等储能模式。
@@ -205,6 +210,8 @@ impl Adapter {
             chosen: None,
             valve,
             valve_set: None,
+            compartment_settings: false,
+            edit_compartments: false,
             hall: false,
             is_storage: win.pumped.as_ref().is_some_and(|p| p.formed),
             spec,
@@ -223,6 +230,7 @@ impl Adapter {
             tone: tone(win),
             readout: (shape == Shape::Machine && !readout_only(win))
                 .then(|| readout(win.progress.1)),
+            faces: (shape == Shape::Machine && win.process.is_none()).then_some(win.faces),
             rows: lines,
             gauges,
             shown_in,

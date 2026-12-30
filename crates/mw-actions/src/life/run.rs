@@ -23,7 +23,14 @@ pub fn run_life(views: &LifeViews<'_>, req: &LifeRequest) -> Result<Outcome<Life
         parts.push(check(views, req, domain, &mut plans)?);
     }
     let merged = merge_allowed(table.allowed, parts, &req.expect, views)?;
-    let mut stages = LifeStages::default();
+    let mut stages = LifeStages {
+        last_hit: plans
+            .vitals
+            .iter()
+            .rev()
+            .find_map(|plan| plan.outcome.hits.last().copied()),
+        ..LifeStages::default()
+    };
     for &domain in table.apply {
         apply(views, domain, &plans, &mut stages)?;
     }
@@ -41,7 +48,7 @@ fn guard(v: &LifeViews<'_>, req: &LifeRequest) -> Result<(), Reject> {
     match req.action {
         LifeAction::Door { lower } => door::guard(v, req.player, lower),
         LifeAction::Sleep { bed, .. } => sleep::guard(v, req.player, bed),
-        LifeAction::Eat { .. } => v.alive(req.player),
+        LifeAction::Eat { .. } | LifeAction::AutoFeed { .. } => v.alive(req.player),
         _ => Ok(()),
     }
 }
@@ -64,8 +71,16 @@ fn check(
         (PLAYER, LifeAction::Die { .. }) => die::check_player(v, who, plans),
         (TERRAIN, LifeAction::Die { .. }) => die::check_terrain(v, plans),
         (CONTAINERS, LifeAction::Die { .. }) => die::check_containers(v, plans),
-        (DIET, LifeAction::Eat { slot }) => eat::check_diet(v, who, *slot, plans),
-        (PLAYER, LifeAction::Eat { slot }) => eat::check_player(v, who, *slot, plans),
+        (DIET, LifeAction::Eat { slot }) => {
+            eat::check_diet(v, who, eat::legacy_source(v, who, *slot)?, plans)
+        }
+        (DIET, LifeAction::AutoFeed { source }) => eat::check_diet(v, who, *source, plans),
+        (PLAYER, LifeAction::Eat { slot }) => {
+            eat::check_player(v, who, eat::legacy_source(v, who, *slot)?, false, plans)
+        }
+        (PLAYER, LifeAction::AutoFeed { source }) => {
+            eat::check_player(v, who, *source, true, plans)
+        }
         (VITALS, LifeAction::Damage { amount, cause }) => {
             vit::check_damage(v, who, *amount, *cause, plans)
         }

@@ -11,11 +11,13 @@ use std::collections::{HashMap, VecDeque};
 
 /// What the world exposes: which cells a pipe or belt connects to.
 pub trait Topology {
+    /// Appends every cell directly reachable from `cell` to `out`.
     fn neighbors(&self, cell: Cell, out: &mut Vec<Cell>);
 }
 
 /// Picks a path of cells from `from` to `to`, both included.
 pub trait Router {
+    /// Computes a path of connected cells from `from` to `to`, if reachable.
     fn route(&self, topo: &dyn Topology, from: Cell, to: Cell) -> Option<Vec<Cell>>;
 }
 
@@ -62,6 +64,7 @@ pub trait Arbiter {
 /// Round robin that remembers the last winner. Saved with the world.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RoundRobin {
+    /// Last winning requester id, if any choice has been made yet.
     pub last: Option<u32>,
 }
 

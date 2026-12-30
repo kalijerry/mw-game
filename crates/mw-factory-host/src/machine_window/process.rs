@@ -1,8 +1,8 @@
 //! 工艺结构控制器窗口的数据：成形状态、层数、工位数、停工原因、缺错块清单与各口内容。
 
-use super::MissingRow;
+use super::{assembly_reason, AssemblyReason};
 use crate::FactoryState;
-use mw_mod_machine::{AssemblyWait, ProcessStall};
+use mw_mod_machine::ProcessStall;
 use mw_mod_structure::PortKind;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
@@ -30,6 +30,9 @@ pub struct ProcessPortRow {
     pub contents: Vec<(String, u32, bool)>,
 }
 
+const FRACTIONATION_BLOCKED: u8 = 0x40;
+const FRACTIONATION_RESIDUE: u8 = 1 << 5;
+
 /// 工艺结构控制器窗口附加数据。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProcessWindow {
@@ -37,9 +40,12 @@ pub struct ProcessWindow {
     pub formed: bool,
     /// 当前伸缩层数。
     pub segments: u32,
-    /// 当前同时在制工位数。
+    /// 当前结构对应的工位上限。
     pub slots: u32,
-    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口。
+    /// 微粒阵列实际运行的单元数。其他结构或缺少读数时为空。
+    pub particle_array_running_cells: Option<u8>,
+    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口、4 缺勘测成分。
+    /// 分馏塔的满口编码是 0x40 加六位出口掩码。
     pub stall: u8,
     /// 缺块或错块清单。
     pub issues: Vec<ProcessIssueRow>,
@@ -49,47 +55,37 @@ pub struct ProcessWindow {
     pub supply_buf: u32,
 }
 
-/// 装配段缺料，`reason_item` 为实际段号，`missing` 记录入口现量和一批用量。
-pub const ASSEMBLY_MISSING: u8 = 64;
-/// 下游装配段被占用，`reason_item` 为该段实际段号。
-pub const ASSEMBLY_OCCUPIED: u8 = 65;
-/// 首段开工前无法为产物预留一批输出空间。
-pub const ASSEMBLY_OUTPUT_SPACE: u8 = 66;
+impl ProcessWindow {
+    /// 这一口是否没有可用容量；只有分馏塔流体出口才会返回真。
+    pub fn fractionation_outlet_blocked(&self, port: &ProcessPortRow) -> bool {
+        if !self.formed || self.stall & FRACTIONATION_BLOCKED == 0 || port.kind != 3 {
+            return false;
+        }
+        let index = u32::from(port.index);
+        let bit = if index < self.segments && index < 5 {
+            1 << index
+        } else if index == self.segments && self.segments < 5 {
+            FRACTIONATION_RESIDUE
+        } else {
+            return false;
+        };
+        self.stall & bit != 0
+    }
 
-pub(super) struct AssemblyReason {
-    pub(super) code: u8,
-    pub(super) stage: Option<usize>,
-    pub(super) missing: Option<MissingRow>,
-}
-
-fn assembly_reason(
-    wait: AssemblyWait,
-    name: impl Fn(u32) -> Option<String>,
-) -> Option<AssemblyReason> {
-    let (code, stage, missing) = match wait {
-        AssemblyWait::Missing {
-            stage,
-            item,
-            have,
-            need,
-        } => (
-            ASSEMBLY_MISSING,
-            Some(stage),
-            Some(MissingRow {
-                key: name(item)?,
-                fluid: false,
-                have,
-                need,
-            }),
-        ),
-        AssemblyWait::Occupied { stage } => (ASSEMBLY_OCCUPIED, Some(stage), None),
-        AssemblyWait::OutputSpace => (ASSEMBLY_OUTPUT_SPACE, None, None),
-    };
-    Some(AssemblyReason {
-        code,
-        stage,
-        missing,
-    })
+    pub(crate) fn valid_stall(stall: u8, formed: bool, segments: u32) -> bool {
+        if stall <= 4 {
+            return true;
+        }
+        if !formed || !(2..=5).contains(&segments) {
+            return false;
+        }
+        let mut allowed = (1 << segments) - 1;
+        if segments < 5 {
+            allowed |= FRACTIONATION_RESIDUE;
+        }
+        let mask = stall ^ FRACTIONATION_BLOCKED;
+        mask != 0 && mask & !allowed == 0
+    }
 }
 
 fn port_kind_code(kind: PortKind) -> u8 {
@@ -154,15 +150,22 @@ impl FactoryState {
             })
             .collect();
         let stall = match view.stall {
+            ProcessStall::None if view.blocked_fractionation_outlets != 0 => {
+                FRACTIONATION_BLOCKED | view.blocked_fractionation_outlets
+            }
             ProcessStall::None => 0,
             ProcessStall::Unformed => 1,
             ProcessStall::MissingSupply => 2,
             ProcessStall::NoPowerPort => 3,
+            ProcessStall::MissingSurvey => 4,
         };
         let window = ProcessWindow {
             formed: view.formed,
             segments: view.segments,
             slots: view.slots,
+            particle_array_running_cells: self
+                .process
+                .particle_array_running_cells(pos, &self.industry.shop.factory.plant),
             stall,
             issues,
             ports,

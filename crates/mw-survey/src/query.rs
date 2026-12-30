@@ -1,32 +1,50 @@
 //! 只对本次已授权快照生成展示结果，不持有上次查询缓存。
 use std::collections::BTreeSet;
 
+/// 目标要求的挖掘工具类型与最低硬度。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Need {
+    /// 所需工具类型标识。
     pub kind: String,
+    /// 所需最低工具硬度。
     pub hardness: u8,
 }
+/// 玩家当前手持工具的类型与硬度。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Held {
+    /// 当前工具类型标识。
     pub kind: String,
+    /// 当前工具硬度。
     pub hardness: u8,
 }
+/// 被观察设备的当前运行状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Status {
+    /// 运行中。
     Running,
+    /// 空闲。
     Idle,
+    /// 已暂停，附带暂停原因。
     Paused(String),
 }
+/// 准星观察查询的已授权只读快照。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Look {
+    /// 目标显示名称。
     pub name: String,
+    /// 可选的挖掘工具与硬度要求。
     pub need: Option<Need>,
+    /// 可选的设备运行状态。
     pub status: Option<Status>,
+    /// 可选的当前加工进度（毫秒）。
     pub progress_ms: Option<u64>,
+    /// 可选的预计完成耗时（毫秒）。
     pub eta_ms: Option<u64>,
+    /// 观察者是否有权查看除名称外的详情。
     pub viewer_may_see_detail: bool,
 }
 
+/// 按观察快照、手持工具与潜行状态生成提示文本行；无详情权限时仅返回名称。
 pub fn look_lines(l: &Look, held: &Held, sneaking: bool) -> Vec<String> {
     let mut lines = vec![l.name.clone()];
     if !l.viewer_may_see_detail {
@@ -59,20 +77,31 @@ pub fn look_lines(l: &Look, held: &Held, sneaking: bool) -> Vec<String> {
     lines
 }
 
+/// 物品查找时参与汇总与高亮的候选容器或网络节点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Candidate {
+    /// 候选所在的世界坐标 `[x, y, z]`。
     pub pos: [i64; 3],
+    /// 该候选贡献的物品数量。
     pub count: u32,
+    /// 当前玩家是否有权访问该候选。
     pub allowed: bool,
+    /// 是否属于统一网络库存节点。
     pub network: bool,
+    /// 该网络节点是否可作为取货终端高亮。
     pub pickup_ok: bool,
 }
 
+/// 物品查找结果摘要与高亮坐标列表。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Found {
+    /// 可访问范围内匹配物品的总数（饱和相加）。
     pub total: u32,
+    /// 距玩家最近的可取货高亮坐标（同距按坐标字典序取首）。
     pub nearest: Option<[i64; 3]>,
+    /// 需高亮显示的目标坐标列表（升序去重）。
     pub highlight: Vec<[i64; 3]>,
+    /// 高亮提示持续时间（毫秒，固定为 `5000`）。
     pub expires_in_ms: u64,
 }
 

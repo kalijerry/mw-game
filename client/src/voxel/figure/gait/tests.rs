@@ -115,3 +115,23 @@ fn drawing_and_eating_move_the_arms() {
     let pose = walk(&mut Walkers::default(), 0., eat);
     assert!(pose.elbow[1] > still.elbow[1] + 1.);
 }
+
+#[test]
+fn keeping_the_local_walker_restarts_a_reused_peer_id() {
+    let mut walkers = Walkers::default();
+    let local = Person::standing(0, Vec3::ZERO, 0.);
+    let peer = Person::standing(42, Vec3::ZERO, 0.);
+    let people = [local, peer];
+    walkers.update(0.1, &people);
+    walkers.states.get_mut(&local.id).unwrap().phase = 1.;
+    walkers.states.get_mut(&peer.id).unwrap().phase = 2.;
+    let time = walkers.seconds;
+
+    walkers.retain_player(local.id);
+    assert_eq!(walkers.seconds, time);
+    assert!(!walkers.states.contains_key(&peer.id));
+
+    walkers.update(0.1, &people);
+    assert_eq!(walkers.states[&local.id].phase, 1.);
+    assert_eq!(walkers.states[&peer.id].phase, 0.);
+}

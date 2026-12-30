@@ -1,7 +1,9 @@
+//! 富集燃料堆状态的二进制编解码（标签 `2`）。
 use super::*;
 use crate::codec::{Dec, Enc};
 
 impl Reactor {
+    /// 将当前反应堆状态编码为存档字节。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(2);
         e.byte(self.fuel as u8);
@@ -22,6 +24,7 @@ impl Reactor {
         e.finish()
     }
 
+    /// 从 [`Reactor::encode`] 生成的字节恢复状态，校验档位与各项余量范围。
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(bytes, 2)?;
         let fuel = d.byte()? as usize;

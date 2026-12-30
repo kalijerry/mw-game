@@ -66,6 +66,7 @@ mod hand_sieve;
 mod industry;
 mod inline_host;
 mod label_spec;
+mod legacy_tank;
 mod lone;
 mod machine_window;
 mod meter_log;
@@ -113,7 +114,7 @@ pub use mw_mod_contract::{
     SiteView as ContractSiteView,
 };
 pub use mw_mod_gridline::Wire as WireMark;
-pub use oilfield::OIL_SHORT;
+pub use oilfield::{survey_field, survey_oil, WellBit, WellMud, OIL_SHORT};
 pub use probe_card::ProbeCard;
 pub use rules::select_rule;
 pub use switch_card::SwitchCard;
@@ -181,6 +182,7 @@ mod wrench;
 
 pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::{is_process_controller, structure_blueprints};
+mod deposit_extractor;
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use cart_mark::{CartMark, WorkshopMarks};
@@ -189,6 +191,7 @@ pub use circuit_link::CircuitLinks;
 pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
 pub use datacenter::HallCompute;
+pub use deposit_extractor::{is_deposit_extractor_tool, DEPOSIT_SURVEY_PROBE};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use drive_takers::{arm_rules, ArmRules};
 pub use face_mark::FaceMark;
@@ -199,12 +202,14 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed, ProcessIssueRow,
-    ProcessPortRow, ProcessWindow, RecipeRow, WindowState, ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED,
-    ASSEMBLY_OUTPUT_SPACE, CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE,
-    NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PICK_RECIPE_IDLE, PIPE_BRANCH_IDLE,
-    PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE, STEAM_EXTRACTING,
-    UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
+    CompartmentTankSettings, GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed,
+    ProcessIssueRow, ProcessPortRow, ProcessWindow, RecipeRow, WindowState, ASSEMBLY_MISSING,
+    ASSEMBLY_OCCUPIED, ASSEMBLY_OUTPUT_SPACE, COMPARTMENT_AUTO_FULL, COMPARTMENT_CELL_FULL,
+    COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN, COMPARTMENT_TANK_READY, CROWDED_IDLE,
+    FORMING_CHANGING, FORMING_DRAINING, FORMING_MISSING_MOLD, HAND_SIEVE, NIGHT_IDLE, NO_HEAT_IDLE,
+    NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PICK_RECIPE_IDLE,
+    PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE,
+    STEAM_EXTRACTING, UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
 };
 pub use meter_log::MeterReadout;
 pub use motion::{Beat, Motion, Sight};
@@ -218,6 +223,7 @@ pub use mw_mod_camera::CameraView;
 pub use mw_mod_datacenter::Tally as HallTally;
 pub use mw_mod_decay::Milestones as HotMilestones;
 pub use mw_mod_dense::{self as dense_works, DenseDone};
+pub use mw_mod_factory::compartment_spec::setting as compartment_setting;
 pub use mw_mod_factory::{
     bay_item, faces_item, filter_item, lane_item, launch_item, list_item, parse_bay, parse_lane,
     parse_launch, parse_recipe, parse_rule, recipe_item, rule_item, switch_item, use_notice_code,

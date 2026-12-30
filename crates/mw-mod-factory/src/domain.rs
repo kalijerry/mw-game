@@ -54,9 +54,7 @@ fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Resu
         });
     }
     if op.kind == Kind::Configure {
-        if !view.configurable(op.pos, &op.item) {
-            return Err(Reject::Missing);
-        }
+        view.check_configuration(op.pos, &op.item)?;
         return Ok(Plan {
             op: FactoryOp { n: 1, ..op.clone() },
         });

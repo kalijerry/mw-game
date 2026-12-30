@@ -1,5 +1,6 @@
 //! 刷石机接一只箱子：摆好以后等着圆石攒够，当存货取。
 
+use super::plan::FLOOR;
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use mw_world::BlockPos;
@@ -49,7 +50,8 @@ impl Bot {
         self.obtain("chest", 1, depth + 1)?;
         self.obtain("cobble_maker", 1, depth + 1)?;
         self.obtain("chest", 1, depth + 1)?;
-        let me = self.cell();
+        let cur = self.cell();
+        let me = BlockPos::new(cur.x, FLOOR + 1, cur.z);
         let mut why = String::from("身边没有两格空地");
         for r in 0..5 {
             for x in -r..=r {

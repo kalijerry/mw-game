@@ -38,7 +38,7 @@ impl Play {
             return;
         };
         let down = event.state == ElementState::Pressed;
-        self.keyboard_parts(raw, event.text.as_deref(), event.repeat, down);
+        self.keyboard_game(raw, event.text.as_deref(), event.repeat, down);
     }
 
     /// 键盘事件核心路径（真实按键与代理合成按键共用）。
@@ -49,6 +49,14 @@ impl Play {
         repeat: bool,
         down: bool,
     ) {
+        #[cfg(feature = "factory")]
+        if self.demo_key(raw, text, repeat, down) {
+            return;
+        }
+        self.keyboard_game(raw, text, repeat, down);
+    }
+
+    fn keyboard_game(&mut self, raw: Key, text: Option<&str>, repeat: bool, down: bool) {
         self.pad.notify_keyboard_mouse();
         let typing = self.overlay.chat.is_open()
             || self.vui.ui.typing()
@@ -140,6 +148,14 @@ impl Play {
 
     /// 鼠标按下或松开：界面开着交给界面，否则按绑定当攻击、使用或别的动作。
     pub(crate) fn mouse_button(&mut self, button: MouseButton, down: bool) {
+        #[cfg(feature = "factory")]
+        if self.demo_mouse(button, down) {
+            return;
+        }
+        self.mouse_button_game(button, down);
+    }
+
+    pub(super) fn mouse_button_game(&mut self, button: MouseButton, down: bool) {
         self.pad.notify_keyboard_mouse();
         if button == MouseButton::Left {
             self.left_down = down;

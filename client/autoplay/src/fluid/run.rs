@@ -39,7 +39,7 @@ impl Bot {
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
         // 支线在前：源头先投料。顺序和版面里的主格一致。
-        let beside = line.sides.iter().flat_map(|s| &s.stages);
+        let beside = line.side_stages();
         let stages: Vec<&Stage> = beside.chain(&line.main).collect();
         let counts: Vec<u32> = side.iter().chain(counts).copied().collect();
         let wet = stages.iter().any(|s| is_vein_pump(&s.machine));

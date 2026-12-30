@@ -14,6 +14,7 @@ use crate::store::{ItemStore, Nothing, Tank};
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 use std::sync::{Arc, RwLock, RwLockWriteGuard};
 
+/// Shared, thread-safe handle to a store, tank, or line set.
 pub type Shared<T> = Arc<RwLock<T>>;
 
 fn write_lock<T: ?Sized>(lock: &RwLock<T>) -> RwLockWriteGuard<'_, T> {
@@ -22,12 +23,15 @@ fn write_lock<T: ?Sized>(lock: &RwLock<T>) -> RwLockWriteGuard<'_, T> {
 
 /// Item line with an optional pump at its entry.
 pub struct ItemLink {
+    /// Underlying item transport line.
     pub line: Line,
+    /// Optional extractor pump mounted at the entry.
     pub pump: Option<Pump>,
     /// Grid port of a motor pump. Not needed for other drives.
     pub motor: Option<MotorPort>,
     /// Pulled from by the line itself when there is no pump.
     pub src: Shared<dyn ItemStore>,
+    /// Destination store receiving packets from the exit.
     pub dst: Shared<dyn ItemStore>,
 }
 
@@ -108,8 +112,11 @@ impl PowerClient for ItemLink {
 
 /// Fluid line between two tanks. Needs no power.
 pub struct FluidLink {
+    /// Underlying fluid transport line.
     pub line: FluidLine,
+    /// Source tank supplying fluid to the entry.
     pub src: Shared<Tank>,
+    /// Destination tank receiving fluid from the exit.
     pub dst: Shared<Tank>,
 }
 

@@ -11,13 +11,22 @@ use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
+mod compartment_settings;
+mod compartment_tank;
+mod forming;
 mod machine_window_2;
+pub use forming::{FORMING_CHANGING, FORMING_DRAINING, FORMING_MISSING_MOLD};
+mod assembly;
 mod process;
-pub(crate) use process::block_names;
-pub use process::{
-    ProcessIssueRow, ProcessPortRow, ProcessWindow, ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED,
-    ASSEMBLY_OUTPUT_SPACE,
+use assembly::{assembly_override, assembly_reason, AssemblyReason};
+pub use assembly::{ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED, ASSEMBLY_OUTPUT_SPACE};
+pub use compartment_settings::CompartmentTankSettings;
+pub use compartment_tank::{
+    COMPARTMENT_AUTO_FULL, COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN,
+    COMPARTMENT_TANK_READY,
 };
+pub(crate) use process::block_names;
+pub use process::{ProcessIssueRow, ProcessPortRow, ProcessWindow};
 
 /// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,9 +53,10 @@ pub struct MachineWindow {
     /// 13 输入罐里剩着别的流体；大型发电设备另有 14 没有水、15 没有蒸汽、16 没有叶轮、17 蒸汽送不出去
     /// 而停堆、18 冷凝水排不出去、19 出口满、20 被人关到零、21 没有冷却液、22 待机，缺燃料与没人用电
     /// 仍是 11、12；要挨着柜子的机器另有 23 缺控制柜、24 缺配电柜、25 缺上下料台、26 控制柜关着，27 发电设备缺部件，28 缺工序段；激光工位另有 32 没有光、33 光太弱、34 精度太差；35 畜力转盘旁没有牲口，36 处理设备没东西可处理，37 地热井没有热源；38 要挨着水面的机器旁边没有水面，39 靠日光的机器天黑了，40 潮汐机不在海里或正逢平潮，41 余热回收机旁边没有在用电的机器；50 筛分台等人手筛；63 要先选配方；0 为无。
+    /// 微粒阵列运行中使用 5 表示下一批回水空间不足，已有批次状态照常显示。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满）；暂停原因 1、2 时是
-    /// `最低:最高:现在接的` 电压档。其他原因各自约定，没有则为空。
+    /// `最低:最高:现在接的` 电压档。分格罐使用从一开始的格号。其他原因各自约定，没有则为空。
     pub reason_item: String,
     /// 缺料时缺哪几种、差多少。
     pub missing: Vec<MissingRow>,
@@ -80,10 +90,15 @@ pub struct MachineWindow {
     pub faces: u16,
     /// 机器自带的小储罐，输入在前。
     pub tanks: Vec<crate::SideTank>,
-    /// 这台机器有专用页面时，页面的编码（`mw_packs::SitePage`），客户端改开那一页；没有为空。
+    /// 专用页面或窗口附加数据的编码，以各自的标记区分；没有为空。
     pub page: Vec<u8>,
     /// 工艺多方块控制器窗口附加信息（层数、工位数、停工原因、缺错块清单、各口内容）。
     pub process: Option<ProcessWindow>,
+}
+
+impl MachineWindow {
+    /// 微粒阵列运行中，下一批需要的回水空间不足。
+    pub const PARTICLE_ARRAY_RETURN_BLOCKED: u8 = 5;
 }
 
 /// 机器窗口里的动力来源。

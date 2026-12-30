@@ -8,6 +8,7 @@
 use crate::route::{Arbiter, RoundRobin};
 use crate::{Blocked, ItemId};
 
+/// Maximum number of items allowed on a single exit whitelist.
 pub const MAX_LIST: usize = 6;
 
 /// Lists longer than this come from a rule and are kept ascending, so they are searched by halving.
@@ -25,9 +26,11 @@ pub fn listed(list: &[ItemId], item: ItemId) -> bool {
 /// A list holding only this item lets nothing through: no real item has this number.
 pub const NOTHING: ItemId = ItemId::MAX;
 
+/// Exit whitelist table and rotation state for a splitter or sorter.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Junction {
     lists: Vec<Vec<ItemId>>,
+    /// Round-robin pointer shared across tied exits.
     pub rotation: RoundRobin,
 }
 

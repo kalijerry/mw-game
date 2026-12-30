@@ -150,6 +150,10 @@ impl Play {
             quest_link: Default::default(),
             thread_auto: settings.thread_auto,
             command: Default::default(),
+            #[cfg(feature = "factory")]
+            demo: None,
+            #[cfg(feature = "factory")]
+            demo_key_up: None,
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         let _ = preset_note;
@@ -182,8 +186,7 @@ impl Play {
         let Some(session) = &self.net else { return };
         self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
-            let cmd = mw_net_glue::edit_cmd(pos, block, click);
-            session.send(cmd).map(|key| key.0)
+            mw_net_glue::send_edit(session, pos, block, click).map(|key| key.0)
         });
         mw_net_glue::note_edits(&mut self.game, session);
     }

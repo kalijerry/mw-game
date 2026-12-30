@@ -1,3 +1,5 @@
+//! External power client trait driven by the shared simulation clock.
+
 use crate::grid::Grid;
 use crate::types::{LoadReq, Power};
 

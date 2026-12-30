@@ -82,7 +82,7 @@ impl Page {
 }
 
 impl Schedule {
-    fn page_of(&self, id: usize) -> Option<&Page> {
+    pub(in crate::plant::live) fn page_of(&self, id: usize) -> Option<&Page> {
         if self.rows == self.next_id {
             return self.pages.get(id / ROWS);
         }
