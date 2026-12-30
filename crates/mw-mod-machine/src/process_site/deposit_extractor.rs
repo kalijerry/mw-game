@@ -54,7 +54,7 @@ fn rate(segments: u32) -> u64 {
 }
 
 #[derive(Default)]
-pub(super) struct Tower {
+pub(crate) struct Tower {
     ordinary: Cycle,
     focused: Cycle,
     focus: Option<ItemId>,
