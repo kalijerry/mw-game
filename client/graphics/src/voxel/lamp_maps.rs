@@ -18,6 +18,7 @@ use bindings::bind;
 pub(super) use bindings::Layout;
 
 mod bindings;
+mod bins;
 mod casters;
 mod cube;
 mod pick;
@@ -41,6 +42,14 @@ struct Block {
     lamps: [Entry; LAMPS],
     more: [Entry; MORE],
     local: [f32; 4], // 移动灯分区的最小角和灯数，0 盏时不读后面的表
+    static_lamps: bins::Table,
+}
+
+impl Block {
+    fn upload(&self, queue: &Queue, buffer: &Buffer) {
+        mw_trace::zone!("draw.scene.static-lamps.upload", HEADER);
+        queue.write_buffer(buffer, 0, bytemuck::bytes_of(self));
+    }
 }
 
 #[repr(C)]
@@ -172,6 +181,7 @@ impl VoxelRenderer {
             more: [Entry::zeroed(); MORE],
             lamps: [Entry::zeroed(); LAMPS],
             local: [0.; 4],
+            static_lamps: bins::Table::zeroed(),
         };
         maps.beams = None;
         if self.effects.has(Effects::LAMP) {
@@ -192,8 +202,8 @@ impl VoxelRenderer {
             }
         }
         if !wanted {
-            self.queue
-                .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
+            bins::record(&block.static_lamps, 0);
+            block.upload(&self.queue, &maps.lamps);
             return;
         }
         for (slot, now) in maps.roster.choose(&self.chunks, eye) {
@@ -246,8 +256,10 @@ impl VoxelRenderer {
         }
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
-        self.queue
-            .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
+        let active = bins::active(&block.more);
+        block.static_lamps = bins::Table::build(eye, &block.more[..active]);
+        bins::record(&block.static_lamps, active);
+        block.upload(&self.queue, &maps.lamps);
         if let Some(t) = timer {
             t.mark(encoder, "lamps");
         }
