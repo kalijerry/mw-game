@@ -9,15 +9,20 @@ use crate::Stack;
 /// Saved state of a run: every line, and every fork's held packet and rotation pointer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreeState {
+    /// Captured state of each segment line in tree order.
     pub lines: Vec<LineState>,
+    /// Captured state of each fork junction in tree order.
     pub forks: Vec<ForkState>,
 }
 
 /// Saved state of one fork.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ForkState {
+    /// Packet currently staged inside the fork, if any.
     pub held: Option<Stack>,
+    /// Pre-selected exit index awaiting free space, if any.
     pub choice: Option<usize>,
+    /// Last winning exit remembered by the fork's round-robin pointer.
     pub rotation: Option<u32>,
 }
 

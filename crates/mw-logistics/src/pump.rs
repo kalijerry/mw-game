@@ -7,8 +7,11 @@ use crate::belt::Line;
 use crate::store::{ItemStore, Nothing};
 use crate::{Blocked, ItemId, Stack};
 
+/// Interval between timed clockwork or motor pump pulses, in milliseconds.
 pub const PULSE_MS: u64 = 1_000;
+/// Maximum stored turns allowed in a clockwork pump.
 pub const MAX_TURNS: u32 = 20;
+/// Energy units consumed by each motor pump pulse.
 pub const MOTOR_COST: u32 = 2;
 
 /// Energy supply seen by a motor. The grid crate implements it later.
@@ -17,18 +20,24 @@ pub trait Power {
     fn draw(&mut self, units: u32) -> bool;
 }
 
+/// Drive mechanism powering a [`Pump`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Drive {
     /// One packet per call to [`Pump::pulse`].
     Hand,
     /// Wound by hand, releases one turn per [`PULSE_MS`].
-    Clockwork { turns: u32 },
+    Clockwork {
+        /// Remaining wound turns.
+        turns: u32,
+    },
     /// Costs [`MOTOR_COST`] units per pulse, one pulse per [`PULSE_MS`].
     Motor,
 }
 
+/// Driven extractor mounted at the entry of an item [`Line`].
 #[derive(Clone, Debug)]
 pub struct Pump {
+    /// Drive mechanism controlling when and how pulses fire.
     pub drive: Drive,
     /// Items it may pull. Empty means anything.
     pub whitelist: Vec<ItemId>,
@@ -36,6 +45,7 @@ pub struct Pump {
 }
 
 impl Pump {
+    /// Creates a pump with its first timed pulse scheduled at [`PULSE_MS`].
     pub fn new(drive: Drive) -> Self {
         Self {
             drive,

@@ -16,6 +16,7 @@ pub struct Tank {
 }
 
 impl Tank {
+    /// Creates an empty tank holding at most `capacity` millilitres.
     pub fn new(capacity: u32) -> Self {
         Self {
             capacity,
@@ -29,6 +30,7 @@ impl Tank {
         &self.watchers
     }
 
+    /// Returns the stored fluid kind and volume in millilitres, if non-empty.
     pub fn contents(&self) -> Option<(FluidId, u32)> {
         self.fluid
     }
@@ -46,10 +48,12 @@ impl Tank {
         self.watchers.ring();
     }
 
+    /// Current stored fluid volume in millilitres (`0` when empty).
     pub fn amount(&self) -> u32 {
         self.fluid.map_or(0, |f| f.1)
     }
 
+    /// Remaining free volume in millilitres.
     pub fn space(&self) -> u32 {
         self.capacity - self.amount()
     }
@@ -67,6 +71,7 @@ impl Tank {
         Ok(n)
     }
 
+    /// Drains up to `max` millilitres, clearing the fluid kind if emptied.
     pub fn drain(&mut self, max: u32) -> Option<(FluidId, u32)> {
         let (f, a) = self.fluid?;
         let n = max.min(a);
