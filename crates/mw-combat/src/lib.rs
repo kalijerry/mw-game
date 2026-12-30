@@ -20,6 +20,7 @@ pub mod projectile;
 mod save;
 mod shield;
 mod suffocate;
+pub mod tactical_loadout;
 mod tactical_mace;
 mod tactical_polearm;
 mod tactical_proj;
