@@ -18,8 +18,9 @@ mod machine_window_2;
 pub use forming::{FORMING_CHANGING, FORMING_DRAINING, FORMING_MISSING_MOLD};
 mod assembly;
 mod process;
+mod structure_hold;
 use assembly::{assembly_override, assembly_reason, AssemblyReason};
-pub use assembly::{ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED, ASSEMBLY_OUTPUT_SPACE};
+pub use assembly::{ASSEMBLY_LENGTH, ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED, ASSEMBLY_OUTPUT_SPACE};
 pub use compartment_settings::CompartmentTankSettings;
 pub use compartment_tank::{
     COMPARTMENT_AUTO_FULL, COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN,

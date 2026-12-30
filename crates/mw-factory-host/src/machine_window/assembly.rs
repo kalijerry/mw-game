@@ -9,6 +9,8 @@ pub const ASSEMBLY_MISSING: u8 = 75;
 pub const ASSEMBLY_OCCUPIED: u8 = 76;
 /// 首段开工前无法为产物预留一批输出空间。
 pub const ASSEMBLY_OUTPUT_SPACE: u8 = 77;
+/// 选定配方的段数和线长不符，`reason_item` 为配方需要的段数。
+pub const ASSEMBLY_LENGTH: u8 = 78;
 
 pub(super) struct AssemblyReason {
     pub(super) code: u8,
@@ -38,6 +40,7 @@ pub(super) fn assembly_reason(
         ),
         AssemblyWait::Occupied { stage } => (ASSEMBLY_OCCUPIED, Some(stage), None),
         AssemblyWait::OutputSpace => (ASSEMBLY_OUTPUT_SPACE, None, None),
+        AssemblyWait::Length { need } => (ASSEMBLY_LENGTH, Some(need), None),
     };
     Some(AssemblyReason {
         code,
