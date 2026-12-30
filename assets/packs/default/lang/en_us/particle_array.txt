@@ -4,3 +4,5 @@ item.particle_array_energy_port = Particle array power port
 item.particle_array_output = Particle array outlet
 item.particle_array_shell = Particle array casing
 play.particle_array.running_cells = Running cells: {running}, maximum: {max}
+play.particle_array.coolant_short = Next batch needs {ml} mL more {name}
+play.particle_array.return_blocked = The return tank cannot hold the next batch of {name}

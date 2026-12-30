@@ -4,3 +4,5 @@ item.particle_array_energy_port = 收集阵列能量口
 item.particle_array_output = 收集阵列出口
 item.particle_array_shell = 收集阵列外壳
 play.particle_array.running_cells = 运行单元：{running}，单元上限：{max}
+play.particle_array.coolant_short = 再开一批还缺 {name} {ml} 毫升
+play.particle_array.return_blocked = 回水罐放不下下一批的{name}
