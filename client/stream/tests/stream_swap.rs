@@ -139,3 +139,79 @@ fn empty_chunks_taken_by_a_batch_still_count_as_drawn() {
     // 全画好时返回视距少一圈；有区块不算画好，远景会从它那里起画，盖住真方块。
     assert_eq!(s.drawn_reach([8.5, 8.5], 3..=6), 32.0);
 }
+
+#[test]
+fn multi_frame_batch_dispatch_keeps_atomic_swap() {
+    use mw_stream::{ChunkStreamer, StreamConfig};
+    use mw_world::{BlockDef, BlockId, Chunk, ChunkSource, FaceCullMesher, Registry};
+    use std::sync::Arc;
+
+    struct Deferred;
+    impl ChunkSource for Deferred {
+        fn generate(&self, _: ChunkPos) -> Chunk {
+            unreachable!()
+        }
+        fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+            None
+        }
+        fn deferred(&self) -> bool {
+            true
+        }
+    }
+
+    let mut reg = Registry::new();
+    reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let cfg = StreamConfig {
+        radius_h: 4,
+        radius_v: 3,
+        threads: 2,
+        max_snapshots: 2,
+        ..StreamConfig::default()
+    };
+    let mut s = ChunkStreamer::new(
+        Arc::new(Deferred),
+        Arc::new(reg),
+        Arc::new(FaceCullMesher),
+        cfg,
+    );
+    let mut block = Chunk::default();
+    block.set(LocalPos::new(2, 2, 2), BlockId(1));
+    let keys: Vec<ChunkPos> = (-1..=1)
+        .flat_map(|y| (-1..=1).flat_map(move |z| (-1..=1).map(move |x| ChunkPos::new(x, y, z))))
+        .collect();
+    let expected: HashSet<[Coord; 3]> = keys.iter().map(|c| [c.x, c.y, c.z]).collect();
+    let mut shown = Shown::default();
+    for pos in s.target_chunks(BlockPos::new(8, 8, 8)) {
+        let c = if expected.contains(&[pos.x, pos.y, pos.z]) {
+            block.clone()
+        } else {
+            Chunk::default()
+        };
+        s.world_mut().insert_chunk(pos, c);
+    }
+    settle(&mut s, BlockPos::new(8, 8, 8), &mut shown);
+    let mut edited = block.clone();
+    edited.set(LocalPos::new(3, 3, 3), BlockId(1));
+    for &k in &keys {
+        s.world_mut().insert_chunk(k, edited.clone());
+    }
+    s.swap_together();
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let first = loop {
+        let u = s.update(BlockPos::new(8, 8, 8));
+        let changed: HashSet<[Coord; 3]> = u
+            .meshes
+            .iter()
+            .map(|m| m.key.map(|v| Coord::try_from(v).expect("区块键超出范围")))
+            .filter(|k| expected.contains(k))
+            .collect();
+        shown.apply(u);
+        if !changed.is_empty() {
+            break changed;
+        }
+        assert!(Instant::now() < deadline, "分帧批处理一直没换上");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    assert_eq!(first, expected, "分帧派发的整批网格仍须在同一帧全部换上");
+    assert!(!s.swap_pending());
+}

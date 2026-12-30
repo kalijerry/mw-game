@@ -24,10 +24,20 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
-use mw_machine::{Machine, MachineView, Status};
-use mw_ui::machine::{MachineModel, MachineSpec, Tone};
+use mw_machine::{FaceMode, Machine, MachineView, Status};
+use mw_ui::machine::{FaceIo, MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
+
+/// 把机器的通行设置转换成窗口按东、西、上、下、南、北绘制的状态。
+pub fn face_io(faces: u16) -> [FaceIo; 6] {
+    std::array::from_fn(|face| match FaceMode::of(faces, face) {
+        FaceMode::Both => FaceIo::Both,
+        FaceMode::In => FaceIo::In,
+        FaceMode::Out => FaceIo::Out,
+        FaceMode::Closed => FaceIo::Closed,
+    })
+}
 
 /// 一次界面会话内借用机器。`finish` 之前不要推进机器。
 pub struct MachineAdapter<'a> {
@@ -198,6 +208,10 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn tone(&self) -> Tone {
         readout::tone(self.machine.status())
+    }
+
+    fn face_io(&self) -> Option<[FaceIo; 6]> {
+        Some(face_io(self.machine.faces()))
     }
 
     fn readout(&self) -> Option<String> {

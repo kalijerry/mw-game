@@ -14,18 +14,18 @@ pub(super) fn spread(shapes: &[Vec<[i32; 3]>], gap: i32) -> Vec<i32> {
     out
 }
 
-/// 给每条支线排出各级的东西位置，末级正对着主线第 `join` 级。`spans` 是（接入级、级数），
+/// 给每条支线排出各级的东西位置，末级正对着主线第 `join` 级。`spans` 是（接入级、级数、东侧留宽），
 /// 按接入级从西到东。和前一条支线挨着时，把这一级起的主线整段往东挪。
-pub(super) fn make_room(xs: &mut [i32], spans: &[(usize, usize)], gap: i32) -> Vec<Vec<i32>> {
+pub(super) fn make_room(xs: &mut [i32], spans: &[(usize, usize, i32)], gap: i32) -> Vec<Vec<i32>> {
     let mut taken: Option<i32> = None;
     let mut rows = Vec::new();
-    for &(join, len) in spans {
+    for &(join, len, right) in spans {
         let reach = gap * (len as i32 - 1);
         let short = taken.map_or(0, |end| end + gap - (xs[join] - reach));
         xs[join..].iter_mut().for_each(|x| *x += short.max(0));
         let first = xs[join] - reach;
         rows.push((0..len as i32).map(|i| first + gap * i).collect());
-        taken = Some(xs[join]);
+        taken = Some(xs[join] + right);
     }
     rows
 }

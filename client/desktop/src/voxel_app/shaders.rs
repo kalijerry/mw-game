@@ -10,6 +10,10 @@ mod status;
 use self::host::{from_host_tier, settle_host};
 pub(super) use start::{startup_tier, Starting};
 
+#[cfg(not(target_os = "android"))]
+use super::auto_scale::AutoScale;
+#[cfg(target_os = "android")]
+use super::mobile_scale::MobileScale as AutoScale;
 use super::Play;
 use crate::render_host::HostQuality;
 use crate::voxel_view as view;
@@ -31,7 +35,7 @@ pub(super) struct Shaders {
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
     unavailable: bool,
     /// “自动”渲染比例的判断。
-    auto: super::auto_scale::AutoScale,
+    auto: AutoScale,
 }
 
 /// 设置里的档位对应哪一档着色器。

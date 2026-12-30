@@ -49,6 +49,7 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
             corner,
             |_, _| (Look::Idle, [0; 2]),
             |_, _, _| None,
+            |_| None,
         );
         let [stand] = stands[..] else {
             panic!("应当只有一台：{stands:?}");
@@ -70,7 +71,8 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
             |_| Some(200),
             corner,
             |_, _| (Look::Idle, [0; 2]),
-            |_, _, _| None
+            |_, _, _| None,
+            |_| None,
         )
         .is_empty());
 }
@@ -87,6 +89,7 @@ fn motion_runs_only_while_the_machine_works() {
             corner,
             |_, _| (look, [0; 2]),
             |_, _, _| None,
+            |_| None,
         )[0]
         .placed
         .seconds
@@ -112,7 +115,8 @@ fn loading_and_unloading_a_chunk_brings_its_machines_and_takes_them_away() {
             |_| Some(200),
             corner,
             |_, _| (Look::Idle, [0; 2]),
-            |_, _, _| None
+            |_, _, _| None,
+            |_| None,
         )
         .len(),
         1
@@ -124,7 +128,8 @@ fn loading_and_unloading_a_chunk_brings_its_machines_and_takes_them_away() {
             |_| Some(200),
             corner,
             |_, _| (Look::Idle, [0; 2]),
-            |_, _, _| None
+            |_, _, _| None,
+            |_| None,
         )
         .is_empty());
 }

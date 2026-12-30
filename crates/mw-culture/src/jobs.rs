@@ -1,3 +1,5 @@
+//! 实验室作业类型、配方定义、提交指令与校验逻辑。
+
 use crate::recipes::valid_amounts;
 use mw_genome::{
     force_mutate, inherit, inject, raise_ordered, sample_allele, template_genome, AlleleIx,
@@ -6,35 +8,52 @@ use mw_genome::{
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
+/// 实验室设备支持的作业类型。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum JobKind {
+    /// 培养菌种。
     Incubate,
+    /// 采样并读出指定基因位点的表现型。
     Sample,
+    /// 向个体基因组注入已登记的等位基因。
     Inject,
+    /// 逐级提升有序基因位点的档位。
     Acclimate,
+    /// 对双亲杂交并按突变表强制触发突变。
     Mutagen,
+    /// 按已登记模板培育完整基因组个体。
     Grow,
 }
+/// 单类实验室作业的耗时、功耗与物料规格。
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct JobSpec {
+    /// 对应的作业类型。
     pub kind: JobKind,
+    /// 单步耗时，单位为游戏毫秒。
     pub duration_ms: u64,
+    /// 运行所需功率，单位为瓦。
     pub power_w: u32,
+    /// 每步消耗的物料标识与数量。
     pub inputs: Vec<(String, u32)>,
+    /// 作业完成时产出的副产物标识与数量。
     #[serde(default)]
     pub byproducts: Vec<(String, u32)>,
+    /// 完成一次作业所需的步数（仅驯化可大于 1）。
     #[serde(default = "one")]
     pub steps: u32,
 }
 fn one() -> u32 {
     1
 }
+/// 实验室各类作业规格集合。
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct LabRules {
+    /// 已配置的作业规格列表。
     pub specs: Vec<JobSpec>,
 }
 impl LabRules {
+    /// 从 JSON 解析作业规格，并校验类型唯一性、正耗时与物料数量。
     pub fn from_json(s: &str) -> Result<Self, String> {
         let r: Self = serde_json::from_str(s).map_err(|e| e.to_string())?;
         let mut kinds = BTreeSet::new();
@@ -53,51 +72,90 @@ impl LabRules {
     }
 }
 
+/// 提交到实验室队列的作业指令。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Order {
+    /// 培养指定菌种。
     Incubate {
+        /// 目标菌种标识。
         strain: String,
     },
+    /// 采样指定个体与基因位点。
     Sample {
+        /// 待采样的个体基因组。
         genome: Genome,
+        /// 目标基因位点索引。
         locus: usize,
     },
+    /// 向个体指定位点注入等位基因。
     Inject {
+        /// 待修改的个体基因组。
         genome: Genome,
+        /// 目标基因位点索引。
         locus: usize,
+        /// 待注入的等位基因索引。
         allele: AlleleIx,
     },
+    /// 驯化提升个体指定有序位点的档位。
     Acclimate {
+        /// 待驯化的个体基因组。
         genome: Genome,
+        /// 目标基因位点索引。
         locus: usize,
     },
+    /// 以双亲基因组进行诱变杂交。
     Mutagen {
+        /// 母本基因组。
         mother: Genome,
+        /// 父本基因组。
         father: Genome,
     },
+    /// 按模板培育新个体。
     Grow {
+        /// 各位点的已登记等位基因模板。
         template: Template,
+        /// 是否培育为雌性个体。
         female: bool,
     },
 }
+/// 实验室作业完成的产出结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Done {
+    /// 培养出的菌种标识。
     Strain(String),
-    Sample { locus: usize, allele: AlleleIx },
+    /// 采样得到的位点与表现型等位基因。
+    Sample {
+        /// 被采样的基因位点索引。
+        locus: usize,
+        /// 读出的表现型等位基因索引。
+        allele: AlleleIx,
+    },
+    /// 生成或改造后的个体基因组。
     Genome(Genome),
 }
+/// 提交实验室作业失败的原因。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SubmitErr {
+    /// 指令类型、架构或参数与当前设备不匹配。
     WrongDevice,
+    /// 队列已达上限。
     QueueFull,
+    /// 所需等位基因尚未登记到基因库。
     NotRegistered(String),
+    /// 有序基因位点已达上限，无法继续驯化。
     AtLimit,
+    /// 缺少突变表或当前双亲与场地不满足任何突变规则。
     NoRow(Vec<(usize, Vec<Missing>)>),
 }
+/// 提交与推进实验室作业所需的外部上下文。
 pub struct Ctx<'a> {
+    /// 物种基因组架构定义。
     pub schema: &'a Schema,
+    /// 已登记等位基因库。
     pub bank: &'a GeneBank,
+    /// 可选的突变规则表，用于诱变作业。
     pub table: Option<&'a MutationTable>,
+    /// 场地环境视图，用于核验突变条件。
     pub site: &'a dyn SiteView,
 }
 
