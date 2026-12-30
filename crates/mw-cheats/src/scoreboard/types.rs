@@ -184,6 +184,14 @@ impl Objective {
             .filter(|entry| range.contains(entry.value))
             .collect()
     }
+
+    pub(crate) fn scores_map(&self) -> &BTreeMap<String, i64> {
+        &self.scores
+    }
+
+    pub(crate) fn trigger_enabled_set(&self) -> &BTreeSet<String> {
+        &self.trigger_enabled
+    }
 }
 
 pub(super) fn validate_ident(raw: &str, kind: &str) -> Result<(), ScoreboardError> {
