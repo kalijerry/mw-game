@@ -73,7 +73,10 @@ fn vault_requirements_keep_feature_gating_and_error_order() {
         let partial = vec![vault.clone(), RequiredPack::new("power", ENGINE_VERSION)];
         assert_eq!(err_for(partial), "服务端工厂玩法包清单不完整");
         assert_eq!(
-            err_for(vec![vault, RequiredPack::new("unavailable", ENGINE_VERSION)]),
+            err_for(vec![
+                vault,
+                RequiredPack::new("unavailable", ENGINE_VERSION)
+            ]),
             format!("本地未包含服务端必需的玩法包：unavailable@{ENGINE_VERSION}")
         );
     }
