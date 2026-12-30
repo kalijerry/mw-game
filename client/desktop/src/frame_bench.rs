@@ -22,6 +22,8 @@ use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+const DEFAULT_WORLD_SEED: i64 = 2026;
+
 mod cases;
 mod place;
 mod report;
@@ -77,7 +79,7 @@ impl Rig {
         problems.iter().for_each(|p| eprintln!("{p}"));
         let mut world = match source {
             Some(save) => ToolWorld::open_copy(&models, save, cfg)?,
-            None => ToolWorld::create(&models, 2026, cfg)?,
+            None => ToolWorld::create(&models, DEFAULT_WORLD_SEED, cfg)?,
         };
         // 正午并停住时钟：画面看得清，前后两次运行也落在同一时刻。
         world.command("/time set 12")?;

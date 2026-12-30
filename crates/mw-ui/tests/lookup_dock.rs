@@ -156,10 +156,18 @@ fn hover_key_looks_up_slot_item_and_shift_click_bookmarks() {
         })
         .unwrap();
     mv(&mut ui, &d, &mut p, at.x + 2.0, at.y + 2.0);
+    // 按键前指着格子，画的是物品提示。
+    assert!(texts(&ui, &d, &p).iter().any(|t| t == "base:iron_ingot"));
     ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
-    let mut list = DrawList::default();
-    ui.draw_screen(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "铁锭"));
+    assert_eq!(
+        ui.dock_mut().window.target(),
+        Some(&Target::Item {
+            item: iron,
+            uses: false
+        })
+    );
+    // 配方窗口开着时让位，下层格子的提示不再叠在上面。
+    assert!(!texts(&ui, &d, &p).iter().any(|t| t == "base:iron_ingot"));
     // Shift 点第一格收藏，动作带回新设置。
     mv(&mut ui, &d, &mut p, dock.right() - 208.0, dock.y + 40.0);
     let press = UiEvent::Press {

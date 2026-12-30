@@ -6,15 +6,25 @@ use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 /// Current logical charge and cumulative counters. Sample after a run for exact totals.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ReceiptStats {
+    /// 当前全服回执计费字节数（共享回复体只计一次）。
     pub bytes: usize,
+    /// 当前单玩家最高回执计费字节数。
     pub max_player_bytes: usize,
+    /// 累计命中回执重放（`Admit::Replay`）的次数。
     pub hits: u64,
+    /// 累计因操作号已退役或淘汰被拒（`Admit::Stale`）的次数。
     pub stale: u64,
+    /// 累计淘汰的回执条数。
     pub evictions: u64,
+    /// 累计写入账本的回执条数。
     pub inserts: u64,
+    /// 累计复用已存在共享回复体的次数。
     pub shares: u64,
+    /// 累计获取账本互斥锁的次数。
     pub locks: u64,
+    /// 累计加锁发生竞争等待的次数。
     pub contended: u64,
+    /// 累计锁竞争等待耗时（纳秒，仅在配置单调时钟时累加）。
     pub wait_ns: u64,
 }
 

@@ -33,14 +33,31 @@ pub const XP_LIFT: f32 = 8.0 * ART;
 pub const XP_HEIGHT: f32 = 5.0 * ART;
 
 const XP_SEGMENTS: usize = 18;
-const TEXT_SIZE: f32 = 12.0;
+
+/// 手持物品名的逻辑字号，供桌面 HUD 计算提示条与文字的间距。
+pub const HELD_NAME_SIZE: f32 = 14.0;
 
 pub fn hotbar_rects(size: (f32, f32)) -> Vec<Rect> {
     let x = ((size.0 - HOTBAR_SLOT * HOTBAR as f32) / 2.0).floor();
-    let y = size.1 - HOTBAR_SLOT - 4.0 * ART;
+    let y = hotbar_top(size.1);
     (0..HOTBAR)
         .map(|i| Rect::new(x + i as f32 * HOTBAR_SLOT, y, HOTBAR_SLOT, HOTBAR_SLOT))
         .collect()
+}
+
+fn hotbar_top(height: f32) -> f32 {
+    height - HOTBAR_SLOT - 4.0 * ART
+}
+
+/// 手持物品名的文字锚点纵坐标，单位与快捷栏相同。
+pub fn held_name_y(height: f32, survival: bool, show_xp: bool) -> f32 {
+    // 无历练条时收回 XP_LIFT 垂直空间。
+    let lift = match (survival, show_xp) {
+        (true, true) => 39.0 * ART,
+        (true, false) => 31.0 * ART,
+        (false, _) => 12.0 * ART,
+    };
+    hotbar_top(height) - lift
 }
 
 /// 快捷栏外框矩形（用于 `Stage` 占位与生存体征锚定）。
@@ -148,18 +165,12 @@ pub fn draw_with_state(
     let alpha = held_alpha.clamp(0.0, 1.0);
     if alpha > 0.01 {
         if let Some(s) = player.held() {
-            // 无历练条时收回 XP_LIFT 垂直空间。
-            let lift = match (survival, show_xp) {
-                (true, true) => 39.0 * ART,
-                (true, false) => 31.0 * ART,
-                (false, _) => 12.0 * ART,
-            };
             shadowed(
                 out,
                 tokens,
-                (size.0 / 2.0, row.y - lift),
+                (size.0 / 2.0, held_name_y(size.1, survival, show_xp)),
                 &crate::i18n::item_def_name(data.items.get(s.item)),
-                TEXT_SIZE + 2.0,
+                HELD_NAME_SIZE,
                 FontStyle::Semibold,
                 Align::Center,
                 alpha,
