@@ -118,7 +118,13 @@ pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: 
             Align::Right,
         );
     }
-    out.styled_text(at.0, at.1, label, size, style, None, TEXT, Align::Right);
+    // styled_text 不换色，浅色外观的深字要在这里换。
+    let ink = if out.look == Look::Light {
+        out.look.text(TEXT)
+    } else {
+        TEXT
+    };
+    out.styled_text(at.0, at.1, label, size, style, None, ink, Align::Right);
 }
 
 /// 工具与护甲耐久条：仅在已损耗且未完全损坏时于格子底部绘制。
@@ -225,3 +231,26 @@ mod std_interaction_tests;
 mod std_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod count_tests {
+    use super::*;
+    use crate::draw::DrawCmd;
+
+    #[test]
+    fn light_look_draws_dark_digits_over_a_light_edge() {
+        let mut out = DrawList::default();
+        out.look = Look::Light;
+        count_text(&mut out, (20.0, 20.0), "64", 13.0);
+        let colors: Vec<Color> = out
+            .cmds
+            .iter()
+            .filter_map(|c| match c {
+                DrawCmd::Text { color, .. } => Some(*color),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(colors.last(), Some(&Look::Light.text(TEXT)));
+        assert_ne!(colors.last(), Some(&colors[0]));
+    }
+}
