@@ -211,6 +211,7 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
         sum.found += one.found / count;
         sum.open += one.open / count;
     }
+    if PATH_REUSE { path_single = phase >= 0. && count == 1.; }
     return sum;
 }
 

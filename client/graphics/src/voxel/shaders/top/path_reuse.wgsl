@@ -3,6 +3,7 @@ const PATH_REUSE = false;
 // 轮换内外散射层，现有时域超分用接收面的运动和深度重投影其颜色。
 // 不保存命中或重新连接旧射线。整块错开双层刷新，相邻像素也提供另一层的样本。
 var<private> path_surface: bool;
+var<private> path_single: bool;
 
 fn path_receiver(to: vec3<f32>, face: vec3<f32>, n: vec3<f32>, code: u32, mat: vec4<f32>) {
     // 面编号 8 起包含斜面和转面（含已解码的拉丝转面），用像素法线判断连续性。轴向面用几何法线。
