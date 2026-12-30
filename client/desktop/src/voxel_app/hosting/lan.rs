@@ -6,10 +6,6 @@ use mw_telemetry::Level;
 use mw_ui::i18n::tr_args;
 use mw_ui::LanStatus;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
-
-/// 在场名单多久问一次服务端。
-const REFRESH: Duration = Duration::from_secs(1);
 
 /// 记房主用户名的文件，和设置放在一起。
 fn name_file() -> Option<PathBuf> {
@@ -18,37 +14,41 @@ fn name_file() -> Option<PathBuf> {
 
 #[derive(Default)]
 pub(in crate::voxel_app) struct LanState {
-    status: Option<LanStatus>,
-    asked: Option<Instant>,
+    status: LanStatus,
 }
 
 impl LanState {
     /// 对局域网开放时是否给所有人放开了玩法指令。
     pub(in crate::voxel_app) fn cheats_open(&self) -> bool {
-        self.status.as_ref().is_some_and(|s| s.cheats)
+        self.status.cheats
+    }
+
+    /// 会话快照包含房主，局域网菜单只显示有名字的访客。
+    fn set_guests(&mut self, rows: &[(u64, String)]) {
+        self.status.players.clear();
+        self.status.players.extend(
+            rows.iter()
+                .filter(|(id, name)| *id != mw_local_host::OWNER_ID && !name.is_empty())
+                .map(|(_, name)| name.clone()),
+        );
     }
 }
 
 impl Play {
-    /// 每帧：把开放状态交给界面。不是本地宿主的世界没有这个入口。
-    pub(super) fn tend_lan(&mut self) {
-        let Some(host) = &self.host else {
-            self.vui.ui.ui.set_lan(None);
-            return;
-        };
-        let status = self.lan.status.get_or_insert_with(|| LanStatus {
-            name: name_file()
-                .and_then(|p| std::fs::read_to_string(p).ok())
-                .map(|s| s.trim().to_owned())
-                .unwrap_or_default(),
-            ..LanStatus::default()
-        });
-        let due = self.lan.asked.is_none_or(|at| at.elapsed() >= REFRESH);
-        if status.address.is_some() && due {
-            status.players = host.lan_players();
-            self.lan.asked = Some(Instant::now());
+    /// 本地宿主接入时初始化一次，随后只在开关、报错和收到名单时更新。
+    pub(super) fn init_lan(&mut self) {
+        self.lan.status.name = name_file()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map(|s| s.trim().to_owned())
+            .unwrap_or_default();
+        self.vui.ui.ui.set_lan(Some(self.lan.status.clone()));
+    }
+
+    pub(in crate::voxel_app) fn update_lan_players(&mut self, rows: &[(u64, String)]) {
+        if self.lan.status.is_open() {
+            self.lan.set_guests(rows);
+            self.vui.ui.ui.set_lan(Some(self.lan.status.clone()));
         }
-        self.vui.ui.ui.set_lan(Some(status.clone()));
     }
 
     pub(in crate::voxel_app) fn open_lan(&mut self, name: String, password: String, cheats: bool) {
@@ -71,7 +71,7 @@ impl Play {
                 };
                 host.open_lan(&options)
             });
-        let status = self.lan.status.get_or_insert_with(LanStatus::default);
+        let status = &mut self.lan.status;
         status.name.clone_from(&name);
         match opened {
             Ok(port) => {
@@ -89,7 +89,6 @@ impl Play {
                 status.address = Some(address);
                 status.cheats = cheats;
                 status.error = None;
-                self.lan.asked = None;
                 self.push_notice(msg);
             }
             Err(e) => {
@@ -98,6 +97,7 @@ impl Play {
                 status.error = Some(msg);
             }
         }
+        self.vui.ui.ui.set_lan(Some(self.lan.status.clone()));
     }
 
     pub(in crate::voxel_app) fn close_lan(&mut self) {
@@ -105,13 +105,32 @@ impl Play {
             return;
         };
         host.close_lan();
-        if let Some(status) = &mut self.lan.status {
-            // 放开的指令收回了；世界自己没开作弊的话，房主本地的飞行和速度也复原。
-            if std::mem::take(&mut status.cheats) && !mw_local_host::load_cheats(host.dir()) {
-                self.overlay.revoke_motion(&mut self.game);
-            }
-            status.address = None;
-            status.players.clear();
+        let status = &mut self.lan.status;
+        // 放开的指令收回了；世界自己没开作弊的话，房主本地的飞行和速度也复原。
+        if std::mem::take(&mut status.cheats) && !mw_local_host::load_cheats(host.dir()) {
+            self.overlay.revoke_motion(&mut self.game);
         }
+        status.address = None;
+        status.players.clear();
+        self.vui.ui.ui.set_lan(Some(status.clone()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lan_roster_replaces_guests_and_omits_owner_and_empty_names() {
+        let mut lan = LanState::default();
+        let owner = mw_local_host::OWNER_ID;
+        lan.set_guests(&[
+            (owner, "房主".into()),
+            (owner + 1, "林间".into()),
+            (owner + 2, String::new()),
+        ]);
+        assert_eq!(lan.status.players, ["林间"]);
+        lan.set_guests(&[(owner, "房主".into())]);
+        assert!(lan.status.players.is_empty());
     }
 }
