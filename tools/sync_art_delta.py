@@ -1,7 +1,7 @@
 """只把「原件改动带来的那部分」成品变化搬进当前工作区。
 
 整个生成会连带改掉别人手工登记在成品目录里的东西，所以每日同步不直接用整个生成的结果：在两棵临时工作树里
-用同一套脚本各生成一次，一棵用现在的原件，一棵用上次同步时的原件，两者的差才是原件带来的，三方合并进来。"""
+各生成一次：一棵是现在的主干，一棵是上次同步合进来的那个提交配上次用的原件，两者的差才是原件带来的，三方合并进来。"""
 import shutil
 import subprocess
 import tempfile
@@ -58,12 +58,15 @@ def apply(root, before, after):
 
 
 def sync(root, last, generate):
-    """`generate(树根)` 在那棵树里跑生成脚本。`last` 是上次同步记下的提交。"""
+    """`generate(树根)` 在那棵树里跑生成脚本。`last` 是上次同步记下的提交。
+
+    旧树用同步合入时的脚本（新脚本可能非要新原件才跑得起来，旧脚本可能还带着那次同步里才修的毛病）。"""
     with tempfile.TemporaryDirectory() as folder:
         now, old = Path(folder) / "now", Path(folder) / "old"
         try:
-            for tree in (now, old):
-                git(root, "worktree", "add", "-q", "--detach", str(tree), "HEAD")
+            done = git(root, "log", "-1", "--format=%H", "--", "art/synced.txt").strip()
+            for tree, commit in ((now, "HEAD"), (old, done or last)):
+                git(root, "worktree", "add", "-q", "--detach", str(tree), commit)
             shutil.rmtree(old / "art")
             git(old, "checkout", "-q", last, "--", "art")
             with ThreadPoolExecutor(2) as pool:
