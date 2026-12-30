@@ -95,7 +95,7 @@ impl QuestScreen {
             // 哪些是默认内容只有服务端知道，等它发回来。
             Edit::DropDefaults | Edit::RestoreDefaults => {}
             _ => match edit_book(&[], &self.layer, &edit) {
-                Ok((layer, book)) => self.replace_book(layer, &book),
+                Ok((layer, book)) => self.replace_book(layer, book),
                 Err(_) => {
                     self.sounds.push(UiSound::Denied);
                     return Vec::new();

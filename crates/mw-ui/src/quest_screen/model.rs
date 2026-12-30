@@ -19,6 +19,7 @@ pub(crate) struct ChapterView {
 /// 按下标访问的整本书。
 #[derive(Debug, Default)]
 pub(crate) struct Model {
+    pub(crate) book: Book,
     pub(crate) chapters: Vec<Chapter>,
     pub(crate) views: Vec<ChapterView>,
     pub(crate) quests: Vec<Quest>,
@@ -39,7 +40,7 @@ fn grouped(chapters: &[Chapter]) -> Vec<Chapter> {
 }
 
 impl Model {
-    pub(crate) fn new(book: &Book) -> Self {
+    pub(crate) fn new(book: Book) -> Self {
         let chapters = grouped(book.chapters());
         let quests: Vec<Quest> = book.quests().cloned().collect();
         let by_id: HashMap<String, usize> = quests
@@ -69,6 +70,7 @@ impl Model {
             }
         }
         Self {
+            book,
             chapters,
             views,
             quests,
