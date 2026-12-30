@@ -1,10 +1,17 @@
+//! 基于世界种子与时间窗口的确定性风力与降雨查询。
+
+/// 天气窗口内的风力等级。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Wind {
+    /// 微风。
     Calm,
+    /// 常风。
     Normal,
+    /// 强风。
     Gale,
 }
 
+/// 单个天气状态的持续时间窗口，单位毫秒（5 分钟）。
 pub const WEATHER_WINDOW_MS: u64 = 300_000;
 
 fn roll(seed: u64, now_ms: u64, salt: u64) -> u64 {
@@ -14,6 +21,7 @@ fn roll(seed: u64, now_ms: u64, salt: u64) -> u64 {
     (v ^ (v >> 31)) % 10_000
 }
 
+/// 返回世界 `seed` 在 `now_ms` 时刻所属窗口的风力等级。
 pub fn wind_at(seed: u64, now_ms: u64) -> Wind {
     match roll(seed, now_ms, 0x7165_1234) {
         0..2500 => Wind::Calm,
@@ -21,6 +29,7 @@ pub fn wind_at(seed: u64, now_ms: u64) -> Wind {
         _ => Wind::Gale,
     }
 }
+/// 返回世界 `seed` 在 `now_ms` 时刻所属窗口是否降雨（概率 20%）。
 pub fn raining_at(seed: u64, now_ms: u64) -> bool {
     roll(seed, now_ms, 0x8674_2125) < 2_000
 }

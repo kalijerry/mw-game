@@ -78,7 +78,11 @@ impl VoxelGame {
         let lines = rigs.lines.as_ref();
         let on_line = |p: &BlockPos| lines.is_some_and(|l| l.press_of(*p).is_some());
         let mut all: Vec<BlockPos> = lines.into_iter().flat_map(|l| l.presses()).collect();
-        let spots = rigs.chunks.values().flat_map(|c| c.keys());
+        let spots = rigs
+            .chunks
+            .values()
+            .flat_map(|chunk| chunk.iter())
+            .filter_map(|(pos, spot)| spot.kind.gear.is_none().then_some(pos));
         all.extend(spots.filter(|p| !on_line(p)));
         // 拆掉的不再记着。
         if rigs.told.motions.len() > 2 * all.len() + most {

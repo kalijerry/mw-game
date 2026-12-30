@@ -1,3 +1,5 @@
+//! 迁移日志写入、中断事务恢复与旧备份清理。
+
 use crate::{
     plan::{backup, kind, JOURNAL, META},
     MigrateError,
@@ -6,6 +8,7 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+/// 原子写入迁移日志并回读确认字节一致。
 pub fn write(
     fs: &mut dyn SaveFs,
     dir: &str,
@@ -36,6 +39,7 @@ fn strip_corrupt_suffix(name: &str) -> &str {
     stem
 }
 
+/// 恢复中断的迁移事务；无日志返回 `Ok(false)`，恢复并删除日志后返回 `Ok(true)`。
 pub fn recover(fs: &mut dyn SaveFs) -> Result<bool, MigrateError> {
     let files = fs.list()?;
     if !files.iter().any(|f| f == JOURNAL) {
@@ -110,6 +114,7 @@ fn backup_key(name: &str) -> Option<(u32, u64, u64)> {
     Some((v.parse().ok()?, stamp, seq))
 }
 
+/// 按保留数量 `keep` 清理旧备份目录；`keep` 为 `0` 时同时删除 `current`。
 pub fn prune(fs: &mut dyn SaveFs, keep: usize, current: &str) -> Result<(), MigrateError> {
     let names = fs.list()?;
     let mut dirs = BTreeSet::new();
