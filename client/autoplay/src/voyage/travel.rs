@@ -100,7 +100,7 @@ impl Bot {
             use_pressed: true,
             ..FrameInput::default()
         });
-        if !hit.is_some_and(|hit| hit.cell.to_array() == [at.x, at.y, at.z]) {
+        if hit.is_none_or(|hit| hit.cell.to_array() != [at.x, at.y, at.z]) {
             return Err(format!("右键没点中 {key} {at:?}"));
         }
         Ok(())
