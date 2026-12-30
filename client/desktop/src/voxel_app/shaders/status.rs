@@ -4,6 +4,11 @@ use super::Play;
 use crate::render_host::HostUpscaleMethod;
 
 impl Play {
+    #[cfg(target_os = "android")]
+    pub(in crate::voxel_app) fn reset_mobile_scale_observation(&mut self) {
+        self.shaders.auto.reset_observation();
+    }
+
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
     /// 设置保留，换台电脑或驱动后仍可用。
     pub(in crate::voxel_app) fn watch_quality(&mut self) {

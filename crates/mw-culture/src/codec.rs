@@ -1,3 +1,5 @@
+//! 实验室队列与结果的二进制编解码。
+
 use crate::{Done, JobKind, Lab, Order};
 use mw_genome::{
     read_genome, write_genome, Dec, Enc, Fallbacks, Genome, RewriteLog, Schema, Template,
@@ -132,6 +134,7 @@ fn read_order(d: &mut Dec, s: &Schema, kind: JobKind) -> Result<Order, String> {
 }
 
 impl Lab {
+    /// 将实验室状态、队列与当前结果编码写入缓冲区。
     pub fn encode(&self, e: &mut Enc) {
         let code = KINDS.iter().position(|k| *k == self.kind).unwrap();
         e.u8(1)
@@ -163,6 +166,7 @@ impl Lab {
             }
         }
     }
+    /// 从解码器读取实验室状态，并校验版本、队列上限与进度一致性。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let kind = *KINDS.get(d.u8()? as usize).ok_or("unknown job kind")?;
