@@ -6,7 +6,9 @@
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_items::ItemId;
-use mw_packs::area::{builder_tier, AreaError, AreaJob, AreaStop, AreaTool, AreaWorld};
+use mw_packs::area::{
+    builder_tier, AreaError, AreaJob, AreaStop, AreaTool, AreaWorld, ProtectedKind,
+};
 use mw_player::CellVec;
 use mw_player::FrameInput;
 use mw_world::body::cells_of;
@@ -62,6 +64,32 @@ impl AreaWorld for Reach<'_> {
         let world = self.game.dim.streamer.world();
         let held = base.chests.is_chest(world, at) || base.furnaces.is_furnace(world, at);
         self.plain(block).filter(|_| !held)
+    }
+
+    fn protected_kind(&self, _cell: [Coord; 3], block: BlockId) -> Option<ProtectedKind> {
+        let game = &*self.game;
+        let state = game.dim.simulation.state();
+        let name = &game.registry.def(block)?.name;
+        if mw_mod_containers::lock_slots(name).is_some()
+            || name == "base:freq_chest"
+            || state.base.chests.size_of(block).is_some()
+        {
+            return Some(ProtectedKind::Container);
+        }
+        if mw_mod_containers::FurnaceKind::from_block_name(name).is_some()
+            || game.registry.body(block).is_some()
+        {
+            return Some(ProtectedKind::Machine);
+        }
+        #[cfg(feature = "factory")]
+        if mw_packs::area::is_device_block(name)
+            || state.factory.as_ref().is_some_and(|factory| {
+                factory.industry.shop.factory.machines.is_machine(block)
+            })
+        {
+            return Some(ProtectedKind::Machine);
+        }
+        None
     }
 
     fn placeable(&self, block: BlockId) -> Option<ItemId> {

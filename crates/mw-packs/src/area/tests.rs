@@ -6,10 +6,14 @@ use std::collections::BTreeMap;
 
 const STONE: BlockId = BlockId(1);
 const WALL: BlockId = BlockId(2);
+const CHEST: BlockId = BlockId(3);
+const MACHINE: BlockId = BlockId(4);
+const BRICK: BlockId = BlockId(5);
 
 struct Grid {
     cells: BTreeMap<Cell, BlockId>,
     stone: ItemId,
+    brick: ItemId,
 }
 
 impl AreaWorld for Grid {
@@ -22,11 +26,22 @@ impl AreaWorld for Grid {
     fn movable(&self, _: Cell, b: BlockId) -> Option<ItemId> {
         self.placeable(b)
     }
+    fn protected_kind(&self, _: Cell, block: BlockId) -> Option<ProtectedKind> {
+        match block {
+            CHEST => Some(ProtectedKind::Container),
+            MACHINE => Some(ProtectedKind::Machine),
+            _ => None,
+        }
+    }
     fn placeable(&self, b: BlockId) -> Option<ItemId> {
-        (b == STONE).then_some(self.stone)
+        match b {
+            STONE => Some(self.stone),
+            BRICK => Some(self.brick),
+            _ => None,
+        }
     }
     fn block_of(&self, i: ItemId) -> Option<BlockId> {
-        (i == self.stone).then_some(STONE)
+        [STONE, BRICK].into_iter().find(|&b| self.placeable(b) == Some(i))
     }
 }
 
@@ -37,6 +52,7 @@ fn setup() -> (ItemRegistry, Grid, PlayerInv) {
     };
     let rows = [
         row("stone"),
+        row("brick"),
         row("cell_t1"),
         row("cell_t1_empty"),
         row("area_upgrade_rate"),
@@ -49,6 +65,7 @@ fn setup() -> (ItemRegistry, Grid, PlayerInv) {
     let grid = Grid {
         cells: BTreeMap::new(),
         stone: items.id("stone").unwrap(),
+        brick: items.id("brick").unwrap(),
     };
     (items, grid, PlayerInv::new())
 }
@@ -137,6 +154,49 @@ fn refuses_fixed_cells_and_oversize_without_changes() {
     assert_eq!(r, Err(AreaError::TooBig(16)));
     assert_eq!(world.block([1, 0, 0]), Some(WALL));
     assert_eq!(count(&inv, &items, "cell_t1"), 1);
+}
+
+#[test]
+fn clear_and_replace_skip_protected_cells_before_charging() {
+    let (items, mut world, mut inv) = setup();
+    give(&mut inv, &items, "cell_t1", 1);
+    give(&mut inv, &items, "brick", 1);
+    world.set([0, 0, 0], CHEST);
+    world.set([1, 0, 0], MACHINE);
+    world.set([2, 0, 0], STONE);
+    let corners = [[0, 0, 0], [2, 0, 0]];
+    let mut tool = AreaTool::default();
+
+    let replace = AreaJob::Replace(world.brick);
+    let r = tool
+        .run(1, replace, corners, 0, false, &mut world, &mut inv, &items)
+        .unwrap();
+    assert_eq!((r.changed, r.energy_used, r.stop), (1, 10, None));
+    assert_eq!(count(&inv, &items, "brick"), 0);
+    assert_eq!(count(&inv, &items, "stone"), 1);
+    assert_eq!(tool.last_cells(), vec![[2, 0, 0]]);
+    assert_eq!(world.block([0, 0, 0]), Some(CHEST));
+    assert_eq!(world.block([1, 0, 0]), Some(MACHINE));
+    assert_eq!(world.block([2, 0, 0]), Some(BRICK));
+
+    let r = tool
+        .run(
+            1,
+            AreaJob::Clear,
+            corners,
+            1000,
+            false,
+            &mut world,
+            &mut inv,
+            &items,
+        )
+        .unwrap();
+    assert_eq!((r.changed, r.energy_used, r.stop), (1, 10, None));
+    assert_eq!(tool.last_cells(), vec![[2, 0, 0]]);
+    assert_eq!(world.block([0, 0, 0]), Some(CHEST));
+    assert_eq!(world.block([1, 0, 0]), Some(MACHINE));
+    assert_eq!(world.block([2, 0, 0]), Some(AIR));
+    assert_eq!(count(&inv, &items, "brick"), 1);
 }
 
 #[test]
