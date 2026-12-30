@@ -6,6 +6,7 @@ const SIDE: u32 = 34;
 const ACROSS: u32 = 60;
 const SLOTS: usize = 3584;
 const ROOT: i64 = 32 << 20;
+const MISSING: usize = u16::MAX as usize;
 
 /// 一次高空更新。每个世界独占一套槽位，不得跳过中间更新中的像素。
 pub struct Aerial {
@@ -24,6 +25,71 @@ pub(crate) struct Pages {
     pub view: TextureView,
     pub links: Buffer,
     center: Option<[i64; 2]>,
+}
+
+// 每个槽和首子下标都放得下 12 位。空出的 8 位标出同级缺页的四边与四角，
+// 只沿这些边渐退到父页，避免整齐的瓦片接缝。邻居按父子关系推算一次，
+// 比在每个像素里对四边重复走树少很多查表。
+fn page_table(links: &[u32]) -> [u32; SLOTS] {
+    let mut table = [0; SLOTS];
+    let mut near = [[MISSING as u16; 4]; SLOTS];
+    let present = |i| {
+        links
+            .get(i)
+            .is_some_and(|&v| (1..=SLOTS as u32).contains(&(v & 65535)))
+    };
+    let children = |i| {
+        if !present(i) {
+            return None;
+        }
+        let first = (links[i] >> 16) as usize;
+        (first > i && first + 4 <= links.len()).then_some(first)
+    };
+    for (i, neighbors) in near[..16].iter_mut().enumerate() {
+        for (d, other) in neighbors.iter_mut().enumerate() {
+            // 西、东、北、南。根外不接到下一行。
+            let stride = if d < 2 { 1 } else { 4 };
+            let at = i / stride % 4;
+            let back = d & 1 == 0;
+            if (back && at != 0) || (!back && at != 3) {
+                *other = if back { i - stride } else { i + stride } as u16;
+            }
+        }
+    }
+    for i in 0..links.len() {
+        let Some(first) = children(i) else { continue };
+        for q in 0..4 {
+            for (d, n) in near[i].into_iter().enumerate() {
+                let axis = d / 2;
+                let across = (q >> axis) & 1 == d % 2;
+                let base = if across {
+                    children(n as usize)
+                } else {
+                    Some(first)
+                };
+                if let Some(at) = base {
+                    near[first + q][d] = (at + (q ^ (1 << axis))) as u16;
+                }
+            }
+        }
+    }
+    for (i, &link) in links.iter().enumerate() {
+        if !present(i) {
+            continue;
+        }
+        let mut entry = (link & 65535) | (children(i).unwrap_or(0) as u32) << 16;
+        for (d, n) in near[i].into_iter().enumerate() {
+            if !present(n as usize) {
+                entry |= 1 << (12 + d);
+            }
+            let row = near[i][2 + d / 2] as usize;
+            if row == MISSING || !present(near[row][d % 2] as usize) {
+                entry |= 1 << (28 + d);
+            }
+        }
+        table[i] = entry;
+    }
+    table
 }
 
 fn texture(device: &Device, side: u32) -> Texture {
@@ -98,8 +164,7 @@ impl Pages {
                 },
             );
         }
-        let mut links = [0u32; SLOTS];
-        links[..n].copy_from_slice(&data.links);
+        let links = page_table(&data.links);
         queue.write_buffer(&self.links, 0, bytemuck::cast_slice(&links));
         self.center = Some(data.origin.map(|v| v.saturating_add(2 * ROOT)));
     }

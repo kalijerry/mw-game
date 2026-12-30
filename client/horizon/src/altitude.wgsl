@@ -8,28 +8,56 @@ struct HighPage {
     stride: f32,
 }
 
-fn high_page(p: vec2<f32>, footprint: f32) -> HighPage {
+struct HighLayers { fine: HighPage, coarse: HighPage, mix_in: f32 }
+
+// 对侧比当前页粗时，在至多五列内接回共同的父层。四角同样处理，
+// 否则一条粗细交界线的端点会在侧边留下小裂口。
+fn high_edge(col: vec2<f32>, entry: u32) -> f32 {
+    let dist = vec4(col.x, 32. - col.x, col.y, 32. - col.y);
+    let mask = vec4(entry >> 12u) & vec4(1u, 2u, 4u, 8u);
+    let sides = select(vec4(32.), dist, mask != vec4(0u));
+    let side = min(min(sides.x, sides.y), min(sides.z, sides.w));
+    let corner = vec2<u32>(step(vec2(16.), col));
+    let bit = 1u << (28u + corner.x + 2u * corner.y);
+    let close = min(col, vec2(32.) - col);
+    return min(side, select(32., max(close.x, close.y), (entry & bit) != 0u));
+}
+
+fn high_page(p: vec2<f32>, footprint: f32) -> HighLayers {
     let root = 33554432.;
     let r = floor((p - u.aerial.xy) / root);
-    var page: HighPage;
-    if (any(r < vec2(-2.)) || any(r >= vec2(2.))) { return page; }
+    var layers: HighLayers;
+    if (any(r < vec2(-2.)) || any(r >= vec2(2.))) { return layers; }
+    var width = footprint;
     var node = u32(r.x + 2.) + 4u * u32(r.y + 2.);
     var base = u.aerial.xy + r * root;
     var side = root;
     // 只在到达的子页里下降，扩展队列还没算完时保留最后一层完整数据。
     for (var i = 0; i <= 20; i++) {
         let entry = high_pages[node >> 2u][node & 3u];
-        let slot = entry & 65535u;
-        if (slot == 0u || slot > 3584u) { break; }
-        page = HighPage(slot, base, side / 32.);
-        let child = entry >> 16u;
-        if (child == 0u || child > 3580u || page.stride <= footprint) { break; }
+        let slot = entry & 4095u;
+        if (slot == 0u) { break; }
+        let stride = side / 32.;
+        layers.coarse = layers.fine;
+        layers.fine = HighPage(slot, base, stride);
+        if (i > 0 && (entry & 0xf000f000u) != 0u) {
+            let edge = high_edge((p - base) / stride, entry);
+            // 转身后另一侧还在加载时，不能让极粗父层的过渡带覆盖整幅画面。
+            let span = min(5., 9. * footprint / stride);
+            width = max(width, 2. * stride * (1. - smoothstep(0., span, edge)));
+        }
+        if (stride <= width && i > 0) {
+            layers.mix_in = smoothstep(1., 2., width / stride);
+            break;
+        }
+        let child = (entry >> 16u) & 4095u;
+        if (child == 0u || stride <= width) { break; }
         side *= 0.5;
         let quadrant = vec2<u32>(step(base + vec2(side), p));
         base += vec2<f32>(quadrant) * side;
         node = child + quadrant.x + 2u * quadrant.y;
     }
-    return page;
+    return layers;
 }
 
 fn high_read(page: HighPage, col: vec2<f32>) -> vec4<f32> {
@@ -39,22 +67,44 @@ fn high_read(page: HighPage, col: vec2<f32>) -> vec4<f32> {
     return textureSampleLevel(high_tiles, band_linear, xy / 2040., 0.);
 }
 
+struct HighSample { rgb: vec3<f32>, slope: vec2<f32> }
+
+// 估算坡度的四次取样同时过滤颜色。沿视线方向像素更长，斜看时多混入前后两点。
+fn high_sample(page: HighPage, p: vec2<f32>, dir: vec3<f32>, pixel: f32) -> HighSample {
+    let col = (p - page.base) / page.stride;
+    let axis = select(vec2(1., 0.), normalize(dir.xz), dot(dir.xz, dir.xz) > 0.00001);
+    let right = vec2(axis.y, -axis.x);
+    let sample = high_read(page, col);
+    let a = high_read(page, col + 0.5 * axis);
+    let b = high_read(page, col - 0.5 * axis);
+    let c = high_read(page, col + 0.5 * right);
+    let d = high_read(page, col - 0.5 * right);
+    let width = pixel / page.stride;
+    let s = 0.44 * smoothstep(0.25, 1.2, width / -dir.y);
+    let t = 0.36 * smoothstep(0.25, 1.2, width);
+    let avg = sample.rgb * (1. - s - t) + 0.5 * (s * (a.rgb + b.rgb) + t * (c.rgb + d.rgb));
+    let slope = axis * (a.a - b.a) + right * (c.a - d.a);
+    return HighSample(avg, slope * (255. / page.stride));
+}
+
 fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
     let dir = view_ray(at, size);
     let h = u.aerial.w;
     if (dir.y >= -0.00001) { return missed(); }
     let t = h / -dir.y;
     let p = u.eye.xz + dir.xz * t;
-    // 地平线附近像素沿视线方向拉长，优先选能覆盖横向像素的已加载地表。
+    // 用屏幕像素投到地面的面积选层，在相邻两层之间连续过滤。
     let up = vec3(u.eye_proj[0][1], u.eye_proj[1][1], u.eye_proj[2][1]);
     let pixel = 2. * t / (length(up) * size.y);
-    let page = high_page(p, pixel);
-    if (page.slot == 0u) { return missed(); }
-    let col = (p - page.base) / page.stride;
-    let sample = high_read(page, col);
-    let x = high_read(page, col + vec2(0.5, 0.)).a - high_read(page, col - vec2(0.5, 0.)).a;
-    let z = high_read(page, col + vec2(0., 0.5)).a - high_read(page, col - vec2(0., 0.5)).a;
-    let normal = normalize(vec3(-x, page.stride / 255., -z));
+    let layers = high_page(p, 1.35 * pixel * inverseSqrt(-dir.y));
+    if (layers.fine.slot == 0u) { return missed(); }
+    var sample = high_sample(layers.fine, p, dir, pixel);
+    if (layers.mix_in > 0.) {
+        let coarse = high_sample(layers.coarse, p, dir, pixel);
+        sample.rgb = mix(sample.rgb, coarse.rgb, layers.mix_in);
+        sample.slope = mix(sample.slope, coarse.slope, layers.mix_in);
+    }
+    let normal = normalize(vec3(-sample.slope.x, 1., -sample.slope.y));
     let haze = 1. - smoothstep(0., 0.24, -dir.y);
     let tint = mix(sample.rgb, vec3(0.61, 0.72, 0.84), haze * haze * 0.75);
     // 独立压缩输出深度，让地表进入近景裁剪范围。
