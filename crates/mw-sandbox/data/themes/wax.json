@@ -1,0 +1,9 @@
+{
+ "items": [
+  {"key": "honeycomb", "name": "蜂蜡块", "category": "material", "max_stack": 64, "color": 14922548}
+ ],
+ "recipes": [],
+ "sources": {
+  "honeycomb": "铜傀儡：由蜂场离心出的蜂蜡合成"
+ }
+}

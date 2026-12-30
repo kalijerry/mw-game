@@ -157,7 +157,6 @@ pub(crate) const TOOL_GROUP: &[&str] = &[
     "gold_nugget",
     "gold_ingot",
     "gold_block",
-    "honeycomb",
     "carved_pumpkin",
     "copper_chest",
     "copper_chest_exposed",

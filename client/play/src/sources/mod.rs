@@ -205,6 +205,8 @@ fn themes(b: &mut Book<'_>) {
             | "甜瓜藤结果获得"
             | "南瓜藤结果获得" => b.add(item, Way::World, &[], "base_flora"),
             h if h.contains("合成方式另定") => {}
+            // 铜傀儡一族的来历由内容主题 `copper_golem.json` 的 `given` 给出双语卡片。
+            h if h.starts_with("铜傀儡：") => {}
             other if other.starts_with("农田与饲养") => {}
             // 没收进语言表的说明原样显示。
             other => b.out.add(item, Way::Interact, &[], other),
