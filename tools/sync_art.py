@@ -2,7 +2,7 @@
 """把 `art/` 里的原件生成到游戏实际读的文件里。画师只交原件，这一步由维护方跑。
 
     python3 -B tools/sync_art.py            # 整个生成；之后用 git status 看改了什么
-    python3 -B tools/sync_art.py --changed  # 只跑上次同步后改动波及的步骤（每日同步用）
+    python3 -B tools/sync_art.py --changed  # 每日同步用：只搬进上次同步后原件改动带来的成品变化
     python3 -B tools/sync_art.py --check    # 在临时工作树里整个试生成当前提交，列出没同步的文件
 
 要 Pillow 和 numpy（版本见材质包一致性工作流），整个生成约三分钟。`art/synced.txt` 记着上次同步时的提交。"""
@@ -10,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import sync_art_delta
 
 ROOT = Path(__file__).resolve().parent.parent
 # 按顺序跑；手持器具和建筑清单各有自己的转回命令，其余由生成脚本直接读 art/。
@@ -21,10 +23,6 @@ PACKS = ("gen_default_pack.py", "gen_modern_pack.py")
 # 原件目录 → 它波及的脚本。目录之间互不读对方的产物；建筑按改到的文件单独转回。
 AFFECTS = {"items": ("held_model.py",), "machines": ("gen_bodies.py", *PACKS), "ships": ("gen_bodies.py", *PACKS),
            "blocks": PACKS, "textures": PACKS, "creatures": PACKS, "players": PACKS, "buildings": ()}
-# 这些脚本改了不影响成品；`tools/` 里其余的改动说不清影响面，整个生成。
-UNRELATED = ("tools/test_", "tools/check_", "tools/ci/", "tools/blender", "tools/art_catalog", "tools/art_preview",
-             "tools/art_site/", "tools/release/", "tools/nightly/", "tools/android/", "tools/sync_art.py")
-
 
 def commands(root, changed=None):
     """仓库 → 要依次执行的脚本及参数。`changed` 是改过的路径，不给就全部执行。"""
@@ -32,8 +30,6 @@ def commands(root, changed=None):
     for path in changed or ():
         top, _, rest = path.partition("/")
         kind = rest.partition("/")[0]
-        if top == "tools" and not path.startswith(UNRELATED) and not path.endswith(".md"):
-            return list(commands(root))
         if top != "art" or path.endswith(".md") or path == MARK:
             continue
         if kind not in AFFECTS:
@@ -89,12 +85,18 @@ def main(args):
         print("成品和原件一致。")
     elif args in ([], ["--changed"]):
         changed, removed = since_last(ROOT) if args else (None, [])
-        head = git(ROOT, "rev-parse", "HEAD")
-        generate(ROOT, changed)
+        head, unsure = git(ROOT, "rev-parse", "HEAD"), []
+        if changed is None:
+            generate(ROOT)
+        elif commands(ROOT, changed):
+            unsure = sync_art_delta.sync(ROOT, (ROOT / MARK).read_text("utf-8").strip(),
+                                         lambda tree: generate(tree, changed))
         output = git(ROOT, "status", "--porcelain")
         if output:  # 成品没变就不挪记号，免得为它单开一个同步
             (ROOT / MARK).write_text(head, "utf-8")
         print(output or "没有变化。")
+        if unsure:
+            print("和现有成品合不到一起、保留原样的文件，要人工看：\n" + "\n".join(unsure))
         if removed:
             print("删掉的原件，它单独生成过的成品要人工核对：\n" + "\n".join(removed))
     else:
