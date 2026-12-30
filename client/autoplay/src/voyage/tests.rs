@@ -100,6 +100,21 @@ fn far_return_checks_stock_and_reports_only_new_ore() {
     assert_eq!(check(48, 64, 65), Ok(16));
     assert!(check(48, 63, 65).is_err());
     assert!(check(48, 72, 70).is_err());
+    assert!(check(70, 64, 64).is_err());
+}
+
+#[test]
+fn same_dimension_recall_requires_correction_back_to_beacon() {
+    let beacon = BlockPos::new(5_000_000_000, 70, -8_000_000_000);
+    let mine = beacon.offset([48, -38, 14]);
+    let landing = beacon.offset([-2, 0, 0]);
+    let other = beacon.offset([0, 20, 0]);
+    let corrected = far_mine::corrected_to_beacon;
+
+    assert!(corrected(mine, landing, beacon, true));
+    assert!(!corrected(mine, landing, beacon, false));
+    assert!(!corrected(mine, other, beacon, true));
+    assert!(!corrected(beacon, landing, beacon, true));
 }
 
 #[test]

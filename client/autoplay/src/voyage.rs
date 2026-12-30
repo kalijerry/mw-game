@@ -6,6 +6,7 @@
 use crate::bot::{Bot, Stuck};
 use crate::sense::Sense;
 use mw_world::BlockPos;
+use mw_worldgen::dimension::MAIN_ID;
 
 /// 远外域维度标识。
 pub const FAR_DIMENSION: &str = "base:far";
@@ -68,13 +69,18 @@ impl Bot {
         depth: u32,
     ) -> Result<VoyagePlan, Stuck> {
         let mut plan = VoyagePlan::new(console, 0, 0);
+        self.await_voyage_inventory()?;
         let home_sense = if self.game.active_dimension().is_main() {
+            let stock = self.have(FAR_ORE_TUNGSTEN);
+            if stock >= FAR_TUNGSTEN_STOCK {
+                self.diary.note(format!("主世界背包已确认有钨矿 {stock} 件，直接接续"));
+                plan.phase = VoyagePhase::Done;
+                return Ok(plan);
+            }
             plan.mark_parts_ready();
             self.build_voyage_capsule(console, depth)?;
             plan.mark_capsule_built();
-            if self.have(FAR_ORE_TUNGSTEN) < FAR_TUNGSTEN_STOCK {
-                self.prepare_far_pick(depth)?;
-            }
+            self.prepare_far_pick(depth)?;
             let bill = self.prepare_voyage_fuel(depth)?;
             plan.load_fuel(bill.units());
             self.interact_voyage_point(console, VOYAGE_CONSOLE)?;
@@ -103,43 +109,90 @@ impl Bot {
     }
 
     fn collect_far_tungsten(&mut self, plan: &mut VoyagePlan) -> Result<(), Stuck> {
+        self.await_voyage_inventory()?;
+        self.require_far_dimension("开始采钨")?;
         let beacon = self
             .find_nearby_block(VOYAGE_BEACON, 12)
             .ok_or_else(|| format!("远外域落点或断点 {:?} 附近找不到返航信标", self.cell()))?;
         self.diary.note(format!("远外域返航信标 {beacon:?}"));
         let before = self.have(FAR_ORE_TUNGSTEN);
+        let seen = self.link.net.inventories;
         plan.need_tungsten = FAR_TUNGSTEN_STOCK.saturating_sub(before);
-        let mined = self.mine_far_ores(plan);
-        let cargo = self.have(FAR_ORE_TUNGSTEN);
-        if mined.is_ok() {
-            plan.prepare_backpack_return();
+        let mined = self.mine_far_ores(plan, beacon);
+        if let Err(error) = self.await_voyage_inventory() {
+            return match mined {
+                Ok(()) => Err(error),
+                Err(mining) => Err(format!("远外域采钨中断：{mining}。背包：{error}")),
+            };
         }
+        let cargo = self.have(FAR_ORE_TUNGSTEN);
+        let far_stock = self
+            .require_far_dimension("核对远外域采钨背包")
+            .and_then(|()| {
+                if plan.need_tungsten > 0 && self.link.net.inventories == seen {
+                    return Err("采钨后没有收到新的背包回执".into());
+                }
+                Ok(())
+            });
         if cargo > 0 {
             self.keep(FAR_ORE_TUNGSTEN, cargo);
         }
-        let returned = if self.game.active_dimension().as_str() == FAR_DIMENSION {
-            self.return_from_far(beacon)
-        } else {
-            Err(format!(
-                "使用返航信标前已离开远外域（当前 {}）",
-                self.game.active_dimension().as_str()
-            ))
-        };
-        self.release(FAR_ORE_TUNGSTEN, cargo);
-        if let Err(error) = mined {
-            return match returned {
-                Ok(()) => Err(format!("远外域采钨中断，已返回主世界：{error}")),
-                Err(return_error) => Err(format!("远外域采钨中断：{error}。返航：{return_error}")),
-            };
+        let returned = self.finish_far_return(beacon);
+        if cargo > 0 {
+            self.release(FAR_ORE_TUNGSTEN, cargo);
         }
-        returned?;
-        let after = self.have(FAR_ORE_TUNGSTEN);
+
+        let after = match returned {
+            Ok(after) => after,
+            Err(error) => {
+                return match mined {
+                    Ok(()) => Err(error),
+                    Err(mining) => Err(format!("远外域采钨中断：{mining}。返航：{error}")),
+                };
+            }
+        };
+        let net = after.saturating_sub(before);
+        if let Err(error) = mined {
+            return Err(format!(
+                "远外域采钨中断，已同步主世界背包钨矿 {after} 件（净增 {net}，目标 {FAR_TUNGSTEN_STOCK}）：{error}"
+            ));
+        }
+        far_stock.map_err(|error| {
+            format!(
+                "已回主世界，同步钨矿 {after} 件（净增 {net}），无法确认远外域采矿回执：{error}"
+            )
+        })?;
         let brought = far_mine::check_tungsten_cargo(before, cargo, after)?;
         self.diary.note(format!(
-            "已回主世界：采前钨矿 {before}，返航前 {cargo}，返航后 {after}，本次带回净增 {brought}"
+            "已回主世界：采前钨矿 {before}，远外域末次同步 {cargo}，返航后 {after}，本次带回净增 {brought}"
         ));
+        plan.got_tungsten = brought;
+        plan.prepare_backpack_return();
         plan.mark_returned_home();
         Ok(())
+    }
+
+    fn finish_far_return(&mut self, beacon: BlockPos) -> Result<u32, Stuck> {
+        if self.game.active_dimension().as_str() == FAR_DIMENSION {
+            if let Err(error) = self.return_from_far(beacon) {
+                self.receive();
+                if !self.game.active_dimension().is_main() {
+                    return Err(error);
+                }
+            }
+        }
+        if !self.game.active_dimension().is_main() {
+            return Err(format!(
+                "远外域航行在维度 {} 中断，无法使用原信标 {beacon:?}",
+                self.game.active_dimension().as_str()
+            ));
+        }
+        self.await_dimension(MAIN_ID)?;
+        self.await_voyage_inventory()?;
+        if !self.game.active_dimension().is_main() {
+            return Err("核对返程背包时已离开主世界".into());
+        }
+        Ok(self.have(FAR_ORE_TUNGSTEN))
     }
 }
 

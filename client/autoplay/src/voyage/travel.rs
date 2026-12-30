@@ -76,6 +76,10 @@ impl Bot {
         let dimension = self.game.active_dimension().as_str().to_owned();
         self.face(at)
             .map_err(|why| format!("走不到 {key} {at:?}：{why}"))?;
+        self.receive();
+        if self.game.active_dimension().as_str() != dimension.as_str() {
+            return Err(format!("走向 {key} {at:?} 时已离开维度 {dimension}"));
+        }
         if !block_matches_key(self.name(at), key) {
             return Err(format!("在 {at:?} 找不到 {key}"));
         }
@@ -84,8 +88,11 @@ impl Bot {
             .sight_on(at)
             .ok_or_else(|| format!("看不见 {key} {at:?}"))?;
         self.aim(point);
-        if self.game.active_dimension().as_str() != dimension.as_str() {
-            return Err(format!("使用 {key} {at:?} 前已离开维度 {dimension}"));
+        self.receive();
+        if self.game.active_dimension().as_str() != dimension.as_str()
+            || !block_matches_key(self.name(at), key)
+        {
+            return Err(format!("使用前无法在维度 {dimension} 确认 {key} {at:?}"));
         }
         let (mouse_delta, _) = self.turn_to(point);
         let (hit, _) = self.tick_observed(FrameInput {
@@ -107,10 +114,36 @@ impl Bot {
         Ok(())
     }
 
+    /// 等在途的玩家动作收尾，并确认至少装过一份权威背包。
+    pub(super) fn await_voyage_inventory(&mut self) -> Result<(), Stuck> {
+        for _ in 0..DIM_WAIT_FRAMES {
+            self.receive();
+            if let Some(error) = &self.link.net.lost {
+                return Err(format!("远外域航行同步中断：{error}"));
+            }
+            if self.game.remote_ready()
+                && self.link.net.pending.is_empty()
+                && self.link.net.inventories > 0
+            {
+                return Ok(());
+            }
+            self.raw_frame(&FrameInput::default(), crate::bot::DT);
+        }
+        Err("等待远外域航行的落点及背包同步超时".into())
+    }
+
     /// 等待服务端完成维度切换并且落点周边地形就绪。
     pub(crate) fn await_dimension(&mut self, target_dim: &str) -> Result<(), Stuck> {
         for _ in 0..DIM_WAIT_FRAMES {
-            if self.game.remote_ready() && self.game.active_dimension().as_str() == target_dim {
+            self.receive();
+            let current = self.game.active_dimension().as_str();
+            if current != MAIN_ID && current != FAR_DIMENSION {
+                return Err(format!("等待切换到维度 {target_dim} 时进入了意外维度 {current}"));
+            }
+            if let Some(error) = &self.link.net.lost {
+                return Err(format!("等待切换到维度 {target_dim} 时同步中断：{error}"));
+            }
+            if self.game.remote_ready() && current == target_dim {
                 self.await_ground();
                 if self.game.remote_ready() && self.game.active_dimension().as_str() == target_dim {
                     return Ok(());

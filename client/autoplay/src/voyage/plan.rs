@@ -18,9 +18,9 @@ pub enum VoyagePhase {
     MineFarOres,
     /// 在远外域搭建钻机与货运发射台。
     BuildCargoPort,
-    /// 通过返航信标返回主世界。
+    /// 带着矿石返回主世界。
     ReturnHome,
-    /// 往返与采矿目标均已完成。
+    /// 已核对玩家在主世界持有足够矿石。
     Done,
 }
 
@@ -116,7 +116,7 @@ impl VoyagePlan {
         }
     }
 
-    /// 确认已通过返航信标返回主世界。
+    /// 确认已经回到主世界并核对矿量。
     pub fn mark_returned_home(&mut self) {
         if self.phase == VoyagePhase::ReturnHome {
             self.phase = VoyagePhase::Done;
