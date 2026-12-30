@@ -87,6 +87,7 @@ impl VoxelRenderer {
             dynamic: DynamicRing::new(device),
             unseen: DynamicRing::new(device),
             movers: movers::Movers::new(device),
+            reflection_history: Default::default(),
             parts: parts::Parts::new(device),
             creatures: creatures::Creatures::new(device),
             layers: layers.table.paged(per_page),

@@ -19,7 +19,6 @@
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
-
 macro_rules! forward_with {
     ($sampling:literal) => {
         concat!(
@@ -78,6 +77,7 @@ macro_rules! layered_with {
             "shaders/top/voxel_trace.wgsl",
             "shaders/top/movers.wgsl",
             "shaders/top/reflection.wgsl",
+            "shaders/top/reflection_history.wgsl",
             "shaders/top/indirect.wgsl",
             "shaders/top/contact.wgsl",
             "shaders/top/clear.wgsl",

@@ -7,6 +7,7 @@ struct Tracing {
     turn: f32,  // 第几组方向，0 不散开
     rays: f32,
     lamps: f32, // 没有阴影图的灯，每个像素最多给几盏查遮挡
+    stable_reflection: f32, // 静止场景的实验性反射采样调度
 }
 @group(1) @binding(6) var<uniform> tracing: Tracing;
 @group(1) @binding(7) var<storage, read> grid_slots: array<GridSlot>;
@@ -43,7 +44,6 @@ fn grid_cell(v: vec3<i32>) -> u32 {
     let l = v & vec3<i32>(15);
     return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
-
 // 贴图第 `level` 层的颜色。编号与 surface.wgsl 相同，每 2048 层换页。
 fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
     if tile >= ATLAS { return textureSampleLevel(grid_atlas, grid_sampler, atlas_uv(uv, tile), atlas_layer(tile), level); }
