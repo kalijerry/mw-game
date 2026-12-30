@@ -35,9 +35,12 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     world.set(&mut site, p(5, 0, 2), DOOR_OPEN);
     let view = site.view(TERM).unwrap();
     assert_eq!((view.cleanliness, view.open_doors), (70, 1));
+    assert_eq!(view.open_door_coords, [p(5, 0, 2)]);
     assert_eq!(view.stall, Some(Stall::DoorOpen));
     world.set(&mut site, p(5, 0, 2), DOOR_SHUT);
-    assert!(!site.view(TERM).unwrap().checking);
+    let closed = site.view(TERM).unwrap();
+    assert!(!closed.checking);
+    assert!(closed.open_door_coords.is_empty());
 
     world.set(&mut site, p(5, 1, 1), AIR);
     run(&world, &mut site, &mut io, 50);
@@ -46,6 +49,37 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     assert_eq!(view.gaps, [p(5, 1, 1)]);
     assert_eq!(view.stall, Some(Stall::Open));
     assert_eq!(site.hall_at(TERM), None);
+}
+
+#[test]
+fn a_filter_outage_forecast_reaches_the_first_tick_below_the_threshold() {
+    let (world, mut site) = built();
+    let mut io = Io::default();
+    run(&world, &mut site, &mut io, 120_000);
+    assert_eq!(site.view(TERM).unwrap().cleanliness, 100);
+
+    // 一单位电够过滤，整厂仍欠电。
+    site.run(50, |_| 1, &mut io);
+    let low_power = site.view(TERM).unwrap();
+    assert_eq!(low_power.stall, Some(Stall::Power));
+    assert_eq!(low_power.filter_outage_ms, None);
+
+    // 第一个无电刻后是 99.95%，再经 199 刻刚好到 90%，第 200 刻才跌破。
+    site.run(50, |_| 0, &mut io);
+    assert_eq!(site.view(TERM).unwrap().filter_outage_ms, Some(10_000));
+    site.run(9_999, |_| 0, &mut io);
+    let on_threshold = site.view(TERM).unwrap();
+    assert_eq!(on_threshold.cleanliness, 90);
+    assert_eq!(on_threshold.filter_outage_ms, Some(1));
+    site.run(1, |_| 0, &mut io);
+    let below = site.view(TERM).unwrap();
+    assert_eq!(below.cleanliness, 89);
+    assert_eq!(below.filter_outage_ms, None);
+
+    site.run(100, |_| 1, &mut io);
+    let recovered = site.view(TERM).unwrap();
+    assert_eq!(recovered.cleanliness, 90);
+    assert_eq!(recovered.filter_outage_ms, None);
 }
 
 #[test]

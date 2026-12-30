@@ -1,0 +1,7 @@
+ui.lookup.recovery = 回收去向
+ui.lookup.recovery.hint = 点击查看这项副产可以送往哪些工序。
+ui.lookup.recovery.progress = 回收工序 {step}/{total}
+ui.lookup.recovery.partial = 工序 {step}/{total} · 路线尚不完整
+ui.lookup.recovery.recirculates = 工序 {step}/{total} · 副产可回流
+ui.lookup.recovery.return_hint = 最后一道工序会再次产出这项副产，可回送第一道工序。
+ui.lookup.recovery.backup = 副产输出存满可能停机，请预留空间或接出副产。

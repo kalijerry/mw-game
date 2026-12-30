@@ -7,7 +7,7 @@
 mod deltas;
 mod plant;
 use super::{read_lock, write_lock, Notice};
-use crate::face_mode::FaceMode;
+use crate::face_tools::FaceConfig;
 use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::recipe::ItemId;
@@ -60,14 +60,8 @@ impl PortState {
         }
     }
 
-    fn open(&self, side: Option<usize>, out: bool) -> bool {
-        let Some(side) = side else { return true };
-        let mode = FaceMode::of(self.faces, side);
-        if out {
-            mode.gives()
-        } else {
-            mode.accepts()
-        }
+    fn output_open(&self, side: Option<usize>) -> bool {
+        side.is_none_or(|side| FaceConfig::from_faces(self.faces).can_output(side))
     }
 
     fn take_deltas(&mut self) -> Deltas {
@@ -166,13 +160,31 @@ impl PortHandle {
             return 0;
         }
         let mut s = write_lock(&self.0.state);
-        if !s.alive
-            || !s.open(side, false)
-            || !crate::recipe_filter::allows_item(s.allowed_inputs.as_deref(), stack.item)
-        {
+        if !s.alive {
             return 0;
         }
-        let n = s.input.insert(stack.item, stack.count);
+        let allowed = s.allowed_inputs.as_deref();
+        let count = if let Some(side) = side {
+            let config = FaceConfig {
+                filter_to_recipe: allowed.is_some(),
+                ..FaceConfig::from_faces(s.faces)
+            };
+            config.accepts_input_amount(
+                side,
+                stack.item,
+                s.input.count(stack.item),
+                stack.count,
+                allowed,
+            )
+        } else if crate::recipe_filter::allows_item(allowed, stack.item) {
+            stack.count
+        } else {
+            0
+        };
+        if count == 0 {
+            return 0;
+        }
+        let n = s.input.insert(stack.item, count);
         if n > 0 {
             s.given.push(stack.item, n);
             self.mark_pending();
@@ -195,7 +207,7 @@ impl PortHandle {
             return None;
         }
         let mut s = write_lock(&self.0.state);
-        if !s.alive || !s.open(side, true) {
+        if !s.alive || !s.output_open(side) {
             return None;
         }
         for item in (0..catalog_end)

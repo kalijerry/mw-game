@@ -8,6 +8,7 @@ use mw_logistics::store::Chest;
 use mw_logistics::Stack;
 use mw_ui::machine::{MachineModel, MachineSpec, SlotRole, SlotSpec};
 
+/// 箱子窗口每行的格子列数。
 pub const CHEST_COLS: usize = 9;
 
 fn layout(title: &str, slots: usize) -> MachineSpec {
@@ -34,6 +35,7 @@ pub struct ChestAdapter<'a> {
 }
 
 impl<'a> ChestAdapter<'a> {
+    /// 打开一个箱子的窗口会话，按箱子当前槽位内容生成布局。
     pub fn new(chest: &'a mut Chest, title: &str) -> Self {
         let n = chest.slots().len();
         let mut slots = Inventory::new(n);

@@ -1,9 +1,14 @@
 //! Each machine binds its own tag and format version.
+/// 储能与监控对象二进制解码失败的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DecodeError {
+    /// 格式版本号不受支持。
     Version,
+    /// 输入字节长度不足。
     Truncated,
+    /// 标签不匹配或字段值越界非法。
     Invalid,
+    /// 末尾存在多余字节。
     Trailing,
 }
 

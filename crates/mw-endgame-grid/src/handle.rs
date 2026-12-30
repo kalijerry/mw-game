@@ -7,7 +7,9 @@ use mw_power::{LoadReq, Power, PowerClient};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
+/// 供电网驱动与设备宿主共享的客户端句柄，支持拆除后静默退役。
 pub struct Handle<T> {
+    /// 受读写锁保护的底层设备状态。
     pub unit: Arc<RwLock<T>>,
     retired: Arc<AtomicBool>,
 }
@@ -22,6 +24,7 @@ impl<T> Clone for Handle<T> {
 }
 
 impl<T> Handle<T> {
+    /// 创建新的共享句柄，初始状态为未退役。
     pub fn new(unit: T) -> Self {
         Self {
             unit: Arc::new(RwLock::new(unit)),
@@ -34,6 +37,7 @@ impl<T> Handle<T> {
         self.retired.store(true, Ordering::Relaxed);
     }
 
+    /// 返回句柄是否已退役。
     pub fn retired(&self) -> bool {
         self.retired.load(Ordering::Relaxed)
     }

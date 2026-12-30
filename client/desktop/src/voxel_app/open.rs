@@ -96,6 +96,10 @@ impl Play {
             quest_link: Default::default(),
             thread_auto,
             command: Default::default(),
+            #[cfg(feature = "factory")]
+            demo: None,
+            #[cfg(feature = "factory")]
+            demo_key_up: None,
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);

@@ -1,14 +1,20 @@
+//! 储能柜与手持电池的规格、充放电与二进制编解码。
 use crate::{
     codec::{Dec, DecodeError, Enc},
     port_cap, Mu, Units,
 };
 
+/// 储能柜预设规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CabinetSpec {
+    /// 储能柜等级（1 至 3）。
     pub tier: u8,
+    /// 容量（单位）。
     pub capacity_units: u64,
+    /// 电网能量口宽度。
     pub port_width: u8,
 }
+/// 预设的三级储能柜规格。
 pub const CABINETS: [CabinetSpec; 3] = [
     CabinetSpec {
         tier: 1,
@@ -26,21 +32,27 @@ pub const CABINETS: [CabinetSpec; 3] = [
         port_width: 2,
     },
 ];
+/// 预设的三级手持电池容量（单位）。
 pub const CELLS: [u64; 3] = [2_000, 16_000, 120_000];
 
+/// 可随身携带的手持电池。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cell {
+    /// 电池额定容量（单位）。
     pub capacity_units: u64,
+    /// 当前存量（毫单位）。
     pub stored_mu: Mu,
 }
 
 impl Cell {
+    /// 将手持电池编码为字节序列（标签 1）。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(1);
         e.word(self.capacity_units);
         e.word(self.stored_mu);
         e.finish()
     }
+    /// 从字节序列解码手持电池并校验容量预设与存量上限。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 1)?;
         let capacity_units = d.word()?;
@@ -56,22 +68,27 @@ impl Cell {
     }
 }
 
+/// 固定式储能柜，经电网端口充放电或直充手持电池。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cabinet {
     spec: CabinetSpec,
     stored_mu: Mu,
 }
 impl Cabinet {
+    /// 按预设规格新建空储能柜；非预设规格会触发断言失败。
     pub fn new(spec: CabinetSpec) -> Self {
         assert!(CABINETS.contains(&spec), "unknown cabinet preset");
         Self { spec, stored_mu: 0 }
     }
+    /// 返回储能柜电网能量口上限（单位/秒）。
     pub fn port_cap(&self) -> Units {
         port_cap(self.spec.tier, self.spec.port_width)
     }
+    /// 返回当前存量（毫单位）。
     pub fn stored_mu(&self) -> Mu {
         self.stored_mu
     }
+    /// 设置当前存量（毫单位），超过容量时截断。
     pub fn set_stored_mu(&mut self, mu: Mu) {
         self.stored_mu = mu.min(self.spec.capacity_units * 1000)
     }
@@ -79,6 +96,7 @@ impl Cabinet {
     pub fn charge(&mut self, mu: Mu) -> Mu {
         self.transfer(1, mu, true)
     }
+    /// 经电网端口进行 1 毫秒放电，返回实际放出的毫单位。
     pub fn discharge(&mut self, mu: Mu) -> Mu {
         self.transfer(1, mu, false)
     }
@@ -95,6 +113,7 @@ impl Cabinet {
             taken
         }
     }
+    /// 从柜内存量直接给手持电池充电（不经端口上限），返回转入的毫单位。
     pub fn fill_cell(&mut self, cell: &mut Cell) -> Mu {
         let room = cell
             .capacity_units
@@ -105,12 +124,14 @@ impl Cabinet {
         cell.stored_mu += taken;
         taken
     }
+    /// 将储能柜编码为字节序列（标签 2）。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(2);
         e.byte(self.spec.tier);
         e.word(self.stored_mu);
         e.finish()
     }
+    /// 从字节序列解码储能柜并校验规格与存量上限。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 2)?;
         let tier = d.byte()?;

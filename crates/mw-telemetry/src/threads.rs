@@ -8,11 +8,16 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Instant;
 
+/// 单个线程的一次 CPU 占用快照。
 #[derive(Clone, Debug, PartialEq)]
 pub struct ThreadCpu {
+    /// 操作系统线程 ID。
     pub tid: u64,
+    /// 线程名称。
     pub name: String,
+    /// 距上次采样的 CPU 占用百分比（100% 表示占满一个核）。
     pub cpu_percent: f64,
+    /// 累计 CPU 时间，毫秒。
     pub total_ms: u64,
 }
 
@@ -29,15 +34,18 @@ pub fn parse_stat(line: &str) -> Option<(String, u64)> {
     Some((line.get(open + 1..close)?.to_string(), user + sys))
 }
 
+/// 维护上一次采样基线并计算各线程 CPU 占用的采样器。
 #[derive(Default)]
 pub struct ThreadSampler {
     prev: HashMap<u64, (u64, Instant)>,
     /// 上一次采样的时刻；两次采样之间新出现的线程从零算起。
     last: Option<Instant>,
+    /// 最近一次采样结果，按占用百分比从高到低排列。
     pub latest: Vec<ThreadCpu>,
 }
 
 impl ThreadSampler {
+    /// 重新读取本进程线程累计 CPU 时间并更新 [`Self::latest`]。
     pub fn sample(&mut self) {
         let now = Instant::now();
         let mut out = Vec::new();
@@ -70,6 +78,7 @@ impl ThreadSampler {
         self.latest = out;
     }
 
+    /// 将最近一次采样结果转为 JSON 对象。
     pub fn to_json(&self) -> Value {
         let total: f64 = self.latest.iter().map(|t| t.cpu_percent).sum();
         json!({

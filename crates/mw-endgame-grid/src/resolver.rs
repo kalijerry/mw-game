@@ -6,6 +6,7 @@ use mw_endgame::Key;
 use mw_power::{LoadReq, Port, Power, PowerClient};
 use std::collections::BTreeMap;
 
+/// 天体解析炉的电网客户端封装，管理样本、工质、产出与耗电累计。
 #[derive(Clone)]
 pub struct ResolverUnit {
     port: Port,
@@ -23,6 +24,7 @@ pub struct ResolverUnit {
 }
 
 impl ResolverUnit {
+    /// 按端口、解析炉核心与高温工质出口罐容量（毫升）创建单元，并尝试开工。
     pub fn new(port: Port, resolver: Resolver, out_cap_ml: u64) -> Self {
         let mut u = Self {
             port,
@@ -42,11 +44,13 @@ impl ResolverUnit {
         u
     }
 
+    /// 加入样本并尝试开工。
     pub fn add_samples(&mut self, n: u32) {
         self.samples += n;
         self.try_start();
     }
 
+    /// 加入工质（毫升）并尝试开工。
     pub fn add_working_fluid(&mut self, ml: u64) {
         self.working_ml += ml;
         self.try_start();
@@ -60,6 +64,7 @@ impl ResolverUnit {
         got
     }
 
+    /// 取走全部已暂存产出并清空缓冲。
     pub fn take_products(&mut self) -> BTreeMap<Key, u64> {
         std::mem::take(&mut self.products)
     }
@@ -69,14 +74,17 @@ impl ResolverUnit {
         self.blocked
     }
 
+    /// 返回当前配置的环级别。
     pub fn rings(&self) -> Rings {
         self.r.rings()
     }
 
+    /// 更新解析炉的环级别配置。
     pub fn set_rings(&mut self, rings: Rings) {
         self.r.set_rings(rings);
     }
 
+    /// 返回累计已完成的批次数。
     pub fn batches_done(&self) -> u64 {
         self.batches
     }
@@ -86,6 +94,7 @@ impl ResolverUnit {
         self.spent_milli
     }
 
+    /// 返回出口罐中当前的高温工质余量，毫升。
     pub fn hot_fluid_ml(&self) -> u64 {
         self.out_ml
     }
@@ -144,6 +153,7 @@ impl ResolverUnit {
         })
     }
 
+    /// 序列化原料、进度、产出与耗电状态为小端字节快照。
     pub fn snapshot(&self) -> Vec<u8> {
         let s = self.r.save();
         let mut w = W::default();
@@ -172,6 +182,7 @@ impl ResolverUnit {
         w.0
     }
 
+    /// 从字节快照恢复状态；格式错误或内容不合法时返回说明。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = R(bytes);
         let (samples, working, out) = (r.u32()?, r.u64()?, r.u64()?);

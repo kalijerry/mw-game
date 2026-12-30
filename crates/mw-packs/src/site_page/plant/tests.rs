@@ -14,8 +14,11 @@ fn view() -> HallView {
         stall: None,
         waiting: Vec::new(),
         open_doors: 0,
+        open_door_coords: Vec::new(),
         missing: Vec::new(),
         cleanliness: 97,
+        filter_outage_ms: None,
+        filter_ceiling: Some(100),
         required: 90,
         depth: 1,
         bottleneck: None,
@@ -64,6 +67,74 @@ fn a_starved_hall_names_what_it_lacks() {
     assert_eq!(
         row(&page, "plant_clean"),
         Some(SiteValue::Text("97% / 90%".into()))
+    );
+    assert_eq!(
+        row(&page, "plant_air_check"),
+        Some(SiteValue::Key("plant_air_ready".into()))
+    );
+}
+
+#[test]
+fn a_clean_hall_reports_air_leaks_from_open_doors_separately_from_shell_gaps() {
+    let door = BlockPos::new(3_000_000_000, 5, -3_000_000_001);
+    let mut hall = HallView {
+        cleanliness: 70,
+        open_doors: 1,
+        open_door_coords: vec![door],
+        stall: Some(Stall::DoorOpen),
+        ..view()
+    };
+    let page = plant_page(&hall, Vec::new(), None, &[]);
+    let page = SitePage::decode(&page.encode()).unwrap();
+    assert_eq!(
+        row(&page, "plant_air_check"),
+        Some(SiteValue::Key("plant_air_close_doors".into()))
+    );
+    let (key, value) = page.rows.iter().find(|(key, _)| key == OPEN_DOOR).unwrap();
+    assert_eq!(open_door_cell(key, value), Some(door));
+    assert_eq!(gap_cell(key, value), None);
+
+    hall.checking = true;
+    let checking = plant_page(&hall, Vec::new(), None, &[]);
+    assert_eq!(row(&checking, "plant_air_check"), None);
+    assert_eq!(row(&checking, OPEN_DOOR), None);
+}
+
+#[test]
+fn a_filter_outage_shows_game_seconds_in_the_air_check() {
+    let mut hall = HallView {
+        filter_outage_ms: Some(7_050),
+        stall: Some(Stall::Power),
+        ..view()
+    };
+    let page = plant_page(&hall, Vec::new(), None, &[]);
+    let page = SitePage::decode(&page.encode()).unwrap();
+    assert_eq!(
+        row(&page, "plant_filter_outage"),
+        Some(SiteValue::Text("7.05".into()))
+    );
+    hall.checking = true;
+    let checking = plant_page(&hall, Vec::new(), None, &[]);
+    assert_eq!(row(&checking, "plant_filter_outage"), None);
+}
+
+#[test]
+fn a_nested_hall_compares_the_filter_ceiling_to_its_effective_requirement() {
+    let hall = HallView {
+        cleanliness: 95,
+        filter_ceiling: Some(95),
+        required: 97,
+        stall: Some(Stall::Dirty),
+        ..view()
+    };
+    let page = plant_page(&hall, Vec::new(), None, &[]);
+    assert_eq!(
+        row(&page, "plant_need_grade"),
+        Some(SiteValue::Text("95% / 97%".into()))
+    );
+    assert_eq!(
+        row(&page, "plant_air_check"),
+        Some(SiteValue::Key("plant_air_improve_filter".into()))
     );
 }
 

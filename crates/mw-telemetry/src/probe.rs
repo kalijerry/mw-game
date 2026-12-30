@@ -166,6 +166,7 @@ pub fn report(hub: &Telemetry) -> Value {
         "gauges": gauges, "counters": counters, "logs": logs, "uptime_ms": hub.uptime_ms()})
 }
 
+/// 将 [`report`] 的 JSON 内容格式化后写入指定路径，必要时创建父目录。
 pub fn write_report(hub: &Telemetry, path: &Path) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -185,7 +186,9 @@ pub fn trace_dir() -> PathBuf {
     default_dir().join("trace")
 }
 
+/// 本机回环探针服务句柄；析构时通知监听线程停止并删除发现文件。
 pub struct Probe {
+    /// 实际绑定的监听地址。
     pub addr: SocketAddr,
     stop: Arc<AtomicBool>,
     file: PathBuf,

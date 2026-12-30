@@ -1,3 +1,5 @@
+//! 热点检测器单元测试。
+
 use super::*;
 use mw_coord::{coord, Coord};
 

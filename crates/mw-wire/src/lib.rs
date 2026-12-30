@@ -2,7 +2,7 @@
 //!
 //! Bounded, canonical messages. Revision tracking is independent of local chunk edits.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod actor_down;
 mod actor_hurt;
 mod actors;
@@ -49,19 +49,32 @@ pub use receiver::*;
 pub use spectacle::*;
 pub use table::*;
 
+/// 联机消息编解码、线框校验与名称表同步错误。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WireError {
+    /// 输入字节过短或声明长度超出实际内容。
     Truncated,
+    /// 线框魔数不是 `b"MW"`。
     BadMagic,
+    /// 线框协议版本不受支持，附对端版本号。
     BadVersion(u16),
+    /// 未知的线框消息类型标签，附原始标签值。
     BadKind(u8),
+    /// 帧长或条目数超过协议上限，附实际大小。
     TooLarge(usize),
+    /// 线框 CRC32 校验失败或长度字段损坏。
     BadCrc,
+    /// 变长整数编码非法、溢出或坐标越界。
     BadVarint,
+    /// 调色板、名称表条目或方块槽位越界或非法。
     BadPalette,
+    /// 修订号未递增、游程越界或扩展字段取值非法。
     BadRun,
+    /// 名称表追加起点与本机当前长度不连续。
     TableGap {
+        /// 本机已同步的名称表长度。
         have: u32,
+        /// 更新载荷声明的起始长度。
         base: u32,
     },
     /// 区块里真的用到了本机没有的方块，附对端编号。名称表里有而没用到的不算。

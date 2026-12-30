@@ -8,11 +8,16 @@ use crate::{
 use std::collections::VecDeque;
 const HOUR: u64 = 3_600_000;
 
+/// 功率统计滚动窗口长度。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Window {
+    /// 最近 10 秒。
     S10,
+    /// 最近 1 分钟。
     M1,
+    /// 最近 10 分钟。
     M10,
+    /// 最近 1 小时。
     H1,
 }
 impl Window {
@@ -73,6 +78,7 @@ impl Bucket {
     }
 }
 
+/// 保留最近 1 小时功率采样的分桶统计器。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Stat {
     buckets: VecDeque<Bucket>,
@@ -83,9 +89,11 @@ pub struct Stat {
 }
 
 impl Stat {
+    /// 新建空的统计器。
     pub fn new() -> Self {
         Self::default()
     }
+    /// 追加一段持续 `dt_ms` 毫秒、功率为 `power` 的采样并淘汰超出 1 小时的旧数据。
     pub fn record(&mut self, dt_ms: u64, power: Units) {
         let mut dt = dt_ms.min(HOUR);
         if dt_ms >= HOUR {
@@ -127,12 +135,15 @@ impl Stat {
         }
         total
     }
+    /// 返回窗口内累计能量（单位，向下取整）。
     pub fn total_units(&self, w: Window) -> u64 {
         bounded(self.sum(w) / 1000)
     }
+    /// 返回窗口内累计能量（毫单位）。
     pub fn total_mu(&self, w: Window) -> Mu {
         bounded(self.sum(w))
     }
+    /// 返回窗口内平均功率（毫单位/秒）；尚无样本时返回 0。
     pub fn average_milli(&self, w: Window) -> u64 {
         let dt = w.ms().min(self.retained);
         if dt == 0 {
@@ -140,6 +151,7 @@ impl Stat {
         }
         bounded(self.sum(w) * 1000 / u128::from(dt))
     }
+    /// 将统计器编码为字节序列（标签 6）。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(6);
         e.word(self.retained);
@@ -154,6 +166,7 @@ impl Stat {
         }
         e.finish()
     }
+    /// 从字节序列解码统计器并校验时间桶连续性。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 6)?;
         let retained = d.word()?;
