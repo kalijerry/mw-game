@@ -1,6 +1,6 @@
 //! 校验上传区间与写后内容，无需图形设备。
 use super::*;
-use crate::grid::{cell, links, SHAPED, WATER};
+use crate::grid::{cell, links, slot, SHAPED, WATER};
 
 #[test]
 fn changed_span_is_exact_even_beyond_the_last_full_group() {
