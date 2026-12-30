@@ -51,6 +51,39 @@ fn the_server_edition_reaches_the_client() {
     }
 }
 
+#[test]
+fn vault_requirements_keep_feature_gating_and_error_order() {
+    use mw_runtime::{PackRequirements, RequiredPack, SemVer, ENGINE_VERSION};
+
+    let err_for = |entries| {
+        let req = PackRequirements::from_entries(ENGINE_VERSION, entries);
+        mw_play::pack_config_from_requirements(&req).err().unwrap()
+    };
+    let vault = RequiredPack::new("vault", ENGINE_VERSION);
+    assert_eq!(
+        err_for(vec![RequiredPack::new("vault", SemVer::new(0, 3, 0))]),
+        format!("玩法包版本不匹配：vault 服务端 0.3.0，本地 {ENGINE_VERSION}")
+    );
+    #[cfg(feature = "vault")]
+    {
+        let expected = "库网玩法包依赖工厂玩法包，请同时启用工厂";
+        assert_eq!(err_for(vec![vault.clone()]), expected);
+        let config = mw_play::PackConfig::from_flags(false, true, false, false, false);
+        assert_eq!(resolve_pack_plan(&config).unwrap_err(), expected);
+        let partial = vec![vault.clone(), RequiredPack::new("power", ENGINE_VERSION)];
+        assert_eq!(err_for(partial), "服务端工厂玩法包清单不完整");
+        assert_eq!(
+            err_for(vec![vault, RequiredPack::new("unavailable", ENGINE_VERSION)]),
+            format!("本地未包含服务端必需的玩法包：unavailable@{ENGINE_VERSION}")
+        );
+    }
+    #[cfg(not(feature = "vault"))]
+    assert_eq!(
+        err_for(vec![vault]),
+        format!("本地未包含服务端必需的玩法包：vault@{ENGINE_VERSION}")
+    );
+}
+
 /// 按历史清单独立核对开关、读档和握手，缺少任何一项都不能开始联机。
 #[cfg(feature = "factory")]
 #[test]
@@ -81,7 +114,19 @@ fn factory_group_round_trip_and_partial_rejection() {
     for missing in expected {
         let mut entries = req.required.clone();
         entries.retain(|entry| entry.id != missing);
-        let partial = PackRequirements::from_entries(ENGINE_VERSION, entries);
-        assert!(restore(&partial).is_err(), "{missing}");
+        let partial = PackRequirements::from_entries(ENGINE_VERSION, entries.clone());
+        assert_eq!(
+            restore(&partial).err().as_deref(),
+            Some("服务端工厂玩法包清单不完整"),
+            "{missing}"
+        );
+        // 直接构造的清单可能带重复项，重复项不能填补缺失的工厂包。
+        entries.push(entries[0].clone());
+        let duplicate = PackRequirements::from_entries(ENGINE_VERSION, entries);
+        assert_eq!(
+            restore(&duplicate).err().as_deref(),
+            Some("服务端工厂玩法包清单不完整"),
+            "{missing}"
+        );
     }
 }
