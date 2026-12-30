@@ -21,10 +21,10 @@ fn area(cx: Coord, cz: Coord, ys: std::ops::Range<Coord>) -> Vec<ChunkPos> {
 fn cases() -> [(&'static str, Vec<ChunkPos>); 7] {
     [
         ("land", area(0, 0, 3..9)),
-        ("seabed", area(-100, -100, 1..6)),
+        ("seabed", area(-188, -54, 1..6)),
         ("caves", area(40, 40, 0..5)),
         ("negative-seam", area(-11, -23, 2..9)),
-        ("surface-seam", area(12, 6, 2..10)),
+        ("cliff-seam", area(128, 36, 2..10)),
         ("empty-sky", area(-80, 60, 20..28)),
         ("below-bedrock", area(90, 70, -5..0)),
     ]
@@ -55,6 +55,9 @@ fn main() -> io::Result<()> {
                     out.write_all(&id.0.to_le_bytes())?;
                 }
             }
+            assert!(name != "seabed" || coverage[0] > 0, "海床样本缺少水");
+            assert!(name != "caves" || coverage[1] > 0, "洞穴样本缺少石柱");
+            assert!(name != "cliff-seam" || coverage[2] > 0, "崖壁样本缺少峭岩");
             eprintln!(
                 "{name}: water={}, cave_columns={}, crag={}",
                 coverage[0], coverage[1], coverage[2]
