@@ -1,5 +1,5 @@
 //! 格子按包围盒铺开成数组，整辆扫一遍时查邻格不用逐格翻有序表。
-use crate::cell::{Cell3, Part, DIRS};
+use crate::cell::{Cell, Cell3, Part, DIRS};
 use crate::grid::Grid;
 
 /// 有方块。
@@ -10,6 +10,20 @@ const SOLID: u8 = 2;
 const CLOTH: u8 = 4;
 /// 水密（实心且参与舱室/船壳封闭判定）。
 const WATERTIGHT: u8 = 8;
+
+fn kind(cell: &Cell) -> u8 {
+    let mut flags = FULL;
+    if cell.solid {
+        flags |= SOLID;
+        if cell.watertight {
+            flags |= WATERTIGHT;
+        }
+    }
+    if cell.part == Part::Envelope {
+        flags |= CLOTH;
+    }
+    flags
+}
 
 /// 包围盒外面留了一圈空格，所以有方块的格子往任何方向走一步都还在数组里。
 pub(crate) struct Dense {
@@ -29,24 +43,35 @@ impl Dense {
             cells: vec![0; size.iter().product()],
         };
         for (c, cell) in grid.iter() {
-            let mut kind = FULL;
-            if cell.solid {
-                kind |= SOLID;
-                if cell.watertight {
-                    kind |= WATERTIGHT;
-                }
-            }
-            if cell.part == Part::Envelope {
-                kind |= CLOTH;
-            }
             let i = d.slot(c);
-            d.cells[i] = kind;
+            d.cells[i] = kind(cell);
         }
         Some(d)
     }
 
+    /// 已确认包围盒不变的单格编辑，只改对应的标记。其余情况重新铺开并比较。
+    pub fn refresh(
+        previous: &mut Option<Self>,
+        grid: &Grid,
+        single: Option<Cell3>,
+    ) -> Option<(Self, Option<Vec<Cell3>>)> {
+        if let (Some(dense), Some(at)) = (previous.as_mut(), single) {
+            let (lo, hi) = dense.bounds();
+            if (0..3).all(|i| lo[i] <= at[i] && at[i] <= hi[i]) {
+                let slot = dense.slot(at);
+                let now = grid.get(at).map_or(0, kind);
+                let was = std::mem::replace(&mut dense.cells[slot], now);
+                let changed = (was != now).then_some(at).into_iter().collect();
+                return previous.take().map(|dense| (dense, Some(changed)));
+            }
+        }
+        let dense = Self::new(grid)?;
+        let changed = previous.as_ref().map(|old| dense.changed(old));
+        Some((dense, changed))
+    }
+
     /// 和 `old` 相比内容变了的格子，两边包围盒可以不同。
-    pub fn changed(&self, old: &Dense) -> Vec<Cell3> {
+    fn changed(&self, old: &Dense) -> Vec<Cell3> {
         if self.lo == old.lo && self.size == old.size {
             let pairs = self.cells.iter().zip(&old.cells).enumerate();
             return pairs

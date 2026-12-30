@@ -57,7 +57,11 @@ impl QuestHost {
             self.custom.broken = Some(e);
             Layer::default()
         });
-        let (book, problems) = Book::build(self.defaults.iter().chain([&self.custom.layer]));
+        let defaults = self.load_defaults().unwrap_or_else(|e| {
+            eprintln!("mw-network: quest defaults ignored: {e}");
+            Vec::new()
+        });
+        let (book, problems) = Book::build(defaults.iter().chain([&self.custom.layer]));
         for problem in &problems {
             eprintln!("mw-network: quest book: {}: {}", problem.id, problem.what);
         }
@@ -79,7 +83,8 @@ impl QuestHost {
         if let Some(why) = &self.custom.broken {
             return Err(anyhow!("fix {FILE} and reload before editing: {why}"));
         }
-        let (layer, book) = edit_book(&self.defaults, &self.custom.layer, edit)
+        let defaults = self.load_defaults()?;
+        let (layer, book) = edit_book(&defaults, &self.custom.layer, edit)
             .map_err(|p| anyhow!("quest edit refused: {}: {}", p.id, p.what))?;
         write(&self.dir()?.join(FILE), &layer)?;
         self.custom.layer = layer;
