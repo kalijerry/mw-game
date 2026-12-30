@@ -25,8 +25,7 @@ impl Play {
         self.game
             .step_spyglass(spy_key, input.use_held && !self.vui.ui.open(), dt);
         self.sweep(&input, dt);
-        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
-        self.overlay.sync_permissions(&mut self.game, creative);
+        self.sync_mode_and_permissions();
         self.overlay.run_web_orders(&mut self.game);
         let mut out = self.update_frame(&input, dt);
         self.forward_remote_edit();

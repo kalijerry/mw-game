@@ -24,18 +24,33 @@ impl Overlay {
             let _ = self.draw_dash(p, stage, pal, &info.dash);
         }
         let screen = from_layout(stage.screen());
-        let mut pills: Vec<(String, Color32)> = vec![(
-            if info.creative {
-                tr("desk.hud.mode_creative")
-            } else {
-                tr("desk.hud.mode_survival")
-            },
-            if info.creative {
-                pal.accent
-            } else {
-                pal.text_primary
-            },
-        )];
+        let mode = self.death_ui.mode.get();
+        let (mode_label, mode_color) = match mode {
+            crate::survival::Mode::Adventure => (tr("play.mode.adventure"), pal.power),
+            crate::survival::Mode::Spectator => (tr("play.mode.spectator"), pal.fluid),
+            crate::survival::Mode::Creative => (tr("desk.hud.mode_creative"), pal.accent),
+            crate::survival::Mode::Survival if info.creative => {
+                (tr("desk.hud.mode_creative"), pal.accent)
+            }
+            crate::survival::Mode::Survival => (tr("desk.hud.mode_survival"), pal.text_primary),
+        };
+        let mut pills: Vec<(String, Color32)> = vec![(mode_label, mode_color)];
+        if self.death_ui.hardcore.get() {
+            pills.push((tr("desk.vitals.hardcore_badge"), pal.danger));
+        }
+        if mode == crate::survival::Mode::Spectator {
+            let pct = self.death_ui.spectator_speed_pct.get();
+            pills.push((
+                tr_args("desk.spectator.speed", &[("speed", &pct.to_string())]),
+                pal.fluid,
+            ));
+            if let Some(name) = self.death_ui.spectate_name.borrow().as_deref() {
+                pills.push((
+                    tr_args("desk.spectator.possess", &[("name", name)]),
+                    pal.accent,
+                ));
+            }
+        }
         if info.flying {
             pills.push((tr("desk.hud.flying"), pal.process));
         }

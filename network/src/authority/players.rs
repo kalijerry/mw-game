@@ -235,18 +235,22 @@ impl Players {
         item: &str,
         count: u32,
     ) -> Result<PlayerStage> {
-        self.plan_give_with(player, item, count, None)
+        self.plan_give_with(player, item, count, None, &[])
     }
-    /// 可带编好的铭刻数据。
+    /// 可带编好的铭刻数据与冒险白名单标签。
     pub(super) fn plan_give_with(
         &self,
         player: PlayerId,
         item: &str,
         count: u32,
         ench: Option<&[u8]>,
+        access: &[(String, Vec<u8>)],
     ) -> Result<PlayerStage> {
         let key = super::cmd_names::item_key(self.state.registry(), item)?;
-        let data = super::command_enchant::given(self.state.registry(), &key, ench)?;
+        let mut data = super::command_enchant::given(self.state.registry(), &key, ench)?;
+        for (k, v) in access {
+            data.push((k.clone(), v.clone()));
+        }
         let op = Op::Give {
             key: ResKey { item: key, data },
             count,

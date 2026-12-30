@@ -55,12 +55,17 @@ pub(crate) fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String>
             Ok(vec![words(s.server_line(&line)?)])
         }
         Command::Weather(id) => Ok(vec![words(s.server_line(&format!("/weather {id}"))?)]),
-        Command::Give { item, count } => {
+        Command::Give { item, count, tags } => {
             let short = item.strip_prefix("base:").unwrap_or(&item);
             let id = s.items.id(short).ok_or_else(|| format!("没有物品：{item}"))?;
             let name = mw_chat::names::standard_name(&s.items.get(id).key);
+            let tail = if tags.is_empty() {
+                String::new()
+            } else {
+                format!(" {}", tags.join(" "))
+            };
             let seen = s.host.inventories();
-            s.server_line(&format!("/give {name} {count}"))?;
+            s.server_line(&format!("/give {name} {count}{tail}"))?;
             s.await_host(|s| s.host.inventories() != seen);
             Ok(vec![format!("已给予 {short} × {count}")])
         }

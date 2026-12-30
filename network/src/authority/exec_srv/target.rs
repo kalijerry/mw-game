@@ -85,6 +85,24 @@ pub(super) fn teleport(
     })
 }
 
+/// 旁观者专用：仅允许处于旁观模式的发令人将自己传送到另一名在线玩家身边。
+pub(in crate::authority) fn spectate_teleport(
+    st: &mut AuthorityState,
+    who: Who,
+    dest: &str,
+) -> Result<ServerCommandReceipt> {
+    let issuer = who.0;
+    ensure!(st.spectator(issuer), "only spectators can use /spectatetp");
+    let found = resolve(st, issuer, &Target::Name(dest.to_owned()))?;
+    let target_id = found[0];
+    ensure!(target_id != issuer, "cannot spectate yourself");
+    let feet = st.joined_feet(target_id).context("position unknown")?;
+    let dim = dim_of(st, target_id);
+    let label = name_of(st, target_id);
+    move_to(st, who, issuer, &dim, feet)?;
+    Ok(receipt(format!("teleported to {label}")))
+}
+
 /// 逐个执行。发令人是唯一目标时回原回执；否则汇总，并把各自的结果发给对方。
 fn each(
     st: &mut AuthorityState,

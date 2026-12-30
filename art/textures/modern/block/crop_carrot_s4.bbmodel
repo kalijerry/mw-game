@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"crop_carrot_s4","resolution":{"width":32,"height":32},"elements":[{"uuid":"81ecbdfa-84f0-56c7-afec-667616801bb1","name":"crop_carrot_s4","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["81ecbdfa-84f0-56c7-afec-667616801bb1"],"groups":[],"textures":[{"uuid":"f899456e-27f7-5c4d-9507-0102179bee55","id":"0","name":"crop_carrot_s4.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACeklEQVR4nO1Uv2/TQBh95zg/2qBW6oAi1A4dEOpUMQBbhVhgAEa6tQuUjZmRpvAHZOjEwEqREOUPgEhMTKkqMdGBgNLipnHic5rESVwfQ+wjZ9+lpiqCIW/zu+/H+959Z2CMMcYYY4z/BVulNfYv+mkBQf5Gk51HyqGCflyAR87ugiqPMPlYW6U15pGQAAJ27jYo+gPE7zcsYPnqSwIAb0qPpdOMdOcPhAf1g35aOICR89lF1SDh+qKAU3q/3om6ELeRqo8gwLRtHBzVsf72rmKpZLXiO7b58QEzzAb2fhic0wUBlgWnd4LKTyqvEPOuN4vLzKQUdasj8KZto0E7MC2Hc4IDHmNIpxLQtPhbZdoU5f0jvHh/j1thUgqj1sDedyMS77oeCDy5gADplI7VwnXBW9OmqByaeL59X+BrFsW3/Sq+lg+FGn3XE77z724zAOj2TgReuIIASV1DO8TVLIpmq4dq7Zhz635R4NT9BcjA1W7PFWipA7quSa9bT4TD1VfldPsRLjz9CAEJadGkPghfLVxjAB9KkJLfvqM0w/OiR3IB/qQrhRtChu4LYDGegzu0Axu+qF7fjcRJBUxkgtU4+19xeAmDKjIHpEsY4NZxE/mnswwAditV7M5eBDCwu/jsMpv//AUA8Gl6Gh8mszxvsVLFSqUKAHi4cYUVR/SQOgAAOdfFzWZTKDrTdvjZvPP7J7NEKXKuiyevlthM28Gi3xwA5lotntdxYl4BACw4nQg3V7eVZwtOBwmN8BhZngyCADK01pdOok+GOyBZplzfRSad5DGyvADDS6x04ODCZIQzprKYyCRRTqciZ+V0CkldgzGVleap8AvvtBQ89UAWOgAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crop_carrot_s4",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "81ecbdfa-84f0-56c7-afec-667616801bb1",
+			"name": "crop_carrot_s4",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"81ecbdfa-84f0-56c7-afec-667616801bb1"
+	],
+	"textures": [
+		{
+			"uuid": "f899456e-27f7-5c4d-9507-0102179bee55",
+			"name": "crop_carrot_s4.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC10lEQVR42u1WUUhTURj+Tn8wZ4qBsAoWDhe2MsfGRrNRUSBFPfVkFEQSaFYURlH0IK6MgpE4XFEoiVEQRoFPPQRBUCwGDofjyqKUXRw9CANJGigcTi+dw53OaZpGsA/GOff+7P+/c77v/OcCRRRRRBFF/K9oCrpF+M1Rsdo8G1aboCXkE/+UAABcCPvFmhI4fbd2QQGXrVKNcr4SbCwUDL44KGLjU+Cc543L9/FUBi0hn+hti7LFcp3r8gpNz4JzjtqqUmh6FsOPvrCCBGLjU6jbvhkAUNdfLxKT0xjsSDIZ89gtioicz4f/ap1wWE0YnZgBAMj5yJNvbEkJOOeIpzI5707edig5ZMxlq0RsfGrR4pxzOKwmOKwmaHq2sAe8l3aqAq/vfGXzdZcrfX5rlEnt46lMjg9aw34hi8uCmp5Vc7n6HALNIZ/wXdktAOBs0C0AwN26Q0gSRKQKnLnvFE1Bt0hMTiti8VQGh256Fpi1tqo0ZzQWB4Cch+aQT3DOwTmHpmeVWewWBiICEcFlqwQRITE5DY/dolYfT2VQYjZjdGIGDqtJSSh/z26MsCWPYd9vFxMRnNXlAABndTkGO5KMiOCxWxQRI4mLJ96yXsN/jbuVTM8imZ5dfh/ovzbMpF7J9KxKJhOPfZ8BEaG3LcoeX44wGT/Svk8QkdpqTc9CPhMRznV5lcRLNqJozxgz7kJr2C82lZUpvY0rfB9LAwDedX5msnA+HxjzLasRRboTLALgwHWXkF4gIvSc/8AA4FSnV7xsH1a6HgvsF/nMJ6HpWUS6E+yPW/HHB3EmDQkAjQF33r5fjp/qvEsTy7GvLcryFV9wCpaLxoBbvAqMMCMZzjm2bqtQ7ZlzrkxdCGyll8hAgz1nJ4b2lmDonsbW/Tp21pgxNzeH459+rN/3wNPDNuGsMcNZYwbnHO5dZYvemOvyQSLxsH6LWHMCAw124d1T8ddI/wL/v0CJzdyDBwAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

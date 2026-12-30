@@ -164,7 +164,13 @@ pub(crate) fn is_column_floating(
         if handed.contains(&k) {
             break true;
         }
-        if grid_only.contains(&k) || path.len() >= MAX_COLUMN_SCAN {
+        if grid_only.contains(&k)
+            || cells
+                .block(cur)
+                .and_then(|b| cells.water_contact_product(b))
+                .is_some()
+            || path.len() >= MAX_COLUMN_SCAN
+        {
             break false;
         }
         path.push(k);

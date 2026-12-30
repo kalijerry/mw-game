@@ -4,7 +4,7 @@ use crate::{gameui::GameUi, overlay::HudInfo, survival::Mode};
 use mw_play::VoxelGame;
 
 fn hud_xp(mode: Mode, progress: mw_items::PlayerProgress) -> Option<u64> {
-    (mode != Mode::Creative && progress.total_xp_earned > 0).then_some(progress.total_xp_earned)
+    (!mode.has_flight() && progress.total_xp_earned > 0).then_some(progress.total_xp_earned)
 }
 
 fn hud_xp_state(mode: Mode, progress: mw_items::PlayerProgress) -> (Option<u64>, u32, f32) {
@@ -46,13 +46,14 @@ pub fn hud_info<'a>(
         present: perf.0,
         frame_ms: perf.1,
         gpu_ms: perf.2,
-        hunger: Some(game.hunger_view()).filter(|h| h.max > 0 && ui.mode() != Mode::Creative),
-        vitals: Some(game.vitals_view()).filter(|v| v.dead || ui.mode() != Mode::Creative),
+        hunger: Some(game.hunger_view()).filter(|h| h.max > 0 && !ui.mode().has_flight()),
+        vitals: Some(game.vitals_view()).filter(|v| v.dead || !ui.mode().has_flight()),
         hotbar: ui.hotbar_bounds(),
         gui_scale: ui.scale(),
         fps_line: None,
         fps: 0.,
-        prompt_hint: None,
+        prompt_hint: (ui.mode() == Mode::Spectator && game.spectate_target_name().is_none())
+            .then(|| mw_ui::i18n::tr("desk.spectator.teleport_hint")),
         dash: Vec::new(),
         vehicle_hud: None,
         in_lava,

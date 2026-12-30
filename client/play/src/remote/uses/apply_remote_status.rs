@@ -61,6 +61,8 @@ impl VoxelGame {
         let mut hurts = Vec::new();
         let mut effects = mw_vitals::StatusEffects::new();
         let mut notes = Vec::new();
+        let mut remote_mode = None;
+        let mut remote_hardcore = false;
         for line in lines {
             if let Some(parsed) = parse_remote_hurt(line) {
                 hurts.push(parsed);
@@ -68,11 +70,19 @@ impl VoxelGame {
                 effects.insert_raw(eff);
             } else if let Some(parsed) = parse_remote_note(line) {
                 notes.push(parsed);
+            } else if let Some(mode) = parse_remote_mode(line) {
+                remote_mode = Some(mode);
+            } else if let Some(hc) = parse_remote_hardcore(line) {
+                remote_hardcore = hc;
             } else if line.starts_with("shield ") {
                 continue;
             } else if diet.is_empty() && !line.trim().is_empty() && !line.starts_with("note ") {
                 diet = line;
             }
+        }
+        if !vitals.trim().is_empty() {
+            self.life.remote_mode = Some(remote_mode.unwrap_or(crate::survival::Mode::Survival));
+            self.life.hardcore = remote_hardcore;
         }
         let now = self.dim.simulation.now_ms();
         let before = self.vitals_view().health;
@@ -174,6 +184,21 @@ impl VoxelGame {
                 arg: format!("{},{},{}", pos.x, pos.y, pos.z),
             });
         }
+    }
+}
+
+/// 解析 `mode <survival|creative|adventure|spectator>`。
+fn parse_remote_mode(line: &str) -> Option<crate::survival::Mode> {
+    let word = line.strip_prefix("mode ")?;
+    crate::survival::Mode::from_key(word.trim())
+}
+
+/// 解析 `hardcore <0|1>`。
+fn parse_remote_hardcore(line: &str) -> Option<bool> {
+    match line.strip_prefix("hardcore ")?.trim() {
+        "1" | "true" => Some(true),
+        "0" | "false" => Some(false),
+        _ => None,
     }
 }
 

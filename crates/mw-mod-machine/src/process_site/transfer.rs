@@ -4,6 +4,9 @@
 mod supply;
 pub(super) use supply::SUPPLY_BUF_CAP;
 
+mod supply;
+pub(super) use supply::SUPPLY_BUF_CAP;
+
 use super::{SharedState, Unit};
 use mw_machine::transfer_tank;
 use mw_power::{LoadReq, Power, PowerClient};

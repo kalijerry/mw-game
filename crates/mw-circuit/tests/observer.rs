@@ -159,3 +159,20 @@ fn observer_states_allocate_distinct_face_and_pulse_texture_slots() {
     assert_ne!(off.textures[4], on.textures[4]);
     assert_ne!(off.textures[5], on.textures[5]);
 }
+
+#[test]
+fn relocate_emitters_preserves_cursors_across_chains_and_swaps() {
+    let (a, b, c): (Cell, Cell, Cell) = ([10, 5, 0], [11, 5, 0], [12, 5, 0]);
+    let mut site = Site::new();
+    site.set_emitter_next_slot(a, 3);
+    site.set_emitter_next_slot(b, 7);
+    // 链式搬移 a -> b, b -> c；两阶段提起后写入，不丢失任何游标。
+    site.relocate_emitters(&[(a, b), (b, c)]);
+    assert_eq!(site.emitter_next_slot(a), 0);
+    assert_eq!(site.emitter_next_slot(b), 3);
+    assert_eq!(site.emitter_next_slot(c), 7);
+    // 互换 b <-> c。
+    site.relocate_emitters(&[(b, c), (c, b)]);
+    assert_eq!(site.emitter_next_slot(b), 7);
+    assert_eq!(site.emitter_next_slot(c), 3);
+}
