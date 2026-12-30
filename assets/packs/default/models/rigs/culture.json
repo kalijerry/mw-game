@@ -1,0 +1,3 @@
+{
+"pearl_acclimator_t3":{"groups":[{"solids":[{"box":[0,0,0.5,16,16,16],"tex":{"all":"rig_culture_side","down":"rig_culture_base","north":"rig_culture_front","south":"rig_culture_back","up":"rig_culture_roof"}},{"box":[1,14.5,0,2,15.5,0.5],"tex":{"all":"rig_culture_base"},"use":"trim"},{"box":[14,14.5,0,15,15.5,0.5],"tex":{"all":"rig_culture_base"},"use":"trim"}]}],"size":[1,1,1]}
+}
