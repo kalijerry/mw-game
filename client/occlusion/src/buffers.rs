@@ -184,7 +184,12 @@ impl Buffers {
         }
         self.revision = Some(frame.revision);
         let count = frame.commands.len() as u64;
-        self.count = count as u32;
+        if self.count != count as u32 {
+            self.count = count as u32;
+            // 第一遍只用到条数，第二遍会写入同一条数和其余全局量。
+            let offset = std::mem::offset_of!(Params, count) as u64;
+            queue.write_buffer(&self.params, offset, bytemuck::bytes_of(&self.count));
+        }
         if count > self.capacity {
             self.capacity = count.next_power_of_two();
             [self.commands, self.first, self.second] = Self::command_buffers(device, self.capacity);
@@ -200,9 +205,6 @@ impl Buffers {
             self.visible = Self::visible_buffer(device, self.slots);
         }
         queue.write_buffer(&self.commands, 0, bytemuck::cast_slice(frame.commands));
-        // 第一遍只用到条数，测试用的全局量在第二遍整份重写。
-        let params = Params::new(frame, self.screen, &self.levels, 0.);
-        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&params));
     }
 
     pub fn fit_pyramid(&mut self, device: &Device, queue: &Queue, screen: [u32; 2]) {
