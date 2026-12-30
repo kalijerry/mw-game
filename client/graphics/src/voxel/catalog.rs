@@ -32,6 +32,10 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             ("plume", super::plume::SOURCE),
             ("particles", super::particles::SOURCE),
             ("nearest", include_str!("shaders/top/nearest.wgsl")),
+            (
+                "reflection_depth",
+                include_str!("shaders/reflection_depth.wgsl"),
+            ),
             ("soften", include_str!("shaders/top/soften.wgsl")),
             ("crack", super::crack::SOURCE),
             ("breach", super::breach::SOURCE),
