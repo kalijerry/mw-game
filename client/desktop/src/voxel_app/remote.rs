@@ -41,7 +41,7 @@ impl Play {
             cfg.expected_packs = server_req;
             cfg.appearance_pack = appearance;
 
-            let (models, problems) = crate::voxel_pack::models();
+            let (models, problems, icons) = crate::voxel_pack::models_and_icons();
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (source, req_rx) = RemoteChunkSource::pair();
             let game = VoxelGame::open_remote_with_budget(
@@ -60,7 +60,9 @@ impl Play {
                 None => overlay.start_audio(pack),
             }
             overlay.net = Some(NetHudState::connecting());
-            let vui = VoxelUi::in_world(&game)?;
+            let mut vui = VoxelUi::in_world(&game)?;
+            vui.ui.enable_background_icons();
+            vui.ui.prepare_assets(shell.gui.egui_ctx(), || icons);
             let shaders =
                 super::shaders::Shaders::start(shell.gpu.as_mut(), &game, tier, settings.shaders)?;
             let session = NetSession::connect_with_source_and_netsim(

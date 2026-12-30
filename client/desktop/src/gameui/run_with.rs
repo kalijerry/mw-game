@@ -13,13 +13,16 @@ impl GameUi {
             let mut icons = crate::probe::timed("ui.icons", || {
                 PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items)
             });
-            match blocks() {
-                // 画图用的整套方块贴图随图标来源留到退出世界（默认包约 6 MB，叠高清包约 28 MB）。
-                Ok(blocks) => icons.fill(move |name| {
-                    let icon = blocks.draw(&format!("base:{name}"))?;
-                    Some((icon.width as usize, icon.px))
-                }),
-                Err(e) => eprintln!("方块图标：{e}"),
+            // 画图用的整套方块贴图随图标来源保留到退出世界。
+            let blocks = blocks().map_err(|e| eprintln!("方块图标：{e}")).ok();
+            let draw = move |name: &str| {
+                let icon = blocks.as_ref()?.draw(&format!("base:{name}"))?;
+                Some((icon.width as usize, icon.px))
+            };
+            if self.background_icons {
+                icons = icons.with_background(draw);
+            } else {
+                icons.fill(draw);
             }
             self.icons = Some(icons);
         }

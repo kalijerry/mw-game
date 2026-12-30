@@ -128,9 +128,10 @@ impl LoadingScene {
                         crate::voxel_pack::pack_dir(),
                         p.settings.output_device.as_deref(),
                     );
-                    let vui = crate::probe::timed("load.ui.create", || {
+                    let mut vui = crate::probe::timed("load.ui.create", || {
                         crate::voxel_ui::VoxelUi::in_world(&p.game)
                     })?;
+                    vui.ui.enable_background_icons();
                     self.overlay = Some(overlay);
                     self.vui = Some(vui);
                     self.coord
