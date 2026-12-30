@@ -44,7 +44,7 @@ pub struct Bag {
     pub id: BagId,
     /// 袋内物品列表，元素为 `(物品标识, 数量)`。
     pub items: Vec<(String, u32)>,
-    /// 是否抽中稀有组（第 2 组）。
+    /// 是否抽中稀有组（0 基索引的 `groups[2]`）。
     pub rare: bool,
 }
 

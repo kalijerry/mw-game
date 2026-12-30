@@ -26,7 +26,7 @@ pub enum EntryKind {
         /// 解锁所需的玩家阶段。
         unlock_stage: u8,
     },
-    /// 材料条目：超过 `stage` 后可兑换，在 `stage` 当阶段提前展示。
+    /// 材料条目：仅在 `stage + 1` 阶段可兑换，在 `stage` 当阶段（且未达 `u8::MAX`）提前展示。
     Material {
         /// 材料所属阶段。
         stage: u8,
@@ -91,7 +91,7 @@ pub enum Visibility {
 pub enum BuyError {
     /// 目录中不存在该条目。
     Unknown,
-    /// 当前阶段未解锁或传入的游戏日早于账户记录日。
+    /// 当前阶段不可兑换或传入的游戏日早于账户记录日。
     NotUnlocked,
     /// 账户余额不足以支付本次兑换。
     NotEnough {
