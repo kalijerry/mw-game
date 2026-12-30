@@ -8,7 +8,8 @@ pub const PARTICLE_ARRAY_ID: &str = "base:particle_array";
 pub const PARTICLE_ARRAY_CTRL: &str = "base:particle_array_controller";
 
 const MIN_CELLS: u32 = 4;
-const MAX_CELLS: u32 = 32;
+/// 微粒阵列可容纳的最大收集单元数。
+pub const MAX_PARTICLE_ARRAY_CELLS: u8 = 32;
 const SHELL: &str = "base:particle_array_shell";
 const CELL: &str = "base:particle_array_cell";
 const OUTPUT: &str = "base:particle_array_output";
@@ -45,7 +46,7 @@ pub fn particle_array_blueprint(blocks: &dyn BlockRegistry) -> Option<String> {
   "telescope": {{
     "step":[1,0,0],
     "min":{MIN_CELLS},
-    "max":{MAX_CELLS},
+    "max":{MAX_PARTICLE_ARRAY_CELLS},
     "cells":[
       {{"at":[1,0,0],"blocks":["{CELL}"]}},
       {{"at":[1,-1,0],"blocks":["{SHELL}"]}}

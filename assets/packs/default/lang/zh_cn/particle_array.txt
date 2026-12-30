@@ -3,3 +3,4 @@ item.particle_array_controller = 收集阵列控制器
 item.particle_array_energy_port = 收集阵列能量口
 item.particle_array_output = 收集阵列出口
 item.particle_array_shell = 收集阵列外壳
+play.particle_array.running_cells = 运行单元：{running}，单元上限：{max}

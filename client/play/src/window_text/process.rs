@@ -31,6 +31,12 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
         head_key,
         &[("layers", &layers), ("slots", &slots)],
     )];
+    if let Some(running) = p.particle_array_running_cells {
+        lines.push(crate::i18n::tr_args(
+            "play.particle_array.running_cells",
+            &[("running", &running.to_string()), ("max", &slots)],
+        ));
+    }
     let stall_key = match p.stall {
         1 => Some("play.process.stall.unformed"),
         2 => Some("play.process.stall.missing_supply"),
@@ -142,6 +148,7 @@ mod tests {
                 formed,
                 segments: 3,
                 slots: 1,
+                particle_array_running_cells: None,
                 stall,
                 issues: Vec::new(),
                 ports: vec![ProcessPortRow {

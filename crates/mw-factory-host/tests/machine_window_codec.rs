@@ -228,6 +228,7 @@ fn process_window_round_trips_and_rejects_bad_flags() {
             formed: false,
             segments: 5,
             slots: 3,
+            particle_array_running_cells: None,
             stall: 1,
             supply_buf: 4,
             issues: vec![mw_factory_host::ProcessIssueRow {
@@ -258,7 +259,7 @@ fn process_window_round_trips_and_rejects_bad_flags() {
     .len()
         - 1;
     let mut bad_present = bytes.clone();
-    bad_present[p0] = 2;
+    bad_present[p0] = 3;
     assert!(MachineWindow::decode(&bad_present).is_err());
     let mut bad_formed = bytes.clone();
     bad_formed[p0 + 1] = 2;
@@ -292,4 +293,8 @@ fn process_window_round_trips_and_rejects_bad_flags() {
     let mut bad_ports = bytes.clone();
     bad_ports[port_n_at] = 65;
     assert!(MachineWindow::decode(&bad_ports).is_err());
+    let mut array = w;
+    array.process.as_mut().unwrap().particle_array_running_cells = Some(0);
+    let bytes = array.encode();
+    assert_eq!(MachineWindow::decode(&bytes).unwrap(), array);
 }

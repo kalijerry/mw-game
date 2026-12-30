@@ -68,7 +68,7 @@ impl Schedule {
         (unchanged, clients_unchanged)
     }
 
-    fn current(&self, plant: &Plant) -> bool {
+    pub(super) fn current(&self, plant: &Plant) -> bool {
         plant.unchanged_dispatch()
             || self
                 .star
