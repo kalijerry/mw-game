@@ -2,7 +2,9 @@
 use super::{
     upload::changed_span, Material, CELLS, CELL_BYTES, LAMP_ONLY, LEAFY, MATERIALS, SHAPED, SLOTS,
 };
-use wgpu::Device;
+use std::ffi::{OsStr, OsString};
+use std::sync::OnceLock;
+use wgpu::{Device, Limits};
 
 const WORDS: usize = CELLS * 2 / u32::BITS as usize;
 const FIRST_WORD: usize = SLOTS as usize * CELLS;
@@ -15,13 +17,17 @@ pub(super) struct BrickMasks {
 }
 
 pub(crate) fn sparse_bricks_enabled(device: &Device) -> bool {
-    static REQUESTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if !*REQUESTED.get_or_init(|| std::env::var_os("MW_SPARSE_BRICKS").is_some_and(|v| v == "1")) {
-        return false;
-    }
+    // 同一进程内，着色器和网格缓冲沿用首次读取的开关。
+    static SETTING: OnceLock<Option<OsString>> = OnceLock::new();
+    let value = SETTING.get_or_init(|| std::env::var_os("MW_SPARSE_BRICKS"));
+    sparse_bricks_allowed(value.as_deref(), &device.limits())
+}
+
+fn sparse_bricks_allowed(value: Option<&OsStr>, limits: &Limits) -> bool {
     let total = SLOTS * CELL_BYTES + BYTES;
-    let limits = device.limits();
-    total <= limits.max_storage_buffer_binding_size.into() && total <= limits.max_buffer_size
+    value != Some(OsStr::new("0"))
+        && total <= limits.max_storage_buffer_binding_size
+        && total <= limits.max_buffer_size
 }
 
 impl BrickMasks {
@@ -93,6 +99,33 @@ fn mask(cells: &[u32; CELLS], materials: &[Material]) -> Mask {
 mod tests {
     use super::*;
     use crate::grid::cell;
+
+    #[test]
+    fn sparse_bricks_default_on_and_allow_explicit_opt_out() {
+        let limits = Limits::default();
+        assert!(sparse_bricks_allowed(None, &limits));
+        assert!(!sparse_bricks_allowed(Some(OsStr::new("0")), &limits));
+        assert!(sparse_bricks_allowed(Some(OsStr::new("1")), &limits));
+    }
+
+    #[test]
+    fn sparse_bricks_require_capacity_for_the_entire_grid_buffer() {
+        let total = SLOTS * CELL_BYTES + BYTES;
+        let mut limits = Limits {
+            max_storage_buffer_binding_size: total,
+            max_buffer_size: total,
+            ..Limits::default()
+        };
+        assert!(sparse_bricks_allowed(None, &limits));
+
+        limits.max_storage_buffer_binding_size = total - 1;
+        assert!(!sparse_bricks_allowed(None, &limits));
+
+        limits.max_storage_buffer_binding_size = total;
+        limits.max_buffer_size = total - 1;
+        assert!(!sparse_bricks_allowed(None, &limits));
+        assert!(!sparse_bricks_allowed(Some(OsStr::new("1")), &limits));
+    }
 
     #[test]
     fn every_cell_marks_its_aligned_brick() {
