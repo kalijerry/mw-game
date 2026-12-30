@@ -6,7 +6,9 @@
 //! `flags`：bit 0 为 `vein_enabled`，bit 1 为 `protect_special`，其余位必须为 0。
 //! 每项白名单为 `len(u8, 1..=96) + UTF-8 方块标识`，且严格字典序递增、无重复。
 
-use std::fmt;
+mod error;
+
+pub use error::ConfigError;
 
 use super::{
     Adjacency, MineConfig, ShapeMode, DEFAULT_LOW_DURABILITY_RESERVE, DEFAULT_STAIR_STEPS,
@@ -32,48 +34,6 @@ const HEADER_LEN: usize = 16;
 const FLAG_VEIN_ENABLED: u8 = 1 << 0;
 const FLAG_PROTECT_SPECIAL: u8 = 1 << 1;
 const KNOWN_FLAGS: u8 = FLAG_VEIN_ENABLED | FLAG_PROTECT_SPECIAL;
-
-/// 配置校验与编解码错误。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ConfigError {
-    BadMagic,
-    UnsupportedVersion(u8),
-    Truncated,
-    TrailingBytes(usize),
-    UnknownFlags(u8),
-    InvalidShapeMode(u8),
-    InvalidAdjacency(u8),
-    InvalidMaxBlocks(u16),
-    InvalidReserve(u32),
-    InvalidStairSteps(u8),
-    TooManyAllowlistEntries(usize),
-    InvalidBlockId(String),
-    AllowlistNotCanonical,
-}
-
-impl fmt::Display for ConfigError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::BadMagic => f.write_str("invalid config magic"),
-            Self::UnsupportedVersion(v) => write!(f, "unsupported config version: {v}"),
-            Self::Truncated => f.write_str("truncated config bytes"),
-            Self::TrailingBytes(n) => write!(f, "unexpected trailing bytes: {n}"),
-            Self::UnknownFlags(bits) => write!(f, "unknown config flag bits: {bits:#04x}"),
-            Self::InvalidShapeMode(v) => write!(f, "invalid shape mode tag: {v}"),
-            Self::InvalidAdjacency(v) => write!(f, "invalid adjacency tag: {v}"),
-            Self::InvalidMaxBlocks(v) => write!(f, "max_blocks out of range: {v}"),
-            Self::InvalidReserve(v) => write!(f, "min_durability_reserve out of range: {v}"),
-            Self::InvalidStairSteps(v) => write!(f, "stair_steps out of range: {v}"),
-            Self::TooManyAllowlistEntries(n) => write!(f, "too many allowlist entries: {n}"),
-            Self::InvalidBlockId(id) => write!(f, "invalid block id: {id}"),
-            Self::AllowlistNotCanonical => {
-                f.write_str("allowlist must be strictly sorted and unique")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ConfigError {}
 
 /// 可持久化的连锁挖掘与形状掘进设置。
 #[derive(Debug, Clone, PartialEq, Eq)]

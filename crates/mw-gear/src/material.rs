@@ -1,7 +1,10 @@
+//! 工具材料定义、JSON 材料表解析与按键查询。
+
 use std::collections::HashMap;
 
 use serde::Deserialize;
 
+/// 材料表读取或校验失败的错误。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MaterialError(pub String);
 
@@ -16,7 +19,9 @@ impl std::error::Error for MaterialError {}
 /// 一种可做工具部件的材料。数值全为整数。
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct Material {
+    /// 材料键名（表内唯一）。
     pub key: String,
+    /// 材料显示名称。
     pub name: String,
     /// 工艺档位 0 至 9。
     pub tier: u8,
@@ -48,6 +53,7 @@ pub struct MaterialTable {
 }
 
 impl MaterialTable {
+    /// 从 JSON 文本解析并校验材料表；效率或耐久为零、键名重复时返回错误。
     pub fn from_json(text: &str) -> Result<Self, MaterialError> {
         let file: File =
             serde_json::from_str(text).map_err(|e| MaterialError(format!("材料格式错误：{e}")))?;
@@ -67,18 +73,22 @@ impl MaterialTable {
         Ok(t)
     }
 
+    /// 按键名查找材料。
     pub fn get(&self, key: &str) -> Option<&Material> {
         self.by_key.get(key).map(|&i| &self.list[i])
     }
 
+    /// 按表内顺序遍历全部材料。
     pub fn iter(&self) -> impl Iterator<Item = &Material> {
         self.list.iter()
     }
 
+    /// 返回材料总数。
     pub fn len(&self) -> usize {
         self.list.len()
     }
 
+    /// 材料表是否为空。
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }
