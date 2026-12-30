@@ -90,6 +90,7 @@ macro_rules! layered_with {
             "shaders/top/panel_light.wgsl",
             "shaders/top/lamps.wgsl",
             "shaders/top/lamps_more.wgsl",
+            "shaders/top/lamps_budget.wgsl",
             "shaders/top/local_lights.wgsl",
             "shaders/top/light.wgsl",
             "shaders/top/water_body.wgsl",
@@ -127,7 +128,6 @@ pub const BUILTIN_TOP: &str = layered_with!("shaders/top/steps_top.wgsl");
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.
 pub const SHADOW_ENTRY_POINTS: [&str; 1] = ["shadow_vs"];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Baseline,
@@ -166,7 +166,6 @@ pub struct ShaderPack {
     /// 只有随程序带的着色器能启用额外的渲染功能。
     builtin: Option<Caps>,
 }
-
 /// 着色器包用到的渲染器功能。资源包自带的着色器不认识这些功能，一律没有。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Caps {
@@ -251,7 +250,7 @@ impl ShaderPack {
             Caps::default()
         };
         Self {
-            source: source.into(),
+            source: budget::source(tier, source),
             tier,
             origin: origin.into(),
             builtin: Some(caps),
@@ -298,3 +297,4 @@ pub fn has_entry_points(source: &str, tier: Tier) -> bool {
         .chain(extra)
         .all(|e| source.contains(&format!("fn {e}")))
 }
+mod budget;
