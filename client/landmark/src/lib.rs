@@ -15,8 +15,10 @@
 
 pub mod detail;
 mod mesh;
+mod relief;
 mod site;
 
+pub use relief::Relief;
 pub use site::{Draw, Landmarks, Name};
 
 /// 一座建筑的全部方块，世界坐标。

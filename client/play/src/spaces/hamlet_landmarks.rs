@@ -1,60 +1,96 @@
-//! 默认预设下自然小村的远景轮廓宿主适配：核心实现位于 `mw-far-terrain`。
+//! 默认预设下自然小村和中景石桥的画面接线，取样与网格由 `mw-far-terrain` 提供。
 
 use super::draw::{SpaceDraws, SpaceFrame};
 use super::SpaceHost;
 use crate::game::VoxelGame;
-pub(crate) use mw_far_terrain::HamletLandmarks;
+use mw_far_terrain::{HamletLandmarks, ReliefLandmarks};
+use mw_scene::voxel::SpaceId;
 use mw_stream::ChunkStreamer;
 use mw_worldgen::versioning::DEFAULT_PRESET;
 
+#[derive(Default)]
+pub(crate) struct DefaultLandmarks {
+    villages: HamletLandmarks,
+    relief: ReliefLandmarks,
+}
+
+impl DefaultLandmarks {
+    pub(super) fn withdraw(&mut self) -> Vec<SpaceId> {
+        let mut gone = self.villages.withdraw();
+        gone.extend(self.relief.withdraw());
+        gone
+    }
+}
+
 impl SpaceHost {
     pub(crate) fn hamlet_reach(&self, eye: glam::DVec3) -> f32 {
-        self.hamlets.reach(eye, self.outlook.sight)
+        let sight = self.outlook.sight;
+        self.hamlets
+            .villages
+            .reach(eye, sight)
+            .max(self.hamlets.relief.reach(eye, sight))
     }
 
-    /// 仅在默认预设主世界下把远景小村轮廓接入 `mw-landmark`。
+    /// 默认主世界的自然地标与中景石桥共用一条场景上传路径。
     pub(crate) fn paint_hamlets(
         &mut self,
-        seed: Option<i64>,
+        world: Option<(i64, u32)>,
         streamer: &ChunkStreamer,
         out: &mut SpaceDraws,
     ) {
-        let update = self.hamlets.paint(
+        let seed = world.map(|(seed, _)| seed);
+        let seed_v2 = world
+            .filter(|&(_, version)| version == 2)
+            .map(|(seed, _)| seed);
+        let drawn = |c| streamer.draws(c);
+        let hamlets = self.hamlets.villages.paint(
             seed,
             self.outlook.eye,
             self.outlook.sight,
             self.registry.as_ref(),
             self.painter.slots(),
-            |c| streamer.draws(c),
+            drawn,
         );
-        out.gone.extend(update.gone);
-        out.frames
-            .extend(update.draws.into_iter().map(|d| SpaceFrame {
-                id: d.id,
-                place: d.place,
-                cut: false,
-                hidden: d.hidden,
-                bend: None,
-                meshes: d.meshes,
-                removed: d.removed,
-            }));
+        let relief = self.hamlets.relief.paint(
+            seed_v2,
+            self.outlook.eye,
+            self.outlook.sight,
+            self.registry.as_ref(),
+            self.painter.slots(),
+            drawn,
+        );
+        out.gone.extend(hamlets.gone.into_iter().chain(relief.gone));
+        out.frames.extend(
+            hamlets
+                .draws
+                .into_iter()
+                .chain(relief.draws)
+                .map(|d| SpaceFrame {
+                    id: d.id,
+                    place: d.place,
+                    cut: false,
+                    hidden: d.hidden,
+                    bend: None,
+                    meshes: d.meshes,
+                    removed: d.removed,
+                }),
+        );
     }
 }
 
 impl VoxelGame {
-    pub(super) fn hamlet_seed(&self) -> Option<i64> {
-        let main = self.active_dimension().is_main();
-        if !main {
+    pub(super) fn hamlet_seed(&self) -> Option<(i64, u32)> {
+        if !self.active_dimension().is_main() {
             return None;
         }
         if let Some(edits) = &self.remote_edits {
             return edits
                 .far
                 .filter(|&(_, version, flat)| !flat && matches!(version, 1 | 2))
-                .map(|(seed, _, _)| seed);
+                .map(|(seed, version, _)| (seed, version));
         }
         let usual =
             self.generator.preset == DEFAULT_PRESET && matches!(self.generator.version, 1 | 2);
-        usual.then(|| self.seed())
+        usual.then(|| (self.seed(), self.generator.version))
     }
 }
