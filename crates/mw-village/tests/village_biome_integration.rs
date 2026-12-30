@@ -112,9 +112,10 @@ fn large_64bit_coord_anchor_translation_is_exact_and_deterministic() {
                     (bp.bounds.min_z + anchor[2], bp.bounds.max_z + anchor[2])
                 );
                 assert!(sp.bounds.contains_xz(sp.entrance[0], sp.entrance[1]));
-                // geom::entrance_for uses truncating `/ 2`, so crossing 0 may shift by 1.
-                assert!((sp.entrance[0] - (bp.entrance[0] + anchor[0])).abs() <= 1);
-                assert!((sp.entrance[1] - (bp.entrance[1] + anchor[2])).abs() <= 1);
+                assert_eq!(
+                    sp.entrance,
+                    [bp.entrance[0] + anchor[0], bp.entrance[1] + anchor[2]]
+                );
             }
             for (br, sr) in base.roads.iter().zip(shifted.roads.iter()) {
                 assert_eq!(sr.bounds.min_x, br.bounds.min_x + anchor[0]);

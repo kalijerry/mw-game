@@ -71,6 +71,9 @@ impl Ui {
             }
             return vec![];
         }
+        if self.plan_panel_event(ev) {
+            return vec![];
+        }
         self.sync_vault_dispatch(data, player);
         if let Some(mut dlg) = self.rail.preset.take() {
             let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);

@@ -3,14 +3,15 @@
 use anyhow::{anyhow, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_factory_host::MachineWindow;
-use mw_network::{authority::AuthorityCommand, identity::Identity, Mode};
+use mw_network::authority::{AuthorityCommand, VehicleView};
+use mw_network::{identity::Identity, Mode};
 use mw_session::OpId;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Registry};
 
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{blocks_with_machines, gather, held, write_save, Me, CORE, FLOOR};
+use garage::{blocks_with_machines, held, loose, write_save, Me, CORE, FLOOR};
 use support::death::crash;
 
 /// 那一格的机器里有几块铜矿石；没有机器时是 `None`。
@@ -80,19 +81,37 @@ async fn nearby(me: &Me, at: [Coord; 3]) -> Result<Option<[Coord; 3]>> {
 }
 
 /// 地上一共有几块铜矿石。
-async fn on_ground(me: &Me, op: u64) -> Result<u32> {
-    let blocks = blocks_with_machines()?;
+async fn on_ground(me: &Me, blocks: &Registry, op: u64) -> Result<u32> {
     let mut n = 0;
     for (i, pos) in (0..).zip(garage::chunks()) {
         let op = OpId(op + i);
         let c = &me.up.client;
         let (_, _, view) = c
-            .fetch_scene(Mode::Tcp, op, pos, None, &blocks, None)
+            .fetch_scene(Mode::Tcp, op, pos, None, blocks, None)
             .await?;
         let ores = view.drops().filter(|d| d.item.ends_with("copper_ore"));
         n += ores.map(|d| d.count).sum::<u32>();
     }
     Ok(n)
+}
+
+/// 站在车上捡掉落：扫描后刷新位姿租约，避免并发慢机下超 3.5s 被误判离车。
+async fn gather_aboard(me: &mut Me, car: &VehicleView, blocks: &Registry) -> Result<()> {
+    me.ticks(12)?;
+    let found = loose(me, blocks).await?;
+    me.drive(car, 0.0, 1).await?;
+    for drop_id in found.iter().map(|d| d.id) {
+        me.op += 1;
+        let cmd = AuthorityCommand::Pickup {
+            drop_id,
+            expect_drop_rev: 0,
+        };
+        let c = &me.up.client;
+        c.submit_command(Mode::Tcp, OpId(me.op), &cmd)
+            .await
+            .with_context(|| format!("捡不起 {drop_id}"))?;
+    }
+    Ok(())
 }
 
 #[tokio::test]
@@ -103,9 +122,10 @@ async fn a_machine_rides_along_idle_and_keeps_what_is_inside() -> Result<()> {
     let crusher = (BlockPos::new(at[0], at[1], at[2]), "base:crusher");
     // 底座登记表里没有电池，它也得跟着走。
     let cell = (BlockPos::new(CORE[0] - 1, CORE[1], CORE[2]), "base:battery");
+    let blocks = blocks_with_machines()?;
     let spawn = [12, i64::from(FLOOR), 9];
     let extra = [crusher, cell];
-    write_save(&dir, &blocks_with_machines()?, spawn, &extra, None)?;
+    write_save(&dir, &blocks, spawn, &extra, None)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut me = Me::join(&dir, &id, 1).await?;
     me.ticks(2)?;
@@ -151,20 +171,20 @@ async fn a_machine_rides_along_idle_and_keeps_what_is_inside() -> Result<()> {
     let cell = [core[0] - 1, core[1], core[2]];
     let under = [cell[0], cell[1] - 1, cell[2]];
     me.edit(car.key, cell, 0, None).await?;
-    let blocks = blocks_with_machines()?;
-    gather(&mut me, &blocks).await?;
+    gather_aboard(&mut me, &car, &blocks).await?;
     assert_eq!(held(&me, "battery").await?, 1);
     me.edit(car.key, under, 2, Some((0, 0))).await?;
     assert_eq!(held(&me, "battery").await?, 0);
+    me.drive(&car, 0.0, 1).await?;
     me.edit(car.key, here, 0, None).await?;
-    gather(&mut me, &blocks).await?;
+    gather_aboard(&mut me, &car, &blocks).await?;
     assert_eq!(held(&me, "crusher").await?, 1);
-    let all = held(&me, "copper_ore").await? + on_ground(&me, 1000).await?;
+    let all = held(&me, "copper_ore").await? + on_ground(&me, &blocks, 1000).await?;
     assert_eq!(all, 5);
     crash(me.up).await;
     let me = Me::join(&dir, &id, 2000).await?;
     me.ticks(2)?;
-    let all = held(&me, "copper_ore").await? + on_ground(&me, 3000).await?;
+    let all = held(&me, "copper_ore").await? + on_ground(&me, &blocks, 3000).await?;
     assert_eq!(all, 5);
     me.up.handle.abort();
     Ok(())
@@ -186,19 +206,20 @@ async fn a_smashed_machine_spills_what_is_inside_once() -> Result<()> {
     // 压上几块铁，落地才够重。
     let iron = (2..5).map(|y| (top.offset([0, y, 0]), "base:iron_block"));
     extra.extend(iron);
-    write_save(&dir, &blocks_with_machines()?, [12, 38, 9], &extra, None)?;
+    let blocks = blocks_with_machines()?;
+    write_save(&dir, &blocks, [12, 38, 9], &extra, None)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut me = Me::join(&dir, &id, 1).await?;
     me.ticks(2)?;
     insert(&mut me, at, 6).await?;
     me.send(0, 0, [top.x, top.y, top.z]).await?;
-    assert_eq!(on_ground(&me, 300).await?, 0);
+    assert_eq!(on_ground(&me, &blocks, 300).await?, 0);
     me.ticks(100)?;
-    assert_eq!(on_ground(&me, 500).await?, 6);
+    assert_eq!(on_ground(&me, &blocks, 500).await?, 6);
     crash(me.up).await;
     let me = Me::join(&dir, &id, 1000).await?;
     me.ticks(60)?;
-    assert_eq!(on_ground(&me, 1500).await?, 6);
+    assert_eq!(on_ground(&me, &blocks, 1500).await?, 6);
     me.up.handle.abort();
     Ok(())
 }

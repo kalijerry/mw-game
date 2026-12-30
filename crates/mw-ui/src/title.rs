@@ -58,6 +58,7 @@ pub use world_options::{
 use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
 use crate::settings::Settings;
+use crate::skin::Look;
 use crate::ui_audio::UiSound;
 use crate::widgets::ToastStack;
 use connect::ConnectPage;
@@ -106,12 +107,13 @@ pub struct Title {
 
 impl Title {
     pub fn new(size: (f32, f32), settings: Settings, has_save: bool) -> Self {
+        let glass = settings.look() == Look::Glass;
         let mut menu = Menu::new(size, settings);
         menu.page = Page::Settings;
         Self {
             text_sel: Default::default(),
             menu,
-            manage: WorldManager::new(size),
+            manage: WorldManager::new(size, glass),
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
             credits: CreditsPage::new(size),
@@ -210,6 +212,8 @@ impl Title {
             if self.menu.page == Page::Main {
                 self.menu.page = Page::Settings;
                 self.in_settings = false;
+                self.manage
+                    .set_glass(self.menu.settings.look() == Look::Glass);
                 out.push(TitleAction::SettingsDone(Box::new(
                     self.menu.settings.clone(),
                 )));

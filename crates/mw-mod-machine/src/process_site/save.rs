@@ -8,7 +8,7 @@ use mw_runtime::{Reader, Writer};
 use mw_structure::{Facing, PortKind};
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 fn kind_to_u8(kind: PortKind) -> u8 {
     match kind {
@@ -67,6 +67,9 @@ impl ProcessSite {
             for p in &u.ports {
                 w.pos(p.pos).u8(kind_to_u8(p.kind)).u8(p.index);
             }
+            if let Some(tower) = &u.extractor {
+                tower.save(&mut w);
+            }
         }
         w.finish()
     }
@@ -75,7 +78,7 @@ impl ProcessSite {
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = Reader::new(bytes);
         let version = r.u8()?;
-        if version != VERSION {
+        if !matches!(version, 1 | VERSION) {
             return Err(format!("不支持的工艺结构存档版本 {version}"));
         }
         let count = r.u32()? as usize;
@@ -142,6 +145,15 @@ impl ProcessSite {
                     ProcessStall::Unformed
                 },
                 issues: Vec::new(),
+                extractor: if spec.blueprint_id == super::deposit_extractor::SPEC.blueprint_id {
+                    Some(if version == VERSION {
+                        super::deposit_extractor::Tower::load(&mut r)?
+                    } else {
+                        super::deposit_extractor::Tower::default()
+                    })
+                } else {
+                    None
+                },
             };
             if loaded.insert(pos, unit).is_some() {
                 return Err("工艺结构存档控制器位置重复".into());

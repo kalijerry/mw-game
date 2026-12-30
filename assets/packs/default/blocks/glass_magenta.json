@@ -1,0 +1,13 @@
+{
+  "base:glass_magenta": {
+    "faces": {
+      "all": "glass_magenta"
+    },
+    "inside": {
+      "tint": "#d880ce"
+    },
+    "joins": "line",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

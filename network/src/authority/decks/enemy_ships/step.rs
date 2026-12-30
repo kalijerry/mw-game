@@ -88,7 +88,10 @@ fn collect_encounters(
         return Ok(());
     }
     st.decks.enemies.next_check_ms = now.saturating_add(encounter::CHECK_EVERY_MS);
-    if st.decks.enemies.active_count() >= encounter::MAX_ACTIVE {
+    let enemies = &st.decks.enemies;
+    if enemies.active_count() >= encounter::MAX_ACTIVE
+        || enemies.seen_sectors.len() >= super::wire::MAX_SECTORS
+    {
         return Ok(());
     }
     let Some(yard) = st.decks.yard.as_ref() else {

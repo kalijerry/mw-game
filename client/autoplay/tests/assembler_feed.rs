@@ -85,7 +85,7 @@ fn right_click_feeds_gears_for_the_electrolyzer() {
     bot.get(PRODUCT, 1).expect("摆设组装机并制作电解机");
 
     let at = bot.placed("assembler").expect("组装机已由代玩摆下");
-    assert_eq!(bot.name(at), "base:assembler");
+    assert_eq!(mw_autoplay::rigs::strip_ns(bot.name(at)), "assembler");
     assert_eq!(bot.have("gear"), before - gear_needed);
     assert_eq!(bot.have(PRODUCT), 1);
 }
