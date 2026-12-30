@@ -144,18 +144,16 @@ fn inventory_anomalies(inventory_by_id: &BTreeMap<&str, &InventoryRecord>) -> Ve
         }
         if let Some(issue) = &record.reported_issue {
             let (reason, reason_detail) = match issue {
-                ReportedIssue::Missing => (
-                    "missing",
-                    "The operator reports this backup is missing.",
-                ),
+                ReportedIssue::Missing => {
+                    ("missing", "The operator reports this backup is missing.")
+                }
                 ReportedIssue::Incomplete => (
                     "incomplete",
                     "The operator reports this backup is incomplete.",
                 ),
-                ReportedIssue::Corrupt => (
-                    "corrupt",
-                    "The operator reports this backup is corrupt.",
-                ),
+                ReportedIssue::Corrupt => {
+                    ("corrupt", "The operator reports this backup is corrupt.")
+                }
             };
             anomalies.push(json!({
                 "id": record.id,

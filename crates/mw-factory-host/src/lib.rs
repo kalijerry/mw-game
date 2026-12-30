@@ -113,7 +113,7 @@ pub use mw_mod_contract::{
     SiteView as ContractSiteView,
 };
 pub use mw_mod_gridline::Wire as WireMark;
-pub use oilfield::OIL_SHORT;
+pub use oilfield::{survey_field, survey_oil, WellBit, WellMud, OIL_SHORT};
 pub use probe_card::ProbeCard;
 pub use rules::select_rule;
 pub use switch_card::SwitchCard;
