@@ -191,6 +191,7 @@ impl Conveyor {
         };
         if changed || maker_changed || gear_changed {
             set.turned_from = None;
+            set.plan = None;
         }
         drop(set);
         self.dirty |= changed;

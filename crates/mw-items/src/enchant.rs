@@ -23,6 +23,8 @@ pub use mw_enchant::{
     WIND_GLIDE_SAFE_FALL_BONUS,
 };
 
+pub use mw_enchant::{active_synergies_across, effective_capacity, used_capacity};
+
 /// 玩家历练与铭刻种子状态（单机与服务端共用，纯整数）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerProgress {

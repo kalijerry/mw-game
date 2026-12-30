@@ -201,7 +201,7 @@ fn decode_bottle(
     bottle_from_key(key)
 }
 
-fn bottle_res_key(bottle: BrewBottle) -> ResKey {
+pub(in crate::authority) fn bottle_res_key(bottle: BrewBottle) -> ResKey {
     match bottle {
         BrewBottle::Potion { .. } => {
             let mut raw = vec![POTION_PAYLOAD_VERSION];

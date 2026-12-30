@@ -2,9 +2,14 @@
 
 Every name is a content shard block that would otherwise show a machine shell. Names
 and shapes only; the drawing lives in `pack_masonry` and `pack_terrain`."""
+import json
+from pathlib import Path
+
+from PIL import Image
+
 import pack_masonry as m
 from pack_lantern import lantern_blocks
-from pack_palette import RAMPS
+from pack_palette import RAMPS, blend, h
 from pack_patterns import SMALL, pattern_kit
 from pack_workshop import surfaces
 
@@ -98,9 +103,36 @@ SHAPES = {"deco_slab": ("deco_stone_brick", SLAB), "deco_stairs": ("deco_stone_b
           "deco_crystal_slab": ("deco_crystal_block", SLAB), "deco_aged_slab": ("deco_aged_brick", SLAB)}
 
 
+def concrete_colors():
+    theme = Path(__file__).resolve().parents[1] / "crates/mw-sandbox/data/themes/concrete.json"
+    return {item["key"]: item["color"] for item in json.loads(theme.read_text(encoding="utf-8"))["items"]}
+
+
+def concrete_tiles(size):
+    kit = pattern_kit(size)
+    tiles = {}
+    for name, rgb in concrete_colors().items():
+        channels = [(rgb >> shift) & 255 for shift in (16, 8, 0)]
+        ramp = [
+            tuple(min(255, round(channel * scale + lift)) for channel in channels) + (255,)
+            for scale, lift in ((0.55, 0), (0.78, 0), (1.0, 0), (1.0, 21), (1.0, 46))
+        ]
+        if name.startswith("concrete_powder_"):
+            powder = Image.new("RGBA", (size, size))
+            powder.putdata([
+                blend(ramp, m.grain(x * 16 // size, y * 16 // size, 701, 0.65, 0.44, 0.24)
+                      + (h(x, y, 719) - 0.5) * 0.16)
+                for y in range(size) for x in range(size)
+            ])
+            tiles[name] = powder
+        else:
+            tiles[name] = kit.smooth(ramp, 713)
+    return tiles
+
+
 def building_tiles(size=16):
     kit = pattern_kit(size)
-    out = {**_cubes(kit), **_panes(kit), **surfaces(size)}
+    out = {**_cubes(kit), **_panes(kit), **surfaces(size), **concrete_tiles(size)}
     for name, (side, end) in _columns(kit).items():
         out[name + "_side"], out[name + "_end"] = side, end
     return out
@@ -120,6 +152,7 @@ def _base_blocks():
     out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": "cloth"} for c in CLOTH})
     out.update({f"banner_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": "cloth"} for c in EXTRA_BANNERS})
     out["ladder_wood"] = {"model": "faces", "faces": {"all": "ladder_rail"}}
+    out.update({name: {"model": "faces", "faces": {"all": name}} for name in concrete_colors()})
     out.update(lantern_blocks())
     return out
 

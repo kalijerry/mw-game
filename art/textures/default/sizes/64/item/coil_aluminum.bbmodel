@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "coil_aluminum",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "coil_aluminum",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "e15621d8-75f4-4032-adf5-4f4176770eac"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"e15621d8-75f4-4032-adf5-4f4176770eac"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "coil_aluminum.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "c872f04a-0d7a-41cb-91da-d4b240d73403",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC9ElEQVR4nO2ZMWtUQRDHdx9XBiubFGJSWBwGrzBYm5Ay6Dc4bCwFOystTGUnpLAQwVw+QcTCQhJrwSKipLCJVZpUYh+ZYsJks7szs/v28oT5QSBH3u3O/z+zs7svzhmGYRiGYRiGYRiGYRjGoHh/8PWs5fje/WcCHq3d6zVmXzvAeH0zKvDZ8xeuJX0Z4fsW31p432b4WvGLN5fcdDpVf//+nVsXPn/5/uv895WlRffj+GQuJoxqxEuzHYoFTv/8vfAZRF8FvkT8xoOH7u5kIhYMYnf2PrkacvPVVIEvEZ8KCIVjdmtFl5ihNWFU0vAwACzb69cWzoXD2v12eCgOYPvp42zAT16/vdRocfyYERDn0f5HsQleI56WPohH4bSBceI5wRojYkB8r7ZeOqkJXpN5bHooHjOeEl4qttYE4POHPZEJnXRAXPtY9vMWj2NKx4XtWUIneSjW9XP7dAvxrRhJyj9sehSa/aEJlzTEjhuErvtc9ucpnpvrp2IX6iQPpcRj9oeWeU0f6CTZR9Ha83krcDeApQndvoZO+mBOvGZ7qgHmCeeCJOWMSF3XWQPG65tncKCoPZ/3BWcyZ0R1BXC0rILU2JCgMEn0hnry+5g9DHXc5LPZzF0VsZJHaKZDE0A4/DR7H0CBssPdgAbb+syPmc4t06qj8BH5ckkV5LJX+zztPbjVUSM0r+VG4icFAcXuBH32Bioc5oIDz+3JJFru0ttgJ50cqoC76kKArXaGlPjUqU/6Ot5zD8B2SE9UMGksqBiaFyMpwjnomFQ8VgEt//DlauxtkecCoAeJnBF9iMWxQrAH4ZyxrIfLAIwIL2+ryzf0BkhNoNQug7DpSoXDuk+d/HbfvSk3IGdEzIQSA2I7jSbjtOmlTIg1Rq8NNFUNEsKmlaogJNXgwqxzceae9VzQ0sFTZuREau7tXNZLX454VQSRQVN/01YHd3TViB3Ef4dDM6Rn89aCQ3yrgSXGzFvsIBgrjDEMwzAMwzAMw7XiH8gCndRboPa5AAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

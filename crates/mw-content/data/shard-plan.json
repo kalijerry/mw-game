@@ -4482,5 +4482,11 @@
 "base:power_module_si",
 "base:power_scrap",
 "base:inverter_cabinet"
+],
+"industry-forming-workshop": [
+"base:forming_mold_press",
+"base:forming_mold_turn",
+"base:forming_mold_draw",
+"base:forming_mold_shape"
 ]
 }

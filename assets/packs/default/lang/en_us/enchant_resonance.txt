@@ -1,0 +1,11 @@
+ui.enchant.lineage.archive = Archive
+ui.enchant.lineage.crystal = Crystal
+ui.enchant.lineage.hearth = Hearth
+ui.enchant.lineage.sylvan = Sylvan
+ui.enchant.lineage.signal = Signal
+ui.enchant.lineage.abyssal = Abyssal
+ui.enchant.res_tip_pick_lineage = Hover a lineage to see its catalysts
+ui.enchant.res_tip_lineage = {name} · {weight}‰ · Power {power}
+ui.enchant.res_tip_lineage_empty = No catalysts in this lineage
+ui.enchant.res_tip_catalyst = {name} · {counted}/{raw} (cap {cap}) +{power}P
+ui.enchant.res_tip_catalyst_legend = Counted / nearby · Cap · Power

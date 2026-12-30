@@ -1,0 +1,8 @@
+{
+  "base:concrete_powder_cyan": {
+    "faces": {
+      "all": "concrete_powder_cyan"
+    },
+    "model": "faces"
+  }
+}

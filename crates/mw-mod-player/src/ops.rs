@@ -9,7 +9,7 @@ use mw_runtime::{Ledger, Place, Reason, Reject, ResKey};
 mod cursor;
 mod wear;
 use cursor::{set_cursor, take_cursor};
-use wear::{damage_armor, wear};
+use wear::{damage_armor, equip_armor, wear};
 mod run_op_ops;
 pub(crate) use run_op_ops::run_op;
 

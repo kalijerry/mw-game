@@ -1,0 +1,8 @@
+{
+  "base:concrete_lime": {
+    "faces": {
+      "all": "concrete_lime"
+    },
+    "model": "faces"
+  }
+}

@@ -29,6 +29,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"plant_plate", flat(70, metal=255)),
     (r"polished_stone", jointed(12, 40)),
     (r"concrete", jointed(12, 25)),
+    (r"concrete_powder_[a-z_]+", grain(24, 26, 4)),
+    (r"concrete_[a-z_]+", grain(8, 46, 3)),
     (r"rig_(brick|stone)", BRICK),
     (r"rig_(board|darkwood|timber)", WOOD),
     (r"rig_ore", ROCK),

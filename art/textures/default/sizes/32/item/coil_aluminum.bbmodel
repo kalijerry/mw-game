@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "coil_aluminum",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "ec852967-b5db-4836-9016-33588d64caa3",
+			"name": "coil_aluminum",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"color": 0,
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"autouv": 0
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ec852967-b5db-4836-9016-33588d64caa3"
+	],
+	"textures": [
+		{
+			"uuid": "57681508-9de5-4b24-ba03-e15c6d6dc37c",
+			"name": "coil_aluminum.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABaklEQVR4nO2VsUoDQRCGd+VeIoWYlEHhCkN6g4WFmDc4tbBTsLMyzyBoZ2G4Z7COvWhxoFgaschjROZgwua/mbvdoIVhv+5uZ+f/Z25u15hIJBJZN8ZPz/OQeNsU0B0cLiW8uh4FmzrZ66s6SZN4a6ttttPU7KZpZX2n3Vp6fpvOgs1ZbeHi5r6snIVRLFRQ60JS13YSZ2ESey2KSuzt5ZnVzLsFDE7P55OHu0qslcT3j4YLcRSWBDXQSJ7nBk0k2mYWX0VYQuqeaICqPx4eLMTrJvg32MD2U6vcyt02hqDto1nw/g1XRRpCdw7UDhAYQJt8u0BxTbHeQ4hw4qbfDs3T8L0XhcmyTAoxVvtGePppU4yCLixOsAEc6gSTzL6mho5f3shJpaMYQZOcg3IyL5/fZYG9zmZpxNadhHwP+MKCbjHEx+TR4k3JnbA+l5EEGUPBOnHMy+9t6HVMhtyWukhif0YXjEUi/5YfYL6w0ZkisgIAAAAASUVORK5CYII=",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"relative_path": ""
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
