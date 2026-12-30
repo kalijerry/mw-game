@@ -32,7 +32,8 @@ impl Bot {
         for link in &plan.links {
             *need.entry(INLET_COVER).or_default() += 1 + u32::from(link.outlet > 1);
         }
-        let covers = plan.vents.iter().filter(|v| v.1 > 1).count() + plan.taps.len();
+        let covers =
+            plan.vents.iter().filter(|v| v.1 > 1).count() + plan.taps.len() + plan.covers.len();
         let covers = covers as u32;
         if covers > 0 {
             *need.entry(INLET_COVER).or_default() += covers;

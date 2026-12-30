@@ -38,11 +38,7 @@ fn cable(m: &str) -> &'static str {
 fn is_endpoint(key: &str) -> bool {
     !matches!(
         key,
-        "fluid_pipe"
-            | "creative_source"
-            | "catalyst_bed"
-            | "reaction_coil_t2"
-            | "flare_t3"
+        "fluid_pipe" | "creative_source" | "catalyst_bed" | "reaction_coil_t2" | "flare_t3"
     ) && !key.starts_with("shell_")
         && !key.starts_with("cable")
         && !key.starts_with("port_energy_")
@@ -84,8 +80,16 @@ fn verify(plan: &Plan, routed: &Routed) {
             assert_eq!(occ.get(&c).map(String::as_str), Some("fluid_pipe"));
             assert!(all_pipes.insert(c, rid).is_none());
         }
-        assert!(endpoints.contains(&run.source), "源 {:?} 不是端点", run.source);
-        assert!(endpoints.contains(&run.target), "目标 {:?} 不是端点", run.target);
+        assert!(
+            endpoints.contains(&run.source),
+            "源 {:?} 不是端点",
+            run.source
+        );
+        assert!(
+            endpoints.contains(&run.target),
+            "目标 {:?} 不是端点",
+            run.target
+        );
         assert_ne!(run.source, run.target);
         // 管路连续且无自交分叉。
         for w in run.cells.windows(2) {
@@ -119,9 +123,12 @@ fn verify(plan: &Plan, routed: &Routed) {
         let need_arrow = (run.source[0], run.source[1], run.source[2])
             > (run.target[0], run.target[1], run.target[2]);
         if need_arrow {
-            let face = *arrows
-                .get(&first)
-                .unwrap_or_else(|| panic!("反向管路 {rid} 缺箭头：{:?} -> {:?}", run.source, run.target));
+            let face = *arrows.get(&first).unwrap_or_else(|| {
+                panic!(
+                    "反向管路 {rid} 缺箭头：{:?} -> {:?}",
+                    run.source, run.target
+                )
+            });
             let step = STEPS[usize::from(face)];
             let toward = [first[0] + step[0], first[1] + step[1], first[2] + step[2]];
             let exp = run.cells.get(1).copied().unwrap_or(run.target);
@@ -133,7 +140,10 @@ fn verify(plan: &Plan, routed: &Routed) {
         assert_eq!(occ.get(&vp).map(String::as_str), Some("fluid_pipe"));
         assert!(all_pipes.insert(vp, routed.runs.len() + 1).is_none());
         let under = [vp[0], vp[1] - 1, vp[2]];
-        assert!(endpoints.contains(&under), "火炬立管下方不是端点：{under:?}");
+        assert!(
+            endpoints.contains(&under),
+            "火炬立管下方不是端点：{under:?}"
+        );
         if is_reactor(occ.get(&under).map(String::as_str).unwrap_or("")) {
             assert_eq!(outlet, 1);
         }
@@ -157,6 +167,7 @@ fn verify(plan: &Plan, routed: &Routed) {
     for cov in &routed.covers {
         assert!(pos_of.contains_key(&cov.machine));
         assert!(pos_of.contains_key(&cov.cell));
+        assert!(pos_of[&cov.machine] < pos_of[&cov.cell]);
         assert!(arrow_for(cov.machine, cov.cell) == Some(cov.face));
     }
     // 非反应炉机器北侧头顶必须留空，否则玩家走不到机器北面开窗。
@@ -174,7 +185,10 @@ fn verify(plan: &Plan, routed: &Routed) {
 #[test]
 fn single_reactor_line_and_series_reactors_pass_invariants() {
     let one = Plan {
-        main: vec![stage("water_pump_t1", 1, None), stage("chem_controller_t2", 1, None)],
+        main: vec![
+            stage("water_pump_t1", 1, None),
+            stage("chem_controller_t2", 1, None),
+        ],
         sides: Vec::new(),
     };
     verify(&one, &layout_plan(&one, &single_footprint, &cable));

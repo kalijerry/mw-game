@@ -19,7 +19,7 @@ pub(super) fn place_line(
         .collect();
     let any_reactor = metrics.iter().any(|m| m.reactor);
     let north_bus = if any_reactor {
-        -3
+        metrics.iter().map(|m| m.z_lo).min().unwrap_or(0).min(-1) - 2
     } else {
         metrics.iter().map(|m| m.z_lo).min().unwrap_or(0) - 2
     };

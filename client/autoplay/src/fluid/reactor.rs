@@ -74,9 +74,7 @@ pub(super) fn match_stage_recipe(recipes: &[RecipeRow], stage: &Stage) -> Option
                     .iter()
                     .all(|(k, n)| r.inputs.iter().any(|(ik, in_n)| ik == k && in_n == n));
             let fluid_ok = r.fluid_inputs.len() == fluid_count
-                && r.fluid_inputs
-                    .iter()
-                    .all(|(k, _)| stage.inputs.contains(k));
+                && r.fluid_inputs.iter().all(|(k, _)| stage.inputs.contains(k));
             let first_ok = stage.ml_in == 0
                 || r.fluid_inputs
                     .first()
