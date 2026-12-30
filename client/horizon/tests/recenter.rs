@@ -39,6 +39,12 @@ fn landscape(x: i64, z: i64) -> Cell {
 fn compare(actual: &Field, expected: &Field) {
     assert_eq!(actual.origin, expected.origin);
     assert_eq!(actual.wet, expected.wet);
+    assert_eq!(actual.bounds.len(), expected.bounds.len());
+    for (level, (a, e)) in actual.bounds.iter().zip(&expected.bounds).enumerate() {
+        assert_eq!(a.len(), e.len(), "高度上界第 {level} 层的大小");
+        let mismatch = a.iter().zip(e).position(|(a, e)| a != e);
+        assert_eq!(mismatch, None, "高度上界第 {level} 层");
+    }
     // 数组有百万个元素，失败时只打印第一个出错的格子。
     for i in 0..SIZE * SIZE {
         assert_eq!(actual.ground[i], expected.ground[i], "高度 {i}");
@@ -190,6 +196,18 @@ fn interrupted_windows_keep_complete_rows_and_discard_partial_writes() {
     assert_eq!(take(), direct);
 }
 
+#[test]
+fn cancelled_assembly_can_reuse_all_samples_on_retry() {
+    let mut sampler = Field::sampler();
+    let origin = Field::origin_around([-404, 4200]);
+    let first = sampler.recenter(origin, landscape);
+    let checks = AtomicUsize::new(0);
+    let expired = || checks.fetch_add(1, Ordering::Relaxed) >= 10;
+    let no_sample = |_, _| panic!("同一窗口无需再次取样");
+    assert!(sampler.recenter_until(origin, expired, no_sample).is_none());
+    compare(&sampler.recenter(origin, no_sample), &first);
+}
+
 // 只量合成地形的后台换图，包括整张水色邻域计算，不把计数器和对照耗时算进去。
 fn measure() {
     let mut sampler = Field::sampler();
@@ -206,6 +224,5 @@ fn measure() {
         full += start.elapsed();
         compare(&first, &second);
     }
-    let bytes = SIZE * SIZE * std::mem::size_of::<Cell>();
-    eprintln!("合成地形，单轴每次前进 400 方块，共 6 次，复用 {reused:?}，全量 {full:?}，缓存 {bytes} 字节，每格 {CELL} 方块");
+    eprintln!("合成地形，单轴每次前进 400 方块，共 6 次，复用 {reused:?}，全量 {full:?}，每格 {CELL} 方块");
 }
