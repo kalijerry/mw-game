@@ -10,10 +10,8 @@ use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
 use crate::cells;
 use anyhow::{Context, Result};
-use mw_actions::life::LifeAction;
 use mw_coord::Coord;
-use mw_mod_vitals::{DamageSource, Intent, Op, VitalsDomain, VitalsState};
-use mw_runtime::action::Domain;
+use mw_mod_vitals::DamageSource;
 use mw_session::PlayerId;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
@@ -86,30 +84,6 @@ impl DeathNotice {
         reader.read_exact(&mut raw).await?;
         Self::decode(&raw)
     }
-}
-
-/// 这个动作若致死，死因是什么。`Tick` 的来源由体征域在动手前的副本上预演得出。
-pub(super) fn cause_of(vitals: &VitalsState, player: u64, action: &LifeAction) -> DamageSource {
-    let op = match *action {
-        LifeAction::Damage { cause, .. } => return cause,
-        LifeAction::Tick { dt_ms, env, .. } => Op::Tick { dt_ms, env },
-        _ => return DamageSource::Other,
-    };
-    let intent = Intent {
-        player,
-        expect_rev: None,
-        op,
-    };
-    VitalsDomain::check(vitals, &intent)
-        .ok()
-        .and_then(|c| {
-            c.plan
-                .outcome
-                .death
-                .map(|d| d.source)
-                .or_else(|| c.plan.outcome.hits.last().map(|h| h.source))
-        })
-        .unwrap_or(DamageSource::Other)
 }
 
 /// 受击同步文本里的伤害来源标签，与客户端 `apply_remote_status` 约定一致。

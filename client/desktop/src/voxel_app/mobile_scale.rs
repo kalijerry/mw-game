@@ -52,7 +52,11 @@ pub(super) struct MobileScale {
 impl MobileScale {
     /// 只有自动且能用时域超分时才接管比例。固定比例由调用方照原设置应用。
     pub(super) fn choose(&mut self, size: [u32; 2], tier: Tier, enabled: bool) -> u8 {
-        if !enabled || scaled(size, SCALES[LAST]).iter().any(|&n| n < MIN_DIMENSION) {
+        if !enabled
+            || scaled(size, SCALES[LAST])
+                .iter()
+                .any(|&n| n < MIN_DIMENSION)
+        {
             *self = Self::default();
             return 100;
         }
