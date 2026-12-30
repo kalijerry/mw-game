@@ -42,9 +42,12 @@ impl Preview {
                         self.orbit,
                         ui.visuals().text_color(),
                     );
-                    ui.label(self.snapshot.caption.as_deref().unwrap_or(
-                        "发电机、电缆和粉碎机已就位。",
-                    ));
+                    ui.label(
+                        self.snapshot
+                            .caption
+                            .as_deref()
+                            .unwrap_or("发电机、电缆和粉碎机已就位。"),
+                    );
                     if let Some(machine) = self.snapshot.machines.first() {
                         let total = |items: &[(String, u32)]| -> u64 {
                             items.iter().map(|(_, count)| u64::from(*count)).sum()
@@ -78,13 +81,7 @@ const FACES: [([usize; 4], Vec3, f32); 6] = [
     ([3, 7, 6, 2], Vec3::Y, 1.0),
 ];
 
-fn paint_scene(
-    painter: &Painter,
-    rect: Rect,
-    snap: &SceneSnapshot,
-    orbit: Vec2,
-    text: Color32,
-) {
+fn paint_scene(painter: &Painter, rect: Rect, snap: &SceneSnapshot, orbit: Vec2, text: Color32) {
     let Some(camera) = &snap.camera else {
         return;
     };
@@ -96,9 +93,7 @@ fn paint_scene(
     let up = toward_viewer.cross(right);
     let scale = rect.width().min(rect.height()) / camera.distance.max(3.5);
     let center = rect.center() + egui::vec2(0.0, -2.0);
-    let to_screen = |v: Vec3| {
-        center + egui::vec2(v.dot(right), -v.dot(up)) * scale
-    };
+    let to_screen = |v: Vec3| center + egui::vec2(v.dot(right), -v.dot(up)) * scale;
     let position = |block: &BlockSnapshot| {
         let [x, y, z] = std::array::from_fn(|i| {
             (i128::from(block.pos[i]) - i128::from(camera.focus[i])) as f32
@@ -116,7 +111,11 @@ fn paint_scene(
             _ => (0.45, 0.90, Color32::GRAY, ""),
         };
         let [x, y, z] = position(block).to_array();
-        let depth = if block.block == "base:cable" { 0.17 } else { half };
+        let depth = if block.block == "base:cable" {
+            0.17
+        } else {
+            half
+        };
         let corners = [
             Vec3::new(x - half, y, z - depth),
             Vec3::new(x + half, y, z - depth),

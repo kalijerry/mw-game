@@ -134,23 +134,65 @@ impl Sense {
         sight(&mut self.hidden, &mut self.seen, game, eye, home, turn);
     }
 
+    /// 全知模式下立即扫完当前附近全部已载入区块，避免备料前还在等分帧扫描。
+    pub fn scan_all_loaded(&mut self, game: &VoxelGame) {
+        if !self.all {
+            return;
+        }
+        let p = game.player();
+        let eye = p.body.pos.as_vec3() + Vec3::Y * p.cfg.eye_height;
+        let home = chunk_of(BlockPos::new(
+            eye.x as Coord,
+            eye.y as Coord,
+            eye.z as Coord,
+        ));
+        for r in 0i32..=6 {
+            for x in -r..=r {
+                for y in -r.min(3)..=r.min(3) {
+                    for z in -r..=r {
+                        let c = [home[0] + coord(x), home[1] + coord(y), home[2] + coord(z)];
+                        if x.abs().max(z.abs()).max(y.abs()) != r || self.hidden.contains_key(&c) {
+                            continue;
+                        }
+                        self.scan(game, c);
+                    }
+                }
+            }
+        }
+    }
+
+    /// 已知的这种方块离 `from` 最近的距离（格），没有则返回 `None`。
+    pub fn nearest_dist(&self, block: BlockId, from: Vec3) -> Option<f32> {
+        let set = self.seen.get(&block)?;
+        set.iter()
+            .filter(|p| !self.barred.contains(*p))
+            .map(|p| center(BlockPos::new(p[0], p[1], p[2])).distance(from))
+            .min_by(f32::total_cmp)
+    }
+
     fn scan(&mut self, game: &VoxelGame, c: [Coord; 3]) -> bool {
         let at = BlockPos::new(
             c[0] * coord(CHUNK_SIZE),
             c[1] * coord(CHUNK_SIZE),
             c[2] * coord(CHUNK_SIZE),
         );
-        let corners = [
-            [-1, 0, 0],
-            [16, 0, 0],
-            [0, -1, 0],
-            [0, 16, 0],
-            [0, 0, -1],
-            [0, 0, 16],
-            [0, 0, 0],
-        ];
-        if corners.iter().any(|d| game.block(at.offset(*d)).is_none()) {
-            return false;
+        if self.all {
+            if game.block(at).is_none() || game.block(at.offset([15, 15, 15])).is_none() {
+                return false;
+            }
+        } else {
+            let corners = [
+                [-1, 0, 0],
+                [16, 0, 0],
+                [0, -1, 0],
+                [0, 16, 0],
+                [0, 0, -1],
+                [0, 0, 16],
+                [0, 0, 0],
+            ];
+            if corners.iter().any(|d| game.block(at.offset(*d)).is_none()) {
+                return false;
+            }
         }
         let (mut list, mut veins) = (Vec::new(), Vec::new());
         for i in 0..16 {

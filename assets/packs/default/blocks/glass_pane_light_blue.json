@@ -1,0 +1,60 @@
+{
+  "base:glass_pane_light_blue": {
+    "faces": {
+      "all": "glass_light_blue"
+    },
+    "inside": {
+      "tint": "#74c8e8"
+    },
+    "joins": "line",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_light_blue",
+            "east": "glass_light_blue",
+            "north": "glass_light_blue",
+            "south": "glass_light_blue",
+            "up": "glass_edge_light_blue",
+            "west": "glass_light_blue"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_light_blue",
+            "east": "glass_light_blue",
+            "north": "glass_light_blue",
+            "south": "glass_light_blue",
+            "up": "glass_edge_light_blue",
+            "west": "glass_light_blue"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}

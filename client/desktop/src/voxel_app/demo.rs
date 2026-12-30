@@ -218,12 +218,12 @@ impl Play {
                 .looked_at
                 .as_ref()
                 .is_some_and(|look| look.block() == sample::CRUSHER),
-            mw_ui::Screen::Inventory(_) | mw_ui::Screen::Creative(_) | mw_ui::Screen::Recipes(_) => {
-                self.vui.ui.demo_item(self.cursor).is_some_and(|id| {
-                    let key = self.vui.ui.items().get(id).key.as_str();
-                    matches!(key, "crusher" | sample::CRUSHER)
-                })
-            }
+            mw_ui::Screen::Inventory(_)
+            | mw_ui::Screen::Creative(_)
+            | mw_ui::Screen::Recipes(_) => self.vui.ui.demo_item(self.cursor).is_some_and(|id| {
+                let key = self.vui.ui.items().get(id).key.as_str();
+                matches!(key, "crusher" | sample::CRUSHER)
+            }),
             _ => false,
         }
     }
