@@ -13,7 +13,6 @@ factory = [
     "dep:mw-fluidfield",
     "dep:mw-logistics",
     "dep:mw-machine",
-    "dep:mw-mod-fluidfield",
     "dep:mw-mod-logistics",
     "dep:mw-mod-structure",
     "mw-packs/factory",
@@ -96,7 +95,6 @@ glam.workspace = true
 mw-content = { path = "../../crates/mw-content", optional = true }
 mw-factory-host = { path = "../../crates/mw-factory-host", optional = true }
 mw-mod-structure = { path = "../../crates/mw-mod-structure", optional = true }
-mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield", optional = true }
 mw-mod-logistics = { path = "../../crates/mw-mod-logistics", optional = true }
 mw-machine = { path = "../../crates/mw-machine", optional = true }
 mw-logistics = { path = "../../crates/mw-logistics", optional = true }

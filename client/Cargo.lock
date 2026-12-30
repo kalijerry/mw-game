@@ -3718,7 +3718,6 @@ dependencies = [
  "mw-mod-drops",
  "mw-mod-environment",
  "mw-mod-farm",
- "mw-mod-fluidfield",
  "mw-mod-logistics",
  "mw-mod-magic",
  "mw-mod-player",
