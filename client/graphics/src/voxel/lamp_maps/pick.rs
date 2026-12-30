@@ -1,10 +1,10 @@
 //! 哪几盏灯占着灯影图：取离相机最近的，灯和周围区块都没变就不重画。
 use super::super::chunk_table::ChunkTable;
 use super::super::select;
-use super::casters::Casters;
+use super::casters::{Casters, ALL_FACES};
 use super::LAMPS;
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use mw_scene::voxel::lamps::Lamp;
 
 /// 这么多格以外的灯不投影子。
@@ -33,10 +33,18 @@ pub struct Entry {
 pub struct Held {
     pub lamp: Lamp,
     fade: f32,
-    /// 画图时周围区块的样子；还没画过时为 `None`。
-    pub drawn: Option<u64>,
-    /// 与这盏灯的重画标记一起更新，六面共用。
+    /// 六个图层是否都已初始化。
+    pub drawn: bool,
+    /// 六面共用的投影区块与未提交的改动。
     pub(super) casters: Casters,
+}
+
+impl Held {
+    /// 只在这一盏灯的所有待画面都录入命令后提交。
+    pub fn recorded(&mut self) {
+        self.drawn = true;
+        self.casters.dirty = 0;
+    }
 }
 
 /// 各套图现在归谁。
@@ -47,13 +55,14 @@ pub struct Roster {
     near: Vec<(f32, Lamp)>,
     /// 表不变时，有灯的槽位也不变；只重算这些灯离镜头多远。
     slots: Vec<u32>,
+    order: Vec<usize>,
     version: Option<u64>,
     eye: Option<Vec3>,
 }
 
 impl Roster {
     /// 原地转头时排名不变，延到本帧的灯影仍要接着画。
-    fn rank_nearby(&mut self, table: &ChunkTable, eye: Vec3) {
+    fn rank_nearby(&mut self, table: &ChunkTable, eye: Vec3) -> bool {
         if self.version != Some(table.version()) {
             self.version = Some(table.version());
             self.slots.clear();
@@ -61,7 +70,7 @@ impl Roster {
                 (0..table.len() as u32).filter(|&slot| !table.chunk(slot).lamps.is_empty()),
             );
         } else if self.eye == Some(eye) {
-            return;
+            return false;
         }
         self.eye = Some(eye);
         self.near.clear();
@@ -88,22 +97,40 @@ impl Roster {
             let place = |l: &Lamp| l.at.map(f32::to_bits);
             (a.0.total_cmp(&b.0)).then_with(|| place(&a.1).cmp(&place(&b.1)))
         });
+        true
     }
 
-    /// 让离 `eye` 最近的灯占着图，返回这一帧要重画的位置，近的在前。
-    pub fn choose(&mut self, table: &ChunkTable, eye: Vec3) -> Vec<(usize, u64)> {
-        self.rank_nearby(table, eye);
-        let cut = self.near.get(LAMPS).map_or(REACH, |(away, _)| *away);
+    fn keep_slots(&mut self, table: &ChunkTable, projections: &[Mat4; 6]) {
         let near = &self.near[..self.near.len().min(LAMPS)];
-        for held in &mut self.held {
-            if held
-                .as_ref()
-                .is_some_and(|h| !near.iter().any(|(_, lamp)| *lamp == h.lamp))
-            {
-                *held = None;
+        for slot in 0..LAMPS {
+            let Some(old) = self.held[slot].as_ref().map(|h| h.lamp) else {
+                continue;
+            };
+            if near.iter().any(|(_, lamp)| *lamp == old) {
+                continue;
+            }
+            // 优先保留仍在排名里的原灯。同位置和半径的灯只在彼此交接时复用图层。
+            let replacement = near.iter().map(|&(_, lamp)| lamp).find(|lamp| {
+                lamp.at == old.at
+                    && lamp.level == old.level
+                    && self.held.iter().flatten().all(|h| h.lamp != *lamp)
+            });
+            if let Some(lamp) = replacement {
+                let held = self.held[slot].as_mut().unwrap();
+                held.casters.update(table, &lamp, projections);
+                // 新灯先走清单，直到有符合当前投影体的图。
+                held.drawn &= held.casters.dirty == 0;
+                held.lamp = lamp;
+            } else {
+                self.held[slot] = None;
             }
         }
-        let mut stale = Vec::new();
+    }
+
+    fn assign_slots(&mut self) {
+        let cut = self.near.get(LAMPS).map_or(REACH, |(away, _)| *away);
+        let near = &self.near[..self.near.len().min(LAMPS)];
+        self.order.clear();
         for &(away, lamp) in near {
             let same = |h: &Option<Held>| h.as_ref().is_some_and(|h| h.lamp == lamp);
             let Some(slot) = (self.held.iter().position(same))
@@ -114,25 +141,73 @@ impl Roster {
             let held = self.held[slot].get_or_insert_with(|| Held {
                 lamp,
                 fade: 0.,
-                drawn: None,
+                drawn: false,
                 casters: Casters::default(),
             });
             held.fade = ((cut - away) / FADE).clamp(0., 1.);
-            let now = held.casters.update(table, &lamp);
-            if held.drawn != Some(now) {
-                stale.push((slot, now));
+            if !self.order.contains(&slot) {
+                self.order.push(slot);
+            }
+        }
+    }
+
+    /// 让离 `eye` 最近的灯占着图，返回本帧重画的槽和面掩码，近的在前。
+    pub fn choose(
+        &mut self,
+        table: &ChunkTable,
+        eye: Vec3,
+        projections: &[Mat4; 6],
+    ) -> Vec<(usize, u8)> {
+        mw_trace::zone!("draw.scene.lamps.choose");
+        if self.rank_nearby(table, eye) {
+            self.keep_slots(table, projections);
+            self.assign_slots();
+        }
+        let mut stale = Vec::new();
+        for &slot in &self.order {
+            let held = self.held[slot].as_mut().unwrap();
+            held.casters.update(table, &held.lamp, projections);
+            let mask = if held.drawn {
+                held.casters.dirty
+            } else {
+                ALL_FACES
+            };
+            if mask != 0 {
+                stale.push((slot, mask));
             }
         }
         // 刚进世界时一张都没有，一次画齐。
-        if self.held.iter().flatten().any(|h| h.drawn.is_some()) {
-            stale.truncate(PER_FRAME);
+        let budget = if self.held.iter().flatten().any(|h| h.drawn) {
+            PER_FRAME
+        } else {
+            LAMPS
+        };
+        if mw_trace::recording() {
+            let count_faces = |jobs: &[(usize, u8)]| -> u32 {
+                jobs.iter().map(|(_, mask)| mask.count_ones()).sum()
+            };
+            let split = stale.len().min(budget);
+            let (due, deferred) = stale.split_at(split);
+            let all = self.held.iter().flatten().count() as u32 * ALL_FACES.count_ones();
+            let redrawn = count_faces(due);
+            let pending = count_faces(deferred);
+            static HIT: mw_trace::Site =
+                mw_trace::Site::new("lamp shadow faces reused", file!(), line!());
+            static DRAW: mw_trace::Site =
+                mw_trace::Site::new("lamp shadow faces redrawn", file!(), line!());
+            static WAIT: mw_trace::Site =
+                mw_trace::Site::new("lamp shadow faces deferred", file!(), line!());
+            mw_trace::plot(&HIT, f64::from(all - redrawn - pending));
+            mw_trace::plot(&DRAW, f64::from(redrawn));
+            mw_trace::plot(&WAIT, f64::from(pending));
         }
+        stale.truncate(budget);
         stale
     }
 
     pub fn entries(&self) -> [Entry; LAMPS] {
         self.held.each_ref().map(|held| match held {
-            Some(h) if h.drawn.is_some() => entry(&h.lamp, h.fade),
+            Some(h) if h.drawn => entry(&h.lamp, h.fade),
             _ => Entry::zeroed(),
         })
     }
@@ -148,7 +223,7 @@ impl Roster {
                 break;
             }
             let mapped = (self.held.iter().flatten())
-                .find(|h| h.lamp == *lamp && h.drawn.is_some())
+                .find(|h| h.lamp == *lamp && h.drawn)
                 .map_or(0., |h| h.fade);
             let part = (1. - mapped).min(((cut - away) / FADE).clamp(0., 1.));
             if part > 0. {
@@ -191,67 +266,4 @@ pub(in crate::voxel) fn tint(lamp: &Lamp) -> Vec3 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn lamps_facing_away_wait_behind_the_others() {
-        let lamp = |side| Lamp {
-            panel: [0; 2],
-            at: [0.; 3],
-            color: [255; 3],
-            level: 14,
-            side,
-        };
-        let eye = Vec3::new(0., 3., 0.);
-        assert_eq!(rank(&lamp([0; 3]), eye), 3.);
-        assert_eq!(rank(&lamp([0, 1, 0]), eye), 3.);
-        assert_eq!(rank(&lamp([0, -1, 0]), eye), 3. + BEHIND);
-    }
-
-    #[test]
-    fn a_fading_map_and_the_list_add_up_to_one_lamp() {
-        let lamp = |x: f32| Lamp {
-            panel: [0; 2],
-            at: [x, 0., 0.],
-            color: [255; 3],
-            level: 14,
-            side: [0; 3],
-        };
-        let mut roster = Roster {
-            near: vec![(3., lamp(3.)), (20., lamp(20.)), (45., lamp(45.))],
-            ..Default::default()
-        };
-        roster.held[2] = Some(Held {
-            lamp: lamp(3.),
-            fade: 0.25,
-            drawn: Some(1),
-            casters: Casters::default(),
-        });
-        let mut list = [Entry::zeroed(); 8];
-        roster.rest(&mut list);
-        let parts = list.map(|e| e.color[3]);
-        assert_eq!(parts[..4], [0.75, 1., 0.5, 0.]);
-        assert_eq!(roster.entries()[2].color[3] + parts[0], 1.);
-        // 图还没画好的灯全由清单算。
-        roster.held[2].as_mut().unwrap().drawn = None;
-        roster.rest(&mut list);
-        assert_eq!(list[0].color[3], 1.);
-    }
-
-    #[test]
-    fn coloured_lamps_are_as_bright_as_fire() {
-        let lamp = |color| Lamp {
-            panel: [0; 2],
-            at: [0.; 3],
-            color,
-            level: 14,
-            side: [0; 3],
-        };
-        let luma = |c: Vec3| c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
-        let (fire, green) = (tint(&lamp([255; 3])), tint(&lamp([40, 255, 60])));
-        assert!(fire.x > 2.5 * fire.z);
-        assert!(green.y > 4. * green.x);
-        assert!((luma(fire) - luma(green)).abs() < 0.01);
-    }
-}
+mod tests;

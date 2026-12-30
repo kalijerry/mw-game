@@ -10,7 +10,6 @@ use crate::gpu_timer::GpuTimer;
 use crate::pipeline::DEPTH;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
-use mw_scene::voxel::Frustum;
 use pick::{Entry, Roster};
 use wgpu::*;
 
@@ -196,52 +195,55 @@ impl VoxelRenderer {
                 .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
             return;
         }
-        for (slot, now) in maps.roster.choose(&self.chunks, eye) {
-            let Some(held) = &mut maps.roster.held[slot] else {
-                continue;
-            };
-            held.drawn = Some(now);
-            let at = Vec3::from(held.lamp.at);
-            let faces = turned.map(|m| Face {
-                view_proj: m.to_cols_array(),
-                at: at.extend(0.).into(),
-                pad: [0.; 44],
-            });
-            let first = slot * 6;
-            let start = STRIDE * first as u64;
-            self.queue
-                .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
-            for (k, m) in turned.iter().enumerate() {
-                let sees = Frustum::from_view_proj(*m * Mat4::from_translation(-at));
-                let casters = held.casters.visible(&sees);
-                maps.order.sort(&self.chunks, at, casters);
-                select::plan_opaque(
-                    &self.chunks,
-                    &maps.order,
-                    Facing::Eye(at),
-                    &mut maps.scratch,
-                    &mut maps.plan,
-                );
-                let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                    label: Some("lamp shadow"),
-                    color_attachments: &[],
-                    depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                        view: &maps.layers[first + k],
-                        depth_ops: Some(Operations {
-                            load: LoadOp::Clear(1.),
-                            store: StoreOp::Store,
-                        }),
-                        stencil_ops: None,
-                    }),
-                    ..Default::default()
-                });
-                pass.set_pipeline(pipeline);
-                for (i, group) in self.groups.iter().enumerate() {
-                    pass.set_bind_group(i as u32, group, &[]);
+        let jobs = maps.roster.choose(&self.chunks, eye, &turned);
+        {
+            mw_trace::zone!("draw.scene.lamps.record");
+            for (slot, mask) in jobs {
+                let held = maps.roster.held[slot].as_mut().unwrap();
+                let at = Vec3::from(held.lamp.at);
+                let first = slot * 6;
+                let start = STRIDE * first as u64;
+                if !held.drawn {
+                    let faces = turned.map(|m| Face {
+                        view_proj: m.to_cols_array(),
+                        at: at.extend(0.).into(),
+                        pad: [0.; 44],
+                    });
+                    self.queue
+                        .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
                 }
-                let offset = (start + STRIDE * k as u64) as u32;
-                pass.set_bind_group(3, &maps.face_group, &[offset]);
-                record_plan(&mut pass, &self.arena, &maps.plan, None);
+                for k in (0..6).filter(|&k| mask & (1 << k) != 0) {
+                    let casters = held.casters.visible(k);
+                    maps.order.sort(&self.chunks, at, casters);
+                    select::plan_opaque(
+                        &self.chunks,
+                        &maps.order,
+                        Facing::Eye(at),
+                        &mut maps.scratch,
+                        &mut maps.plan,
+                    );
+                    let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                        label: Some("lamp shadow"),
+                        color_attachments: &[],
+                        depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                            view: &maps.layers[first + k],
+                            depth_ops: Some(Operations {
+                                load: LoadOp::Clear(1.),
+                                store: StoreOp::Store,
+                            }),
+                            stencil_ops: None,
+                        }),
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(pipeline);
+                    for (i, group) in self.groups.iter().enumerate() {
+                        pass.set_bind_group(i as u32, group, &[]);
+                    }
+                    let offset = (start + STRIDE * k as u64) as u32;
+                    pass.set_bind_group(3, &maps.face_group, &[offset]);
+                    record_plan(&mut pass, &self.arena, &maps.plan, None);
+                }
+                held.recorded();
             }
         }
         block.lamps = maps.roster.entries();
