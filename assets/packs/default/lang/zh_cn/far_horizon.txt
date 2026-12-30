@@ -1,0 +1,2 @@
+settings.field.basic_horizon = 最低档超远视距
+settings.desc.basic_horizon = 光影选最低时也画两公里内的远处地形轮廓。更高档位本来就有。
