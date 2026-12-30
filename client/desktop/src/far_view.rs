@@ -38,6 +38,8 @@ impl Requests {
 const RECENTER: i32 = 384;
 
 mod aerial;
+#[cfg(test)]
+mod aerial_tests;
 mod drive;
 mod outer;
 mod stream;

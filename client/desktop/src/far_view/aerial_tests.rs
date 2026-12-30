@@ -1,9 +1,5 @@
 //! 验证高空地表移交给绘制端的增量，模拟相机转身、跳转和停止不动。
-#[path = "../src/far_view/stream.rs"]
-mod stream;
-#[path = "../src/far_view/tiles.rs"]
-mod tiles;
-
+use super::{stream, tiles};
 use mw_horizon::orbit::{plan, Node, View};
 use mw_play::FarTerrain;
 use mw_world::Coord;
