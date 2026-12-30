@@ -88,8 +88,10 @@ fn crossing(span: vec2<f32>, y0: f32, y1: f32, climb: f32, t0: f32) -> Cross {
     if (span.x >= span.y) { return Cross(-1.0, false); }
     // 跨格时多走的一小步会略低于顶面，那不算撞在侧面上。
     if (y0 > span.x && y0 <= span.y - 0.1) { return Cross(t0, true); }
-    if (y0 > span.y - 0.1 && y1 <= span.y) { return Cross(max(t0, (span.y - u.eye.y) / climb), false); }
-    if (y0 <= span.x && y1 > span.x) { return Cross(max(t0, (span.x - u.eye.y) / climb), false); }
+    // 很薄的一段可能同时满足两侧的判定，沿用顶面优先。
+    let enter_top = y0 > span.y - 0.1 && y1 <= span.y;
+    let enter_bottom = y0 <= span.x && y1 > span.x;
+    if (enter_top || enter_bottom) { return Cross(max(t0, (select(span.x, span.y, enter_top) - u.eye.y) / climb), false); }
     return Cross(-1.0, false);
 }
 
