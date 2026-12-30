@@ -39,19 +39,32 @@ impl LocalHost {
 
     /// 停住或继续。停住时等待正在做的那一拍做完后返回，之后世界不推进、操作不发、在场租约不走。
     pub fn set_paused(&self, session: &NetSession, paused: bool) {
-        if paused {
-            session.hold(true);
-        }
+        self.change_pause(session, paused, true);
+    }
+
+    /// 请求停住或继续。暂停立即阻止新的一拍并冻结后续操作，在途的一拍结束后停住在场租约时钟。
+    /// 有在途的一拍时立即返回。可用 [Self::is_paused] 查询是否已经停住。
+    pub fn request_paused(&self, session: &NetSession, paused: bool) {
+        self.change_pause(session, paused, false);
+    }
+
+    fn change_pause(&self, session: &NetSession, paused: bool, wait_for_tick: bool) {
         if let Some(ticker) = &self.ticker {
-            ticker.set_paused(paused);
-        }
-        self.service.set_paused(paused);
-        if !paused {
-            session.hold(false);
+            ticker.change_pause(&self.service, paused, wait_for_tick, |held| {
+                session.hold(held)
+            });
+        } else {
+            if paused {
+                session.hold(true);
+            }
+            self.service.set_paused(paused);
+            if !paused {
+                session.hold(false);
+            }
         }
     }
 
-    /// 是否停住。
+    /// 是否已确认停住，且在场租约时钟也已停住。
     pub fn is_paused(&self) -> bool {
         self.service.is_paused()
     }

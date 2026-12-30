@@ -220,10 +220,7 @@ impl Play {
         let (Some(host), Some(session)) = (&self.host, &self.net) else {
             return;
         };
-        let paused = self.vui.ui.paused();
-        if host.is_paused() != paused {
-            host.set_paused(session, paused);
-        }
+        host.request_paused(session, self.vui.ui.paused());
         let problems = host.take_problems();
         self.tell_problems(problems);
         let failed = self.overlay.save_in_turn();
