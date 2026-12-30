@@ -1,3 +1,5 @@
+//! 只追加会话方块名称表及其更新载荷编解码。
+
 use crate::{
     codec::{bytes, put, Input},
     WireError,
@@ -5,9 +7,12 @@ use crate::{
 use mw_world::{BlockRegistry, IdRemap, NameTable};
 use std::sync::Arc;
 
+/// 一段只追加的线上方块名称表更新。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableUpdate {
+    /// 接收端应已同步的条目总数。
     pub base_len: u32,
+    /// 自 `base_len` 起追加的方块名称列表。
     pub names: Vec<String>,
 }
 
@@ -17,9 +22,11 @@ pub struct SessionTable {
     names: Arc<Vec<String>>,
 }
 impl SessionTable {
+    /// 创建空的会话方块名称表。
     pub fn new() -> Self {
         Self::default()
     }
+    /// 按只追加语义应用更新；起点不匹配返回 [`WireError::TableGap`]，长度溢出返回 [`WireError::BadPalette`]。
     pub fn apply(&mut self, u: &TableUpdate) -> Result<(), WireError> {
         if u.base_len != self.len() {
             return Err(WireError::TableGap {
@@ -33,9 +40,11 @@ impl SessionTable {
         Arc::make_mut(&mut self.names).extend_from_slice(&u.names);
         Ok(())
     }
+    /// 返回当前已同步的方块名称总数。
     pub fn len(&self) -> u32 {
         self.names.len() as u32
     }
+    /// 名称表是否为空。
     pub fn is_empty(&self) -> bool {
         self.names.is_empty()
     }
@@ -56,10 +65,12 @@ impl SessionTable {
             names: self.names[base_len as usize..].to_vec(),
         })
     }
+    /// 按名称顺序将当前线上表映射到本机 [`BlockRegistry`] 的方块编号重映射表。
     pub fn remap_to(&self, reg: &dyn BlockRegistry) -> IdRemap {
         NameTable::from_names(self.names.to_vec()).remap_to(reg)
     }
 }
+/// 将 [`TableUpdate`] 编码为规范变长整数载荷。
 pub fn encode_table(u: &TableUpdate) -> Vec<u8> {
     let mut out = Vec::new();
     put(&mut out, u.base_len.into());
@@ -69,6 +80,7 @@ pub fn encode_table(u: &TableUpdate) -> Vec<u8> {
     }
     out
 }
+/// 解码方块名称表更新载荷，拒绝长度溢出、非法 UTF-8 与尾部多余字节。
 pub fn decode_table(payload: &[u8]) -> Result<TableUpdate, WireError> {
     let mut input = Input::new(payload)?;
     let base_len = input.small()?;

@@ -21,6 +21,7 @@ pub enum BobberWireState {
 }
 
 impl BobberWireState {
+    /// 从线上字节值解析浮漂阶段；未知取值返回 `None`。
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0 => Some(Self::Flying),
@@ -35,11 +36,17 @@ impl BobberWireState {
 /// 一根已抛出的浮漂的定长复制载荷。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BobberPayload {
+    /// 抛出该浮漂的玩家编号。
     pub owner: u64,
+    /// 当前浮漂阶段。
     pub state: BobberWireState,
+    /// 线速度，单位毫米/秒（`[x, y, z]`）。
     pub vel_mm_s: [i32; 3],
+    /// 预计咬钩时刻（游戏毫秒）。
     pub bite_at_ms: u64,
+    /// 水花轨迹随机种子。
     pub trail_seed: u64,
+    /// 是否处于开放水域。
     pub open_water: bool,
 }
 
