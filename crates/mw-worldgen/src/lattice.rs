@@ -2,6 +2,7 @@
 
 use crate::access::SIZE;
 use crate::hash::{below, Partial, GENERATOR_VERSION};
+use mw_world::Coord;
 
 /// 格点之间沿 x、z 做整数线性插值：a + ⌊(b − a) × 偏移 ÷ 间距⌋。
 pub fn lerp_floor(a: i64, b: i64, offset: i64, spacing: i64) -> i64 {
@@ -69,8 +70,14 @@ impl Layer {
 
     /// 准备一个区块范围内要用的三维格点，之后逐列取值不再算散列。`origin` 是区块最小角。
     pub fn block3(&self, seed: i64, origin: [i64; 3]) -> Block3 {
+        self.block3_span(seed, origin, origin[1] + SIZE - 1)
+    }
+
+    /// 末端高度为闭区间。洞穴石柱需在本区块外找到空洞的两个端点。
+    pub(crate) fn block3_span(&self, seed: i64, origin: [Coord; 3], top: Coord) -> Block3 {
+        let [x, _, z] = origin;
         let first = origin.map(|v| v.div_euclid(self.spacing));
-        let last = origin.map(|v| (v + SIZE - 1).div_euclid(self.spacing) + 1);
+        let last = [x + SIZE - 1, top, z + SIZE - 1].map(|v| v.div_euclid(self.spacing) + 1);
         let count: [usize; 3] = std::array::from_fn(|i| (last[i] - first[i] + 1) as usize);
         let start = Partial::new_versioned(self.version, seed, self.purpose);
         let mut nodes = Vec::with_capacity(count.iter().product());
@@ -117,6 +124,7 @@ impl Block3 {
         Column3 {
             spacing: s,
             first: self.first[1],
+            count: self.count[1],
             planes,
         }
     }
@@ -126,10 +134,17 @@ impl Block3 {
 pub struct Column3 {
     spacing: i64,
     first: i64,
+    count: usize,
     planes: [i64; SIZE as usize + 1],
 }
 
 impl Column3 {
+    /// 插值值介于格点最小值和最大值之间，整列在区间外可跳过逐格检查。
+    pub(crate) fn may_enter(&self, low: i64, high: i64) -> bool {
+        let planes = &self.planes[..self.count];
+        planes.iter().any(|&p| p >= low) && planes.iter().any(|&p| p <= high)
+    }
+
     /// 与 [`Layer::sample3`] 结果相同。`y` 必须在区块范围内。
     pub fn at(&self, y: i64) -> i64 {
         let (gy, oy) = cell(y, self.spacing);

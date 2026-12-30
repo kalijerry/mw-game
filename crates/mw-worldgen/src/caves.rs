@@ -4,6 +4,9 @@ use crate::access::{ChunkAccess, SIZE};
 use crate::generator::{GenCtx, Stage};
 use crate::lattice::Layer;
 
+mod span;
+pub(crate) use span::CaveSpan;
+
 /// 裂谷只在门控噪声高于此值的地方出现，约占半数面积。
 const RAVINE_GATE: i64 = 0;
 
@@ -82,6 +85,14 @@ impl Stage for CaveStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
+        if oy + SIZE <= 2
+            || ctx
+                .height
+                .surface_bounds(ctx.seed, ox, oz)
+                .is_some_and(|(_, high)| oy > high - 4)
+        {
+            return;
+        }
         // 噪声格点整个区块只算一次，第一次用到时才算；判定与 [`CaveStage::is_cave`] 相同。
         let mut fields = None;
         for z in oz..oz + SIZE {
@@ -92,21 +103,18 @@ impl Stage for CaveStage {
                 if ys.is_empty() {
                     continue;
                 }
-                let [a, b, cavern] = fields.get_or_insert_with(|| {
-                    [&self.tunnel_a, &self.tunnel_b, &self.cavern]
-                        .map(|l| l.block3(ctx.seed, [ox, oy, oz]))
+                let fields = fields.get_or_insert_with(|| {
+                    CaveSpan::new(self, ctx.seed, [ox, oy, oz], oy + SIZE - 1)
+                        .expect("一个区块的格点可放进列缓冲区")
                 });
-                let (a, b) = (a.column(x, z), b.column(x, z));
-                let cavern = (oy < CAVERN_TOP).then(|| cavern.column(x, z));
-                let ravine = self.ravine_at(ctx.seed, x, z);
-                for y in ys {
-                    let w = self.tunnel_width;
-                    let open = (a.at(y).abs() < w && b.at(y).abs() < w)
-                        || (y < CAVERN_TOP
-                            && cavern.as_ref().is_some_and(|c| c.at(y) > CAVERN_FROM))
-                        || ravine.as_ref().is_some_and(|r| r.contains(y));
-                    if open && chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c)) {
-                        chunk.set(x, y, z, ctx.palette.air);
+                let column = fields.column(self, ctx.seed, x, z);
+                if !column.is_empty() {
+                    for y in ys {
+                        if column.is_cave(y)
+                            && chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
+                        {
+                            chunk.set(x, y, z, ctx.palette.air);
+                        }
                     }
                 }
             }

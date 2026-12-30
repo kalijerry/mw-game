@@ -23,6 +23,9 @@ pub(crate) struct Strata {
 }
 
 impl Strata {
+    /// 两种盖层都够不到的深度直接保留原岩。
+    pub(crate) const MAX_DEPTH: i64 = 14;
+
     pub(crate) fn column(ctx: &GenCtx, biome: Biome, x: i64, z: i64) -> Self {
         let d = &ctx.palette.decor;
         let dry = matches!(biome, Biome::RedSand | Biome::Scrub | Biome::GravelFlat);
@@ -39,7 +42,7 @@ impl Strata {
         Strata {
             cap: if dry { d.sandstone } else { d.limestone },
             cap_depth: if patchy {
-                5 + below(hash2(ctx.seed, 0x830, x, z), 10) as i64
+                5 + below(hash2(ctx.seed, 0x830, x, z), (Self::MAX_DEPTH - 4) as u64) as i64
             } else {
                 0
             },

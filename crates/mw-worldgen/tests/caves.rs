@@ -57,3 +57,37 @@ fn cave_plants_grow_on_cave_floors_and_some_glow() {
     assert!(plants > 50, "plants {plants}");
     assert!(glowing > 5, "glowing plants {glowing}");
 }
+
+#[test]
+fn cached_cave_fields_match_single_cell_sampling() {
+    use mw_world::Coord;
+    use mw_worldgen::{Slab, Stage};
+
+    let g = make(42);
+    let ctx = g.ctx();
+    let p = ctx.palette;
+    for spacing in [1, 24] {
+        let mut cave = CaveStage::default();
+        cave.tunnel_a.spacing = spacing;
+        for pos in [
+            ChunkPos::new(-3, -1, 5),
+            ChunkPos::new(-3, 0, 5),
+            ChunkPos::new(-3, 1, 5),
+            ChunkPos::new(-3, 2, 5),
+            ChunkPos::new(-2, 3, 5),
+            ChunkPos::new(-2, 4, 5),
+        ] {
+            let mut slab = Slab::new(pos, p.stone);
+            let origin = pos.origin();
+            cave.apply(&ctx, &mut slab);
+            for (local, block) in slab.chunk.iter() {
+                let x = origin.x + Coord::from(local.x);
+                let y = origin.y + Coord::from(local.y);
+                let z = origin.z + Coord::from(local.z);
+                let h = ctx.height.surface(ctx.seed, x, z);
+                let open = (2..=h - 4).contains(&y) && cave.is_cave(ctx.seed, x, y, z);
+                assert_eq!(block, if open { p.air } else { p.stone }, "{x} {y} {z}");
+            }
+        }
+    }
+}
