@@ -5,6 +5,7 @@ use crate::spatial::Capsule;
 const VERSION: u8 = 1;
 
 impl Capsule {
+    /// 将封存件编码为游程压缩字节。
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut o = vec![VERSION, self.edge as u8];
         o.extend_from_slice(&(self.names.len() as u16).to_le_bytes());
@@ -23,6 +24,7 @@ impl Capsule {
         o
     }
 
+    /// 从字节解码封存件。
     pub fn from_bytes(bytes: &[u8]) -> Result<Capsule, String> {
         let mut r = bytes;
         let mut take = |n: usize| -> Result<&[u8], String> {

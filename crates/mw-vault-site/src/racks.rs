@@ -15,8 +15,10 @@ use crate::topology::RackList;
 /// 一个盘架的盘位数。
 pub const SLOTS: usize = 8;
 
+/// 一张存储盘的类型别名。
 pub type Disk = Store;
 
+/// 世界中全部盘架的盘位表及对应的网络库存索引。
 #[derive(Clone, Debug, Default)]
 pub struct Racks {
     pub(crate) racks: BTreeMap<BlockPos, [Option<Disk>; SLOTS]>,
@@ -25,6 +27,7 @@ pub struct Racks {
 }
 
 impl Racks {
+    /// 创建一个空的盘架表。
     pub fn new() -> Self {
         Self::default()
     }
@@ -42,6 +45,7 @@ impl Racks {
         }
     }
 
+    /// 取出 `rack` 第 `slot` 盘位上的盘。
     pub fn eject(&mut self, rack: BlockPos, slot: usize) -> Option<Disk> {
         let disk = self.racks.get_mut(&rack)?.get_mut(slot)?.take()?;
         self.nets.track(rack, slot, &disk, false);
@@ -136,12 +140,14 @@ impl Racks {
         slots.into_iter().flatten().collect()
     }
 
+    /// 返回 `rack` 当前装有的盘数。
     pub fn disks_in(&self, rack: BlockPos) -> usize {
         self.racks
             .get(&rack)
             .map_or(0, |s| s.iter().flatten().count())
     }
 
+    /// 查看 `rack` 第 `slot` 盘位上的盘。
     pub fn disk(&self, rack: BlockPos, slot: usize) -> Option<&Disk> {
         self.racks.get(&rack)?.get(slot)?.as_ref()
     }
