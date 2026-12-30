@@ -227,7 +227,7 @@ pub(super) fn check_and_commit(
     super::super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
-        st.gate_charges(player, &placed)?;
+        st.gate_player_charges(player, &placed)?;
         st.ensure_unoccupied(player, &placed)?;
         let table = &st.catalog.block_table;
         st.chests
