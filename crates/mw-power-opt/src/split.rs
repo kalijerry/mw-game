@@ -1,3 +1,5 @@
+//! 在同优先级供给端之间均衡出力，并比较提示解与参考解的切换代价。
+
 use crate::flow::{push, Network, State};
 use crate::Hint;
 use std::cmp::Reverse;
