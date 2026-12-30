@@ -18,6 +18,11 @@ impl Play {
             return Ok(());
         }
         let _ = self.gui.on_window_event(&self.window, &event);
+        if matches!(&event, WindowEvent::RedrawRequested) {
+            if let Some(notice) = crate::storage::take_settings_notice() {
+                self.push_notice(notice);
+            }
+        }
         // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
         match event {
             WindowEvent::CloseRequested => {
@@ -30,12 +35,7 @@ impl Play {
                 self.recheck_room();
                 self.apply_quality();
             }
-            WindowEvent::RedrawRequested => {
-                if let Some(notice) = crate::storage::take_settings_notice() {
-                    self.push_notice(notice);
-                }
-                self.draw(events)?;
-            }
+            WindowEvent::RedrawRequested => self.draw(events)?,
             // 安卓的返回键没有物理键码，由界面当 Esc 处理；这里只放开按着的手指。
             WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
