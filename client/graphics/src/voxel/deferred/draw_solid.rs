@@ -86,9 +86,13 @@ impl VoxelRenderer {
             .active()
             .paths
             .as_ref()
-            .zip(self.path_frames.views())
-            .filter(|_| test.is_none());
-        let fresh = if let Some((paths, (before, _))) = path {
+            .filter(|_| test.is_none())
+            .and_then(|paths| {
+                self.path_frames
+                    .buffers(encoder)
+                    .map(|buffers| (paths, buffers))
+            });
+        let fresh = if let Some((paths, buffers)) = path {
             let traced = grid.map(|g| self.surfaces.traced(g, self.movers.buffer()));
             Some(geometry_group::group(
                 device,
@@ -97,31 +101,22 @@ impl VoxelRenderer {
                 indirect,
                 traced.as_ref(),
                 geometry.reflection_depth_view(&self.layouts),
-                Some(before),
+                Some(buffers),
             ))
         } else {
             self.read_geometry(device, indirect, grid)
         };
-        let target = |view| {
-            Some(RenderPassColorAttachment {
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("light"),
+            color_attachments: &[Some(RenderPassColorAttachment {
                 depth_slice: None,
-                view,
+                view: color,
                 resolve_target: None,
                 ops: Operations {
                     load: LoadOp::Clear(Color::TRANSPARENT),
                     store: StoreOp::Store,
                 },
-            })
-        };
-        let mut attachments = [target(color), None, None];
-        if let Some((_, (_, current))) = path {
-            attachments[1] = target(&current[0]);
-            attachments[2] = target(&current[1]);
-        }
-        let count = if path.is_some() { 3 } else { 1 };
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("light"),
-            color_attachments: &attachments[..count],
+            })],
             depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
                 view: depth,
                 depth_ops: None,

@@ -166,7 +166,7 @@ impl VoxelRenderer {
         let packed = pack(meshes, &self.layers);
         self.parts.clear();
         if super::path_lighting::enabled() {
-            self.parts.paths.set_shapes(meshes);
+            self.parts.paths.shapes_changed();
         }
         self.parts.stock = (!packed.indices.is_empty()).then(|| {
             let buffer = |label, bytes: &[u8], usage| {
@@ -201,7 +201,7 @@ impl VoxelRenderer {
         parts.runs.clone_from(&frame.runs);
         parts.order = frame.order;
         if super::path_lighting::enabled() {
-            parts.paths.set_pose(frame, self.origin.blocks());
+            parts.paths.set_pose(frame);
         }
         if frame.is_empty() {
             return;

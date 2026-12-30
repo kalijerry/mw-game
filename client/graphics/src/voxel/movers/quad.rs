@@ -7,7 +7,7 @@ use mw_scene::voxel::ChunkMesh;
 /// 比这还小的面看不见，也算不出朝向，面积，格²。
 const TINY: f32 = 1e-9;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Quad {
     /// 一个角，和从它出发的两条边。
     pub at: Vec3,

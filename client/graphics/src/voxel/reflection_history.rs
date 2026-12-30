@@ -37,7 +37,7 @@ struct Snapshot {
     eye: DVec3,
     camera: Mat4,
     sizes: [[u32; 2]; 2],
-    revisions: [u64; 4],
+    revisions: [u64; 5],
     sky: SkyState,
     environment: EnvironmentPack,
     effects: Effects,
@@ -104,7 +104,6 @@ impl VoxelRenderer {
                     && tracing.rays == 2
                     && sky.overcast <= 0.
                     && !moving
-                    && self.parts.paths.words().is_some()
             })
             .map(|(method, grid)| {
                 let [grid_id, grid_revision] = grid.reflection_revision();
@@ -117,6 +116,7 @@ impl VoxelRenderer {
                         grid_id,
                         grid_revision,
                         self.chunks.version(),
+                        self.movers.unseen_revision(),
                     ],
                     sky,
                     environment: self.environment,
