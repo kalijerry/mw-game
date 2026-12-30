@@ -11,7 +11,7 @@ struct Frame {
     main_light: vec4<f32>, // w 画水中倒影时是水面高度，这时相机在它下面；平时非常低
     detail: vec4<f32>,   // x 画到多远（格），y 不为 0 时不细分到方块，z 每像素最多走几步，w 近处方块覆盖到多低
     rings: vec4<f32>, // 外层中心、最高高度与启用标志，标志为零时沿用原地平线
-    aerial: vec4<f32>, // 高空根瓦片中心、海面和启用标志
+    aerial: vec4<f32>, // 高空根瓦片中心、海面和地表取景高度，零表示未启用
 }
 @group(0) @binding(4) var beds: texture_2d<f32>;
 @group(0) @binding(5) var waters: texture_2d<f32>;

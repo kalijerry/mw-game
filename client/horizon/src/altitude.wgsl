@@ -89,7 +89,7 @@ fn high_sample(page: HighPage, p: vec2<f32>, dir: vec3<f32>, pixel: f32) -> High
 
 fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
     let dir = view_ray(at, size);
-    let h = u.eye.y - u.aerial.z;
+    let h = u.aerial.w;
     if (dir.y >= -0.00001) { return missed(); }
     let t = h / -dir.y;
     let p = u.eye.xz + dir.xz * t;
@@ -107,7 +107,7 @@ fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
     let normal = normalize(vec3(-sample.slope.x, 1., -sample.slope.y));
     let haze = 1. - smoothstep(0., 0.24, -dir.y);
     let tint = mix(sample.rgb, vec3(0.61, 0.72, 0.84), haze * haze * 0.75);
-    // 只压缩输出深度，让地表进入近景裁剪范围；像素取样仍按真实射线求交。
+    // 独立压缩输出深度，让地表进入近景裁剪范围。
     let d = max(u.eye.w + 1., min(1550., u.fog.y * 0.62) * (0.5 + 0.5 * haze));
     return Ground(true, vec2(-1), normal, d * length(dir.xz), d, u.eye.xyz + dir * d,
         pow(tint, vec3(2.2)), false, 1.);
