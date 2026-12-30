@@ -80,7 +80,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"lantern_(iron|side|side_hung)|hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
-    (r"glass(_edge)?(_[a-z]+)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
+    (r"glass(_edge)?(_[a-z_]+)?|tinted_glass|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
     (r"factory_plant_(wall|roof)", drifts(8, 60, glint=0)),
     (r"factory_plant_(column|truss|siding)", brushed(48, 176)),
     (r"factory_plant_housing", grain(8, 190, 3)),
@@ -89,7 +89,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"voyage_(pad|console|console_near|console_deep|console_reef|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"outpost_(console|solar|thermal|scrubber|electrolyzer|recycler|grow_bay|brine_dryer|ice_melter)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
-    (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
+    (r"(carpet|cloth)_[a-z_]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"tnt_(side|top)", grain(40, 120)),
     # light
     (r"tnt_lit_(side|top)", glowing(120, 0.35)),
