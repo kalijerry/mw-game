@@ -20,10 +20,25 @@ fn commands_can_name_a_player() {
     let stone = |count| Command::Give {
         item: "stone".into(),
         count,
+        tags: Vec::new(),
     };
     assert_eq!(cmd("/give Bob stone"), on("Bob", stone(1)));
     assert_eq!(cmd("/give @a stone 8"), on("@a", stone(8)));
     assert_eq!(cmd("/give stone 8"), stone(8));
+    assert_eq!(
+        cmd("/give Bob iron_pickaxe 1 can_destroy=stone,iron_ore can_place_on=dirt"),
+        on(
+            "Bob",
+            Command::Give {
+                item: "iron_pickaxe".into(),
+                count: 1,
+                tags: vec![
+                    "can_destroy=stone,iron_ore".into(),
+                    "can_place_on=dirt".into()
+                ],
+            }
+        )
+    );
     assert_eq!(cmd("/clear Bob"), on("Bob", Command::Clear));
     assert_eq!(cmd("/kill @a"), on("@a", Command::Kill));
     assert_eq!(cmd("/heal Bob 5"), on("Bob", Command::Heal(Some(5))));

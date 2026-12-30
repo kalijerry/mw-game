@@ -5,6 +5,15 @@
 
 use egui::{Color32, Painter, Pos2, Rect};
 
+/// 返回常规或极限硬核模式使用的心形点阵。
+pub(super) const fn heart_sprite(hardcore: bool) -> &'static Sprite {
+    if hardcore {
+        &HARDCORE_HEART
+    } else {
+        &HEART
+    }
+}
+
 /// 图标边长，美术像素。
 pub(super) const CELLS: usize = 9;
 

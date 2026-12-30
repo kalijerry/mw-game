@@ -77,7 +77,7 @@ impl VoxelGame {
         let eye_h = f64::from(spec.height_mm) * 0.85 / 1_000.0;
         let pos = rec.pose.pos_mm.map(|v| v as f64 / 1_000.0);
         let eye = DVec3::new(pos[0], pos[1] + eye_h, pos[2]);
-        let yaw = (rec.pose.yaw_mdeg as f32 / 1_000.0).to_radians();
+        let yaw = mw_transport::flip_yaw((rec.pose.yaw_mdeg as f32 / 1_000.0).to_radians());
         let (sy, cy) = yaw.sin_cos();
         let forward = Vec3::new(sy, 0.0, -cy).normalize_or_zero();
         Some((eye, forward, kind_name))
@@ -86,6 +86,33 @@ impl VoxelGame {
     /// 当前附身观察目标的显示名称。
     pub fn spectate_target_name(&self) -> Option<String> {
         self.spectate_view().map(|(_, _, name)| name)
+    }
+
+    /// 选定快捷栏与手持方块；旁观模式下滚轮改为调速而不滚动快捷栏。
+    pub(crate) fn select_remote_held(
+        &mut self,
+        input: &mut FrameInput,
+        survival: Option<&mut Survival<'_>>,
+        spectating: bool,
+    ) -> (Option<mw_world::BlockId>, Hand) {
+        let Some(s) = survival else {
+            let block = self.hotbar.blocks[self.player.hotbar.selected()];
+            return (Some(block), Hand::Main);
+        };
+        if let Some(slot) = input.slot_key.take() {
+            self.player.hotbar.select(slot);
+        }
+        let scroll = std::mem::take(&mut input.scroll);
+        if spectating {
+            self.step_spectator_speed(-scroll);
+        } else {
+            self.player.hotbar.scroll(scroll);
+        }
+        s.inv.select(self.player.hotbar.selected());
+        match s.placing(&self.bindings) {
+            Some((b, h)) => (Some(b), h),
+            None => (None, Hand::Main),
+        }
     }
 
     /// 旁观帧尾：处理左键附身/潜行退出并屏蔽全部挖放/交互/攻击，只保留流式加载与观察画面。

@@ -68,8 +68,44 @@ fn spectator_speed_wheel_possess_and_exit_work() {
     assert_eq!(frame.mining, MiningEvent::Idle);
     let (_, fwd, name) = game.spectate_view().expect("应附身前方实体");
     assert_eq!(name, kind);
-    assert!((fwd.x - 1.0).abs() < 1e-4);
+    assert!((fwd.x - 1.0).abs() < 1e-4, "yaw=90° 应朝 +x，实际 {fwd:?}");
 
+    // 实体朝向约定：0 朝 +z，180° 朝 -z；切维/重连调用 reset_remote_life 必须解除附身。
+    let set_yaw = |g: &mut VoxelGame, seq: u64, yaw_mdeg: i32| {
+        g.apply_remote_wildlife(
+            seq,
+            seq,
+            Environment::new(24_000).unwrap(),
+            [RemoteActor {
+                id: 77,
+                kind: kind.clone(),
+                pos_mm: [500, 0, -4_000],
+                vel_mm_s: [0; 3],
+                yaw_mdeg,
+                hurt_seq: 0,
+                down: false,
+            }],
+        );
+    };
+    set_yaw(&mut game, 2, 0);
+    let (_, fwd0, _) = game.spectate_view().expect("应仍附身实体");
+    assert!((fwd0.z - 1.0).abs() < 1e-4, "yaw=0° 应朝 +z，实际 {fwd0:?}");
+    set_yaw(&mut game, 3, 180_000);
+    let (_, fwd180, _) = game.spectate_view().expect("应仍附身实体");
+    assert!(
+        (fwd180.z + 1.0).abs() < 1e-4,
+        "yaw=180° 应朝 -z，实际 {fwd180:?}"
+    );
+    game.reset_remote_life();
+    assert!(
+        game.spectate_view().is_none(),
+        "reset_remote_life 应解绑附身"
+    );
+    assert!(!game.life.spectate_attack_was_held);
+    set_yaw(&mut game, 1, 0);
+    assert!(game.spectate_view().is_none(), "复用同号实体不得自动复绑");
+
+    game.life.spectate_target = Some(77);
     let sneak = FrameInput {
         movement: mw_player::MoveInput {
             sneak: true,

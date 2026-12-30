@@ -2,7 +2,7 @@
 //! 都在快捷栏正上方；无历练进度时收回经验槽高度。死亡界面已拆至 `death_draw.rs`。
 
 use super::theme_bridge::HudPalette;
-use super::vitals_icons::{self, art_size, Fill, Tones, ARMOR, BUBBLE, CELLS, DRUMSTICK, HEART};
+use super::vitals_icons::{self, art_size, Fill, Tones, ARMOR, BUBBLE, CELLS, DRUMSTICK};
 use super::vitals_layout::{row_width, FOOD_PITCH, PER_ICON, PITCH};
 pub(super) use super::vitals_layout::{vitals_rects, vitals_rects_for};
 use super::Overlay;
@@ -100,9 +100,9 @@ fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_
             (false, Fill::Left | Fill::Right) => "vital_heart_half",
             (_, Fill::Empty) => "vital_heart_empty",
         };
-        let sprite = if v.hardcore { &vitals_icons::HARDCORE_HEART } else { &HEART };
         if v.hardcore || !paint_vital_sprite(p, at, art, elem, st) {
-            vitals_icons::draw(p, at, art, sprite, fill, tones, st.pal.is_light);
+            let sp = vitals_icons::heart_sprite(v.hardcore);
+            vitals_icons::draw(p, at, art, sp, fill, tones, st.pal.is_light);
         }
     }
 }

@@ -18,18 +18,10 @@ impl VoxelGame {
         self.gun_input(&mut input, dt, &mut notes);
         input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
         self.times.finish_part("vehicles");
-        let mut hand = Hand::Main;
-        let spectating = survival.as_deref().is_some_and(|s| s.mode == crate::survival::Mode::Spectator);
-        let held = match survival.as_deref_mut() {
-            Some(s) => {
-                if let Some(slot) = input.slot_key.take() { self.player.hotbar.select(slot); }
-                let scroll = std::mem::take(&mut input.scroll);
-                if spectating { self.step_spectator_speed(-scroll); } else { self.player.hotbar.scroll(scroll); }
-                s.inv.select(self.player.hotbar.selected());
-                s.placing(&self.bindings).map(|(b, h)| { hand = h; b })
-            }
-            None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
-        };
+        let spectating = survival
+            .as_deref()
+            .is_some_and(|s| s.mode == crate::survival::Mode::Spectator);
+        let (held, hand) = self.select_remote_held(&mut input, survival.as_deref_mut(), spectating);
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         #[cfg(feature = "farm")]

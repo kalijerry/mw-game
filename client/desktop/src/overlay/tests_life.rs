@@ -261,8 +261,5 @@ fn hardcore_hearts_and_spectator_status_pills_render() {
     };
     let normal_count = frame_with(&o2, &ctx, Some(base_v));
     let hc_count = frame_with(&o2, &ctx, Some(hc_v));
-    assert_ne!(
-        normal_count, hc_count,
-        "极限硬核心形点阵应区别于普通心形"
-    );
+    assert_ne!(normal_count, hc_count, "极限硬核心形点阵应区别于普通心形");
 }
