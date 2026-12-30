@@ -12,6 +12,7 @@
 //! - [`voyage`] 规划远外域航行与采钨/铀，[`endgame`] 负责终局微粒、致密核、星核燃料与跃迁门点火。
 //! - `link` 接进程内服务，`station` 读写机器。
 //! - `fluid` 摆泵接管，照流体配方做东西。
+//! - [`plan_plant`] 把一样东西的做法树（含整厂工序）排成文字。
 //! - [`works`] 照图纸建整座厂房，接墙外的水电并投产。
 //! - [`fight`] 应付敌怪，[`night`] 过夜和收尸；[`diary`] 记账并写报告，[`batch`] 做多种子汇总与门禁判定。
 #![warn(missing_docs)]
@@ -44,8 +45,10 @@ pub mod make;
 pub mod mold;
 pub mod night;
 pub mod path;
+pub mod plan_plant;
 pub mod plant;
 pub mod power;
+pub mod pregather;
 pub mod rigs;
 pub mod search;
 pub mod sense;

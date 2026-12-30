@@ -1116,7 +1116,7 @@
     },
     {
       "key": "base:bone",
-      "texture": "item/parcel"
+      "texture": "item/bone"
     },
     {
       "key": "base:bone_bench",
@@ -1124,7 +1124,7 @@
     },
     {
       "key": "base:bone_meal",
-      "texture": "item/parcel"
+      "texture": "item/bone_meal"
     },
     {
       "key": "base:bone_shard",
@@ -1164,7 +1164,7 @@
     },
     {
       "key": "base:bread",
-      "texture": "item/parcel"
+      "texture": "item/bread"
     },
     {
       "key": "base:brew_base_breath",
@@ -2356,7 +2356,7 @@
     },
     {
       "key": "base:compass",
-      "texture": "item/parcel"
+      "texture": "item/compass"
     },
     {
       "key": "base:composite_beam",
@@ -6420,7 +6420,7 @@
     },
     {
       "key": "base:leather",
-      "texture": "item/parcel"
+      "texture": "item/leather"
     },
     {
       "key": "base:leather_pack",
@@ -7872,7 +7872,7 @@
     },
     {
       "key": "base:paper",
-      "texture": "item/parcel"
+      "texture": "item/paper"
     },
     {
       "key": "base:parcel",
@@ -10156,35 +10156,35 @@
     },
     {
       "key": "base:sapling_citrus",
-      "texture": "item/parcel"
+      "texture": "item/sapling_citrus"
     },
     {
       "key": "base:sapling_frost",
-      "texture": "item/parcel"
+      "texture": "item/sapling_frost"
     },
     {
       "key": "base:sapling_fruit",
-      "texture": "item/parcel"
+      "texture": "item/sapling_fruit"
     },
     {
       "key": "base:sapling_giant",
-      "texture": "item/parcel"
+      "texture": "item/sapling_giant"
     },
     {
       "key": "base:sapling_maple",
-      "texture": "item/parcel"
+      "texture": "item/sapling_maple"
     },
     {
       "key": "base:sapling_nut",
-      "texture": "item/parcel"
+      "texture": "item/sapling_nut"
     },
     {
       "key": "base:sapling_palm",
-      "texture": "item/parcel"
+      "texture": "item/sapling_palm"
     },
     {
       "key": "base:sapling_resin",
-      "texture": "item/parcel"
+      "texture": "item/sapling_resin"
     },
     {
       "key": "base:saw_flux",
@@ -10216,7 +10216,7 @@
     },
     {
       "key": "base:seed_bamboo",
-      "texture": "item/parcel"
+      "texture": "item/seed_bamboo"
     },
     {
       "key": "base:seed_barley",
@@ -10228,7 +10228,7 @@
     },
     {
       "key": "base:seed_beet",
-      "texture": "item/parcel"
+      "texture": "item/seed_beet"
     },
     {
       "key": "base:seed_berry",
@@ -10244,11 +10244,11 @@
     },
     {
       "key": "base:seed_cane",
-      "texture": "item/parcel"
+      "texture": "item/seed_cane"
     },
     {
       "key": "base:seed_carrot",
-      "texture": "item/parcel"
+      "texture": "item/seed_carrot"
     },
     {
       "key": "base:seed_chili",
@@ -10316,7 +10316,7 @@
     },
     {
       "key": "base:seed_melon",
-      "texture": "item/parcel"
+      "texture": "item/seed_melon"
     },
     {
       "key": "base:seed_oil",
@@ -10356,11 +10356,11 @@
     },
     {
       "key": "base:seed_potato",
-      "texture": "item/parcel"
+      "texture": "item/seed_potato"
     },
     {
       "key": "base:seed_pumpkin",
-      "texture": "item/parcel"
+      "texture": "item/seed_pumpkin"
     },
     {
       "key": "base:seed_resin_vine",
@@ -10392,7 +10392,7 @@
     },
     {
       "key": "base:seed_wheat",
-      "texture": "item/parcel"
+      "texture": "item/seed_wheat"
     },
     {
       "key": "base:seeded_scaffold",

@@ -59,11 +59,15 @@ impl Bot {
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         let mut spent = 0.0;
         let mut made = 0;
+        let mut stoke_err = None;
         while made < want && spent < limit && !self.late() {
             self.wait(10.0);
             spent += 10.0;
             if !self.grid(energy_pos).1.is_empty() {
-                self.stoke(energy_pos, depth)?;
+                if let Err(e) = self.stoke(energy_pos, depth) {
+                    stoke_err = Some(e);
+                    break;
+                }
             }
             let out = self
                 .window(item_out)
@@ -75,6 +79,9 @@ impl Bot {
                 .sum();
         }
         self.diary.doing = was;
+        if let Some(e) = stoke_err {
+            return Err(e);
+        }
         self.collect(item_out)?;
         if made < want {
             return Err(format!(
@@ -93,7 +100,12 @@ impl Bot {
         };
         let ports = star_forge_smelt_ports(ctrl);
         let need_fuel = star_forge_fuel_needed(lots, false);
-        self.obtain(STAR_CORE_FUEL, need_fuel, depth + 1)?;
+        // `make.rs::follow` 已备并留用 `lots` 份 `star_core_fuel`，仅补差额避免重复备料。
+        let short = need_fuel.saturating_sub(self.have(STAR_CORE_FUEL));
+        if short > 0 {
+            let want_free = self.free(STAR_CORE_FUEL) + short;
+            self.obtain(STAR_CORE_FUEL, want_free, depth + 1)?;
+        }
         self.feed(ports.fuel_port, STAR_CORE_FUEL, need_fuel)?;
         self.feed(ports.item_in, CATALYST_ALLOY_INGOT, lots)?;
         let want = w.out * lots;

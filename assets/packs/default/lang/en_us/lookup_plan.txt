@@ -1,0 +1,3 @@
+ui.plan.open = Plan
+ui.plan.note = Preferred or default recipes · raw stock only
+ui.plan.partial = Partial list: recipe cycle or depth limit

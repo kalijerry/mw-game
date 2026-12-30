@@ -50,15 +50,21 @@ def _write(path, data, sort_keys=False):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=sort_keys) + "\n", encoding="utf-8", newline="\n")
 
 
+PINS = Path(__file__).resolve().parent / "pack_pins.txt"
+
+
 def _split(out, folder, entries, kept):
     """`entries` 是 {键: 小文件内容}；主表没有的键各写一份。
 
-    仓库里有、生成表里没有的小文件是手工登记的，原样保留（要删就删仓库里的那个文件）。"""
+    仓库里有、生成表里没有的小文件是手工登记的，原样保留（要删就删仓库里的那个文件）。
+    生成表里也有、但手工改过的，在 `pack_pins.txt` 里记一行，同样以仓库里的为准。"""
     # 冒号在部分系统上不能做文件名（朝向变体的键带冒号）。
     def stem(key):
         return key.removeprefix("base:").replace(":", ".")
 
-    wanted = {stem(key): body for key, body in entries.items() if key not in kept}
+    pinned = {line for line in PINS.read_text(encoding="utf-8").splitlines() if line.startswith(folder + "/")}
+    wanted = {stem(key): body for key, body in entries.items()
+              if key not in kept and f"{folder}/{stem(key)}.json" not in pinned}
     taken = wanted.keys() | {stem(key) for key in kept}
     hand = {p.name: p.read_bytes() for p in (COMMITTED / folder).glob("*.json") if p.stem not in taken}
     for old in (Path(out) / folder).glob("*.json"):

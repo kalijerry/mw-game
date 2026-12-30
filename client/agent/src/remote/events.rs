@@ -4,7 +4,7 @@ use super::{RemoteLink, USE};
 use crate::session::Session;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Aboard, CommandFailure, PlayerPose, SessionEvent, SessionState};
-use mw_net_glue::{apply_world, edit_cmd, note_edits, session_cmd, Applied};
+use mw_net_glue::{apply_world, note_edits, send_edit, session_cmd, Applied};
 use mw_play::{FrameOutput, LockWindow, QuickReply, RemoteCmd, Tell, VoxelGame};
 use mw_world::{BlockPos, Coord};
 use serde_json::{json, Value};
@@ -184,7 +184,7 @@ impl RemoteLink {
         session.steer(game.helm_ask());
         let pending = &mut self.pending;
         game.send_remote_edits(|pos, block, click| {
-            let key = session.send(edit_cmd([pos.x, pos.y, pos.z], block, click))?;
+            let key = send_edit(session, [pos.x, pos.y, pos.z], block, click)?;
             pending.insert(key, Tell::Quiet);
             Some(key.0)
         });

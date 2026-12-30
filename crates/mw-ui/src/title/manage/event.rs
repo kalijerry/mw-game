@@ -84,8 +84,14 @@ impl WorldManager {
 
         match *ev {
             UiEvent::Scroll(d) => {
-                let max = self.worlds.len().saturating_sub(self.visible_rows()) as i32;
-                self.scroll = (self.scroll as i32 + d.signum()).clamp(0, max) as usize;
+                if !self.uses_columns() || self.list_rect().contains(self.pointer.0, self.pointer.1)
+                {
+                    let max = self.worlds.len().saturating_sub(self.visible_rows());
+                    self.scroll = self
+                        .scroll
+                        .saturating_add_signed(d.signum() as isize)
+                        .min(max);
+                }
             }
             UiEvent::Key(Key::Escape) => {
                 self.sounds.push(UiSound::Back);
@@ -118,8 +124,9 @@ impl WorldManager {
         }
         let vis = self.visible_rows();
         let end = (self.scroll + vis).min(self.worlds.len());
+        let list_hit = !self.glass || self.list_rect().contains(x, y);
         for (slot, idx) in (self.scroll..end).enumerate() {
-            if self.row_rect(slot).contains(x, y) {
+            if list_hit && self.row_rect(slot).contains(x, y) {
                 self.selected = idx;
                 self.focus = ManageFocus::List;
                 self.reset_backup_to_latest();

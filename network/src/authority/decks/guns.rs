@@ -158,6 +158,7 @@ impl AuthorityState {
         cells: &[BlockPos],
         shooter: Shooter,
     ) -> Result<()> {
+        let wrecks = self.wreck_candidates(false);
         let pre = self.space_drop_poses();
         let mut out = Outcome::default();
         for &p in cells {
@@ -197,6 +198,7 @@ impl AuthorityState {
         if out.lost.is_empty() {
             return Ok(());
         }
+        self.stage_destroyed_wrecks(wrecks);
         let drops = self.gone_space_drops_payload(&out.gone, &pre);
         self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)
     }

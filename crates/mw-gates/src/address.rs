@@ -5,6 +5,7 @@ const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const MASK: u64 = (1 << 40) - 1;
 const ODD: u64 = 0xb5_ad4e_ce2d;
 
+/// 40 位跃迁门地址。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Address(pub u64);
 
@@ -23,6 +24,7 @@ pub fn allocate_address(world_seed: i64, serial: u64) -> Address {
     Address((serial.wrapping_add(key) & MASK).wrapping_mul(ODD) & MASK)
 }
 
+/// 将门地址编码为 8 位无歧义字符文本。
 pub fn address_text(a: Address) -> String {
     (0..8)
         .rev()
@@ -30,6 +32,7 @@ pub fn address_text(a: Address) -> String {
         .collect()
 }
 
+/// 解析 8 位地址文本（大小写不限）；长度或字符无效时返回 `None`。
 pub fn parse_address(s: &str) -> Option<Address> {
     if s.len() != 8 {
         return None;
@@ -44,13 +47,18 @@ pub fn parse_address(s: &str) -> Option<Address> {
     Some(Address(id))
 }
 
+/// 向地址簿添加地址失败的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BookError {
+    /// 地址簿已达容量上限。
     Full,
+    /// 地址已存在于地址簿中。
     Duplicate,
+    /// 地址超出 40 位有效范围。
     InvalidAddress,
 }
 
+/// 有容量上限的门地址簿。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddressBook {
     capacity: u32,
@@ -64,18 +72,22 @@ impl Default for AddressBook {
 }
 
 impl AddressBook {
+    /// 创建指定容量的空地址簿。
     pub fn new(capacity: u32) -> Self {
         Self {
             capacity,
             entries: vec![],
         }
     }
+    /// 按写入顺序返回已保存的地址与标签。
     pub fn entries(&self) -> &[(Address, String)] {
         &self.entries
     }
+    /// 判断地址簿是否已包含指定地址。
     pub fn contains(&self, a: Address) -> bool {
         self.entries.iter().any(|(addr, _)| a == *addr)
     }
+    /// 删除指定地址；若原本存在则返回 `true`。
     pub fn remove(&mut self, a: Address) -> bool {
         if let Some(i) = self.entries.iter().position(|(addr, _)| a == *addr) {
             self.entries.remove(i);
@@ -84,6 +96,7 @@ impl AddressBook {
             false
         }
     }
+    /// 添加地址及标签；超出范围、重复或已满时返回错误。
     pub fn add(&mut self, a: Address, label: &str) -> Result<(), BookError> {
         if !a.valid() {
             return Err(BookError::InvalidAddress);
@@ -97,6 +110,7 @@ impl AddressBook {
         self.entries.push((a, label.to_owned()));
         Ok(())
     }
+    /// 将地址簿编码为版本 1 的小端字节串。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         b.extend(self.capacity.to_le_bytes());
@@ -107,6 +121,7 @@ impl AddressBook {
         }
         b
     }
+    /// 从版本 1 小端字节串解码地址簿并校验容量、地址范围与唯一性。
     pub fn decode(b: &[u8]) -> Result<Self, &'static str> {
         let mut r = Reader::new(b)?;
         let mut book = Self::new(r.u32()?);
@@ -127,8 +142,10 @@ impl AddressBook {
     }
 }
 
+/// 复制地址卡失败的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopyError {
+    /// 当前策略禁止分享地址卡。
     SharingDisabled,
 }
 /// 单人与多人复制都消耗一份材料，是否可分享由上层策略给出。

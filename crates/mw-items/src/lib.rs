@@ -14,6 +14,9 @@ pub mod access_tags;
 pub mod armor;
 pub mod armor_cosmetics;
 pub mod armor_dye;
+pub mod banner_crest;
+mod banner_crest_codec;
+mod banner_crest_patterns;
 pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
@@ -100,6 +103,11 @@ pub use access_tags::{
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
 pub use armor_dye::{
     mix_armor_dye, mix_standard_dyes, wash_armor_dye, RgbColor, StandardDye, ARMOR_DYE_KEY,
+};
+pub use banner_crest::{
+    BannerCrest, CrestError, CrestLayer, CrestPattern, CrestPatternTier, ShieldCrestPayload,
+    BANNER_CREST_DOMAIN, BANNER_CREST_VERSION, MAX_CREST_LABEL_BYTES, MAX_CREST_LAYERS,
+    SHIELD_CREST_DOMAIN,
 };
 pub use bom::{
     BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,

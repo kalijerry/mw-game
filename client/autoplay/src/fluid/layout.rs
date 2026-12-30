@@ -4,10 +4,11 @@
 //! 所以源头在西头。电力机器往南单独接一列电，列和列不挨着，各档机器互不过压。
 //! 要经变压器升压的线，机器隔三节管子，每列低压端并三台发电机。
 //! 主线上要进两种流体的级，第二种各走一条 z=-2 的支线（电往北接），从北面接进那台机器；
-//! 前后两条支线要错开，主线上那一段就多接几节管。
+//! 二级支线从一级末级的东面接入。不同支线要错开，主线上那一段就多接几节管。
 //! 占好几格的机器按占格错开，电接在整件背后。
 //! 蒸汽时代的机器往往占好几格，正面朝北摆开，传动和锅炉都在南面背后，见 [`super::drive`]。
 
+use super::nested::edge;
 use super::spacing::{bulge, make_room, spread};
 use super::{drive, Plan, Stage, SHORE_PUMP};
 use crate::bot::Bot;
@@ -20,11 +21,14 @@ pub(super) const INLET_COVER: &str = "cover_pump_t0";
 /// 要摆的一件：物品键和相对西头机器主格的位置。
 pub(super) type Piece = (String, [i32; 3]);
 
-/// 支线接进主线的那节管两头的罐号。
+/// 支线接入上一级的两端。坐标相对整条线的原点。
 #[derive(Clone, Copy)]
 pub(super) struct Link {
     /// 支线末级从第几个输出罐出，从 1 起。
     pub(super) outlet: u8,
+    pub(super) source: [i32; 3],
+    pub(super) target: [i32; 3],
+    pub(super) west: bool,
 }
 
 /// 一条线的版面。
@@ -39,8 +43,10 @@ pub(super) struct Layout {
     pub(super) bulk: Vec<[i32; 3]>,
     /// 接支线时，最后几件是各支线的那节管：摆它之前先在两头的机器上贴泵件指定罐号。
     pub(super) links: Vec<Link>,
-    /// 支线内部要抽第二个罐的管：管的位置和罐号，泵件贴在它西边机器上。
-    pub(super) taps: Vec<([i32; 3], u8)>,
+    /// 支线内部要抽第二个罐的管：管的位置、罐号和是否向西流。
+    pub(super) taps: Vec<([i32; 3], u8, bool)>,
+    /// 朝西的流体管，每段设一个流向箭头。
+    pub(super) arrows: Vec<[i32; 3]>,
     /// 通火炬的立管：管的位置和它抽机器的第几个输出罐。
     pub(super) vents: Vec<([i32; 3], u8)>,
     /// 经变压器升压的电力线：大件先摆、最后拆。
@@ -63,7 +69,7 @@ impl Bot {
     ///
     /// 一台发电机每秒 90，一步要料全给齐，三档配方动辄 160；变压器后面并三台，
     /// 顶满三档的 270。更高档的重配方还不够。
-    fn column(&self, machine: &str, south: i32) -> Vec<(&'static str, i32, i32)> {
+    pub(super) fn column(&self, machine: &str, south: i32) -> Vec<(&'static str, i32, i32)> {
         use crate::power::{cable_for_tier, station_tier};
         if self.free(FREE_SOURCE) > 0 {
             let cable = cable_for_tier(station_tier(machine));
@@ -86,8 +92,9 @@ impl Bot {
         let mut pieces = Vec::new();
         let mut homes = Vec::new();
         let mut vents = Vec::new();
+        let mut arrows = Vec::new();
         // 两侧要摆发电机时机器隔开三格，免得两列电网连上。
-        let beside = line.sides.iter().flat_map(|s| &s.stages);
+        let beside = line.side_stages();
         let mut stages = beside.chain(&line.main);
         let high = stages.any(|s| crate::power::station_tier(&s.machine) >= 3);
         let boosted = high && self.free(FREE_SOURCE) == 0;
@@ -98,23 +105,72 @@ impl Bot {
             .map(|s| self.footprint(&s.machine))
             .collect();
         let mut xs = spread(&shapes, gap);
+        let stages = line.side_stages();
+        let bodies: Vec<_> = stages.map(|s| self.footprint(&s.machine)).collect();
+        let (wide, deep) = bulge(&bodies);
+        let northmost = shapes.iter().map(|s| edge(s, 2, -1)).min().unwrap_or(0);
+        let north = northmost - 2 - deep;
+        let step = gap + wide;
         let spans: Vec<_> = line
             .sides
             .iter()
-            .map(|s| (s.join, s.stages.len()))
+            .map(|s| {
+                let east = s
+                    .nested
+                    .as_ref()
+                    .map_or(0, |s| s.stages.len() as i32 * step);
+                (s.join, s.stages.len(), east)
+            })
             .collect();
-        let stages = line.sides.iter().flat_map(|s| &s.stages);
-        let bodies: Vec<_> = stages.map(|s| self.footprint(&s.machine)).collect();
-        let (wide, deep) = bulge(&bodies);
-        // 支线整机往南伸，整排往北让，接管仍在 z=-1。
-        let north = -2 - deep;
-        let rows = make_room(&mut xs, &spans, gap + wide);
+        let rows = make_room(&mut xs, &spans, step);
+        let mut joins = Vec::new();
         for (side, row) in line.sides.iter().zip(&rows) {
-            self.row(&side.stages, (row, north, -1), &mut pieces, &mut homes);
+            let x = xs[side.join];
+            let end = self.footprint(&side.stages.last().expect("支线有末级").machine);
+            if let Some(child) = &side.nested {
+                let west: Vec<_> = (1..=child.stages.len())
+                    .rev()
+                    .map(|i| x + step * i as i32)
+                    .collect();
+                self.row(
+                    &child.stages,
+                    (&west, north, -1, true),
+                    &mut pieces,
+                    &mut homes,
+                    &mut arrows,
+                );
+                self.flares(&child.stages, &west, north, &mut pieces, &mut vents);
+                let source = self.footprint(&child.stages.last().expect("二级支线有末级").machine);
+                joins.push(Link {
+                    outlet: child.outlet,
+                    source: [x + step + edge(&source, 0, -1), 0, north],
+                    target: [x + edge(&end, 0, 1), 0, north],
+                    west: true,
+                });
+            }
+            self.row(
+                &side.stages,
+                (row, north, -1, false),
+                &mut pieces,
+                &mut homes,
+                &mut arrows,
+            );
             self.flares(&side.stages, row, north, &mut pieces, &mut vents);
+            joins.push(Link {
+                outlet: side.outlet,
+                source: [x, 0, north + edge(&end, 2, 1)],
+                target: [x, 0, edge(&shapes[side.join], 2, -1)],
+                west: false,
+            });
         }
         let beside = pieces.len();
-        self.row(&line.main, (&xs, 0, 1), &mut pieces, &mut homes);
+        self.row(
+            &line.main,
+            (&xs, 0, 1, false),
+            &mut pieces,
+            &mut homes,
+            &mut arrows,
+        );
         self.flares(&line.main, &xs, 0, &mut pieces, &mut vents);
         // 支线有整机时挡着主线整机北面摆件时站的地方：主线先摆，支线后摆。
         if bodies.iter().any(|c| c.len() > 1) && shapes.iter().any(|c| c.len() > 1) {
@@ -142,18 +198,12 @@ impl Bot {
             bulk,
             vents,
             taps: Vec::new(),
-            links: line
-                .sides
-                .iter()
-                .map(|s| Link { outlet: s.outlet })
-                .collect(),
+            arrows,
+            links: Vec::new(),
             boosted,
         };
         plan.pumps_last();
-        for side in &line.sides {
-            let pipe = ("fluid_pipe".to_owned(), [xs[side.join], 0, -1]);
-            plan.pieces.push(pipe);
-        }
+        plan.join(joins);
         plan
     }
 
@@ -162,10 +212,9 @@ impl Bot {
         let single = |s: &Stage| self.footprint(&s.machine).len() == 1;
         line.sides.len() <= 1
             && drive::fits(&line.main)
-            && line
-                .sides
-                .iter()
-                .all(|s| drive::fits(&s.stages) && s.stages.iter().all(single))
+            && line.sides.iter().all(|s| {
+                s.nested.is_none() && drive::fits(&s.stages) && s.stages.iter().all(single)
+            })
     }
 
     fn steam_layout(&self, line: &Plan) -> Layout {
@@ -177,12 +226,12 @@ impl Bot {
             drive::branch(&mut plan, &side.stages, x);
         }
         plan.pumps_last();
-        for (side, &x) in line.sides.iter().zip(&joins) {
-            plan.links.push(Link {
-                outlet: side.outlet,
-            });
-            plan.pieces.push(("fluid_pipe".to_owned(), [x, 0, -1]));
-        }
+        plan.join(line.sides.iter().zip(joins).map(|(side, x)| Link {
+            outlet: side.outlet,
+            source: [x, 0, -2],
+            target: [x, 0, 0],
+            west: false,
+        }));
         plan
     }
 
@@ -208,42 +257,6 @@ impl Bot {
             pieces.push((super::vent::FLARE.to_owned(), [x, y, z + side]));
             pieces.push(("fluid_pipe".to_owned(), [x, y, z]));
             vents.push(([x, y, z], outlet));
-        }
-    }
-
-    /// 一排机器：按 `xs` 摆在第 `z` 行，中间接管，电往 `south`（1 南、-1 北）接。
-    fn row(
-        &self,
-        line: &[Stage],
-        (xs, z, south): (&[i32], i32, i32),
-        pieces: &mut Vec<Piece>,
-        homes: &mut Vec<[i32; 3]>,
-    ) {
-        let mut west = None;
-        for (stage, &x) in line.iter().zip(xs) {
-            let cells = self.footprint(&stage.machine);
-            let span = |axis: usize| cells.iter().map(move |c| c[axis]);
-            let at = [x, 0, z];
-            if let Some(west) = west {
-                let near = x + span(0).min().unwrap_or(0);
-                let pipe = |x| ("fluid_pipe".to_owned(), [x, 0, z]);
-                pieces.extend((west..near).rev().map(pipe));
-            }
-            west = Some(x + span(0).max().unwrap_or(0) + 1);
-            pieces.push((stage.machine.clone(), at));
-            homes.push(at);
-            if stage.machine != SHORE_PUMP {
-                // 朝北摆的整件往南伸：南边这一列要让开它占的格。
-                let behind = if south > 0 {
-                    span(2).max().unwrap_or(0)
-                } else {
-                    0
-                };
-                for (key, dx, step) in self.column(&stage.machine, south) {
-                    let z = z + south * (step + behind);
-                    pieces.push((key.to_owned(), [x + dx, 0, z]));
-                }
-            }
         }
     }
 }

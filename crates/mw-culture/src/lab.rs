@@ -1,24 +1,36 @@
+//! 实验室作业队列的校验、扣料与时间推进。
+
 use crate::{Ctx, Done, JobKind, JobSpec, LabRules, Order, StallReason, SubmitErr};
 use mw_genome::{KeyedRoller, Space};
 use std::collections::VecDeque;
 
+/// 实验室推进时与宿主交互的供电、空间和耗材接口。
 pub trait LabIo {
+    /// 返回当前可用功率，单位为瓦。
     fn power_w(&self) -> u32;
+    /// 返回产物与副产物输出空间的查询接口。
     fn space(&self) -> &dyn Space;
+    /// 扣除指定数量的耗材，成功返回 `true`。
     fn take(&mut self, item: &str, micro: u32) -> bool;
-    /// Optional preflight for devices with more than one consumable.
+    /// 可选的耗材余量预检接口，供多耗材作业避免部分扣料。
     fn available(&self, _item: &str) -> Option<u32> {
         None
     }
 }
+/// 单次推进实验室返回的产出与状态报告。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LabReport {
+    /// 本次推进完成的作业，记录完成时刻与产出结果。
     pub done: Vec<(u64, Done)>,
+    /// 本次推进累计消耗的能量（功率乘以游戏毫秒）。
     pub power_ms: u64,
+    /// 若作业中途停滞，则记录首要停滞原因。
     pub stall: Option<StallReason>,
+    /// 本次推进产出的副产物，记录时刻、标识与数量。
     pub byproducts: Vec<(u64, String, u32)>,
 }
 
+/// 按先进先出顺序执行的单类实验室作业队列。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lab {
     pub(crate) kind: JobKind,
@@ -36,6 +48,7 @@ pub struct Lab {
 }
 
 impl Lab {
+    /// 创建指定作业类型、实例编号、随机种子与队列上限的实验室。
     pub fn new(kind: JobKind, id: u64, seed: u64, max_queue: u32) -> Self {
         Self {
             kind,
@@ -52,9 +65,11 @@ impl Lab {
             remaining: 0,
         }
     }
+    /// 返回当前队列中尚未完成的作业数量。
     pub fn queued(&self) -> usize {
         self.queue.len()
     }
+    /// 校验作业指令与设备架构匹配后将其加入队尾。
     pub fn submit(&mut self, o: Order, c: &Ctx) -> Result<(), SubmitErr> {
         if o.kind() != self.kind || self.schema.as_ref().is_some_and(|s| s != c.schema) {
             return Err(SubmitErr::WrongDevice);
@@ -127,6 +142,7 @@ impl Lab {
         Ok(())
     }
 
+    /// 将实验室队列推进到 `now_ms`，按步扣料并收集产出与停滞信息。
     pub fn advance_to(
         &mut self,
         now_ms: u64,
