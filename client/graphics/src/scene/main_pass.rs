@@ -31,12 +31,12 @@ impl Renderer {
             structures: &self.structures,
             moving: &self.moving,
         };
+        let culler = &mut self.culler;
+        let mut first = None;
         let images = &self.stage.targets;
         let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let eye = frame.eye.as_vec3();
-        let culler = &mut self.culler;
-        let mut first = None;
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
             v.set_far_sea(far_sea);
