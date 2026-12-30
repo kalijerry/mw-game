@@ -46,7 +46,12 @@ class PackSizes(unittest.TestCase):
             list(pool.map(generate, packs, FINER, [None] * len(FINER), [changed] * len(FINER)))
             made = {f"{size}/textures/{name}": data for size, pack in zip(FINER, packs) for name, data in files(pack / "textures").items()
                     if name.startswith(("block/", "item/"))}
-            kept = files(PACK / "sizes")
+            shipped = files(PACK / "sizes")
+            kept = {name: data for name, data in shipped.items() if int(name.split("/")[0]) in FINER}
+            # 脚本不画的尺寸只能来自画师的原件
+            drawn = {f"{int(key.split('/')[1])}/textures/{key.split('/', 2)[2]}.png" for key in texture_art.sources("default")
+                     if key.startswith("sizes/") and int(key.split("/")[1]) not in FINER}
+            self.assertEqual({n for n in shipped if n not in kept and n.endswith(".png")}, drawn)
             self.assertEqual(set(made), set(kept))
             self.assertEqual([name for name in made if made[name] != kept[name]], [], "run tools/gen_default_pack.py")
             for size, pack in zip(FINER, packs):

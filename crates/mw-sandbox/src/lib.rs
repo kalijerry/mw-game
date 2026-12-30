@@ -9,6 +9,7 @@ pub mod blocks;
 pub mod brewing;
 pub mod brewing_recipes;
 pub mod bucket;
+pub mod building_colors;
 pub mod building_ext;
 pub mod building_material_rules;
 pub mod building_palette;

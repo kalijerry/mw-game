@@ -63,7 +63,7 @@ pub struct ConsistentSave {
     pub chunks: BTreeMap<ChunkPos, Chunk>,
     /// 当前活跃且未停用的掉落物快照。
     pub drops: DropsSnapshot,
-    /// 已声明的稳定物品名称表（来自 `items.names` 或 `runtime-meta` 持久表）。
+    /// 已声明的稳定物品名称表（来自 `items.names`；未设且无 `host-item-order` 时回退到 `runtime-meta` 持久表）。
     pub item_names: Vec<String>,
     /// 存档声明的维度表，主维度在第一位。额外维度已通过版本钉选与命名空间校验，
     /// 但本读取器只装载主维度的区块与掉落物。
