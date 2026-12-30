@@ -90,11 +90,12 @@ pub(super) fn build_ordered(
                 if plan.contains("machine") {
                     mw_voyage::blocks::append_items(catalog)?;
                 }
-                mw_sandbox::append_tool_tail(catalog)?;
+                mw_sandbox::append_legacy_tool_tail(catalog)?;
                 // 版本的配方差异打在全部内置内容之上。
                 let ids: Vec<&'static str> = plan.ordered.iter().map(|m| m.id).collect();
                 mw_packs::spawn_eggs::append_for_ids(catalog, &ids)?;
                 Edition::of_packs(ids).apply(catalog, |pack| plan.contains(pack))?;
+                mw_sandbox::concrete::append_items(catalog)?;
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)
             },
@@ -114,6 +115,7 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
     if plan.contains("machine") {
         mw_packs::realm_trophy::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
     }
+    mw_sandbox::concrete::register_blocks(blocks).map_err(anyhow::Error::msg)?;
     super::block_table::learn_bodies(blocks)?;
     super::block_table::learn_facings(blocks)
 }

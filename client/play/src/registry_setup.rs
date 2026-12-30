@@ -81,9 +81,10 @@ fn catalog_in_order(
             if enable_factory {
                 mw_voyage::blocks::append_items(catalog)?;
             }
-            mw_sandbox::append_tool_tail(catalog)?;
+            mw_sandbox::append_legacy_tool_tail(catalog)?;
             mw_packs::spawn_eggs::append_for_ids(catalog, &enabled)?;
             cfg.edition.apply(catalog, |p| enabled.contains(&p))?;
+            mw_sandbox::concrete::append_items(catalog)?;
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))
         },

@@ -23,6 +23,7 @@ pub(in crate::authority) struct PhysicsBlocks {
     defs: Vec<DefSlot>,
     owned: Vec<BlockDef>,
     ids: BTreeMap<String, BlockId>,
+    water_contact_products: Vec<Option<BlockId>>,
     /// 参考编号到存档编号。
     back: BTreeMap<BlockId, BlockId>,
 }
@@ -44,6 +45,7 @@ impl PhysicsBlocks {
             defs: Vec::with_capacity(names.len()),
             owned: Vec::new(),
             ids: BTreeMap::new(),
+            water_contact_products: Vec::new(),
             back: BTreeMap::new(),
         };
         for (i, name) in names.iter().enumerate() {
@@ -63,6 +65,13 @@ impl PhysicsBlocks {
             };
             out.defs.push(slot);
         }
+        out.water_contact_products = names
+            .iter()
+            .map(|name| {
+                let product = mw_sandbox::building_palette::harden_concrete_powder(name, true)?;
+                out.ids.get(&product).copied()
+            })
+            .collect();
         Ok(out)
     }
 }
@@ -109,6 +118,13 @@ impl PhysicsRead for Cells<'_> {
     }
     fn registry(&self) -> &dyn BlockRegistry {
         self.blocks
+    }
+    fn water_contact_product(&self, block: BlockId) -> Option<BlockId> {
+        self.blocks
+            .water_contact_products
+            .get(block.0 as usize)
+            .copied()
+            .flatten()
     }
     fn chunk_blocks(&self, [x, y, z]: Pos) -> Option<Vec<BlockId>> {
         let chunk = self.terrain.chunks.get(&ChunkPos::new(x, y, z))?;
