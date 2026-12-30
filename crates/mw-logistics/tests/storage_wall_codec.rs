@@ -13,7 +13,7 @@ const BLOCK: u32 = 12;
 const ORE: u32 = 20;
 
 fn far_origin() -> Cell {
-    [coord(5_000_000_000), coord(64), coord(-3_000_000_000)]
+    [5_000_000_000, 64, -3_000_000_000]
 }
 
 #[test]
