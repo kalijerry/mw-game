@@ -1,5 +1,9 @@
 //! 无图形 ADR 0005 加载速度与连续探索基准命令行入口。
 
+mod load_bench {
+    pub(super) mod flight;
+}
+
 use mw_net_glue::bench::Hosted;
 use mw_play::bench::{parse_args, run_headless, to_json, to_markdown};
 use std::fs;
@@ -7,6 +11,16 @@ use std::process::ExitCode;
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "flight") {
+        // 开发构建的建世界调用链在小栈平台会溢出，线程创建不计入冷启动。
+        return std::thread::Builder::new()
+            .name("flight-bench".into())
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || load_bench::flight::run(&args[1..]))
+            .map_err(|e| e.to_string())?
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+    }
     let cfg = parse_args(&args)?;
     let report = run_headless(&cfg, &Hosted)?;
     let json = to_json(&report);
