@@ -175,6 +175,8 @@ def generate(out, size=16, repaint=None, changed=frozenset()):
     out, k = Path(out), size // TILE
     originals = {} if repaint else item_originals()  # 写任何文件之前读，否则会读到刚盖上的脚本图标
     own_art = set()
+    if not repaint and size == TILE:
+        texture_art.clear(out)
     if repaint or size == TILE:
         legacy, machines, tubes = block_groups(size)
     else:

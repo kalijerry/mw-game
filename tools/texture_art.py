@@ -139,6 +139,13 @@ def _all(key):
     return True
 
 
+def clear(out, pack="default"):
+    """生成前删掉原件对应的旧成品：「和脚本画的不一样」不能拿上一次盖上去的图来比。"""
+    for key in sources(pack):
+        if not key.startswith("sizes/") and (relative := packed(key)):
+            (Path(out) / relative).unlink(missing_ok=True)
+
+
 def overlay(out, pack="default", size=None, only=_all, changed=frozenset(), folder=None):
     """盖到生成好的包上，返回本次改动的根目录贴图名，供默认包的 32、64 档使用。
 
