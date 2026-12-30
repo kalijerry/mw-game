@@ -111,7 +111,7 @@ impl Play {
         }
     }
 
-    fn clear_held_actions(&mut self) {
+    pub(super) fn clear_held_actions(&mut self) {
         self.attack = false;
         self.attack_pressed = false;
         self.using = false;
