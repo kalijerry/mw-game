@@ -1,6 +1,6 @@
 //! 观察式引导与奖励账本。调用方负责把账本变更与背包、仓库写入一起提交。
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod bag;
 pub mod coin;
@@ -22,9 +22,12 @@ pub use quest::*;
 pub use rng::judge;
 pub use trophy::*;
 
+/// 内置兑换表定义（JSON 文本）。
 pub const EXCHANGE_JSON: &str = include_str!("../data/exchange.json");
+/// 内置奖励袋掉落表定义（JSON 文本）。
 pub const BAGS_JSON: &str = include_str!("../data/bags.json");
 
+/// 账本、数据表或指南页校验失败时返回的错误。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DataError(pub String);
 
