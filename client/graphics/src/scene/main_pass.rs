@@ -111,7 +111,8 @@ impl Renderer {
             daylight: sky.daylight,
         };
         if let Some(grid) = &mut self.grid {
-            grid.write_tracing(&s.queue, tracing, method.is_some(), stable_reflection);
+            grid.stable_reflection = stable_reflection;
+            grid.write_tracing(&s.queue, tracing, method.is_some());
         }
         for (name, effect) in &mut self.effects {
             effect.prepare(&s.device, &s.queue, encoder, &inputs);

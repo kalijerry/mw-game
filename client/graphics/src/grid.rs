@@ -124,6 +124,9 @@ pub struct VoxelGrid {
     revision: u64,
     /// 倒影步进的参数，着色器读。
     tracing: Buffer,
+    // 与新缓冲的全零内容一致。按位比较保留浮点数的精确表示。
+    tracing_words: [u32; 8],
+    pub(crate) stable_reflection: bool,
     /// 倒影射线轮到第几组方向，从 1 数到 [`TURNS`]。
     turn: u32,
 }
@@ -152,6 +155,8 @@ impl VoxelGrid {
             table: Vec::new(),
             lights: LightList::default(),
             turn: 0,
+            tracing_words: [0; 8],
+            stable_reflection: false,
             serial,
             revision: 0,
             tracing: device.create_buffer(&BufferDescriptor {
@@ -185,21 +190,21 @@ impl VoxelGrid {
     }
 
     /// 每画一帧调用一次。`history` 为真时后面有时域累积，射线逐帧换方向。
-    pub(crate) fn write_tracing(
-        &mut self,
-        queue: &Queue,
-        tracing: Tracing,
-        history: bool,
-        stable_reflection: bool,
-    ) {
+    pub(crate) fn write_tracing(&mut self, queue: &Queue, tracing: Tracing, history: bool) {
         self.turn = self.turn % TURNS + 1;
-        let packed = tracing.packed(history.then_some(self.turn), stable_reflection);
-        queue.write_buffer(&self.tracing, 0, bytemuck::cast_slice(&packed));
-    }
-
-    /// 体素反射历史用两项区分重建与内容变化。
-    pub(crate) fn reflection_revision(&self) -> [u64; 2] {
-        [self.serial, self.revision]
+        let packed = tracing.packed(history.then_some(self.turn), self.stable_reflection);
+        let next = packed.map(f32::to_bits);
+        let mut words = self.tracing_words.iter().zip(&next);
+        if let Some(first) = words.clone().position(|(old, new)| old != new) {
+            let last = words.rposition(|(old, new)| old != new).unwrap_or(first);
+            let offset = (first * size_of::<u32>()) as u64;
+            queue.write_buffer(
+                &self.tracing,
+                offset,
+                bytemuck::cast_slice(&next[first..=last]),
+            );
+            self.tracing_words = next;
+        }
     }
 
     /// 网格里现有的灯。
@@ -217,13 +222,11 @@ impl VoxelGrid {
         let packed = shape::table(&materials, shapes);
         queue.write_buffer(&self.materials, 0, bytemuck::cast_slice(&packed));
         self.table = materials;
-        self.revision = self.revision.wrapping_add(1);
     }
 
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
         let at = slot(chunk);
-        self.revision = self.revision.wrapping_add(1);
         let (filled, mask) = summary(cells);
         // 全是空气也要写：旁边区块的面要读这里的光照。
         let offset = u64::from(at) * CELL_BYTES;
@@ -239,7 +242,6 @@ impl VoxelGrid {
     /// 已经写过内容的区块保持原样，等新内容来换。
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = slot(chunk);
-        self.revision = self.revision.wrapping_add(1);
         if self.held[at as usize] == Some(chunk) {
             // 常规追踪仍可沿用旧内容，分段光束只认本次更新完成的槽位。
             let ready = (u64::from(at) + 1) * SLOT_BYTES - 4;
@@ -260,7 +262,6 @@ impl VoxelGrid {
             self.record(queue, at, [i32::MAX; 3], 0, 0, false);
             self.held[at as usize] = None;
             self.lights.remove(chunk);
-            self.revision = self.revision.wrapping_add(1);
         }
     }
 
