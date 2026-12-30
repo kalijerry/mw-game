@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t3_cube_m",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "fluid_pipe_t3_cube_m",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "97bac908-0b94-4d7d-86f2-10ca0f622283"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"97bac908-0b94-4d7d-86f2-10ca0f622283"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "fluid_pipe_t3_cube_m.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "4c073307-f141-4106-bb2a-8aca18c640c6",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABjElEQVR42u3bzUoDMRQF4PO86l4fYhbTjeC+WzdduRHXvkpR0CIiiKa9MIE43Ju0dMAk9yxOKZ2fcL92pklmBrcBn54DeXkI+PKYPwD3Ad+eQgACZABugI8eQwACEIAABCAAAQhAgKUAroBdDflXgAtge0pKQ9RT91ctgDX+fgz4zcWan2gKQPa3CfiZJ87CrA/vnwNCmnWyXNvWQqgOIBavDUFjgdcB71ricm1bC6EqgFzxKYD2Dae/EGt7DaEaAK34pSYucwhVAFjFXwIvSySHUCVAWvxTwO6caAjNAEgBh8/fzklEaBrgDnidZ5hFW6crgNWUoZC4XlMA2plbAxiOjAUwTxUAsm3swuYAtELHKYNxSOQApE1puxoA6cpKby52aEoA4yzHAGymNqSt6gCkP28BlIq3ECwAaatZgLEQAvQO0O0h4P4k6PZv0H1HiF1hDoY4HOaEiPspMfeTopwW54URXhrjxVG3l8dd3yDBe4QIQAACEIAABCAAAXoD4HODBHAI4Prhac/ZA7xwInINQVChAAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
