@@ -3,34 +3,53 @@
 use serde_json::{json, Value};
 use std::fs;
 
+/// 渲染器报告的显卡与后端信息。
 #[derive(Clone, Debug, Default)]
 pub struct GpuInfo {
+    /// 设备名称。
     pub name: String,
+    /// 厂商 PCI 标识。
     pub vendor_id: u32,
+    /// 设备 PCI 标识。
     pub device_id: u32,
     /// discrete / integrated / virtual / cpu / other
     pub device_type: String,
     /// vulkan / metal / dx12 / gl
     pub backend: String,
+    /// 驱动名称。
     pub driver: String,
+    /// 驱动附加说明。
     pub driver_info: String,
     /// 其他上限与特性，键值由渲染器自选，例如最大纹理边长。
     pub limits: Vec<(String, String)>,
 }
 
+/// 操作系统、处理器、内存与可选显卡摘要。
 #[derive(Clone, Debug, Default)]
 pub struct SystemInfo {
+    /// 操作系统标识。
     pub os: String,
+    /// 操作系统版本字符串。
     pub os_version: String,
+    /// 内核版本字符串。
     pub kernel: String,
+    /// 处理器架构标识。
     pub arch: String,
+    /// 处理器型号名称。
     pub cpu_model: String,
+    /// 逻辑线程数。
     pub cpu_logical: usize,
+    /// 物理核心数（可读时）。
     pub cpu_physical: Option<usize>,
+    /// 处理器最高频率，MHz（可读时）。
     pub cpu_max_mhz: Option<u64>,
+    /// 处理器缓存大小，KB（可读时）。
     pub cpu_cache_kb: Option<u64>,
+    /// 筛选后的常用指令集特性列表。
     pub cpu_flags: Vec<String>,
+    /// 系统总内存，KB（可读时）。
     pub mem_total_kb: Option<u64>,
+    /// 渲染器提供的显卡信息。
     pub gpu: Option<GpuInfo>,
     /// 构建信息与会话信息（版本、构建档位、窗口大小、缩放等）。
     pub extra: Vec<(String, String)>,
@@ -57,6 +76,7 @@ fn command(program: &str, args: &[&str]) -> Option<String> {
 }
 
 impl SystemInfo {
+    /// 采集当前运行环境的系统参数，不包含个人身份信息。
     pub fn collect() -> Self {
         let mut s = Self {
             os: std::env::consts::OS.into(),
@@ -134,6 +154,7 @@ impl SystemInfo {
             .into();
     }
 
+    /// 将系统与显卡信息转为 JSON 对象。
     pub fn to_json(&self) -> Value {
         let gpu = self.gpu.as_ref().map(|g| {
             let limits: serde_json::Map<String, Value> = g
