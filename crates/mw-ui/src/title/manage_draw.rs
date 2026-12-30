@@ -1,4 +1,4 @@
-//! 世界管理面板的「暮锻曜仪」绘制：卡片列表行、分层操作按钮、完整焦点环与标准模态框。
+//! 世界管理面板的卡片列表、操作按钮和焦点绘制。
 
 use super::manage::WorldManager;
 use super::manage_focus::ManageFocus;
@@ -45,6 +45,12 @@ impl WorldManager {
             Align::Left,
         );
 
+        if self.uses_columns() {
+            let detail = self.detail_rect();
+            let radius = Radius::R2.corners();
+            out.fill_rounded(detail, radius, tokens.surface_recessed.with_alpha(165));
+            out.frame_rounded(detail, radius, tokens.border_subtle, 1.0);
+        }
         if self.worlds.is_empty() {
             let list = self.list_rect();
             out.styled_text(
@@ -173,13 +179,19 @@ impl WorldManager {
                     Align::Center,
                 );
 
-                // 副行：等宽种子 + 备份数摘要。
+                // 玻璃卡片的副行先显示种子和备份数，长目录名在右栏仍可查看。
                 let seed_str = w.seed.map_or_else(|| "-".to_owned(), |s| s.to_string());
                 let backups = crate::i18n::tr_args(
                     "ui.manage.backups",
                     &[("n", &w.backup_count.to_string())],
                 );
-                let sub = format!("{}  ·  #{seed_str}  ·  {backups}", w.slug);
+                let sub = if self.uses_columns() {
+                    format!("#{seed_str}  ·  {backups}")
+                } else if self.glass {
+                    format!("#{seed_str}  ·  {backups}  ·  {}", w.slug)
+                } else {
+                    format!("{}  ·  #{seed_str}  ·  {backups}", w.slug)
+                };
                 out.styled_text(
                     r.x + 22.0,
                     r.bottom() - 15.0,

@@ -1,6 +1,6 @@
 //! `Ui` 与左收藏栏、右查询栏的衔接：三栏布局、收藏接口与悬停定位；事件主循环见 `ui_lookup.rs`。
 
-use mw_items::{ItemId, PlayerInv};
+use mw_items::{ItemId, ItemStack, PlayerInv};
 
 use crate::action::UiAction;
 use crate::draw::{DrawCmd, DrawList, Rect};
@@ -69,14 +69,15 @@ impl Ui {
         lay.right_dock.map(|r| placement_from(r, lay.center_shift))
     }
 
-    /// 窗口为左右边栏让位后画出来的内容（不含左右边栏）。
+    /// 绘制为左右边栏让位后的窗口，按需返回工作台提示的物品与屏幕坐标。
     pub(crate) fn shifted_screen(
         &self,
         data: &Data,
         player: &PlayerInv,
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
-    ) {
+        defer_workbench_tip: bool,
+    ) -> Option<(ItemStack, f32, f32)> {
         // 准星信息卡也跟着设置走：皮肤贴图按整张清单最后的外观取，卡片文字若另用暗色，
         // 浅色底图上就成了浅字。
         let active_look = self.settings.look();
@@ -87,14 +88,20 @@ impl Ui {
         if out.semantics.is_some() {
             list.set_collect_semantics(true);
         }
-        self.screen_draw(data, player, machine, &mut list);
+        let tip = self.screen_draw(data, player, machine, &mut list, defer_workbench_tip);
+        // 背包容量等可能在绘制主窗时改变外框，按这次的外框横移。
+        let shift = self
+            .layout_3col()
+            .map(|l| l.center_shift)
+            .filter(|dx| dx.abs() > 0.01)
+            .unwrap_or(0.0);
         out.set_look(active_look);
-        match self.layout_3col() {
-            Some(l) if l.center_shift.abs() > 0.01 => {
-                out.append_shifted(list, l.center_shift, self.size.0)
-            }
-            _ => out.append(list),
+        if shift == 0.0 {
+            out.append(list);
+        } else {
+            out.append_shifted(list, shift, self.size.0);
         }
+        tip.map(|(stack, (x, y))| (stack, x + shift, y))
     }
 
     /// 搜索框正在接收打字：窗口层此时应把字母键当文字，而不是动作键。
@@ -165,7 +172,7 @@ impl Ui {
             }
         }
         let mut list = DrawList::default();
-        self.shifted_screen(data, player, machine, &mut list);
+        let _ = self.shifted_screen(data, player, machine, &mut list, false);
         if let Some(p) = self.placement() {
             let view = DockView {
                 items: data.items,

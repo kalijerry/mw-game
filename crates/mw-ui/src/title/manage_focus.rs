@@ -15,7 +15,7 @@ pub(super) enum ManageFocus {
     BackupPrev,
     /// 下一份备份按钮。
     BackupNext,
-    /// 底部 7 项世界操作按钮（0..7）。
+    /// 7 项世界操作按钮（0..7）。
     Action(usize),
     /// 打开存档文件夹按钮。
     Folder,
@@ -83,15 +83,16 @@ impl WorldManager {
                         self.focus = ManageFocus::List;
                     }
                     ManageFocus::Action(i) => {
-                        if self.actions_wrapped() && i >= 4 {
-                            self.focus = ManageFocus::Action(i - 4);
+                        let cols = self.action_columns();
+                        if i >= cols {
+                            self.focus = ManageFocus::Action(i - cols);
                         } else {
                             self.focus = ManageFocus::BackupPrev;
                         }
                     }
                     ManageFocus::Folder | ManageFocus::Back => {
-                        self.focus =
-                            ManageFocus::Action(if self.actions_wrapped() { 4 } else { 0 });
+                        let cols = self.action_columns();
+                        self.focus = ManageFocus::Action(6 / cols * cols);
                     }
                 }
                 (vec![], false)
@@ -111,8 +112,9 @@ impl WorldManager {
                         self.focus = ManageFocus::Action(0);
                     }
                     ManageFocus::Action(i) => {
-                        if self.actions_wrapped() && i < 3 {
-                            self.focus = ManageFocus::Action(i + 4);
+                        let next = i + self.action_columns();
+                        if next < 7 {
+                            self.focus = ManageFocus::Action(next);
                         } else {
                             self.focus = ManageFocus::Folder;
                         }

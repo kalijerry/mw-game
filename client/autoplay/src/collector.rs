@@ -46,10 +46,14 @@ impl Bot {
         let limit = SECS as f32 * lots as f32 * 2.0;
         let mut spent = 0.0;
         let mut made = 0;
+        let mut stoke_err = None;
         while made < lots && spent < limit && !self.late() {
             if let Some(depth) = stoke_depth {
                 if !self.grid(at).1.is_empty() {
-                    self.stoke(at, depth)?;
+                    if let Err(e) = self.stoke(at, depth) {
+                        stoke_err = Some(e);
+                        break;
+                    }
                 }
             }
             self.wait(30.0);
@@ -62,6 +66,9 @@ impl Bot {
                 .sum();
         }
         self.diary.doing = was;
+        if let Some(e) = stoke_err {
+            return Err(e);
+        }
         self.collect(at)?;
         if made < lots {
             return Err(format!("收集器 {spent:.0} 秒只出了 {made} 份微粒"));

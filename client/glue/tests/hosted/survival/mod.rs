@@ -60,6 +60,7 @@ mod offhand;
 mod old_crew;
 mod optrace;
 mod pack_upgrades;
+mod placement;
 mod portable_box;
 mod relic_clicks_door_chest;
 mod relic_clicks_puzzles;

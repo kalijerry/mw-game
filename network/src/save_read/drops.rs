@@ -11,7 +11,13 @@ use std::fs;
 use std::path::Path;
 use std::time::SystemTime;
 
-pub(super) const STATE_FILES: [&str; 4] = ["runtime-meta", "base-drops", "base-drops_alt", "drops"];
+pub(super) const STATE_FILES: [&str; 5] = [
+    "runtime-meta",
+    "base-drops",
+    "base-drops_alt",
+    "drops",
+    mw_items::ORDER_DOMAIN,
+];
 
 pub(crate) fn is_drops_disabled(meta: &WorldMeta, opts: &PublishOptions) -> bool {
     if opts.disabled_modules.contains(DROPS_ID) {
@@ -65,6 +71,12 @@ fn load_runtime_drops(store: &mut DirStore) -> Result<DropsSnapshot> {
         .clone())
 }
 
+fn has_item_order(store: &mut DirStore) -> Result<bool> {
+    Ok(store
+        .read_state(mw_items::ORDER_DOMAIN)?
+        .is_some_and(|b| !b.is_empty()))
+}
+
 fn state_gen(name: &str) -> Option<u64> {
     let rest = name.strip_prefix("state.")?.strip_suffix(".mws")?;
     rest.rsplit_once('.')?.1.parse().ok()
@@ -92,7 +104,9 @@ fn read_drops_from_store(
         let report = bare
             .load(store)
             .map_err(|e| anyhow!("invalid runtime metadata {e:?}"))?;
-        if item_names.is_empty() {
+        // 权威存档写入 `host-item-order` 后，掉落编号指向宿主完整物品注册表；
+        // 此时 `runtime-meta` 的 `item` 表仅记录挂载模块（如门网络）各自声明的子集，不得覆盖目录。
+        if item_names.is_empty() && !has_item_order(store)? {
             if let Some(names) = bare.persisted_names("item") {
                 item_names = names.to_vec();
             }

@@ -36,16 +36,24 @@ impl Bot {
         }
         // 家附近的铜铁露头老玩家扫一眼地面就认得出：先直奔过去，不行就往下挖。
         let showing = name.ends_with("ore_copper") || name.ends_with("ore_iron");
-        if let Some(at) = self.outcrop(block).filter(|_| showing && n <= 3) {
-            let goal = if n == 1 { at } else { at - Vec3::Y * 5.0 };
-            let seen = self.sense.count(block);
-            let there = move |_: &Bot, p: BlockPos| (mid(p) - goal).length() < 2.5;
-            return self.go_until(goal, &there, block, seen);
+        if !self.sense.all {
+            if let Some(at) = self.outcrop(block).filter(|_| showing && n <= 3) {
+                let goal = if n == 1 { at } else { at - Vec3::Y * 5.0 };
+                let seen = self.sense.count(block);
+                let there = move |_: &Bot, p: BlockPos| (mid(p) - goal).length() < 2.5;
+                return self.go_until(goal, &there, block, seen);
+            }
         }
-        // 去最近的一块没到过的地方。先在地面找几段露头，再下去。
+        // 去最近的一块没到过的地方。先在地面找几段露头，再下去；全知模式已扫过载入区，找不到矿就直接下到矿层载入更深区块。
         let from = self.feet();
         let dive_at = if name.ends_with("ore_coal") { 45 } else { 10 };
-        let y = if deep && (n > dive_at || self.dark() || self.covered() || self.feet().y < 58.0) {
+        let y = if deep
+            && (self.sense.all
+                || n > dive_at
+                || self.dark()
+                || self.covered()
+                || self.feet().y < 58.0)
+        {
             ore_floor(&name)
         } else {
             99.0

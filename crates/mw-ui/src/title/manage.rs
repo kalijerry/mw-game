@@ -25,6 +25,7 @@ pub(super) struct WorldManager {
     pub selected: usize,
     pub(super) backup_idx: usize,
     pub(super) scroll: usize,
+    pub(super) glass: bool,
     pub(super) prompt: Prompt,
     pub(super) delete_modal: ModalState,
     pub(super) focus: ManageFocus,
@@ -35,12 +36,13 @@ pub(super) struct WorldManager {
 }
 
 impl WorldManager {
-    pub(super) fn new(size: (f32, f32)) -> Self {
+    pub(super) fn new(size: (f32, f32), glass: bool) -> Self {
         Self {
             worlds: Vec::new(),
             selected: 0,
             backup_idx: 0,
             scroll: 0,
+            glass,
             prompt: Prompt::None,
             delete_modal: ModalState::default(),
             focus: ManageFocus::List,
@@ -58,6 +60,13 @@ impl WorldManager {
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
         self.size = size;
         self.ensure_visible();
+    }
+
+    pub(super) fn set_glass(&mut self, glass: bool) {
+        if self.glass != glass {
+            self.glass = glass;
+            self.ensure_visible();
+        }
     }
 
     pub(super) fn tick(&mut self, dt: f32, reduced: bool) {

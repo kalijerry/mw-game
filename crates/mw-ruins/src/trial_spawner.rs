@@ -247,6 +247,18 @@ impl VaultLedger {
         }
     }
 
+    pub fn from_claimed_ids(
+        pos: BlockPos,
+        kind: VaultKind,
+        claimed_ids: impl IntoIterator<Item = u64>,
+    ) -> Self {
+        Self {
+            pos,
+            kind,
+            claimed_players: claimed_ids.into_iter().collect(),
+        }
+    }
+
     pub fn has_claimed(&self, player_id: u64) -> bool {
         self.claimed_players.contains(&player_id)
     }

@@ -130,6 +130,8 @@ impl Worker {
                     transport,
                     requirements: server,
                 });
+                // 先退旧租约。入场请求会为落点打开视距，之后再退会把新视距撤掉。
+                self.leave_presence().await;
                 let before = self.client.scope();
                 let spawn = match self.client.fetch_spawn(self.cfg.mode).await {
                     Ok(spawn) => spawn,
@@ -146,7 +148,6 @@ impl Worker {
                     self.expire_server_requests();
                     self.min_server_serial = self.presence.spawn_serial.wrapping_add(1);
                 }
-                self.leave_presence().await;
                 self.outbox.advance_past(spawn.commands);
                 self.srv_outbox.advance_past(spawn.server_commands);
                 self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
