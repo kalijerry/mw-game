@@ -1,6 +1,6 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
-use super::{shape, slot, summary, Material, ShapeBox, VoxelGrid, CELLS, SLOTS};
+use super::{shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SLOTS};
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
 
@@ -69,6 +69,7 @@ pub(super) struct Uploads {
     packed_next: Vec<[u32; 4]>,
     shape_places: Vec<u32>,
     pub(super) stats: UploadStats,
+    pub(super) batched: bool,
 }
 
 impl Default for Uploads {
@@ -80,6 +81,7 @@ impl Default for Uploads {
             packed_next: Vec::new(),
             shape_places: Vec::new(),
             stats: UploadStats::default(),
+            batched: false,
         }
     }
 }
@@ -109,16 +111,15 @@ pub(super) fn changed_span<T: PartialEq>(before: &[T], next: &[T]) -> Option<Ran
 }
 
 impl VoxelGrid {
-    /// 换掉整张材质表：第 `i` 项对应编号 `i`。超出 `MATERIALS` 的部分不要，盒子也算在里面。
-    pub fn set_materials(
+    pub(super) fn upload_materials(
         &mut self,
         queue: &Queue,
-        materials: Vec<Material>,
+        materials: &[Material],
         shapes: &[Vec<ShapeBox>],
     ) {
         let uploads = &mut self.uploads;
         shape::pack(
-            &materials,
+            materials,
             shapes,
             &mut uploads.packed_next,
             &mut uploads.shape_places,
@@ -139,17 +140,15 @@ impl VoxelGrid {
         for cells in &mut uploads.cells {
             cells.lights_current = false;
         }
-        self.table = materials;
     }
 
-    /// 写入一个区块，顶掉槽位里原来的。
-    pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        self.update_cells(queue, chunk, cells);
-        self.flush_slots(queue);
-    }
-
-    pub(super) fn update_cells(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        let at = slot(chunk) as usize;
+    pub(super) fn update_cells(
+        &mut self,
+        queue: &Queue,
+        at: usize,
+        chunk: [i32; 3],
+        cells: &[u32; CELLS],
+    ) {
         let shadow = &mut self.uploads.cells[at];
         let material_changed = shadow.write(at, cells, |first, values| {
             self.uploads.stats.write(queue, &self.cells, first, values);
@@ -175,14 +174,7 @@ impl VoxelGrid {
         }
     }
 
-    /// 区块已经加载，内容还没轮到写。已写入的旧内容保留给常规追踪。
-    pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
-        self.mark_expected(chunk);
-        self.flush_slots(queue);
-    }
-
-    pub(super) fn mark_expected(&mut self, chunk: [i32; 3]) {
-        let at = slot(chunk) as usize;
+    pub(super) fn mark_expected(&mut self, at: usize, chunk: [i32; 3]) {
         if self.held[at] == Some(chunk) {
             // 常规追踪仍可沿用旧内容，分段光束只认本次更新完成的槽位。
             let mut pending = self.uploads.slots.get(at);
@@ -196,18 +188,13 @@ impl VoxelGrid {
         }
     }
 
-    /// 区块卸载。槽位已被别的区块顶掉时什么也不做。
-    pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
-        self.mark_removed(chunk);
-        self.flush_slots(queue);
+    pub(super) fn clear_slot(&mut self, at: usize) {
+        self.uploads.slots.update(at, EMPTY);
     }
 
-    pub(super) fn mark_removed(&mut self, chunk: [i32; 3]) {
-        let at = slot(chunk) as usize;
-        if self.held[at] == Some(chunk) {
-            self.uploads.slots.update(at, EMPTY);
-            self.held[at] = None;
-            self.lights.remove(chunk);
+    pub(super) fn flush_slots_if_unbatched(&mut self, queue: &Queue) {
+        if !self.uploads.batched {
+            self.flush_slots(queue);
         }
     }
 

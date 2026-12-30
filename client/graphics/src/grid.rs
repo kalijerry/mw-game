@@ -129,6 +129,7 @@ pub struct VoxelGrid {
     tracing: Buffer,
     // 与新缓冲的全零内容一致。按位比较保留浮点数的精确表示。
     tracing_words: [u32; 8],
+    pub(crate) stable_reflection: bool,
     /// 倒影射线轮到第几组方向，从 1 数到 [`TURNS`]。
     turn: u32,
 }
@@ -159,6 +160,7 @@ impl VoxelGrid {
             lights: LightList::default(),
             turn: 0,
             tracing_words: [0; 8],
+            stable_reflection: false,
             serial,
             tracing: device.create_buffer(&BufferDescriptor {
                 label: Some("reflection tracing"),
@@ -193,20 +195,61 @@ impl VoxelGrid {
     /// 每画一帧调用一次。`history` 为真时后面有时域累积，射线逐帧换方向。
     pub(crate) fn write_tracing(&mut self, queue: &Queue, tracing: Tracing, history: bool) {
         self.turn = self.turn % TURNS + 1;
-        let words = tracing
-            .packed(history.then_some(self.turn))
-            .map(f32::to_bits);
-        // 固定参数不重写，时域累积通常只改方向序号。
-        if let Some(diff) = upload::changed_span(&self.tracing_words, &words) {
-            let offset = (diff.start * size_of::<u32>()) as u64;
-            queue.write_buffer(&self.tracing, offset, bytemuck::cast_slice(&words[diff]));
-            self.tracing_words = words;
+        let packed = tracing.packed(history.then_some(self.turn), self.stable_reflection);
+        let next = packed.map(f32::to_bits);
+        let mut words = self.tracing_words.iter().zip(&next);
+        if let Some(first) = words.clone().position(|(old, new)| old != new) {
+            let last = words.rposition(|(old, new)| old != new).unwrap_or(first);
+            let offset = (first * size_of::<u32>()) as u64;
+            queue.write_buffer(
+                &self.tracing,
+                offset,
+                bytemuck::cast_slice(&next[first..=last]),
+            );
+            self.tracing_words = next;
         }
     }
 
     /// 网格里现有的灯。
     pub fn lights(&self) -> &LightList {
         &self.lights
+    }
+
+    /// 换掉整张材质表：第 `i` 项对应编号 `i`。超出 [`MATERIALS`] 的部分不要，盒子也算在里面。
+    pub fn set_materials(
+        &mut self,
+        queue: &Queue,
+        materials: Vec<Material>,
+        shapes: &[Vec<ShapeBox>],
+    ) {
+        self.upload_materials(queue, &materials, shapes);
+        self.table = materials;
+    }
+
+    /// 写入一个区块，顶掉槽位里原来的。
+    pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
+        let at = slot(chunk);
+        self.update_cells(queue, at as usize, chunk, cells);
+        self.flush_slots_if_unbatched(queue);
+    }
+
+    /// 区块已经加载，内容还没轮到写。射线穿过它时不能说看见了天空。
+    /// 已经写过内容的区块保持原样，等新内容来换。
+    pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
+        let at = slot(chunk);
+        self.mark_expected(at as usize, chunk);
+        self.flush_slots_if_unbatched(queue);
+    }
+
+    /// 区块卸载。槽位已被别的区块顶掉时什么也不做。
+    pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
+        let at = slot(chunk);
+        if self.held[at as usize] == Some(chunk) {
+            self.clear_slot(at as usize);
+            self.held[at as usize] = None;
+            self.lights.remove(chunk);
+            self.flush_slots_if_unbatched(queue);
+        }
     }
 }
 

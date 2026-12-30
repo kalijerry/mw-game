@@ -14,7 +14,6 @@ pub struct GridWriter<'a> {
     queue: &'a Queue,
     voxels: Option<&'a VoxelRenderer>,
     origin: Origin,
-    batched: bool,
 }
 
 struct Batch<'writer, 'grid>(&'writer mut GridWriter<'grid>);
@@ -23,7 +22,7 @@ impl Drop for Batch<'_, '_> {
     fn drop(&mut self) {
         mw_trace::zone!("grid.upload.slots");
         self.0.grid.flush_slots(self.0.queue);
-        self.0.batched = false;
+        self.0.grid.uploads.batched = false;
     }
 }
 
@@ -36,9 +35,9 @@ impl GridWriter<'_> {
     /// 合并闭包内相邻的槽位写入，返回这一批的实际上传量。
     /// 闭包结束时先写槽位记录，随后渲染器才能提交依赖它们的命令。
     pub fn batch<R>(&mut self, update: impl FnOnce(&mut Self) -> R) -> (R, UploadStats) {
-        assert!(!self.batched, "体素网格的写入批次不能嵌套");
+        assert!(!self.grid.uploads.batched, "体素网格的写入批次不能嵌套");
         self.grid.uploads.stats = UploadStats::default();
-        self.batched = true;
+        self.grid.uploads.batched = true;
         let result = {
             let scope = Batch(self);
             update(scope.0)
@@ -71,33 +70,21 @@ impl GridWriter<'_> {
     /// 区块加载或改动。格编码见 [`super::cell`]。
     pub fn set(&mut self, chunk: [i64; 3], cells: &[u32; CELLS]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
-            if self.batched {
-                self.grid.update_cells(self.queue, local, cells);
-            } else {
-                self.grid.set(self.queue, local, cells);
-            }
+            self.grid.set(self.queue, local, cells);
         }
     }
 
     /// 区块已经加载、排着队等写入。写入前射线把它当作看不清，而不是露天。
     pub fn expect(&mut self, chunk: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
-            if self.batched {
-                self.grid.mark_expected(local);
-            } else {
-                self.grid.expect(self.queue, local);
-            }
+            self.grid.expect(self.queue, local);
         }
     }
 
     /// 区块卸载。
     pub fn remove(&mut self, chunk: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
-            if self.batched {
-                self.grid.mark_removed(local);
-            } else {
-                self.grid.remove(self.queue, local);
-            }
+            self.grid.remove(self.queue, local);
         }
     }
 }
@@ -126,7 +113,6 @@ impl Renderer {
             queue: &self.screen.queue,
             voxels: self.voxel.as_ref(),
             origin: self.origin,
-            batched: false,
         })
     }
 
