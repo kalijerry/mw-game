@@ -68,7 +68,7 @@ impl Site {
         self.put(at(x), machine);
         // 化工控制器要搭成三节反应炉：电从能量口接，产物从物品出口取。
         let reactor = machine.strip_prefix("chem_controller_t");
-        let (source, out_at) = match reactor {
+        let (source, take_from) = match reactor {
             Some(tier) => {
                 for (offset, block) in reactor_layout::shell(tier.parse().unwrap()) {
                     self.put(at(x).offset(offset), &block);
@@ -121,7 +121,7 @@ impl Site {
             let made = self
                 .state
                 .industry
-                .read_machine(out_at, |m| m.output.count(out));
+                .read_machine(take_from, |m| m.output.count(out));
             if made.unwrap() > 0 {
                 return;
             }

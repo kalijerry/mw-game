@@ -7,9 +7,6 @@ use super::particle_array::PARTICLE_ARRAY_SPEC;
 use mw_machine::MachineKind;
 use mw_structure::process_sample_blueprint::{PROCESS_SAMPLE_CTRL, PROCESS_SAMPLE_ID};
 
-#[path = "reactor_specs.rs"]
-mod reactor;
-
 /// 工艺结构控制器在方块注册阶段创建的默认机器规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProcessKind {
@@ -120,9 +117,9 @@ pub const PROCESS_SPECS: &[ProcessSpec] = &[
     super::assembly_specs::spec(2),
     super::assembly_specs::spec(3),
     super::assembly_specs::spec(4),
-    reactor::spec(0),
-    reactor::spec(1),
-    reactor::spec(2),
-    reactor::spec(3),
-    reactor::spec(4),
+    super::reactor_specs::spec(0),
+    super::reactor_specs::spec(1),
+    super::reactor_specs::spec(2),
+    super::reactor_specs::spec(3),
+    super::reactor_specs::spec(4),
 ];

@@ -11,6 +11,7 @@ mod fractionation_tower;
 mod insert;
 mod particle_array;
 mod reactor;
+mod reactor_specs;
 mod refund;
 mod relink;
 mod save;
