@@ -1,6 +1,5 @@
-use super::{VoxelRenderer, deferred, geometry_group, pipeline_set::Layouts};
+use super::{VoxelRenderer, clear, deferred, geometry_group, pipeline_set::Layouts};
 use crate::pipeline::Output;
-use std::borrow::Cow;
 use std::sync::{Once, OnceLock};
 use wgpu::*;
 
@@ -12,7 +11,14 @@ pub(super) fn enabled() -> bool {
     *ENABLED.get_or_init(|| std::env::var("MW_PATH_REUSE").as_deref() == Ok("1"))
 }
 
-pub(super) const STUB: &str = include_str!("shaders/top/path_off.wgsl");
+const STUB: &str = include_str!("shaders/top/path_off.wgsl");
+const EXPERIMENT: &str = include_str!("shaders/top/path_reuse.wgsl");
+
+fn shader_source(source: &str, compile: impl FnOnce(&str) -> String) -> Option<String> {
+    // 在后端转换换行和功能标记前替换，与着色器包拼接时使用同一份源码。
+    let (before, after) = source.split_once(STUB)?;
+    Some(compile(&format!("{before}{EXPERIMENT}{after}")))
+}
 
 pub(super) struct Lighting {
     pub geometry: BindGroupLayout,
@@ -37,7 +43,11 @@ impl Lighting {
             LIMITED.call_once(|| eprintln!("设备绑定或颜色附件容量不足，反射路径改用完整追踪"));
             return None;
         }
-        let source = source.replacen(STUB, "", 1);
+        let Some(source) = shader_source(source, |source| clear::pipelines::source(device, source))
+        else {
+            eprintln!("找不到反射路径着色器入口，改用完整追踪");
+            return None;
+        };
         let result = crate::guarded(device, || {
             let geometry = geometry_group::layout(device, reflection_depth, true);
             let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
@@ -52,10 +62,7 @@ impl Lighting {
             });
             let module = device.create_shader_module(ShaderModuleDescriptor {
                 label: Some("reflection path lighting"),
-                source: ShaderSource::Wgsl(Cow::Owned(format!(
-                    "{source}\n{}",
-                    include_str!("shaders/top/path_reuse.wgsl")
-                ))),
+                source: ShaderSource::Wgsl(source.into()),
             });
             let targets = [output.format, FORMATS[0], FORMATS[1]].map(|f| Some(f.into()));
             let pipeline =
@@ -168,5 +175,27 @@ impl VoxelRenderer {
             ACTIVE.call_once(|| eprintln!("静止画面已启用反射路径复用"));
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::voxel::pack::ShaderPack;
+
+    #[test]
+    fn path_pack_survives_the_desktop_shader_source_conversion() {
+        let pack = ShaderPack::builtin_top();
+        for dual in [false, true] {
+            for depth in [false, true] {
+                let source = shader_source(&pack.source, |source| {
+                    clear::pipelines::prepare_source(source, dual, depth)
+                })
+                .expect("内置着色器含路径占位");
+                assert_eq!(source.matches("struct PathLobe").count(), 1);
+                assert!(source.contains("fn path_light_fs("));
+                crate::shader_check::validate(&source).unwrap();
+            }
+        }
     }
 }

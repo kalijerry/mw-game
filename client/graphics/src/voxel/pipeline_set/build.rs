@@ -32,7 +32,9 @@ impl Layouts {
                 pack.source.as_str().into()
             };
             let paths = (pack.is_builtin() && pack.tier == super::super::pack::Tier::Top)
-                .then(|| super::super::path_lighting::Lighting::new(device, self, &source, output))
+                .then(|| {
+                    super::super::path_lighting::Lighting::new(device, self, &pack.source, output)
+                })
                 .flatten();
             let module = device.create_shader_module(ShaderModuleDescriptor {
                 label: Some("voxel"),

@@ -1,6 +1,6 @@
 //! 冰和玻璃的绑定布局和管线。画的先后见 `../clear.rs`。
 use super::MARKS;
-use crate::pipeline::{Output, DEPTH};
+use crate::pipeline::{DEPTH, Output};
 use crate::voxel::{deferred, pack::ShaderPack, pipeline_set::VERTICES, spaces::PLACE_BINDING};
 use wgpu::*;
 
@@ -29,12 +29,16 @@ pub(crate) struct ClearPipelines {
 /// 透过冰和玻璃的光按颜色各留几成，要双源混合才能一次画完。不支持的显卡上最近的一层
 /// 自己读后面的颜色来乘，更远的只按亮度留。
 pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
-    use deferred::reflection_depth;
-    let source = reflection_depth::shader_source(source, reflection_depth::enabled(device));
-    prepare(
+    prepare_source(
+        source,
         device.features().contains(Features::DUAL_SOURCE_BLENDING),
-        &source,
+        deferred::reflection_depth::enabled(device),
     )
+}
+
+pub(in crate::voxel) fn prepare_source(source: &str, dual: bool, reflection_depth: bool) -> String {
+    let source = deferred::reflection_depth::shader_source(source, reflection_depth);
+    prepare(dual, &source)
 }
 
 /// `dual` 是显卡支不支持双源混合。
