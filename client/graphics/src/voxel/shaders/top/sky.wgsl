@@ -42,9 +42,11 @@ fn clear_day() -> f32 {
 // 主画面和远景淡出共用同一片天空。飞到高处往下看，脚下的空气逐渐转蓝。
 fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
     let up = max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y));
-    // 晴昼平视时少取一些最靠近地平线的散射，沿仰角平滑接回全景。
-    let lift = 0.11 * clear_day() * (1. - smoothstep(0., 0.28, up));
-    return sky_toward(vec3(dir.x, up + lift, dir.z));
+    // 晴天低仰角处平滑绕过全景最灰的一圈，保留地平线附近的亮度梯度。
+    let sunny = clear_day();
+    let radius = 0.065 * sunny * (1. - smoothstep(0.07, 0.24, up));
+    let horizon = 1. + 1.05 * sunny * (1. - smoothstep(0., 0.29, up));
+    return sky_toward(vec3(dir.x, sqrt(up * up + radius * radius), dir.z)) * horizon;
 }
 
 // 天边烧红到几成，阴天没有。
