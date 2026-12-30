@@ -124,6 +124,11 @@ pub(super) fn answer(
         .grants
         .authorize(ticket, super::command::chunk_of_block(&pos))
         .context("chest access denied")?;
+    if super::chests::portable_storage::block_name_at(st, pos)
+        .is_some_and(|name| mw_mod_containers::portable::is_bound_chest_block(&name))
+    {
+        return super::chests::portable_storage::bound::query_snapshot(st, player, pos);
+    }
     ensure!(
         st.chests.containers.locks.allows(pos, player.0),
         "容器已上锁"

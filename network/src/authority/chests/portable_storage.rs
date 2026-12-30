@@ -29,6 +29,7 @@ use crate::authority::recovery::{Refusal, RefuseRule};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 
+pub(in crate::authority) mod bound;
 mod ops;
 mod place;
 #[cfg(test)]
@@ -60,7 +61,7 @@ pub(super) fn block_id_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<mw_wor
     Some(snap.chunks.get(&chunk_pos)?.get(local))
 }
 
-pub(super) fn block_name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
+pub(in crate::authority) fn block_name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
     let id = block_id_at(st, pos)?;
     st.catalog.block_names.get(id.0 as usize).cloned()
 }
@@ -124,6 +125,13 @@ pub(in crate::authority) fn handle_cmd(
         AuthorityCommand::Use {
             pos, face, hand, ..
         } => place::place_portable_box(st, ticket, who, cmd, pos, face, hand),
+        AuthorityCommand::Container {
+            pos,
+            kind,
+            slot,
+            count,
+            expect_rev,
+        } => bound::handle_container(st, ticket, who, cmd, (pos, kind, slot, count, expect_rev)),
         _ => Ok(None),
     }
 }

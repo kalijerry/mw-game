@@ -35,6 +35,7 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         at: s.at.into_iter().collect(),
         extra_rev: 0,
         bound_chest: s.bound_chest,
+        bound_chest_rev: 0,
         ledger_rev: 0,
         stats,
         advancements,

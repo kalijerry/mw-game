@@ -72,6 +72,12 @@ impl ChestSnap {
             let _ = chest.advance_furnace_at_rate(recipes, dt_ms, fuel_rate);
         }
     }
+
+    /// 在副本里注入一个不落入世界坐标表的虚拟容器（如跨维个人绑定储物箱）。
+    pub(super) fn with_virtual(&mut self, pos: [Coord; 3], chest: Chest, rev: u64) {
+        self.chests.insert(pos, chest);
+        self.revs.insert(pos, rev);
+    }
 }
 
 impl ContainersRead for ChestSnap {

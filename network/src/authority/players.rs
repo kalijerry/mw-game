@@ -34,6 +34,8 @@ struct Carry {
     extra_rev: u64,
     /// 跨维个人绑定储物箱 27 格库存，与玩家分片同批持久化。
     bound_chest: mw_items::BoundChest,
+    /// 个人绑定储物箱当前会话内的内容修订，供容器查询与 `expect_rev` 对齐。
+    bound_chest_rev: u64,
     /// 仅用于触发分片落盘的统计/进度脏标，绝不计入 `stable_rev`。
     pub(in crate::authority) ledger_rev: u64,
     /// 玩家行为统计确定性整数账本。
@@ -230,18 +232,31 @@ impl Players {
     }
 
     /// 落盘前或测试读取玩家个人绑定储物箱。
-    #[allow(dead_code)]
-    pub(super) fn bound_chest(&self, player: PlayerId) -> Option<&mw_items::BoundChest> {
+    pub(in crate::authority) fn bound_chest(
+        &self,
+        player: PlayerId,
+    ) -> Option<&mw_items::BoundChest> {
         Some(&self.carry.get(&player.0)?.bound_chest)
     }
 
+    /// 个人绑定储物箱在当前会话内的内容修订。
+    pub(in crate::authority) fn bound_chest_rev(&self, player: PlayerId) -> u64 {
+        self.carry.get(&player.0).map_or(0, |c| c.bound_chest_rev)
+    }
+
     /// 替换玩家个人绑定储物箱并推进脏标记修订。
-    #[allow(dead_code)]
-    pub(super) fn set_bound_chest(&mut self, player: PlayerId, next: mw_items::BoundChest) {
+    pub(in crate::authority) fn set_bound_chest(
+        &mut self,
+        player: PlayerId,
+        next: mw_items::BoundChest,
+    ) -> u64 {
         if let Some(carry) = self.carry.get_mut(&player.0) {
             carry.bound_chest = next;
             carry.extra_rev = carry.extra_rev.saturating_add(1);
+            carry.bound_chest_rev = carry.bound_chest_rev.saturating_add(1);
+            return carry.bound_chest_rev;
         }
+        0
     }
 
     /// 发放物品的差量，不改状态。

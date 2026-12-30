@@ -2,6 +2,7 @@
 mod admin;
 mod armor_wear;
 mod bed_notice;
+mod bound_chest;
 mod buckets;
 mod build_area;
 mod build_flat;
