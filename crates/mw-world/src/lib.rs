@@ -18,6 +18,7 @@ mod annex;
 pub mod block;
 pub mod body;
 pub mod boxlist;
+pub mod bubble_codec;
 mod bubble_logistics;
 mod bubble_regen;
 mod bulk_edit;
