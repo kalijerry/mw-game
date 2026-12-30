@@ -1,0 +1,3 @@
+item.cinder_portal = 炽隙传送门
+item.return_portal = 返程传送门
+item.sanctum_portal = 圣所传送门
