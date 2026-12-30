@@ -212,3 +212,36 @@ fn the_mover_never_asks_for_a_window() {
     game.pick_remote_quick(&input, &out, Some(&s), &mut ask);
     assert_eq!(ask.opened, None);
 }
+
+#[test]
+fn composter_keeps_its_window_unless_the_hand_holds_something_to_compost() {
+    let mut game = game();
+    let mut chunk = Chunk::default();
+    let id = game.registry.lookup("base:composter").unwrap();
+    chunk.set(MACHINE.local(), id);
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    let items = ItemRegistry::from_json(
+        r#"{"items":[{"key":"bread","name":"面包","category":"material"}]}"#,
+    )
+    .unwrap();
+    for held in [None, Some("bread")] {
+        let mut inv = PlayerInv::new();
+        if let Some(key) = held {
+            inv.inv.set(0, Some(ItemStack::new(items.id(key).unwrap(), 1)));
+        }
+        let s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let input = press(false);
+        let mut out = aim(&mut game, &input, MACHINE, true);
+        let used = game.pick_remote_base_farming(&input, &mut out, Some(&s), &mut Vec::new());
+        assert_eq!(used, held.is_some());
+        assert_eq!(out.action.is_some(), held.is_none(), "空手要照常开窗");
+        let cmds = game.remote_use_cmds();
+        assert_eq!(cmds.len(), 1, "权威端都要收到，腐熟了好收取");
+        let quiet = matches!(cmds[0], RemoteCmd::FarmSweep { .. });
+        assert_eq!(quiet, held.is_none(), "开窗那一下被拒不能弹提示");
+    }
+}
