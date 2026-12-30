@@ -27,6 +27,7 @@ pub mod chunk;
 mod chunk_ask;
 mod chunk_map;
 pub mod cinder_barter;
+pub mod cinder_codec;
 pub mod cinder_portal_net;
 pub mod cinder_travel;
 pub mod connectors;
