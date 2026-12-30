@@ -145,6 +145,14 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
         );
     }
     out.push_str(&super::circuit::notes::status_lines(st, player));
+    if let Some(core) = st.players.state.core(player.0) {
+        if core.mode != mw_mod_player::Mode::Survival {
+            let _ = write!(out, "\nmode {}", core.mode.word());
+        }
+    }
+    if st.server.srv_world.world_options.hardcore {
+        out.push_str("\nhardcore 1");
+    }
     out
 }
 

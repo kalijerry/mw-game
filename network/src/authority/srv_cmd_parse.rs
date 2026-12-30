@@ -81,11 +81,15 @@ pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
 }
 
 pub(super) fn parse_give(args: &[&str]) -> Result<ServerCommand> {
-    let (item, count, ench) = match *args {
-        [item] => (item, 1u32, None),
-        [item, n] => (item, n.parse()?, None),
-        [item, n, ref ench @ ..] => (item, n.parse()?, Some(parse_ench(ench)?)),
-        _ => bail!("usage: /give <item> [count] [enchant:level ...]"),
+    let (item, count, (ench, access)) = match *args {
+        [item] => (item, 1u32, (None, Vec::new())),
+        [item, n] => (item, n.parse()?, (None, Vec::new())),
+        [item, n, ref extras @ ..] => (
+            item,
+            n.parse()?,
+            super::srv_cmd::give_tags::parse_give_extras(extras)?,
+        ),
+        _ => bail!("usage: /give <item> [count] [enchant:level|can_destroy=...|can_place_on=...]"),
     };
     ensure!(is_valid_id(item), "invalid item id");
     ensure!(
@@ -96,19 +100,8 @@ pub(super) fn parse_give(args: &[&str]) -> Result<ServerCommand> {
         item: item.to_owned(),
         count,
         ench,
+        access,
     })
-}
-
-/// 把 `词条:级` 列表编成物品上的铭刻数据。能不能用在这件物品上在发放时核对。
-fn parse_ench(args: &[&str]) -> Result<Vec<u8>> {
-    let mut data = mw_items::enchant::EnchantData::default();
-    for arg in args {
-        let (id, level) = arg.split_once(':').context("expected enchant:level")?;
-        data.entries
-            .push(mw_items::enchant::EnchantEntry::new(id, level.parse()?));
-    }
-    data.sort_entries();
-    Ok(mw_items::enchant::encode_ench(&data)?)
 }
 
 fn parse_finite_f64(raw: &str) -> Result<f64> {

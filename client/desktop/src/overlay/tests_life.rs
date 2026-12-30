@@ -161,3 +161,108 @@ fn death_chat_line_is_painted_above_the_death_veil() {
         "暗角盖住了聊天栏"
     );
 }
+
+#[test]
+fn death_hint_parsers_and_hardcore_death_flow() {
+    use super::death_draw::{death_respawn_hint, parse_death_hints, DeathAction, DeathHintFlags};
+    assert_eq!(
+        parse_death_hints("摔死（遗物）"),
+        DeathHintFlags { has_relic: true }
+    );
+    assert_eq!(
+        parse_death_hints("Fall (Relic saved)"),
+        DeathHintFlags { has_relic: true }
+    );
+    assert_eq!(
+        parse_death_hints("摔死"),
+        DeathHintFlags { has_relic: false }
+    );
+    assert_eq!(death_respawn_hint(Some(true)), "将在已绑定的床铺处重生");
+    assert_eq!(
+        death_respawn_hint(Some(false)),
+        "将在世界出生点重生（床铺未绑定或已失效）"
+    );
+    assert_eq!(death_respawn_hint(None), "将在已绑定的床铺或世界出生点重生");
+
+    let (mut o, _g, _u) = rig();
+    o.on_death(&Death {
+        at: glam::DVec3::new(0., 70., 0.),
+        source: DamageSource::Fall,
+        relic: None,
+    });
+    o.sync_mode_hud(crate::survival::Mode::Survival, true, 100, None);
+    assert_eq!(o.confirm_death_focus(), DeathAction::Spectate);
+    o.toggle_death_focus();
+    assert_eq!(o.confirm_death_focus(), DeathAction::ReturnToTitle);
+
+    let ctx = egui::Context::default();
+    let hc_dead = VitalsView {
+        dead: true,
+        hardcore: true,
+        ..VitalsView::default()
+    };
+    let _ = super::tests::shapes_of(&o, &ctx, Some(hc_dead), None);
+    let shapes = super::tests::shapes_of(&o, &ctx, Some(hc_dead), None);
+    let texts: Vec<_> = shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        texts.iter().any(|t| t.contains("旁观世界")),
+        "极限死亡卡片应显示旁观世界按钮: {texts:?}"
+    );
+    assert!(
+        !texts.iter().any(|t| t.contains("立即重生")),
+        "极限死亡卡片不应显示立即重生按钮: {texts:?}"
+    );
+}
+
+#[test]
+fn hardcore_hearts_and_spectator_status_pills_render() {
+    let (o, _g, _u) = rig();
+    o.sync_mode_hud(
+        crate::survival::Mode::Spectator,
+        true,
+        150,
+        Some("base:meadow_sheep".into()),
+    );
+    let ctx = egui::Context::default();
+    let shapes = super::tests::shapes_of(&o, &ctx, None, None);
+    let texts: Vec<_> = shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect();
+    assert!(texts.iter().any(|t| t.contains("旁观")), "{texts:?}");
+    assert!(texts.iter().any(|t| t.contains("极限")), "{texts:?}");
+    assert!(texts.iter().any(|t| t.contains("150%")), "{texts:?}");
+    assert!(
+        texts.iter().any(|t| t.contains("base:meadow_sheep")),
+        "{texts:?}"
+    );
+
+    let (o2, _g, _u) = rig();
+    let base_v = VitalsView {
+        health: 20,
+        max_health: 20,
+        air_ms: 15_000,
+        max_air_ms: 15_000,
+        hardcore: false,
+        ..VitalsView::default()
+    };
+    let hc_v = VitalsView {
+        hardcore: true,
+        ..base_v
+    };
+    let normal_count = frame_with(&o2, &ctx, Some(base_v));
+    let hc_count = frame_with(&o2, &ctx, Some(hc_v));
+    assert_ne!(
+        normal_count, hc_count,
+        "极限硬核心形点阵应区别于普通心形"
+    );
+}

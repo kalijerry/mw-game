@@ -23,7 +23,6 @@ pub(super) const HEART: Sprite = [
 ];
 
 /// 极限硬核模式专属心形点阵：保留锐利斜纹裂痕高光以区分常规生命值。
-#[cfg_attr(not(test), allow(dead_code))]
 pub(super) const HARDCORE_HEART: Sprite = [
     ".kk...kk.",
     "kdfk.kfdk",

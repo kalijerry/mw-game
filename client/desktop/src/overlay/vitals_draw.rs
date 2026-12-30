@@ -100,8 +100,9 @@ fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_
             (false, Fill::Left | Fill::Right) => "vital_heart_half",
             (_, Fill::Empty) => "vital_heart_empty",
         };
-        if !paint_vital_sprite(p, at, art, elem, st) {
-            vitals_icons::draw(p, at, art, &HEART, fill, tones, st.pal.is_light);
+        let sprite = if v.hardcore { &vitals_icons::HARDCORE_HEART } else { &HEART };
+        if v.hardcore || !paint_vital_sprite(p, at, art, elem, st) {
+            vitals_icons::draw(p, at, art, sprite, fill, tones, st.pal.is_light);
         }
     }
 }
