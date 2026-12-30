@@ -34,6 +34,7 @@ pub mod climate;
 pub mod columns;
 pub mod decor;
 pub mod decor_stage;
+pub mod deep_compat;
 pub mod dimension;
 pub mod dispatch;
 pub mod envelope;
@@ -120,6 +121,7 @@ pub mod world_region_environments;
 pub mod world_terrain_generation_later;
 
 pub use access::{digest, ChunkAccess, Slab};
+pub use deep_compat::DEEP_CONTINUATION_PRESET;
 pub use dispatch::{SerialDispatch, WorkDispatch};
 pub use flat::{FLAT_PRESET, FLAT_SURFACE};
 pub use fluids::LatticeFields;
