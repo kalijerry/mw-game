@@ -13,18 +13,46 @@ use std::sync::OnceLock;
 #[cfg(test)]
 mod tests;
 
-fn path_enabled() -> bool {
-    static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var("MW_PATH_REUSE").as_deref() == Ok("1"))
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sampling {
+    Full,
+    Stationary,
+    Layered,
+}
+
+impl Sampling {
+    fn from_flags(path_reuse: Option<&str>, reflection_history: Option<&str>) -> Self {
+        if path_reuse != Some("0") {
+            Self::Layered
+        } else if reflection_history == Some("1") {
+            Self::Stationary
+        } else {
+            Self::Full
+        }
+    }
+
+    fn source(self, source: &str, tier: Tier) -> Cow<'_, str> {
+        if tier == Tier::Top && self == Self::Layered {
+            Cow::Owned(source.replacen("const PATH_REUSE = false;", "const PATH_REUSE = true;", 1))
+        } else {
+            Cow::Borrowed(source)
+        }
+    }
+}
+
+fn sampling() -> Sampling {
+    static SAMPLING: OnceLock<Sampling> = OnceLock::new();
+    *SAMPLING.get_or_init(|| {
+        Sampling::from_flags(
+            std::env::var("MW_PATH_REUSE").ok().as_deref(),
+            std::env::var("MW_REFLECTION_HISTORY").ok().as_deref(),
+        )
+    })
 }
 
 // 与帧调度共用启动开关，关闭时编译器可直接消去逐像素判断。
 pub(super) fn source(source: &str, tier: Tier) -> Cow<'_, str> {
-    if tier == Tier::Top && path_enabled() {
-        Cow::Owned(source.replacen("const PATH_REUSE = false;", "const PATH_REUSE = true;", 1))
-    } else {
-        Cow::Borrowed(source)
-    }
+    sampling().source(source, tier)
 }
 
 /// 变化后先完整追踪，让时域超分积累新样本。
@@ -99,13 +127,11 @@ impl VoxelRenderer {
         sky: &SkyState,
         (grid, tracing): (Option<&VoxelGrid>, Tracing),
     ) -> bool {
-        static ENABLED: OnceLock<bool> = OnceLock::new();
-        let path = path_enabled();
-        if !path
-            && !ENABLED.get_or_init(|| std::env::var("MW_REFLECTION_HISTORY").as_deref() == Ok("1"))
-        {
+        let sampling = sampling();
+        if sampling == Sampling::Full {
             return false;
         }
+        let path = sampling == Sampling::Layered;
         let sky = self.sky_override.unwrap_or(*sky);
         let now = method
             .filter(|m| matches!(m, Method::General | Method::Own))

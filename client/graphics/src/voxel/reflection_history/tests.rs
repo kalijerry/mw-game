@@ -1,8 +1,28 @@
 //! 静态反射先用完整样本积累历史。任何一次失效都必须在本帧恢复全采样。
-use super::{History, Progress, Snapshot};
+use super::{History, Progress, Sampling, Snapshot};
 use crate::upscale::Method;
+use crate::voxel::pack::{Tier, BUILTIN_HIGH, BUILTIN_TOP};
 use glam::{DVec3, Mat4};
 use mw_scene::voxel::sky::DayCycle;
+
+#[test]
+fn startup_flags_select_the_same_sampling_mode_for_frames_and_shader() {
+    let cases = [
+        (None, None, Sampling::Layered, true),
+        (None, Some("1"), Sampling::Layered, true),
+        (Some("1"), Some("1"), Sampling::Layered, true),
+        (Some("0"), None, Sampling::Full, false),
+        (Some("0"), Some("0"), Sampling::Full, false),
+        (Some("0"), Some("1"), Sampling::Stationary, false),
+    ];
+    for (path_reuse, reflection_history, expected, rotates) in cases {
+        let sampling = Sampling::from_flags(path_reuse, reflection_history);
+        assert_eq!(sampling, expected);
+        let top = sampling.source(BUILTIN_TOP, Tier::Top);
+        assert!(top.contains(&format!("const PATH_REUSE = {rotates};")));
+        assert_eq!(sampling.source(BUILTIN_HIGH, Tier::High), BUILTIN_HIGH);
+    }
+}
 
 #[test]
 fn full_samples_before_reuse_and_after_each_break() {
