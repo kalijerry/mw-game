@@ -41,8 +41,8 @@ const TEAM_BIT: u64 = 1 << 63;
 
 /// 权威服务端持有的任务书。
 pub(in crate::authority) struct QuestHost {
-    /// 生成默认层所需的玩法包标识与版本，仅在建书/编辑/重载时按需解析。
-    pack_ids: Vec<&'static str>,
+    /// 生成默认层所需的玩法包标识；`None` 表示尚未装配（如 `Default`），`Some([])` 为纯底座。
+    pack_ids: Option<Vec<&'static str>>,
     edition: Edition,
     /// 世界自定义层和它的文件。
     custom: custom::Custom,
@@ -73,7 +73,7 @@ pub(in crate::authority) struct QuestHost {
 impl Default for QuestHost {
     fn default() -> Self {
         Self {
-            pack_ids: Vec::new(),
+            pack_ids: None,
             edition: Edition::Full,
             goal: None,
             custom: Default::default(),
@@ -98,22 +98,24 @@ impl QuestHost {
         let pack_ids: Vec<&'static str> = plan.ordered.iter().map(|p| p.id).collect();
         let edition = Edition::of_packs(pack_ids.iter().copied());
         let mut host = Self {
-            pack_ids,
+            pack_ids: Some(pack_ids),
             edition,
             goal: edition.settings().goal.clone(),
             ..Self::default()
         };
+        // 启动时先校验默认层可解析（与改前故障语义一致），校验完立即释放。
+        let _ = host.load_defaults()?;
         host.load(store)?;
         host.made.load(store)?;
         Ok(host)
     }
 
     fn load_defaults(&self) -> Result<Vec<Layer>> {
-        if self.pack_ids.is_empty() {
+        let Some(pack_ids) = self.pack_ids.as_deref() else {
             return Ok(Vec::new());
-        }
+        };
         let mut defaults =
-            default_layers(|pack| self.pack_ids.contains(&pack)).map_err(|e| anyhow!(e))?;
+            default_layers(|pack| pack_ids.contains(&pack)).map_err(|e| anyhow!(e))?;
         for text in self.edition.quest_layers() {
             defaults.push(Layer::from_json(text).map_err(|e| anyhow!(e.to_string()))?);
         }
@@ -195,5 +197,43 @@ impl AuthorityState {
         let team = team_key(self, player);
         let progress = self.story.quest.ledger.team_mut(team);
         f(&self.story.quest.book, progress)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Default)]
+    struct MemStore(BTreeMap<String, Vec<u8>>);
+
+    impl StateStore for MemStore {
+        fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, mw_save::SaveError> {
+            Ok(self.0.get(domain).cloned())
+        }
+        fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), mw_save::SaveError> {
+            self.0.insert(domain.to_owned(), bytes.to_vec());
+            Ok(())
+        }
+        fn remove_state(&mut self, domain: &str) -> Result<(), mw_save::SaveError> {
+            self.0.remove(domain);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn base_only_plan_keeps_default_base_chapters() {
+        let plan = PackPlan {
+            ordered: Vec::new(),
+        };
+        let mut store = MemStore::default();
+        let mut host = QuestHost::open(&plan, &mut store).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        host.build(dir.path());
+        let expected_layers = default_layers(|_| false).unwrap();
+        let (expected, _) = Book::build(expected_layers.iter());
+        assert!(!expected.chapters().is_empty(), "base 默认层应包含默认章节");
+        assert_eq!(host.book.chapters().len(), expected.chapters().len());
+        assert_eq!(host.book.quests().count(), expected.quests().count());
     }
 }
