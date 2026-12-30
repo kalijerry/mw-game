@@ -1,8 +1,5 @@
-//! 工艺结构宿主的时钟推进与口位搬运：挂在 `PowerClient` 上，只依赖整数游戏毫秒。
-//!
-//! 每隔 [`PROCESS_PERIOD_MS`] 毫秒执行一次口位与控制器之间的搬运；物品与流体均先确认目标
-//! 剩余容量，再同步扣源端与入目标端，确保每批货只归属一处。耗材检查与 `held` 暂停在每次
-//! `deliver` 时刻立即核对，散架或耗材不足时冻结控制器并保留全部在制批次、预留和缓冲。
+//! 工艺结构宿主的游戏时间推进、口位搬运与耗材结算。
+//! 先确认目标容量，再同步扣源端与入目标端；散架时保留缓冲、预留与在制。
 
 use super::{SharedState, Unit};
 use mw_machine::{transfer_tank, Dropped};
@@ -21,13 +18,20 @@ pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
 
 impl PowerClient for ProcessClient {
     fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
-        Vec::new()
+        let state = self.0.read().unwrap_or_else(|e| e.into_inner());
+        state.assembly_requests()
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
         let active = state.units.values().any(|u| u.formed);
-        active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS)
+        let transfer = active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        state
+            .units
+            .values()
+            .filter_map(|unit| unit.assembly_deadline(now_ms))
+            .chain(transfer)
+            .min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
@@ -37,6 +41,10 @@ impl PowerClient for ProcessClient {
             state.last_transfer_ms = now_ms;
         }
         for unit in state.units.values_mut() {
+            if unit.assembly.is_some() {
+                unit.assembly_deliver(now_ms);
+                continue;
+            }
             if !unit.formed {
                 set_ctrl_held(unit, true);
                 continue;
@@ -54,7 +62,10 @@ impl PowerClient for ProcessClient {
         }
     }
 
-    fn step(&mut self, _now_ms: u64, _granted: &[Power]) {}
+    fn step(&mut self, now_ms: u64, granted: &[Power]) {
+        let mut state = self.0.write().unwrap_or_else(|e| e.into_inner());
+        state.assembly_step(now_ms, granted);
+    }
 }
 
 fn set_ctrl_held(unit: &Unit, held: bool) {
@@ -125,7 +136,7 @@ impl Unit {
         }
     }
 
-    fn transfer_out(&mut self) {
+    pub(super) fn transfer_out(&mut self) {
         let Some(ctrl_arc) = self.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
             return;
         };

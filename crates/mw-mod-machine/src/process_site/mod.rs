@@ -1,11 +1,10 @@
-//! 通用工艺结构宿主：输入蓝图编号、伸缩层数到能力的函数与工场工位种类，
-//! 成形后在控制器位置启用工位并跑现有工场配方；散架时暂停并保留在制、预留与缓冲。
-//!
-//! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
-//! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
+//! 通用工艺结构宿主：蓝图成形后按工位和伸缩能力加工，散架时保留在制、预留与缓冲。
+//! 口位搬运和工艺规则共用工场的游戏时钟。
 
+mod assembly_specs;
 mod relink;
 mod save;
+mod segmented_assembly;
 mod specs;
 mod transfer;
 mod view;
@@ -49,11 +48,13 @@ pub(super) struct PortEntry {
 }
 
 pub(super) struct SpecMeta {
+    pub(super) assembly: Option<Arc<[mw_machine::Recipe]>>,
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
 }
 
 pub(super) struct Unit {
+    pub(super) assembly: Option<segmented_assembly::Assembly>,
     pub(super) spec_idx: usize,
     pub(super) ctrl_id: Option<usize>,
     pub(super) ctrl_machine: Option<Weak<RwLock<Machine>>>,
@@ -111,6 +112,8 @@ impl ProcessSite {
             by_block.insert(ctrl_block, idx);
             kept_specs.push(spec);
             meta.push(SpecMeta {
+                assembly: segmented_assembly::is_assembly(spec.blueprint_id)
+                    .then(|| shop.station_recipes(station_block).into()),
                 supply_item,
                 accepted_inputs,
             });
@@ -209,6 +212,7 @@ impl ProcessSite {
                                 .into_iter()
                                 .map(|(p, kind, index)| {
                                     let machine = old.get(&p).and_then(|e| e.machine.clone());
+                                    let index = unit.port_index(pos, p, kind, index);
                                     PortEntry {
                                         pos: p,
                                         kind,
@@ -255,6 +259,7 @@ impl ProcessSite {
         let spec = &self.specs[spec_idx];
         let meta = &self.meta[spec_idx];
         state.units.entry(pos).or_insert_with(|| Unit {
+            assembly: meta.assembly.clone().map(segmented_assembly::Assembly::new),
             spec_idx,
             ctrl_id: None,
             ctrl_machine: None,

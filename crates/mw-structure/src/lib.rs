@@ -36,6 +36,7 @@ pub mod process_sample_blueprint;
 pub mod resolver_blueprint;
 pub mod rotor;
 mod scan;
+pub mod segmented_assembly_blueprint;
 mod shared;
 pub mod smelter_blueprint;
 pub mod star_forge_blueprint;

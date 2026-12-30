@@ -10,6 +10,10 @@ impl Choices {
         }
     }
 
+    pub(in crate::workshop) fn station_recipes(&self, block: BlockId) -> Vec<mw_machine::Recipe> {
+        self.0.get(&block).map_or_else(Vec::new, |station| station.recipes.clone())
+    }
+
     /// 某个工位全部配方涉及的输入物品编号，已去重排序。
     pub(crate) fn station_inputs(&self, block: BlockId) -> Vec<u32> {
         let Some(station) = self.0.get(&block) else {

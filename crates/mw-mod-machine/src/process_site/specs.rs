@@ -97,4 +97,11 @@ pub const SAMPLE_SPEC: ProcessSpec = ProcessSpec {
 };
 
 /// 宿主自动安装的工艺结构清单；新结构在此追加一行。
-pub const PROCESS_SPECS: &[ProcessSpec] = &[SAMPLE_SPEC];
+pub const PROCESS_SPECS: &[ProcessSpec] = &[
+    SAMPLE_SPEC,
+    super::assembly_specs::spec(0),
+    super::assembly_specs::spec(1),
+    super::assembly_specs::spec(2),
+    super::assembly_specs::spec(3),
+    super::assembly_specs::spec(4),
+];

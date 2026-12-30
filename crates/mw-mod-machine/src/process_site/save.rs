@@ -119,6 +119,10 @@ impl ProcessSite {
             let spec = &self.specs[spec_idx];
             let meta = &self.meta[spec_idx];
             let unit = Unit {
+                assembly: meta
+                    .assembly
+                    .clone()
+                    .map(super::segmented_assembly::Assembly::new),
                 spec_idx,
                 ctrl_id: None,
                 ctrl_machine: None,
