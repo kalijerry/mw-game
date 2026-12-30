@@ -1,9 +1,13 @@
 use super::{VoxelRenderer, clear, deferred, geometry_group, pipeline_set::Layouts};
+
+mod parts;
 use crate::pipeline::Output;
+pub(super) use parts::Parts;
 use std::sync::{Once, OnceLock};
 use wgpu::*;
 
 pub(super) const BINDINGS: [u32; 2] = [18, 19];
+pub(super) const PARTS_BINDING: u32 = 20;
 const FORMATS: [TextureFormat; 2] = [TextureFormat::Rgba32Uint, TextureFormat::Rgba16Uint];
 
 pub(super) fn enabled() -> bool {
@@ -83,6 +87,8 @@ struct Images {
     size: [u32; 2],
     pairs: [[TextureView; 2]; 2],
     empty: [TextureView; 2],
+    blockers: Buffer,
+    blockers_revision: Option<u64>,
 }
 
 impl Images {
@@ -112,6 +118,13 @@ impl Images {
             size,
             pairs: [(); 2].map(|()| make(size, sampled | TextureUsages::RENDER_ATTACHMENT)),
             empty: make([1, 1], sampled),
+            blockers: device.create_buffer(&BufferDescriptor {
+                label: Some("reflection part bounds"),
+                size: parts::BYTES,
+                usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+            blockers_revision: None,
         }
     }
 }
@@ -125,7 +138,7 @@ pub(super) struct Frames {
 }
 
 impl Frames {
-    pub fn views(&self) -> Option<(&[TextureView; 2], &[TextureView; 2])> {
+    pub fn views(&self) -> Option<((&[TextureView; 2], &Buffer), &[TextureView; 2])> {
         let images = self.images.as_ref()?;
         let current = self.current?;
         let before = if self.load_previous {
@@ -133,7 +146,7 @@ impl Frames {
         } else {
             &images.empty
         };
-        Some((before, &images.pairs[current]))
+        Some(((before, &images.blockers), &images.pairs[current]))
     }
 }
 
@@ -143,10 +156,8 @@ impl VoxelRenderer {
         &mut self,
         device: &Device,
         size: [u32; 2],
-        stable: bool,
+        (legacy, eligible): (bool, bool),
     ) -> bool {
-        let legacy = stable && super::reflection_history::legacy_enabled();
-        let eligible = stable && self.active().paths.is_some();
         let frames = &mut self.path_frames;
         if !eligible {
             frames.current = None;
@@ -167,6 +178,18 @@ impl VoxelRenderer {
                     return legacy;
                 }
             }
+        }
+        let images = frames.images.as_mut().expect("history images prepared");
+        let parts = &self.parts.paths;
+        if images.blockers_revision != Some(parts.revision) {
+            let Some(words) = parts.words() else {
+                frames.current = None;
+                frames.load_previous = false;
+                return legacy;
+            };
+            self.queue
+                .write_buffer(&images.blockers, 0, bytemuck::cast_slice(words));
+            images.blockers_revision = Some(parts.revision);
         }
         frames.load_previous = frames.current.is_some();
         frames.current = Some(frames.current.map_or(0, |previous| 1 - previous));

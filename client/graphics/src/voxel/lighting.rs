@@ -1,7 +1,7 @@
 //! 局部动态照明。手持物传世界坐标，移动空间的灯随网格保存，随每帧的摆放转动。
 //! 两种来源只在画面打光时相遇，与世界里的方块光、静态灯的阴影图分开。
-use super::spaces::Spaces;
 use super::VoxelRenderer;
+use super::spaces::Spaces;
 use crate::origin::Origin;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Vec3};
@@ -13,7 +13,7 @@ pub(super) use beams::BeamBounds;
 mod tests;
 
 /// 点光向所有方向发光，聚光从内锥到外锥平滑衰减。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Beam {
     /// 点光。
     Point,
@@ -29,7 +29,7 @@ pub enum Beam {
 }
 
 /// 一盏只影响画面的灯。颜色和强度使用线性值。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LocalLight {
     /// 调用方分配的稳定编号，同一批内唯一，用于同分时稳定选灯。
     pub id: u64,

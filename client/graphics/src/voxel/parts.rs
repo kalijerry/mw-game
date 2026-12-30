@@ -1,11 +1,11 @@
 //! 会动部件的合批绘制：形状常驻显存，每帧只传姿态，同一形状一次画完。
 //! 姿态放在第二路逐实例顶点缓冲里，不占绑定组。
-use super::dynamic::{RingIndex, RING_SLOTS};
+use super::VoxelRenderer;
+use super::dynamic::{RING_SLOTS, RingIndex};
 use super::gpu_buf::GrowBuffer;
 use super::layers::LayerTable;
-use super::VoxelRenderer;
-use mw_scene::voxel::parts::{PartFrame, PartRun, PART_BYTES};
 use mw_scene::voxel::MeshPart;
+use mw_scene::voxel::parts::{PART_BYTES, PartFrame, PartRun};
 use std::ops::Range;
 use wgpu::*;
 
@@ -93,6 +93,7 @@ pub(super) struct Parts {
     drawn: Option<(usize, u64)>,
     /// 上一帧往阴影图里画过会动的影子，这一帧要先擦掉。
     pub cast_before: bool,
+    pub(super) paths: super::path_lighting::Parts,
 }
 
 impl Parts {
@@ -108,6 +109,7 @@ impl Parts {
             order: 0,
             drawn: None,
             cast_before: false,
+            paths: Default::default(),
         }
     }
 
@@ -123,11 +125,12 @@ impl Parts {
 
     pub fn clear(&mut self) {
         self.runs.clear();
+        self.paths.clear();
     }
 
     /// 换了渲染原点：上一帧的姿态对不上了。
     pub fn forget(&mut self) {
-        self.runs.clear();
+        self.clear();
         self.drawn = None;
     }
 
@@ -162,6 +165,9 @@ impl VoxelRenderer {
     pub fn set_part_shapes(&mut self, device: &Device, meshes: &[MeshPart]) {
         let packed = pack(meshes, &self.layers);
         self.parts.clear();
+        if super::path_lighting::enabled() {
+            self.parts.paths.set_shapes(meshes);
+        }
         self.parts.stock = (!packed.indices.is_empty()).then(|| {
             let buffer = |label, bytes: &[u8], usage| {
                 let buffer = device.create_buffer(&BufferDescriptor {
@@ -194,6 +200,9 @@ impl VoxelRenderer {
         let parts = &mut self.parts;
         parts.runs.clone_from(&frame.runs);
         parts.order = frame.order;
+        if super::path_lighting::enabled() {
+            parts.paths.set_pose(frame, self.origin.blocks());
+        }
         if frame.is_empty() {
             return;
         }

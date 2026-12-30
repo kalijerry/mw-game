@@ -1,6 +1,7 @@
 // 每个主视图像素只分享给下一帧的自己。两张整型贴图存储端点、表面签名、线性受光和抽样校正。
 @group(1) @binding(18) var old_path_points: texture_2d<u32>;
 @group(1) @binding(19) var old_path_light: texture_2d<u32>;
+@group(1) @binding(20) var<storage, read> path_part_boxes: array<vec4<f32>>;
 
 struct PathLobe { start: vec3<f32>, alpha: f32, wide: f32, most: f32 }
 struct PathSample {
@@ -56,6 +57,8 @@ fn remember_path(met: Met, light: vec3<f32>) {
     if mover_brushed || met.metal > 0.5 || any(abs(met.hit) > vec3(32.)) { return; }
     let cell = grid_cell(met.cell);
     if (cell & (GRID_LEAFY | GRID_LAMP_ONLY)) != 0u { return; }
+    let sky = (grid_cell(met.cell + vec3<i32>(met.side)) >> 16u) & 15u;
+    if any_movers() && sky > 5u { return; }
     // 半精度存储会移动端点，拒绝格边以免落进另一块或贴图接缝。
     let edge = (1. - abs(met.side)) * abs(fract(met.hit) - 0.5);
     if max(edge.x, max(edge.y, edge.z)) >= 0.45 { return; }
@@ -117,7 +120,11 @@ fn read_path(p: vec2<i32>, surface: u32, footprint: f32, lobe: PathLobe, s: Skin
     // 复杂盒子、镂空方块、未就绪区块、活动模型均交回原始追踪。
     let seen = mover_ahead(lobe.start, ray, lobe.wide, reach + 0.02);
     if mover_brushed || seen.body.t >= 0. { return NO_PATH; }
-    if !path_visible(lobe.start, ray, reach, end, side) { return NO_PATH; }
+    if path_part_at(lobe.start, end - fract(g.eye_time.xyz))
+        || !path_visible(lobe.start, ray, reach, end, side) { return NO_PATH; }
+    let cell = vec3<i32>(floor(g.eye_time.xyz)) + vec3<i32>(floor(end - side * 0.02));
+    let sky = (grid_cell(cell + vec3<i32>(side)) >> 16u) & 15u;
+    if any_movers() && sky > 5u { return NO_PATH; }
     let light = vec3(unpack2x16float(flags.x).x, unpack2x16float(flags.y).x, unpack2x16float(flags.z).x);
     return PathSample(end, (flags.w >> 11u) & 7u, light, factor, (flags.w >> 14u) & 3u);
 }
@@ -138,7 +145,7 @@ fn path_trace(s: Skin, face: vec3<f32>, v: vec3<f32>, pixel: vec2<f32>, lobe: Pa
     if !block { return Traced(vec3(0.), 0., select(0., 1., met.end == MET_NOTHING)); }
     let base = vec3<i32>(floor(g.eye_time.xyz));
     let light = grid_light(base, met.cell + vec3<i32>(met.side), met.side, ray, met);
-    remember_path(met, light);
+    if !path_part_at(lobe.start, met.hit - fract(g.eye_time.xyz)) { remember_path(met, light); }
     fresh_path.layer = layer;
     return Traced(path_clamp(light, lobe.most), 1., 0.);
 }
@@ -154,7 +161,7 @@ fn path_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, _pixel: vec2
     let pixel = pixel_of(to);
     let size = vec2<i32>(textureDimensions(depth_map));
     let footprint = surface_footprint(face, to, v, p, size);
-    if footprint <= 0. { return Traced(vec3(0.), -1., 0.); }
+    if footprint <= 0. || path_part_at(to, to) || on_mover(to) { return Traced(vec3(0.), -1., 0.); }
     let surface = path_hash(pack4x8unorm(textureLoad(albedo_map, p, 0)))
         ^ path_hash(pack4x8unorm(textureLoad(material_map, p, 0)))
         ^ path_hash(pack2x16unorm(textureLoad(shape_map, p, 0).xy));
@@ -227,6 +234,32 @@ fn path_visible(start: vec3<f32>, ray: vec3<f32>, reach: f32, end: vec3<f32>, fa
         side = -sign(dir) * vec3<f32>(each <= vec3(t));
         if side.y != 0. { side = vec3(0., side.y, 0.); }
         else if side.x != 0. { side = vec3(side.x, 0., 0.); }
+    }
+    return false;
+}
+
+// 机器部件的盒子只用于拒绝历史，不改变原有的体素反射交点。
+// 端点相同则检查接收面；有长度时检查整个连接段。
+fn path_part_at(start: vec3<f32>, end: vec3<f32>) -> bool {
+    let count = u32(path_part_boxes[0].x);
+    if count == 0u { return false; }
+    let p = start + g.eye_time.xyz;
+    let delta = end - start;
+    let parallel = abs(delta) < vec3(1e-6);
+    let inv = 1. / select(delta, vec3(1e-6), parallel);
+    // 留出端点压缩、坐标变换和子像素抖动的余量。
+    let pad = 0.04 + 0.002 * max(length(start), length(end));
+    for (var i = 0u; i < count; i++) {
+        let low = path_part_boxes[1u + 2u * i].xyz - pad;
+        let high = path_part_boxes[2u + 2u * i].xyz + pad;
+        if any(parallel & ((p < low) | (p > high))) { continue; }
+        let a = (low - p) * inv;
+        let b = (high - p) * inv;
+        let enter = select(min(a, b), vec3(-1.), parallel);
+        let leave = select(max(a, b), vec3(2.), parallel);
+        if max(max(enter.x, enter.y), max(enter.z, 0.)) <= min(min(leave.x, leave.y), min(leave.z, 1.)) {
+            return true;
+        }
     }
     return false;
 }

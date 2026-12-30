@@ -44,19 +44,25 @@ struct Snapshot {
     held: [f64; 4],
     tracing: Tracing,
     method: Method,
+    parts: u64,
+    lamps: Vec<super::lighting::LocalLight>,
 }
 
 #[derive(Default)]
 pub(super) struct History {
     last: Option<Snapshot>,
     progress: Progress,
+    paths: Progress,
 }
 
 impl History {
-    fn advance(&mut self, now: Option<Snapshot>) -> bool {
-        let unchanged = now.is_some() && now == self.last;
+    fn advance(&mut self, now: Option<Snapshot>, strict: bool, path_enabled: bool) -> (bool, bool) {
+        let same = now.is_some() && now == self.last;
         self.last = now;
-        self.progress.advance(unchanged)
+        (
+            self.progress.advance(same && strict),
+            self.paths.advance(same && path_enabled),
+        )
     }
 }
 
@@ -74,20 +80,18 @@ impl VoxelRenderer {
         sizes: [[u32; 2]; 2],
         sky: &SkyState,
         (grid, tracing): (Option<&VoxelGrid>, Tracing),
-    ) -> bool {
+    ) -> (bool, bool) {
         if !legacy_enabled() && !super::path_lighting::enabled() {
-            return false;
+            return (false, false);
         }
         let sky = self.sky_override.unwrap_or(*sky);
         let moving = !frame.moving.is_empty()
             || self.dynamic.has_draw()
-            || self.parts.draws() != 0
             || self.creatures.has_draw()
-            || self.spaces.all.values().any(|space| space.place.is_some())
-            || !self.local_lights.is_empty();
+            || self.spaces.all.values().any(|space| space.place.is_some());
         if moving && method.is_some() && grid.is_some() && self.active().paths.is_some() {
             static MOVING: Once = Once::new();
-            MOVING.call_once(|| eprintln!("检测到动态模型、部件或局部灯，反射路径改用完整追踪"));
+            MOVING.call_once(|| eprintln!("检测到未纳入部件验证的动态模型，反射路径改用完整追踪"));
         }
         let now = method
             .filter(|m| matches!(m, Method::General | Method::Own))
@@ -100,6 +104,7 @@ impl VoxelRenderer {
                     && tracing.rays == 2
                     && sky.overcast <= 0.
                     && !moving
+                    && self.parts.paths.words().is_some()
             })
             .map(|(method, grid)| {
                 let [grid_id, grid_revision] = grid.reflection_revision();
@@ -123,8 +128,12 @@ impl VoxelRenderer {
                     },
                     tracing,
                     method,
+                    parts: self.parts.paths.revision,
+                    lamps: self.local_lights.clone(),
                 }
             });
-        self.reflection_history.advance(now)
+        let strict = legacy_enabled() && self.parts.draws() == 0 && self.local_lights.is_empty();
+        let path_enabled = self.active().paths.is_some();
+        self.reflection_history.advance(now, strict, path_enabled)
     }
 }

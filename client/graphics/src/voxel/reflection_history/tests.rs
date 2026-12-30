@@ -46,15 +46,17 @@ fn stationary() -> Snapshot {
         held: [0.; 4],
         tracing: Default::default(),
         method: Method::Own,
+        parts: 0,
+        lamps: Vec::new(),
     }
 }
 
 fn warmed() -> History {
     let mut history = History::default();
     for _ in 0..12 {
-        history.advance(Some(stationary()));
+        history.advance(Some(stationary()), true, false).0;
     }
-    assert!(history.advance(Some(stationary())));
+    assert!(history.advance(Some(stationary()), true, false).0);
     history
 }
 
@@ -75,19 +77,35 @@ fn changed_input_demands_full_sampling_on_the_same_frame() {
         |s| s.held[3] = 1.,
         |s| s.tracing.rays = 1,
         |s| s.method = Method::General,
+        |s| s.parts += 1,
     ];
     for (index, change) in changes.iter().enumerate() {
         let mut next = stationary();
         change(&mut next);
         let mut history = warmed();
-        assert!(!history.advance(Some(next)), "input {index}");
-        assert!(!history.advance(Some(stationary())));
+        assert!(!history.advance(Some(next), true, false).0, "input {index}");
+        assert!(!history.advance(Some(stationary()), true, false).0);
     }
 }
 
 #[test]
 fn missing_frame_discards_an_otherwise_matching_view() {
     let mut history = warmed();
-    assert!(!history.advance(None));
-    assert!(!history.advance(Some(stationary())));
+    assert!(!history.advance(None, true, false).0);
+    assert!(!history.advance(Some(stationary()), true, false).0);
+}
+
+#[test]
+fn unchanged_parts_allow_only_path_history() {
+    let mut history = History::default();
+    for _ in 0..12 {
+        assert!(!history.advance(Some(stationary()), false, true).0);
+    }
+    assert_eq!(
+        history.advance(Some(stationary()), false, true),
+        (false, true)
+    );
+    let mut changed = stationary();
+    changed.parts += 1;
+    assert_eq!(history.advance(Some(changed), false, true), (false, false));
 }

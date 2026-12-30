@@ -61,6 +61,12 @@ pub(super) fn layout(device: &Device, reflection_depth: bool, paths: bool) -> Bi
     }
     if paths {
         entries.extend(super::path_lighting::BINDINGS.map(|i| entry(i, TextureSampleType::Uint)));
+        entries.push(BindGroupLayoutEntry {
+            binding: super::path_lighting::PARTS_BINDING,
+            visibility: ShaderStages::FRAGMENT,
+            ty: buffer(read),
+            count: None,
+        });
     }
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("geometry layers"),
@@ -133,7 +139,7 @@ pub(super) fn group(
     indirect: Option<&TextureView>,
     traced: Option<&Traced>,
     reflection_depth: Option<&TextureView>,
-    paths: Option<&[TextureView; 2]>,
+    paths: Option<(&[TextureView; 2], &Buffer)>,
 ) -> BindGroup {
     let dark = indirect.is_none().then(|| no_indirect(device));
     let nothing = traced.is_none().then(|| Traced::nothing(device));
@@ -176,7 +182,11 @@ pub(super) fn group(
             resource: BindingResource::TextureView(&t.atlas),
         });
     }
-    if let Some(paths) = paths {
+    if let Some((paths, blockers)) = paths {
+        entries.push(BindGroupEntry {
+            binding: super::path_lighting::PARTS_BINDING,
+            resource: blockers.as_entire_binding(),
+        });
         entries.extend(super::path_lighting::BINDINGS.into_iter().zip(paths).map(
             |(binding, view)| BindGroupEntry {
                 binding,
