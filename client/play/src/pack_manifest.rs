@@ -9,6 +9,7 @@ pub use select::{
 
 use crate::pack::PackConfig;
 pub(crate) use mount::prepare_pack_config;
+use mw_pack_host::PackGroupError;
 use mw_runtime::{
     resolve_packs, PackError, PackManifest, PackPlan, PackRequirements, ENGINE_VERSION,
 };
@@ -22,16 +23,13 @@ pub use mw_pack_view::HUSBANDRY_MANIFEST;
 
 /// 按当前玩法包配置收集对应的静态清单列表（纯底座配置返回空切片）。
 pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, String> {
-    if config.enable_vault && !config.enable_factory {
-        return Err("库网玩法包依赖工厂玩法包，请同时启用工厂".into());
-    }
+    let ids = config.enabled_ids();
+    validate_builtin_groups(|id| ids.contains(&id))?;
     let registry = mw_packs::builtin();
     let mut manifests: Vec<PackManifest> = Vec::new();
     // 未编译进注册表的包与以前的特性开关一样被略过。
     manifests.extend(
-        config
-            .enabled_ids()
-            .iter()
+        ids.iter()
             .filter_map(|id| registry.get(id))
             .map(|e| e.manifest),
     );
@@ -46,6 +44,13 @@ pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, Stri
         }
     }
     Ok(manifests)
+}
+
+fn validate_builtin_groups(contains: impl Fn(&str) -> bool) -> Result<(), String> {
+    mw_pack_host::validate_pack_groups(contains).map_err(|err| match err {
+        PackGroupError::VaultNeedsFactory => "库网玩法包依赖工厂玩法包，请同时启用工厂".into(),
+        PackGroupError::IncompleteFactory => err.to_string(),
+    })
 }
 
 /// 格式化玩法包解析错误为面向玩家与日志的清晰中文说明。

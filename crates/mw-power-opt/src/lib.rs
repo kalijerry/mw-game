@@ -3,7 +3,7 @@
 //! Integer grid dispatch with optional peer groups and level sharing.
 //! A solve owns all reservations. No grid or previous dispatch is mutated.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 mod accept;
 mod charge;
@@ -20,16 +20,23 @@ pub use options::*;
 use flow::Network;
 use mw_power::{AllocInput, Allocation, Allocator, LoadResult, TermStatus, Wait};
 
+/// 整数电网优化分配器，支持负载分组、同级供电均衡和最小线流路由。
 #[derive(Clone, Debug, Default)]
 pub struct OptAllocator {
+    /// 分配器使用的调度配置。
     pub opts: Options,
 }
 
 impl OptAllocator {
+    /// 使用给定配置创建分配器。
     pub fn new(opts: Options) -> Self {
         Self { opts }
     }
 
+    /// 校验输入与配置后执行完整调度，返回公开分配结果和有向链路流量。
+    ///
+    /// 若提供了提示出力（或无供电端但提供了提示负载），会与无提示参考解比较
+    /// 切换与出力变化代价，更差或在平局中多保留了参考解舍弃的提示负载时改用参考解。
     pub fn solve(&self, input: &AllocInput) -> Result<Detailed, OptError> {
         validate(input, &self.opts)?;
         let net = Network::new(input);

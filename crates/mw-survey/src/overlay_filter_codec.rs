@@ -11,7 +11,9 @@ const FILTER_MAGIC: [u8; 4] = *b"MVFL";
 const KIND_MASK_ALL: u8 = 0b0000_0111;
 const STATUS_MASK_ALL: u8 = 0b0000_0111;
 
+/// 筛选条件允许的最大矿种数量。
 pub const MAX_FILTER_SPECIES: usize = 32;
+/// 筛选关键词允许的最大字节长度。
 pub const MAX_QUERY_LEN: usize = 64;
 
 /// 校验叠加筛选条件的集合规模与文本合法性。

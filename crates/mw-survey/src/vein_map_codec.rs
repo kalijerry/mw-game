@@ -8,8 +8,11 @@ use std::collections::BTreeSet;
 const DISCOVERY_MAGIC: [u8; 4] = *b"MVDR";
 pub(crate) const CODEC_VERSION: u8 = 1;
 
+/// 矿种或流体名称允许的最大字节长度。
 pub const MAX_SPECIES_NAME_LEN: usize = 64;
+/// 单条发现记录允许的最大副矿种数量。
 pub const MAX_SECONDARY_COUNT: usize = 16;
+/// 发现记录允许的最大矿脉水平覆盖半径（方块）。
 pub const MAX_VEIN_RADIUS: u32 = 4096;
 
 pub(crate) fn write_header(w: &mut Writer, magic: [u8; 4]) {
@@ -71,13 +74,21 @@ pub(crate) fn validate_text(
 /// 勘探扫描产生的单条矿脉/流体脉/遗迹发现记录。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VeinDiscoveryRecord {
+    /// 被发现的场地键（含类型与 64 位坐标）。
     pub site: SiteKey,
+    /// 主矿种、流体名或遗迹标识。
     pub primary: String,
+    /// 副矿种或伴生流体列表（不得与主矿种重复或自重复）。
     pub secondary: Vec<String>,
+    /// 水平覆盖半径（方块单位，上限 [`MAX_VEIN_RADIUS`]）。
     pub radius: u32,
+    /// 发现时的开采状态。
     pub status: VeinStatus,
+    /// 可选实测剩余储量（流体田为千分比 `0..=1000`）。
     pub remaining: Option<u32>,
+    /// 发现时刻的游戏毫秒时间戳。
     pub discovered_ms: u64,
+    /// 发现该场地的玩家编号。
     pub source_player: u64,
 }
 

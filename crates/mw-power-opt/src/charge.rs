@@ -1,3 +1,5 @@
+//! 在已批准路径确定后，按残余容量为可用储能预留充电流量。
+
 use crate::flow::{push, slot, Network, State};
 use mw_power::{AllocInput, Allocation, ChargeMode, SourceKind, TermStatus};
 impl State {

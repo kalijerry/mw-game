@@ -104,7 +104,12 @@ impl Play {
             UiAction::SitePress(i) if self.vui.trading() => self.vui.trade(&mut self.game, i),
             #[cfg(feature = "factory")]
             UiAction::SitePress(i) => {
-                if let Some(note) = self.vui.press_site(&mut self.game, i) {
+                if let Some(at) = self.vui.site_bottleneck(i) {
+                    let player = self.game.player().body.pos;
+                    self.vui.ui.ui.close();
+                    self.overlay.locate_bottleneck((player.x, player.z), at);
+                    self.sync_cursor();
+                } else if let Some(note) = self.vui.press_site(&mut self.game, i) {
                     self.push_notice(note);
                 }
             }

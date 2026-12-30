@@ -1,3 +1,5 @@
+//! 迁移作用域、载荷定义、单步迁移接口与注册表。
+
 use crate::MigrateError;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,39 +13,59 @@ fn normalize_scope(scope: &Scope) -> Scope {
         other => other.clone(),
     }
 }
+/// 迁移步骤与版本探测的作用域。
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Scope {
+    /// 世界元数据 `world.txt`。
     Meta,
+    /// 地形区域文件。
     Region,
+    /// 指定名称的状态域。
     State(String),
 }
+/// 单个地形区域文件内的一条区域记录。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegionEntry {
+    /// 区域记录的固定 64 位三维网格坐标。
     pub pos: [mw_coord::Coord; 3],
+    /// 该区域的原始字节载荷。
     pub data: Vec<u8>,
 }
+/// 传给迁移步骤的解码后载荷。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Payload {
+    /// 世界元数据文本。
     Meta(String),
+    /// 区域记录列表。
     Region(Vec<RegionEntry>),
+    /// 状态域字节内容。
     State(Vec<u8>),
 }
+/// 执行单步迁移时提供的只读上下文。
 pub struct Context<'a> {
+    /// 迁移开始前读取的世界元数据原始文本。
     pub meta_text: &'a str,
 }
+/// 单步格式迁移接口，负责将指定作用域从 `from` 升级到 `from + 1`。
 pub trait Migration: Send {
+    /// 该迁移步骤适用的作用域。
     fn scope(&self) -> Scope;
+    /// 该迁移步骤接受的起始版本号。
     fn from(&self) -> u32;
+    /// 将 `from` 版本的载荷转换为 `from + 1` 版本的载荷。
     fn apply(&self, input: Payload, cx: &Context) -> Result<Payload, MigrateError>;
 }
+/// 按 `(作用域, 起始版本)` 索引的迁移步骤注册表。
 #[derive(Default)]
 pub struct Registry {
     steps: BTreeMap<(Scope, u32), Box<dyn Migration>>,
 }
 impl Registry {
+    /// 创建空的迁移注册表。
     pub fn new() -> Self {
         Self::default()
     }
+    /// 注册一个迁移步骤；起始版本为 `u32::MAX` 或与已有步骤重复时返回错误。
     pub fn add(&mut self, m: Box<dyn Migration>) -> Result<(), MigrateError> {
         if m.from() == u32::MAX {
             return Err(MigrateError::BadOutput);
@@ -81,12 +103,16 @@ impl Registry {
         Ok(steps)
     }
 }
+/// 返回默认迁移注册表（当前无内置迁移步骤）。
 pub fn builtin() -> Registry {
     Registry::default()
 }
 
+/// 在元数据 `names` 表中批量重命名方块并递增版本号的迁移步骤。
 pub struct RenameBlocks {
+    /// 接受的元数据起始版本号。
     pub from: u32,
+    /// `(旧方块名, 新方块名)` 重命名映射列表。
     pub renames: Vec<(String, String)>,
 }
 impl Migration for RenameBlocks {

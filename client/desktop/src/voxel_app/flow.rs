@@ -21,6 +21,11 @@ impl Play {
         self.cursor_state.note_focus(focused);
         self.sync_cursor();
         if !focused {
+            #[cfg(feature = "factory")]
+            {
+                self.demo = None;
+                self.demo_key_up = None;
+            }
             #[cfg(target_os = "android")]
             self.reset_mobile_scale_observation();
             self.pad.reset();

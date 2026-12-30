@@ -16,6 +16,10 @@ impl Play {
         let scene = PadScene::from_scene(&self.key_scene().0);
         let access = self.vui.ui.ui.settings.accessibility.clone();
         let pad = self.pad.poll_in(scene, &access, dt);
+        #[cfg(feature = "factory")]
+        if self.demo.is_some() {
+            return (pad, scene, false);
+        }
         let listening_pad = self.vui.ui.ui.listening_pad();
         let flow_or_modal = self.vui.ui.ui.flow_open() || self.vui.ui.ui.preset_dialog_open();
         let ui_open = self.vui.ui.open() || flow_or_modal;
