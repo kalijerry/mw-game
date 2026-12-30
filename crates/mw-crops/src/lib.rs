@@ -3,7 +3,7 @@
 //! Deterministic, world-independent field and greenhouse rules.
 //! Advance to an input change with the old values before applying new ones.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod atlas;
 pub mod bio_cls_comb_later;
 pub mod bio_cls_crop_later;
