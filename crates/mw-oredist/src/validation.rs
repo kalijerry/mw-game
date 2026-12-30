@@ -1,3 +1,5 @@
+//! 区域资源表的单区与跨区一致性校验，检查通行等级、矿根唯一性、特产归属与矿脉配置。
+
 use crate::{names, RegionTable};
 use mw_worldgen::{ores::MAX_RADIUS, outcrop::MAX_OUTCROP_COLUMNS};
 use std::collections::{BTreeMap, BTreeSet};

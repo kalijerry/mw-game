@@ -1,3 +1,5 @@
+//! 平滑加权轮询序列生成，供钻机与萃取周期等共享确定性选矿顺序。
+
 pub(crate) struct Weighted {
     weights: Vec<u32>,
     scores: Vec<i128>,

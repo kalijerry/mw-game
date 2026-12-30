@@ -3,27 +3,39 @@
 use crate::{names, wrr::Weighted, Part};
 use serde::Deserialize;
 
+/// 矿团类型定义（对应区域表中的 `clumps` 条目）。
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ClumpType {
+    /// 矿团类型名（如 `A`、`B`、`C`、`D`）。
     pub name: String,
+    /// 适用的作业距离闭区间 `(最小, 最大)`。
     pub range: (u32, u32),
+    /// 在适用范围内的抽选权重。
     pub weight: u32,
+    /// 成分名与权重列表。
     pub comp: Vec<Part>,
 }
 
+/// 轨道升降塔单趟往返作业记录。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Trip {
+    /// 命中的矿团类型下标。
     pub kind: usize,
+    /// 本趟出发时间（毫秒）。
     pub start_ms: u64,
+    /// 本趟完成时间（毫秒）。
     pub end_ms: u64,
+    /// 本趟带回的矿块数。
     pub blocks: u32,
 }
 
+/// 给定作业距离 `d` 的单趟往返耗时（毫秒），公式为 `(2 * d + 20) * 1000`。
 pub fn trip_ms(d: u32) -> u64 {
     (2 * u64::from(d) + 20) * 1000
 }
 
+/// 计算 `trips` 趟累计消耗的钻头量（单位千分之一枚，每趟 125）。
 pub fn drill_bits_milli(trips: u64) -> u64 {
     trips.saturating_mul(125)
 }
