@@ -239,8 +239,10 @@ mod count_tests {
 
     #[test]
     fn light_look_draws_dark_digits_over_a_light_edge() {
-        let mut out = DrawList::default();
-        out.look = Look::Light;
+        let mut out = DrawList {
+            look: Look::Light,
+            ..DrawList::default()
+        };
         count_text(&mut out, (20.0, 20.0), "64", 13.0);
         let colors: Vec<Color> = out
             .cmds
