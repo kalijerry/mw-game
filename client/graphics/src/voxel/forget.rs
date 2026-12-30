@@ -14,6 +14,9 @@ impl VoxelRenderer {
         let indices = quads::index_buffer(device);
         let mdi = self.indirect.is_some();
         self.chunks = ChunkTable::default();
+        if let Some(maps) = self.shadow.as_mut().and_then(|s| s.lamps.as_mut()) {
+            maps.forget();
+        }
         self.spaces = spaces::Spaces::new(device, self.spaces.rest.clone());
         self.arena = Arena::new("opaque vertex page", indices.clone());
         self.translucent_arena = Arena::new("translucent vertex page", indices);
