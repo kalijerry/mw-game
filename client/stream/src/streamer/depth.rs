@@ -42,12 +42,13 @@ pub(super) struct Depth {
 }
 
 impl Depth {
-    /// 每次 `update` 开头调用一次。
-    pub(super) fn tick(&mut self, now: Instant, worker_ns: &[AtomicU64; 6]) {
+    /// 每次 `update` 开头调用一次。返回是否已有上一帧。
+    pub(super) fn tick(&mut self, now: Instant, worker_ns: &[AtomicU64; 6]) -> bool {
         if self.rush_until.is_some_and(|until| now >= until) {
             self.rush_until = None;
         }
-        if let Some(last) = self.last.replace(now) {
+        let previous = self.last.replace(now);
+        if let Some(last) = previous {
             let frame = now.duration_since(last).min(LONGEST_FRAME);
             self.frame = (self.frame * 3 + frame) / 4;
         }
@@ -55,6 +56,7 @@ impl Depth {
             let [ns, jobs] = [kind, kind + 3].map(|i| worker_ns[i].load(Ordering::Relaxed));
             *job = Duration::from_nanos(ns.checked_div(jobs).unwrap_or(0));
         }
+        previous.is_some()
     }
 
     /// 开始赶工：玩家跳到了一片没载入的地方。

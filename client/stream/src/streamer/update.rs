@@ -9,8 +9,9 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
-        self.depth.tick(t, &self.worker_ns);
-        self.pace_jump(from, t);
+        if self.depth.tick(t, &self.worker_ns) {
+            self.pace_jump(from, t);
+        }
         let moved = self.center != self.planned_at;
         // 改视距、观察点或保留集合会令 planned_at 失效，即便这一帧恰好跨了一列。
         let step = moved
