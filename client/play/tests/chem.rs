@@ -1,27 +1,21 @@
 #![cfg(feature = "factory")]
 //! 抽水机放进场地，接上发电机后自己出水：只有脚下是水田才出，出多少由田的规则定。
 
-use mw_factory_host::FactoryState;
-use mw_fluidfield::FieldMap;
+use mw_factory_host::{survey_field, FactoryState};
 use mw_play::Containers;
-use mw_world::{coord, BlockPos, BlockRegistry, Chunk, World, AIR};
-use mw_worldgen::LatticeFields;
+use mw_world::{BlockPos, BlockRegistry, Chunk, Coord, World, AIR};
 
 const SEED: i64 = 1;
 
 /// 找一个抽水机位置：脚下田的流体满足 `want`，并且左右一格内不跨田。
 fn column_where(want: impl Fn(Option<&str>) -> bool) -> BlockPos {
-    let map = LatticeFields::new(SEED);
-    for x in -3000i32..3000 {
-        let id = |dx: i32| {
-            map.field_at(i64::from(x + dx), 1)
-                .map(|f| (f.id, f.fluid.to_string()))
-        };
+    for x in -3000..3000 {
+        let id = |dx: Coord| survey_field(SEED, x + dx, 1).map(|f| (f.id, f.fluid));
         let here = id(0);
         if (-1..=1).all(|dx| id(dx).map(|t| t.0) == here.as_ref().map(|t| t.0))
             && want(here.as_ref().map(|t| t.1.as_str()))
         {
-            return BlockPos::new(coord(x), 1, 1);
+            return BlockPos::new(x, 1, 1);
         }
     }
     panic!("没有合适的位置");

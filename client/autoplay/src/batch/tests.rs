@@ -19,7 +19,7 @@ fn parse_seeds_handles_default_list_and_errors() {
 #[test]
 fn seed_json_roundtrip_preserves_large_coords_and_escapes() {
     let big = i64::MAX / 4;
-    let sr = build_seed_result(
+    let mut sr = build_seed_result(
         9001,
         "铁粉",
         vec![AttemptOutcome {
@@ -43,10 +43,12 @@ fn seed_json_roundtrip_preserves_large_coords_and_escapes() {
             }],
         }],
     );
+    sr.know_all = true;
     let encoded = seed_to_json(&sr);
     let decoded = seed_from_json(&encoded).unwrap();
     assert_eq!(decoded.seed, 9001);
     assert_eq!(decoded.target, "铁粉");
+    assert!(decoded.know_all);
     assert!(!decoded.passed);
     assert_eq!(decoded.attempts[0].stuck_pos, Some([big, -42, -big]));
     assert_eq!(
@@ -54,6 +56,8 @@ fn seed_json_roundtrip_preserves_large_coords_and_escapes() {
         Some("路径\"阻塞\"\\换行\n超时\t重试")
     );
     assert_eq!(decoded.attempts[0].stages[0].name, "工作台");
+    let legacy = encoded.replace("\"know_all\":true,", "");
+    assert!(!seed_from_json(&legacy).unwrap().know_all);
 }
 
 #[test]

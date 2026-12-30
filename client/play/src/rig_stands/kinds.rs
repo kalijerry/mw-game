@@ -66,7 +66,11 @@ pub(super) fn kinds_of(registry: &Registry, models: &Models) -> HashMap<BlockId,
                 Kind {
                     rig,
                     // 朝向编号顺时针数，造型的转角逆时针数。
-                    turns: if gear.is_some() { 0 } else { (4 - turn % 4) % 4 },
+                    turns: if gear.is_some() {
+                        0
+                    } else {
+                        (4 - turn % 4) % 4
+                    },
                     gear,
                     corner: [least(0), 0, least(2)],
                     span: match turn % 2 {

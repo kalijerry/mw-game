@@ -1,0 +1,29 @@
+{
+  "base:carpet_magenta": {
+    "faces": {
+      "all": "carpet_magenta"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "carpet_magenta"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            1,
+            16
+          ]
+        }
+      ]
+    },
+    "render": "cutout",
+    "soaks": "cloth"
+  }
+}
