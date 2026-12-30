@@ -51,7 +51,11 @@ impl AuthorityState {
         let reg = self.players.registry();
         let policy = FeedPolicy::default();
         let interval_ms = u32::try_from(policy.cooldown_ms).ok()?;
-        if !self.life.diets.can_eat_at(player.0, step_at_ms, interval_ms) {
+        if !self
+            .life
+            .diets
+            .can_eat_at(player.0, step_at_ms, interval_ms)
+        {
             return None;
         }
         // 上次进食时刻由饮食宿主持有，选食器无需另存冷却。
