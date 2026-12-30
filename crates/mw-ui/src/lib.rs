@@ -94,6 +94,7 @@ pub mod theme;
 pub mod tips;
 mod tips_build;
 pub mod tips_card;
+mod tips_enchant;
 mod tips_storage;
 pub mod title;
 pub mod tokens;
