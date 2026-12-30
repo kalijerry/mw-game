@@ -1,23 +1,24 @@
-//! 一盏灯六面共用的投影区块。选出的同一份清单也用来判断旧灯影能否沿用。
+//! 缓存单盏灯的球盒候选及其六面覆盖，区块变化时只置脏受影响的面。
 use super::super::{chunk_table::ChunkTable, select};
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use mw_scene::voxel::{lamps::Lamp, Frustum};
+
+pub(super) const ALL_FACES: u8 = 0b11_1111;
 
 struct Caster {
     key: [i32; 3],
-    revision: u64,
-    slot: u32,
-    low: [f32; 3],
-    high: [f32; 3],
+    slot: Option<u32>,
+    faces: u8,
+    revision: Option<u64>,
 }
 
 #[derive(Default)]
 pub(super) struct Casters {
-    /// 上次查看的区块表版本。
     checked: Option<u64>,
-    /// 投影区块上次有变动时的表版本。只挪了槽位不必重画。
-    changed: u64,
+    layout: Option<u64>,
     near: Vec<Caster>,
+    /// 等待重画期间的所有改动。移除区块时留下旧面的置脏位，以便清图。
+    pub dirty: u8,
 }
 
 /// 网格可以伸出区块，两端刚好接触也算。最小角在灯左边整整一块的区块还可能够到灯。
@@ -36,67 +37,114 @@ fn keys(at: Vec3, reach: f32) -> impl Iterator<Item = [i32; 3]> {
 }
 
 impl Casters {
-    /// 每份清单只跟一盏灯，换灯时随它一起丢掉。
-    pub fn update(&mut self, table: &ChunkTable, lamp: &Lamp) -> u64 {
+    /// 同位置、同半径的灯一直共用这套候选。一盏灯的其他属性不改变深度图。
+    pub fn update(&mut self, table: &ChunkTable, lamp: &Lamp, projections: &[Mat4; 6]) {
         if self.checked == Some(table.version()) {
-            return self.changed;
+            return;
+        }
+        let layout_changed = self.layout != Some(table.layout());
+        let at = Vec3::from(lamp.at);
+        // 极高处单精度已分不清一格，沿用逐区块判断。槽位不变时也能复用面掩码。
+        let wide_coords = at.abs().max_element() >= 8_388_608.;
+        if self.checked.is_none() || (wide_coords && layout_changed) {
+            self.build_candidates(
+                table,
+                at,
+                f32::from(lamp.level) + 1.,
+                projections,
+                wide_coords,
+            );
         }
         self.checked = Some(table.version());
-        let at = Vec3::from(lamp.at);
-        let reach = f32::from(lamp.level) + 1.;
-        let mut count = 0;
-        let check = |slot| {
-            let chunk = table.chunk(slot);
-            if chunk.opaque.is_none() {
-                return;
+        self.layout = Some(table.layout());
+        let keys = table.keys();
+        for c in &mut self.near {
+            // 只为新增、挪动或暂时缺席的区块查坐标表。
+            if layout_changed
+                && !wide_coords
+                && c.slot.and_then(|s| keys.get(s as usize)) != Some(&c.key)
+            {
+                c.slot = table.slot(&c.key);
             }
-            let [x, y, z, _] = table.origins()[slot as usize];
-            let (low, high) = select::mesh_box([x, y, z]);
-            if at.clamp(low.into(), high.into()).distance(at) > reach {
-                return;
+            let revision = c.slot.and_then(|slot| {
+                let chunk = table.chunk(slot);
+                chunk.opaque.map(|_| chunk.revision)
+            });
+            if c.revision != revision {
+                c.revision = revision;
+                self.dirty |= c.faces;
             }
-            let key = table.keys()[slot as usize];
-            let revision = chunk.revision;
-            let current = Caster {
-                key,
-                revision,
-                slot,
-                low,
-                high,
-            };
-            if let Some(old) = self.near.get_mut(count) {
-                if (old.key, old.revision) != (key, revision) {
-                    self.changed = table.version();
-                }
-                *old = current;
-            } else {
-                self.near.push(current);
-                self.changed = table.version();
-            }
-            count += 1;
-        };
-        // 极高处单精度已分不清一格，改用原点表逐项判断，仍然只扫一次。
-        if at.abs().max_element() >= 8_388_608. {
-            (0..table.len() as u32).for_each(check);
-        } else {
-            keys(at, reach)
-                .filter_map(|key| table.slot(&key))
-                .for_each(check);
         }
-        if self.near.len() > count {
-            self.near.truncate(count);
-            self.changed = table.version();
-        }
-        self.changed
     }
 
-    pub fn visible<'a>(&'a self, sees: &'a Frustum) -> impl Iterator<Item = u32> + 'a {
-        self.near
+    fn build_candidates(
+        &mut self,
+        table: &ChunkTable,
+        at: Vec3,
+        reach: f32,
+        projections: &[Mat4; 6],
+        wide_coords: bool,
+    ) {
+        let view = Mat4::from_translation(-at);
+        let frusta = projections.map(|projection| Frustum::from_view_proj(projection * view));
+        let caster = |key, slot, origin| {
+            let (low, high) = select::mesh_box(origin);
+            if at.clamp(low.into(), high.into()).distance(at) > reach {
+                return None;
+            }
+            let mut faces = 0;
+            for (face, frustum) in frusta.iter().enumerate() {
+                if frustum.intersects_aabb(low, high) {
+                    faces |= 1 << face;
+                }
+            }
+            (faces != 0).then_some(Caster {
+                key,
+                slot,
+                faces,
+                revision: None,
+            })
+        };
+        if !wide_coords {
+            // 先记下所有可能出现的区块，之后区块流入也沿用这些面掩码。
+            self.near.extend(keys(at, reach).filter_map(|key| {
+                let origin = key.map(|v| (i64::from(v) * 16) as f32);
+                caster(key, None, origin)
+            }));
+            return;
+        }
+        let mut next: Vec<_> = table
+            .keys()
             .iter()
-            .filter(|c| sees.intersects_aabb(c.low, c.high))
-            .map(|c| c.slot)
+            .copied()
+            .zip(table.origins())
+            .enumerate()
+            .filter_map(|(slot, (key, &[x, y, z, _]))| caster(key, Some(slot as u32), [x, y, z]))
+            .collect();
+        next.sort_unstable_by_key(|c| c.key);
+        for c in &mut next {
+            if let Ok(i) = self.near.binary_search_by_key(&c.key, |old| old.key) {
+                c.revision = self.near[i].revision.take();
+            }
+        }
+        for c in self.near.iter().filter(|c| c.revision.is_some()) {
+            self.dirty |= c.faces;
+        }
+        self.near = next;
+    }
+
+    pub fn visible(&self, face: usize) -> impl Iterator<Item = u32> + '_ {
+        self.near.iter().filter_map(move |c| {
+            if c.faces & (1 << face) != 0 && c.revision.is_some() {
+                c.slot
+            } else {
+                None
+            }
+        })
     }
 }
 
+#[cfg(test)]
+mod sequence;
 #[cfg(test)]
 mod tests;
