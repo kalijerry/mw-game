@@ -20,6 +20,7 @@ combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 [dependencies]
 mw-behavior = { path = "../crates/mw-behavior" }
 mw-camera = { path = "../crates/mw-camera" }
+mw-combat = { path = "../crates/mw-combat" }
 mw-coord = { path = "../crates/mw-coord" }
 mw-core = { path = "../crates/mw-core" }
 mw-mainline = { path = "../crates/mw-mainline" }
