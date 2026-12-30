@@ -76,17 +76,6 @@ fn quad_mean(light: vec3<f32>, shape: vec4<f32>, ahead: f32, pixel: vec2<f32>) -
     return sum.rgb / sum.a;
 }
 
-// 面上一点的贴图坐标，朝向和区块网格一致：侧面 u 向右、v 向下，顶底面沿 +X、+Z。
-fn grid_uv(p: vec3<f32>, face: u32) -> vec2<f32> {
-    switch face {
-        case 0u: { return vec2(-p.z, -p.y); }
-        case 1u: { return vec2(p.z, -p.y); }
-        case 4u: { return vec2(p.x, -p.y); }
-        case 5u: { return vec2(-p.x, -p.y); }
-        default: { return p.xz; }
-    }
-}
-
 struct Traced {
     light: vec3<f32>,
     found: f32, // 1 照到东西
@@ -181,10 +170,11 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
     let ahead = vec3<f32>(d > vec3(0.));
+    let sparse = !visibility_only && grid_has_bricks();
     var t = 0.;
     var side = vec3(0.);
     for (var i = 0; i < i32(tracing.steps); i++) {
-        let p = o + d * (t + 0.0015);
+        let p = o + d * (t + GRID_STEP_EPS);
         let v = base + vec3<i32>(floor(p));
         let chunk = v >> vec3<u32>(4u);
         let slot = grid_slot(chunk);
@@ -200,6 +190,8 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
             let bit = b.x + b.z * 4u + b.y * 16u;
             if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
                 size = 4;
+            } else if sparse && !grid_brick_occupied(slot, v) {
+                size = 2;
             } else {
                 let cell = grid_cell(v);
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
@@ -249,14 +241,12 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
                 }
             }
         }
-        // 走到这一块的边界。整数算边界，远处也不会卡在边上。
-        let low = vec3<f32>((v & vec3<i32>(-size)) - base);
-        let each = (low + ahead * f32(size) - o) * inv;
+        let each = grid_exit(v - base, (v & vec3<i32>(-size)) - base, size, ahead, o, inv, t);
         t = max(min(each.x, min(each.y, each.z)), t);
         side = -sign(d) * vec3<f32>(each <= vec3(t));
         // 正好穿过棱时只认一个面。
         if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
-        if require_ready && t + 0.0015 >= reach { return met; } // 下一步别越过灯心去查背后的区块。
+        if require_ready && t + GRID_STEP_EPS >= reach { return met; } // 下一步别越过灯心去查背后的区块。
         if t > reach { break; }
     }
     if t <= reach { met.end = MET_LIMIT; }

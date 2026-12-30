@@ -76,6 +76,7 @@ macro_rules! layered_with {
             "shaders/top/mirror.wgsl",
             "shaders/top/received.wgsl",
             "shaders/top/voxel_trace.wgsl",
+            "shaders/top/voxel_grid.wgsl",
             "shaders/top/movers.wgsl",
             "shaders/top/reflection.wgsl",
             "shaders/top/indirect.wgsl",
@@ -214,7 +215,6 @@ impl ShaderPack {
     pub fn builtin_low() -> Self {
         Self::builtin_for(Tier::Low)
     }
-
     pub fn builtin_high() -> Self {
         Self::builtin_for(Tier::High)
     }

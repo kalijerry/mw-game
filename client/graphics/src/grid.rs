@@ -6,6 +6,7 @@ use crate::lights::LightList;
 use wgpu::*;
 
 mod access;
+mod bricks;
 mod part;
 mod shape;
 mod tracing;
@@ -114,6 +115,7 @@ pub fn slot(chunk: [i32; 3]) -> u32 {
 /// 网格的三个缓冲和每个槽位当前装的是谁。
 pub struct VoxelGrid {
     cells: Buffer,
+    bricks: Option<bricks::BrickMasks>,
     slots: Buffer,
     materials: Buffer,
     held: Vec<Option<[i32; 3]>>,
@@ -143,8 +145,11 @@ impl VoxelGrid {
                 mapped_at_creation: false,
             })
         };
+        let bricks = bricks::BrickMasks::for_device(device);
+        let cells_size = SLOTS * CELL_BYTES + bricks.as_ref().map_or(0, |_| bricks::BYTES);
         Self {
-            cells: buffer("voxel grid cells", SLOTS * CELL_BYTES),
+            cells: buffer("voxel grid cells", cells_size),
+            bricks,
             slots: buffer("voxel grid slots", SLOTS * SLOT_BYTES),
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
             held: vec![None; SLOTS as usize],
@@ -162,6 +167,7 @@ impl VoxelGrid {
     }
 
     /// `array<u32>`，每槽位 4096 格，格内下标 `x + z*16 + y*256`。
+    /// 启用稀疏砖块时，占用掩码接在所有格数据之后。
     pub fn cells(&self) -> &Buffer {
         &self.cells
     }
@@ -208,6 +214,7 @@ impl VoxelGrid {
 
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
+        self.upload_bricks(queue, chunk, cells);
         let at = slot(chunk);
         let (filled, mask) = summary(cells);
         // 全是空气也要写：旁边区块的面要读这里的光照。
