@@ -1,0 +1,60 @@
+{
+  "base:sheet_glass_pane_light_gray": {
+    "faces": {
+      "all": "glass_light_gray"
+    },
+    "inside": {
+      "tint": "#b8bcc4"
+    },
+    "joins": "sheet",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_light_gray",
+            "east": "glass_light_gray",
+            "north": "glass_light_gray",
+            "south": "glass_light_gray",
+            "up": "glass_edge_light_gray",
+            "west": "glass_light_gray"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_light_gray",
+            "east": "glass_light_gray",
+            "north": "glass_light_gray",
+            "south": "glass_light_gray",
+            "up": "glass_edge_light_gray",
+            "west": "glass_light_gray"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}

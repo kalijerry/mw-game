@@ -74,7 +74,12 @@ fn spread(mut v: Vec<f32>) -> (f32, f32) {
 }
 
 impl Rig {
-    pub(super) fn report_header(&mut self, from_save: bool, frames: usize, rounds: usize) -> String {
+    pub(super) fn report_header(
+        &mut self,
+        from_save: bool,
+        frames: usize,
+        rounds: usize,
+    ) -> String {
         let (tier, fast_raster) = self.gpu.voxels().map_or((None, None), |(voxels, _)| {
             let tier = match voxels.tier() {
                 Tier::Baseline => "baseline",
