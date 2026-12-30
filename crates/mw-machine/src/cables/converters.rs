@@ -56,15 +56,14 @@ impl Converters {
             return false;
         }
         let mut found = BTreeMap::new();
-        if chunk.palette().iter().any(|b| self.kinds.contains_key(b)) {
-            let origin = c.origin();
-            for (l, block) in chunk.iter() {
-                if let Some(&kind) = self.kinds.get(&block) {
-                    let pos = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
-                    found.insert(pos, kind);
-                }
-            }
-        }
+        let origin = c.origin();
+        chunk.for_each_matching(
+            |b| self.kinds.contains_key(&b),
+            |l, block| {
+                let pos = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
+                found.insert(pos, self.kinds[&block]);
+            },
+        );
         let stale: Vec<BlockPos> = self
             .at
             .range(chunk_span(c))

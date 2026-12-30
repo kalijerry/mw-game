@@ -27,17 +27,16 @@ impl Meters {
         if self.kinds.is_empty() {
             return;
         }
-        self.at.retain(|p| p.chunk() != c);
-        // Almost no chunk holds a meter, so ask the palette before walking every cell.
-        if !chunk.palette().iter().any(|b| self.kinds.contains(b)) {
-            return;
+        if !self.at.is_empty() {
+            self.at.retain(|p| p.chunk() != c);
         }
         let origin = c.origin();
-        self.at.extend(
-            chunk
-                .iter()
-                .filter(|(_, b)| self.kinds.contains(b))
-                .map(|(l, _)| origin.offset([l.x.into(), l.y.into(), l.z.into()])),
+        chunk.for_each_matching(
+            |b| self.kinds.contains(&b),
+            |l, _| {
+                self.at
+                    .insert(origin.offset([l.x.into(), l.y.into(), l.z.into()]));
+            },
         );
     }
 }

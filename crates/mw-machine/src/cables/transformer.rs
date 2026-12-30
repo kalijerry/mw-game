@@ -110,12 +110,13 @@ impl Transformers {
         let origin = c.origin();
         let mut found = BTreeMap::new();
         if has {
-            for (local, block) in chunk.iter() {
-                if let Some(kind) = self.kinds.get(&block) {
+            chunk.for_each_matching(
+                |b| self.kinds.contains_key(&b),
+                |local, block| {
                     let at = origin.offset([local.x.into(), local.y.into(), local.z.into()]);
-                    found.insert(at, kind.clone());
-                }
-            }
+                    found.insert(at, self.kinds[&block].clone());
+                },
+            );
         }
         let mut changed = false;
         for p in stale {

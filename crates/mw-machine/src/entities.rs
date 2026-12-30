@@ -56,8 +56,8 @@ pub struct BlockEntities {
     /// 机器方块的换产清洗表；没登记的机器换配方不用洗。
     flushes: BTreeMap<BlockId, std::sync::Arc<BTreeMap<u32, u64>>>,
     /// 机器方块里要拉开距离的配方。
-    standoffs: BTreeMap<BlockId, std::sync::Arc<crate::Standoff>>,
-    heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
+    pub(crate) standoffs: BTreeMap<BlockId, std::sync::Arc<crate::Standoff>>,
+    pub(crate) heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
     pub(crate) recipe_inputs: BTreeMap<BlockId, Arc<crate::recipe_filter::RecipeInputs>>,
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。

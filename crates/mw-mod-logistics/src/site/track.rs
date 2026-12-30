@@ -10,15 +10,10 @@ pub(super) fn scan_chunk(
     is_pipe: &dyn Fn(BlockId) -> bool,
 ) {
     let Some(chunk) = world.chunk(c) else { return };
-    if !chunk.palette().iter().copied().any(is_pipe) {
-        return;
-    }
     let origin = c.origin();
-    for (p, id) in chunk.iter() {
-        if is_pipe(id) {
-            cells.insert(origin.offset([p.x.into(), p.y.into(), p.z.into()]));
-        }
-    }
+    chunk.for_each_matching(is_pipe, |p, _| {
+        cells.insert(origin.offset([p.x.into(), p.y.into(), p.z.into()]));
+    });
 }
 
 /// `p` 的六个邻格里有没有已知的管格。
