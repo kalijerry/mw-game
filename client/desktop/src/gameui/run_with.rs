@@ -113,8 +113,15 @@ impl GameUi {
                     dt,
                     self.ui.settings.accessibility.reduced_motion,
                 );
-                self.ui
-                    .draw_hud_with_state(&data, inv, size, survival, None, alpha, &mut self.list);
+                self.ui.draw_hud_with_state(
+                    &data,
+                    inv,
+                    size,
+                    survival,
+                    None,
+                    alpha,
+                    &mut self.list,
+                );
             }
         });
         crate::agent::set_ui_snapshot(&self.list, scale);

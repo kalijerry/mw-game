@@ -169,7 +169,6 @@ pub(crate) trait RenderHost {
 
     /// 同步分层画法附加通道（远景、爆炸、全局光照）。
     fn sync_top_effects(&mut self, _game: &VoxelGame) {}
-
     /// 上传一帧世界区块与附着空间网格；返回附着空间是否有新网格。
     ///
     /// 默认实现仅执行基线 `follow` + `upload_chunks`，忽略附着空间与液体表。
@@ -177,10 +176,11 @@ pub(crate) trait RenderHost {
         let _ = game;
         self.follow(out.camera.eye);
         let removed: Vec<[Coord; 3]> = out.removed.drain(..).collect();
-        crate::probe::timed("upload.chunks", || self.upload_chunks(&removed, &out.meshes));
+        crate::probe::timed("upload.chunks", || {
+            self.upload_chunks(&removed, &out.meshes)
+        });
         false
     }
-
     /// 更新天气过渡、云钟与雨雪覆盖。
     fn update_weather(
         &mut self,
