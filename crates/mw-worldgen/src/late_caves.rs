@@ -4,12 +4,13 @@
 //! 所以石柱对跨区块也一致。石笋长在一段竖向空洞的最低格，钟乳石挂在最高格，成对出现。
 
 use crate::access::{ChunkAccess, SIZE};
-use crate::caves::CaveStage;
+use crate::caves::{CaveSpan, CaveStage};
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2, hash3};
 use crate::late_terrain::LateBlocks;
 use crate::lava::LAKE_TOP;
 use crate::world_terrain_generation_later::{cave_column, column_pairs};
+use mw_world::Coord;
 
 /// 光源与石笋只在这个高度以下（与洞穴植物一致）；钟乳石可挂得更高，所以石柱列一直扫到 `TOP + MAX_RUN`。
 const TOP: i64 = 48;
@@ -52,11 +53,17 @@ impl LateCaveStage {
     fn glow(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess, (x, z): (i64, i64), h: i64) {
         let (_, oy, _) = chunk.origin();
         let (b, seed) = (&self.blocks, ctx.seed);
-        for y in oy.max(LAKE_TOP + 2)..(oy + SIZE).min(TOP + 1) {
+        for y in oy.max(LAKE_TOP + 2)..(oy + SIZE).min(TOP + 1).min(h - 3) {
             let here = (x, y, z);
-            let is_air = chunk.get(x, y, z) == Some(ctx.palette.air);
-            let roll = below(hash3(seed, 0xC40, x, y, z), 1000);
-            if is_air && roll < CRYSTAL + MUSHROOM {
+            let Some(block) = chunk.get(x, y, z) else {
+                continue;
+            };
+            let roll = if block == ctx.palette.air {
+                below(hash3(seed, 0xC40, x, y, z), 1000)
+            } else {
+                1000
+            };
+            if roll < CRYSTAL + MUSHROOM {
                 if self.dry_air(seed, here, h) && !self.cave_air(seed, (x, y - 1, z), h) {
                     let id = if roll < CRYSTAL {
                         b.cave_crystal
@@ -65,7 +72,7 @@ impl LateCaveStage {
                     };
                     chunk.set(x, y, z, id);
                 }
-            } else if chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
+            } else if ctx.palette.is_rock(block)
                 && below(hash3(seed, 0xC41, x, y, z), 1000) < MOSS
                 && self.dry_air(seed, (x, y + 1, z), h)
                 && !self.cave_air(seed, here, h)
@@ -76,27 +83,42 @@ impl LateCaveStage {
     }
 
     /// 一列里的石笋与钟乳石：找出每段空洞的最低与最高格，成对立柱。
-    fn pillars(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess, (x, z): (i64, i64), h: i64) {
-        if below(hash2(ctx.seed, 0xC42, x, z), COLUMN_GATE) != 0 {
-            return;
-        }
+    fn pillars(
+        &self,
+        ctx: &GenCtx,
+        chunk: &mut dyn ChunkAccess,
+        (x, z): (Coord, Coord),
+        h: Coord,
+        span: Option<&CaveSpan>,
+    ) {
         let (_, oy, _) = chunk.origin();
         let seed = ctx.seed;
         let to = (oy + SIZE + MAX_RUN).min(h - 4);
         let mut y = (oy - MAX_RUN).max(LAKE_TOP + 1);
-        while y <= to {
+        let last_start = to.min(TOP).min(oy + SIZE - 1);
+        let cached = span.map(|s| s.column(&self.cave, seed, x, z));
+        if cached.as_ref().is_some_and(|column| column.is_empty()) {
+            return;
+        }
+        let cave_air = |y| {
+            (2..=h - 4).contains(&y)
+                && cached.as_ref().map_or_else(
+                    || self.cave.is_cave(seed, x, y, z),
+                    |column| column.is_cave(y),
+                )
+        };
+        while y <= last_start {
             // 一段空洞从“脚下是实心”的空气格开始。
-            if !self.dry_air(seed, (x, y, z), h) || self.cave_air(seed, (x, y - 1, z), h) {
+            if !cave_air(y) || cave_air(y - 1) {
                 y += 1;
                 continue;
             }
             let (low, mut high) = (y, y);
-            while high <= to && self.dry_air(seed, (x, high + 1, z), h) {
+            while high <= to && cave_air(high + 1) {
                 high += 1;
             }
             let len = high - low + 1;
             if (MIN_RUN..=MAX_RUN).contains(&len)
-                && low <= TOP
                 && below(hash3(seed, 0xC43, x, low, z), 1000) < PAIR_PERMILLE
             {
                 for (at, floor) in [(low, true), (high, false)] {
@@ -122,14 +144,31 @@ impl Stage for LateCaveStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
-        if oy >= TOP + MAX_RUN {
+        if oy >= TOP + MAX_RUN || oy + SIZE <= LAKE_TOP + 1 {
             return;
         }
+        let glow = oy + SIZE > LAKE_TOP + 2 && oy < TOP;
+        let mut span = None;
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {
+                let pillars = below(hash2(ctx.seed, 0xC42, x, z), COLUMN_GATE) == 0;
+                if !pillars && !glow {
+                    continue;
+                }
                 let h = ctx.height.surface(ctx.seed, x, z);
-                self.pillars(ctx, chunk, (x, z), h);
-                if oy < TOP {
+                if pillars {
+                    let source = span.get_or_insert_with(|| {
+                        let bottom = (oy - MAX_RUN - 1).max(LAKE_TOP);
+                        CaveSpan::new(
+                            &self.cave,
+                            ctx.seed,
+                            [ox, bottom, oz],
+                            oy + SIZE + MAX_RUN + 1,
+                        )
+                    });
+                    self.pillars(ctx, chunk, (x, z), h, source.as_ref());
+                }
+                if glow {
                     self.glow(ctx, chunk, (x, z), h);
                 }
             }

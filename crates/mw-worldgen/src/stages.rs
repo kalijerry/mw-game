@@ -8,7 +8,7 @@ use crate::lattice::Layer;
 use crate::ores::MAX_RADIUS;
 use crate::strata::{soil, Strata};
 use crate::terrain::SEA_LEVEL;
-use mw_world::BlockId;
+use mw_world::{BlockId, Coord};
 
 /// 雪线：高于此处的地表覆盖雪。
 const SNOW_LINE: i64 = 118;
@@ -31,9 +31,8 @@ struct Column {
     filler: BlockId,
 }
 
-fn column(ctx: &GenCtx, clay_field: &Layer, x: i64, z: i64) -> Column {
+fn column(ctx: &GenCtx, clay_field: &Layer, x: Coord, z: Coord, h: Coord) -> Column {
     let p = ctx.palette;
-    let h = ctx.height.surface(ctx.seed, x, z);
     let biome = ctx.climate.biome(ctx.seed, x, z);
     let beach = h <= SEA_LEVEL + 1;
     let (mut top, filler) = biome.ground(p);
@@ -61,7 +60,7 @@ fn column(ctx: &GenCtx, clay_field: &Layer, x: i64, z: i64) -> Column {
 /// 从高处往下看到的第一层：返回 `(y, 方块)`，水面和冰面算在内，树木和植物不算。
 /// 和 [`TerrainStage`] 用同一套规则，远景之类不必生成区块就能取到。
 pub fn top_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
-    let c = column(ctx, &clay_field(), x, z);
+    let c = column(ctx, &clay_field(), x, z, ctx.height.surface(ctx.seed, x, z));
     if c.h >= SEA_LEVEL {
         (c.h, c.top)
     } else if c.biome == Biome::Tundra {
@@ -73,7 +72,7 @@ pub fn top_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
 
 /// 这一列水底的地面：最高实心方块的 y 和它是什么。
 pub fn bed_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
-    let c = column(ctx, &clay_field(), x, z);
+    let c = column(ctx, &clay_field(), x, z, ctx.height.surface(ctx.seed, x, z));
     (c.h, c.top)
 }
 
@@ -88,26 +87,46 @@ impl Stage for TerrainStage {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let p = ctx.palette;
+        if oy + SIZE <= 1 {
+            chunk.fill_cells(p.bedrock);
+            return;
+        }
+        if ctx
+            .height
+            .surface_bounds(ctx.seed, ox, oz)
+            .is_some_and(|(_, high)| oy > high.max(SEA_LEVEL))
+        {
+            return;
+        }
         let clay_field = clay_field();
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {
+                let h = ctx.height.surface(ctx.seed, x, z);
+                if oy > h.max(SEA_LEVEL) {
+                    continue;
+                }
                 let Column {
-                    h,
                     biome,
                     beach,
                     clay,
                     top,
                     filler,
-                } = column(ctx, &clay_field, x, z);
+                    ..
+                } = column(ctx, &clay_field, x, z, h);
                 // 只有普通岩石会读盖层和苔石噪声，同列共用一次采样。
                 let mut strata = None;
-                let deep = DEEP_Y - 2 + below(hash2(ctx.seed, 0x801, x, z), 5) as i64;
+                let deep = if oy + SIZE <= DEEP_Y - 2 || oy >= DEEP_Y + 2 {
+                    DEEP_Y
+                } else {
+                    DEEP_Y - 2 + below(hash2(ctx.seed, 0x801, x, z), 5) as Coord
+                };
                 let frozen = biome == Biome::Tundra && h < SEA_LEVEL;
                 for y in oy..oy + SIZE {
                     let b = match y {
                         _ if y < 0 => p.bedrock,
                         0 => p.bedrock,
                         _ if y < h - 3 && y < deep => p.decor.deep_stone,
+                        _ if h - 3 - y > Strata::MAX_DEPTH => p.stone,
                         _ if y < h - 3 => strata
                             .get_or_insert_with(|| Strata::column(ctx, biome, x, z))
                             .rock(h - 3 - y, p.stone, p),

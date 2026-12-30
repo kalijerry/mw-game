@@ -7,12 +7,18 @@ use crate::smooth_noise::{
     mix_q12, rotated_grad2_q12, smooth_abs_q12, smooth_pos_q12, smoothstep_q12, value2_q12,
     value2_q12_subblock, SCALE, SUB_SCALE,
 };
+use mw_world::Coord;
 
 pub const SEA_LEVEL: i64 = 62;
 
 /// 返回地表最高实心方块的 y。实现必须是只依赖种子和坐标的纯函数。
 pub trait HeightSource: Send + Sync {
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64;
+
+    /// 以 (x, z) 为最小角的 16×16 范围内，地表高度的保守闭区间。
+    fn surface_bounds(&self, _seed: i64, _x: Coord, _z: Coord) -> Option<(Coord, Coord)> {
+        None
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -55,6 +61,7 @@ impl Default for LayeredTerrain {
     }
 }
 
+const SURFACE_BOUNDS: (Coord, Coord) = (4, 230);
 const OCEAN_FROM: i64 = 28;
 const OCEAN_FULL: i64 = 60;
 const RANGE_FROM: i64 = 26;
@@ -135,6 +142,10 @@ impl LayeredTerrain {
 }
 
 impl HeightSource for LayeredTerrain {
+    fn surface_bounds(&self, _seed: i64, _x: Coord, _z: Coord) -> Option<(Coord, Coord)> {
+        Some(SURFACE_BOUNDS)
+    }
+
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64 {
         let (sx, sz) = (i128::from(x) * SUB_SCALE, i128::from(z) * SUB_SCALE);
         let (hills_pct, peaks_pct) = relief_q12_at(&self.climate, seed, x, z);
@@ -194,7 +205,9 @@ impl HeightSource for LayeredTerrain {
             let floor = floor_base + mix_q12(0, self.bed_ripple_q12(seed, sx, sz) / 3, w_rip);
             h -= mix_q12(0, smooth_pos_q12(h - floor, 2 * SCALE), w);
         }
-        (h + SCALE / 2).div_euclid(SCALE).clamp(4, 230)
+        (h + SCALE / 2)
+            .div_euclid(SCALE)
+            .clamp(SURFACE_BOUNDS.0, SURFACE_BOUNDS.1)
     }
 }
 
