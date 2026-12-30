@@ -24,6 +24,11 @@ pub enum AssemblyWait {
     },
     /// 首段没有足够的成品缓冲空间可预留一批产物。
     OutputSpace,
+    /// 选定的配方要的段数和这条线的段数不一样，开不了工。
+    Length {
+        /// 选定配方需要的段数。
+        need: usize,
+    },
 }
 
 fn missing(ports: &Inlets, index: usize, item: ItemId, need: u32) -> Option<AssemblyWait> {
@@ -91,6 +96,13 @@ impl Unit {
 
     fn assembly_head_wait(&self, machine: &Machine, ports: &Inlets) -> Option<AssemblyWait> {
         let assembly = self.assembly.as_ref()?;
+        let choice = machine.recipe_choice();
+        if let Some(recipe) = assembly.recipes.iter().find(|r| Some(r.id) == choice) {
+            let need = recipe.inputs.len();
+            if need != self.segments as usize {
+                return Some(AssemblyWait::Length { need });
+            }
+        }
         // 和开工一样，优先选第一条能预留输出的配方。
         if let Some(recipe) = assembly.recipe(self.segments, machine) {
             let (item, need) = recipe.inputs[0];

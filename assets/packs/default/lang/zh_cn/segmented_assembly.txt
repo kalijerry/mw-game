@@ -2,3 +2,4 @@ item.assembly_servo_drive = 装配伺服驱动件
 play.assembly.wait.missing = 第 {stage} 段缺 {item} ×{short}
 play.assembly.wait.occupied = 第 {stage} 段仍有在制批次，上一段等待交接。
 play.assembly.wait.output_space = 第 1 段等待成品缓冲腾出一批空间。
+play.assembly.wait.length = 选的配方要 {need} 段装配线，段数不符
