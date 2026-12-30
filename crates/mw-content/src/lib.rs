@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub use chem_reactor_items::chem_reactor_temperatures;
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 // 主题模块和登记顺序只写一遍。重复模块会在编译时被拒绝。
@@ -83,6 +84,7 @@ whole_machine_topics! {
     board_items,
     retrofit_items,
     process_sample_items,
+    chem_reactor_items,
 }
 
 pub mod catalog;

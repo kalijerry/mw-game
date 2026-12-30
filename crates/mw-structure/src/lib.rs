@@ -20,6 +20,7 @@ mod away;
 mod blueprint;
 pub mod catalyst_forge_blueprint;
 mod check;
+pub mod chem_reactor_blueprint;
 mod data;
 mod event;
 pub mod gyro_forge_blueprint;

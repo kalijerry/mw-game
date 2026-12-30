@@ -8,7 +8,7 @@ use mw_runtime::{Reader, Writer};
 use mw_structure::{Facing, PortKind};
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 fn kind_to_u8(kind: PortKind) -> u8 {
     match kind {
@@ -67,6 +67,9 @@ impl ProcessSite {
             for p in &u.ports {
                 w.pos(p.pos).u8(kind_to_u8(p.kind)).u8(p.index);
             }
+            if let Some(reactor) = &u.reactor {
+                w.u32(reactor.ceiling).u64(reactor.millidegrees());
+            }
         }
         w.finish()
     }
@@ -75,7 +78,7 @@ impl ProcessSite {
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = Reader::new(bytes);
         let version = r.u8()?;
-        if version != VERSION {
+        if version != 1 && version != VERSION {
             return Err(format!("不支持的工艺结构存档版本 {version}"));
         }
         let count = r.u32()? as usize;
@@ -118,6 +121,12 @@ impl ProcessSite {
                 .map(|p| p.pos);
             let spec = &self.specs[spec_idx];
             let meta = &self.meta[spec_idx];
+            let mut reactor = super::reactor::Reactor::for_blueprint(spec.blueprint_id);
+            if let Some(reactor) = &mut reactor {
+                if version >= 2 {
+                    reactor.restore_temperature(r.u32()?, r.u64()?)?;
+                }
+            }
             let unit = Unit {
                 spec_idx,
                 ctrl_id: None,
@@ -135,6 +144,7 @@ impl ProcessSite {
                 supply_buf,
                 supply_owed,
                 last_seq,
+                reactor,
                 accepted_inputs: meta.accepted_inputs.clone(),
                 stall: if formed {
                     ProcessStall::None

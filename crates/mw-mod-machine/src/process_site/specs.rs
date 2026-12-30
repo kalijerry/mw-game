@@ -6,6 +6,9 @@
 use mw_machine::MachineKind;
 use mw_structure::process_sample_blueprint::{PROCESS_SAMPLE_CTRL, PROCESS_SAMPLE_ID};
 
+#[path = "reactor_specs.rs"]
+mod reactor;
+
 /// 工艺结构控制器在方块注册阶段创建的默认机器规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProcessKind {
@@ -97,4 +100,11 @@ pub const SAMPLE_SPEC: ProcessSpec = ProcessSpec {
 };
 
 /// 宿主自动安装的工艺结构清单；新结构在此追加一行。
-pub const PROCESS_SPECS: &[ProcessSpec] = &[SAMPLE_SPEC];
+pub const PROCESS_SPECS: &[ProcessSpec] = &[
+    SAMPLE_SPEC,
+    reactor::spec(0),
+    reactor::spec(1),
+    reactor::spec(2),
+    reactor::spec(3),
+    reactor::spec(4),
+];

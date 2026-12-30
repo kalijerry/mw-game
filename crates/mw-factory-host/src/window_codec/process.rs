@@ -59,7 +59,7 @@ impl Reader<'_> {
         let segments = self.u32()?;
         let slots = self.u32()?;
         let stall = self.u8()?;
-        if stall > 3 {
+        if stall > mw_mod_machine::ProcessStall::MissingCatalyst as u8 {
             return Err("工艺结构停工原因无效".into());
         }
         let supply_buf = self.u32()?;

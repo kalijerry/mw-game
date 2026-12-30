@@ -1,7 +1,6 @@
 //! 工艺结构控制器窗口的数据：成形状态、层数、工位数、停工原因、缺错块清单与各口内容。
 
 use crate::FactoryState;
-use mw_mod_machine::ProcessStall;
 use mw_mod_structure::PortKind;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
@@ -38,7 +37,7 @@ pub struct ProcessWindow {
     pub segments: u32,
     /// 当前同时在制工位数。
     pub slots: u32,
-    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口。
+    /// 停工原因编码，见 [mw_mod_machine::ProcessStall]。
     pub stall: u8,
     /// 缺块或错块清单。
     pub issues: Vec<ProcessIssueRow>,
@@ -102,12 +101,7 @@ impl FactoryState {
                 }
             })
             .collect();
-        let stall = match view.stall {
-            ProcessStall::None => 0,
-            ProcessStall::Unformed => 1,
-            ProcessStall::MissingSupply => 2,
-            ProcessStall::NoPowerPort => 3,
-        };
+        let stall = view.stall as u8;
         Some(ProcessWindow {
             formed: view.formed,
             segments: view.segments,

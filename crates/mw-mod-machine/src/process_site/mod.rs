@@ -4,6 +4,7 @@
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
+mod reactor;
 mod relink;
 mod save;
 mod specs;
@@ -12,7 +13,7 @@ mod view;
 
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
-pub use view::{ProcessIssue, ProcessPortView, ProcessView};
+pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
 
 use crate::Workshop;
 use mw_machine::{Dropped, Factory, Machine};
@@ -20,25 +21,12 @@ use mw_structure::{Facing, Formed, PortKind, Report};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock, Weak};
-use transfer::{ProcessClient, SUPPLY_BUF_CAP};
+use transfer::ProcessClient;
 
 /// 额外电网端子在 `Factory::set_extra_terminals_group` 里的组名，避免覆盖窑与冶炼炉。
 pub const PROCESS_TERMINAL_GROUP: &str = "process";
 /// 物品入口口默认开给每种配方原料的容量上限（件）。
 pub(super) const PORT_ITEM_CAP: u32 = 64;
-
-/// 工艺结构停工原因（只读快照与窗口共用）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProcessStall {
-    /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
-    None = 0,
-    /// 结构散架或未成形，控制器暂停并保留在制批次、预留和缓冲。
-    Unformed = 1,
-    /// 缺少所需耗材。
-    MissingSupply = 2,
-    /// 蓝图含能量口但尚未接入供电网络。
-    NoPowerPort = 3,
-}
 
 #[derive(Clone)]
 pub(super) struct PortEntry {
@@ -70,6 +58,7 @@ pub(super) struct Unit {
     pub(super) supply_buf: u32,
     pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
+    pub(super) reactor: Option<reactor::Reactor>,
     pub(super) accepted_inputs: Vec<u32>,
     pub(super) stall: ProcessStall,
     pub(super) issues: Vec<ProcessIssue>,
@@ -87,6 +76,7 @@ pub struct ProcessSite {
     specs: Vec<ProcessSpec>,
     meta: Vec<SpecMeta>,
     by_block: BTreeMap<BlockId, usize>,
+    coils: [Option<BlockId>; 3],
     shared: Arc<RwLock<SharedState>>,
 }
 
@@ -127,6 +117,7 @@ impl ProcessSite {
             specs: kept_specs,
             meta,
             by_block,
+            coils: reactor::coil_blocks(blocks),
             shared,
         }
     }
@@ -171,13 +162,18 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
-                        if old != new && !self.is_controller(new) {
+                        let new_spec = self.by_block.get(&new).copied();
+                        let removed_or_replaced = state
+                            .units
+                            .get(&pos)
+                            .is_some_and(|unit| Some(unit.spec_idx) != new_spec);
+                        if old != new && removed_or_replaced {
                             if let Some(removed) = state.units.remove(&pos) {
                                 transfer::refund_supply(pos, removed, &mut state.dropped);
                                 touched = true;
                             }
                         }
-                        if let Some(&spec_idx) = self.by_block.get(&new) {
+                        if let Some(spec_idx) = new_spec {
                             self.insert_unit(&mut state, pos, spec_idx);
                             touched = true;
                         }
@@ -199,6 +195,11 @@ impl ProcessSite {
                         unit.formed = true;
                         unit.ever_formed = true;
                         unit.facing = info.facing;
+                        if let Some(reactor) = &mut unit.reactor {
+                            if let Some(ceiling) = reactor::coil_ceiling(world, &self.coils, pos) {
+                                reactor.ceiling = ceiling;
+                            }
+                        }
                         unit.segments = info.segments;
                         unit.cap = (self.specs[unit.spec_idx].cap)(info.segments);
                         unit.issues.clear();
@@ -271,6 +272,7 @@ impl ProcessSite {
             supply_buf: 0,
             supply_owed: 0,
             last_seq: 0,
+            reactor: reactor::Reactor::for_blueprint(spec.blueprint_id),
             accepted_inputs: meta.accepted_inputs.clone(),
             stall: ProcessStall::Unformed,
             issues: Vec::new(),
