@@ -29,12 +29,21 @@ impl Outer {
                     let rings = sampler.sample(center, expired, |x, z| {
                         let (y, block) = terrain.column(x, z);
                         let water = block.ends_with("water");
-                        let color = if water {
-                            [42, 94, 137]
-                        } else {
-                            colors.of(block)
+                        if water {
+                            return (y as f32 + 0.7, None);
+                        }
+                        let color = {
+                            let base = colors.of(block);
+                            if let Some((_, leaves)) = terrain.far_tree(x - 2, z - 2, 4) {
+                                let canopy = colors.of(leaves);
+                                std::array::from_fn(|i| {
+                                    ((u16::from(base[i]) + u16::from(canopy[i]) * 2) / 3) as u8
+                                })
+                            } else {
+                                base
+                            }
                         };
-                        (y as f32 + if water { 0.7 } else { 1. }, color)
+                        (y as f32 + 1., Some(color))
                     });
                     if done.send(rings).is_err() {
                         break;

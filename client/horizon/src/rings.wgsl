@@ -30,14 +30,16 @@ fn join_distance(dir: vec2<f32>, reach: f32) -> f32 {
 // 与近处单调衔接，避免远物挡住真实区块。最外一圈在雾带末端消隐。
 fn band_depth(distance: f32) -> f32 {
     let tail = max(distance - 2048., 0.);
-    return min(distance, 2048.) + 232. * log(1. + tail / 232.);
+    let first = 520. * (1. - exp(-tail / 850.));
+    let rest = 780. * log(1. + tail / 600.) / 4.67;
+    return min(distance, 2048.) + first + rest;
 }
 
 fn band_stride(d: f32) -> f32 {
     return select(64., select(256., 1024., d >= 16384.), d >= 4096.);
 }
 
-fn beyond(dir: vec3<f32>, reach: f32) -> Ground {
+fn beyond(dir: vec3<f32>, reach: f32, sea: bool) -> Ground {
     let flat = length(dir.xz);
     if (flat < 1e-4) { return missed(); }
     let axis = dir.xz / flat;
@@ -70,12 +72,20 @@ fn beyond(dir: vec3<f32>, reach: f32) -> Ground {
             }
             let at = u.eye.xz + axis * d;
             let v = band_at(at, d);
+            let t = band_depth(d / flat);
+            if (sea && v.r < -0.4) { return on_water(vec2(-1), dir, flat, t); }
             let w = max(32., d / 64.);
             let hx = band_at(at + vec2(w, 0.), d).a;
             let hz = band_at(at + vec2(0., w), d).a;
             let n = normalize(vec3(v.a - hx, w, v.a - hz));
-            let t = band_depth(d / flat);
-            return Ground(true, vec2(0), n, d, t, u.eye.xyz + dir * t, pow(v.rgb, vec3(2.2)), false, 1.);
+            // 粗层表达的是一片地表的平均色。缓和单格裸岩、沙滩和雪地的色差，
+            // 随距离增加让坡面光照和空气透视承担主要轮廓。
+            let rgb = pow(vec3(max(v.r, 0.125), v.gb), vec3(2.2));
+            let gray = dot(rgb, vec3(0.213, 0.715, 0.072));
+            let slope_color = vec3(0.057, 0.091, 0.121) + gray * vec3(0.15, 0.18, 0.22);
+            let fade = 0.52 + 0.44 * smoothstep(1800., 6000., d);
+            let albedo = mix(rgb * 0.64, slope_color, fade);
+            return Ground(true, vec2(0), n, d, t, u.eye.xyz + dir * t, albedo, false, 1.);
         }
         if (d >= 65536.) { break; }
         back = d;

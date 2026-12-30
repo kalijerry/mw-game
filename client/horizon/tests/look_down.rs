@@ -213,25 +213,32 @@ fn mountains_beyond_the_first_field_reach_the_screen() {
         }));
         feed.borrow_mut().near = 176.;
         feed.borrow_mut().fog = [3300., 4000.];
-        // 让水平视线足够高，量到最远一层时，光线仍在平原上方。
-        // 整层使用同一颜色，坡面插值的结果不依赖命中高度。
+        // 同一视线先量没有山的天空，再加入一座山。远处的雾会改变色调，
+        // 比较同一像素的变化，避免把有雾的山误判为没画。
+        let target = Vec3::new(3000., 240., 0.5);
+        feed.borrow_mut().rings = mw_horizon::RingSampler::default().sample(
+            [0, 0],
+            || false,
+            |_, _| (-300., Some([255, 0, 0])),
+        );
+        let sky = center(&mut r, 240., target);
         for ridge in [3072, 8192, 32768, 64512] {
             feed.borrow_mut().rings = mw_horizon::RingSampler::default().sample(
                 [0, 0],
                 || false,
                 |x, _| {
                     if (x - ridge).abs() <= (ridge / 8).min(1024) {
-                        (850., [255, 0, 0])
+                        (850., Some([255, 0, 0]))
                     } else {
-                        (-300., [255, 0, 0])
+                        (-300., Some([255, 0, 0]))
                     }
                 },
             );
-            let pixel = center(&mut r, 240., Vec3::new(ridge as f32, 240., 0.5));
-            assert_eq!(
-                hue(pixel),
-                0,
-                "{:?} 山距 {ridge}，颜色 {pixel:?}",
+            let pixel = center(&mut r, 240., target);
+            let difference = (0..3).map(|i| pixel[i].abs_diff(sky[i])).max().unwrap();
+            assert!(
+                difference > 8,
+                "{:?} 山距 {ridge}，山色 {pixel:?}，天空 {sky:?}",
                 pack.tier
             );
         }

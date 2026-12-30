@@ -28,12 +28,12 @@ pub struct RingSampler {
 }
 
 impl RingSampler {
-    /// 从世界列取顶面高度（方块）和显示编码的颜色，只补上新进入的行列。
+    /// 从世界列取顶面高度（方块）和显示编码的颜色。水面用 None，只补上新进入的行列。
     pub fn sample(
         &mut self,
         center: [i64; 2],
         expired: impl Fn() -> bool,
-        mut column: impl FnMut(i64, i64) -> (f32, [u8; 3]),
+        mut column: impl FnMut(i64, i64) -> (f32, Option<[u8; 3]>),
     ) -> Option<Rings> {
         let center = ring_center(center);
         let side = SIDE as i64;
@@ -58,9 +58,14 @@ impl RingSampler {
                         .unwrap_or_else(|| {
                             let at = |i: usize, n| center[i].saturating_add((n - side / 2) * step);
                             // 每格独立编码。新进入的山峰不能改变重叠区域的高度精度。
-                            let (y, [r, g, b]) = column(at(0, x), at(1, z));
+                            let (y, color) = column(at(0, x), at(1, z));
                             let c = |v: u8| f16::from_f32(f32::from(v) / 255.).to_bits();
-                            [c(r), c(g), c(b), f16::from_f32(y).to_bits()]
+                            let height = f16::from_f32(y).to_bits();
+                            match color {
+                                Some([r, g, b]) => [c(r), c(g), c(b), height],
+                                // 红通道为负表示水面，保留临岸插值用的绿色和蓝色。
+                                None => [f16::from_f32(-1.).to_bits(), c(73), c(111), height],
+                            }
                         });
                     high = high.max(f16::from_bits(sample[3]).to_f32());
                     samples.push(sample);
@@ -158,7 +163,7 @@ mod tests {
             } else {
                 50.25
             };
-            (height, [14, 32, 65])
+            (height, Some([14, 32, 65]))
         };
         let a = cache.sample([0, 0], || false, sample).unwrap();
         let b = cache.sample([1024, 0], || false, sample).unwrap();

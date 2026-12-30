@@ -15,7 +15,7 @@ fn moves_only_replace_the_entering_strips() {
             count += 1;
             high = high.max(x);
             low = low.min(z);
-            (64., [0; 3])
+            (64., Some([0; 3]))
         },
     )
     .unwrap();
@@ -29,7 +29,7 @@ fn moves_only_replace_the_entering_strips() {
         |x, _| {
             count += 1;
             assert!(x < 0);
-            (64., [0; 3])
+            (64., Some([0; 3]))
         },
     )
     .unwrap();
@@ -40,7 +40,8 @@ fn moves_only_replace_the_entering_strips() {
 fn cancelled_updates_do_not_poison_the_previous_center() {
     let mut s = RingSampler::default();
     let origin = [-4_294_967_296, 4_294_967_296];
-    s.sample(origin, || false, |_, _| (32., [4; 3])).unwrap();
+    s.sample(origin, || false, |_, _| (32., Some([4; 3])))
+        .unwrap();
     let count = Cell::new(0);
     assert!(s
         .sample(
@@ -48,7 +49,7 @@ fn cancelled_updates_do_not_poison_the_previous_center() {
             || count.get() >= 160,
             |_, _| {
                 count.set(count.get() + 1);
-                (24., [3; 3])
+                (24., Some([3; 3]))
             }
         )
         .is_none());

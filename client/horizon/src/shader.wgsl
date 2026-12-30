@@ -86,7 +86,7 @@ fn far(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     var hit = trace(at.xy, size, true);
     let reach = u.detail.x * u.field.z;
     if (u.rings.w > 0. && (!hit.found || hit.flat_distance > reach)) {
-        hit = beyond(view_ray(at.xy, size), reach);
+        hit = beyond(view_ray(at.xy, size), reach, false);
     }
     if (!hit.found) { discard; }
     return shade(hit);
@@ -106,7 +106,7 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     let reach = u.detail.x * u.field.z;
     if (!hit.found || hit.flat_distance > reach) {
         if (u.rings.w > 0.) {
-            hit = beyond(view_ray(at.xy, size), reach);
+            hit = beyond(view_ray(at.xy, size), reach, true);
         } else {
             hit = open_sea(at.xy, size, reach);
         }
@@ -145,6 +145,11 @@ fn open_sea(at: vec2<f32>, size: vec2<f32>, reach: f32) -> Ground {
 
 // 透过海面看见的颜色，水面的反光和波纹由渲染器的水面通道补。a 是 -1 减去有几成像海。
 fn under_sea(cell: vec2<i32>, dir: vec3<f32>) -> vec4<f32> {
+    // 外围没有水底贴图，沿用海面的反光、波纹和深水散射。
+    if (cell.x < 0) {
+        let light = u.sky_up.rgb + u.main_light.rgb * max(u.sun.y, 0.0);
+        return vec4(deep_glow(1., vec3(1.), light), -2.);
+    }
     let bed = textureLoad(beds, cell, 0);
     let water = textureLoad(waters, cell, 0);
     let tone = tone_of(water.rgb);
