@@ -32,8 +32,6 @@ struct Carry {
     at: BTreeMap<String, [f64; 3]>,
     /// 换维等进交接日志但不经过玩家域差量的变化次数，计入 `stable_rev` 与分片修订。
     extra_rev: u64,
-    /// 跨维个人绑定储物箱 27 格库存，与玩家分片同批持久化。
-    bound_chest: mw_items::BoundChest,
     /// 仅用于触发分片落盘的统计/进度脏标，绝不计入 `stable_rev`。
     pub(in crate::authority) ledger_rev: u64,
     /// 玩家行为统计确定性整数账本。
@@ -227,21 +225,6 @@ impl Players {
                 .get(&id)
                 .map_or(0, |c| c.extra_rev.saturating_add(c.ledger_rev)),
         )
-    }
-
-    /// 落盘前或测试读取玩家个人绑定储物箱。
-    #[allow(dead_code)]
-    pub(super) fn bound_chest(&self, player: PlayerId) -> Option<&mw_items::BoundChest> {
-        Some(&self.carry.get(&player.0)?.bound_chest)
-    }
-
-    /// 替换玩家个人绑定储物箱并推进脏标记修订。
-    #[allow(dead_code)]
-    pub(super) fn set_bound_chest(&mut self, player: PlayerId, next: mw_items::BoundChest) {
-        if let Some(carry) = self.carry.get_mut(&player.0) {
-            carry.bound_chest = next;
-            carry.extra_rev = carry.extra_rev.saturating_add(1);
-        }
     }
 
     /// 发放物品的差量，不改状态。

@@ -3,7 +3,7 @@
 use anyhow::{anyhow, Result};
 use mw_coord::Coord;
 use mw_items::ItemStack;
-use mw_mod_containers::portable::{comparator_level, dispenser_place_box, transfer_bound_chest};
+use mw_mod_containers::portable::{comparator_level, dispenser_place_box};
 use mw_mod_containers::{ContainersStage, Write, PORTABLE_FLAG};
 use mw_mod_player::Op;
 use mw_session::PlayerId;
@@ -50,57 +50,6 @@ impl AuthorityState {
         )]);
         self.dim.chests.commit(stage, self.dim.world.now_ms());
         Ok(true)
-    }
-
-    /// 在玩家本人背包与全局跨维个人绑定储物箱之间原子转移物品（任意维度同步）。
-    #[allow(dead_code)]
-    pub(in crate::authority) fn bound_chest_transfer(
-        &mut self,
-        player: PlayerId,
-        inv_slot: usize,
-        bound_slot: usize,
-        count: u32,
-        to_player: bool,
-    ) -> Result<u32> {
-        let reg = self.players.reg.clone();
-        let mut next_bound = self
-            .players
-            .bound_chest(player)
-            .cloned()
-            .ok_or_else(|| anyhow!("player missing"))?;
-        let mut next_inv = self
-            .players
-            .core(player)
-            .ok_or_else(|| anyhow!("player missing"))?
-            .active()
-            .inv
-            .clone();
-        let moved_stack = if to_player {
-            next_bound.inventory().get(bound_slot)
-        } else {
-            next_inv.get(inv_slot)
-        };
-        let src = moved_stack.ok_or_else(|| anyhow!("empty source slot"))?;
-        let moved = transfer_bound_chest(
-            &reg,
-            &mut next_bound,
-            &mut next_inv,
-            (inv_slot, bound_slot),
-            count,
-            to_player,
-        )
-        .map_err(|r| anyhow!("bound chest transfer rejected: {r:?}"))?;
-        let key = res_key(&reg, src);
-        let op = if to_player {
-            Op::Give { key, count: moved }
-        } else {
-            Op::Take { key, count: moved }
-        };
-        let stage = self.players.plan(player, op, None)?;
-        self.players
-            .commit_player(player, stage, self.world.now_ms());
-        self.players.set_bound_chest(player, next_bound);
-        Ok(moved)
     }
 
     /// 权威执行收纳袋装入并保持物品守恒。

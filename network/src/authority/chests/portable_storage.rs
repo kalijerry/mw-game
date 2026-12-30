@@ -29,6 +29,7 @@ use crate::authority::recovery::{Refusal, RefuseRule};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 
+pub(in crate::authority) mod bound;
 mod ops;
 mod place;
 #[cfg(test)]
@@ -124,6 +125,15 @@ pub(in crate::authority) fn handle_cmd(
         AuthorityCommand::Use {
             pos, face, hand, ..
         } => place::place_portable_box(st, ticket, who, cmd, pos, face, hand),
+        AuthorityCommand::Container {
+            pos,
+            kind,
+            slot,
+            count,
+            ..
+        } if bound::is_bound_chest_at(st, pos) => {
+            bound::run(st, ticket, who, cmd, pos, (kind, slot, count)).map(Some)
+        }
         _ => Ok(None),
     }
 }

@@ -5,6 +5,8 @@
 
 mod archaeology;
 mod blocks;
+pub mod cinder_loot;
+pub mod cinder_sites;
 mod home;
 mod home_query;
 mod island;
@@ -15,12 +17,15 @@ mod plot_layout;
 mod query;
 mod spawner;
 mod stage;
+pub mod surface_blueprint;
 mod surface_sites;
 mod surface_sites_query;
 mod surface_sites_themes;
 mod trial_spawner;
 pub mod underground_loot;
 pub mod underground_sites;
+pub mod void_loot;
+pub mod void_sites;
 pub mod world_deep_ruins;
 pub mod world_deep_ruins_later;
 pub mod world_frontier_islands;

@@ -5,8 +5,8 @@ use crate::stage::{PlayerStage, PlayerWrite};
 use crate::PlayerCore;
 use mw_items::{Inventory, ItemRegistry, PlayerInv};
 
-/// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格、6 饰品槽、7 护甲槽。
-pub(crate) const AREAS: u8 = 8;
+/// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格、6 饰品槽、7 护甲槽、8 绑定储物箱。
+pub(crate) const AREAS: u8 = 9;
 
 fn area(p: &PlayerInv, a: u8) -> &Inventory {
     match a {
@@ -17,7 +17,8 @@ fn area(p: &PlayerInv, a: u8) -> &Inventory {
         4 => &p.off,
         5 => &p.grid,
         6 => &p.trinkets,
-        _ => &p.armor,
+        7 => &p.armor,
+        _ => &p.bound,
     }
 }
 
@@ -30,7 +31,8 @@ pub(crate) fn area_mut(p: &mut PlayerInv, a: u8) -> &mut Inventory {
         4 => &mut p.off,
         5 => &mut p.grid,
         6 => &mut p.trinkets,
-        _ => &mut p.armor,
+        7 => &mut p.armor,
+        _ => &mut p.bound,
     }
 }
 

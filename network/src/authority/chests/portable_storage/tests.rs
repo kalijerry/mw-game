@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mw_items::{ItemStack, PORTABLE_BOX_SLOTS};
 use mw_mod_containers::{Chest, ContainersStage, PORTABLE_FLAG};
+use mw_mod_player::{InvKind, InvOp, Op};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_sandbox::storage_blocks::{BOUND_CHEST, PORTABLE_BOX};
 use mw_session::PlayerId;
@@ -39,6 +40,37 @@ pub(super) fn test_state() -> AuthorityState {
     )
 }
 
+fn bound(st: &AuthorityState, p: PlayerId) -> mw_items::Inventory {
+    st.players.core(p).unwrap().active().bound.clone()
+}
+
+/// 绑定箱在背包里的选区，走和线上同一条背包操作。
+fn inv_op(st: &mut AuthorityState, p: PlayerId, kind: InvKind, slot: u16, button: u8) {
+    let op = InvOp {
+        kind,
+        slot,
+        slot2: 9,
+        button,
+    };
+    let stage = st.players.plan(p, Op::Inv(op), None).unwrap();
+    st.players.commit_player(p, stage, 0);
+}
+
+/// 把主背包第一格里的 `n` 件经光标放进绑定箱第一格。
+fn stow(st: &mut AuthorityState, p: PlayerId, n: u8) {
+    let op = InvOp {
+        kind: InvKind::Click,
+        slot: 0,
+        slot2: 0,
+        button: 0,
+    };
+    let stage = st.players.plan(p, Op::Inv(op), None).unwrap();
+    st.players.commit_player(p, stage, 0);
+    inv_op(st, p, InvKind::Place, 0, n);
+    let stage = st.players.plan(p, Op::Inv(op), None).unwrap();
+    st.players.commit_player(p, stage, 0);
+}
+
 #[test]
 fn portable_box_place_comparator_bound_chest_isolation_and_bundle_atomic() {
     let mut st = test_state();
@@ -54,28 +86,10 @@ fn portable_box_place_comparator_bound_chest_isolation_and_bundle_atomic() {
     st.players.give(p2, "iron_ingot", 10, 0).unwrap();
 
     // 两名玩家访问个人绑定储物箱严格隔离，脏快照标记持久化。
-    assert_eq!(st.bound_chest_transfer(p1, 0, 0, 20, false).unwrap(), 20);
-    assert_eq!(st.bound_chest_transfer(p2, 0, 0, 7, false).unwrap(), 7);
-    assert_eq!(
-        st.players
-            .bound_chest(p1)
-            .unwrap()
-            .inventory()
-            .get(0)
-            .unwrap()
-            .count,
-        20
-    );
-    assert_eq!(
-        st.players
-            .bound_chest(p2)
-            .unwrap()
-            .inventory()
-            .get(0)
-            .unwrap()
-            .count,
-        7
-    );
+    stow(&mut st, p1, 20);
+    stow(&mut st, p2, 7);
+    assert_eq!(bound(&st, p1).get(0).unwrap().count, 20);
+    assert_eq!(bound(&st, p2).get(0).unwrap().count, 7);
     assert!(st
         .players
         .dirty()
@@ -158,16 +172,8 @@ fn portable_box_place_comparator_bound_chest_isolation_and_bundle_atomic() {
 
     // 模拟跨维度（主世界 -> 炽隙 -> 终境）取出后个人绑定箱仍一致守恒。
     st.players.set_dimension(p1, "base:cinder");
-    assert_eq!(st.bound_chest_transfer(p1, 0, 0, 5, true).unwrap(), 5);
+    // 整格取回背包。
+    inv_op(&mut st, p1, InvKind::Section, 0, 2);
     st.players.set_dimension(p1, "base:sanctum");
-    assert_eq!(
-        st.players
-            .bound_chest(p1)
-            .unwrap()
-            .inventory()
-            .get(0)
-            .unwrap()
-            .count,
-        15
-    );
+    assert_eq!(bound(&st, p1).get(0), None);
 }

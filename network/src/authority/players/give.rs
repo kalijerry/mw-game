@@ -19,7 +19,10 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
             pos: r.position,
             bed: r.bed,
         }),
-        inv: s.inv,
+        inv: mw_items::PlayerInv {
+            bound: s.bound_chest.0,
+            ..s.inv
+        },
         progress: s.progress,
     };
     let base_rev = s.revision.max(1);
@@ -34,7 +37,6 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         dimension: s.dimension,
         at: s.at.into_iter().collect(),
         extra_rev: 0,
-        bound_chest: s.bound_chest,
         ledger_rev: 0,
         stats,
         advancements,
@@ -93,7 +95,7 @@ pub(super) fn to_store(
         },
         at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
         progress: core.progress,
-        bound_chest: carry.bound_chest.clone(),
+        bound_chest: mw_items::BoundChest(core.inv.bound.clone()),
         stats,
         advancements,
         journal_rev: (journal_rev != shard_rev).then_some(journal_rev),
