@@ -102,15 +102,13 @@ impl Play {
     /// 执行地图右键菜单里按下的项。每帧调用。
     pub(in crate::voxel_app) fn finish_map_menu(&mut self) {
         if self.overlay.map.open {
-            // 联机进别人的服时能不能传由服务端说了算，这里不拦。
             let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
-            let mut may = self.overlay.may_cheat(creative);
-            if let Some(host) = &self.host {
-                may |= mw_local_host::load_cheats(host.dir()) || self.lan.cheats_open();
+            self.overlay.map_menu.may_teleport = if let Some(host) = &self.host {
+                creative || self.lan.cheats_open() || host.world_cheats_enabled()
             } else {
-                may |= self.net.is_some();
-            }
-            self.overlay.map_menu.may_teleport = may;
+                // 远端世界的传送权限和落点由服务端核对。
+                self.overlay.may_cheat(creative) || self.net.is_some()
+            };
         }
         let out = self.overlay.apply_map_menu();
         if let Some(note) = out.note {
