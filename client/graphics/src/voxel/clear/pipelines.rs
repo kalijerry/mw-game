@@ -40,7 +40,7 @@ pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
         &source,
     );
     if crate::grid::sparse_bricks_enabled(device) {
-        sparse_source(source)
+        sparse_source(source, crate::grid::reflection_bricks_enabled(device))
     } else {
         source
     }

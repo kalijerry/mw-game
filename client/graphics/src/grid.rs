@@ -8,6 +8,7 @@ use wgpu::*;
 mod access;
 mod bricks;
 mod part;
+mod reflection_bricks;
 mod shape;
 mod slots;
 mod tracing;
@@ -16,6 +17,7 @@ mod upload;
 pub use access::GridWriter;
 pub(crate) use bricks::sparse_bricks_enabled;
 pub use part::{LampLook, LampPart, LAMP_PARTS};
+pub(crate) use reflection_bricks::reflection_bricks_enabled;
 pub use shape::{ShapeBox, SHAPE_BOXES};
 pub use tracing::Tracing;
 pub use upload::UploadStats;
@@ -120,6 +122,7 @@ pub fn slot(chunk: [i32; 3]) -> u32 {
 pub struct VoxelGrid {
     cells: Buffer,
     bricks: Option<bricks::BrickMasks>,
+    reflection_bricks: Option<reflection_bricks::ReflectionBricks>,
     slots: Buffer,
     materials: Buffer,
     held: Vec<Option<[i32; 3]>>,
@@ -155,10 +158,16 @@ impl VoxelGrid {
             })
         };
         let bricks = bricks::BrickMasks::for_device(device);
-        let cells_size = SLOTS * CELL_BYTES + bricks.as_ref().map_or(0, |_| bricks::BYTES);
+        let reflection_bricks = reflection_bricks::ReflectionBricks::for_device(device);
+        let cells_size = SLOTS * CELL_BYTES
+            + bricks.as_ref().map_or(0, |_| bricks::BYTES)
+            + reflection_bricks
+                .as_ref()
+                .map_or(0, |_| reflection_bricks::BYTES);
         Self {
             cells: buffer("voxel grid cells", cells_size),
             bricks,
+            reflection_bricks,
             slots: buffer("voxel grid slots", SLOTS * SLOT_BYTES),
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
             held: vec![None; SLOTS as usize],
