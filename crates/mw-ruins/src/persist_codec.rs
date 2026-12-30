@@ -15,9 +15,13 @@ use crate::trial_spawner::{TrialSpawnerState, VaultLedger};
 /// 单份遗迹运行时持久化快照。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RuinsPersistSnapshot {
+    /// 通用刷怪笼状态列表。
     pub spawners: Vec<SpawnerState>,
+    /// 试炼刷怪笼状态列表。
     pub trial_spawners: Vec<TrialSpawnerState>,
+    /// 试炼宝库按玩家已领账本列表。
     pub vault_ledgers: Vec<VaultLedger>,
+    /// 可疑方块考古刷掘进度列表。
     pub archaeology_sites: Vec<ArchaeologySiteState>,
 }
 

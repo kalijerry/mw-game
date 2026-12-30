@@ -3,6 +3,8 @@
 //! 位置坐标统一使用 64 位 [`Coord`]；不读取墙钟、不自建线程。
 //! 宿主负责将召唤结构采样、爆炸破坏、弹体实体、音效与联机同步接线。
 
+mod types;
+
 use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 
@@ -10,90 +12,28 @@ pub use crate::wither_boss_summon::{
     validate_wither_summon, wither_summon_offsets, SummonMaterial, SummonOrientation,
     WitherSummonOffsets, WitherSummonPattern,
 };
-
-/// 凋蚀首领默认最大生命值。
-pub const WITHER_MAX_HEALTH: u32 = 300;
-/// 进入半血防箭冲锋阶段的生命阈值。
-pub const WITHER_ARMORED_THRESHOLD: u32 = WITHER_MAX_HEALTH / 2;
-/// 召唤后无敌蓄力默认刻数（11 秒 @ 20 TPS）。
-pub const WITHER_SPAWN_CHARGE_TICKS: u32 = 220;
-/// 蓄力结束触发大爆炸的半径（世界格）与强度（整数缩放）。
-pub const WITHER_SPAWN_EXPLOSION_RADIUS: u32 = 7;
-pub const WITHER_SPAWN_EXPLOSION_POWER: u32 = 70;
-/// 浮空阶段主/侧头颅发射默认冷却（刻）及冲锋阶段冷却比例（万分比）。
-pub const WITHER_PRIMARY_COOLDOWN_TICKS: u32 = 25;
-pub const WITHER_SIDE_COOLDOWN_TICKS: u32 = 40;
-pub const WITHER_ARMORED_COOLDOWN_BPS: u32 = 7_500;
-/// 每隔多少次主发射升级为一发破坏强化弹。
-pub const WITHER_CHARGED_SHOT_PERIOD: u8 = 4;
-/// 弹体施加的凋蚀效果等级、持续刻数及强化破坏弹爆炸半径。
-pub const WITHER_DECAY_EFFECT_LEVEL: u8 = 2;
-pub const WITHER_DECAY_DURATION_TICKS: u32 = 200;
-pub const WITHER_CHARGED_EXPLOSION_RADIUS: u32 = 3;
-/// 击败后掉落星辰核心数量。
-pub const WITHER_STAR_CORE_DROP_COUNT: u8 = 1;
-
-/// 凋蚀首领阶段状态机。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum WitherPhase {
-    SpawningCharge { charge_remaining_ticks: u32 },
-    Airborne,
-    ArmoredCharge,
-    Defeated,
-}
-
-/// 凋蚀首领发射的弹体类型。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum WitherProjectileKind {
-    DecayBolt {
-        decay_level: u8,
-        duration_ticks: u32,
-    },
-    ChargedDestructive {
-        decay_level: u8,
-        duration_ticks: u32,
-        explosion_radius: u32,
-    },
-}
-
-/// 施加到首领上的伤害来源分类。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum WitherDamageKind {
-    Melee,
-    Arrow,
-    Explosion,
-    Other,
-}
-
-/// 推进或受击后向宿主报告的事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WitherStepEvent {
-    None,
-    SpawnExplosionTriggered {
-        center: [Coord; 3],
-        radius: u32,
-        power: u32,
-    },
-    FiredProjectile {
-        kind: WitherProjectileKind,
-    },
-    EnteredArmoredCharge,
-    Defeated {
-        star_core_drops: u8,
-    },
-}
+pub use types::*;
 
 /// 凋蚀首领确定性运行时状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WitherBossState {
+    /// 当前世界格坐标。
     pub pos: [Coord; 3],
+    /// 当前生命值。
     pub health: u32,
+    /// 最大生命值。
     pub max_health: u32,
+    /// 当前状态机阶段。
     pub phase: WitherPhase,
+    /// 累计推进游戏刻数。
     pub elapsed_ticks: u64,
+    /// 主头颅发射剩余冷却刻数。
     pub primary_cooldown_ticks: u32,
+    /// 侧头颅发射剩余冷却刻数。
     pub side_cooldown_ticks: u32,
+    /// 主发射累计计数（用于每周期升级为强化破坏弹）。
     pub shot_counter: u8,
+    /// 是否已掉落过星辰核心（防止重复结算）。
     pub star_core_dropped: bool,
 }
 
@@ -126,14 +66,17 @@ impl WitherBossState {
         self
     }
 
+    /// 是否处于召唤蓄力无敌阶段。
     pub const fn is_invulnerable(&self) -> bool {
         matches!(self.phase, WitherPhase::SpawningCharge { .. })
     }
 
+    /// 是否处于半血防箭冲锋阶段。
     pub const fn is_arrow_shielded(&self) -> bool {
         matches!(self.phase, WitherPhase::ArmoredCharge)
     }
 
+    /// 是否已被击败。
     pub const fn is_defeated(&self) -> bool {
         matches!(self.phase, WitherPhase::Defeated)
     }

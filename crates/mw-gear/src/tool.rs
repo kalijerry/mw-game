@@ -6,16 +6,24 @@ use crate::material::{Material, MaterialTable};
 /// 刃部形状，决定工具种类。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Shape {
+    /// 镐。
     Pickaxe,
+    /// 斧。
     Axe,
+    /// 铲。
     Shovel,
+    /// 锤。
     Hammer,
+    /// 小刀。
     Knife,
+    /// 剑。
     Sword,
+    /// 矛。
     Spear,
 }
 
 impl Shape {
+    /// 全部 7 种刃部形状。
     pub const ALL: [Shape; 7] = [
         Shape::Pickaxe,
         Shape::Axe,
@@ -26,6 +34,7 @@ impl Shape {
         Shape::Spear,
     ];
 
+    /// 形状的稳定字符串键名。
     pub fn key(self) -> &'static str {
         match self {
             Shape::Pickaxe => "pickaxe",
@@ -38,6 +47,7 @@ impl Shape {
         }
     }
 
+    /// 按键名解析形状；未识别时返回 `None`。
     pub fn from_key(key: &str) -> Option<Shape> {
         Shape::ALL.into_iter().find(|s| s.key() == key)
     }
@@ -46,8 +56,11 @@ impl Shape {
 /// 部件种类。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
+    /// 刃部。
     Blade,
+    /// 握柄。
     Handle,
+    /// 箍件。
     Binding,
 }
 
@@ -69,17 +82,24 @@ impl Part {
 /// 一把工具用到的三个部件材料，键名取自材料表。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolParts {
+    /// 刃部形状。
     pub shape: Shape,
+    /// 刃部材料键名。
     pub blade: String,
+    /// 握柄材料键名。
     pub handle: String,
+    /// 箍件材料键名。
     pub binding: String,
 }
 
 /// 工具最终性能，界面直接显示。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stats {
+    /// 可挖掘的最高硬度等级。
     pub hardness: u8,
+    /// 每秒破坏量。
     pub efficiency: u32,
+    /// 最大耐久。
     pub durability: u32,
     /// 来自刃部的特性。
     pub traits: Vec<String>,
@@ -119,19 +139,24 @@ pub struct Repair {
 /// 一把具体的工具：部件加磨损。耐久归零为“损坏”，不消失。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolState {
+    /// 组成该工具的部件。
     pub parts: ToolParts,
+    /// 当前累计磨损值。
     pub wear: u32,
 }
 
 impl ToolState {
+    /// 创建一把无磨损的新工具。
     pub fn new(parts: ToolParts) -> Self {
         Self { parts, wear: 0 }
     }
 
+    /// 在最大耐久 `max` 下是否已损坏。
     pub fn is_broken(&self, max: u32) -> bool {
         self.wear >= max
     }
 
+    /// 在最大耐久 `max` 下的剩余耐久。
     pub fn remaining(&self, max: u32) -> u32 {
         max.saturating_sub(self.wear)
     }
@@ -168,6 +193,7 @@ impl ToolState {
         }
     }
 
+    /// 投入 `units` 份刃部材料执行修复，扣除磨损并返回结果。
     pub fn repair(&mut self, max: u32, units: u32) -> Repair {
         let r = self.preview_repair(max, units);
         self.wear -= r.restored;
@@ -188,6 +214,7 @@ impl ToolState {
         .into_bytes()
     }
 
+    /// 从存档字节恢复工具状态；格式不合法时返回 `None`。
     pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
         let text = std::str::from_utf8(bytes).ok()?;
         let mut it = text.split('|');

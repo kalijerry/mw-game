@@ -12,8 +12,10 @@ pub const SLOT_MS: u32 = 10;
 /// 微粒收集器每份的毫秒数。
 pub const PARTICLE_MS: u64 = 300_000;
 
+/// 压缩机的一种待压材料及其致密核参数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Material {
+    /// 材料物品键。
     pub key: Key,
     /// 压成一颗致密核所需份数。
     pub target: u64,
@@ -24,20 +26,26 @@ pub struct Material {
 /// 一颗致密核产出的时刻与来源。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CoreMade {
+    /// 产出的致密核对应的材料键。
     pub material: Key,
+    /// 产出时刻，毫秒。
     pub at_ms: u64,
 }
 
+/// 可存档的压缩机状态。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct CompressorSaved {
+    /// 各材料已吸收的份数，与材料表同序。
     pub progress: Vec<u64>,
     /// 下一个先尝试的材料序号。
     pub cursor: usize,
     /// 当前 10 毫秒时段已走的毫秒数。
     pub slot_ms: u32,
+    /// 已推进的累计时钟，毫秒。
     pub clock_ms: u64,
 }
 
+/// 按时段轮转吸收多种材料并压成致密核的压缩机。
 #[derive(Clone, Debug)]
 pub struct Compressor {
     materials: Vec<Material>,
@@ -45,6 +53,7 @@ pub struct Compressor {
 }
 
 impl Compressor {
+    /// 按给定材料表顺序创建压缩机。
     pub fn new(materials: Vec<Material>) -> Self {
         let n = materials.len();
         Self {
@@ -56,10 +65,12 @@ impl Compressor {
         }
     }
 
+    /// 第 `index` 种材料当前的已吸收份数。
     pub fn progress(&self, index: usize) -> u64 {
         self.s.progress[index]
     }
 
+    /// 当前累计时钟，毫秒。
     pub fn clock_ms(&self) -> u64 {
         self.s.clock_ms
     }
@@ -99,6 +110,7 @@ impl Compressor {
         made
     }
 
+    /// 导出可存档状态。
     pub fn save(&self) -> CompressorSaved {
         self.s.clone()
     }
@@ -128,6 +140,7 @@ pub struct Atlas {
 }
 
 impl Atlas {
+    /// 以给定材料族编号列表建立空图鉴。
     pub fn new(families: Vec<u16>) -> Self {
         Self {
             cores: BTreeMap::new(),
@@ -135,14 +148,17 @@ impl Atlas {
         }
     }
 
+    /// 为指定材料族记入一颗致密核。
     pub fn add(&mut self, family: u16) {
         *self.cores.entry(family).or_default() += 1;
     }
 
+    /// 返回指定材料族已获得的致密核数。
     pub fn count(&self, family: u16) -> u64 {
         self.cores.get(&family).copied().unwrap_or(0)
     }
 
+    /// 指定材料族是否已点亮（至少 1 颗）。
     pub fn lit(&self, family: u16) -> bool {
         self.count(family) > 0
     }
@@ -166,16 +182,19 @@ impl Atlas {
 /// 微粒收集器阵列：并行等于收集单元数，断电时进度暂停并保留。
 #[derive(Clone, Debug, Default)]
 pub struct Collector {
+    /// 并行收集单元数。
     pub units: u32,
     /// 已累计的“单元·毫秒”，满 [`PARTICLE_MS`] 产出 1 份。
     progress: u64,
 }
 
 impl Collector {
+    /// 按指定收集单元数创建收集器。
     pub fn new(units: u32) -> Self {
         Self { units, progress: 0 }
     }
 
+    /// 返回当前份已累计的单元·毫秒进度。
     pub fn progress_ms(&self) -> u64 {
         self.progress
     }
@@ -191,10 +210,12 @@ impl Collector {
         n
     }
 
+    /// 导出已累计的单元·毫秒进度。
     pub fn save(&self) -> u64 {
         self.progress
     }
 
+    /// 读回已累计的单元·毫秒进度。
     pub fn load(&mut self, progress: u64) {
         self.progress = progress;
     }

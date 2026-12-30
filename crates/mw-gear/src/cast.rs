@@ -14,6 +14,7 @@ pub struct Pool {
 }
 
 impl Pool {
+    /// 创建空熔池。
     pub fn new() -> Self {
         Self::default()
     }
@@ -23,10 +24,12 @@ impl Pool {
         self.add_micro(material, parts * UNITS_PER_PART_UNIT);
     }
 
+    /// 直接向熔池加入指定微份数的某种材料。
     pub fn add_micro(&mut self, material: &str, micro: u32) {
         *self.micro.entry(material.to_string()).or_insert(0) += micro;
     }
 
+    /// 查询某种材料当前剩余的微份数。
     pub fn micro(&self, material: &str) -> u32 {
         self.micro.get(material).copied().unwrap_or(0)
     }

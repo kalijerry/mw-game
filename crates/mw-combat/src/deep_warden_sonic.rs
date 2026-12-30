@@ -47,8 +47,11 @@ impl DeepWardenVibrationKind {
 /// 宿主上报的单次震动事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VibrationEvent {
+    /// 震动来源编号。
     pub source_id: u64,
+    /// 震动发生的世界格坐标。
     pub pos: [Coord; 3],
+    /// 震动类别。
     pub kind: DeepWardenVibrationKind,
     /// 若被隔音/阻尼材料遮挡，震动会被吸收而无法被盲守监听到。
     pub occluded: bool,
@@ -57,8 +60,11 @@ pub struct VibrationEvent {
 /// 警告等级追踪器（0..=4 级，纯游戏刻冷却衰减）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WarningTracker {
+    /// 当前警告等级（`0..=4`）。
     pub level: u8,
+    /// 当前级衰减剩余游戏刻。
     pub decay_remaining_ticks: u64,
+    /// 每降一级所需的冷却游戏刻。
     pub decay_interval_ticks: u64,
 }
 
@@ -117,9 +123,13 @@ impl WarningTracker {
 /// 穿墙音爆命中结果（忽略一切实体方块阻挡）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SonicBlastHit {
+    /// 音爆发射起点坐标。
     pub origin: [Coord; 3],
+    /// 音爆命中目标坐标。
     pub target: [Coord; 3],
+    /// 起点到目标的平方距离。
     pub distance_sq: i128,
+    /// 音爆造成的伤害。
     pub damage: u32,
     /// 万分比缩放后的击退向量 `[kx, ky, kz]`。
     pub knockback_bps: [i64; 3],

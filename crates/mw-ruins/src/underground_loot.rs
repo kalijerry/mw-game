@@ -14,9 +14,13 @@ pub const HEAVY_CORE_ITEM: &str = "base:heavy_core";
 /// 加权战利品表中的单个条目。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LootEntry {
+    /// 物品 ID。
     pub item: &'static str,
+    /// 抽取权重。
     pub weight: u32,
+    /// 单次命中最小数量。
     pub min_count: u32,
+    /// 单次命中最大数量。
     pub max_count: u32,
 }
 
@@ -32,13 +36,18 @@ const fn entry(item: &'static str, weight: u32, min_count: u32, max_count: u32) 
 /// 确定性加权战利品表。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WeightedLootTable {
+    /// 战利品表稳定标识 ID。
     pub id: &'static str,
+    /// 最小抽取次数。
     pub rolls_min: u32,
+    /// 最大抽取次数。
     pub rolls_max: u32,
+    /// 候选加权条目列表。
     pub entries: &'static [LootEntry],
 }
 
 impl WeightedLootTable {
+    /// 返回表内全部条目权重之和。
     pub fn total_weight(&self) -> u64 {
         self.entries.iter().map(|e| u64::from(e.weight)).sum()
     }
@@ -107,6 +116,7 @@ const ANCIENT_ROAD_ENTRIES: [LootEntry; 6] = [
     entry("base:relic_disc", 70, 1, 1),
 ];
 
+/// 废弃矿井矿车宝箱战利品表。
 pub const MINESHAFT_LOOT: WeightedLootTable = WeightedLootTable {
     id: "underground:mineshaft_cart_chest",
     rolls_min: 3,
@@ -114,6 +124,7 @@ pub const MINESHAFT_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &MINESHAFT_ENTRIES,
 };
 
+/// 地牢宝箱战利品表。
 pub const DUNGEON_LOOT: WeightedLootTable = WeightedLootTable {
     id: "underground:dungeon_chest",
     rolls_min: 3,
@@ -121,6 +132,7 @@ pub const DUNGEON_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &DUNGEON_ENTRIES,
 };
 
+/// 普通试炼宝库战利品表。
 pub const TRIAL_VAULT_STANDARD_LOOT: WeightedLootTable = WeightedLootTable {
     id: "underground:trial_vault_standard",
     rolls_min: 2,
@@ -128,6 +140,7 @@ pub const TRIAL_VAULT_STANDARD_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &TRIAL_STANDARD_ENTRIES,
 };
 
+/// 不祥试炼宝库战利品表（含重锤核心掉落）。
 pub const TRIAL_VAULT_OMINOUS_LOOT: WeightedLootTable = WeightedLootTable {
     id: "underground:trial_vault_ominous",
     rolls_min: 3,
@@ -135,6 +148,7 @@ pub const TRIAL_VAULT_OMINOUS_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &TRIAL_OMINOUS_ENTRIES,
 };
 
+/// 古道遗址储藏战利品表。
 pub const ANCIENT_ROAD_LOOT: WeightedLootTable = WeightedLootTable {
     id: "underground:ancient_road_cache",
     rolls_min: 2,

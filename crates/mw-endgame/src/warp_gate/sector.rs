@@ -50,6 +50,7 @@ pub enum Grade {
 }
 
 impl Grade {
+    /// 固定顺序：乙档、混档、甲档。
     pub const ALL: [Grade; 3] = [Grade::Low, Grade::Mid, Grade::High];
 
     /// 页面环图上的字母。
@@ -70,7 +71,9 @@ impl Grade {
 /// 一件扇区件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Sector {
+    /// 段型。
     pub kind: SectorKind,
+    /// 档位。
     pub grade: Grade,
     /// 厂里整段预装、出厂前试过的件：吊上去就算过，不用冷源车单独试。只有甲档。
     pub prebuilt: bool,

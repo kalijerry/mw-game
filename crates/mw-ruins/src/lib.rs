@@ -1,7 +1,7 @@
 //! 遗迹与浮礁。布局、坐标求值和战利品只依赖输入，不读取邻块或共享随机流。
 //! 地面世界将 RuinStage 插在 trees 之后，浮礁世界用 island_worldgen 单独生成。
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 mod archaeology;
 mod blocks;
@@ -62,11 +62,14 @@ use mw_worldgen::hash::{below, hash3};
 
 /// 对同一组键始终返回同一个 0..=9999 的判定值。
 pub trait Rolls {
+    /// 根据盐值与三维坐标键返回确定的 `0..=9999` 判定值。
     fn roll(&self, salt: u32, a: i64, b: i64, c: i64) -> u16;
 }
 
+/// 基于固定世界种子和哈希函数的 [`Rolls`] 实现。
 #[derive(Debug, Copy, Clone)]
 pub struct SeededRolls {
+    /// 用于哈希计算的世界种子。
     pub seed: i64,
 }
 

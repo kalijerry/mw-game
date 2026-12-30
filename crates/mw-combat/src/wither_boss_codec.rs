@@ -1,6 +1,6 @@
 //! 凋蚀首领状态的紧凑二进制编解码与校验。
 //!
-//! 固定使用小端序与 64 位 [`Coord`]；拒绝截断、尾随字节、未知版本与非法健康/阶段不变量。
+//! 固定使用小端序与 64 位 `Coord`；拒绝截断、尾随字节、未知版本与非法健康/阶段不变量。
 
 use crate::boss_beacon_codec::{CodecReader, CodecWriter, TAG_WITHER};
 use crate::wither_boss::{WitherBossState, WitherPhase};

@@ -2,110 +2,12 @@
 //! 只依赖世界种子与 64 位 [`Coord`]，无区块缓存、墙钟或自建线程。
 
 mod biomes;
+mod types;
 pub use biomes::*;
+pub use types::*;
 
 use crate::{scatter, Rolls, SeededRolls, MAX_QUERY_CELLS};
 use mw_world::{BlockPos, Coord};
-
-/// 炽隙维度两类大型遗迹。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum CinderSiteKind {
-    Citadel,
-    Bastion,
-}
-
-impl CinderSiteKind {
-    pub const ALL: [Self; 2] = [Self::Citadel, Self::Bastion];
-
-    pub const fn slug(self) -> &'static str {
-        ["cinder_citadel", "bastion_ruin"][self as usize]
-    }
-
-    pub fn from_slug(slug: &str) -> Option<Self> {
-        let key = slug.trim().to_ascii_lowercase();
-        Self::ALL.into_iter().find(|k| k.slug() == key)
-    }
-
-    pub const fn salt(self) -> u32 {
-        0x4349_0000 + ((self as u32) << 4)
-    }
-}
-
-/// 堡垒遗迹的 4 类结构构型。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum BastionLayout {
-    Bridge,
-    Stables,
-    Housing,
-    Treasury,
-}
-
-const CITADEL_LOOT: &[&str] = &["cinder:citadel_brew_chest", "cinder:citadel_gold_chest"];
-const BASTION_LOOT: &[&str] = &[
-    "cinder:bastion_bridge",
-    "cinder:bastion_stables",
-    "cinder:bastion_housing",
-    "cinder:bastion_treasury",
-];
-
-impl BastionLayout {
-    pub const ALL: [Self; 4] = [Self::Bridge, Self::Stables, Self::Housing, Self::Treasury];
-
-    pub const fn slug(self) -> &'static str {
-        ["bridge", "stables", "housing", "treasury"][self as usize]
-    }
-
-    pub fn from_slug(slug: &str) -> Option<Self> {
-        let key = slug.trim().to_ascii_lowercase();
-        Self::ALL.into_iter().find(|l| l.slug() == key)
-    }
-
-    pub const fn loot_table_id(self) -> &'static str {
-        BASTION_LOOT[self as usize]
-    }
-}
-
-/// 单类炽隙遗迹的确定性网格布局规格。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CinderSiteSpec {
-    pub kind: CinderSiteKind,
-    pub cell: Coord,
-    pub margin: Coord,
-    pub present_permille: u16,
-    pub size: [Coord; 3],
-    pub min_y: Coord,
-    pub max_y: Coord,
-    pub loot_tables: &'static [&'static str],
-}
-
-impl CinderSiteSpec {
-    /// 水平方向上相对于锚点中心的最大延伸半径（兼容 90° 旋转）。
-    pub const fn reach(self) -> Coord {
-        let (hx, hz) = (self.size[0] / 2 + 1, self.size[2] / 2 + 1);
-        if hx >= hz {
-            hx
-        } else {
-            hz
-        }
-    }
-
-    /// 校验布局参数自洽性，确保 `margin >= reach` 且单元内部存在有效散列空间。
-    pub const fn validate_layout(self) -> Result<(), &'static str> {
-        if self.cell <= 0 || self.size[0] <= 0 || self.size[1] <= 0 || self.size[2] <= 0 {
-            return Err("cell and dimensions must be positive");
-        }
-        if self.min_y > self.max_y {
-            return Err("min_y must not exceed max_y");
-        }
-        if self.reach() <= 0 || self.margin < self.reach() {
-            return Err("margin must be >= reach");
-        }
-        match self.margin.checked_mul(2) {
-            Some(two_margin) if self.cell > two_margin => Ok(()),
-            _ => Err("cell must exceed twice margin"),
-        }
-    }
-}
 
 /// 查询炽隙遗迹的标准底座布局规格。
 pub const fn cinder_site_spec(kind: CinderSiteKind) -> CinderSiteSpec {
@@ -123,18 +25,6 @@ pub const fn cinder_site_spec(kind: CinderSiteKind) -> CinderSiteSpec {
         max_y,
         loot_tables,
     }
-}
-
-/// 一个确定性落点的炽隙遗迹锚点。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CinderSiteAnchor {
-    pub kind: CinderSiteKind,
-    pub bastion_layout: Option<BastionLayout>,
-    pub pos: BlockPos,
-    pub size: [Coord; 3],
-    pub rotation: u8,
-    pub site_key: u64,
-    pub loot_tables: &'static [&'static str],
 }
 
 /// 计算遗迹旋转后的世界坐标闭区间包围盒 `(min, max)`。
