@@ -39,7 +39,7 @@ pub struct VoyagePlan {
     pub need_uranium: u32,
     /// 已获得铀矿数量。
     pub got_uranium: u32,
-    /// 已装载燃料份数。
+    /// 本次从主世界起航时备下的燃料份数。远外域续跑时为零。
     pub loaded_fuel: u64,
 }
 
@@ -104,6 +104,13 @@ impl VoyagePlan {
 
     /// 标记货运发射台搭建完毕，进入返航阶段。
     pub fn mark_cargo_port_built(&mut self) {
+        if self.phase == VoyagePhase::BuildCargoPort {
+            self.phase = VoyagePhase::ReturnHome;
+        }
+    }
+
+    /// 矿石已采足，选择随身携带返航。
+    pub(super) fn prepare_backpack_return(&mut self) {
         if self.phase == VoyagePhase::BuildCargoPort {
             self.phase = VoyagePhase::ReturnHome;
         }

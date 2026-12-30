@@ -94,6 +94,15 @@ fn block_key_matching_ignores_base_prefix() {
 }
 
 #[test]
+fn far_return_checks_stock_and_reports_only_new_ore() {
+    let check = far_mine::check_tungsten_cargo;
+    assert_eq!(check(64, 64, 64), Ok(0));
+    assert_eq!(check(48, 64, 65), Ok(16));
+    assert!(check(48, 63, 65).is_err());
+    assert!(check(48, 72, 70).is_err());
+}
+
+#[test]
 fn voyage_state_machine_walks_round_trip_and_tracks_ores() {
     let console = BlockPos::new(1_000_000_000_000, 70, 2_000_000_000_000);
     let mut plan = VoyagePlan::new(console, 12, 4);

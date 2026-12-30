@@ -1,12 +1,13 @@
 //! 远外域起航、维度切换等待、信标定位与返航步骤。
 
 use super::{
-    plan_capsule_layout, plan_voyage_fuel, total_fuel_units, FuelBill, VoyagePlacement, FAR_FUELS,
-    FAR_ROUND_TRIP_FUEL, VOYAGE_BEACON,
+    plan_capsule_layout, plan_voyage_fuel, total_fuel_units, FuelBill, VoyagePlacement,
+    FAR_DIMENSION, FAR_FUELS, FAR_ROUND_TRIP_FUEL, VOYAGE_BEACON,
 };
 use crate::bot::{Bot, Stuck};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, Coord};
+use mw_worldgen::dimension::MAIN_ID;
 
 /// 等待维度切换与落点地形就绪的最大帧数。
 const DIM_WAIT_FRAMES: u32 = 3000;
@@ -19,9 +20,9 @@ pub fn block_matches_key(name: &str, key: &str) -> bool {
 }
 
 impl Bot {
-    /// 读取五档远行燃料的当前背包数量，顺序同 [`FAR_FUELS`]。
+    /// 按 [`FAR_FUELS`] 顺序读取服务端扣燃料所用的主背包。
     pub(crate) fn voyage_fuel_stock(&self) -> [u32; 5] {
-        FAR_FUELS.map(|key| self.have(key))
+        FAR_FUELS.map(|key| self.items.id(key).map_or(0, |id| self.inv.inv.count(id)))
     }
 
     /// 按布局补齐并摆放任意远行结构（远行舱、钻机、货运发射台共用）。
@@ -70,12 +71,39 @@ impl Bot {
             .ok_or_else(|| "远外域往返燃料不足".to_owned())
     }
 
-    /// 走到控制台或返航信标旁，空手发送使用命令（与服务端 `voyage::use_block` 对接）。
-    pub(crate) fn interact_voyage_point(&mut self, at: BlockPos) -> Result<(), Stuck> {
-        self.face(at)?;
+    /// 走到控制台或返航信标旁，空手右键使用。
+    pub(super) fn interact_voyage_point(&mut self, at: BlockPos, key: &str) -> Result<(), Stuck> {
+        let dimension = self.game.active_dimension().as_str().to_owned();
+        self.face(at)
+            .map_err(|why| format!("走不到 {key} {at:?}：{why}"))?;
+        if !block_matches_key(self.name(at), key) {
+            return Err(format!("在 {at:?} 找不到 {key}"));
+        }
         self.empty_hand()?;
-        self.use_block(at)?;
-        self.wait(0.5);
+        let point = self
+            .sight_on(at)
+            .ok_or_else(|| format!("看不见 {key} {at:?}"))?;
+        self.aim(point);
+        if self.game.active_dimension().as_str() != dimension.as_str() {
+            return Err(format!("使用 {key} {at:?} 前已离开维度 {dimension}"));
+        }
+        let (mouse_delta, _) = self.turn_to(point);
+        let (hit, _) = self.tick_observed(FrameInput {
+            mouse_delta,
+            use_pressed: true,
+            ..FrameInput::default()
+        });
+        if !hit.is_some_and(|hit| hit.cell.to_array() == [at.x, at.y, at.z]) {
+            return Err(format!("右键没点中 {key} {at:?}"));
+        }
+        Ok(())
+    }
+
+    pub(super) fn require_far_dimension(&self, action: &str) -> Result<(), Stuck> {
+        let current = self.game.active_dimension().as_str();
+        if current != FAR_DIMENSION {
+            return Err(format!("{action}需要在远外域 {FAR_DIMENSION}（当前 {current}）"));
+        }
         Ok(())
     }
 
@@ -84,27 +112,14 @@ impl Bot {
         for _ in 0..DIM_WAIT_FRAMES {
             if self.game.remote_ready() && self.game.active_dimension().as_str() == target_dim {
                 self.await_ground();
-                return Ok(());
+                if self.game.remote_ready() && self.game.active_dimension().as_str() == target_dim {
+                    return Ok(());
+                }
             }
             self.tick(FrameInput::default());
         }
         Err(format!(
             "等待切换到维度 {target_dim} 超时（当前 {}）",
-            self.game.active_dimension().as_str()
-        ))
-    }
-
-    /// 等待服务端将玩家切回主世界并且落点周边地形就绪。
-    pub(crate) fn await_main_dimension(&mut self) -> Result<(), Stuck> {
-        for _ in 0..DIM_WAIT_FRAMES {
-            if self.game.remote_ready() && self.game.active_dimension().is_main() {
-                self.await_ground();
-                return Ok(());
-            }
-            self.tick(FrameInput::default());
-        }
-        Err(format!(
-            "等待返回主世界超时（当前 {}）",
             self.game.active_dimension().as_str()
         ))
     }
@@ -115,7 +130,7 @@ impl Bot {
         let mut best: Option<(i128, BlockPos)> = None;
         for dx in -radius..=radius {
             for dz in -radius..=radius {
-                for dy in -4 as Coord..=8 {
+                for dy in -radius..=radius {
                     let pos = BlockPos::new(origin.x + dx, origin.y + dy, origin.z + dz);
                     if !block_matches_key(self.name(pos), target) {
                         continue;
@@ -132,17 +147,10 @@ impl Bot {
         best.map(|(_, pos)| pos)
     }
 
-    /// 在外域使用返航信标返回主世界；未指定信标坐标时自动在脚边搜索 `voyage_beacon`。
-    #[allow(dead_code)]
-    pub(crate) fn return_from_far(&mut self, beacon: Option<BlockPos>) -> Result<(), Stuck> {
-        if self.game.active_dimension().is_main() {
-            return Ok(());
-        }
-        let target = beacon
-            .or_else(|| self.placed(VOYAGE_BEACON))
-            .or_else(|| self.find_nearby_block(VOYAGE_BEACON, 12))
-            .ok_or_else(|| "在远外域未找到返航信标 voyage_beacon".to_owned())?;
-        self.interact_voyage_point(target)?;
-        self.await_main_dimension()
+    /// 沿落点记下的信标坐标返航，等主世界入场后再交还控制。
+    pub(super) fn return_from_far(&mut self, beacon: BlockPos) -> Result<(), Stuck> {
+        self.require_far_dimension("使用返航信标")?;
+        self.interact_voyage_point(beacon, VOYAGE_BEACON)?;
+        self.await_dimension(MAIN_ID)
     }
 }

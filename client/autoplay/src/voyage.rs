@@ -4,6 +4,7 @@
 //! 所有偏移和世界坐标统一使用 64 位 [`Coord`] 与 [`BlockPos`]。
 
 use crate::bot::{Bot, Stuck};
+use crate::sense::Sense;
 use mw_world::BlockPos;
 
 /// 远外域维度标识。
@@ -16,6 +17,9 @@ pub const FAR_ROUND_TRIP_FUEL: u64 = 160;
 pub const FAR_ORE_TUNGSTEN: &str = "ore_tungsten";
 /// 远外域伴生目标矿：铀矿。
 pub const FAR_ORE_URANIUM: &str = "ore_uranium";
+
+/// 智能时代任务书「远域的钨」要求持有的矿石数。
+const FAR_TUNGSTEN_STOCK: u32 = 64;
 
 /// 发射坪方块键（不带 `base:` 前缀）。
 pub const VOYAGE_PAD: &str = "voyage_pad";
@@ -57,28 +61,85 @@ pub use plan::{VoyagePhase, VoyagePlan};
 pub use travel::block_matches_key;
 
 impl Bot {
-    /// 执行时代 7 远外域远行准备、起航与采矿调度（搭舱、备燃料、发使用命令起航、等切维度、采钨/铀）。
+    /// 搭舱、起航，按任务书补采钨矿，再沿落点信标把矿带回主世界。
     pub fn run_far_voyage_step(
         &mut self,
         console: BlockPos,
         depth: u32,
     ) -> Result<VoyagePlan, Stuck> {
-        let mut plan = VoyagePlan::new(console, 1, 1);
-        plan.mark_parts_ready();
-        if self.game.active_dimension().as_str() != FAR_DIMENSION {
+        let mut plan = VoyagePlan::new(console, 0, 0);
+        let home_sense = if self.game.active_dimension().is_main() {
+            plan.mark_parts_ready();
             self.build_voyage_capsule(console, depth)?;
             plan.mark_capsule_built();
+            if self.have(FAR_ORE_TUNGSTEN) < FAR_TUNGSTEN_STOCK {
+                self.prepare_far_pick(depth)?;
+            }
             let bill = self.prepare_voyage_fuel(depth)?;
             plan.load_fuel(bill.units());
-            self.interact_voyage_point(console)?;
+            self.interact_voyage_point(console, VOYAGE_CONSOLE)?;
             self.await_dimension(FAR_DIMENSION)?;
+            plan.mark_arrived_far();
+            let mut far_sense = Sense::new(&self.game);
+            far_sense.all = self.sense.all;
+            Some(std::mem::replace(&mut self.sense, far_sense))
         } else {
-            plan.mark_capsule_built();
-            plan.load_fuel(FAR_ROUND_TRIP_FUEL);
+            self.require_far_dimension("从断点续跑")?;
+            self.await_dimension(FAR_DIMENSION)?;
+            plan.phase = VoyagePhase::MineFarOres;
+            None
+        };
+        let result = self.collect_far_tungsten(&mut plan);
+        if self.game.active_dimension().is_main() {
+            let know_all = self.sense.all;
+            self.sense = home_sense.unwrap_or_else(|| {
+                let mut sense = Sense::new(&self.game);
+                sense.all = know_all;
+                sense
+            });
         }
-        plan.mark_arrived_far();
-        self.mine_far_ores(&mut plan)?;
+        result?;
         Ok(plan)
+    }
+
+    fn collect_far_tungsten(&mut self, plan: &mut VoyagePlan) -> Result<(), Stuck> {
+        let beacon = self
+            .find_nearby_block(VOYAGE_BEACON, 12)
+            .ok_or_else(|| format!("远外域落点或断点 {:?} 附近找不到返航信标", self.cell()))?;
+        self.diary.note(format!("远外域返航信标 {beacon:?}"));
+        let before = self.have(FAR_ORE_TUNGSTEN);
+        plan.need_tungsten = FAR_TUNGSTEN_STOCK.saturating_sub(before);
+        let mined = self.mine_far_ores(plan);
+        let cargo = self.have(FAR_ORE_TUNGSTEN);
+        if mined.is_ok() {
+            plan.prepare_backpack_return();
+        }
+        if cargo > 0 {
+            self.keep(FAR_ORE_TUNGSTEN, cargo);
+        }
+        let returned = if self.game.active_dimension().as_str() == FAR_DIMENSION {
+            self.return_from_far(beacon)
+        } else {
+            Err(format!(
+                "使用返航信标前已离开远外域（当前 {}）",
+                self.game.active_dimension().as_str()
+            ))
+        };
+        self.release(FAR_ORE_TUNGSTEN, cargo);
+        if let Err(error) = mined {
+            return match returned {
+                Ok(()) => Err(format!("远外域采钨中断，已返回主世界：{error}")),
+                Err(return_error) => Err(format!("远外域采钨中断：{error}。返航：{return_error}")),
+            };
+        }
+        returned?;
+        let after = self.have(FAR_ORE_TUNGSTEN);
+        let brought = far_mine::check_tungsten_cargo(before, cargo, after)?;
+        self.diary.note(format!(
+            "已回主世界：采前钨矿 {before}，返航前 {cargo}，返航后 {after}，本次带回净增 {brought}"
+        ));
+        plan.mark_returned_home();
+        Ok(())
     }
 }
 
