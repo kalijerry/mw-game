@@ -111,7 +111,7 @@ impl VoxelUi {
             })
             .collect();
         if s.amount() == plan.ask.qty {
-            s.show_plan(lines, plan.ready);
+            s.show_plan_with_forming_wait(lines, plan.ready, plan.forming_wait);
         }
         self.online_terminal.plan = None;
     }

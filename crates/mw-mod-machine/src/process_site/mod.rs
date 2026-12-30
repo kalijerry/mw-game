@@ -5,6 +5,8 @@
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
 mod deposit_extractor;
+pub(crate) mod forming;
+mod refund;
 mod relink;
 mod save;
 mod specs;
@@ -12,9 +14,10 @@ mod transfer;
 mod view;
 
 pub use deposit_extractor::DepositExtractionProgress;
+pub use forming::FormingWait;
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
-pub use view::{ProcessIssue, ProcessPortView, ProcessView};
+pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
 
 use crate::Workshop;
 use mw_machine::{Dropped, Factory, Machine};
@@ -29,21 +32,6 @@ pub const PROCESS_TERMINAL_GROUP: &str = "process";
 /// 物品入口口默认开给每种配方原料的容量上限（件）。
 pub(super) const PORT_ITEM_CAP: u32 = 64;
 
-/// 工艺结构停工原因（只读快照与窗口共用）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProcessStall {
-    /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
-    None = 0,
-    /// 结构散架或未成形，控制器暂停并保留在制批次、预留和缓冲。
-    Unformed = 1,
-    /// 缺少所需耗材。
-    MissingSupply = 2,
-    /// 蓝图含能量口但尚未接入供电网络。
-    NoPowerPort = 3,
-    /// 萃取塔还没有完整矿床成分。
-    MissingSurvey = 4,
-}
-
 #[derive(Clone)]
 pub(super) struct PortEntry {
     pub(super) pos: BlockPos,
@@ -55,6 +43,7 @@ pub(super) struct PortEntry {
 pub(super) struct SpecMeta {
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
+    pub(super) forming: Option<Arc<forming::Catalog>>,
 }
 
 pub(super) struct Unit {
@@ -75,6 +64,7 @@ pub(super) struct Unit {
     pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
     pub(super) accepted_inputs: Vec<u32>,
+    pub(super) forming: Option<forming::Forming>,
     pub(super) stall: ProcessStall,
     pub(super) issues: Vec<ProcessIssue>,
     pub(super) extractor: Option<deposit_extractor::Tower>,
@@ -119,6 +109,8 @@ impl ProcessSite {
             meta.push(SpecMeta {
                 supply_item,
                 accepted_inputs,
+                forming: forming::controller(spec.controller_block)
+                    .then(|| shop.forming_catalog.clone()),
             });
         }
         let shared = Arc::new(RwLock::new(SharedState {
@@ -178,9 +170,11 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
-                        if old != new && !self.is_controller(new) {
+                        if old != new
+                            && (!self.is_controller(new) || self.replaces_forming(old, new))
+                        {
                             if let Some(removed) = state.units.remove(&pos) {
-                                transfer::refund_supply(pos, removed, &mut state.dropped);
+                                refund::refund_supply(pos, removed, &mut state.dropped);
                                 touched = true;
                             }
                         }
@@ -279,6 +273,7 @@ impl ProcessSite {
             supply_owed: 0,
             last_seq: 0,
             accepted_inputs: meta.accepted_inputs.clone(),
+            forming: meta.forming.clone().map(forming::Forming::new),
             stall: ProcessStall::Unformed,
             issues: Vec::new(),
             extractor: (spec.blueprint_id == deposit_extractor::SPEC.blueprint_id)

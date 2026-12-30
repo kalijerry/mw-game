@@ -10,6 +10,14 @@ impl Choices {
         }
     }
 
+    /// 成型车间明确选择工艺，保持自动排产与已选配方使用同一件模具。
+    pub(crate) fn forming_mode(&mut self, controller: BlockId) {
+        if let Some(station) = self.0.get_mut(&controller) {
+            station.pick_first = true;
+            station.upgrades.clear();
+        }
+    }
+
     /// 某个工位全部配方涉及的输入物品编号，已去重排序。
     pub(crate) fn station_inputs(&self, block: BlockId) -> Vec<u32> {
         let Some(station) = self.0.get(&block) else {

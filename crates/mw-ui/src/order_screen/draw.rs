@@ -43,7 +43,11 @@ impl OrderScreen {
         metal_button(out, back, &crate::i18n::tr(back_key), hover(back), true);
         match &self.page {
             OrderPage::Amount => self.draw_amount(items, out),
-            OrderPage::Plan { lines, ready } => self.draw_plan(items, lines, *ready, out),
+            OrderPage::Plan {
+                lines,
+                ready,
+                forming_wait,
+            } => self.draw_plan(items, lines, *ready, *forming_wait, out),
             OrderPage::Jobs(lines) => self.draw_jobs(items, lines, out),
         }
         if self.rows() > VISIBLE {
@@ -151,8 +155,34 @@ impl OrderScreen {
         r
     }
 
-    fn draw_plan(&self, items: &ItemRegistry, lines: &[PlanLine], ready: bool, out: &mut DrawList) {
+    fn draw_plan(
+        &self,
+        items: &ItemRegistry,
+        lines: &[PlanLine],
+        ready: bool,
+        forming_wait: Option<(u32, u32)>,
+        out: &mut DrawList,
+    ) {
         let tokens = out.look.tokens();
+        if let Some((changes, wait_ms)) = forming_wait {
+            let text = crate::i18n::tr_args(
+                "ui.order.plan.forming_wait",
+                &[
+                    ("n", &grouped(u64::from(changes))),
+                    ("ms", &grouped(u64::from(wait_ms))),
+                ],
+            );
+            out.styled_text(
+                self.rect.x + PAD,
+                self.rect.y + 32.0,
+                text,
+                FONT_MICRO,
+                FontStyle::MonoNumeric,
+                Some(self.rect.w - 2.0 * PAD),
+                tokens.text_secondary,
+                Align::Left,
+            );
+        }
         // 缺料行在绘制时置顶显示，避免被后续正常行挤出视野。
         let mut order: Vec<usize> = (0..lines.len()).collect();
         order.sort_by_key(|&i| lines[i].missing == 0);

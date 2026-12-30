@@ -5,10 +5,9 @@
 //! `deliver` 时刻立即核对，散架或耗材不足时冻结控制器并保留全部在制批次、预留和缓冲。
 
 use super::{SharedState, Unit};
-use mw_machine::{transfer_tank, Dropped};
+use mw_machine::transfer_tank;
 use mw_power::{LoadReq, Power, PowerClient};
 use mw_structure::PortKind;
-use mw_world::BlockPos;
 use std::sync::{Arc, RwLock, Weak};
 
 /// 口位与控制器之间按游戏时间搬运的周期（毫秒）。
@@ -28,13 +27,20 @@ impl PowerClient for ProcessClient {
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let active = state.units.values().any(|u| u.formed);
-        let transfer = active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
-        let events = state
+        let formed = || state.units.values().filter(|unit| unit.formed);
+        let transfer = formed()
+            .next()
+            .map(|_| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        let forming = formed()
+            .filter_map(|unit| unit.forming.as_ref()?.next_event())
+            .filter(|&ready_at| ready_at > now_ms);
+        state
             .units
             .values()
-            .filter_map(|u| u.extractor_event(now_ms));
-        events.chain(transfer).min()
+            .filter_map(|unit| unit.extractor_event(now_ms))
+            .chain(forming)
+            .chain(transfer)
+            .min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
@@ -58,6 +64,7 @@ impl PowerClient for ProcessClient {
             unit.settle_supply();
             unit.sync_stall();
             unit.sync_budget();
+            unit.sync_forming(now_ms);
             let hold = unit.should_hold();
             set_ctrl_held(unit, hold);
         }
@@ -268,33 +275,5 @@ impl Unit {
             self.stall,
             super::ProcessStall::Unformed | super::ProcessStall::NoPowerPort
         )
-    }
-}
-
-/// 拆除控制器时把缓存耗材退回存活的耗材口，放不下的部分转为掉落物。
-pub(super) fn refund_supply(pos: BlockPos, unit: Unit, dropped: &mut Vec<Dropped>) {
-    let Some(item) = unit.supply_item else {
-        return;
-    };
-    let mut rem = unit.supply_buf;
-    if rem == 0 {
-        return;
-    }
-    for port in unit.ports.iter().filter(|p| p.kind == PortKind::Supply) {
-        if rem == 0 {
-            break;
-        }
-        if let Some(m) = port.machine.as_ref().and_then(Weak::upgrade) {
-            let mut m = m.write().unwrap_or_else(|e| e.into_inner());
-            let put = m.input.insert(item, rem);
-            rem -= put;
-        }
-    }
-    if rem > 0 {
-        dropped.push(Dropped {
-            pos,
-            items: vec![(item, rem)],
-            fluids: Vec::new(),
-        });
     }
 }
