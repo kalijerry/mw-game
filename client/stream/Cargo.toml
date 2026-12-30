@@ -5,6 +5,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+trace = ["mw-trace/record"]
+
 [dependencies]
 mw-coord = { path = "../../crates/mw-coord" }
 mw-world = { path = "../../crates/mw-world" }

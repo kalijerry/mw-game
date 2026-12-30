@@ -6,12 +6,13 @@ use crate::link::Link;
 use crate::sense::Sense;
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
-use mw_play::{Bindings, FrameOutput, Mode, Survival, VoxelGame};
+use mw_play::{Bindings, FrameOutput, VoxelGame};
 use mw_player::{FrameInput, Hit};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use std::time::Duration;
+
+mod frames;
 
 /// 每次推进的游戏时间，秒。玩家物理每帧最多补十步（每步 1/120 秒），再长就会丢步。
 pub const DT: f32 = 0.05;
@@ -71,6 +72,8 @@ pub struct Bot {
     pub(crate) sky: bool,
     /// 空岛版的台面接好了。
     pub(crate) decked: bool,
+    /// 空岛版的西侧泥土树台接好了。
+    pub(crate) grove_expanded: bool,
     /// 空岛刷石机出货的箱子。
     pub(crate) tap: Option<mw_world::BlockPos>,
     /// 正在浮上去换气。
@@ -131,6 +134,7 @@ impl Bot {
             tap: None,
             sky: false,
             decked: false,
+            grove_expanded: false,
             surfacing: false,
             sore: BTreeMap::new(),
             held_attack: false,
@@ -241,59 +245,5 @@ impl Bot {
             self.fight();
         }
         observed
-    }
-
-    pub(crate) fn raw_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
-        self.receive();
-        let mut s = Survival {
-            inv: &mut self.inv,
-            items: &self.items,
-            mode: Mode::Survival,
-        };
-        let out = self.game.frame_with(input, dt, &mut s);
-        self.send(&out, dt);
-        out
-    }
-
-    /// 借出背包，给机器窗口之类要背包的入口用。
-    pub fn with_survival<R>(
-        &mut self,
-        f: impl FnOnce(&mut VoxelGame, &mut Survival<'_>) -> R,
-    ) -> R {
-        let mut s = Survival {
-            inv: &mut self.inv,
-            items: &self.items,
-            mode: Mode::Survival,
-        };
-        f(&mut self.game, &mut s)
-    }
-
-    /// 等脚边的地形载入，不算游戏时间。
-    pub fn await_ground(&mut self) {
-        for _ in 0..5000 {
-            let c = self.cell();
-            let missing = (-1..=1).any(|x| {
-                (-1..=1).any(|y| {
-                    (-1..=1).any(|z| {
-                        self.game
-                            .block(c.offset([x * 16, y * 16, z * 16]))
-                            .is_none()
-                    })
-                })
-            });
-            if !missing {
-                return;
-            }
-            self.raw_frame(&FrameInput::default(), 0.0);
-            std::thread::sleep(Duration::from_millis(2));
-        }
-        self.diary.note("脚边的地形十秒还没载入");
-    }
-
-    /// 什么也不做，等 `secs` 秒。
-    pub fn wait(&mut self, secs: f32) {
-        for _ in 0..(secs / DT).ceil() as u32 {
-            self.tick(FrameInput::default());
-        }
     }
 }

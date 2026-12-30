@@ -3,6 +3,7 @@
 mod deck;
 mod grove;
 mod guard;
+mod plan;
 mod tap;
 
 use crate::know::{Book, How, Way};

@@ -3,8 +3,8 @@
 use mw_items::enchant::ENCH_VERSION;
 use mw_items::{
     preview_smithing_with_mode, ArmorTrim, GearSnapshot, ItemRegistry, ItemStack, SmithingError,
-    SmithingInput, SmithingOperation, SmithingReject, SmithingResult, UpgradeRecipe, ARMOR_TRIM_KEY,
-    ARMOR_WEAR_KEY, TOOL_WEAR_KEY,
+    SmithingInput, SmithingOperation, SmithingReject, SmithingResult, UpgradeRecipe,
+    ARMOR_TRIM_KEY, ARMOR_WEAR_KEY, TOOL_WEAR_KEY,
 };
 
 use super::{SmithingMode, SmithingSlotKind, SmithingStationState};

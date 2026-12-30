@@ -1,0 +1,13 @@
+{
+  "base:sheet_glass_lime": {
+    "faces": {
+      "all": "glass_lime"
+    },
+    "inside": {
+      "tint": "#a4dc60"
+    },
+    "joins": "sheet",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

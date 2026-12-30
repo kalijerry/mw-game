@@ -56,7 +56,9 @@ fn upgrade_uses_slot_material_and_real_gear_properties() {
     let mut state = station(&gear, UPGRADE.template_id, "base:copper_ingot");
     assert_eq!(
         state.preview_with_rules(Some(&gear), true, &recipes),
-        Err(SmithingPreviewReject::Rule(SmithingReject::NoMatchingRecipe))
+        Err(SmithingPreviewReject::Rule(
+            SmithingReject::NoMatchingRecipe
+        ))
     );
 
     state
@@ -101,7 +103,9 @@ fn trim_mode_previews_the_real_material_and_exposes_rule_rejections() {
     let mut state = station(&gear, template, material);
     assert_eq!(
         state.preview_with_rules(Some(&gear), true, &recipes),
-        Err(SmithingPreviewReject::Rule(SmithingReject::NoMatchingRecipe))
+        Err(SmithingPreviewReject::Rule(
+            SmithingReject::NoMatchingRecipe
+        ))
     );
 
     state.toggle_mode();
@@ -253,7 +257,10 @@ fn runtime_gear_preview_reads_the_current_stack_and_rejects_unreadable_data() {
     assert_eq!(result.output.damage_taken, 60);
     assert_eq!(result.output.max_durability, 260);
     assert_eq!(result.output.custom_name.as_deref(), name);
-    assert_eq!(result.output.inscriptions, vec![(String::from("fire_ward"), 3)]);
+    assert_eq!(
+        result.output.inscriptions,
+        vec![(String::from("fire_ward"), 3)]
+    );
     assert_eq!(
         result.output.trim,
         Some(ArmorTrim::new(TrimPattern::Spire, TrimMaterial::Ferrite))
