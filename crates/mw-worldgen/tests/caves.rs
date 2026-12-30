@@ -66,7 +66,7 @@ fn cached_cave_fields_match_single_cell_sampling() {
     let g = make(42);
     let ctx = g.ctx();
     let p = ctx.palette;
-    for spacing in [1, 24] {
+    for spacing in [-24, 1, 24] {
         let mut cave = CaveStage::default();
         cave.tunnel_a.spacing = spacing;
         for pos in [

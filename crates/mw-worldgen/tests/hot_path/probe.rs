@@ -2,7 +2,7 @@
 //! 运行方式见同目录 compare.py。
 
 use mw_mod_worldext::{Generators, EXTENDED};
-use mw_world::{ChunkPos, Coord};
+use mw_world::{BlockRegistry, ChunkPos, Coord};
 use std::{
     hint::black_box,
     io::{self, Write},
@@ -24,7 +24,7 @@ fn cases() -> [(&'static str, Vec<ChunkPos>); 7] {
         ("seabed", area(-100, -100, 1..6)),
         ("caves", area(40, 40, 0..5)),
         ("negative-seam", area(-11, -23, 2..9)),
-        ("cliff-seam", area(12, 6, 2..10)),
+        ("surface-seam", area(12, 6, 2..10)),
         ("empty-sky", area(-80, 60, 20..28)),
         ("below-bedrock", area(90, 70, -5..0)),
     ]
@@ -42,12 +42,23 @@ fn main() -> io::Result<()> {
             for (&pos, expected) in list.iter().zip(first.iter()).rev() {
                 assert_eq!(&gen.chunk(pos), expected, "{pos:?}");
             }
+            let cave_blocks = ["base:stalagmite", "base:stalactite"]
+                .map(|key| generators.blocks().lookup(key).expect(key));
+            let crag = generators.blocks().lookup("base:crag_rock").expect("crag");
+            let mut coverage = [0_usize; 3];
             for chunk in first {
                 out.write_all(&chunk.revision().to_le_bytes())?;
                 for (_, id) in chunk.iter() {
+                    coverage[0] += usize::from(id == gen.palette.water);
+                    coverage[1] += usize::from(cave_blocks.contains(&id));
+                    coverage[2] += usize::from(id == crag);
                     out.write_all(&id.0.to_le_bytes())?;
                 }
             }
+            eprintln!(
+                "{name}: water={}, cave_columns={}, crag={}",
+                coverage[0], coverage[1], coverage[2]
+            );
             continue;
         }
         let measure = || {

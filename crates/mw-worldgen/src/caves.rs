@@ -105,16 +105,17 @@ impl Stage for CaveStage {
                 }
                 let fields = fields.get_or_insert_with(|| {
                     CaveSpan::new(self, ctx.seed, [ox, oy, oz], oy + SIZE - 1)
-                        .expect("一个区块的格点可放进列缓冲区")
                 });
-                let column = fields.column(self, ctx.seed, x, z);
-                if !column.is_empty() {
-                    for y in ys {
-                        if column.is_cave(y)
-                            && chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
-                        {
-                            chunk.set(x, y, z, ctx.palette.air);
-                        }
+                let column = fields.as_ref().map(|s| s.column(self, ctx.seed, x, z));
+                if column.as_ref().is_some_and(|c| c.is_empty()) {
+                    continue;
+                }
+                for y in ys {
+                    let open = column
+                        .as_ref()
+                        .map_or_else(|| self.is_cave(ctx.seed, x, y, z), |c| c.is_cave(y));
+                    if open && chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c)) {
+                        chunk.set(x, y, z, ctx.palette.air);
                     }
                 }
             }
