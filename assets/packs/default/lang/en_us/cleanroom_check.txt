@@ -1,5 +1,5 @@
 ui.site.row.plant_air_check = Air quality: {v}
-ui.site.row.plant_filter_outage = Restore filter power: below the cleanliness requirement in {v} game seconds without it
+ui.site.row.plant_filter_outage = Filter outage: {v} game sec until too dirty
 ui.site.row.plant_open_door = Close the door at: {v}
 ui.site.value.plant_air_ready = Meets the cleanliness requirement
 ui.site.value.plant_air_close_doors = Close open doors to restore cleanliness
