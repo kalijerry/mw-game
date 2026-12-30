@@ -1,6 +1,6 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
-use super::{shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SLOTS};
+use super::{bricks, shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SLOTS};
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
 
@@ -135,6 +135,22 @@ impl VoxelGrid {
                 .stats
                 .write(queue, &self.materials, diff.start, &next[diff]);
         }
+        if let Some(bricks) = &mut self.bricks {
+            let changed = uploads
+                .packed
+                .iter()
+                .zip(&uploads.packed_next)
+                .any(|(before, after)| bricks::emissive(before) != bricks::emissive(after));
+            if changed {
+                for (at, shadow) in uploads.cells.iter().enumerate() {
+                    if let Some(cells) = &shadow.words {
+                        bricks.update(at, cells, &uploads.packed_next, |first, words| {
+                            uploads.stats.write(queue, &self.cells, first, words);
+                        });
+                    }
+                }
+            }
+        }
         uploads.packed_next.truncate(len);
         std::mem::swap(&mut uploads.packed, &mut uploads.packed_next);
         for cells in &mut uploads.cells {
@@ -152,11 +168,12 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
+        let materials = &self.uploads.packed;
         let material_changed = shadow.write(at, cells, |first, values| {
             stats.write(queue, buffer, first, values);
             // 无材质的形状标记也可能改变细砖占用，随精确格数据变更检查。
             if let Some(bricks) = &mut self.bricks {
-                bricks.update(at, cells, |first, words| {
+                bricks.update(at, cells, materials, |first, words| {
                     stats.write(queue, buffer, first, words);
                 });
             }
