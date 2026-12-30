@@ -96,7 +96,7 @@
 		{
 			"uuid": "5af1edc6-df7a-59ef-abe4-5dca56181e19",
 			"name": "icon_arrow_up.png",
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmUlEQVR42mNgoCXgFhD5zy0g8p9szV8/vvj/9eMLvIaw4NL86uEVht3nnzAwMDAwvHp4hUFMXuf/1w9vGNHVMhHSzMDAwLD7/BOGVw+vMGBzCRMhzYQMwXBBRf9ynOGCTY4Rmxdg7KUbdjAwMDAwRAd4wOXRwwEjEGEK0J2KLQCxeoFUMAwMYMEnuffAYYIGMOLLC8TEAsUAAARqSdVueOyyAAAAAElFTkSuQmCC",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhElEQVR42mNgoCXgFhD5zy0g8h+fGiZ8mpMKqhmSCqoZ8BnChE+ztKwcg7SsHF5DmPBphgF8hjAR0kzIEAwXvH/3FmeAYZNjxOYFGLu2dyYDAwMDQ3NxOlz+64c3jHhdAFMA04zMRteMNxqJBcPAABZcElcunifKAEZcSRmbOLZYoBgAALJDNEWUpO7kAAAAAElFTkSuQmCC",
 			"width": 16,
 			"height": 16,
 			"uv_width": 16,
