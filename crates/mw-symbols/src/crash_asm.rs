@@ -131,7 +131,11 @@ pub fn disassemble_crash_frame(
                 .field("addr", format!("{:#x}", instruction.ip()))
                 .field(
                     "before_return",
-                    if instruction.next_ip() == ret { "yes" } else { "no" },
+                    if instruction.next_ip() == ret {
+                        "yes"
+                    } else {
+                        "no"
+                    },
                 )
                 .field("text", text),
         );
