@@ -54,7 +54,7 @@ fn stationary() -> Snapshot {
 fn warmed() -> History {
     let mut history = History::default();
     for _ in 0..12 {
-        history.advance(Some(stationary()), true, false).0;
+        history.advance(Some(stationary()), true, false);
     }
     assert!(history.advance(Some(stationary()), true, false).0);
     history

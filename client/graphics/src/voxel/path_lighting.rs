@@ -173,7 +173,7 @@ impl VoxelRenderer {
             let limits = device.limits();
             let max = limits
                 .max_buffer_size
-                .min(limits.max_storage_buffer_binding_size.into());
+                .min(limits.max_storage_buffer_binding_size);
             let created = bytes
                 .filter(|&bytes| bytes > 0 && bytes <= max)
                 .ok_or_else(|| "缓存超过设备缓冲大小限制".to_string())
