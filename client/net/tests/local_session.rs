@@ -1,4 +1,6 @@
 //! 不开端口也能进世界：客户端直接连本进程里的权威服务，挖一格要能收到确认和新区块。
+
+mod terrain_retry;
 use mw_net::{
     LocalConfig, NetSession, PackRequirements, PlayerId, RemoteChunkSource, SessionCmd,
     SessionEvent, SessionState, Transport, ENGINE_VERSION,
