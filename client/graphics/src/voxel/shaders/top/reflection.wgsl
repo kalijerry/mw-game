@@ -193,7 +193,7 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;
     let rays = select(1., tracing.rays, alpha > 0.004);
     let most = mix(64., 0.5 + 3.5 * room, smoothstep(0.02, 0.06, alpha));
-    let phase = reflection_phase(s, face, to, v, vec2<i32>(pixel), flat_side && no_seek, rays);
+    let phase = reflection_phase(s, face, to, v, vec2<i32>(pixel), flat_side, no_seek, rays);
     var count = rays;
     var sum = Traced(vec3(0.), 0., 0.);
     for (var i = 0.; i < count; i += 1.) {
@@ -205,10 +205,13 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
             if clear_other_layer(s.n, alpha, pixel, k, start, face, v, wide) { count = 1.; }
         }
         let one = trace_grid(start, ray, wide, seen);
+        // 未就绪区块或步数耗尽时补另一层，保留该像素原本能够找到的亮度。
+        if PATH_REUSE && count == 1. && rays == 2. && one.found + one.open == 0. { count = 2.; }
         if one.found > 0. { sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / count; }
         sum.found += one.found / count;
         sum.open += one.open / count;
     }
+    if PATH_REUSE { path_single = phase >= 0. && count == 1.; }
     return sum;
 }
 

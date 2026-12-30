@@ -53,8 +53,7 @@ macro_rules! shared_with {
         )
     };
 }
-/// 低、标准、高和最高四档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
-/// 参数是取样次数表，各档只差它和 [`Detail`](super::detail::Detail)。
+/// 四个分层档共用画法，远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。各档只差取样次数表和 [`Detail`](super::detail::Detail)。
 macro_rules! layered_with {
     ($steps:literal) => {
         shared_with!(
@@ -77,6 +76,7 @@ macro_rules! layered_with {
             "shaders/top/movers.wgsl",
             "shaders/top/reflection_hiz.wgsl",
             "shaders/top/reflection_projection.wgsl",
+            "shaders/top/path_reuse.wgsl",
             "shaders/top/reflection.wgsl",
             "shaders/top/reflection_history.wgsl",
             "shaders/top/indirect.wgsl",
@@ -192,7 +192,6 @@ impl Caps {
         fast_raster: false,
     };
 }
-
 impl ShaderPack {
     pub fn builtin() -> Self {
         Self::builtin_for(Tier::Baseline)
@@ -244,6 +243,7 @@ impl ShaderPack {
             Tier::High => (BUILTIN_HIGH, "内置高档"),
             Tier::Top => (BUILTIN_TOP, "内置最高档"),
         };
+        let source: &str = &super::reflection_history::source(source, tier);
         let caps = if tier.layered() {
             Caps::LAYERED
         } else {
