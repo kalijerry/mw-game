@@ -178,6 +178,8 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
     let miss = missed();
     let dir = view_ray(at, size);
     let flat_len = max(length(dir.xz), 1e-4);
+    // 镜头已高过整张高度场，平视和仰视都可以省去起点的地表取样。
+    if (dir.y >= 0.0 && u.eye.y > u.field.w) { return miss; }
     // 以格为单位的水平起点和方向，避开方向分量恰好为零。
     let o = (u.eye.xz - u.field.xy) / u.field.z;
     var d = dir.xz / u.field.z;
@@ -207,16 +209,19 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
             level -= 1;
         } else {
             let here = vec2<i32>(cell * width);
-            let hit = inside(here, o, d, dir.y, t, exit, side, pixel);
+            // 格内求交和命中着色共用同一批样本。
+            let corners = corners_of(here);
+            let crown = crown_of(here);
+            let hit = inside(here, corners, crown, o, d, dir.y, t, exit, side, pixel);
             if (hit.found) {
-                if (hit.kind == 1u) { return on_water(wet_corner(here), dir, flat_len, hit.t); }
+                if (hit.kind == 1u) { return on_water(wet_corner(here, corners.water), dir, flat_len, hit.t); }
                 var albedo = BARK;
                 var broad = hit.smooth_;
                 if (hit.kind == 0u) {
                     albedo = pow(ground_color(here, hit.block, u.eye.y + dir.y * hit.t - 0.01), vec3<f32>(2.2));
                     broad = slope(here, hit.block);
                 }
-                if (hit.kind == 2u) { albedo = pow(crown_of(here).color, vec3<f32>(2.2)); }
+                if (hit.kind == 2u) { albedo = pow(crown.color, vec3<f32>(2.2)); }
                 let seen = smoothstep(STEPS_SEEN.x, STEPS_SEEN.y, 1.0 / max(hit.t * pixel, 1e-4));
                 let normal = normalize(mix(broad, hit.face, seen));
                 return Ground(true, here, normal, hit.t * flat_len, hit.t, u.eye.xyz + dir * hit.t, albedo, false, hit.shade);

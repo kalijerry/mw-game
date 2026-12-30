@@ -94,10 +94,9 @@ fn crossing(span: vec2<f32>, y0: f32, y1: f32, climb: f32, t0: f32) -> Cross {
 }
 
 // 沿视线在第 `cell` 格里找。`o`、`d` 以格为单位，`side` 是从哪个方向跨进来的。
-fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, end: f32, side: i32, pixel: f32) -> Struck {
+fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>, climb: f32,
+    start: f32, end: f32, side: i32, pixel: f32) -> Struck {
     var none: Struck;
-    let c = corners_of(cell);
-    let crown = crown_of(cell);
     let wet = max(max(c.water.x, c.water.y), max(c.water.z, c.water.w));
     let foot = terrace(c, crown.trunk);
     // 一次跨几个方块。
@@ -160,8 +159,7 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
 }
 
 // 一格水面里最高的那片水在哪个角上，颜色和水底从那里取。
-fn wet_corner(cell: vec2<i32>) -> vec2<i32> {
-    let w = corners_of(cell).water;
+fn wet_corner(cell: vec2<i32>, w: vec4<f32>) -> vec2<i32> {
     var best = vec2<i32>(0);
     var high = w.x;
     if (w.y > high) { best = vec2<i32>(1, 0); high = w.y; }
