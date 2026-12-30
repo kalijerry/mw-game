@@ -13,6 +13,7 @@ mod cart;
 mod ground;
 mod idle;
 mod mount;
+pub mod mount_codec;
 pub mod mount_controller;
 mod rail;
 mod shared;
