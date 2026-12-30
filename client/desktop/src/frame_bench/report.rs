@@ -1,7 +1,7 @@
 //! 帧阶段基准的样本与报告：每轮取分位数，再取各轮的中位数和离散度。
 
-use glam::Vec3;
-use mw_graphics::{DrawTimes, Renderer, VoxelStats};
+use super::{Rig, DEFAULT_WORLD_SEED};
+use mw_graphics::{voxel::pack::Tier, DrawTimes, VoxelStats};
 use std::time::Duration;
 
 const PHASES: [&str; 12] = [
@@ -73,18 +73,51 @@ fn spread(mut v: Vec<f32>) -> (f32, f32) {
     (at(&v, 500), half)
 }
 
-pub fn header(
-    gpu: &Renderer,
-    (size, ratio): ([f32; 2], f32),
-    eye: Vec3,
-    frames: usize,
-    rounds: usize,
-) -> String {
-    let r = gpu.gpu_report();
-    format!(
-        "# 帧阶段基准\n\n- 显卡：{}（{}），界面 {}×{}，像素比 {ratio}，相机 {eye}\n- 每轮 {frames} 帧，共 {rounds} 轮。数字是各轮分位数的中位数，± 是各轮极差的一半，单位微秒。\n",
-        r.name, r.backend, size[0], size[1]
-    )
+impl Rig {
+    pub(super) fn report_header(&mut self, from_save: bool, frames: usize, rounds: usize) -> String {
+        let (tier, fast_raster) = self.gpu.voxels().map_or((None, None), |(voxels, _)| {
+            let tier = match voxels.tier() {
+                Tier::Baseline => "baseline",
+                Tier::Low => "low",
+                Tier::Medium => "medium",
+                Tier::High => "high",
+                Tier::Top => "top",
+            };
+            (Some(tier), Some(voxels.fast_raster()))
+        });
+        // 仅记录实际来源。存档名、路径和存档里的用户数据均不进报告。
+        let world_source = if from_save {
+            "save-copy".into()
+        } else {
+            format!("generated-{DEFAULT_WORLD_SEED}")
+        };
+        let gpu = self.gpu.gpu_report();
+        let metadata = serde_json::json!({
+            "version": 1,
+            "tier": tier,
+            "fast_raster": fast_raster,
+            "view_radius_chunks": self.world.game.view_distance(),
+            "world_source": world_source,
+            "driver": gpu_label(&gpu.driver),
+            "driver_info": gpu_label(&gpu.driver_info),
+        });
+        let [width, height] = self.size;
+        let (ratio, eye) = (self.ratio, self.eye);
+        let name = gpu_label(&gpu.name).unwrap_or("未知");
+        let backend = &gpu.backend;
+        format!(
+            "# 帧阶段基准\n\n- 显卡：{name}（{backend}），界面 {width}×{height}，像素比 {ratio}，相机 {eye}\n- 每轮 {frames} 帧，共 {rounds} 轮。数字是各轮分位数的中位数，± 是各轮极差的一半，单位微秒。\n- 运行元数据：{metadata}\n"
+        )
+    }
+}
+
+fn gpu_label(text: &str) -> Option<&str> {
+    // 路径、地址或会打断报告行的值不写入。设备未提供字段时也记为未知。
+    let text = text.trim();
+    (!text.is_empty()
+        && !text.contains(['/', '\\', '@', '\u{2028}', '\u{2029}'])
+        && !text.chars().any(char::is_control))
+    .then_some(text)
 }
 
 fn phase_row<'a>(phase: &str, values: impl Iterator<Item = &'a Vec<f32>>) -> String {
