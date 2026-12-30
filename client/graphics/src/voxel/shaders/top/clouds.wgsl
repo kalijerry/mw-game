@@ -169,6 +169,8 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let near = span.x;
     let far = span.y;
     if far <= near || near > 16000. { return high; }
+    // 晴昼的厚云腹部多留一点阴影，直接晒到的薄边仍然明亮。
+    let sun_depth = mix(1., 1.32, clear_day());
     // 阴天的云底晒不到天光，偏暗偏蓝。
     let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.66 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
     // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽，
@@ -214,7 +216,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
         due += weight;
         if due > ease * 0.05 || along - counted > ease * 40. {
             let last = glow;
-            glow = cloud_glow(mass_depth_to_sun(p, sun_steps), c);
+            glow = cloud_glow(mass_depth_to_sun(p, sun_steps) * sun_depth, c);
             light += owed * (last + glow) * 0.5 + weight * lit * glow;
             owed = vec3(0.);
             due = 0.;

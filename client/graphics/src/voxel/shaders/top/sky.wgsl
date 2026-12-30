@@ -34,9 +34,17 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     return mix(open, grey, 0.96 * day.cloud.w);
 }
 
-// 主画面的背景天空。飞到高处往下看，脚下隔着厚厚一层空气，越往下越蓝，不再是一整片地平线的灰白。
+// 高太阳的晴昼。与 mw-scene 的 mist.rs 同一条曲线。
+fn clear_day() -> f32 {
+    return smoothstep(0.55, 0.82, day.sun.y) * (1. - smoothstep(0., 0.35, day.cloud.w));
+}
+
+// 主画面和远景淡出共用同一片天空。飞到高处往下看，脚下的空气逐渐转蓝。
 fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
-    return sky_toward(vec3(dir.x, max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y)), dir.z));
+    let up = max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y));
+    // 晴昼平视时少取一些最靠近地平线的散射，沿仰角平滑接回全景。
+    let lift = 0.11 * clear_day() * (1. - smoothstep(0., 0.28, up));
+    return sky_toward(vec3(dir.x, up + lift, dir.z));
 }
 
 // 天边烧红到几成，阴天没有。
