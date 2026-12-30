@@ -220,7 +220,12 @@ impl ApplicationHandler for App {
             (&mut self.scene, event)
         {
             if play.locked && !play.cursor_state.take_drop_first_motion() {
-                play.mouse += glam::Vec2::new(x as f32, y as f32);
+                let delta = glam::Vec2::new(x as f32, y as f32);
+                #[cfg(feature = "factory")]
+                if play.demo_orbit(delta) {
+                    return;
+                }
+                play.mouse += delta;
             }
         }
     }

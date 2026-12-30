@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"fluid_pipe_t3_cube","resolution":{"width":16,"height":16},"elements":[{"uuid":"76ae5e83-3062-5f25-bb5e-358e3fa60d23","name":"fluid_pipe_t3_cube","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["76ae5e83-3062-5f25-bb5e-358e3fa60d23"],"groups":[],"textures":[{"uuid":"3bccd88a-85ff-5056-a15b-d1b6801f64fc","id":"0","name":"fluid_pipe_t3_cube.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAYElEQVR4nGPckWHzn4GBgUFFVYiBFGDScZ6BgYGBgYkkXVgAC4zhteg9WQZQzwUw8OrZA7waxKQU8BvAwMDAYFW1AKcBdxY0oPAp9sKoAbRIB2JSChhRRR8XEEqBNHMBANG+EZIk1YGdAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t3_cube",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "76ae5e83-3062-5f25-bb5e-358e3fa60d23",
+			"name": "fluid_pipe_t3_cube",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"76ae5e83-3062-5f25-bb5e-358e3fa60d23"
+	],
+	"textures": [
+		{
+			"uuid": "3bccd88a-85ff-5056-a15b-d1b6801f64fc",
+			"name": "fluid_pipe_t3_cube.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABK0lEQVR42sWTv0vDUBSFP7WgbYj0WasBRVQU3Lro5uSgIIKbdC4dhIKunZ3iJmK3FsRF9C+ogh26CDp0FQepoBIb5ElLfkzqUJIlaqoVPNPlPO7H4d77esqbi+8AM7ND/ETzeg2AXrpUxCtWj+SvAF0nCACslsRqSURCcJ6bYz3ZQiSE73eUYHxymqxmUji9BiCrmQxEY50l8JoBjEwJI1MCYEmRn0ICgJP0KLcNh+raAZfHh5zpeYpjW8QHFS62U+EALzZA8/7my7fAGj1V3ybIaiave2mmVnbaM3jc56ppUbEEfZEQwEP9Dv05Rj41TLy22zZHolQsgevYKGp/+BZcx6ZoJMltLABQNJK4jv39JXpSVAGAfJEsFySgAtL3//wS/QSNp/r//IUPcRJdmaZou3cAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

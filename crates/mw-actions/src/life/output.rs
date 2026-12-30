@@ -50,7 +50,7 @@ pub(crate) fn output(req: &LifeRequest, plans: &LifePlans) -> Vec<u8> {
             put3(&mut out, pos);
             out.extend(relic.map_or(0, |r| r.total()).to_le_bytes());
         }
-        LifeAction::Eat { .. } => out.extend([TAG_EAT, 1]),
+        LifeAction::Eat { .. } | LifeAction::AutoFeed { .. } => out.extend([TAG_EAT, 1]),
         LifeAction::Damage { .. } | LifeAction::Tick { .. } => {
             let tag = req.action.kind().tag();
             let (died, seq) = death(plans);

@@ -166,6 +166,10 @@ impl Play {
         else {
             return false;
         };
+        #[cfg(feature = "factory")]
+        if id == crate::extensions::DEMO_SCENE {
+            return false;
+        }
         if down {
             self.fire_extension(&id);
         }
@@ -216,6 +220,11 @@ pub(super) struct Looked {
 }
 
 impl Looked {
+    #[cfg(feature = "factory")]
+    pub(super) fn block(&self) -> &str {
+        &self.target.block
+    }
+
     pub(super) fn new(title: String, item: Option<ItemId>, block: String, pos: [Coord; 3]) -> Self {
         Self {
             title,

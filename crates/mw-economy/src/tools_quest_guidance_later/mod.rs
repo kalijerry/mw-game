@@ -65,15 +65,36 @@ impl TaskKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LaterGoal {
     /// 击败 `qty` 只指定生物。
-    Hunt { mob: String, qty: u32 },
+    Hunt {
+        /// 目标生物标识。
+        mob: String,
+        /// 需击败的数量。
+        qty: u32,
+    },
     /// 挖掘 `qty` 块指定方块。
-    Break { block: String, qty: u32 },
+    Break {
+        /// 目标方块标识。
+        block: String,
+        /// 需挖掘的数量。
+        qty: u32,
+    },
     /// 提交 `amount` 单位指定液体。
-    Fluid { fluid: String, amount: u32 },
+    Fluid {
+        /// 目标液体标识。
+        fluid: String,
+        /// 需提交的总量。
+        amount: u32,
+    },
     /// 驯服 1 只指定生物。
-    Tame { mob: String },
+    Tame {
+        /// 目标生物标识。
+        mob: String,
+    },
     /// 对指定物品或生物使用一次。
-    Interact { target: String },
+    Interact {
+        /// 目标物品或生物标识。
+        target: String,
+    },
     /// 玩家点击确认。
     Checkbox,
 }

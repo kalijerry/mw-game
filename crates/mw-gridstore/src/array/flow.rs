@@ -1,3 +1,4 @@
+//! 储能阵列的充放电、自放电推进与只读状态视图计算。
 use super::*;
 use crate::bounded;
 
@@ -54,6 +55,7 @@ impl Array {
         step
     }
 
+    /// 返回给定输入、输出功率下的当前状态与充满/放空时间估算。
     pub fn view(&self, input: Units, output: Units) -> ArrayView {
         let (cap, leak, power) = (self.capacity_mu(), self.leak(), self.power());
         let (i, o) = (input.min(power), output.min(power));

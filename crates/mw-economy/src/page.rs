@@ -1,3 +1,4 @@
+//! 指南页文本解析：提取头部元数据与正文内嵌引用组件。
 use crate::{Component, DataError, PageMeta};
 use std::collections::BTreeMap;
 

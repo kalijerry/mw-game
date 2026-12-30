@@ -1,3 +1,8 @@
+//! 作物、土壤、地块与温室状态的二进制编解码（版本 1）。
+//!
+//! 为 [`Soil`]、[`Plot`]、[`Greenhouse`] 与 [`crate::GhStock`] 提供确定性的
+//! 序列化与反序列化，并在解码时校验版本号与状态不变量。
+
 use crate::{
     greenhouse::Slot,
     growth::{Growth, Phase},
@@ -88,9 +93,11 @@ fn read_misses(d: &mut Dec) -> Result<Vec<EnvMiss>, String> {
 }
 
 impl Soil {
+    /// 将土壤养分写入版本 1 二进制流。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1).u32(self.nutrient);
     }
+    /// 从二进制流解码土壤状态，养分不得超过 100。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let nutrient = d.u32()?;
@@ -102,6 +109,7 @@ impl Soil {
 }
 
 impl Plot {
+    /// 将地块生长与阻塞状态写入版本 1 二进制流。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1);
         write_growth(&self.growth, e);
@@ -124,6 +132,7 @@ impl Plot {
             }
         }
     }
+    /// 从二进制流解码地块状态，并校验阻塞态与生长阶段的一致性。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let growth = read_growth(d)?;
@@ -191,6 +200,7 @@ fn read_block(d: &mut Dec) -> Result<Option<GhBlock>, String> {
 }
 
 impl Greenhouse {
+    /// 将温室档位、气候平移、养分池与全部槽位写入版本 1 二进制流。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1)
             .u8(self.tier)
@@ -212,6 +222,7 @@ impl Greenhouse {
             write_block(e, &slot.blocked);
         }
     }
+    /// 从二进制流解码温室状态，并校验档位、平移、养分池与各槽位不变量。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let tier = d.u8()?;
@@ -259,9 +270,11 @@ impl Greenhouse {
 }
 
 impl crate::GhStock {
+    /// 将温室肥料与微份水量写入版本 1 二进制流（不含温水 `warm_ml`）。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1).u32(self.fertilizer).u32(self.water_micro);
     }
+    /// 从二进制流解码温室库存，`warm_ml` 置 0 由宿主另行恢复。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         Ok(Self {

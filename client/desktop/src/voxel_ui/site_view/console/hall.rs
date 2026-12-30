@@ -104,8 +104,8 @@ pub(super) fn plant(
                     None => out.readouts.push((label, value)),
                 }
             }
-            // 缺口坐标和用电量是查的时候才看的数。
-            _ if key == "plant_gap" || key == "plant_demand" => {
+            // 坐标和用电量在读数页；主页留给自检结果和修复提示。
+            _ if matches!(key, "plant_gap" | "plant_open_door" | "plant_demand") => {
                 out.readouts.push(split_label_val(line));
             }
             _ => note(&mut out, line),

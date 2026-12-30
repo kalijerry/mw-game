@@ -25,6 +25,8 @@ mod draw;
 #[cfg(test)]
 mod dash_tests;
 mod debug_hud;
+#[cfg(feature = "factory")]
+mod demo;
 mod events;
 mod flow;
 mod flow_pad;
@@ -152,6 +154,10 @@ pub(crate) struct Play {
     thread_auto: bool,
     /// 指挥台俯视视角。
     command: command::Command,
+    #[cfg(feature = "factory")]
+    demo: Option<Box<demo::Preview>>,
+    #[cfg(feature = "factory")]
+    demo_key_up: Option<Key>,
 }
 pub use shell::run;
 pub(crate) use shell::run_with_backend;

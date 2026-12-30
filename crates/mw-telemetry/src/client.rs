@@ -8,11 +8,17 @@ use std::time::Duration;
 
 /// 探针发现信息。
 pub struct Endpoint {
+    /// 探针监听地址（例如 `127.0.0.1:12345`）。
     pub addr: String,
+    /// 请求鉴权令牌。
     pub token: String,
+    /// 宿主类型标识（若发现文件提供）。
     pub kind: Option<String>,
+    /// 宿主进程 ID（若发现文件提供）。
     pub pid: Option<u32>,
+    /// 是否开放扩展控制命令。
     pub control: bool,
+    /// 可选的运行档位标识。
     pub profile: Option<String>,
 }
 

@@ -117,6 +117,10 @@ impl Play {
         let now = (pos.x as f32 / k, pos.y as f32 / k);
         let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
         self.cursor = now;
+        #[cfg(feature = "factory")]
+        if !self.locked && self.demo_orbit(glam::Vec2::new(dx, dy)) {
+            return;
+        }
         self.map_pointer(now, dx, dy);
     }
 

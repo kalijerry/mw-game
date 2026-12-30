@@ -2,7 +2,7 @@
 //!
 //! Pure integer storage, transmission capacity and rolling power readouts.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod array;
 pub mod busbar;
@@ -35,8 +35,11 @@ pub use remote::*;
 pub use switch::*;
 pub use window::*;
 
+/// 毫单位能量（`1 Units = 1000 Mu`）。
 pub type Mu = u64;
+/// 功率或能量单位数（功率语境下为 单位/秒）。
 pub type Units = u64;
+/// 返回指定能级（超过 7 按 7 计）的额定功率。
 pub fn rated(tier: u8) -> Units {
     10 * 3u64.pow(u32::from(tier.min(7)))
 }
