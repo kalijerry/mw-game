@@ -136,15 +136,19 @@ fn horizon_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
     let k = smoothstep(4096., 6144., u.eye.y - u.aerial.z);
     if (k >= 1.) { return HorizonHit(high, true); }
     let low = normal_ground(at, size, fill).hit;
-    let d = mix(select(u.fog.y, low.distance, low.found), high.distance, k);
+    // 外圈追踪在 65536 格结束。提前把颜色、法线和雾距都过渡到未命中时的值，
+    // 否则低空补雾会在截止处突然消失，在高空图层上留下弧线。
+    let ring = select(0., 1. - smoothstep(32768., 61440., low.flat_distance), low.found);
+    let d = mix(mix(u.fog.y, low.distance, ring), high.distance, k);
     high.at = u.eye.xyz + view_ray(at, size) * d;
     high.distance = d;
-    if (low.found) {
+    if (ring > 0.) {
+        let weight = ring * (1. - k);
         let albedo = select(low.albedo, vec3(0.015, 0.075, 0.17), low.wet);
-        high.albedo = mix(albedo, high.albedo, k);
-        high.normal = normalize(mix(low.normal, high.normal, k));
-        high.flat_distance = mix(low.flat_distance, high.flat_distance, k);
-        high.shade = mix(low.shade, high.shade, k);
+        high.albedo = mix(high.albedo, albedo, weight);
+        high.normal = normalize(mix(high.normal, low.normal, weight));
+        high.flat_distance = mix(high.flat_distance, low.flat_distance, weight);
+        high.shade = mix(high.shade, low.shade, weight);
     }
     return HorizonHit(high, true);
 }
