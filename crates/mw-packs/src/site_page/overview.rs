@@ -1,6 +1,6 @@
-//! 控制台页面里加工机器的那几行：接在发电设备后面，行键沿用发电设备的样式，客户端不用另认。
+//! 控制台上的加工机器汇总和可定位告警，接在发电设备读数后面。
 
-use super::{SitePage, SiteValue};
+use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_machine::{MachineOverview, MachineStall};
 
 fn reason(why: MachineStall) -> &'static str {
@@ -37,5 +37,22 @@ pub fn add_machine_rows(page: &mut SitePage, view: &MachineOverview) {
             let at = SiteValue::Text(format!("{} {} {}", at.x, at.y, at.z));
             page.rows.push((label.into(), at));
         }
+    }
+    for &(pos, reason) in &view.bottlenecks {
+        let key = format!("bottleneck:{} {} {}", pos.x, pos.y, pos.z);
+        page.rows
+            .push((key.clone().into(), SiteValue::Key(reason.into())));
+        page.actions.push(SiteAction {
+            key: key.into(),
+            target: "".into(),
+            op: "".into(),
+            args: "".into(),
+        });
+    }
+    if view.bottlenecks_hidden > 0 {
+        page.rows.push((
+            "station_bottlenecks_hidden".into(),
+            SiteValue::Text(view.bottlenecks_hidden.to_string()),
+        ));
     }
 }

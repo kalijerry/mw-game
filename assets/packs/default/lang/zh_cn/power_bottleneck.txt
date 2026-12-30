@@ -1,0 +1,7 @@
+power.bottleneck.undervoltage = 供电电压过低
+power.bottleneck.no_supply = 供电未接通
+power.bottleneck.starved = 原料不足
+power.bottleneck.output_full = 输出槽已满
+power.bottleneck.fluid_full = 输出罐已满
+power.bottleneck.locate = 地图定位
+power.bottleneck.more = 另有受影响设备

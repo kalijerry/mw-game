@@ -11,6 +11,7 @@ pub fn default_threshold_us(frames: &[Frame]) -> u64 {
     (percentile(&busy, 50.0) * 3).max(20_000)
 }
 
+/// 筛选干活时间超过 `threshold_us` 微秒的卡顿帧，并返回 JSON 详情列表。
 pub fn hitches(frames: &[Frame], threshold_us: u64) -> Vec<Value> {
     frames
         .iter()
@@ -33,8 +34,11 @@ pub fn hitches(frames: &[Frame], threshold_us: u64) -> Vec<Value> {
 /// 一个分段的汇总行。
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpanRow {
+    /// 分段名称。
     pub name: &'static str,
+    /// 单帧平均耗时，毫秒。
     pub avg_ms: f64,
+    /// 单帧最大耗时，毫秒。
     pub max_ms: f64,
     /// 占平均帧时间的比例，0 至 1。
     pub share: f64,

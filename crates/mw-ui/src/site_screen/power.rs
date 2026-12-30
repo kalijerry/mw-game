@@ -121,13 +121,14 @@ pub(super) fn draw(s: &SiteScreen, v: &PowerView, out: &mut DrawList) {
                 Radius::R4.corners(),
                 fg,
             );
+            let label_margin = if unit.status.is_empty() { 28.0 } else { 92.0 };
             out.styled_text(
                 cr.x + 20.0,
                 cr.y + 5.0,
                 &unit.label,
                 FONT_TITLE.min(12.5),
                 FontStyle::Semibold,
-                Some((cr.w - 92.0).max(40.0)),
+                Some((cr.w - label_margin).max(40.0)),
                 t.text_primary,
                 Align::Left,
             );

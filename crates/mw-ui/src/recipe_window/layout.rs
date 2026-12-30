@@ -38,6 +38,7 @@ pub(crate) struct Layout {
     pub cards: Vec<CardPlace>,
     /// 打开生产流程图的按钮，挂在窗口下沿；查全部流体时没有。
     pub flow: Rect,
+    pub recovery: Rect,
 }
 
 impl Layout {
@@ -98,6 +99,27 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
     let forward_x = close_x - ctrl_w - ctrl_gap;
     let back_x = forward_x - ctrl_w - ctrl_gap;
     let btn_y = y - TAB + 6.0;
+    let footer = |center: f32, width: f32| {
+        Rect::new(
+            (center - width / 2.0).floor(),
+            body.bottom() + 2.0,
+            width,
+            22.0,
+        )
+    };
+    let center = x + w / 2.0;
+    let split = page.recovery.is_some_and(|route| !route.active) && !page.categories.is_empty();
+    let width = if split {
+        130.0_f32.min((w - 12.0).max(0.0) / 2.0)
+    } else {
+        130.0_f32.min((w - 8.0).max(0.0))
+    };
+    let offset = if split { (width + 4.0) / 2.0 } else { 0.0 };
+    let recovery_width = if page.recovery.is_some_and(|route| route.active) {
+        224.0_f32.min((w - 8.0).max(0.0))
+    } else {
+        width
+    };
     Layout {
         body,
         tabs,
@@ -108,12 +130,8 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
         title_strip,
         pager: row(y + 30.0),
         cards,
-        flow: Rect::new(
-            (x + (w - 130.0_f32.min(w - 8.0).max(0.0)) / 2.0).floor(),
-            body.bottom() + 2.0,
-            130.0_f32.min(w - 8.0).max(0.0),
-            22.0,
-        ),
+        flow: footer(center - offset, width),
+        recovery: footer(center + offset, recovery_width),
     }
 }
 

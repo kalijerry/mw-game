@@ -1,3 +1,5 @@
+//! 作物生长阶段推进、气候耐受检查与收获累加的内部状态机。
+
 use crate::{stage_ms, tol_bonus, yield_percent, CropDef, Traits};
 use mw_genome::{Accum, Climate, EnvMiss, Payout};
 

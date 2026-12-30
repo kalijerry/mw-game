@@ -269,13 +269,32 @@ fn runtime_history_cannot_be_downgraded_by_an_older_global_record() -> Result<()
 
 #[test]
 fn auto_mode_never_advertises_incomplete_factory_or_vault_combinations() -> Result<()> {
-    for raw in ["vault@0.2.0", "machine@0.2.0,power@0.2.0"] {
+    use mw_network::authority::{create_world_with, NewWorldSpec};
+    for (ids, expected) in [
+        (&["vault"][..], "库网玩法包 vault 需要工厂"),
+        (&["machine", "power"][..], "服务端工厂玩法包清单不完整"),
+        (&["power", "vault"][..], "服务端工厂玩法包清单不完整"),
+    ] {
         let tmp = tempfile::tempdir()?;
-        make_save(tmp.path(), Some(raw))?;
+        let spec = NewWorldSpec {
+            packs: Some(ids.iter().map(|id| (*id).to_owned()).collect()),
+            ..NewWorldSpec::new(7)
+        };
+        let err = create_world_with(tmp.path(), &spec).unwrap_err();
+        assert_eq!(err.to_string(), expected);
+
+        let raw = ids
+            .iter()
+            .map(|id| format!("{id}@{ENGINE_VERSION}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        make_save(tmp.path(), Some(&raw))?;
+        let before = mw_save::read_world_meta(tmp.path())?;
         let err = AuthorityService::open(AuthorityConfig::from_saved(tmp.path(), grants()))
             .err()
             .expect("客户端不能装配这些内容");
-        assert!(err.to_string().contains("工厂"), "{err}");
+        assert_eq!(err.to_string(), expected);
+        assert_eq!(mw_save::read_world_meta(tmp.path())?, before);
     }
     Ok(())
 }

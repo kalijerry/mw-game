@@ -86,8 +86,6 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
 ))]
 fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackConfig, String> {
     let mut cfg = PackConfig::sandbox_only();
-    #[cfg(feature = "factory")]
-    let mut factory_parts = 0usize;
     for entry in required {
         if entry.version != ENGINE_VERSION {
             return Err(format!(
@@ -99,7 +97,6 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             #[cfg(feature = "factory")]
             id if mw_pack_host::FACTORY_PACKS.contains(&id) => {
                 cfg.enable_factory = true;
-                factory_parts += 1;
             }
             #[cfg(feature = "vault")]
             "vault" => cfg.enable_vault = true,
@@ -129,9 +126,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
         }
     }
     #[cfg(feature = "factory")]
-    if cfg.enable_factory && factory_parts != mw_pack_host::FACTORY_PACKS.len() {
-        return Err("服务端工厂玩法包清单不完整".into());
-    }
+    super::validate_builtin_groups(|id| required.iter().any(|entry| entry.id == id))?;
     Ok(cfg)
 }
 

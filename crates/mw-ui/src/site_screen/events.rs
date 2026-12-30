@@ -13,8 +13,8 @@ impl SiteScreen {
             None => count - 1,
             Some(i) => (i as isize + delta).rem_euclid(count as isize) as usize,
         };
-        // 控制台版面另一页的按钮看不见，焦点跳过它们。
-        if matches!(self.view, SiteView::Console(_)) {
+        // 控制台另一页和能源面板滚动区域外的按钮不接收焦点。
+        if matches!(self.view, SiteView::Console(_) | SiteView::Power(_)) {
             for _ in 0..count {
                 if self.button_rect(next).w > 0.0 {
                     break;
@@ -61,6 +61,9 @@ impl SiteScreen {
             UiEvent::Key(Key::Enter) => {
                 return match self.focus {
                     Some(i) if i < self.buttons.len() => {
+                        if matches!(self.view, SiteView::Power(_)) && self.button_rect(i).w <= 0.0 {
+                            return vec![];
+                        }
                         self.sounds.push(UiSound::Click);
                         vec![UiAction::SitePress(i)]
                     }

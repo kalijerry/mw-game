@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"bar_energy_frame","resolution":{"width":24,"height":10},"elements":[{"uuid":"75223ff9-7b06-578f-8f4c-1a4fa12fd2f8","name":"bar_energy_frame","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,6.666666666666667,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,24,10],"texture":0},"south":{"uv":[0,0,24,10],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["75223ff9-7b06-578f-8f4c-1a4fa12fd2f8"],"groups":[],"textures":[{"uuid":"450493f4-76a0-5315-9df7-f2b01b4ab247","id":"0","name":"bar_energy_frame.png","width":24,"height":10,"uv_width":24,"uv_height":10,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAKCAYAAACuaZ5oAAAAR0lEQVR4nGPk4hf+z0BDwMLAwMCwK16CJoa7LXwBsYCBgYHBZ+Unqhq+JZyPgYGBgYGJqqZiAaMWDLwF8FQEi3VqA0ZaZzQABUAJiGFuMv0AAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "bar_energy_frame",
+	"resolution": {
+		"width": 24,
+		"height": 10
+	},
+	"elements": [
+		{
+			"uuid": "75223ff9-7b06-578f-8f4c-1a4fa12fd2f8",
+			"name": "bar_energy_frame",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				6.666666666666667,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						24,
+						10
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						24,
+						10
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"75223ff9-7b06-578f-8f4c-1a4fa12fd2f8"
+	],
+	"textures": [
+		{
+			"uuid": "450493f4-76a0-5315-9df7-f2b01b4ab247",
+			"name": "bar_energy_frame.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAKCAYAAACuaZ5oAAAARUlEQVR42mPk4hf+z0BDwMLAwMAgp6pPE8Mf3b4IsYCBgYHhxePbVDVc18iK4dFtBgYmBhqDUQsG3gIW5FinBWCkdUYDAO4HCwQLIkFuAAAAAElFTkSuQmCC",
+			"width": 24,
+			"height": 10,
+			"uv_width": 24,
+			"uv_height": 10,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "codex"
+}
