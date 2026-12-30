@@ -135,7 +135,7 @@ fn a_cold_switch_installs_the_current_dimensions_saved_columns() {
     assert!(store.loading());
     assert!(cache.is_empty());
     assert!(store.collect(true).is_empty());
-    assert_eq!(store.poll(NETHER, &mut cache), (true, Vec::new()));
+    assert_eq!(store.poll(NETHER, &mut cache), (true, Vec::<String>::new()));
     assert!(!store.loading());
     assert_eq!(cache.get(3, 3), Some(column(6)));
 }
@@ -166,28 +166,37 @@ fn switching_and_polling_return_while_io_is_pending_and_discard_the_old_read() {
         assert!(store.switch(&main, &mut cache, NETHER).is_empty());
         assert!(store.loading());
         assert!(cache.is_empty());
-        assert_eq!(store.poll(NETHER, &mut cache), (false, Vec::new()));
+        assert_eq!(
+            store.poll(NETHER, &mut cache),
+            (false, Vec::<String>::new())
+        );
         reached.send("write pending").unwrap();
         proceed.recv().unwrap();
 
-        assert_eq!(store.poll(NETHER, &mut cache), (false, Vec::new()));
+        assert_eq!(
+            store.poll(NETHER, &mut cache),
+            (false, Vec::<String>::new())
+        );
         assert!(store.switch(NETHER, &mut cache, &main).is_empty());
         assert!(!store.loading());
         assert_eq!(cache.get(0, 0), Some(column(9)));
-        assert_eq!(store.poll(&main, &mut cache), (false, Vec::new()));
+        assert_eq!(store.poll(&main, &mut cache), (false, Vec::<String>::new()));
 
         // 第一次读还未完成，再切到同一个维度的新代次。
         assert!(store.switch(&main, &mut cache, NETHER).is_empty());
         reached.send("read pending").unwrap();
         proceed.recv().unwrap();
 
-        assert_eq!(store.poll(NETHER, &mut cache), (false, Vec::new()));
+        assert_eq!(
+            store.poll(NETHER, &mut cache),
+            (false, Vec::<String>::new())
+        );
         assert!(store.loading());
         assert!(cache.is_empty());
         reached.send("old read discarded").unwrap();
         proceed.recv().unwrap();
 
-        assert_eq!(store.poll(NETHER, &mut cache), (true, Vec::new()));
+        assert_eq!(store.poll(NETHER, &mut cache), (true, Vec::<String>::new()));
         assert_eq!(cache.get(0, 0), Some(column(7)));
         assert!(store.switch(NETHER, &mut cache, &main).is_empty());
         assert_eq!(cache.get(0, 0), Some(column(9)));
