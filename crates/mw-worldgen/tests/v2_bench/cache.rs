@@ -44,7 +44,10 @@ fn measure_path(
     let warm_ms = measure_ms(run);
 
     // 按区块顺序归并摘要，逐块核对仍保留各自结果。
-    let digests: Vec<_> = positions.iter().map(|&pos| digest(&generate(pos))).collect();
+    let digests: Vec<_> = positions
+        .iter()
+        .map(|&pos| digest(&generate(pos)))
+        .collect();
     let summary = digests.iter().fold(0xCBF2_9CE4_8422_2325_u64, |h, &d| {
         (h ^ d).wrapping_mul(0x0000_0100_0000_01B3)
     });
@@ -75,7 +78,12 @@ fn compare_surface(label: &str, palette: &Palette, positions: &[ChunkPos]) {
     let cached = measure_path("column_cache", positions, |pos| shared.chunk(pos));
     let gated = measure_path("column_cache_and_mask", positions, |pos| masked.chunk(pos));
     check_path("surface column_cache", positions, &original, &cached);
-    check_path("surface column_cache_and_mask", positions, &original, &gated);
+    check_path(
+        "surface column_cache_and_mask",
+        positions,
+        &original,
+        &gated,
+    );
 }
 
 fn feature_positions() -> Vec<ChunkPos> {

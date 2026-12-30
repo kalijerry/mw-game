@@ -99,9 +99,8 @@ impl SurfaceLayers {
         // 红崖和冲积只改写本省列，雅丹的石林锚点还可能落在邻块。
         let reach = (yardang::REACH_HOODOO + SIZE - 1) / SIZE;
         let neighbor_has_yardang = (-reach..=reach).any(|dz| {
-            (-reach..=reach).any(|dx| {
-                (dx, dz) != (0, 0) && mask(ox + dx * SIZE, oz + dz * SIZE) & yardang != 0
-            })
+            (-reach..=reach)
+                .any(|dx| (dx, dz) != (0, 0) && mask(ox + dx * SIZE, oz + dz * SIZE) & yardang != 0)
         });
         if neighbor_has_yardang {
             own | yardang

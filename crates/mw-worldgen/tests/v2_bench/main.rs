@@ -17,9 +17,7 @@ use mw_worldgen::generator::{Stage, WorldGen};
 use mw_worldgen::stages::TerrainStage;
 use mw_worldgen::Palette;
 
-#[path = "v2_bench/cache.rs"]
 mod cache;
-#[path = "v2_bench/layers.rs"]
 mod layers;
 
 use layers::{CaveLayers, SurfaceLayers};
