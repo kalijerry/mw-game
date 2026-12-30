@@ -38,13 +38,13 @@ pub enum Refuse {
     BadPose,
 }
 
-fn check_size(grid: &Grid) -> Result<(), Refuse> {
+fn check_size(grid: &Grid) -> Result<(Cell3, Cell3), Refuse> {
     let (lo, hi) = grid.bounds().ok_or(Refuse::Empty)?;
     let size: [i64; 3] = std::array::from_fn(|i| i64::from(hi[i]) - i64::from(lo[i]) + 1);
     let too_big = lo.iter().chain(&hi).any(|v| v.abs() > 4 * LONGEST)
         || size.iter().any(|&s| s > i64::from(LONGEST))
         || size.iter().product::<i64>() > ROOMIEST;
-    (!too_big).then_some(()).ok_or(Refuse::TooBig)
+    (!too_big).then_some((lo, hi)).ok_or(Refuse::TooBig)
 }
 
 fn check_cell(c: &Cell) -> Result<(), Refuse> {
@@ -163,17 +163,44 @@ impl World {
             .iter()
             .filter_map(|(_, c)| c.as_ref())
             .try_for_each(check_cell)?;
+        let single = match changes {
+            [(at, cell)] => Some((*at, cell.is_some())),
+            _ => None,
+        };
+        let old_bounds = craft.bounds;
+        // 盒内放格或拆严格内侧的格，不会改变任何一个极值。
+        let stays_in_bounds = single
+            .zip(old_bounds)
+            .is_some_and(|((at, occupied), (lo, hi))| {
+                (0..3).all(|i| {
+                    if occupied {
+                        lo[i] <= at[i] && at[i] <= hi[i]
+                    } else {
+                        lo[i] < at[i] && at[i] < hi[i]
+                    }
+                })
+            });
         let undo = craft.grid.edit_many(changes);
-        let joined = joined::still_whole(&craft.grid, &undo);
-        if !craft.grid.is_empty() {
-            if let Err(e) = check_size(&craft.grid) {
-                let back: Vec<_> = undo.into_iter().rev().collect();
-                craft.grid.edit_many(&back);
-                return Err(e);
+        let bounds = if stays_in_bounds {
+            old_bounds
+        } else if craft.grid.is_empty() {
+            None
+        } else {
+            match check_size(&craft.grid) {
+                Ok(bounds) => Some(bounds),
+                Err(e) => {
+                    let back: Vec<_> = undo.into_iter().rev().collect();
+                    craft.grid.edit_many(&back);
+                    return Err(e);
+                }
             }
-        }
+        };
+        let joined = joined::still_whole(&craft.grid, &undo);
+        let local = single
+            .filter(|_| bounds.is_some() && bounds == old_bounds)
+            .map(|(at, _)| at);
         let mut events = Vec::new();
-        self.settle(id, joined, &mut events);
+        self.settle_edit(id, joined, local, &mut events);
         Ok(events)
     }
 }

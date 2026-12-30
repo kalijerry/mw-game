@@ -123,6 +123,12 @@ pub(in crate::authority) struct Catalog {
     pub(in crate::authority) items: Arc<NameTable>,
     pub(in crate::authority) drops_enabled: bool,
     pub(in crate::authority) explicit_items: bool,
+    /// 各维度共用的只读整机外形表（仅启用战斗包时构建一次）。
+    pub(in crate::authority) combat_hulls: Option<Arc<crate::authority::block_table::WalkDefs>>,
+    /// 各维度共用的只读物理方块定义表（按需构建一次）。
+    pub(in crate::authority) physics_blocks: Option<Arc<crate::authority::wildlife::PhysicsBlocks>>,
+    /// 各维度共用的只读载具方块定义表（含玩法包方块，按需构建一次）。
+    pub(in crate::authority) deck_blocks: Option<Arc<crate::authority::wildlife::PhysicsBlocks>>,
 }
 
 /// 全服物理配置和受力请求。

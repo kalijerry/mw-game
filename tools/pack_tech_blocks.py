@@ -16,8 +16,12 @@ RULES = [(re.compile(pattern), *look.split()) for pattern, look in
          (line.rsplit(" | ", 1) for line in topic_rules("tech") + (PLANT_RULES.rstrip() + TABLE).strip().splitlines())]
 # Shapes of these belong to the small-fixture models; only the surface is set here.
 PLAIN = {"button": "stone", "lever": "stone", "wireless_lever": "stone", "pressure_plate_wood": "planks", "pressure_plate_steel": "tech_hull_top"}
+EXTRA_CARPET_HEX = {"light_gray": "#9d9d97", "gray": "#474f52", "brown": "#835432",
+                    "light_blue": "#3ab3da", "pink": "#f38baa"}
 CARPETS = {"black": RAMPS["coal"], "blue": shades(DYES["blue"]), "green": shades(DYES["green"]), "orange": shades(DYES["orange"]),
-           "purple": shades(DYES["violet"]), "red": shades(DYES["red"]), "white": RAMPS["snow"], "yellow": shades(DYES["yellow"])}
+           "purple": shades(DYES["violet"]), "red": shades(DYES["red"]), "white": RAMPS["snow"], "yellow": shades(DYES["yellow"]),
+           "lime": shades(DYES["lime"]), "cyan": shades(DYES["cyan"]), "magenta": shades(DYES["magenta"]),
+           **{name: shades(color) for name, color in EXTRA_CARPET_HEX.items()}}
 SHELLS = ("cooling_rack", "assembler", "generator", "battery")  # the machines whose faces the placeholders borrow
 SHELL_FRONTS = {name + "_front" for name in SHELLS}
 UNTIERED = {  # parts of the pipe network that the shard tables do not list
