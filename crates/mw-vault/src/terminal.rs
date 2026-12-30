@@ -10,34 +10,52 @@ use crate::Key;
 /// 终端的栏目：物品、流体，或合并显示。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
+    /// 仅显示物品。
     Items,
+    /// 仅显示流体。
     Fluids,
+    /// 同时显示物品与流体。
     Both,
 }
 
+/// 终端条目排序方式。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sort {
+    /// 按显示名称升序（同名称再按编号）。
     Name,
+    /// 按库存数量排序（同数量再按编号）。
     Count,
+    /// 按介质与编号排序。
     Key,
 }
 
+/// 终端列表中的单条资源视图。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
+    /// 资源介质。
     pub medium: Medium,
+    /// 资源编号。
     pub key: Key,
+    /// 本地化显示名称。
     pub name: String,
+    /// 可见总数量。
     pub count: u64,
     /// 没有库存但有工艺卡可做。
     pub craftable: bool,
 }
 
+/// 终端的查询与排序视图状态。
 #[derive(Clone, Debug)]
 pub struct Terminal {
+    /// 当前选中的介质栏目。
     pub tab: Tab,
+    /// 搜索关键字。
     pub search: String,
+    /// 当前排序依据。
     pub sort: Sort,
+    /// 是否逆序排列。
     pub descending: bool,
+    /// 是否仅显示可自动合成的资源。
     pub craftable_only: bool,
 }
 
@@ -53,6 +71,7 @@ impl Default for Terminal {
     }
 }
 
+/// 终端存取操作被拒绝的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Denied {
     /// 操作者没有这项权限。
@@ -60,7 +79,10 @@ pub enum Denied {
     /// 存不进去，原因照实给。
     Refused(Refusal),
     /// 网络里没有这么多。
-    Short { have: u64 },
+    Short {
+        /// 网络中当前可见的数量。
+        have: u64,
+    },
 }
 
 impl Terminal {

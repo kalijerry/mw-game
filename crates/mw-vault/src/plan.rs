@@ -13,12 +13,17 @@ use crate::card::{Card, CardBook, CardId};
 use crate::media::Medium;
 use crate::Key;
 
+/// 资源标识 `(介质, 种类编号)`。
 pub type Res = (Medium, Key);
 
+/// 单条制作需求。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Request {
+    /// 需求资源的介质。
     pub medium: Medium,
+    /// 需求资源的编号。
     pub key: Key,
+    /// 需求数量（物品按件，流体按毫升）。
     pub qty: u64,
 }
 
@@ -51,27 +56,36 @@ impl Chooser for Overrides {
     }
 }
 
+/// 计划中的一个制作步骤。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Step {
+    /// 选用的工艺卡编号。
     pub card: CardId,
+    /// 需要执行的批次数。
     pub batches: u64,
     /// 展开深度，原料一侧最深。
     pub depth: u32,
 }
 
+/// 计划展开失败的硬错误。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlanError {
+    /// 请求列表为空或存在零数量需求。
     InvalidRequest,
+    /// 选择器返回了不在候选列表中的工艺卡。
     InvalidChoice,
+    /// 批次数、深度或总量发生溢出。
     Overflow,
 }
 
+/// 展开后的制作计划（预览只读结果）。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Plan {
     /// 非缺料错误，禁止确认半份计划。
     pub error: Option<PlanError>,
     /// 从库存里拿的数量。
     pub used: BTreeMap<Res, u64>,
+    /// 计划执行的全部工艺卡步骤。
     pub steps: Vec<Step>,
     /// 缺口，原因可能是没有工艺卡或循环。
     pub missing: BTreeMap<Res, u64>,
