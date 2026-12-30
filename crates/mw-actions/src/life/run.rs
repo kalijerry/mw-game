@@ -41,7 +41,7 @@ fn guard(v: &LifeViews<'_>, req: &LifeRequest) -> Result<(), Reject> {
     match req.action {
         LifeAction::Door { lower } => door::guard(v, req.player, lower),
         LifeAction::Sleep { bed, .. } => sleep::guard(v, req.player, bed),
-        LifeAction::Eat { .. } => v.alive(req.player),
+        LifeAction::Eat { .. } | LifeAction::AutoFeed { .. } => v.alive(req.player),
         _ => Ok(()),
     }
 }
@@ -64,8 +64,16 @@ fn check(
         (PLAYER, LifeAction::Die { .. }) => die::check_player(v, who, plans),
         (TERRAIN, LifeAction::Die { .. }) => die::check_terrain(v, plans),
         (CONTAINERS, LifeAction::Die { .. }) => die::check_containers(v, plans),
-        (DIET, LifeAction::Eat { slot }) => eat::check_diet(v, who, *slot, plans),
-        (PLAYER, LifeAction::Eat { slot }) => eat::check_player(v, who, *slot, plans),
+        (DIET, LifeAction::Eat { slot }) => {
+            eat::check_diet(v, who, eat::legacy_source(v, who, *slot)?, plans)
+        }
+        (DIET, LifeAction::AutoFeed { source }) => eat::check_diet(v, who, *source, plans),
+        (PLAYER, LifeAction::Eat { slot }) => {
+            eat::check_player(v, who, eat::legacy_source(v, who, *slot)?, false, plans)
+        }
+        (PLAYER, LifeAction::AutoFeed { source }) => {
+            eat::check_player(v, who, *source, true, plans)
+        }
         (VITALS, LifeAction::Damage { amount, cause }) => {
             vit::check_damage(v, who, *amount, *cause, plans)
         }

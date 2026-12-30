@@ -1,5 +1,6 @@
 //! 生命与世界类操作的请求。
 
+use mw_items::survival_qol::FeedSource;
 use mw_mod_vitals::{DamageSource, Surroundings};
 use mw_runtime::action::Pin;
 use mw_world::Coord;
@@ -60,6 +61,11 @@ pub enum LifeAction {
         /// 主背包格号。
         slot: u16,
     },
+    /// 权威背包升级自动进食，扣除选中的那一格。
+    AutoFeed {
+        /// 选中的收纳包或主背包格。
+        source: FeedSource,
+    },
     /// 受到伤害，`amount` 是护甲处理后的点数。
     Damage {
         /// 点数。
@@ -87,7 +93,7 @@ impl LifeAction {
             Self::Door { .. } => LifeKind::Door,
             Self::Sleep { .. } => LifeKind::Sleep,
             Self::Die { .. } => LifeKind::Die,
-            Self::Eat { .. } => LifeKind::Eat,
+            Self::Eat { .. } | Self::AutoFeed { .. } => LifeKind::Eat,
             Self::Damage { .. } => LifeKind::Damage,
             Self::Tick { .. } => LifeKind::Tick,
         }
