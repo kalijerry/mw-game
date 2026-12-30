@@ -21,6 +21,12 @@ const STOCK: u32 = 32;
 impl Bot {
     /// 让背包里没留用的原木到 `n` 根。
     pub(crate) fn fell(&mut self, n: u32) -> Result<(), Stuck> {
+        let out = self.fell_inner(n);
+        self.return_to_floor();
+        out
+    }
+
+    fn fell_inner(&mut self, n: u32) -> Result<(), Stuck> {
         while self.free("log") < n {
             if self.late() {
                 return Err(format!("超过时限还差 {} 根原木", n - self.free("log")));
@@ -50,6 +56,16 @@ impl Bot {
             }
         }
         Ok(())
+    }
+
+    /// 砍完树或敲完树冠后回到岛面高度（`FLOOR + 1`），免得滞留在树干/树叶上导致后续摆机找不到地。
+    fn return_to_floor(&mut self) {
+        let me = self.cell();
+        if me.y <= FLOOR + 1 {
+            return;
+        }
+        let goal = crate::path::mid(BlockPos::new(0, FLOOR + 1, 0));
+        let _ = self.go(goal, &|bot, p| p.y == FLOOR + 1 && bot.stands(p));
     }
 
     /// 困在树叶里、被低垂树叶顶头或站在高处树冠上时，主动敲开脱困。
@@ -130,9 +146,8 @@ impl Bot {
             if self.reach(at).and_then(|()| self.break_cell(at)).is_ok() {
                 any = true;
                 broken += 1;
-                if !is_leaves {
-                    self.pick_up(item, had);
-                } else if broken.is_multiple_of(6)
+                if !is_leaves
+                    || broken.is_multiple_of(6)
                     || item_id.is_some_and(|id| self.game.loose_items().any(|d| d.item == id.0))
                 {
                     self.pick_up(item, had);
@@ -180,9 +195,7 @@ impl Bot {
                 !self.is_solid(up)
                     && !self.wet(up)
                     && self.sunlit(up)
-                    && up.x.abs() <= 8
-                    && up.z.abs() <= 6
-                    && (!self.decked || tree_spot_ok(up, east, &[]))
+                    && tree_spot_ok(up, east, &[])
             })
             .collect();
         sort_tree_spots(&mut spots);
@@ -190,7 +203,7 @@ impl Bot {
             if self.free("sapling_oak") == 0 || self.saplings_in_light() >= target {
                 break;
             }
-            if !tree_spot_ok(at, if self.decked { east } else { east + 2 }, &existing) {
+            if !tree_spot_ok(at, east, &existing) {
                 continue;
             }
             if self.place_firmly("sapling_oak", at).is_ok() {

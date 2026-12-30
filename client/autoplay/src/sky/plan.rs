@@ -113,10 +113,13 @@ pub(super) fn valid_bridge_step(
     dx + dz == 1 && stand.y == at.y + 1 && base_solid && !base_wet && !base_is_leaves
 }
 
-/// 候选种植格是否避开东侧台面外沿且满足与现有树苗的间距要求。
+/// 候选种植格是否落在安全可种区域（原岛内缩一格避开悬空边和东侧台面外沿，或西侧泥土树台预设格），
+/// 且满足与现有树苗的间距要求。
 pub(super) fn tree_spot_ok(spot: BlockPos, east: Coord, existing: &[BlockPos]) -> bool {
-    // 东侧留出两格缓冲，避免普通圆冠和宽冠大面积压到圆石机器台面上。
-    if spot.x > east - 2 {
+    let on_west_grove = GROVE_DIRT_SPOTS.contains(&(spot.x, spot.z));
+    // 原岛四周留出一格护边，东侧再留两格缓冲，避免树冠压到圆石台面或掉落物坠入虚空。
+    let on_inner_island = spot.x.abs() <= 3 && spot.z.abs() <= 3 && spot.x <= east - 2;
+    if !on_west_grove && !on_inner_island {
         return false;
     }
     !existing
@@ -235,10 +238,12 @@ mod tests {
     #[test]
     fn tree_spots_stay_clear_of_east_deck_and_keep_spacing() {
         let existing = vec![BlockPos::new(-3, 65, -3)];
+        assert!(!tree_spot_ok(BlockPos::new(-4, 65, -4), 4, &existing));
         assert!(!tree_spot_ok(BlockPos::new(3, 65, -3), 4, &existing));
         assert!(!tree_spot_ok(BlockPos::new(-3, 65, -1), 4, &existing));
         assert!(tree_spot_ok(BlockPos::new(2, 65, -3), 4, &existing));
         assert!(tree_spot_ok(BlockPos::new(-7, 65, -5), 4, &existing));
+        assert!(!tree_spot_ok(BlockPos::new(-8, 65, -5), 4, &existing));
 
         let mut spots = vec![
             BlockPos::new(2, 65, -3),
