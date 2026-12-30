@@ -102,7 +102,16 @@ pub(super) struct History {
 impl History {
     fn advance_hits(&mut self, now: Option<&Snapshot>) {
         self.hit_frame = self.hit_frame.saturating_add(1);
-        let unchanged = now.is_some() && now == self.hit_last.as_ref();
+        let unchanged = self.hit_last.as_ref().zip(now).is_some_and(|(a, b)| {
+            a.eye == b.eye
+                && a.camera == b.camera
+                && a.sizes == b.sizes
+                && a.revisions == b.revisions
+                && a.environment == b.environment
+                && a.effects == b.effects
+                && a.tracing == b.tracing
+                && a.method == b.method
+        });
         self.hit_ready = self.hit_progress.advance(unchanged);
         self.hit_last = now.cloned();
     }
@@ -147,11 +156,11 @@ impl VoxelRenderer {
         (grid, tracing): (Option<&VoxelGrid>, Tracing),
     ) -> bool {
         let sampling = sampling();
-        let hits = self.active().light_hits.is_some();
-        if sampling == Sampling::Full && !hits {
+        let hit_layout = self.layouts.hit_fallback.is_some();
+        if sampling == Sampling::Full && !hit_layout {
             return false;
         }
-        let path = sampling == Sampling::Layered;
+        let hits = self.active().light_hits.is_some();
         let sky = self.sky_override.unwrap_or(*sky);
         let still = frame.moving.is_empty()
             && !self.dynamic.has_draw()
@@ -191,9 +200,11 @@ impl VoxelRenderer {
                     method,
                 }
             });
-        if hits {
+        if hit_layout {
+            // 主场景只提交到常规绘制、没有进入反射模型树的动态对象须整帧回退。
+            // 已进入树的物体逐条射线检查。天空和手灯使用当帧数据重新打光。
             self.reflection_history
-                .advance_hits(now.as_ref().filter(|_| still));
+                .advance_hits(now.as_ref().filter(|_| hits && frame.moving.is_empty()));
         }
         match sampling {
             Sampling::Full => false,

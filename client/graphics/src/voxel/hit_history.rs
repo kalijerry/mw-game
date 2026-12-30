@@ -5,8 +5,8 @@ use std::{borrow::Cow, sync::OnceLock};
 use wgpu::*;
 
 pub(super) const BINDING: u32 = 18;
-const HEADER: u64 = 16;
-const CANDIDATE: u64 = 24;
+const HEADER: u64 = 20;
+const CANDIDATE: u64 = 28;
 
 fn flag(name: &str) -> bool {
     std::env::var_os(name).is_some_and(|v| v == "1")
@@ -80,7 +80,7 @@ pub(super) fn buffer(device: &Device, size: [u32; 2]) -> Option<Buffer> {
 pub(super) fn begin(queue: &Queue, buffer: &Buffer, stamp: u32) -> bool {
     static COUNT: OnceLock<bool> = OnceLock::new();
     let count = stamp != 0 && stamp % 16 < 2 && *COUNT.get_or_init(|| flag("MW_HIT_REUSE_COUNT"));
-    let header = [stamp, u32::from(count), 0, 0];
+    let header = [stamp, u32::from(count), 0, 0, 0];
     queue.write_buffer(buffer, 0, bytemuck::cast_slice(&header));
     count
 }
@@ -88,19 +88,19 @@ pub(super) fn begin(queue: &Queue, buffer: &Buffer, stamp: u32) -> bool {
 pub(super) fn count(device: &Device, encoder: &mut CommandEncoder, buffer: &Buffer, stamp: u32) {
     let output = device.create_buffer(&BufferDescriptor {
         label: Some("reflection hit counters"),
-        size: 8,
+        size: 12,
         usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
-    encoder.copy_buffer_to_buffer(buffer, 8, &output, 0, 8);
+    encoder.copy_buffer_to_buffer(buffer, 8, &output, 0, 12);
     let mapped = output.clone();
     encoder.map_buffer_on_submit(&output, MapMode::Read, .., move |result| {
         if result.is_ok() {
             let slice = mapped.slice(..).get_mapped_range();
             let counts: &[u32] = bytemuck::cast_slice(&slice);
             eprintln!(
-                "reflection hit reuse frame {stamp}: sampled eligible {}, accepted {} (1/16 of cache pixels)",
-                counts[0], counts[1]
+                "reflection hit reuse frame {stamp}: sampled eligible {}, accepted {}, accepted on full-sampling frames {} (1/16 of cache pixels)",
+                counts[0], counts[1], counts[2]
             );
             drop(slice);
             mapped.unmap();
@@ -116,6 +116,6 @@ mod tests {
     fn quarter_storage_includes_partial_edge_groups() {
         assert_eq!(bytes([1, 1]), HEADER + CANDIDATE);
         assert_eq!(bytes([5, 3]), HEADER + 6 * CANDIDATE);
-        assert_eq!(bytes([1664, 890]), 8_885_776);
+        assert_eq!(bytes([1664, 890]), 10_366_740);
     }
 }
