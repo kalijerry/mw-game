@@ -1,0 +1,19 @@
+{
+  "names": {
+    "extractor_controller": "地壳萃取塔控制器",
+    "extractor_casing_t6": "萃取塔塔架节",
+    "extractor_drill_head": "萃取塔钻头模块",
+    "extractor_focus_medium": "定向介质"
+  },
+  "fluids": ["extractor_focus_medium"],
+  "fluid_recipes": [
+    {
+      "key": "extractor_focus_medium",
+      "station": "chem_controller",
+      "inputs": [["nitrogen", 3000], ["hydrogen", 1000]],
+      "outputs": [["extractor_focus_medium", 1000]],
+      "time_ms": 8000,
+      "energy": 1600
+    }
+  ]
+}

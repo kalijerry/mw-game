@@ -1,9 +1,12 @@
+//! 领地圈占、退领、权限校验与敌对生成查询。
+
 use crate::{
     minimum, Action, ClaimError, ClaimError::*, ClaimRect, Col, DenyReason, PlayerId, Registry,
     TeamId, Tier, Verdict, BASE_QUOTA,
 };
 use mw_world::{coord, BlockPos, CHUNK_SIZE};
 impl Registry {
+    /// 返回队伍当前 `(已用区块数, 额度上限)`；队伍不存在时返回 `(0, 0)`。
     pub fn quota(&self, t: TeamId) -> (u32, u32) {
         self.teams.get(&t).map_or((0, 0), |team| {
             (team.used, team.members.saturating_mul(BASE_QUOTA))
@@ -16,9 +19,11 @@ impl Registry {
             None => Err(NotInTeam),
         }
     }
+    /// 为操作者所属队伍圈占单个区块列。
     pub fn claim(&mut self, by: PlayerId, c: Col) -> Result<(), ClaimError> {
         self.claim_rect(by, c, c).map(|_| ())
     }
+    /// 按闭区间矩形批量圈占区块列，返回新占领的区块数。
     pub fn claim_rect(&mut self, by: PlayerId, a: Col, b: Col) -> Result<u32, ClaimError> {
         let id = self.member(by)?;
         let (used, cap) = self.quota(id);
@@ -53,6 +58,7 @@ impl Registry {
         }
         Ok(new)
     }
+    /// 释放操作者所属队伍占领的单个区块列。
     pub fn unclaim(&mut self, by: PlayerId, c: Col) -> Result<(), ClaimError> {
         let id = self.member(by)?;
         if self.claims.get(&c) != Some(&id) {
@@ -62,9 +68,11 @@ impl Registry {
         self.claims.remove(&c);
         Ok(())
     }
+    /// 返回方块坐标所在领地的队伍编号；无主时返回 `None`。
     pub fn owner_at(&self, p: BlockPos) -> Option<TeamId> {
         self.claims.get(&Col::of(p)).copied()
     }
+    /// 校验玩家在方块坐标处执行指定操作的权限。
     pub fn check(&self, who: PlayerId, p: BlockPos, a: Action) -> Verdict {
         let Some(id) = self.owner_at(p) else {
             return Verdict::Allow;
@@ -84,9 +92,11 @@ impl Registry {
             Verdict::Deny(DenyReason::NeedTier { have, need })
         }
     }
+    /// 判断玩家是否可在边界方块坐标处放置方块。
     pub fn can_place_boundary(&self, who: PlayerId, p: BlockPos) -> bool {
         self.check(who, p, Action::Place) == Verdict::Allow
     }
+    /// 判断方块坐标处是否允许生成敌对生物。
     pub fn hostile_spawn_allowed(&self, p: BlockPos) -> bool {
         self.owner_at(p)
             .is_none_or(|id| !self.teams[&id].flags.no_hostile_spawn)

@@ -33,8 +33,12 @@ impl Ui {
             }
             return;
         }
-        self.shifted_screen(data, player, machine, out);
+        let defer_workbench_tip = self.scope.recipe_panel && !self.overlay_hidden;
+        let workbench_tip = self.shifted_screen(data, player, machine, out, defer_workbench_tip);
         let Some(lay) = self.layout_3col() else {
+            if let Some((stack, x, y)) = workbench_tip {
+                crate::tips::draw_item_tooltip(out, data.items, stack, x, y, self.size);
+            }
             self.draw_overlay_restore(out);
             return;
         };
@@ -135,5 +139,19 @@ impl Ui {
             );
         }
         self.draw_pad_atlas_overlay(lay, place, &data, player, out);
+        if let Some((stack, x, y)) = workbench_tip {
+            // 窄屏抽屉可以盖住工作台格子，此时让可见的控件接管提示。
+            let covered = lay.rail.contains(x, y)
+                || lay.right_dock.is_some_and(|r| r.contains(x, y))
+                || lay.dock_toggle.is_some_and(|r| r.contains(x, y));
+            if !covered
+                && !self.dock.window.is_open()
+                && !self.rail.is_dragging()
+                && self.rail.preset.is_none()
+                && self.col_nav.action_menu.is_none()
+            {
+                crate::tips::draw_item_tooltip(out, data.items, stack, x, y, self.size);
+            }
+        }
     }
 }

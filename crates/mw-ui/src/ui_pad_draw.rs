@@ -86,6 +86,9 @@ impl Ui {
         player: &PlayerInv,
         out: &mut DrawList,
     ) {
+        if self.draw_plan_overlay(lay, data, player, out) {
+            return;
+        }
         if let Some(toggle) = lay.dock_toggle {
             let hover = toggle.contains(self.dock.pointer.0, self.dock.pointer.1);
             button_state(

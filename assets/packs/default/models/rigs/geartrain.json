@@ -1,0 +1,72 @@
+{
+  "gear_shaft": {
+    "size": [1, 1, 1],
+    "groups": [
+      {
+        "ops": [{"spin": {"axis": "z", "pivot": [8, 8, 8], "period": 1}}],
+        "solids": [
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 1.6, "span": [0, 16], "sides": 8}, "tex": {"all": "rig_steel", "cap": "rig_bright"}},
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 2.2, "span": [2, 3.5], "sides": 8}, "tex": {"all": "rig_graphite"}},
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 2.2, "span": [12.5, 14], "sides": 8}, "tex": {"all": "rig_graphite"}},
+          {"box": [9.2, 7.65, 4, 9.65, 8.35, 12], "tex": {"all": "rig_brass"}}
+        ]
+      }
+    ]
+  },
+  "gear_small": {
+    "size": [1, 1, 1],
+    "groups": [
+      {
+        "ops": [{"spin": {"axis": "z", "pivot": [8, 8, 8], "period": 1}}],
+        "solids": [
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 1.6, "span": [0, 16], "sides": 8}, "tex": {"all": "rig_steel"}},
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 2.8, "span": [5.8, 10.2], "sides": 12}, "tex": {"all": "rig_graphite", "cap": "rig_bright"}},
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 6.65, "hollow": 4.85, "span": [6.45, 9.55], "sides": 16}, "tex": {"all": "rig_brass"}},
+          {"box": [2.5, 7.2, 6.85, 13.5, 8.8, 9.15], "tex": {"all": "rig_steel"}},
+          {"box": [7.2, 2.5, 6.85, 8.8, 13.5, 9.15], "tex": {"all": "rig_steel"}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 45, "pivot": [8, 8, 8]}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 90, "pivot": [8, 8, 8]}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 135, "pivot": [8, 8, 8]}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 180, "pivot": [8, 8, 8]}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 225, "pivot": [8, 8, 8]}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 270, "pivot": [8, 8, 8]}},
+          {"box": [14.1, 6.85, 6.45, 16.55, 9.15, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 315, "pivot": [8, 8, 8]}}
+        ]
+      }
+    ]
+  },
+  "gear_large": {
+    "size": [1, 1, 1],
+    "groups": [
+      {
+        "ops": [{"spin": {"axis": "z", "pivot": [8, 8, 8], "period": 1}}],
+        "solids": [
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 1.6, "span": [0, 16], "sides": 8}, "tex": {"all": "rig_steel"}},
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 3.55, "span": [5.25, 10.75], "sides": 12}, "tex": {"all": "rig_graphite", "cap": "rig_bright"}},
+          {"drum": {"axis": "z", "at": [8, 8, 8], "radius": 14.05, "hollow": 11.65, "span": [6.45, 9.55], "sides": 32}, "tex": {"all": "rig_brass"}},
+          {"box": [-4.8, 7.05, 6.85, 20.8, 8.95, 9.15], "tex": {"all": "rig_steel"}},
+          {"box": [-4.8, 7.05, 6.85, 20.8, 8.95, 9.15], "tex": {"all": "rig_steel"}, "turn": {"axis": "z", "deg": 45, "pivot": [8, 8, 8]}},
+          {"box": [-4.8, 7.05, 6.85, 20.8, 8.95, 9.15], "tex": {"all": "rig_steel"}, "turn": {"axis": "z", "deg": 90, "pivot": [8, 8, 8]}},
+          {"box": [-4.8, 7.05, 6.85, 20.8, 8.95, 9.15], "tex": {"all": "rig_steel"}, "turn": {"axis": "z", "deg": 135, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 22.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 45, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 67.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 90, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 112.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 135, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 157.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 180, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 202.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 225, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 247.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 270, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 292.5, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 315, "pivot": [8, 8, 8]}},
+          {"box": [21.4, 6.8, 6.45, 23.96, 9.2, 9.55], "tex": {"all": "rig_brass"}, "turn": {"axis": "z", "deg": 337.5, "pivot": [8, 8, 8]}}
+        ]
+      }
+    ]
+  }
+}

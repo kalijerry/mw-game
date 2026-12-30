@@ -1,8 +1,12 @@
+//! 日照系数曲线、晴雨日照发电积分与恒定负载储能估算。
+
 use crate::{bounded, Mu, Units};
+/// 单个昼夜周期的总时长，单位毫秒。
 pub const DAY_MS: u64 = 1_200_000;
 const DAWN: u64 = 120_000;
 const DUSK: u64 = 600_000;
 
+/// 返回一天中 `ms_in_day` 时刻（按 [`DAY_MS`] 取模）的日照系数千分比（0 至 1000）。
 pub fn sun_coefficient_permille(ms_in_day: u64) -> u64 {
     let t = ms_in_day % DAY_MS;
     match t {
@@ -26,6 +30,7 @@ fn partial(peak: Units, ms: u64, rain: bool) -> u128 {
     u128::from(area) * u128::from(peak) * if rain { 2 } else { 5 } / u128::from(10 * DAWN)
 }
 
+/// 计算 `[from_ms, to_ms)` 区间内的日照累计发电毫单位；`rain` 为 `true` 时按晴天的 40% 折算。
 pub fn solar_energy_mu(peak: Units, from_ms: u64, to_ms: u64, rain: bool) -> Mu {
     if to_ms <= from_ms {
         return 0;
