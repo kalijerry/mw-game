@@ -96,6 +96,7 @@ const SKY_SHIP_CHEST_ENTRIES: [LootEntry; 12] = [
     entry("base:inscribed_bow", 65, 1, 1),
 ];
 
+/// 折跃果林储藏箱战利品表。
 pub const WARP_GROVE_CACHE_LOOT: WeightedLootTable = WeightedLootTable {
     id: "void:warp_grove_cache",
     rolls_min: 2,
@@ -103,6 +104,7 @@ pub const WARP_GROVE_CACHE_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &WARP_GROVE_ENTRIES,
 };
 
+/// 终境城高塔宝箱战利品表。
 pub const VOID_CITY_TOWER_LOOT: WeightedLootTable = WeightedLootTable {
     id: "void:void_city_tower",
     rolls_min: 3,
@@ -110,6 +112,7 @@ pub const VOID_CITY_TOWER_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &VOID_CITY_TOWER_ENTRIES,
 };
 
+/// 浮空帆舰船舱宝藏箱战利品表。
 pub const SKY_SHIP_CHEST_LOOT: WeightedLootTable = WeightedLootTable {
     id: "void:sky_ship_chest",
     rolls_min: 4,
@@ -117,6 +120,7 @@ pub const SKY_SHIP_CHEST_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &SKY_SHIP_CHEST_ENTRIES,
 };
 
+/// 全部 3 张终境战利品表集合。
 pub const ALL_VOID_LOOT_TABLES: [&WeightedLootTable; 3] = [
     &WARP_GROVE_CACHE_LOOT,
     &VOID_CITY_TOWER_LOOT,
@@ -143,7 +147,9 @@ pub fn inscribed_gear_chance_bps(table: &WeightedLootTable) -> u32 {
 /// 浮空帆舰船舱完整结算：固定奖励 + 船舱宝藏箱加权抽取。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkyShipCabinLoot {
+    /// 船舱固定产出清单。
     pub fixed: Vec<LootStack>,
+    /// 船舱宝藏箱随机抽取结果。
     pub chest: Vec<LootStack>,
 }
 

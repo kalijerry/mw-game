@@ -12,12 +12,17 @@ use mw_worldgen::terrain::{HeightSource, SEA_LEVEL};
 /// 一个确定性落点的结构锚点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SurfaceSiteAnchor {
+    /// 结构类型。
     pub kind: SurfaceStructureKind,
+    /// 锚点中心世界 X 坐标。
     pub x: i64,
+    /// 锚点地表基准 Y 坐标。
     pub y: i64,
+    /// 锚点中心世界 Z 坐标。
     pub z: i64,
     /// 未旋转前的原始尺寸 `[width_x, height_y, depth_z]`。
     pub size: [i64; 3],
+    /// 地表基准面以下的地下室/地基深度。
     pub depth_below_ground: i64,
     /// 顺时针 90° 旋转次数（`0..4`）。
     pub rotation: u8,
@@ -25,6 +30,7 @@ pub struct SurfaceSiteAnchor {
     pub site_key: u64,
     /// 仅当 `kind == SurfaceStructureKind::AbandonedCamp` 时为 `Some`。
     pub camp_theme: Option<CampTheme>,
+    /// 该结构关联的战利品表引用 ID 列表。
     pub loot_tables: &'static [&'static str],
 }
 
