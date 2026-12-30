@@ -12,7 +12,7 @@ use mw_ui::settings::GraphicsBackend;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
     application::ApplicationHandler,
-    event::{DeviceEvent, DeviceId, WindowEvent},
+    event::{DeviceEvent, DeviceId, StartCause, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop},
     window::{Window, WindowId},
 };
@@ -143,10 +143,14 @@ impl App {
     /// 把窗口事件交给当前场景。
     pub(super) fn handle_window_event(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
         self.track_window(&event);
-        if self.asleep && matches!(event, WindowEvent::RedrawRequested) {
-            return;
-        }
         if matches!(event, WindowEvent::RedrawRequested) {
+            if self.asleep
+                || !self
+                    .pacer()
+                    .is_some_and(|(pacer, _)| pacer.begin_frame(super::Instant::now()))
+            {
+                return;
+            }
             self.pump_agent(events);
         }
         match self.scene.take() {
@@ -190,6 +194,15 @@ impl App {
 }
 
 impl ApplicationHandler for App {
+    fn new_events(&mut self, _: &ActiveEventLoop, cause: StartCause) {
+        let started = match cause {
+            StartCause::ResumeTimeReached { start, .. }
+            | StartCause::WaitCancelled { start, .. } => Some(start),
+            _ => None,
+        };
+        self.finish_pace_wait(started);
+    }
+
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.scene.is_none() {
             match Shell::open_sized_with_backend(events, self.compat, [1280., 800.], self.backend)

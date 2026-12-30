@@ -9,6 +9,7 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
+        crate::trace::waited(self.pacer.take_waited());
         crate::trace::begin(now);
         let whole = mw_telemetry::trace::Span::named("main");
         let dt = self.catch_up(now, self.pacer.background())?;
@@ -227,8 +228,7 @@ impl Play {
         self.finish_ui_frame(events);
         self.serve_keymap_request();
         self.watch_quality();
-        self.limit_rate();
-        self.window.request_redraw();
+        self.schedule_frame(now);
         drop(whole);
         crate::trace::ended(Instant::now());
         Ok(())
