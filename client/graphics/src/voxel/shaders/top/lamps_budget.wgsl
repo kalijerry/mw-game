@@ -60,6 +60,44 @@ fn budget_offer(pool: ptr<function, LampReservoir>, item: LampCandidate, seed: u
     (*pool).count = count;
 }
 
+// 少灯时按原来的能量稳定排序。槽号只占 6 位，回退时最多重算四盏灯的能量。
+// 前 picks-1 盏固定保留；若正好有 picks 盏，最后一盏是原抽签唯一的候选。
+fn budget_sparse_lamps(s: Skin, eye_to: vec3<f32>, world: vec3<f32>, face: vec3<f32>,
+                       block: f32, picks: u32, packed: u32, count: u32,
+                       was: MoreLamps) -> MoreLampPicks {
+    var best = vec4(0.);
+    var which = vec4(0u);
+    for (var j = 0u; j < 4u; j++) {
+        if j >= count { break; }
+        let k = (packed >> (6u * j)) & 63u;
+        let lamp = near.more[k];
+        let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
+        let w = lamp_weight(lamp, to, face, s.thin);
+        if w > best.x {
+            best = vec4(w, best.xyz); which = vec4(k, which.xyz);
+        } else if w > best.y {
+            best = vec4(best.x, w, best.yz); which = vec4(which.x, k, which.yz);
+        } else if w > best.z {
+            best = vec4(best.xy, w, best.z); which = vec4(which.xy, k, which.z);
+        } else {
+            best.w = w; which.w = k;
+        }
+    }
+    if best.x < 1e-4 { return MoreLampPicks(which, vec4(0.), was); }
+
+    var sum = was;
+    var gain = clamp(best / vec4(1e-5), vec4(0.), vec4(1.));
+    if count == picks {
+        let slot = picks - 1u;
+        let w = best[slot];
+        gain[slot] = w / max(w, 1e-9);
+        let lamp = near.more[which[slot]];
+        let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
+        sum.known = max(sum.known, lamp_known(lamp, to, block));
+    }
+    return MoreLampPicks(which, gain, sum);
+}
+
 fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
                      face: vec3<f32>, block: f32, pixel: vec2<f32>, picks: i32,
                      bounced: Bounced, candidates: vec2<u32>) -> MoreLampPicks {
@@ -67,6 +105,8 @@ fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
     var pool = LampReservoir(0., 0u, empty, empty);
     var kept = empty;
     var keep_rank = 0.;
+    var sparse_slots = 0u;
+    var known_unlit = 0.;
     var out = MoreLamps(vec3(0.), 0., bounced);
     let px = vec2<u32>(floor(pixel));
     let seed = budget_hash(px.x * 0x1f123bb5u ^ px.y * 0x5f356495u ^ u32(tracing.turn) * 0x27d4eb2du);
@@ -87,10 +127,14 @@ fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         // 方块光亮度和反弹色随整张候选清单，避免抽签造成暗处呼吸。
         out.bounced = bounce_of(out.bounced, lamp, to, block);
-        out.known = max(out.known, lamp_known(lamp, to, block));
+        let known = lamp_known(lamp, to, block);
+        out.known = max(out.known, known);
         let d = length(to);
         let energy = lamp_energy(lamp, to, face, s.thin, d);
-        if energy <= 0. { continue; }
+        if energy <= 0. {
+            known_unlit = max(known_unlit, known);
+            continue;
+        }
         let weight = budget_weight(s, v, surface, to / max(d, 1e-3), energy);
         let rank = weight * (2. - smoothstep(2., 5., d));
         var item = LampCandidate(k, weight);
@@ -100,11 +144,14 @@ fn pick_budget_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, world: vec3<f32>,
             keep_rank = rank;
         }
         if item.weight > 0. { budget_offer(&pool, item, seed); }
+        if pool.count < u32(picks) { sparse_slots |= k << (6u * pool.count); }
     }
 
-    // 蓄水池少算了固定保留的那盏。几何过滤后若每盏都查得过来，保留原路径。
+    // 蓄水池少算了固定保留的那盏。少灯路径重用已有清单与反弹色。
     if pool.count < u32(picks) {
-        return pick_more_lamps(s, eye_to, world, face, block, pixel, picks, bounced, candidates);
+        out.known = known_unlit;
+        let count = pool.count + select(0u, 1u, kept.weight > 0.);
+        return budget_sparse_lamps(s, eye_to, world, face, block, u32(picks), sparse_slots, count, out);
     }
     var drawn = pool.by_weight;
     if budget_random(seed ^ 0xa511e9b3u) < LAMP_EXPLORATION { drawn = pool.by_count; }
