@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"icon_close","resolution":{"width":16,"height":16},"elements":[{"uuid":"f173fe5e-bdbd-51c8-a5c7-765042226de0","name":"icon_close","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["f173fe5e-bdbd-51c8-a5c7-765042226de0"],"groups":[],"textures":[{"uuid":"8c1ca5c3-f77a-50aa-95af-3bd817619d74","id":"0","name":"icon_close.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnUlEQVR4nGNgGGjACGNwC4j8h7G/fnjDiE0xNjWMMIk3TVVwhSJ1bRiG4FLDhKzo5YEjDC8PHGF401SFYhtMM0weGTDBnCNS18Yg7mADNwjdEIJhgG4TAwMDg7iDDYNIXRsDNjGUMMBnCDJA1wz3AiUAxQBsXtDedwhv2DDh0wxzLr4AZiKkmZAXWJA5MFvQNUNdgZKQYIDipDzwAACir4ZJZJ5mpAAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "icon_close",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "f173fe5e-bdbd-51c8-a5c7-765042226de0",
+			"name": "icon_close",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"f173fe5e-bdbd-51c8-a5c7-765042226de0"
+	],
+	"textures": [
+		{
+			"uuid": "8c1ca5c3-f77a-50aa-95af-3bd817619d74",
+			"name": "icon_close.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXUlEQVR42mNgGFSAW0DkPwiTJQ+S+D6pD4yxKSIkD1bwICgIjNEVwTTD5PG6At0QojXjMoQkzdgMIVkzxQag+xlXwBKlGRaIRBmCL7SJMgRZEa6ERFQ6IDspDxgAAEl+uv0+poL8AAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "codex"
+}
