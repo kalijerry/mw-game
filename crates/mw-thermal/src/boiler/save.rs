@@ -1,6 +1,9 @@
+//! [`Boiler`] 与 [`SteamEngine`] 的紧凑二进制编解码实现。
+
 use super::*;
 use crate::codec::{Dec, DecodeError, Enc};
 impl Boiler {
+    /// 将锅炉状态编码为带版本与类型标签的字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(2);
         e.byte(self.spec.boxes as u8);
@@ -16,6 +19,7 @@ impl Boiler {
         }
         e.finish()
     }
+    /// 从字节序列解码并校验锅炉状态。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 2)?;
         let spec = match d.byte()? {
@@ -48,11 +52,13 @@ impl Boiler {
 }
 
 impl SteamEngine {
+    /// 将基础蒸汽机状态编码为带版本与类型标签的字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(3);
         e.word(self.credit_mu);
         e.finish()
     }
+    /// 从字节序列解码并校验基础蒸汽机状态。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 3)?;
         let credit_mu = d.word()?;

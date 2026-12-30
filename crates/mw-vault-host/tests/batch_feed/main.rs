@@ -1,6 +1,7 @@
 //! 库网整单送料集成测试：超 9 种料含流体工艺卡、单供料口双机并行分单与副产物回收。
 
 mod atomic_reclaim;
+mod blocking_feed;
 mod rig;
 
 use self::rig::{setup, Rig, M1, M2, PORT, TERM};

@@ -1,9 +1,14 @@
 //! Each machine binds its own tag and format version.
+/// 设备存档字节解码失败的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DecodeError {
+    /// 格式版本号不支持。
     Version,
+    /// 数据提前结束，长度不足。
     Truncated,
+    /// 标签、字段取值或内部不变量无效。
     Invalid,
+    /// 有效载荷之后存在多余字节。
     Trailing,
 }
 
