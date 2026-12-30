@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 
 pub mod cast;
+pub mod crate_mover;
 pub mod field_gear;
 pub mod magic_body_augment_slots;
 pub mod magic_corruption_tier_gear;
