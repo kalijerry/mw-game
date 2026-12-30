@@ -75,7 +75,9 @@ impl SaveRun {
     pub(crate) fn measure(&mut self, layout: &Workload, live: &Factory) -> Sample {
         let before = files(self.store.dir());
         let start = Instant::now();
-        let snapshot = self.pages.snapshot_machines(live, Arc::clone(&layout.names));
+        let snapshot = self
+            .pages
+            .snapshot_machines(live, Arc::clone(&layout.names));
         let capture = start.elapsed();
 
         let opened = self.store.begin_group();

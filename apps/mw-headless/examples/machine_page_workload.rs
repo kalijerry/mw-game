@@ -25,8 +25,7 @@ fn number(arg: Option<&OsStr>, name: &str, default: usize, max: usize) -> usize 
     let Some(arg) = arg else {
         return default;
     };
-    arg
-        .to_str()
+    arg.to_str()
         .and_then(|s| s.parse().ok())
         .filter(|n| (1..=max).contains(n))
         .unwrap_or_else(|| panic!("{name}须在 1..={max} 之间"))
