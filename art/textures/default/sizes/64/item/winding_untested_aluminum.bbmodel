@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "winding_untested_aluminum",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "winding_untested_aluminum",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "ecfc786d-246a-45fd-adb0-4664d8c61901"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ecfc786d-246a-45fd-adb0-4664d8c61901"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "winding_untested_aluminum.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "0fe87acd-b1f3-4fd9-841c-fc3c913d8791",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADp0lEQVR4nO2aP2gUQRTG3w1bBkEUJIIYCCJiyIHpRYIBC1EQYyMWFnYKgmBjIRY2giBoZyFGrBThgkXAI4iVhREuGIJINBKIWBxpLAMn3+oLk8nO7Mzs7OXudn5w3GZ3b773b2Z2ZkMUiUQikUgkInFs8mznxqOnndX2RufTj7X0g3P40IDZL6jiCKo4giqOoIojqOIIqjjCdPHhi9e0f88QPW/M0elz59NzvT4Vsn23rlxM7Yft+DgHoDnboH6Fk2WDyDq5PP+2xseIIqLp2vBuwtlXkyn7ZdUFmpoq6NVuALtckyR0F9QqYPqhCmyzbzUL9EsV+GTfaRqUA9EPVWA7kAvTRS4bNKQ6jb97pQrysq8rf+8K6KUg6JyHvSbHmZqtCB8XEeum80yeXTUXMT6WRWWxzc0/lCRD1C1YT2dPsApgdOUOA+bevKT6ifGtc63Pi+n3mQuXqQx0epwA24pMXETRqBoEZEE25ujoAfq68nvr+kS9TiG5f/d2+q3TYztt20tcxNVuAMfBpempzPvv3HtAZTiv0/PpfsLXec6sXIbIhJqN0Jj0fFasic/gJ5c1SpCNUfvj2MgwhYKXtCY92UYi6th0h8TWADnrMqaMm9bhvoSuMOFy80Krpb02PTWx7e+yRn+dnu94k7j+AEFAJZiCUcboD3jQ1dnVlQBkiSEbr94tbDs3MzNDZZGll9Vl8VCEMcw0DiQ+BnB2TRmRmX/2xPsxefLq9VLXGonPj5DdtZUvxnuO/w/S45vXCq0REDy858sL9pJSlawfPABLln2tqONqW0dOnjJWguywrY1OAZAbhZiuAjAnf/vwvmsrQ+ipM45t9p2mQW7UpfF+QLjcPGjOB3s1ljclhSaknqCKI0I0ggUKL1IApi18QrRto5f1jGI7EwhXcZdH3BBBsA0m7HJ13mkalLfGIWT7FFhmJTDsuM/jd811P0COLp4FsramMDeH3g3iHSGd3qHRsR33//q5mn4HWws0Zxs0fHhkx/mN9TZ9XG+nx3sP7qOyydLjKZoTxM7nkfhshKrACHWnpszVYJaeXJmy83k7QoIGDNvMO3WBZUMVoP+hXyIT8tRUxlMjxhydXpbzNtvjiasRLIKxAAOPuij6Z9S401Rki1Fv8bvXuwFhK642iEBwMHhXVt6mztsvKEKWHl7Q+FDzNULuEjrxrKmpKAi6Ts/1tRgovG5HIPIMCo1Oz2cfokYB6db/CuzGq/hIJBKJRCI0cPwF7y0UXZBvTHgAAAAASUVORK5CYII="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}

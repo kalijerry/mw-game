@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "winding_aluminum",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "winding_aluminum",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "43d3ef85-bbd5-4c5f-9776-202acdc493bb"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"43d3ef85-bbd5-4c5f-9776-202acdc493bb"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "winding_aluminum.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "fe9ca103-8618-4802-988b-5f8843c29a4e",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC/0lEQVR4nO2aTWgUMRTHX2KOop6EgroLhULpwkJFRcRLUSoqFQQrKiz04EUsiJcevIrgRQSLFwXpggoVlBaVitKLiKhYaGkVhZauVoreFK+lkqUZ4jjuvHxNRic/WHaHJnnv/fMmeZkpQCAQCAQCgUBBIbYHPNG3Z/XShePR9cK72ej3zQdzcHf8BXHZXxUKGTE18wW62zd56+9dgLxCoeBQKDjMxaDywuWjvwoUCg6FgkOh4BDbA3bs3LsKjvn4+jnJpQAda8Ef7D8Erng8+siqCMRW4JVdO6LrbaXN4IpPjW8w++pNdG0qBANHTrpEiC0LkSsBOEuLDThzfggE169chi3lEmTVHwuFgsNcDs5nzWf/TDKgs+ew823PJcRG4Cs/v4Mv1q3f2Px+P/mQZJYBnVLw+/qOgE+Efd1MZKaBb69W4ckd8Ar35dn4WOSfSjZQ3eB54PzjG+ED90knG5jurOcJ4c/b6Wn5lkRlA8MaEbMuUym3wb8OU2nMFZZFGBmbaH73nqzZ90zBJ5OsZDoGuTFh2MS4DYQfsj8qEOwakLTdicDr9TpkSRdScL4zpK0DTMcB1cAnbw1rF1w9A2f/WNHnYrONFcSKABP3bzc/rThw9FT0+9q500bndS7e4NUbkQhJtj/P//4UeWt7BS0KU3Xo4tBAy7/PLCzBjxXzwGXEWFwIjP2XU8vosRm2IU87rvSGY/tT26ZliC58XIx97qf1DOiqVmF3t999vx8RvCoUCg5VaTx676k7TzzZp1BwmGqHD/NfUe34im1zJ+Dj8UUQaz9eK3jJgEFp/zYZw8Y4xqWwKIexW5xcDNkEa58XQ8uNRTelMAZXByTbNQZJaxB/utJWKie2q9WyPRLHzyGi8BH3vpj9tAwgGGOyCH8TwBfxwFWCd/5iJOvA48FjINiGIguSMsDkOKpL0jYXDx7zdJhgDWLXAl/oBM9RKlSSHjf7FKJVujsRIA8ZgbnHVV6MkP/h5ajue0Hr/yOUlRgmAQcCgUAgEAjAGr8A7zA/cGW+71MAAAAASUVORK5CYII="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}
