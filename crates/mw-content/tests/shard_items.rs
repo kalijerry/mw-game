@@ -118,11 +118,11 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     let all_items = wired_entries("item");
     let unique: BTreeSet<&String> = all_items.iter().collect();
     assert_eq!(unique.len(), all_items.len(), "分片物品标识须唯一");
-    // 与旧表重复的 10 个分片物品登记为别名，不占新编号。
+    // 与旧表重复的 11 个分片物品登记为别名，不占新编号。
     let (aliased, items): (Vec<_>, Vec<_>) = all_items
         .into_iter()
         .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
-    assert_eq!(aliased.len(), 10);
+    assert_eq!(aliased.len(), 11);
     // 归属玩法包的 5 个物品条目（milk、egg、fodder、seed_wheat、produce_wheat）不由分片追加，由玩法包登记。
     let (owned, items): (Vec<_>, Vec<_>) = items
         .into_iter()
@@ -189,10 +189,10 @@ fn report_counts_match_independent_tallies() {
     mw_machine::append_items(&mut c).unwrap();
     mw_vault::append_items(&mut c).unwrap();
     let r = append_shard_items(&mut c, &known, INDUSTRY_GROUPS).unwrap();
-    assert_eq!(r.aliased, 10);
-    // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）
+    assert_eq!(r.aliased, 11);
+    // 物品条目 = 全部 item 条目 - 11 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）
     // - 底座已有的浆果和 15 件遗迹材料。
-    assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5 - 16);
+    assert_eq!(r.items_added, wired_entries("item").len() - 11 - 5 - 16);
     // 方块的放置物品：分片前没有同名物品的机器壳和物流方块各一个，重名的只登记一次。
     let mut taken: BTreeSet<String> = wired_entries("item")
         .iter()
