@@ -29,9 +29,11 @@ pub(crate) struct ClearPipelines {
 /// 透过冰和玻璃的光按颜色各留几成，要双源混合才能一次画完。不支持的显卡上最近的一层
 /// 自己读后面的颜色来乘，更远的只按亮度留。
 pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
+    use deferred::reflection_depth;
+    let source = reflection_depth::shader_source(source, reflection_depth::enabled(device));
     prepare(
         device.features().contains(Features::DUAL_SOURCE_BLENDING),
-        source,
+        &source,
     )
 }
 
