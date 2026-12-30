@@ -2,6 +2,9 @@ use crate::growth::{Growth, Phase};
 use crate::{nutrient_per_stage, CropDef, CropTable, Traits};
 use mw_genome::{Climate, EnvMiss, Space};
 
+mod diagnostics;
+pub use diagnostics::{GhCondition, GhSlotDiagnostic};
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GhStock {
     pub fertilizer: u32,
@@ -63,6 +66,10 @@ pub struct Greenhouse {
 }
 
 impl Slot {
+    fn water_need(&self) -> u32 {
+        u32::from(self.count) * 10
+    }
+
     fn start(
         &self,
         def: &CropDef,
@@ -78,7 +85,7 @@ impl Slot {
             }
         }
         self.growth.climate(def, c).map_err(GhBlock::Climate)?;
-        let water = u32::from(self.count) * 10;
+        let water = self.water_need();
         if stock.water_micro < water {
             return Err(GhBlock::Water {
                 missing: water - stock.water_micro,
