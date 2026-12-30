@@ -21,6 +21,7 @@ impl VoxelRenderer {
         let built = built?;
         self.load_surfaces(device, pack)?;
         self.pipelines = built;
+        self.diagnostic_light = None;
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
         if self.fast_raster() != pack.caps().fast_raster {

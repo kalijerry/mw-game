@@ -21,25 +21,6 @@ const BLUNT = 0.4;        // 磨砂金属的倒影有几成按四周的平均亮
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
-// 相对相机的一点落在画面哪里；z 是沿视线走了几格。
-fn on_screen(p: vec3<f32>) -> vec3<f32> {
-    // 抖动过的相机，画面中心方向不垂直于画面，要用画面的法线。
-    let out = cross(lens.right.xyz, lens.down.xyz);
-    let ahead = dot(p, out) / dot(lens.corner.xyz, out);
-    let q = p / max(ahead, 1e-4) - lens.corner.xyz;
-    return vec3(dot(q, lens.right.xyz) / dot(lens.right.xyz, lens.right.xyz),
-        dot(q, lens.down.xyz) / dot(lens.down.xyz, lens.down.xyz), ahead);
-}
-
-// 相对相机的一点在第几个像素。
-fn pixel_of(p: vec3<f32>) -> vec2<f32> {
-    return floor(on_screen(p).xy * vec2<f32>(textureDimensions(depth_map)) + 0.01);
-}
-
-fn pixel_clamped(uv: vec2<f32>, size_f: vec2<f32>, last: vec2<i32>) -> vec2<i32> {
-    return clamp(vec2<i32>(uv * size_f), vec2(0), last);
-}
-
 // 朝向判断、会动的模型排除和打光共用同一个像素。位置用命中点的原始深度还原。
 struct ReflectedPixel { p: vec2<i32>, to: vec3<f32>, lit: vec4<f32>, shape: vec4<f32> }
 struct DepthTap { p: vec2<i32>, d: f32, s: f32 }
@@ -102,12 +83,25 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var grazed = vec4(0.); // 擦过的东西在画面哪里，z 是把握，w 是原始深度
     var grazed_pixel = ReflectedPixel(vec2(0), vec3(0.), vec4(0.), vec4(0.));
     var grazed_cached = false;
+    let use_hiz = reflection_hiz_active();
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
-        let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
-        high = min(0.06 + SEEK_FAR * part * part, limit);
-        let s = on_screen(from_here + dir * high);
+        high = min(seek_distance(k), limit);
+        var s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
+        if use_hiz && k > 0 && k % 4 == 0 && k + 3 < SEEK_STEPS {
+            let end = seek_distance(k + 3);
+            if end < limit {
+                let q = on_screen(from_here + dir * end);
+                let slack = 1e-5 * (length(from_here) + end);
+                if reflection_hiz_clear(s, q, size_f, slack) {
+                    // 保留最后一步的原深度，给下一步二分和湿地候选提供准确前史。
+                    k += 3;
+                    high = end;
+                    s = q;
+                }
+            }
+        }
         let p_s = pixel_clamped(s.xy, size_f, last);
         var tap = prev;
         if any(p_s != prev.p) { tap = depth_tap(p_s); }
@@ -190,7 +184,7 @@ fn above(ray: vec3<f32>, face: vec3<f32>, flat_side: bool) -> vec3<f32> {
 // 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。`room` 是四周大致多亮。
 // 磨砂的面一个像素只有几条射线，偶尔有一条碰上灯，那个像素就亮成一颗黄点。灯在磨砂面上的光斑
 // 已经由逐盏灯的高光算过，这里碰上特别亮的东西只取到四周的几倍。
-fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool, room: f32) -> Traced {
+fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool, room: f32, no_seek: bool) -> Traced {
     // 画面里找到的倒影不散开，光滑的面这边也不散，不然同一盏灯一半清楚一半是光斑。
     // 散开的程度要平缓地变：拉丝金属相邻两行粗糙度差一点，陡了就一行清楚一行全糊。
     let alpha = s.rough * s.rough * BRUSHED * smoothstep(0.1, 0.25, s.rough);
@@ -199,16 +193,25 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;
     let rays = select(1., tracing.rays, alpha > 0.004);
     let most = mix(64., 0.5 + 3.5 * room, smoothstep(0.02, 0.06, alpha));
+    let phase = reflection_phase(s, face, to, v, vec2<i32>(pixel), flat_side, no_seek, rays);
+    var count = rays;
     var sum = Traced(vec3(0.), 0., 0.);
-    for (var k = 0.; k < rays; k += 1.) {
+    for (var i = 0.; i < count; i += 1.) {
+        let k = select(i, 1. - i, phase == 1.);
         var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k, rays)), face, flat_side);
         let seen = mover_ahead(start, ray, wide, tracing.reach);
         if alpha > 0. && seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
+        if phase >= 0. && i == 0. && !mover_brushed && seen.body.t < 0. {
+            if clear_other_layer(s.n, alpha, pixel, k, start, face, v, wide) { count = 1.; }
+        }
         let one = trace_grid(start, ray, wide, seen);
-        if one.found > 0. { sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays; }
-        sum.found += one.found / rays;
-        sum.open += one.open / rays;
+        // 未就绪区块或步数耗尽时补另一层，保留该像素原本能够找到的亮度。
+        if PATH_REUSE && count == 1. && rays == 2. && one.found + one.open == 0. { count = 2.; }
+        if one.found > 0. { sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / count; }
+        sum.found += one.found / count;
+        sum.open += one.open / count;
     }
+    if PATH_REUSE { path_single = phase >= 0. && count == 1.; }
     return sum;
 }
 
@@ -264,7 +267,7 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     var known = 0.;
     var traced = Traced(vec3(0.), 0., 0.);
     if check_trace && trust > 0. {
-        traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around));
+        traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around), sure == 0.);
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
         known = trust * (traced.found + traced.open);
     }

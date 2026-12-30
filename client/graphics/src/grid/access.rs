@@ -1,5 +1,5 @@
 //! 渲染器持有的那一份网格：要用时才建，装配入口经 [`GridWriter`] 写入。
-use super::{Material, ShapeBox, Tracing, VoxelGrid, CELLS};
+use super::{Material, ShapeBox, Tracing, UploadStats, VoxelGrid, CELLS};
 use crate::origin::Origin;
 use crate::voxel::VoxelRenderer;
 use crate::Renderer;
@@ -16,10 +16,33 @@ pub struct GridWriter<'a> {
     origin: Origin,
 }
 
+struct Batch<'writer, 'grid>(&'writer mut GridWriter<'grid>);
+
+impl Drop for Batch<'_, '_> {
+    fn drop(&mut self) {
+        mw_trace::zone!("grid.upload.slots");
+        self.0.grid.flush_slots(self.0.queue);
+        self.0.grid.uploads.batched = false;
+    }
+}
+
 impl GridWriter<'_> {
     /// 网格的编号。换过一次就不同，旧网格里的内容要重新写。
     pub fn serial(&self) -> u64 {
         self.grid.serial
+    }
+
+    /// 合并闭包内相邻的槽位写入，返回这一批的实际上传量。
+    /// 闭包结束时先写槽位记录，随后渲染器才能提交依赖它们的命令。
+    pub fn batch<R>(&mut self, update: impl FnOnce(&mut Self) -> R) -> (R, UploadStats) {
+        assert!(!self.grid.uploads.batched, "体素网格的写入批次不能嵌套");
+        self.grid.uploads.stats = UploadStats::default();
+        self.grid.uploads.batched = true;
+        let result = {
+            let scope = Batch(self);
+            update(scope.0)
+        };
+        (result, std::mem::take(&mut self.grid.uploads.stats))
     }
 
     /// 换掉整张材质表：第 `i` 项对应格里的编号 `i`，贴图用区块网格那套槽位号。
@@ -42,12 +65,14 @@ impl GridWriter<'_> {
             }
         }
         self.grid.set_materials(self.queue, materials, &shapes);
+        self.grid.mark_reflection_changed();
     }
 
     /// 区块加载或改动。格编码见 [`super::cell`]。
     pub fn set(&mut self, chunk: [i64; 3], cells: &[u32; CELLS]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
             self.grid.set(self.queue, local, cells);
+            self.grid.mark_reflection_changed();
         }
     }
 
@@ -55,13 +80,18 @@ impl GridWriter<'_> {
     pub fn expect(&mut self, chunk: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
             self.grid.expect(self.queue, local);
+            self.grid.mark_reflection_changed();
         }
     }
 
     /// 区块卸载。
     pub fn remove(&mut self, chunk: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
+            let loaded = self.grid.held[super::slot(local) as usize] == Some(local);
             self.grid.remove(self.queue, local);
+            if loaded {
+                self.grid.mark_reflection_changed();
+            }
         }
     }
 }
@@ -103,5 +133,16 @@ impl Renderer {
     pub(crate) fn tracing(&self) -> Tracing {
         let tier = || self.voxel.as_ref().map(|v| v.tier().detail().tracing);
         self.tracing.or_else(tier).unwrap_or(Tracing::OFF)
+    }
+}
+
+impl VoxelGrid {
+    fn mark_reflection_changed(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    /// 体素反射历史用两项区分重建与内容变化。
+    pub(crate) fn reflection_revision(&self) -> [u64; 2] {
+        [self.serial, self.revision]
     }
 }

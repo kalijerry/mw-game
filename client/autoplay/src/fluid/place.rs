@@ -13,14 +13,12 @@ const UP_FACE: u8 = 2;
 impl Bot {
     /// 找地方把整条线摆下，返回西头机器的位置。
     pub(super) fn lay(&mut self, plan: &Layout, wet: bool) -> Result<BlockPos, Stuck> {
-        let origin = if wet && !plan.links.is_empty() {
-            // 两排各有水泵：按各自的位置找水脉。
+        let origin = if wet && (!plan.links.is_empty() || plan.is_furnace()) {
             let pumps = plan.pieces.iter().filter(|p| p.0.starts_with("water_pump"));
             let wells: Vec<_> = pumps.map(|p| [p.1[0] + 2, p.1[2] + 4]).collect();
             self.go_to_wells(&wells, self.seed)?;
             self.cell().offset([2, 0, 4])
         } else if wet {
-            // 水泵要装在地下水脉上：走过去，就在身边开线。
             self.go_to_wells(&[[2, 2]], self.seed)?;
             self.cell().offset([2, 0, 2])
         } else {
@@ -28,11 +26,11 @@ impl Bot {
         };
         let cells: Vec<BlockPos> = plan.cells().map(|d| origin.offset(d)).collect();
         self.level(&cells)?;
-        // 坑趁地上还空着先挖好，水临到摆取水机才倒：早倒的话，走路时会被随手垫上。
         for (_, d) in plan.pieces.iter().filter(|p| p.0 == SHORE_PUMP) {
             let pit = origin.offset(*d).offset([0, -1, 0]);
             self.dig_pit(pit).map_err(|e| format!("挖水坑：{e}"))?;
         }
+        let furnace = plan.is_furnace();
         for (i, (item, d)) in plan.pieces.iter().enumerate() {
             let at = origin.offset(*d);
             let turned = super::reactor::is_reactor(item);
@@ -41,8 +39,6 @@ impl Bot {
                 true => self.water_pit(at.offset([0, -1, 0])),
                 false => Ok(()),
             };
-            // 倒完水先原地摆：一走动，水坑就可能被当成路垫上。
-            // 每条支线靠近接收机器的最后一节管需要先贴泵件。
             let first_link = plan.pieces.len() - plan.links.len();
             let link = i.checked_sub(first_link).map(|n| plan.links[n]);
             let done = pit.and_then(|()| {
@@ -50,6 +46,9 @@ impl Bot {
                     return self
                         .branch_covers(origin, link)
                         .and_then(|()| self.place_firmly(item, at));
+                }
+                if !plan.covers.is_empty() && item == "fluid_pipe" {
+                    self.apply_covers(origin, &plan.covers, *d)?;
                 }
                 match big {
                     _ if is_big(item) => self.place_link(item, at, [0, 0, d[2].signum()]),
@@ -60,12 +59,11 @@ impl Bot {
                     false if plan.taps.iter().any(|t| t.0 == *d) => self
                         .side_tap(plan, at, *d)
                         .and_then(|()| self.place_from_south(item, at)),
-                    false if plan.boosted => self.place_firmly(item, at),
+                    false if plan.boosted || furnace => self.place_firmly(item, at),
                     false => self.place_from_south(item, at),
                 }
             });
             if done.is_ok() && (big || is_big(item)) {
-                // 只记这一件占的格：还没摆的整件先记上，走路会绕开，站位就没了。
                 let cells = match is_big(item) {
                     true => self.link_cells(item, [0, 0, d[2].signum()]),
                     false => self.footprint(item),
@@ -89,8 +87,7 @@ impl Bot {
         Ok(origin)
     }
 
-    /// 摆机器顶上的立管和贴着它的火炬，都要蹲着：对着机器右键是开窗口。
-    /// 火炬先摆，立管那格临时垫一块当支撑；管要抽的不是第一个罐时，先在机器顶面贴泵件。
+    /// 摆机器顶上的立管和贴着它的火炬，都要蹲着；结束后恢复进入前的蹲姿。
     fn vent_piece(
         &mut self,
         plan: &Layout,
@@ -98,9 +95,9 @@ impl Bot {
         at: BlockPos,
         d: [i32; 3],
     ) -> Result<(), Stuck> {
+        let was = self.sneaking;
         self.sneaking = true;
         let done = if item == super::vent::FLARE {
-            // 立管在朝机器这一排的那一侧。
             let filler = self.filler();
             let pipe = plan
                 .vents
@@ -121,7 +118,7 @@ impl Bot {
             let cover = outlet.map_or(Ok(()), |v| self.pump_cover(under, UP_FACE, false, v.1));
             cover.and_then(|()| self.place_firmly(item, at))
         };
-        self.sneaking = false;
+        self.sneaking = was;
         done
     }
 
@@ -274,8 +271,8 @@ impl Bot {
             let done = self.go_north(at).and_then(|()| self.uproot(at, item));
             done.or_else(|_| self.uproot_body(at, item, [0, 0, -1]))
         } else {
-            // 南面那列电从南面拆：整件机器挡着北边看过来的视线。走不到就原地试。
-            if d[2] > 0 {
+            // 南面那列电从南面拆：整件机器挡着北边看过来的视线。管路和炉体不再因整体平移误走南侧。
+            if item.starts_with("cable") || item == super::layout::FREE_SOURCE {
                 let _ = self.go_south(at);
             }
             self.uproot(at, item)

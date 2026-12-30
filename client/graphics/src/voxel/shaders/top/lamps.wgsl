@@ -12,7 +12,7 @@ const LAMP_SIZE = 0.11;
 struct NearLamp {
     at: vec4<f32>,    // 世界坐标，w 照得到的格数
     color: vec4<f32>, // 线性颜色，w 淡入程度，0 不用
-    side: vec4<f32>,  // 嵌在地里、墙里的灯朝哪面发光，四面都照的是 0。w 为宽 + 256 × 高
+    side: vec4<f32>,  // 嵌灯出光方向。w 为宽 + 256 × 高，-1 表示仍按方向遮住背面的单格灯
 }
 // 移动灯表与 lighting.rs 一致。灯号从 1 开始，两个区块共用一个向量。
 struct LocalLamp {
@@ -25,6 +25,8 @@ struct NearLamps {
     lamps: array<NearLamp, LAMP_COUNT>,
     more: array<NearLamp, LAMP_MORE>, // 没有图的灯，`color.w` 是图那边没算到的几成，0 是清单到头
     area: vec4<f32>,
+    static_start: vec4<f32>, // 静态灯分箱最小角、启用分箱的额外灯数
+    static_axes: array<vec4<u32>, 24>, // 每轴 16 段，xy、zw 各一段
     moving: array<LocalLamp, 128>,
     bins: array<vec4<u32>, 384>,
     beams: vec4<u32>, // 当前画面投进空气的聚光灯号，0 到头
@@ -216,7 +218,7 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         bounced = bounce_of(bounced, lamp, to, block);
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
-        if lamp.side.w > 257. && dot(center, lamp.side.xyz) > 0.05 { continue; }
+        if (lamp.side.w > 257. || lamp.side.w < 0.) && dot(center, lamp.side.xyz) > 0.05 { continue; }
         let bright = lamp_bright(lamp, d);
         if bright < 1e-4 { continue; }
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);

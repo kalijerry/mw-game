@@ -136,6 +136,8 @@ pub fn session(net: Option<&mw_net::NetSession>, hosting: bool) {
 pub fn draw_times(t: HostDrawTimes) {
     if let Some(d) = get() {
         for (name, ms) in [
+            ("draw.slot_wait", t.slot_wait),
+            ("draw.turn_wait", t.turn_wait),
             ("draw.acquire", t.acquire),
             ("draw.scene", t.scene),
             ("draw.hud", t.hud),

@@ -88,13 +88,19 @@ impl Ui {
         if out.semantics.is_some() {
             list.set_collect_semantics(true);
         }
+        // 全选和按住状态随列表带进主窗；按住的坐标换到平移前。
+        list.edit = out.edit;
+        let shift = || {
+            self.layout_3col()
+                .map(|l| l.center_shift)
+                .filter(|dx| dx.abs() > 0.01)
+                .unwrap_or(0.0)
+        };
+        list.edit.press = out.edit.press.unshifted(shift());
         let tip = self.screen_draw(data, player, machine, &mut list, defer_workbench_tip);
+        out.edit.focused_len = list.edit.focused_len;
         // 背包容量等可能在绘制主窗时改变外框，按这次的外框横移。
-        let shift = self
-            .layout_3col()
-            .map(|l| l.center_shift)
-            .filter(|dx| dx.abs() > 0.01)
-            .unwrap_or(0.0);
+        let shift = shift();
         out.set_look(active_look);
         if shift == 0.0 {
             out.append(list);

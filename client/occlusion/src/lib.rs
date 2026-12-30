@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 
 mod buffers;
+mod groups;
 mod pipelines;
 
 use buffers::Buffers;
@@ -20,6 +21,7 @@ const GROUP: u32 = 64;
 pub struct Occlusion {
     pipelines: Pipelines,
     buffers: Buffers,
+    groups: groups::Groups,
 }
 
 impl Occlusion {
@@ -28,6 +30,7 @@ impl Occlusion {
         Self {
             pipelines: Pipelines::new(device),
             buffers: Buffers::new(device),
+            groups: groups::Groups::default(),
         }
     }
 }
@@ -42,13 +45,17 @@ impl ChunkCuller for Occlusion {
     ) -> Buffer {
         self.buffers.upload(device, queue, frame);
         let b = &self.buffers;
-        let group = self.pipelines.first_group(device, b);
+        let group = self.groups.first.get(
+            device,
+            &self.pipelines.first,
+            [&b.params, &b.commands, &b.visible, &b.first],
+        );
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("occlusion first"),
             timestamp_writes: None,
         });
         pass.set_pipeline(&self.pipelines.first);
-        pass.set_bind_group(0, &group, &[]);
+        pass.set_bind_group(0, group, &[]);
         pass.dispatch_workgroups(b.count().div_ceil(GROUP), 1, 1);
         drop(pass);
         b.first.clone()
@@ -67,8 +74,19 @@ impl ChunkCuller for Occlusion {
         let p = &self.pipelines;
         let params = buffers::Params::new(frame, depth.size, b.levels(), OVERHANG);
         queue.write_buffer(&b.params, 0, bytemuck::bytes_of(&params));
-        let (reduce, down) = p.pyramid_groups(device, b, depth);
-        let test = p.test_group(device, b, frame.origins);
+        let (reduce, down) = self.groups.pyramid_cache.get(device, p, b, depth);
+        let test = self.groups.test.get(
+            device,
+            &p.test,
+            [
+                &b.params,
+                &b.first,
+                &b.visible,
+                &b.second,
+                frame.origins,
+                &b.pyramid,
+            ],
+        );
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("occlusion second"),
             timestamp_writes: None,
@@ -77,15 +95,15 @@ impl ChunkCuller for Occlusion {
             let offset = [i as u32 * buffers::LEVEL_STRIDE];
             if i == 0 {
                 pass.set_pipeline(p.reduce(depth.samples));
-                pass.set_bind_group(0, &reduce, &offset);
+                pass.set_bind_group(0, reduce, &offset);
             } else {
                 pass.set_pipeline(&p.down);
-                pass.set_bind_group(0, &down, &offset);
+                pass.set_bind_group(0, down, &offset);
             }
             pass.dispatch_workgroups(level.size[0].div_ceil(8), level.size[1].div_ceil(8), 1);
         }
         pass.set_pipeline(&p.test);
-        pass.set_bind_group(0, &test, &[]);
+        pass.set_bind_group(0, test, &[]);
         pass.dispatch_workgroups(b.count().div_ceil(GROUP), 1, 1);
         drop(pass);
         b.second.clone()

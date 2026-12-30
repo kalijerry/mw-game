@@ -54,7 +54,9 @@ impl CreativeScreen {
             };
             let icon = tab_icon(&self.tabs[i].0, self.tabs[i].1, i == bag);
             let icon_s = 12.0;
-            let show_icon = t.w >= 52.0;
+            // 名字比图标右边的空位长时不画图标，整格留给字，免得截断。
+            let show_icon =
+                t.w >= 52.0 && crate::widgets::text_width_at(&label, FONT_CAPTION) <= t.w - 25.0;
             if show_icon {
                 out.icon(
                     Rect::new(t.x + 6.0, t.y + (t.h - icon_s) * 0.5, icon_s, icon_s),

@@ -51,6 +51,16 @@ pub(super) struct Clear {
 }
 
 impl VoxelRenderer {
+    pub(super) fn clear_visibility_pending(&self) -> bool {
+        self.clear.as_ref().is_some_and(|c| c.beyond.pending())
+    }
+
+    pub(super) fn resolve_clear_visibility(&self, encoder: &mut CommandEncoder) -> bool {
+        self.clear
+            .as_ref()
+            .is_some_and(|c| c.beyond.resolve(encoder))
+    }
+
     /// 看得见的区块里有哪些半透明方块。
     pub(super) fn sheets(&self) -> Sheets {
         self.selection.sheets(&self.chunks).or(self.spaces.sheets())
