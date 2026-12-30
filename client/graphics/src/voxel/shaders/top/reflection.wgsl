@@ -194,21 +194,30 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let rays = select(1., tracing.rays, alpha > 0.004);
     let most = mix(64., 0.5 + 3.5 * room, smoothstep(0.02, 0.06, alpha));
     let phase = reflection_phase(s, face, to, v, vec2<i32>(pixel), flat_side, no_seek, rays);
+    var hits = NO_HIT_PLAN;
     if HIT_REUSE && flat_side && rays == 2. && tracing.turn > 0. {
-        let reused = hit_history_lobe(s, face, v, start, pixel, alpha, wide, most, phase);
-        if reused.found >= 0. { return reused; }
+        hits = hit_plan(s, face, v, phase);
     }
     var count = rays;
     var sum = Traced(vec3(0.), 0., 0.);
     for (var i = 0.; i < count; i += 1.) {
-        let k = select(i, 1. - i, phase == 1.);
-        var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k, rays)), face, flat_side);
-        let seen = mover_ahead(start, ray, wide, tracing.reach);
-        if alpha > 0. && seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
-        if phase >= 0. && i == 0. && !mover_brushed && seen.body.t < 0. {
-            if clear_other_layer(s.n, alpha, pixel, k, start, face, v, wide) { count = 1.; }
+        let k = select(i, 1. - i, phase == 1. || (HIT_REUSE && hits.previous_layer == 0.));
+        var replay = NO_HIT_REPLAY;
+        if HIT_REUSE && i == 1. && hits.read_slot != HIT_NO_SLOT && !mover_brushed && sum.found + sum.open > 0. {
+            replay = hit_read(hits.read_slot, start, wide);
         }
-        let one = trace_grid(start, ray, wide, seen);
+        var ray = replay.ray;
+        var seen = BodySeen(NO_BODY, vec3(0.));
+        if !HIT_REUSE || !replay.valid {
+            ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k, rays)), face, flat_side);
+            seen = mover_ahead(start, ray, wide, tracing.reach);
+            if alpha > 0. && seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
+            if phase >= 0. && i == 0. && !mover_brushed && seen.body.t < 0. {
+                if clear_other_layer(s.n, alpha, pixel, k, start, face, v, wide) { count = 1.; }
+            }
+        }
+        let record = select(HIT_NO_SLOT, hits.write_slot, i == 0.);
+        let one = trace_grid(start, ray, wide, seen, replay, record, k);
         // 未就绪区块或步数耗尽时补另一层，保留该像素原本能够找到的亮度。
         if PATH_REUSE && count == 1. && rays == 2. && one.found + one.open == 0. { count = 2.; }
         if one.found > 0. { sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / count; }

@@ -1,4 +1,4 @@
-//! 主相机体素反射命中试验。每个 2×2 像素组仅存左上角，槽位归该片元独占。
+//! 主相机体素反射命中试验。每四个 8×8 像素块存一块，槽位归该片元独占。
 use super::{clear, deferred, pack::ShaderPack};
 use crate::pipeline::Output;
 use std::{borrow::Cow, sync::OnceLock};
@@ -27,7 +27,9 @@ pub(super) fn source(source: &str, enabled: bool) -> Cow<'_, str> {
             include_str!("shaders/top/hit_history.wgsl"),
             "const HIT_REUSE = false;\n\
              fn hit_receiver(to: vec3<f32>, shape: vec2<f32>, mat: vec4<f32>, shown: vec4<f32>) {}\n\
-             fn hit_history_lobe(s: Skin, face: vec3<f32>, v: vec3<f32>, start: vec3<f32>, pixel: vec2<f32>, alpha: f32, wide: f32, most: f32, phase: f32) -> Traced { return Traced(vec3(0.), 0., 0.); }\n",
+             fn hit_plan(s: Skin, face: vec3<f32>, v: vec3<f32>, phase: f32) -> HitPlan { return NO_HIT_PLAN; }\n\
+             fn hit_read(slot: u32, start: vec3<f32>, wide: f32) -> HitReplay { return NO_HIT_REPLAY; }\n\
+             fn hit_record(slot: u32, layer: f32, met: Met, start: vec3<f32>, there: f32) {}\n",
         )
         .into()
 }
@@ -60,7 +62,7 @@ pub(super) fn entry() -> BindGroupLayoutEntry {
 }
 
 fn bytes([width, height]: [u32; 2]) -> u64 {
-    HEADER + CANDIDATE * u64::from(width.div_ceil(2)) * u64::from(height.div_ceil(2))
+    HEADER + CANDIDATE * 64 * u64::from(width.div_ceil(16)) * u64::from(height.div_ceil(16))
 }
 
 pub(super) fn buffer(device: &Device, size: [u32; 2]) -> Option<Buffer> {
@@ -114,8 +116,8 @@ mod tests {
 
     #[test]
     fn quarter_storage_includes_partial_edge_groups() {
-        assert_eq!(bytes([1, 1]), HEADER + CANDIDATE);
-        assert_eq!(bytes([5, 3]), HEADER + 6 * CANDIDATE);
-        assert_eq!(bytes([1664, 890]), 10_366_740);
+        assert_eq!(bytes([1, 1]), HEADER + 64 * CANDIDATE);
+        assert_eq!(bytes([17, 19]), HEADER + 256 * CANDIDATE);
+        assert_eq!(bytes([1664, 890]), 10_436_628);
     }
 }
