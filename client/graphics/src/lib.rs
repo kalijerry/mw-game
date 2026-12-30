@@ -43,6 +43,7 @@ mod upscale;
 mod view;
 pub mod viewmodel;
 pub mod voxel;
+mod window_worker;
 
 pub use device::GpuReport;
 use device::Screen;
@@ -65,6 +66,7 @@ pub use upscale::{
 };
 pub use voxel::VoxelStats;
 use wgpu::*;
+pub use window_worker::WindowRenderer;
 
 pub struct Renderer {
     times: DrawTimes,

@@ -31,11 +31,13 @@ impl Play {
             }
             WindowEvent::Focused(focused) => self.on_focus(focused),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                self.gpu.resize(size.into());
-                self.recheck_room();
-                self.apply_quality();
+                if self.poll_render(events)? {
+                    self.resize_view(size.into());
+                } else {
+                    self.render_completion.resize_pending = true;
+                }
             }
-            WindowEvent::RedrawRequested => self.draw(events)?,
+            WindowEvent::RedrawRequested => self.redraw(events)?,
             // 安卓的返回键没有物理键码，由界面当 Esc 处理；这里只放开按着的手指。
             WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
@@ -53,6 +55,27 @@ impl Play {
             _ => {}
         }
         Ok(())
+    }
+
+    fn redraw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        if !self.poll_render(events)? {
+            return Ok(());
+        }
+        self.report_shots();
+        if self.render_completion.resize_pending {
+            let size = self.window.inner_size();
+            if size.width > 0 && size.height > 0 {
+                self.resize_view(size.into());
+            }
+        }
+        self.draw(events)
+    }
+
+    fn resize_view(&mut self, size: [u32; 2]) {
+        self.render_completion.resize_pending = false;
+        self.gpu.resize(size);
+        self.recheck_room();
+        self.apply_quality();
     }
 
     pub(crate) fn mouse_wheel(&mut self, delta: winit::event::MouseScrollDelta) {

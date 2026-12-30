@@ -16,16 +16,18 @@ const BEAT: Duration = Duration::from_millis(50);
 #[derive(Default)]
 struct Wish {
     paused: bool,
+    /// 自上一拍开始以来，已经确认过暂停。
+    rested: bool,
     stop: bool,
     ticking: bool,
     problems: Vec<Problem>,
 }
 
-struct TickGuard<'a>(&'a Shared);
+struct TickGuard<'a>(&'a Shared, &'a AuthorityService);
 
 impl Drop for TickGuard<'_> {
     fn drop(&mut self) {
-        self.0.finish_tick();
+        self.0.finish_tick(|| self.1.set_paused(true));
     }
 }
 
@@ -45,29 +47,32 @@ impl Shared {
         self.changed.notify_all();
     }
 
-    fn finish_tick(&self) {
-        self.lock().ticking = false;
+    fn finish_tick(&self, pause_clock: impl FnOnce()) {
+        let mut wish = self.lock();
+        if wish.paused {
+            pause_clock();
+            wish.rested = true;
+        }
+        wish.ticking = false;
         self.changed.notify_all();
     }
 
     /// 等到 `at`，暂停时一直等。该停了返回 `None`，否则标记 `ticking` 并返回中途是否暂停过。
     fn wait(&self, at: Instant) -> Option<bool> {
         let mut wish = self.lock();
-        let mut rested = false;
         loop {
             if wish.stop {
                 return None;
             }
             let now = Instant::now();
             if wish.paused {
-                rested = true;
                 wish = self
                     .changed
                     .wait(wish)
                     .unwrap_or_else(PoisonError::into_inner);
-            } else if rested || now >= at {
+            } else if wish.rested || now >= at {
                 wish.ticking = true;
-                return Some(rested);
+                return Some(std::mem::take(&mut wish.rested));
             } else {
                 let left = at - now;
                 wish = self
@@ -79,17 +84,34 @@ impl Shared {
         }
     }
 
-    fn set_paused(&self, paused: bool) {
+    fn change_pause(
+        &self,
+        paused: bool,
+        wait_for_tick: bool,
+        hold_session: impl Fn(bool),
+        set_clock: impl FnOnce(bool),
+    ) {
         let mut wish = self.lock();
-        wish.paused = paused;
-        self.changed.notify_all();
-        if paused {
-            while wish.ticking && !wish.stop {
-                wish = self
-                    .changed
-                    .wait(wish)
-                    .unwrap_or_else(PoisonError::into_inner);
+        // 会话操作、时钟和推进许可按请求顺序切换。在途的一拍只确认最新的暂停意图。
+        if wish.paused != paused {
+            if paused {
+                hold_session(true);
             }
+            wish.paused = paused;
+            if !paused || !wish.ticking {
+                set_clock(paused);
+                wish.rested |= paused;
+            }
+            if !paused {
+                hold_session(false);
+            }
+            self.changed.notify_all();
+        }
+        while wait_for_tick && paused && wish.ticking && !wish.stop {
+            wish = self
+                .changed
+                .wait(wish)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 }
@@ -124,8 +146,17 @@ impl Ticker {
         Ok(Self { shared, thread })
     }
 
-    pub(crate) fn set_paused(&self, paused: bool) {
-        self.shared.set_paused(paused);
+    pub(crate) fn change_pause(
+        &self,
+        service: &AuthorityService,
+        paused: bool,
+        wait_for_tick: bool,
+        hold_session: impl Fn(bool),
+    ) {
+        self.shared
+            .change_pause(paused, wait_for_tick, hold_session, |paused| {
+                service.set_paused(paused);
+            });
     }
 
     /// 记一条开服时就知道的问题，和推进中出的一起取走。
@@ -168,7 +199,7 @@ impl Run {
             }
             last = now;
             {
-                let _guard = TickGuard(&self.shared);
+                let _guard = TickGuard(&self.shared, &self.service);
                 if !self.stuck {
                     if let Err(e) = self.service.tick() {
                         self.stuck = true;

@@ -59,6 +59,11 @@ struct Run {
 }
 
 impl Export {
+    /// 只在导出期间借用可写的渲染器，避免普通帧为检查导出状态而等待呈现。
+    pub fn active(&self) -> bool {
+        self.asked || self.run.is_some()
+    }
+
     /// 开始一次导出；正在导出时忽略。
     pub fn request(&mut self) {
         self.asked |= self.run.is_none();
@@ -188,7 +193,10 @@ mod tests {
             shot: Some("live.png".into()),
             ..Default::default()
         };
+        assert!(!export.active());
         assert_eq!(export.take_shot(), Some("live.png".into()));
         assert_eq!(export.take_shot(), None);
+        export.request();
+        assert!(export.active());
     }
 }

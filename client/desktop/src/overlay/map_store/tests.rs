@@ -120,3 +120,115 @@ fn a_successful_retry_reports_nothing() {
     assert_eq!(names(&dir), ["map.0.0.bin"]);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_cold_switch_installs_the_current_dimensions_saved_columns() {
+    let dir = tempfile::tempdir().unwrap();
+    let main = mw_play::main_dimension_slug();
+    let mut store = MapStore::new(Some(dir.path().to_owned()));
+    let mut other = MapCache::default();
+    other.insert(3, 3, column(6));
+    assert!(store.save(NETHER, &mut other, true).is_empty());
+
+    let mut cache = MapCache::default();
+    assert!(store.switch(&main, &mut cache, NETHER).is_empty());
+    assert!(store.loading());
+    assert!(cache.is_empty());
+    assert!(store.collect(true).is_empty());
+    assert_eq!(store.poll(NETHER, &mut cache), (true, Vec::<String>::new()));
+    assert!(!store.loading());
+    assert_eq!(cache.get(3, 3), Some(column(6)));
+}
+
+#[test]
+fn switching_and_polling_return_while_io_is_pending_and_discard_the_old_read() {
+    use std::sync::mpsc::channel;
+    use std::thread;
+    use std::time::Duration;
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = MapStore::new(Some(dir.path().to_owned()));
+    let (jobs, queued) = channel();
+    let (complete, done) = channel();
+    store.worker = Some(Worker {
+        jobs,
+        done,
+        thread: thread::spawn(|| {}),
+    });
+    let (reached, checkpoints) = channel();
+    let (resume, proceed) = channel();
+    let client = thread::spawn(move || {
+        let main = mw_play::main_dimension_slug();
+        let mut cache = MapCache::default();
+        cache.insert(0, 0, column(9));
+        assert!(store.save(&main, &mut cache, false).is_empty());
+
+        assert!(store.switch(&main, &mut cache, NETHER).is_empty());
+        assert!(store.loading());
+        assert!(cache.is_empty());
+        assert_eq!(
+            store.poll(NETHER, &mut cache),
+            (false, Vec::<String>::new())
+        );
+        reached.send("write pending").unwrap();
+        proceed.recv().unwrap();
+
+        assert_eq!(
+            store.poll(NETHER, &mut cache),
+            (false, Vec::<String>::new())
+        );
+        assert!(store.switch(NETHER, &mut cache, &main).is_empty());
+        assert!(!store.loading());
+        assert_eq!(cache.get(0, 0), Some(column(9)));
+        assert_eq!(store.poll(&main, &mut cache), (false, Vec::<String>::new()));
+
+        // 第一次读还未完成，再切到同一个维度的新代次。
+        assert!(store.switch(&main, &mut cache, NETHER).is_empty());
+        reached.send("read pending").unwrap();
+        proceed.recv().unwrap();
+
+        assert_eq!(
+            store.poll(NETHER, &mut cache),
+            (false, Vec::<String>::new())
+        );
+        assert!(store.loading());
+        assert!(cache.is_empty());
+        reached.send("old read discarded").unwrap();
+        proceed.recv().unwrap();
+
+        assert_eq!(store.poll(NETHER, &mut cache), (true, Vec::<String>::new()));
+        assert_eq!(cache.get(0, 0), Some(column(7)));
+        assert!(store.switch(NETHER, &mut cache, &main).is_empty());
+        assert_eq!(cache.get(0, 0), Some(column(9)));
+    });
+
+    // 只有窗口侧确认已经返回，才让挂起的读写完成。超时只用于报告死锁。
+    let timeout = Duration::from_secs(10);
+    assert_eq!(checkpoints.recv_timeout(timeout), Ok("write pending"));
+    assert!(matches!(queued.recv_timeout(timeout), Ok(Job::Write(_))));
+    assert!(complete.send(Done::Write(Vec::new())).is_ok());
+    resume.send(()).unwrap();
+
+    assert_eq!(checkpoints.recv_timeout(timeout), Ok("read pending"));
+    assert!(matches!(
+        queued.recv_timeout(timeout),
+        Ok(Job::Read { prefix, .. }) if prefix == format!("map.{NETHER}")
+    ));
+    let mut stale = MapCache::default();
+    stale.insert(0, 0, column(2));
+    assert!(complete.send(Done::Read(stale)).is_ok());
+    resume.send(()).unwrap();
+
+    assert_eq!(checkpoints.recv_timeout(timeout), Ok("old read discarded"));
+    assert!(matches!(
+        queued.recv_timeout(timeout),
+        Ok(Job::Read { prefix, .. }) if prefix == format!("map.{NETHER}")
+    ));
+    let mut latest = MapCache::default();
+    latest.insert(0, 0, column(7));
+    latest.take_changed();
+    assert!(complete.send(Done::Read(latest)).is_ok());
+    drop(complete);
+    resume.send(()).unwrap();
+    client.join().unwrap();
+}

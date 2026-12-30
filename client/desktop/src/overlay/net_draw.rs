@@ -101,6 +101,20 @@ impl Overlay {
         let state = self.net.get_or_insert_with(NetHudState::connecting);
         state.revision = revision;
         state.players = players;
+        // 本地和远程共用后台会话的名单。只在收到名单时提取一次非空名字。
+        let names = &mut self.chat.names.players;
+        names.clear();
+        names.extend(
+            state
+                .players
+                .iter()
+                .filter(|(_, n)| !n.is_empty())
+                .map(|(_, n)| n.clone()),
+        );
+        let social = state.social.get_mut();
+        if social.open {
+            social.friends.sync_online(names);
+        }
     }
 
     /// 聊天里称呼一名玩家：名单里的名字，名单上没有就用编号。
