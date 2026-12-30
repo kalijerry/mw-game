@@ -177,7 +177,7 @@ pub(crate) trait RenderHost {
         let _ = game;
         self.follow(out.camera.eye);
         let removed: Vec<[Coord; 3]> = out.removed.drain(..).collect();
-        self.upload_chunks(&removed, &out.meshes);
+        crate::probe::timed("upload.chunks", || self.upload_chunks(&removed, &out.meshes));
         false
     }
 
