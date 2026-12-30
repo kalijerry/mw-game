@@ -5,6 +5,15 @@
 
 use egui::{Color32, Painter, Pos2, Rect};
 
+/// 返回常规或极限硬核模式使用的心形点阵。
+pub(super) const fn heart_sprite(hardcore: bool) -> &'static Sprite {
+    if hardcore {
+        &HARDCORE_HEART
+    } else {
+        &HEART
+    }
+}
+
 /// 图标边长，美术像素。
 pub(super) const CELLS: usize = 9;
 
@@ -23,7 +32,6 @@ pub(super) const HEART: Sprite = [
 ];
 
 /// 极限硬核模式专属心形点阵：保留锐利斜纹裂痕高光以区分常规生命值。
-#[cfg_attr(not(test), allow(dead_code))]
 pub(super) const HARDCORE_HEART: Sprite = [
     ".kk...kk.",
     "kdfk.kfdk",

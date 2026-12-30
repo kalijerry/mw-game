@@ -42,6 +42,7 @@ pub(crate) mod redo;
 mod respawn;
 mod spawn;
 mod spawn_egg;
+mod spectate;
 mod tell;
 mod uses;
 mod village;

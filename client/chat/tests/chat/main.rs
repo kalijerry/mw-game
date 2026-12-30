@@ -65,16 +65,28 @@ fn parses_give_fly_speed_and_others() {
         cmd("/give iron_ingot 64"),
         Command::Give {
             item: "iron_ingot".into(),
-            count: 64
+            count: 64,
+            tags: Vec::new(),
         }
     );
     assert_eq!(
         cmd("/give stone"),
         Command::Give {
             item: "stone".into(),
-            count: 1
+            count: 1,
+            tags: Vec::new(),
         }
     );
+    assert_eq!(
+        cmd("/give iron_pickaxe 1 can_destroy=stone,iron_ore"),
+        Command::Give {
+            item: "iron_pickaxe".into(),
+            count: 1,
+            tags: vec!["can_destroy=stone,iron_ore".into()],
+        }
+    );
+    assert!(parse("/give iron_pickaxe 1 can_destroy=").is_err());
+    assert!(parse("/give iron_pickaxe 1 unknown=stone").is_err());
     assert!(parse("/give stone 0").is_err());
     assert!(parse("/give stone 99999").is_err());
     assert_eq!(cmd("/fly"), Command::Fly(None));
@@ -170,14 +182,16 @@ fn parses_self_selectors() {
         cmd("/give @s stone 8"),
         Command::Give {
             item: "stone".into(),
-            count: 8
+            count: 8,
+            tags: Vec::new(),
         }
     );
     assert_eq!(
         cmd("/give @s stone"),
         Command::Give {
             item: "stone".into(),
-            count: 1
+            count: 1,
+            tags: Vec::new(),
         }
     );
     assert!(parse("/tp @s").unwrap_err().contains("用法"));

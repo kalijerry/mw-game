@@ -43,7 +43,8 @@ impl Play {
         let shown = self.overlay.shown
             && self.overlay.view == ViewMode::First
             && !self.command.active()
-            && !out.vitals.dead;
+            && !out.vitals.dead
+            && ui.mode() != crate::survival::Mode::Spectator;
         let view = View {
             outfit: self.moving.hand_outfit(&self.game),
             held,

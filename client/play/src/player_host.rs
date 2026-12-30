@@ -89,6 +89,14 @@ impl PlayerHost {
         self.mode
     }
 
+    /// 同步模式而不更换共享背包（用于接收服务端权威四模式状态）。
+    pub fn set_mode(&mut self, mode: Mode) {
+        if self.mode != mode {
+            self.mode = mode;
+            self.inv.sync(&self.items);
+        }
+    }
+
     /// 借出背包与规则，交给体素世界按生存规则推进一帧。
     pub fn survival(&mut self) -> Survival<'_> {
         Survival {

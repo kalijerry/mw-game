@@ -38,8 +38,10 @@ pub struct Body {
     pub fov_boost: f32,
     /// 正在飞行：不受重力，空格上升、潜行下降。只有 `can_fly` 为真时才能进入。
     pub flying: bool,
-    /// 当前模式允许飞行（创造模式）。关掉时立刻落下。
+    /// 当前模式允许飞行（创造模式或旁观模式）。关掉时立刻落下。
     pub can_fly: bool,
+    /// 旁观穿墙模式：飞行时忽略实心方块碰撞且不会落地退出飞行。
+    pub noclip: bool,
     /// 正在用气动滑翔翼滑翔（胸甲槽装备，空中二次按跳切换）。
     pub gliding: bool,
     /// 当前生效的烟花火箭推进状态（非滑翔时为 `None`）。
@@ -76,6 +78,7 @@ impl Body {
             fov_boost: 0.0,
             flying: false,
             can_fly: false,
+            noclip: false,
             gliding: false,
             glide_boost: None,
             drive: Drive::default(),

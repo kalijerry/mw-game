@@ -66,25 +66,32 @@ impl Body {
         }
 
         let dy = self.vel.y * dt;
-        let ay = sweep(v, &self.aabb(c), 1, f64::from(dy));
-        self.pos.y += ay;
-        if (ay - f64::from(dy)).abs() > 1e-6 {
-            self.vel.y = 0.0;
-        }
         let d = stride(v, self.pos, self.vel, dt);
-        let (res, _) = move_horizontal(v, c, self.pos, c.height, d, false, false);
-        self.pos = res.pos;
-        if res.blocked[0] {
-            self.vel.x = 0.0;
-        }
-        if res.blocked[1] {
-            self.vel.z = 0.0;
-        }
-
-        self.on_ground = supported(v, &Aabb::from_feet(self.pos, c.radius, c.height), 0.003);
-        // 向下飞到地面就落地，结束飞行。
-        if self.on_ground && i.sneak {
-            self.flying = false;
+        if self.noclip {
+            self.pos.y += f64::from(dy);
+            self.pos.x += f64::from(d.x);
+            self.pos.z += f64::from(d.y);
+            self.on_ground = false;
+            self.flying = true;
+        } else {
+            let ay = sweep(v, &self.aabb(c), 1, f64::from(dy));
+            self.pos.y += ay;
+            if (ay - f64::from(dy)).abs() > 1e-6 {
+                self.vel.y = 0.0;
+            }
+            let (res, _) = move_horizontal(v, c, self.pos, c.height, d, false, false);
+            self.pos = res.pos;
+            if res.blocked[0] {
+                self.vel.x = 0.0;
+            }
+            if res.blocked[1] {
+                self.vel.z = 0.0;
+            }
+            self.on_ground = supported(v, &Aabb::from_feet(self.pos, c.radius, c.height), 0.003);
+            // 向下飞到地面就落地，结束飞行。
+            if self.on_ground && i.sneak {
+                self.flying = false;
+            }
         }
         self.apex_y = self.pos.y;
         self.eye_height = toward_f(self.eye_height, c.eye_height, c.eye_speed * dt);
