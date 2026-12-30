@@ -33,12 +33,12 @@ fn is_edit_key(k: Key) -> bool {
 
 impl Play {
     /// 键盘事件：先给叠加界面（聊天、地图、T 和 / 等快捷键），用不上的再交给游戏。
-    pub(super) fn keyboard(&mut self, event: KeyEvent) {
+    pub(super) fn keyboard(&mut self, event: KeyEvent, is_synthetic: bool) {
         let PhysicalKey::Code(raw) = event.physical_key else {
             return;
         };
         let down = event.state == ElementState::Pressed;
-        self.keyboard_game(raw, event.text.as_deref(), event.repeat, down);
+        self.keyboard_game(raw, event.text.as_deref(), event.repeat, down, is_synthetic);
     }
 
     /// 键盘事件核心路径（真实按键与代理合成按键共用）。
@@ -53,10 +53,17 @@ impl Play {
         if self.demo_key(raw, text, repeat, down) {
             return;
         }
-        self.keyboard_game(raw, text, repeat, down);
+        self.keyboard_game(raw, text, repeat, down, false);
     }
 
-    fn keyboard_game(&mut self, raw: Key, text: Option<&str>, repeat: bool, down: bool) {
+    fn keyboard_game(
+        &mut self,
+        raw: Key,
+        text: Option<&str>,
+        repeat: bool,
+        down: bool,
+        is_synthetic: bool,
+    ) {
         self.pad.notify_keyboard_mouse();
         let typing = self.overlay.chat.is_open()
             || self.vui.ui.typing()
@@ -126,6 +133,10 @@ impl Play {
         let Some(k) = self.translate_key(raw, &chord, &at) else {
             return;
         };
+        // 重新获焦时窗口可能补发按下事件，快捷望远应等待下一次真实按下。
+        if down && is_synthetic && k == super::binds::QUICK_ZOOM_KEY {
+            return;
+        }
         if down && !repeat {
             self.input.press(raw, k);
         }

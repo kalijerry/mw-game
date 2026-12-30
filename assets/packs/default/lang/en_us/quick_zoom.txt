@@ -1,0 +1,1 @@
+key.action.quick_zoom = Quick zoom (hold)

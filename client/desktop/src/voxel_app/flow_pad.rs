@@ -171,6 +171,7 @@ impl Play {
         // 按住调速键时鼠标左右和滚轮归速度条，镜头不动。
         let tuning = active && alive && held(Key::KeyX) && self.game.can_tune_flight();
         self.tune_flight(tuning, &mut mouse_delta, &mut raw_scroll);
+        mouse_delta *= self.step_frame_zoom(dt, active && alive, use_held);
         let raw_slot = self.slot.take();
         let pad_step = if scene == PadScene::Vehicle {
             0
