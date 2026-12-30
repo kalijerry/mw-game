@@ -2,7 +2,7 @@
 //!
 //! Deterministic, single-press / single-assembler reference model for M0.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 use mw_core::{Delivery, Order, Recipe, Snapshot};
 use std::collections::VecDeque;
@@ -97,10 +97,12 @@ impl Line {
         self.command_time_limit_ms
     }
 
+    /// 当前产线所处的游戏时间，单位为毫秒。
     pub fn now_ms(&self) -> u64 {
         self.now
     }
 
+    /// 若订单已全部交付，返回完成时刻的游戏毫秒数；否则返回 `None`。
     pub fn completed_at_ms(&self) -> Option<u64> {
         self.completed_at
     }
@@ -252,6 +254,7 @@ impl Line {
         Delivery::At(input_bound.max(backlog_bound))
     }
 
+    /// 返回当前游戏时刻的产线状态快照，数量按件数换算，交付估计不考虑未来外部指令。
     pub fn snapshot(&self) -> Snapshot {
         let size = self.order.batch_units;
         Snapshot {
