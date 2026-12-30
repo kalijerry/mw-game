@@ -1,4 +1,4 @@
-//! `wgpu` 后端适配实现：将 [`mw_graphics::Renderer`] 零行为变更地接入 [`RenderHost`]。
+//! 将窗口渲染器接入桌面渲染宿主。
 
 use super::{
     wgpu_host_quality as quality, wgpu_map as map, HostCapabilities, HostDrawTimes,
@@ -6,7 +6,7 @@ use super::{
     HostQualityOutcome, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
 };
 use glam::DVec3;
-use mw_graphics::{Renderer, UpscaleMethod};
+use mw_graphics::{Renderer, UpscaleMethod, WindowRenderer};
 use mw_net::DigMark;
 use mw_play::{FrameOutput, FxEvent, VoxelGame};
 use mw_scene::{
@@ -22,10 +22,10 @@ use std::{
 use winit::window::Window;
 
 /// 持有 `mw_graphics::Renderer` 的 `wgpu` 渲染宿主适配器。
-pub(crate) struct WgpuHost(Renderer, bool, UpscaleMethod);
+pub(crate) struct WgpuHost(WindowRenderer, bool, UpscaleMethod);
 
 impl WgpuHost {
-    pub(crate) fn new(renderer: Renderer, overridden: bool, startup: UpscaleMethod) -> Self {
+    pub(crate) fn new(renderer: WindowRenderer, overridden: bool, startup: UpscaleMethod) -> Self {
         Self(renderer, overridden, startup)
     }
 }
@@ -34,7 +34,6 @@ impl RenderHost for WgpuHost {
     fn backend_name(&self) -> &'static str {
         "wgpu"
     }
-
     fn backend_override(&self) -> bool {
         self.1
     }
@@ -104,7 +103,7 @@ impl RenderHost for WgpuHost {
     }
 
     fn take_shots(&mut self) -> Vec<(PathBuf, Result<(), String>)> {
-        self.0.take_shots()
+        self.0.poll_shots()
     }
 
     fn gpu_info(&self) -> GpuInfo {
@@ -288,6 +287,9 @@ impl RenderHost for WgpuHost {
     }
     fn remove_frame_generator(&mut self) {
         self.0.remove_frame_generator();
+    }
+    fn window_renderer(&mut self) -> Option<&mut WindowRenderer> {
+        Some(&mut self.0)
     }
     fn as_wgpu(&self) -> Option<&Renderer> {
         Some(&self.0)

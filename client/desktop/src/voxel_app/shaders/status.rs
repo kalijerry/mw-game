@@ -12,6 +12,10 @@ impl Play {
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
     /// 设置保留，换台电脑或驱动后仍可用。
     pub(in crate::voxel_app) fn watch_quality(&mut self) {
+        if self.render_completion.pending.is_some() {
+            // 在收回本帧计时后再决定是否重建画质资源。
+            return;
+        }
         let settings = &mut self.vui.ui.ui.settings;
         if crate::fast_raster::enabled() {
             settings.upscale.active_method = None;
