@@ -10,10 +10,11 @@ impl PhysicsState {
         self.observe(&Cells::new(view), &changed);
     }
 
-    /// 区块载入：把会变化的流体格排入待更新，静止的水体不排入。
+    /// 区块载入：排队更新会变化的流体，并补查接缝两侧的遇水转化。
     pub fn notify_chunk(&mut self, view: &dyn PhysicsRead, chunk: Pos) {
-        self.fluid
-            .notify_chunk(&Cells::new(view), chunk, self.fluid_steps);
+        let cells = Cells::new(view);
+        self.fluid.notify_chunk(&cells, chunk, self.fluid_steps);
+        crate::water_contact::enqueue_chunk_seams(&mut self.fall.support, &cells, chunk, true);
     }
 
     /// 区块卸载：丢弃其中的待查项。
@@ -53,6 +54,8 @@ impl PhysicsState {
         sorted.dedup();
         for chunk in sorted {
             self.fluid.notify_chunk(&cells, chunk, self.fluid_steps);
+            // 本块的粉末在下方逐格排队，只需唤醒已载入邻块里的粉末。
+            crate::water_contact::enqueue_chunk_seams(&mut self.fall.support, &cells, chunk, false);
             let wanted = |b| reg.def(b).is_some_and(|d| d.falling || d.needs_support);
             if !cells.chunk_may_have(chunk, wanted) {
                 continue;
