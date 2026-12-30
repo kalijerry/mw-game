@@ -26,8 +26,15 @@ impl PowerClient for ProcessClient {
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let active = state.units.values().any(|u| u.formed);
-        active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS)
+        let formed = || state.units.values().filter(|unit| unit.formed);
+        let transfer = formed()
+            .next()
+            .map(|_| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        formed()
+            .filter_map(|unit| unit.forming.as_ref()?.next_event())
+            .filter(|&ready_at| ready_at > now_ms)
+            .chain(transfer)
+            .min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
@@ -49,6 +56,7 @@ impl PowerClient for ProcessClient {
             unit.settle_supply();
             unit.sync_stall();
             unit.sync_budget();
+            unit.sync_forming(now_ms);
             let hold = unit.should_hold();
             set_ctrl_held(unit, hold);
         }

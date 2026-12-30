@@ -215,6 +215,9 @@ impl FactoryState {
                 Some(ml.to_string()),
             ),
         };
+        let (reason, reason_item) = self
+            .forming_reason(pos)
+            .map_or((reason, reason_item), |(code, detail)| (code, Some(detail)));
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         let process = self.process_window(pos);
         let feed = match (&process, feed) {

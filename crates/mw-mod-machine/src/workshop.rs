@@ -10,6 +10,7 @@ mod regions;
 mod researched;
 mod share;
 pub use haste::HasteZone;
+use crate::process_site::forming;
 use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -35,6 +36,7 @@ pub struct Workshop {
     items: ItemRegistry,
     pub(crate) item_keys: std::sync::Arc<[String]>,
     pub(crate) pages: mw_machine::BlockPages,
+    pub(crate) forming_catalog: std::sync::Arc<forming::Catalog>,
     haste: haste::Haste,
 }
 
@@ -105,6 +107,9 @@ impl Workshop {
                 blocks.lookup(spec.station_block),
             ) {
                 choices.alias_station(ctrl, station);
+                if forming::controller(spec.controller_block) {
+                    choices.forming_mode(ctrl);
+                }
             }
         }
         for key in auto_marks::PICK_FIRST {
@@ -129,6 +134,7 @@ impl Workshop {
             choices,
             research,
             selector,
+            forming_catalog: std::sync::Arc::new(forming::Catalog::new(&items, recipes)),
             items,
             item_keys,
             pages: Default::default(),
