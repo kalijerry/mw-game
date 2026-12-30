@@ -1,8 +1,10 @@
 //! 将锻造台视图的三个槽位接入装备升阶与纹饰的共用规则。
 
+use mw_items::enchant::ENCH_VERSION;
 use mw_items::{
-    preview_smithing_with_mode, GearSnapshot, SmithingError, SmithingInput, SmithingOperation,
-    SmithingReject, SmithingResult, UpgradeRecipe,
+    preview_smithing_with_mode, ArmorTrim, GearSnapshot, ItemRegistry, ItemStack, SmithingError,
+    SmithingInput, SmithingOperation, SmithingReject, SmithingResult, UpgradeRecipe, ARMOR_TRIM_KEY,
+    ARMOR_WEAR_KEY, TOOL_WEAR_KEY,
 };
 
 use super::{SmithingMode, SmithingSlotKind, SmithingStationState};
@@ -10,9 +12,9 @@ use super::{SmithingMode, SmithingSlotKind, SmithingStationState};
 /// 锻造台规则预览无法产出结果的原因。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SmithingPreviewReject {
-    /// 装备槽有条目，但调用方未提供当前装备快照。
+    /// 装备槽有条目，但当前装备快照缺失或无法读取。
     MissingGearSnapshot,
-    /// 装备快照与装备槽的物品标识不一致。
+    /// 装备快照与装备槽的物品标识或数量不一致。
     GearSnapshotMismatch,
     /// 共用锻造规则拒绝了这组输入。
     Rule(SmithingReject),
@@ -57,6 +59,88 @@ impl SmithingPreviewReject {
 }
 
 impl SmithingStationState {
+    /// 从当前装备槽的运行时物品堆读取装备信息并预览。
+    ///
+    /// 物品堆必须来自所给注册表和当前槽位。槽位摘要只能核对物品标识与数量，
+    /// 调用方须随槽位变化更新物品堆，并传入这件装备已有的改名（如有）。
+    /// 配方使用槽位中的物品标识，与 [Self::preview_with_rules] 一致。
+    pub fn preview_with_gear_stack(
+        &self,
+        registry: &ItemRegistry,
+        gear_stack: Option<ItemStack>,
+        custom_name: Option<&str>,
+        upgrade_recipes: &[UpgradeRecipe<'_>],
+    ) -> Result<SmithingResult, SmithingPreviewReject> {
+        use SmithingPreviewReject::MissingGearSnapshot;
+
+        let Some(slot) = self.slot(SmithingSlotKind::Gear) else {
+            return self.preview_with_rules(None, false, upgrade_recipes);
+        };
+        let stack = gear_stack.ok_or(MissingGearSnapshot)?;
+        if stack.item.0 as usize >= registry.len() {
+            return Err(MissingGearSnapshot);
+        }
+        let def = registry.get(stack.item);
+        if !same_item_key(&slot.item_id, &def.key) || slot.count != stack.count {
+            return Err(SmithingPreviewReject::GearSnapshotMismatch);
+        }
+
+        let data = stack
+            .data
+            .map(|id| registry.try_item_data(id).ok_or(MissingGearSnapshot))
+            .transpose()?;
+        if stack.count != 1
+            || def.max_stack != 1
+            || registry.modular_armor(stack).is_some()
+            || registry.modular_tool(stack).is_some()
+        {
+            return Err(MissingGearSnapshot);
+        }
+
+        let (wear_key, durability) = if def.armor.is_some() {
+            (ARMOR_WEAR_KEY, registry.armor_durability(stack))
+        } else if def.tool.is_some() || def.weapon.is_some() {
+            (TOOL_WEAR_KEY, registry.tool_durability(stack))
+        } else {
+            return Err(MissingGearSnapshot);
+        };
+        if data
+            .as_ref()
+            .and_then(|data| data.get(wear_key))
+            .is_some_and(|wear| wear.len() != std::mem::size_of::<u32>())
+        {
+            return Err(MissingGearSnapshot);
+        }
+        let (remaining, max_durability) = durability.ok_or(MissingGearSnapshot)?;
+        if max_durability == 0 {
+            return Err(MissingGearSnapshot);
+        }
+        let inscriptions = match registry.enchant_data(stack) {
+            Ok(Some(enchant)) if enchant.version == ENCH_VERSION => enchant
+                .entries
+                .into_iter()
+                .map(|entry| (entry.id, u16::from(entry.level)))
+                .collect(),
+            Ok(None) => Vec::new(),
+            _ => return Err(MissingGearSnapshot),
+        };
+        let trim = data
+            .as_ref()
+            .and_then(|data| data.get(ARMOR_TRIM_KEY))
+            .map(|bytes| ArmorTrim::from_bytes(bytes))
+            .transpose()
+            .map_err(|error| SmithingPreviewReject::Rule(SmithingReject::RuleError(error)))?;
+        let snapshot = GearSnapshot {
+            item_key: slot.item_id.clone(),
+            damage_taken: max_durability - remaining,
+            max_durability,
+            custom_name: custom_name.map(str::to_owned),
+            inscriptions,
+            trim,
+        };
+        self.preview_with_rules(Some(&snapshot), def.armor.is_some(), upgrade_recipes)
+    }
+
     /// 按当前模式和槽位计算实际产物、消耗数量或拒绝原因。
     ///
     /// 调用方从当前装备槽提供装备快照及其纹饰适用性，并提供当前的升阶配方。
@@ -94,4 +178,13 @@ impl SmithingStationState {
         preview_smithing_with_mode(mode, &input, upgrade_recipes)
             .map_err(SmithingPreviewReject::Rule)
     }
+}
+
+fn same_item_key(slot_key: &str, registry_key: &str) -> bool {
+    if slot_key == registry_key {
+        return true;
+    }
+    let slot_key = slot_key.strip_prefix("base:").unwrap_or(slot_key);
+    let registry_key = registry_key.strip_prefix("base:").unwrap_or(registry_key);
+    !slot_key.contains(':') && slot_key == registry_key
 }

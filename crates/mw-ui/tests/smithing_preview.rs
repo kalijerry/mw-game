@@ -208,3 +208,64 @@ fn rule_preview_rejections_use_the_active_ui_language() {
         assert_eq!(not_trimmable.hint(), "This gear cannot be trimmed.");
     });
 }
+
+#[test]
+fn runtime_gear_preview_reads_the_current_stack_and_rejects_unreadable_data() {
+    use mw_items::enchant::{EnchantData, EnchantEntry, ENCH_VERSION};
+    use mw_items::{ItemStack, ARMOR_TRIM_KEY, ARMOR_WEAR_KEY, ENCH_DATA_KEY};
+
+    let (items, _) = mw_sandbox::builtin().unwrap();
+    let item = items.id("iron_chestplate").unwrap();
+    let stack = items.damage_armor(ItemStack::new(item, 1), 60).unwrap();
+    let enchant = EnchantData {
+        entries: vec![EnchantEntry::new("fire_ward", 3)],
+        ..EnchantData::default()
+    };
+    let stack = items.with_enchant(stack, Some(&enchant)).unwrap();
+    let trim = ArmorTrim::new(TrimPattern::Spire, TrimMaterial::Verdigris);
+    let stack = items.with_entry(stack, ARMOR_TRIM_KEY, Some(trim.to_bytes()));
+
+    let gear = GearSnapshot {
+        item_key: "base:iron_chestplate".into(),
+        ..armor()
+    };
+    let mut state = station(
+        &gear,
+        "base:trim_template_spire",
+        "base:trim_material_verdigris",
+    );
+    state.toggle_mode();
+    let name = Some("守望胸甲");
+    assert_eq!(
+        state.preview_with_gear_stack(&items, Some(stack), name, &[]),
+        Err(SmithingPreviewReject::Rule(SmithingReject::IdenticalTrim))
+    );
+
+    state
+        .put(
+            SmithingSlotKind::Material,
+            StationSlotEntry::new("base:trim_material_ferrite", 5, "色材"),
+        )
+        .unwrap();
+    let result = state
+        .preview_with_gear_stack(&items, Some(stack), name, &[])
+        .unwrap();
+    assert_eq!(result.output.damage_taken, 60);
+    assert_eq!(result.output.max_durability, 260);
+    assert_eq!(result.output.custom_name.as_deref(), name);
+    assert_eq!(result.output.inscriptions, vec![(String::from("fire_ward"), 3)]);
+    assert_eq!(
+        result.output.trim,
+        Some(ArmorTrim::new(TrimPattern::Spire, TrimMaterial::Ferrite))
+    );
+
+    for invalid in [
+        items.with_entry(stack, ARMOR_WEAR_KEY, Some(vec![60])),
+        items.with_entry(stack, ENCH_DATA_KEY, Some(vec![ENCH_VERSION + 1, 0])),
+    ] {
+        assert_eq!(
+            state.preview_with_gear_stack(&items, Some(invalid), name, &[]),
+            Err(SmithingPreviewReject::MissingGearSnapshot)
+        );
+    }
+}
