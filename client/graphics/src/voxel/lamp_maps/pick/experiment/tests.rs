@@ -166,10 +166,12 @@ fn exploration_only_considers_candidates_with_a_material_gain() {
 #[test]
 fn turn_handoff_conserves_weight_while_replacement_draws_are_deferred() {
     let mut table = ChunkTable::default();
-    let lamps: Vec<_> = [-20., 20.]
+    // 近灯占住保护槽，让镜头后方的灯在预热时只走格网。
+    let near = (13..=15).map(|level| lamp([0., 1., 0.], level));
+    let distant = [-20., 20.]
         .into_iter()
-        .flat_map(|z| (10..=15).map(move |l| lamp([0., 0., z], l)))
-        .collect();
+        .flat_map(|z| (11..=15).map(move |level| lamp([0., 0., z], level)));
+    let lamps: Vec<_> = near.chain(distant).collect();
     table.insert(
         [0; 3],
         GpuChunk {
@@ -178,9 +180,11 @@ fn turn_handoff_conserves_weight_while_replacement_draws_are_deferred() {
         },
     );
     let mut roster = Roster::default();
-    frames(&mut roster, &table, Vec3::Z, 12);
-    let mut entered = false;
-    for frame in 1..=12 {
+    assert_eq!(frames(&mut roster, &table, Vec3::Z, 12), LAMPS);
+    assert!(roster.entries().iter().all(|entry| entry.at[2] >= 0.));
+
+    let mut previous = vec![0.; lamps.len()];
+    for frame in 1..=14 {
         let jobs = roster.choose_with_view(
             &table,
             Vec3::ZERO,
@@ -197,7 +201,7 @@ fn turn_handoff_conserves_weight_while_replacement_draws_are_deferred() {
         let mapped = roster.entries();
         let mut rest = [super::super::Entry::zeroed(); MORE];
         roster.rest(&mut rest);
-        for lamp in &lamps {
+        for (lamp, previous) in lamps.iter().zip(&mut previous) {
             let matches = |entry: &&super::super::Entry| {
                 entry.at[..3] == lamp.at && entry.at[3] == f32::from(lamp.level)
             };
@@ -213,16 +217,20 @@ fn turn_handoff_conserves_weight_while_replacement_draws_are_deferred() {
                     .iter()
                     .find(matches)
                     .map_or(0., |entry| entry.color[3]);
-                if !entered {
-                    assert!(weight <= STEP);
+                if frame <= 7 {
+                    assert_eq!(weight, 0.);
                 }
+                assert!(weight <= *previous + STEP);
+                *previous = weight;
             }
         }
-        entered |= mapped
-            .iter()
-            .any(|entry| entry.at[2] < 0. && entry.color[3] > 0.);
     }
-    assert!(entered);
+
+    for (lamp, weight) in lamps.iter().zip(previous) {
+        if lamp.at[2] < 0. {
+            assert_eq!(weight, 1.);
+        }
+    }
 }
 
 #[test]
