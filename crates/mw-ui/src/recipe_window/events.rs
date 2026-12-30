@@ -17,6 +17,7 @@ pub(crate) enum Hit {
     Category(i32),
     Page(i32),
     Cell(Cell),
+    Recovery,
     /// 第几张卡的“一键连锁合成”。
     Chain(usize),
     /// 第几张卡的“摆进合成格”。
@@ -33,6 +34,9 @@ pub(crate) enum Hit {
 
 pub(crate) fn hit(l: &Layout, page: &Page, at: (f32, f32)) -> Option<Hit> {
     let on = |r: Rect| r.contains(at.0, at.1);
+    if page.recovery.is_some() && on(l.recovery) {
+        return Some(Hit::Recovery);
+    }
     if on(l.flow) {
         return Some(Hit::Flow);
     }
@@ -180,6 +184,12 @@ impl RecipeWindow {
             Hit::Cell(c) => {
                 self.follow(c, uses);
                 self.push_sound(UiSound::Click);
+            }
+            Hit::Recovery => {
+                if let Some(route) = page.recovery.filter(|route| !route.active) {
+                    self.open_recovery(route.item);
+                    self.push_sound(UiSound::Click);
+                }
             }
             Hit::Flow => self.push_sound(UiSound::Click),
             Hit::Chain(_) | Hit::Plus(_) | Hit::SaveRecipe(_) | Hit::SaveChain(_) | Hit::Body => {}
