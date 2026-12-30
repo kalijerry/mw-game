@@ -34,10 +34,17 @@ impl ShapeBox {
 
 /// 整张材质表：前面每种材质一项，盒子接在后面，材质里记着自己的盒子从哪一项开始、有几个。
 /// 放不下的形状没有盒子，当空气。
-pub(super) fn table(materials: &[Material], shapes: &[Vec<ShapeBox>]) -> Vec<[u32; 4]> {
+pub(super) fn pack(
+    materials: &[Material],
+    shapes: &[Vec<ShapeBox>],
+    out: &mut Vec<[u32; 4]>,
+    places: &mut Vec<u32>,
+) {
     let kept = &materials[..materials.len().min(MATERIALS)];
-    let mut out: Vec<_> = kept.iter().map(|m| m.packed()).collect();
-    let mut places = Vec::with_capacity(shapes.len());
+    out.clear();
+    out.extend(kept.iter().map(|m| m.packed()));
+    places.clear();
+    places.reserve(shapes.len());
     for boxes in shapes {
         let boxes = &boxes[..boxes.len().min(SHAPE_BOXES)];
         let fits = out.len() + boxes.len() <= MATERIALS;
@@ -53,12 +60,17 @@ pub(super) fn table(materials: &[Material], shapes: &[Vec<ShapeBox>]) -> Vec<[u3
             slot[3] = 0;
         }
     }
-    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn table(materials: &[Material], shapes: &[Vec<ShapeBox>]) -> Vec<[u32; 4]> {
+        let mut out = Vec::new();
+        pack(materials, shapes, &mut out, &mut Vec::new());
+        out
+    }
 
     const SLAB: ShapeBox = ShapeBox {
         min: [0; 3],

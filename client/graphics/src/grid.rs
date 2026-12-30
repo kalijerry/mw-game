@@ -8,12 +8,15 @@ use wgpu::*;
 mod access;
 mod part;
 mod shape;
+mod slots;
 mod tracing;
+mod upload;
 
 pub use access::GridWriter;
 pub use part::{LampLook, LampPart, LAMP_PARTS};
 pub use shape::{ShapeBox, SHAPE_BOXES};
 pub use tracing::Tracing;
+pub use upload::UploadStats;
 
 /// 每个方向能放下的区块数（x、y、z）。
 pub const SPAN: [i32; 3] = [16, 8, 16];
@@ -119,10 +122,14 @@ pub struct VoxelGrid {
     held: Vec<Option<[i32; 3]>>,
     /// 材质表在内存里的一份，找发光格用。
     table: Vec<Material>,
+    uploads: upload::Uploads,
     lights: LightList,
     serial: u64,
     /// 倒影步进的参数，着色器读。
     tracing: Buffer,
+    // 与新缓冲的全零内容一致。按位比较保留浮点数的精确表示。
+    tracing_words: [u32; 8],
+    pub(crate) stable_reflection: bool,
     /// 倒影射线轮到第几组方向，从 1 数到 [`TURNS`]。
     turn: u32,
 }
@@ -149,8 +156,11 @@ impl VoxelGrid {
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
             held: vec![None; SLOTS as usize],
             table: Vec::new(),
+            uploads: upload::Uploads::default(),
             lights: LightList::default(),
             turn: 0,
+            tracing_words: [0; 8],
+            stable_reflection: false,
             serial,
             tracing: device.create_buffer(&BufferDescriptor {
                 label: Some("reflection tracing"),
@@ -185,8 +195,19 @@ impl VoxelGrid {
     /// 每画一帧调用一次。`history` 为真时后面有时域累积，射线逐帧换方向。
     pub(crate) fn write_tracing(&mut self, queue: &Queue, tracing: Tracing, history: bool) {
         self.turn = self.turn % TURNS + 1;
-        let packed = tracing.packed(history.then_some(self.turn));
-        queue.write_buffer(&self.tracing, 0, bytemuck::cast_slice(&packed));
+        let packed = tracing.packed(history.then_some(self.turn), self.stable_reflection);
+        let next = packed.map(f32::to_bits);
+        let mut words = self.tracing_words.iter().zip(&next);
+        if let Some(first) = words.clone().position(|(old, new)| old != new) {
+            let last = words.rposition(|(old, new)| old != new).unwrap_or(first);
+            let offset = (first * size_of::<u32>()) as u64;
+            queue.write_buffer(
+                &self.tracing,
+                offset,
+                bytemuck::cast_slice(&next[first..=last]),
+            );
+            self.tracing_words = next;
+        }
     }
 
     /// 网格里现有的灯。
@@ -201,76 +222,34 @@ impl VoxelGrid {
         materials: Vec<Material>,
         shapes: &[Vec<ShapeBox>],
     ) {
-        let packed = shape::table(&materials, shapes);
-        queue.write_buffer(&self.materials, 0, bytemuck::cast_slice(&packed));
+        self.upload_materials(queue, &materials, shapes);
         self.table = materials;
     }
 
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
         let at = slot(chunk);
-        let (filled, mask) = summary(cells);
-        // 全是空气也要写：旁边区块的面要读这里的光照。
-        let offset = u64::from(at) * CELL_BYTES;
-        queue.write_buffer(&self.cells, offset, bytemuck::cast_slice(cells));
-        self.record(queue, at, chunk, filled, mask, false);
-        if let Some(old) = self.held[at as usize].replace(chunk) {
-            self.lights.remove(old);
-        }
-        self.lights.set(chunk, cells, &self.table);
+        self.update_cells(queue, at as usize, chunk, cells);
+        self.flush_slots_if_unbatched(queue);
     }
 
     /// 区块已经加载，内容还没轮到写。射线穿过它时不能说看见了天空。
     /// 已经写过内容的区块保持原样，等新内容来换。
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = slot(chunk);
-        if self.held[at as usize] == Some(chunk) {
-            // 常规追踪仍可沿用旧内容，分段光束只认本次更新完成的槽位。
-            let ready = (u64::from(at) + 1) * SLOT_BYTES - 4;
-            queue.write_buffer(&self.slots, ready, &[0; 4]);
-            return;
-        }
-        self.record(queue, at, chunk, 0, 0, true);
-        if let Some(old) = self.held[at as usize].replace(chunk) {
-            self.lights.remove(old);
-        }
+        self.mark_expected(at as usize, chunk);
+        self.flush_slots_if_unbatched(queue);
     }
 
     /// 区块卸载。槽位已被别的区块顶掉时什么也不做。
     pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = slot(chunk);
         if self.held[at as usize] == Some(chunk) {
-            // 记一个到不了的坐标，着色器才知道这里没有数据。
-            self.record(queue, at, [i32::MAX; 3], 0, 0, false);
+            self.clear_slot(at as usize);
             self.held[at as usize] = None;
             self.lights.remove(chunk);
+            self.flush_slots_if_unbatched(queue);
         }
-    }
-
-    fn record(
-        &self,
-        queue: &Queue,
-        at: u32,
-        [x, y, z]: [i32; 3],
-        filled: i32,
-        mask: u64,
-        waiting: bool,
-    ) {
-        let offset = u64::from(at) * SLOT_BYTES;
-        let (low, high) = (mask as i32, (mask >> 32) as i32);
-        // 新缓冲全零，不能把尚未写过的 0 号槽位误认成原点处已知的空气。
-        let ready = !waiting && x != i32::MAX;
-        let record = [
-            x,
-            y,
-            z,
-            filled,
-            low,
-            high,
-            i32::from(waiting),
-            i32::from(ready),
-        ];
-        queue.write_buffer(&self.slots, offset, bytemuck::cast_slice(&record));
     }
 }
 
