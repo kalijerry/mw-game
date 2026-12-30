@@ -4,9 +4,15 @@
 //! 不依赖世界存储、网络、渲染器、墙钟、线程或真实文件系统 I/O；世界坐标统一使用 64 位
 //! [`mw_coord::Coord`]。
 
+pub mod codec;
+mod codec_wire;
 mod structure;
 mod tools;
 
+pub use codec::{
+    crc32_ieee, decode_snapshot, encode_snapshot, CreatorBlockSnapshot, SnapshotCodecError,
+    MAX_CODEC_STRING_LEN, MAX_SNAPSHOT_BYTES, SNAPSHOT_MAGIC, SNAPSHOT_VERSION,
+};
 pub use structure::{
     transform_local_coord, transform_offset, StructureBlockConfig, StructureError, StructureMirror,
     StructureMode, StructureRotation, MAX_INTEGRITY_BP,

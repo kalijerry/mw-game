@@ -2,7 +2,8 @@
 //!
 //! 流程只在宿主内存里推演，不改任何状态（提交见 `death_commit`）：
 //! 1. 在只含这一名玩家的体征副本上经 `run_life` 的 `Damage` 扣血，体征域给出是否死亡与死亡序号；
-//! 2. 死了就在副本（已是死亡状态）上经 `run_life` 的 `Die` 办遗物：生存模式放一个遗物箱并搬走背包，
+//! 2. 若致死，先核对手持图腾；扣除图腾与保命状态合入第一步。未获保护才在副本上经
+//!    `run_life` 的 `Die` 办遗物：生存模式放一个遗物箱并搬走背包，
 //!    创造模式和开了 `/keepinventory` 时只标记；放不下的留在背包。落点按 `death_site` 选，用服务端权威位姿，
 //!    掉出世界（脚底低于 y=1）的死亡与单机一样改在世界出生点；
 //! 3. 没有可用落点（或没登记箱子方块）时改走 `death_scatter`，物品作为掉落物散在原地。
@@ -31,6 +32,9 @@ use mw_mod_vitals::{DamageSource, Surroundings, VitalsState};
 use mw_session::PlayerId;
 use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS};
 mod plan_relic;
+mod totem;
+#[cfg(test)]
+mod totem_tests;
 
 /// 环境域的默认空视图，只为凑齐 `LifeViews`。
 pub(super) fn env_stub() -> Result<EnvironmentState> {
@@ -126,7 +130,6 @@ impl AuthorityState {
             .life
             .vitals
             .rec(player.0)
-            .cloned()
             .ok_or_else(|| anyhow!("player not present"))?;
         let before_hp = rec.health();
         let core = self
@@ -139,8 +142,11 @@ impl AuthorityState {
         let diet = self.life.diets.view(player.0, core.mode.has_flight());
         let env = env_stub()?;
         let mut scratch = VitalsState::new(self.life.vitals.state.config().clone());
-        scratch.insert(player.0, rec, now);
-        let cause = super::death_query::cause_of(&scratch, player.0, &action);
+        scratch.insert(player.0, rec.clone(), now);
+        let direct_cause = match action {
+            LifeAction::Damage { cause, .. } => cause,
+            _ => DamageSource::Other,
+        };
         let snap = self.players.snap(player, None::<[f64; 3]>);
         let empty_terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
@@ -165,21 +171,38 @@ impl AuthorityState {
         };
         let out = run_life(&views, &request(player, now, action))
             .map_err(|r| anyhow!("vitals action rejected: {r:?}"))?;
-        plan.steps = vec![Step {
-            vitals: Some((out.stages.vitals.clone(), None)),
-            diet: Some(out.stages.diet.clone()),
-            ..Step::default()
-        }];
-        mw_mod_vitals::commit(&mut scratch, out.stages.vitals, now);
         let [_, died, seq @ ..] = out.output.as_slice() else {
             bail!("unexpected damage receipt");
         };
-        let after_hp = scratch.rec(player.0).map_or(before_hp, |r| r.health());
+        let LifeStages {
+            mut vitals,
+            diet,
+            last_hit,
+            ..
+        } = out.stages;
+        let player_stage = match last_hit.filter(|hit| hit.died) {
+            Some(hit) => self.plan_totem(player, core, rec, hit, &mut vitals)?,
+            None => None,
+        };
+        let cause = last_hit.map_or(direct_cause, |hit| hit.source);
+        let after_hp = vitals.get(player.0).map_or(before_hp, |r| r.health());
         let taken = before_hp.saturating_sub(after_hp);
         let hit_landed = *died != 0 || taken > 0;
         (plan.hit_landed, plan.taken, plan.cause) = (hit_landed, taken, cause);
-        if *died != 0 {
+        let protected = player_stage.is_some();
+        plan.steps = vec![Step {
+            player: player_stage.unwrap_or_default(),
+            vitals: Some((vitals, None)),
+            diet: Some(diet),
+            ..Step::default()
+        }];
+        if *died != 0 && !protected {
             let seq = u64::from_le_bytes(seq.try_into().map_err(|_| anyhow!("damage receipt"))?);
+            let (vitals, _) = plan.steps[0]
+                .vitals
+                .take()
+                .expect("lethal hit must be staged");
+            mw_mod_vitals::commit(&mut scratch, vitals, now);
             plan.died = true;
             self.plan_relic(player, (seq, cause), scratch, &mut plan)?;
         }
