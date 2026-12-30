@@ -133,6 +133,14 @@ pub fn plant_page(
     if inspect_air {
         let status = air_status(view, filter_short);
         rows.push(("plant_air_check".into(), SiteValue::Key(status.into())));
+        if let Some(ms) = view.filter_outage_ms {
+            let seconds = format!("{}.{:03}", ms / 1_000, ms % 1_000);
+            let seconds = seconds.trim_end_matches('0').trim_end_matches('.');
+            rows.push((
+                "plant_filter_outage".into(),
+                SiteValue::Text(seconds.to_owned()),
+            ));
+        }
         for p in view.open_door_coords.iter().take(DOOR_ROWS) {
             let value = SiteValue::Text(format!("{} {} {}", p.x, p.y, p.z));
             rows.push((OPEN_DOOR.into(), value));

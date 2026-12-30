@@ -100,6 +100,8 @@ pub struct HallView {
     pub missing: Vec<Missing>,
     /// 洁净度百分比。
     pub cleanliness: u8,
+    /// 过滤持续失电时，预计跌破开工洁净度还需多少游戏毫秒。
+    pub filter_outage_ms: Option<u64>,
     /// 最近一次评估得到的过滤洁净度上限。
     pub filter_ceiling: Option<u8>,
     /// 开工要求的洁净度。

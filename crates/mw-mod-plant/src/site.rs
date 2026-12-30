@@ -273,6 +273,7 @@ impl PlantSite {
                 .as_ref()
                 .map_or_else(Vec::new, |a| a.missing.clone()),
             cleanliness: hall.air.percent(),
+            filter_outage_ms: hall.filter_outage_ms(checking, self.remainder_ms),
             filter_ceiling: hall.assessment.as_ref().map(|a| a.ceiling),
             required: hall.required,
             depth: hall.depth,

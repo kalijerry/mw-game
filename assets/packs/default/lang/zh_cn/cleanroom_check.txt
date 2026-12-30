@@ -1,4 +1,5 @@
 ui.site.row.plant_air_check = 洁净度自检：{v}
+ui.site.row.plant_filter_outage = 恢复过滤供电：持续断电时，{v} 游戏秒后将低于开工洁净度
 ui.site.row.plant_open_door = 请关闭此处的门：{v}
 ui.site.value.plant_air_ready = 已达到开工洁净度
 ui.site.value.plant_air_close_doors = 关上敞开的门，让洁净度恢复

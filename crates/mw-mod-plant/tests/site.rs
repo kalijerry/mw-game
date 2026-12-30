@@ -52,6 +52,37 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
 }
 
 #[test]
+fn a_filter_outage_forecast_reaches_the_first_tick_below_the_threshold() {
+    let (world, mut site) = built();
+    let mut io = Io::default();
+    run(&world, &mut site, &mut io, 120_000);
+    assert_eq!(site.view(TERM).unwrap().cleanliness, 100);
+
+    // 一单位电够过滤，整厂仍欠电。
+    site.run(50, |_| 1, &mut io);
+    let low_power = site.view(TERM).unwrap();
+    assert_eq!(low_power.stall, Some(Stall::Power));
+    assert_eq!(low_power.filter_outage_ms, None);
+
+    // 第一个无电刻后是 99.95%，再经 199 刻刚好到 90%，第 200 刻才跌破。
+    site.run(50, |_| 0, &mut io);
+    assert_eq!(site.view(TERM).unwrap().filter_outage_ms, Some(10_000));
+    site.run(9_999, |_| 0, &mut io);
+    let on_threshold = site.view(TERM).unwrap();
+    assert_eq!(on_threshold.cleanliness, 90);
+    assert_eq!(on_threshold.filter_outage_ms, Some(1));
+    site.run(1, |_| 0, &mut io);
+    let below = site.view(TERM).unwrap();
+    assert_eq!(below.cleanliness, 89);
+    assert_eq!(below.filter_outage_ms, None);
+
+    site.run(100, |_| 1, &mut io);
+    let recovered = site.view(TERM).unwrap();
+    assert_eq!(recovered.cleanliness, 90);
+    assert_eq!(recovered.filter_outage_ms, None);
+}
+
+#[test]
 fn save_and_load_continue_without_rescanning() {
     let (world, mut site) = built();
     let mut io = Io {

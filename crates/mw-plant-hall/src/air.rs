@@ -9,6 +9,7 @@ pub const MAX_RISE_MILLI: u64 = 4000;
 
 /// 内部单位：百万分之一点。升速以千分点每秒计，乘毫秒后正好是整数。
 const POINT: u64 = 1_000_000;
+const FALL_PER_MS: u64 = FALL_PER_SECOND * 1000;
 
 /// 本段时间内厂房的供给状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +65,16 @@ impl Air {
         (self.units / POINT) as u8
     }
 
+    /// 过滤持续断电时，洁净度首次低于开工要求所需的游戏毫秒。
+    /// 无洁净度要求或当前已经低于要求时返回 `None`。
+    pub fn unpowered_ms_until_below(&self, required: u8) -> Option<u64> {
+        if required == 0 {
+            return None;
+        }
+        let margin = self.units.checked_sub(u64::from(required) * POINT)?;
+        Some(margin / FALL_PER_MS + 1)
+    }
+
     /// 门打开的瞬间。
     pub fn open_door(&mut self) {
         self.units = self.units.min(u64::from(DOOR_DROP_TO) * POINT);
@@ -77,7 +88,7 @@ impl Air {
     /// 推进 `ms` 毫秒游戏时间。断电下降；通电且密封时向上限上升；开门时不升。
     /// 高于上限（换了低等级过滤器）时按下降速度回落到上限。
     pub fn advance(&mut self, ms: u64, supply: Supply) {
-        let fall = ms.saturating_mul(FALL_PER_SECOND * 1000);
+        let fall = ms.saturating_mul(FALL_PER_MS);
         if !supply.powered {
             self.units = self.units.saturating_sub(fall);
             return;
