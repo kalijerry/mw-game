@@ -7,7 +7,10 @@ mod drops;
 mod meta;
 pub(crate) use drops::is_drops_disabled;
 pub(crate) use meta::block_names;
-pub use meta::{block_registry, validate_save_metadata};
+pub use meta::{
+    block_registry, parse_void_y, validate_save_metadata, DEEP_WORLD_VOID_Y, DEFAULT_VOID_Y,
+    VOID_Y_RECORD_KEY,
+};
 use mw_coord::coord;
 
 use anyhow::{anyhow, ensure, Result};

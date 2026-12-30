@@ -1,12 +1,13 @@
 //! 体征推进用的周围情况：按玩家的权威位置读地形，判断熔岩、水、头卡方块与虚空。
 //!
 //! 判法与单机一致：身体取脚上 0.4 格，头取当前姿态的眼高；流体种类从方块注册表的 `fluid_class` 读取；
-//! 头所在格实心且不透明算卡进方块；脚低于 `VOID_Y` 算掉进虚空。
+//! 头所在格实心且不透明算卡进方块；脚低于当前维度虚空阈值算掉进虚空（主世界取存档配置，其余维度固定为 `DEFAULT_VOID_Y`）。
 //! 没有位姿、创造模式或不在当前维度时不判伤害（圣所的虚空除外）；自然回复由饮食域覆盖。
 
 use super::act_terrain::LocalTerrain;
 use super::block_table::reference;
 use super::state::AuthorityState;
+use crate::save_read::DEFAULT_VOID_Y;
 use mw_coord::Coord;
 use mw_mod_diet::Ward;
 use mw_mod_player::Mode;
@@ -19,10 +20,15 @@ use mw_world::BlockRegistry;
 mod hazard;
 pub(super) use hazard::{adjusted_fall_damage, adjusted_fire_damage, should_drown};
 
-/// 脚低于此高度算掉进虚空，与单机相同。
-pub(super) const VOID_Y: f32 = -32.0;
-
 impl AuthorityState {
+    /// `player` 所在维度的虚空阈值：主世界取存档配置，其余维度（含圣所）固定为 [`DEFAULT_VOID_Y`]。
+    pub(super) fn void_y_for(&self, player: PlayerId) -> f32 {
+        if self.route.cur_dim.is_main() && self.route.dims.current(player).dim.is_main() {
+            self.server.void_y
+        } else {
+            DEFAULT_VOID_Y
+        }
+    }
     /// `player` 此刻的周围情况。
     pub(super) fn surroundings(&self, player: PlayerId) -> Surroundings {
         let calm = Surroundings {
@@ -91,7 +97,7 @@ impl AuthorityState {
 
     fn fell_from_sanctum(&self, player: PlayerId, feet: [f64; 3]) -> bool {
         self.route.dims.current(player).dim.as_str() == mw_mainline::VOID_SANCTUM_DIM
-            && feet[1] < f64::from(VOID_Y)
+            && feet[1] < f64::from(DEFAULT_VOID_Y)
     }
 
     /// 按站姿看 `feet` 处的玩家周围的情况。地形或方块参考表不可用时没有结论。
@@ -126,12 +132,17 @@ impl AuthorityState {
         };
         let (lava, water, _, body_snow) = kind(f64::from(0.4_f32));
         let (_, head_water, head_solid, head_snow) = kind(eye);
+        let void_y = if self.route.cur_dim.is_main() {
+            self.server.void_y
+        } else {
+            DEFAULT_VOID_Y
+        };
         Some(Surroundings {
             in_lava: lava,
             in_water: water,
             head_in_water: head_water,
             head_in_solid: head_solid,
-            below_void: feet[1] < f64::from(VOID_Y),
+            below_void: feet[1] < f64::from(void_y),
             regen: true,
             fast_regen: false,
             regen_percent: 0,

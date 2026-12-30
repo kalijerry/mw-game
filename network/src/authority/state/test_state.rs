@@ -118,6 +118,7 @@ impl AuthorityState {
             },
             server: super::shared::ServerWorld {
                 spawn: None,
+                void_y: crate::save_read::DEFAULT_VOID_Y,
                 world_seed: 0,
                 world_info: (0, 1, "standard".into()),
                 srv_world: ServerWorldState::default(),
