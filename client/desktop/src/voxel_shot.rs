@@ -17,6 +17,7 @@
 #[cfg(feature = "factory")]
 mod afar;
 mod campus;
+pub(crate) use campus::light_bench;
 mod circuit;
 mod climb;
 #[cfg(feature = "reconstruction")]

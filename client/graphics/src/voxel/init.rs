@@ -66,6 +66,7 @@ impl VoxelRenderer {
             pipelines: b.pipelines,
             wide: None,
             use_wide: false,
+            diagnostic_light: None,
             globals: b.globals,
             globals_now: bytemuck::Zeroable::zeroed(),
             lens: b.lens,

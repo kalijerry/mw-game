@@ -93,7 +93,11 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(pipeline);
+        let test = self
+            .diagnostic_light
+            .as_ref()
+            .filter(|test| test.format == color.texture().format());
+        pass.set_pipeline(test.map_or(pipeline, |test| &test.pipeline));
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         if let Some(lamps) = &shadow.lamps {
