@@ -20,7 +20,7 @@ fn select_source(tier: Tier, source: &str, enabled: bool) -> String {
 mod tests {
     use super::*;
     use crate::voxel::pack::{
-        BUILTIN, BUILTIN_HIGH, BUILTIN_LOW, BUILTIN_MEDIUM, BUILTIN_TOP, ShaderPack,
+        ShaderPack, BUILTIN, BUILTIN_HIGH, BUILTIN_LOW, BUILTIN_MEDIUM, BUILTIN_TOP,
     };
 
     #[test]
