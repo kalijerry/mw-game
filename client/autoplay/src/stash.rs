@@ -119,6 +119,11 @@ impl Bot {
         !best
     }
 
+    /// 箱子里记得一共有几件 `item`。
+    pub(crate) fn stashed(&self, item: &str) -> u32 {
+        self.stashes.iter().filter_map(|s| s.goods.get(item)).sum()
+    }
+
     /// 箱子里现在有几件 `item`。
     pub(crate) fn stored(&mut self, at: BlockPos, item: &str) -> u32 {
         let (Ok(id), Some(chest)) = (self.id(item), self.game.chest_at(at)) else {
