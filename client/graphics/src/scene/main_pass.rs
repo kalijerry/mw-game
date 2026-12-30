@@ -24,7 +24,6 @@ impl Renderer {
     ) {
         let tracing = self.tracing();
         let method = self.stage.method();
-        let reflection_method = method.filter(|_| !self.stage.history.cut());
         let s = &self.screen;
         let fixed = Fixed {
             passes: &self.pipelines,
@@ -39,14 +38,10 @@ impl Renderer {
         let eye = frame.eye.as_vec3();
         let stable_reflection = self.voxel.as_mut().is_some_and(|v| {
             v.use_wide_pipelines(wide);
-            v.prepare_reflection_history(
-                reflection_method,
-                frame,
-                view,
-                [images.render, images.display],
-                &sky,
-                (self.grid.as_ref(), tracing),
-            )
+            let history = method.filter(|_| !self.stage.history.cut());
+            let sizes = [images.render, images.display];
+            let grid = (self.grid.as_ref(), tracing);
+            v.prepare_reflection_history(history, frame, view, sizes, &sky, grid)
         });
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.set_far_sea(far_sea);
