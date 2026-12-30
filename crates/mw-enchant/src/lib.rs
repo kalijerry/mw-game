@@ -12,6 +12,7 @@ pub mod codec;
 mod error;
 mod hooks;
 pub mod loot_filter;
+pub mod loot_filter_codec;
 pub mod modifiers;
 mod modifiers_combat;
 pub mod ops;
@@ -24,6 +25,7 @@ pub mod runtime;
 mod runtime_combat;
 pub mod runtime_effects;
 pub mod salvage;
+pub mod salvage_table_codec;
 pub mod synergy;
 pub mod types;
 
@@ -39,6 +41,10 @@ pub use codec::{decode_ench, encode_ench};
 pub use loot_filter::{
     classify_loot, partition_loot, FilterRule, LootCandidate, LootCategory, LootFilterPolicy,
     LootPartition, Rarity, SortAction,
+};
+pub use loot_filter_codec::{
+    decode_filter_policy, encode_filter_policy, validate_filter_policy, validate_filter_rule,
+    LOOT_FILTER_CODEC_VERSION, LOOT_FILTER_MAGIC, MAX_FILTER_RULES, MAX_POLICY_BYTES,
 };
 pub use modifiers::{
     apply_external_bonuses, fortune_bonus_count, is_enchant_active, summarize_armor,
@@ -78,6 +84,11 @@ pub use salvage::{
     plan_batch_salvage, salvaged_essence_per_unit, salvaged_material_per_unit,
     salvaged_xp_per_unit, MaterialYield, SalvageSpec, SalvageSummary,
     MAX_SALVAGE_MATERIAL_PERMILLE, SALVAGE_MATERIAL_RATE_PERMILLE,
+};
+pub use salvage_table_codec::{
+    decode_salvage_table, encode_salvage_table, validate_salvage_table, SalvageRecycleRule,
+    SalvageRecycleTable, MAX_SALVAGE_RULES, MAX_SALVAGE_TABLE_BYTES, SALVAGE_TABLE_CODEC_VERSION,
+    SALVAGE_TABLE_MAGIC,
 };
 pub use synergy::{
     active_synergies, active_synergies_across, has_synergy, SynergyDef, SynergyId, SYNERGIES,

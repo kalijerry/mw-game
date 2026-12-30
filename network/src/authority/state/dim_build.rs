@@ -253,7 +253,15 @@ fn build_slot(
             crate::authority::husbandry::HusbandryServer::open(plan, s, items, names, seed, now)
         })?;
         combat = store.in_dimension(&slug, |s| {
-            crate::authority::combat::open(plan, s, (seed, now), &wildlife, (items, names))
+            crate::authority::combat::open_with_hulls(
+                plan,
+                s,
+                (seed, now),
+                &wildlife,
+                (items, names),
+                st.catalog.combat_hulls.clone(),
+                Some(Arc::clone(&st.catalog.blocks)),
+            )
         })?;
     }
     let field = st.dimension_gravity(def.id.as_str());

@@ -150,12 +150,22 @@ impl AuthorityState {
     pub(in crate::authority) fn track_summoned(&mut self, _: &str, _: u64) {}
 }
 
-pub(in crate::authority) fn open(
+pub(in crate::authority) fn prepare_hulls(
+    _: &PackPlan,
+    _: &ItemRegistry,
+    _: &[String],
+) -> Result<Option<std::sync::Arc<crate::authority::block_table::WalkDefs>>> {
+    Ok(None)
+}
+
+pub(in crate::authority) fn open_with_hulls(
     _: &PackPlan,
     _: &mut dyn StateStore,
     _: (i64, u64),
     _: &crate::authority::wildlife::Wildlife,
     _: (&ItemRegistry, &[String]),
+    _: Option<std::sync::Arc<crate::authority::block_table::WalkDefs>>,
+    _: Option<std::sync::Arc<mw_world::NameTable>>,
 ) -> Result<Option<CombatServer>> {
     Ok(None)
 }

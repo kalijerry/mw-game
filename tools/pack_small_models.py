@@ -6,7 +6,10 @@ none of them collides. Final art is the art owner's: replace textures, keep the 
 """
 from pack_canvas import Canvas
 
-CARPETS = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
+CARPETS = (
+    "white", "black", "red", "orange", "yellow", "green", "blue", "purple",
+    "light_gray", "gray", "brown", "lime", "cyan", "light_blue", "magenta", "pink",
+)
 # Leaf colors (dark, light) of each sapling; the pine grows as a cone.
 SAPLINGS = {
     "oak": ((52, 104, 40), (92, 150, 58)), "birch": ((96, 140, 54), (156, 188, 86)),
