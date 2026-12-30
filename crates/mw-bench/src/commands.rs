@@ -1,26 +1,44 @@
+//! 命令日志数据结构、文本编解码与供电命令转换。
+
 use mw_core::PowerCommand;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+/// 命令日志首行使用的格式版本号标识。
 pub const LOG_FORMAT: &str = "mw-game/command-log/v1";
+/// 命令日志中的单条指令记录。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogEntry {
+    /// 指令触发的游戏时间戳（单位：毫秒）。
     pub at_ms: u64,
+    /// 同一时刻内用于稳定排序的序号。
     pub seq: u64,
+    /// 指令种类名称（非空）。
     pub kind: String,
+    /// 指令附带的整数参数键值对。
     pub args: BTreeMap<String, i64>,
 }
+/// 包含目标名称、随机种子与有序指令列表的完整命令日志。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommandLog {
+    /// 回放目标名称（非空）。
     pub target: String,
+    /// 回放使用的随机种子。
     pub seed: i64,
+    /// 按 `(at_ms, seq)` 严格递增排列的命令记录。
     pub entries: Vec<LogEntry>,
 }
+/// 解析或校验命令日志时返回的错误，行号从 1 开始计（首行为头信息）。
 #[derive(Debug, PartialEq, Eq)]
 pub enum LogError {
+    /// 头信息缺失、JSON 非法、格式标识不匹配或必填字段无效。
     BadHeader,
+    /// 指定行的命令记录格式非法、类型不符或无法转换。
     BadLine(usize),
+    /// 指定行的 `(at_ms, seq)` 小于前一条记录。
     OutOfOrder(usize),
+    /// 指定行的 `(at_ms, seq)` 与前一条记录重复。
     DuplicateKey(usize),
+    /// 指定行包含未定义的字段。
     UnknownField(usize),
 }
 
@@ -30,6 +48,7 @@ fn unknown(v: &Value, keys: &[&str]) -> bool {
 }
 
 impl CommandLog {
+    /// 从按行分隔的 JSON 文本解析命令日志并执行顺序与字段校验。
     pub fn parse(text: &str) -> Result<Self, LogError> {
         use LogError::*;
         let mut rows = text.lines();
@@ -79,6 +98,7 @@ impl CommandLog {
         log.validate()?;
         Ok(log)
     }
+    /// 校验所有指令的 `kind` 非空且 `(at_ms, seq)` 严格递增。
     pub fn validate(&self) -> Result<(), LogError> {
         let mut prev = None;
         for (i, e) in self.entries.iter().enumerate() {
@@ -96,6 +116,7 @@ impl CommandLog {
         }
         Ok(())
     }
+    /// 将命令日志序列化为按行分隔的规范 JSON 文本。
     pub fn to_text(&self) -> String {
         let mut out =
             json!({"format":LOG_FORMAT,"target":self.target,"seed":self.seed}).to_string();
@@ -110,6 +131,7 @@ impl CommandLog {
         }
         out
     }
+    /// 根据 `(at_ms, seq, kind)` 夹具元组构造目标为 `order-line`、种子为 0 的命令日志并校验。
     pub fn from_fixture_commands(cmds: &[(u64, u64, &str)]) -> Result<Self, LogError> {
         let entries = cmds
             .iter()
@@ -128,6 +150,7 @@ impl CommandLog {
         log.validate()?;
         Ok(log)
     }
+    /// 校验并将日志中的 `press_on` 与 `press_off` 记录转换为供电命令列表；若含参数或未知指令则报错。
     pub fn to_power_commands(&self) -> Result<Vec<PowerCommand>, LogError> {
         self.validate()?;
         self.entries

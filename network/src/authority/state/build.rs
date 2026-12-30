@@ -116,12 +116,16 @@ pub(in crate::authority) fn build_state(
         (save.meta.seed, save.meta.spawn, cfg.spawn_load_radius),
         cfg.grants.positions(),
     )?;
-    let combat = crate::authority::combat::open(
+    let combat_hulls =
+        crate::authority::combat::prepare_hulls(&packs.plan, &item_reg, &block_names)?;
+    let combat = crate::authority::combat::open_with_hulls(
         &packs.plan,
         &mut store,
         (save.meta.seed, world.now_ms()),
         &wildlife,
         (&item_reg, &block_names),
+        combat_hulls.clone(),
+        Some(Arc::clone(&blocks)),
     )?;
     let factory = crate::authority::factory::FactoryHost::for_plan_ordered(
         &packs.plan,
@@ -222,6 +226,9 @@ pub(in crate::authority) fn build_state(
             items,
             drops_enabled,
             explicit_items,
+            combat_hulls,
+            physics_blocks: None,
+            deck_blocks: None,
         },
         motion: super::shared::Motion {
             physics,
