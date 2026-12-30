@@ -89,6 +89,7 @@ impl SettingsPage {
 
         let (rows, offsets, content_h) = build_rows(self.tab, &entries, g.cols);
         let scroll = self.clamped_scroll(&g, &entries);
+        let mut preview_hover = None;
         out.with_clip(g.viewport, |out| {
             for (row, &off) in rows.iter().zip(offsets.iter()) {
                 let y = g.viewport.y + off - scroll;
@@ -153,6 +154,13 @@ impl SettingsPage {
                                 w,
                                 ROW_H - 4.0,
                             );
+                            if g.preview.is_some()
+                                && self.hovered.is_some()
+                                && g.viewport.contains(pointer.0, pointer.1)
+                                && r.contains(pointer.0, pointer.1)
+                            {
+                                preview_hover = Some(idx);
+                            }
                             self.draw_entry(out, r, idx, &entries[idx], pointer, s, reduced, &g);
                         }
                     }
@@ -171,6 +179,9 @@ impl SettingsPage {
             );
         }
 
+        if let Some(rect) = g.preview {
+            self.draw_preview(out, rect, &entries, preview_hover, s);
+        }
         self.draw_description_bar(out, &g, &entries, s);
 
         let done_opts = ButtonOptions {
