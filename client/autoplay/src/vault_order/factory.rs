@@ -74,7 +74,10 @@ impl Bot {
                 if received >= want_qty {
                     return Ok(());
                 }
-                take_detail = format!("取货已确认，背包只新增 {received}/{want_qty} 件 {}", PRODUCT.0);
+                take_detail = format!(
+                    "取货已确认，背包只新增 {received}/{want_qty} 件 {}",
+                    PRODUCT.0
+                );
             }
         }
 
