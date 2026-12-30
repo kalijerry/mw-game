@@ -16,6 +16,7 @@ pub mod cooling;
 mod forest;
 mod grid;
 pub mod hysteresis;
+pub mod hysteresis_codec;
 pub mod inverter;
 mod mesh;
 pub mod overload;
