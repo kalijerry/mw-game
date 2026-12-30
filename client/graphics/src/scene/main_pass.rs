@@ -1,6 +1,7 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
 mod begin;
 mod fixed;
+mod reflections;
 
 use crate::effect::{FrameInputs, SceneInputs};
 use crate::geometry::Lit;
@@ -24,7 +25,8 @@ impl Renderer {
     ) {
         let tracing = self.tracing();
         let method = self.stage.method();
-        let reflection_method = method.filter(|_| !self.stage.history.cut());
+        let sky = DayCycle::new(self.time_of_day).state();
+        let stable_reflection = self.prepare_reflections(frame, view, wide, target, &sky, tracing);
         let s = &self.screen;
         let fixed = Fixed {
             passes: &self.pipelines,
@@ -35,22 +37,8 @@ impl Renderer {
         };
         let images = &self.stage.targets;
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
-        let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let eye = frame.eye.as_vec3();
-        let stable_reflection = self.voxel.as_mut().is_some_and(|v| {
-            v.use_wide_pipelines(wide);
-            let stable = v.prepare_reflection_history(
-                reflection_method
-                    .filter(|_| v.diagnostic_pipeline(single.texture().format()).is_none()),
-                frame,
-                view,
-                [images.render, images.display],
-                &sky,
-                (self.grid.as_ref(), tracing),
-            );
-            v.prepare_path_frames(&s.device, images.render, stable)
-        });
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.set_far_sea(far_sea);
             v.prepare(
