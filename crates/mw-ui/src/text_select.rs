@@ -8,6 +8,7 @@ use std::cell::Cell;
 
 use crate::draw::DrawList;
 use crate::input::{Key, UiEvent};
+use crate::press::Press;
 
 /// 绘制列表上带着的全选信息。
 #[derive(Clone, Copy, Debug, Default)]
@@ -16,12 +17,16 @@ pub(crate) struct EditMark {
     pub(crate) select_all: bool,
     /// 这一帧焦点输入框里的字数。
     pub(crate) focused_len: usize,
+    /// 左键按住状态，见 [`crate::press`]。
+    pub(crate) press: Press,
 }
 
 /// 一个界面根（局内 [`crate::Ui`] 或标题页）的全选状态。
 #[derive(Default)]
 pub(crate) struct TextSelect {
     on: bool,
+    /// 顺着同一条事件流记下的左键按住状态。
+    press: Press,
     /// 上一帧焦点输入框里的字数。
     len: Cell<usize>,
 }
@@ -32,6 +37,7 @@ impl TextSelect {
         out.edit = EditMark {
             select_all: self.on,
             focused_len: 0,
+            press: self.press,
         };
     }
 
@@ -43,6 +49,7 @@ impl TextSelect {
     /// 过一遍事件。`None` 表示这个事件已经用掉；`Some(n)` 表示照常处理，
     /// 处理前要先补发 `n` 次退格。
     pub(crate) fn filter(&mut self, ev: &UiEvent) -> Option<usize> {
+        self.press.track(ev);
         let key = match ev {
             UiEvent::Key(key) | UiEvent::KeyMod { key, .. } => Some(*key),
             _ => None,
