@@ -3,6 +3,13 @@
 use super::*;
 
 impl VoxelRenderer {
+    pub(crate) fn diagnostic_pipeline(&self, format: TextureFormat) -> Option<&RenderPipeline> {
+        self.diagnostic_light
+            .as_ref()
+            .filter(|test| test.format == format)
+            .map(|test| &test.pipeline)
+    }
+
     /// 把不透明区块画进几何贴图。`clear` 为假时接着上一遍画；`models` 表示连动态模型一起画。
     pub(crate) fn draw_solid(
         &self,
@@ -74,7 +81,13 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let path = self.active().paths.as_ref().zip(self.path_frames.views());
+        let test = self.diagnostic_pipeline(color.texture().format());
+        let path = self
+            .active()
+            .paths
+            .as_ref()
+            .zip(self.path_frames.views())
+            .filter(|_| test.is_none());
         let fresh = if let Some((paths, (before, _))) = path {
             let traced = grid.map(|g| self.surfaces.traced(g, self.movers.buffer()));
             Some(geometry_group::group(
@@ -83,6 +96,7 @@ impl VoxelRenderer {
                 &geometry.views,
                 indirect,
                 traced.as_ref(),
+                geometry.reflection_depth_view(&self.layouts),
                 Some(before),
             ))
         } else {
@@ -115,7 +129,11 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(path.map_or(pipeline, |(paths, _)| &paths.pipeline));
+        let pipeline = path
+            .map(|(paths, _)| &paths.pipeline)
+            .or(test)
+            .unwrap_or(pipeline);
+        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         if let Some(lamps) = &shadow.lamps {

@@ -124,14 +124,9 @@ impl Layouts {
                 } else {
                     make("voxel opaque", world, ("vs", "opaque"), mesh, false)
                 });
-                let light = caps.deferred.then(|| {
-                    job!(deferred::light_pipeline(
-                        device,
-                        &module,
-                        &self.lit,
-                        ("light_fs", &[Some(output.format.into())]),
-                    ))
-                });
+                let light = caps
+                    .deferred
+                    .then(|| job!(deferred::light_pipeline(device, &module, &self.lit, output)));
                 let parts = if caps.deferred {
                     Some(job!(solid("part_solid_vs", posed)))
                 } else {

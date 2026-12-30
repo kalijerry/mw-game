@@ -1,4 +1,5 @@
 //! 打光通道第 1 组的绑定：几何贴图、深度、间接受光，倒影步进要读的体素网格与贴图，和倒影里会动的模型。
+use super::deferred::reflection_depth;
 use super::layers::PAGES;
 use super::textures::{TileArray, array_view, page};
 use crate::grid::VoxelGrid;
@@ -16,7 +17,7 @@ const GRID_ATLAS: u32 = 14;
 /// 不步进时绑的空缓冲有多大：放得下每种数组的一项。
 const EMPTY: u64 = 64;
 
-pub(super) fn layout(device: &Device, paths: bool) -> BindGroupLayout {
+pub(super) fn layout(device: &Device, reflection_depth: bool, paths: bool) -> BindGroupLayout {
     let entry = |binding, sample_type| BindGroupLayoutEntry {
         binding,
         visibility: ShaderStages::FRAGMENT,
@@ -55,6 +56,9 @@ pub(super) fn layout(device: &Device, paths: bool) -> BindGroupLayout {
     entries.push(traced(GRID_SAMPLER - TRACED_BINDING, sampler));
     entries.push(super::movers::entry());
     entries.push(traced(GRID_ATLAS - TRACED_BINDING, color));
+    if reflection_depth {
+        entries.push(entry(reflection_depth::BINDING, plain));
+    }
     if paths {
         entries.extend(super::path_lighting::BINDINGS.map(|i| entry(i, TextureSampleType::Uint)));
     }
@@ -128,6 +132,7 @@ pub(super) fn group(
     views: &[TextureView],
     indirect: Option<&TextureView>,
     traced: Option<&Traced>,
+    reflection_depth: Option<&TextureView>,
     paths: Option<&[TextureView; 2]>,
 ) -> BindGroup {
     let dark = indirect.is_none().then(|| no_indirect(device));
@@ -139,6 +144,12 @@ pub(super) fn group(
             resource: BindingResource::TextureView(view),
         })
         .collect();
+    if let Some(view) = reflection_depth {
+        entries.push(BindGroupEntry {
+            binding: reflection_depth::BINDING,
+            resource: BindingResource::TextureView(view),
+        });
+    }
     if let Some(t) = traced.or(nothing.as_ref()) {
         for (i, buf) in t.buffers.iter().enumerate() {
             entries.push(BindGroupEntry {
@@ -188,15 +199,16 @@ impl super::VoxelRenderer {
         indirect: Option<&TextureView>,
         grid: Option<&VoxelGrid>,
     ) -> Option<BindGroup> {
-        let views = &self.geometry.as_ref()?.views;
+        let geometry = self.geometry.as_ref()?;
         (indirect.is_some() || grid.is_some()).then(|| {
             let traced = grid.map(|g| self.surfaces.traced(g, self.movers.buffer()));
             group(
                 device,
                 &self.layouts.geometry,
-                views,
+                &geometry.views,
                 indirect,
                 traced.as_ref(),
+                geometry.reflection_depth_view(&self.layouts),
                 None,
             )
         })

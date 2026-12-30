@@ -24,9 +24,22 @@ impl Lighting {
         if !enabled() || output.samples != 1 || output.format != TextureFormat::Rgba16Float {
             return None;
         }
+        let limits = device.limits();
+        let reflection_depth = layouts.reflection_depth.is_some();
+        // 普通打光占 19 张片元贴图，深度层占一张，相邻帧的路径占两张。
+        let sampled = 21 + u32::from(reflection_depth);
+        // 线性场景颜色 8 字节，两张历史输出各 16 和 8 字节。
+        if limits.max_sampled_textures_per_shader_stage < sampled
+            || limits.max_color_attachments < 3
+            || limits.max_color_attachment_bytes_per_sample < 32
+        {
+            static LIMITED: Once = Once::new();
+            LIMITED.call_once(|| eprintln!("设备绑定或颜色附件容量不足，反射路径改用完整追踪"));
+            return None;
+        }
         let source = source.replacen(STUB, "", 1);
         let result = crate::guarded(device, || {
-            let geometry = geometry_group::layout(device, true);
+            let geometry = geometry_group::layout(device, reflection_depth, true);
             let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: Some("reflection path lighting"),
                 bind_group_layouts: &[
@@ -46,7 +59,7 @@ impl Lighting {
             });
             let targets = [output.format, FORMATS[0], FORMATS[1]].map(|f| Some(f.into()));
             let pipeline =
-                deferred::light_pipeline(device, &module, &layout, ("path_light_fs", &targets));
+                deferred::light_pipeline_for(device, &module, &layout, ("path_light_fs", &targets));
             Self { geometry, pipeline }
         });
         match result {

@@ -7,7 +7,7 @@ use crate::upscale::Method;
 use crate::view::View;
 use glam::{DVec3, Mat4};
 use mw_scene::voxel::{environment::EnvironmentPack, sky::SkyState};
-use std::sync::OnceLock;
+use std::sync::{Once, OnceLock};
 
 #[cfg(test)]
 mod tests;
@@ -79,6 +79,16 @@ impl VoxelRenderer {
             return false;
         }
         let sky = self.sky_override.unwrap_or(*sky);
+        let moving = !frame.moving.is_empty()
+            || self.dynamic.has_draw()
+            || self.parts.draws() != 0
+            || self.creatures.has_draw()
+            || self.spaces.all.values().any(|space| space.place.is_some())
+            || !self.local_lights.is_empty();
+        if moving && method.is_some() && grid.is_some() && self.active().paths.is_some() {
+            static MOVING: Once = Once::new();
+            MOVING.call_once(|| eprintln!("检测到动态模型、部件或局部灯，反射路径改用完整追踪"));
+        }
         let now = method
             .filter(|m| matches!(m, Method::General | Method::Own))
             .zip(grid)
@@ -89,12 +99,7 @@ impl VoxelRenderer {
                     && tracing.steps > 0
                     && tracing.rays == 2
                     && sky.overcast <= 0.
-                    && frame.moving.is_empty()
-                    && !self.dynamic.has_draw()
-                    && self.parts.draws() == 0
-                    && !self.creatures.has_draw()
-                    && self.spaces.all.values().all(|space| space.place.is_none())
-                    && self.local_lights.is_empty()
+                    && !moving
             })
             .map(|(method, grid)| {
                 let [grid_id, grid_revision] = grid.reflection_revision();

@@ -106,6 +106,18 @@ fn run() -> Result<(), String> {
         metal_backend::RenderBackend::Wgpu
     };
     fast_raster::configure(&args, is_metal)?;
+    if has("--gpu-light-bench") {
+        if is_metal {
+            metal_backend::reject_offline_tools(&args)?;
+        }
+        #[cfg(feature = "factory")]
+        return voxel_shot::light_bench::run(
+            &args,
+            render_host::preference(command.unwrap_or_default()),
+        );
+        #[cfg(not(feature = "factory"))]
+        return Err("--gpu-light-bench 需要带工厂内容的构建".into());
+    }
     if is_metal {
         if let Some(i) = args.iter().position(|v| v == "--dual-bench") {
             let dir = args.get(i + 1).ok_or("--dual-bench 需要输出目录")?;

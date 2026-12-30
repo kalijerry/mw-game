@@ -174,6 +174,10 @@ impl Stage {
         self.history.reset();
     }
 
+    pub(crate) fn reset_diagnostic_history(&mut self) {
+        self.history.reset();
+    }
+
     /// 超分没有生效的原因；没开或正常时为 `None`。
     pub fn problem(&self) -> Option<&str> {
         match &self.temporal {

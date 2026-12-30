@@ -178,6 +178,11 @@ impl GpuTimer {
         self.last.as_ref()
     }
 
+    /// 消耗一帧的读数，离屏跑分用来拒绝过期样本。
+    pub(crate) fn take_last(&mut self) -> Option<Reading> {
+        self.last.take()
+    }
+
     /// 开关数量统计，返回现在是否在统计。
     pub fn set_counting(&mut self, on: bool) -> bool {
         self.counting = on && self.parts && self.counters.is_some();

@@ -34,13 +34,15 @@ impl Renderer {
             moving: &self.moving,
         };
         let images = &self.stage.targets;
+        let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let eye = frame.eye.as_vec3();
         let stable_reflection = self.voxel.as_mut().is_some_and(|v| {
             v.use_wide_pipelines(wide);
             let stable = v.prepare_reflection_history(
-                reflection_method,
+                reflection_method
+                    .filter(|_| v.diagnostic_pipeline(single.texture().format()).is_none()),
                 frame,
                 view,
                 [images.render, images.display],
@@ -125,7 +127,6 @@ impl Renderer {
             self.monitors
                 .prepare(&s.device, &s.queue, encoder, v, &inputs);
         }
-        let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
         let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || self.peek.on();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
@@ -150,6 +151,10 @@ impl Renderer {
             }
             if let Some(t) = timer {
                 t.mark(encoder, "opaque");
+            }
+            let built_reflection_depth = v.build_reflection_depth(encoder);
+            if let (Some(t), true) = (timer, built_reflection_depth) {
+                t.mark(encoder, "reflection depth");
             }
             v.draw_clouds(encoder);
             if let Some(t) = timer {
