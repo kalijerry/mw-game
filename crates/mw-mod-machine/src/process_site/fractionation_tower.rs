@@ -119,8 +119,9 @@ pub(super) fn has_blocked_outlet(unit: &Unit) -> bool {
                 return true;
             };
             let machine = machine.read().unwrap_or_else(|e| e.into_inner());
-            machine.tanks_out.first().is_none_or(|tank| {
-                tank.read().unwrap_or_else(|e| e.into_inner()).space() == 0
-            })
+            machine
+                .tanks_out
+                .first()
+                .is_none_or(|tank| tank.read().unwrap_or_else(|e| e.into_inner()).space() == 0)
         })
 }

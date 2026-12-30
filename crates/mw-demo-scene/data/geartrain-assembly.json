@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "id": "geartrain-assembly",
+  "title": "水轮齿轮传动搭建",
+  "subject": "base:gear_large",
+  "bounds": { "min": [3, 2, 6], "max": [11, 7, 13] },
+  "initial_blocks": [
+    { "pos": [6, 3, 8], "block": "base:water" },
+    { "pos": [5, 3, 8], "block": "base:water" },
+    { "pos": [6, 4, 8], "block": "base:waterwheel_t0" }
+  ],
+  "steps": [
+    {
+      "id": "connect-the-waterwheel",
+      "caption": "木水轮从下方和斜下方的水格取动力，把第一节传动轴接在水轮的 +Z 一侧，轴向也选 Z。",
+      "camera": {
+        "focus": [6, 4, 8],
+        "yaw_deg": 35,
+        "pitch_deg": 25,
+        "distance": 7,
+        "highlight": [[6, 3, 8], [5, 3, 8], [6, 4, 8], [6, 4, 9]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [6, 4, 9], "block": "base:gear_shaft:z" }
+      ]
+    },
+    {
+      "id": "mesh-the-gears",
+      "caption": "大齿轮接在轴的 +Z 端，小齿轮沿 +X、+Y 各偏一格，两轮轴向均为 Z，啮合时小轮反向、转速加倍。",
+      "camera": {
+        "focus": [6, 4, 10],
+        "yaw_deg": 30,
+        "pitch_deg": 20,
+        "distance": 6,
+        "highlight": [[6, 4, 9], [6, 4, 10], [7, 5, 10]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [6, 4, 10], "block": "base:gear_large:z" },
+        { "kind": "place_block", "pos": [7, 5, 10], "block": "base:gear_small:z" }
+      ]
+    },
+    {
+      "id": "turn-the-drive",
+      "caption": "在小齿轮的 +Z 一侧放转角齿轮，让 −Z 口朝小齿轮、+X 口朝输出轴，把传动方向转过 90 度。",
+      "camera": {
+        "focus": [7, 5, 11],
+        "yaw_deg": -35,
+        "pitch_deg": 26,
+        "distance": 6,
+        "highlight": [[7, 5, 10], [7, 5, 11], [8, 5, 11]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [7, 5, 11], "block": "base:gear_corner_px_nz" },
+        { "kind": "place_block", "pos": [8, 5, 11], "block": "base:gear_shaft:x" }
+      ]
+    },
+    {
+      "id": "attach-the-load",
+      "caption": "把粉碎机贴在输出轴的 +X 端作为负载，本例只展示装配位置。",
+      "camera": {
+        "focus": [8, 5, 11],
+        "yaw_deg": -35,
+        "pitch_deg": 25,
+        "distance": 8,
+        "highlight": [[7, 5, 11], [8, 5, 11], [9, 5, 11]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [9, 5, 11], "block": "base:crusher" }
+      ]
+    },
+    {
+      "id": "disconnect-the-load",
+      "caption": "拆下 X 向轴，空出的一格就切断了水轮到粉碎机的传动。",
+      "camera": {
+        "focus": [8, 5, 11],
+        "yaw_deg": -35,
+        "pitch_deg": 25,
+        "distance": 7,
+        "highlight": [[7, 5, 11], [8, 5, 11], [9, 5, 11]]
+      },
+      "actions": [
+        { "kind": "remove_block", "pos": [8, 5, 11] }
+      ]
+    },
+    {
+      "id": "reconnect-the-load",
+      "caption": "把轴沿 X 向装回缺口，使轴两端重新贴住转角齿轮和粉碎机。",
+      "camera": {
+        "focus": [8, 5, 11],
+        "yaw_deg": -35,
+        "pitch_deg": 25,
+        "distance": 7,
+        "highlight": [[7, 5, 11], [8, 5, 11], [9, 5, 11]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [8, 5, 11], "block": "base:gear_shaft:x" }
+      ]
+    }
+  ]
+}

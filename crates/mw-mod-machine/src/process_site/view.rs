@@ -111,7 +111,8 @@ impl ProcessSite {
                                 if let Some(outlets) = tower_outlets {
                                     let reserved = m.output_tank_reserved(index);
                                     if index == 0 && tank.space() <= reserved {
-                                        blocked_fractionation_outlets |= outlets.outlet_bit(p.index);
+                                        blocked_fractionation_outlets |=
+                                            outlets.outlet_bit(p.index);
                                     }
                                 }
                             }

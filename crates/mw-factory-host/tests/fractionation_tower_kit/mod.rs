@@ -9,10 +9,7 @@ pub fn build(hall: &mut Hall, tower: BlockPos, layers: Coord) {
     let shell = format!("shell_t{layers}");
     let outlet = format!("port_fluid_out_t{layers}");
     hall.put(tower, &controller);
-    hall.put(
-        tower.offset([1, 0, 0]),
-        &format!("port_fluid_in_t{layers}"),
-    );
+    hall.put(tower.offset([1, 0, 0]), &format!("port_fluid_in_t{layers}"));
     hall.put(tower.offset([0, 0, 1]), &format!("port_energy_t{layers}"));
     if layers < 5 {
         hall.put(tower.offset([-1, 0, 0]), &outlet);
