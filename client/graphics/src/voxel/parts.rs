@@ -1,11 +1,11 @@
 //! 会动部件的合批绘制：形状常驻显存，每帧只传姿态，同一形状一次画完。
 //! 姿态放在第二路逐实例顶点缓冲里，不占绑定组。
-use super::VoxelRenderer;
-use super::dynamic::{RING_SLOTS, RingIndex};
+use super::dynamic::{RingIndex, RING_SLOTS};
 use super::gpu_buf::GrowBuffer;
 use super::layers::LayerTable;
+use super::VoxelRenderer;
+use mw_scene::voxel::parts::{PartFrame, PartRun, PART_BYTES};
 use mw_scene::voxel::MeshPart;
-use mw_scene::voxel::parts::{PART_BYTES, PartFrame, PartRun};
 use std::ops::Range;
 use wgpu::*;
 

@@ -94,7 +94,7 @@ use arena::Arena;
 use chunk_table::ChunkTable;
 use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
-use indirect::{IndirectBuffers, indirect_buffer};
+use indirect::{indirect_buffer, IndirectBuffers};
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
 use wgpu::*;

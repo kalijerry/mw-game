@@ -1,6 +1,6 @@
 //! 冰和玻璃的绑定布局和管线。画的先后见 `../clear.rs`。
 use super::MARKS;
-use crate::pipeline::{DEPTH, Output};
+use crate::pipeline::{Output, DEPTH};
 use crate::voxel::{deferred, pack::ShaderPack, pipeline_set::VERTICES, spaces::PLACE_BINDING};
 use wgpu::*;
 

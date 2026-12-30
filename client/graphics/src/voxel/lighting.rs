@@ -1,7 +1,7 @@
 //! 局部动态照明。手持物传世界坐标，移动空间的灯随网格保存，随每帧的摆放转动。
 //! 两种来源只在画面打光时相遇，与世界里的方块光、静态灯的阴影图分开。
-use super::VoxelRenderer;
 use super::spaces::Spaces;
+use super::VoxelRenderer;
 use crate::origin::Origin;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Vec3};

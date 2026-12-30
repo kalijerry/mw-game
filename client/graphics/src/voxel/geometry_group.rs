@@ -1,7 +1,7 @@
 //! 打光通道第 1 组的绑定：几何贴图、深度、间接受光，倒影步进要读的体素网格与贴图，和倒影里会动的模型。
 use super::deferred::reflection_depth;
 use super::layers::PAGES;
-use super::textures::{TileArray, array_view, page};
+use super::textures::{array_view, page, TileArray};
 use crate::grid::VoxelGrid;
 use wgpu::*;
 

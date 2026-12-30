@@ -197,10 +197,9 @@ impl Layouts {
                     ))
                 });
                 let air = caps.deferred.then(|| {
-                    job!(
-                        self.air
-                            .pipelines(device, &module, &self.lighting, &self.lit, output)
-                    )
+                    job!(self
+                        .air
+                        .pipelines(device, &module, &self.lighting, &self.lit, output))
                 });
                 let shadow = shadowed.then(|| {
                     job!(match caps.deferred {

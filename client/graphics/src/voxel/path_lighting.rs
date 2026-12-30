@@ -1,4 +1,4 @@
-use super::{VoxelRenderer, clear, deferred, geometry_group, pipeline_set::Layouts};
+use super::{clear, deferred, geometry_group, pipeline_set::Layouts, VoxelRenderer};
 
 mod parts;
 use crate::pipeline::Output;

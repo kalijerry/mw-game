@@ -1,7 +1,7 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::clear::pipelines::{self as clear_pipelines, ClearPipelines};
-use super::clouds::{PACE, SHADE, SHEET, cloud_pipeline};
+use super::clouds::{cloud_pipeline, PACE, SHADE, SHEET};
 use super::creatures::{CREATURES, JOINTS};
 use super::deferred;
 use super::mirror::FORMAT as MIRROR;
@@ -9,7 +9,7 @@ use super::pack::ShaderPack;
 use super::parts::INSTANCES;
 use super::surface_array;
 use super::water::pipelines::{self as water_pipelines, WaterPipelines};
-use crate::pipeline::{DEPTH, Output};
+use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
 

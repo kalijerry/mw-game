@@ -1,11 +1,11 @@
 //! 最高档的几何贴图：不透明物体先写颜色、形状、受光和材质，再由一个全屏通道统一打光。
 //! 着色器在 `shaders/top/`。全程单采样，锯齿交给时域抗锯齿。
 use super::pipeline_set::Layouts;
-use super::{VoxelRenderer, geometry_group};
+use super::{geometry_group, VoxelRenderer};
 use crate::effect::GeometryInputs;
 use crate::gpu_timer::GpuTimer;
 use crate::grid::VoxelGrid;
-use crate::pipeline::{DEPTH, Output};
+use crate::pipeline::{Output, DEPTH};
 use crate::targets;
 use mw_scene::voxel::daylight::Daylight;
 use wgpu::*;

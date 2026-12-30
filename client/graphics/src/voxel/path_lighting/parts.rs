@@ -1,5 +1,5 @@
 use glam::Vec3;
-use mw_scene::voxel::{MeshPart, parts::PartFrame};
+use mw_scene::voxel::{parts::PartFrame, MeshPart};
 use std::collections::BTreeMap;
 
 /// 以区块合并部件包围盒，限制逐像素检查量。超限时整帧回退。
