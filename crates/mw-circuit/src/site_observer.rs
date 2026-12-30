@@ -136,6 +136,22 @@ impl Observers {
         }
     }
 
+    /// 按两阶段（先全部提起再写入落点）搬移发射器/投掷器轮询游标，支持同刻链式接力与互换。
+    pub(crate) fn relocate_emitters(&mut self, moves: &[(Cell, Cell)]) {
+        if moves.is_empty() || self.emitters.is_empty() {
+            return;
+        }
+        let mut lifted = Vec::new();
+        for &(from, to) in moves {
+            if let Some(state) = self.emitters.remove(&from) {
+                lifted.push((to, state));
+            }
+        }
+        for (to, state) in lifted {
+            self.emitters.insert(to, state);
+        }
+    }
+
     /// 推进一步全部侦测器并返回脉冲外观发生翻转的坐标清单。
     pub(crate) fn tick(&mut self, circuit: &mut Circuit) -> Vec<Cell> {
         if self.entries.is_empty() {
@@ -220,5 +236,10 @@ impl Site {
         self.observers
             .emitters
             .insert(cell, DispenserState::with_next_slot(next_slot));
+    }
+
+    /// 在活塞搬移方块提交后同步搬移发射器/投掷器轮询游标（先取后放，互换不丢）。
+    pub fn relocate_emitters(&mut self, moves: &[(Cell, Cell)]) {
+        self.observers.relocate_emitters(moves);
     }
 }

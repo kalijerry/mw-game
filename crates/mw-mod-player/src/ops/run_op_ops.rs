@@ -189,6 +189,7 @@ fn apply_op(
         }
         Op::WearHeld { amount } => return wear(reg, core, player, *amount),
         Op::DamageArmor { raw_damage } => return Ok(damage_armor(reg, core, player, *raw_damage)),
+        Op::EquipArmor { key } => return equip_armor(reg, core, player, key),
         Op::SwitchMode(m) => core.mode = *m,
         Op::BindRespawn { pos, bed } => {
             if pos.iter().any(|v| !v.is_finite()) {
