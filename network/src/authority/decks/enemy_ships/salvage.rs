@@ -212,3 +212,6 @@ impl AuthorityState {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;
