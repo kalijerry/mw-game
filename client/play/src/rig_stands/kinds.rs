@@ -10,6 +10,8 @@ use std::collections::HashMap;
 pub(super) struct Kind {
     pub rig: u32,
     pub turns: u8,
+    /// 将沿 Z 轴的传动造型对准方块轴向。
+    pub gear: Option<glam::Quat>,
     /// 占地的西、下、北角相对主格。
     pub corner: [i32; 3],
     /// 占地东西、南北各几格，已按朝向转好。
@@ -58,19 +60,29 @@ pub(super) fn kinds_of(registry: &Registry, models: &Models) -> HashMap<BlockId,
                 _ => &[],
             };
             let least = |i: usize| cells.iter().map(|c| c.at[i]).min().unwrap_or(0).min(0);
+            let gear = super::gears::mount(name, turn);
             kinds.insert(
                 id,
                 Kind {
                     rig,
                     // 朝向编号顺时针数，造型的转角逆时针数。
-                    turns: (4 - turn % 4) % 4,
+                    turns: if gear.is_some() {
+                        0
+                    } else {
+                        (4 - turn % 4) % 4
+                    },
+                    gear,
                     corner: [least(0), 0, least(2)],
                     span: match turn % 2 {
                         0 => [shape.size[0], shape.size[2]],
                         _ => [shape.size[2], shape.size[0]],
                     },
                     high: shape.size[1],
-                    cycle: shape.cycle().unwrap_or(0.),
+                    cycle: if gear.is_some() {
+                        0.
+                    } else {
+                        shape.cycle().unwrap_or(0.)
+                    },
                     slot: shape.slot_at((4 - turn % 4) % 4),
                     voice: shape.voice(),
                     lit_from: [
