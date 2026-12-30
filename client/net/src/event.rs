@@ -17,6 +17,27 @@ pub enum CommandFailure {
     Unknown,
 }
 
+/// 由后台联机工作线程发回主线程的钓鱼浮漂快照。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SceneBobber {
+    /// 服务端实体编号。
+    pub id: u64,
+    /// 抛竿玩家编号。
+    pub owner: u64,
+    /// 浮漂 64 位毫米坐标。
+    pub pos_mm: [Coord; 3],
+    /// 速度（毫米每秒）。
+    pub vel_mm_s: [i32; 3],
+    /// 当前阶段（0 飞行，1 漂浮，2 水花轨迹，3 咬钩）。
+    pub state: u8,
+    /// 咬钩时刻（游戏毫秒）。
+    pub bite_at_ms: u64,
+    /// 水花轨迹来向种子。
+    pub trail_seed: u64,
+    /// 是否位于 5×4×5 露天开放水域。
+    pub open_water: bool,
+}
+
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
@@ -80,6 +101,13 @@ pub enum SessionEvent {
         drops: Vec<SceneDrop>,
         /// 本区块下发的大型设备景象。
         spectacles: Vec<mw_world::spectacle::Spectacle>,
+    },
+    /// 某个区块当前可见的钓鱼浮漂（空列表表示该区块已清空）。
+    Bobbers {
+        /// 区块坐标。
+        pos: ChunkPos,
+        /// 当前区块内全部浮漂。
+        bobbers: Vec<SceneBobber>,
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),

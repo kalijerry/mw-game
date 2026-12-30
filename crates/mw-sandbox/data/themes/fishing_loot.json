@@ -1,0 +1,127 @@
+{
+ "items": [
+  {
+   "key": "raw_salmon",
+   "name": "生鲑鱼",
+   "icon": "fish_raw",
+   "category": "other",
+   "max_stack": 64,
+   "color": 13594726,
+   "food": {
+    "satiety": 2,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "cooked_salmon",
+   "name": "烤鲑鱼",
+   "icon": "smoked_fish",
+   "category": "other",
+   "max_stack": 64,
+   "color": 11881548,
+   "food": {
+    "satiety": 6,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "tropical_fish",
+   "name": "热带鱼",
+   "icon": "raw_fish",
+   "category": "other",
+   "max_stack": 64,
+   "color": 15435840,
+   "food": {
+    "satiety": 1,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "pufferfish",
+   "name": "毒河豚",
+   "icon": "salted_fish",
+   "category": "other",
+   "max_stack": 64,
+   "color": 14925403,
+   "food": {
+    "satiety": 1,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "name_tag",
+   "name": "命名牌",
+   "icon": "label_plate",
+   "category": "other",
+   "max_stack": 64,
+   "color": 13350819
+  },
+  {
+   "key": "nautilus_shell",
+   "name": "鹦鹉螺壳",
+   "icon": "ceramic_shell",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14206644
+  },
+  {
+   "key": "leather",
+   "name": "皮革",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10049341
+  },
+  {
+   "key": "bowl",
+   "name": "木碗",
+   "icon": "specialty_nectar_cup",
+   "category": "other",
+   "max_stack": 64,
+   "color": 9132352
+  },
+  {
+   "key": "ink_sac",
+   "name": "墨囊",
+   "icon": "dye_black",
+   "category": "material",
+   "max_stack": 64,
+   "color": 2765369
+  }
+ ],
+ "recipes": [
+  {
+   "id": "cooked_salmon",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "raw_salmon",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "cooked_salmon",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {
+  "raw_salmon": "钓鱼",
+  "tropical_fish": "钓鱼",
+  "pufferfish": "钓鱼",
+  "name_tag": "钓鱼",
+  "nautilus_shell": "钓鱼",
+  "leather": "钓鱼",
+  "bowl": "钓鱼",
+  "ink_sac": "钓鱼"
+ }
+}

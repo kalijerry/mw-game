@@ -16,7 +16,7 @@ CRATES = {
     "mw-camera": ("crates/mw-camera", {"mw-coord"}),
     "mw-casting": ("crates/mw-casting", {"mw-coord", "mw-save"}),
     "mw-chronicle": ("crates/mw-chronicle", {"mw-coord", "serde"}),
-    "mw-cheats": ("crates/mw-cheats", {"mw-vehicle-plan"}),
+    "mw-cheats": ("crates/mw-cheats", {"mw-coord", "mw-vehicle-plan"}),
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-cold": ("crates/mw-cold", {"mw-coord"}),
@@ -87,7 +87,7 @@ CRATES = {
     "mw-mine": ("crates/mw-mine", set()),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-tolerance", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
+        "mw-core", "mw-geartrain", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-tolerance", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),

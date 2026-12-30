@@ -1,23 +1,28 @@
 //! 服务端的漏斗、合成器与对接口推进：规则在 `mw_mod_containers`，这里按游戏时间顺序
-//! 补算邻近熔炉、取差量、写交接日志再提交。
+//! 补算邻近熔炉、吸取正上方世界掉落物、取差量、写交接日志再提交。
+
+mod suck;
 
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-use anyhow::{Context, Result};
+use anyhow::{anyhow, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{
-    craft_stage, hopper_stage_observed, running_crafters, HopperMove, HOPPER_PERIOD_MS,
-    HOPPER_SLOTS,
+    craft_stage, hopper_stage_observed_with_jukeboxes, running_crafters, HopperMove,
+    HOPPER_PERIOD_MS, HOPPER_SLOTS,
 };
 use mw_mod_containers::ContainersStage;
+use mw_mod_drops::DROPS_ID;
 use mw_mod_factory::FactoryStage;
+use mw_runtime::action::Stage;
+use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 漏斗与合成器在日志里的写者编号。
 const HOPPER_WRITER: u64 = crate::authority::writers::HOPPER;
@@ -82,7 +87,20 @@ impl AuthorityState {
                 self.chests.catch_up([x, y, z - 1], at);
                 self.chests.catch_up([x, y, z + 1], at);
             }
-            let (stage, output, moves) = self.automation_stage(at, crafter, &stops, &docks)?;
+            let (mut stage, output, mut moves) =
+                self.automation_stage(at, crafter, &stops, &docks)?;
+            let drops_stage = if crafter.is_none() && !hoppers.is_empty() {
+                let pulled: BTreeSet<[Coord; 3]> = moves
+                    .iter()
+                    .filter(|m| m.to == m.hopper)
+                    .map(|m| m.hopper)
+                    .collect();
+                let suck = self.plan_hopper_drop_sucks(at, &hoppers, &pulled, &stops, &mut stage);
+                moves.extend(suck.moves);
+                suck.drops
+            } else {
+                Default::default()
+            };
             let Some(part) = self.chest_part(&stage) else {
                 continue;
             };
@@ -91,12 +109,33 @@ impl AuthorityState {
             let who = (PlayerId(HOPPER_WRITER), OpId(op), at, Digest(0));
             let mut parts = vec![part];
             parts.extend(self.factory_part(&output));
+            let drops_commit = (!Stage::is_empty(&drops_stage)).then(|| {
+                let rev = self.world.revision(DROPS_ID).unwrap_or(0);
+                let payload = drops_stage.encode();
+                parts.push(self.world_part(DROPS_ID, (HOPPER_WRITER, op), &payload));
+                (rev, payload)
+            });
             let logged =
                 self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
             if let Some(host) = self.factory.as_mut() {
                 if let Err(error) = host.commit(&output) {
                     self.void_logged(logged, who.0, who.1, at);
                     return Err(error);
+                }
+            }
+            if let Some((expected_revision, payload)) = drops_commit {
+                if let Err(error) = self.world.submit(RawCmd {
+                    target: DROPS_ID.into(),
+                    player: HOPPER_WRITER,
+                    op,
+                    expected_revision,
+                    payload,
+                }) {
+                    self.void_logged(logged, who.0, who.1, at);
+                    return Err(anyhow!("hopper drop suck commit: {error:?}"));
+                }
+                if let Some(next_rev) = self.online.next_scene_rev.checked_add(1) {
+                    self.online.next_scene_rev = next_rev;
                 }
             }
             self.chests.commit(stage, at);
@@ -160,11 +199,20 @@ impl AuthorityState {
             None => {
                 let held = |pos| stops.get(&at).is_some_and(|s| s.contains(&pos));
                 let recipes = self.chests.sim.recipes();
-                hopper_stage_observed(state, name, held, docks, recipes, &mut |pos, fits| {
-                    self.factory
-                        .as_ref()?
-                        .stage_output(pos, state.items(), &mut output, fits)
-                })
+                let playing = self.chests.jukebox.playing_cells();
+                hopper_stage_observed_with_jukeboxes(
+                    state,
+                    name,
+                    held,
+                    docks,
+                    recipes,
+                    &playing,
+                    &mut |pos, fits| {
+                        self.factory
+                            .as_ref()?
+                            .stage_output(pos, state.items(), &mut output, fits)
+                    },
+                )
             }
             Some(pos) => match self.chests.sim.recipes() {
                 Some(recipes) => (craft_stage(state, name, &[pos], recipes), Vec::new()),

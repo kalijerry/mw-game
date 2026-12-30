@@ -29,9 +29,9 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::DimensionId;
 mod go_home_ops;
-pub(super) use go_home_ops::bed_stands;
 use go_home_ops::commit;
 use go_home_ops::go_home;
+pub(super) use go_home_ops::{bed_or_straw_stands, bed_stands};
 
 /// 核对通过、等待提交的重生。
 struct Planned {

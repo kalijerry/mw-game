@@ -8,9 +8,18 @@ const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 /// 整板外观方块只给网格当贴图用，从不出现在世界里（见 mw-content 的 `PLATE_BLOCK`、`PLATE_BRICK_BLOCK`），没有物品。
 const APPEARANCE_ONLY: [&str; 2] = ["base:plate_casing", "base:plate_brick"];
 
-/// 明确配置为破坏无掉落的方块（与 `mw_sandbox::NO_DROP_BLOCKS` 一致）：
-/// 雪层拆掉不白送雪块，终境圣所的护盾晶柱击碎后直接消散。
-const NO_DROP: [&str; 2] = ["base:snow_layer", "base:sanctum_crystal"];
+/// 明确配置为破坏无掉落的方块（与 `mw_sandbox::mapping::NO_DROP_BLOCKS` 一致）：
+/// 雪层拆掉不白送雪块，终境圣所的护盾晶柱击碎后直接消散，活塞臂不单独掉落物品。
+const NO_DROP: [&str; 8] = [
+    "base:snow_layer",
+    "base:sanctum_crystal",
+    "base:piston_head",
+    "base:piston_head:east",
+    "base:piston_head:south",
+    "base:piston_head:west",
+    "base:piston_head:up",
+    "base:piston_head:down",
+];
 
 /// 农耕玩法包的耕地、作物阶段与野生植物通过 `FarmPack::on_break_block` 动态结算掉落。
 const FARM_DYNAMIC_DROPS: [&str; 6] = [

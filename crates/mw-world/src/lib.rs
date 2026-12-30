@@ -18,11 +18,15 @@ mod annex;
 pub mod block;
 pub mod body;
 pub mod boxlist;
+mod bubble_logistics;
+mod bubble_regen;
 mod bulk_edit;
 mod bushy;
 pub mod chunk;
 mod chunk_ask;
 mod chunk_map;
+pub mod cinder_barter;
+pub mod cinder_travel;
 pub mod connectors;
 pub mod coords;
 mod cover;
@@ -92,6 +96,8 @@ pub mod thunder;
 pub mod tilt;
 pub mod tint;
 pub mod tool;
+pub mod void_sanctum;
+pub mod void_sanctum_items;
 pub mod walk;
 mod water_tones;
 pub mod waterlog;
@@ -103,9 +109,36 @@ mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use body::Body;
+pub use bubble_logistics::{
+    bubble_column_at, bubble_contact_effect, bubble_step_velocity, geyser_erupting,
+    geyser_lift_height, geyser_state_at, is_dense_sulfur, is_magma_block, BubbleContact,
+    BubbleKind, GeyserMode, GeyserState, BUBBLE_DOWN_SPEED, BUBBLE_UP_SPEED, BUBBLE_VERTICAL_ACCEL,
+    DENSE_SULFUR_BLOCK, GEYSER_ERUPT_DURATION_MS, GEYSER_MAX_LIFT_HEIGHT, GEYSER_MAX_WATER_DEPTH,
+    GEYSER_PERIOD_MS, MAGMA_BLOCK, MAGMA_BURN_DAMAGE, MAX_BUBBLE_COLUMN_HEIGHT,
+};
+pub use bubble_regen::{
+    blocks_fluid_only, fluid_regen_outcome, ice_slip_drag, mud_dehydrates_to_clay,
+    step_ice_item_vel, RegenProduct, BASALT_BLOCK, BLUE_ICE_BLOCK, BLUE_ICE_SLIP_DRAG,
+    BRITTLE_ICE_BLOCK, CLAY_BLOCK, COBBLESTONE_BLOCK, DRIPSTONE_SPIKE_BLOCK, GROUND_SLIP_DRAG,
+    ICE_SLIP_DRAG, ITEM_FLOW_ACCEL, MUD_BLOCK, OBSIDIAN_BLOCK, PACKED_ICE_BLOCK,
+    PACKED_ICE_SLIP_DRAG, STONE_BLOCK,
+};
 pub use chunk::Chunk;
 pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
+pub use cinder_barter::{
+    barter_total_weight, draw_barter_reward, draw_from_table, is_barter_clan_neutral, ArmorSlots,
+    BarterEntry, BarterItem, BarterReward, FloatwingHatchState, FloatwingStage,
+    FloatwingStepOutcome, BARTER_TABLE, FLOATWING_HATCH_STAGES, FLOATWING_STAGE_DURATION_TICKS,
+    FLOATWING_TOTAL_HATCH_TICKS,
+};
+pub use cinder_travel::{
+    find_nearest_portal, portal_search_radius, scale_portal_horizontal,
+    scale_portal_pos_saturating, AnchorChargeOutcome, AnchorUseOutcome, CompassReading,
+    LodestoneBinding, PortalCoordError, RespawnAnchorState, TravelDimension,
+    CINDER_HORIZONTAL_SCALE, PORTAL_SEARCH_RADIUS_CINDER, PORTAL_SEARCH_RADIUS_OVERWORLD,
+    RESPAWN_ANCHOR_EXPLOSION_POWER, RESPAWN_ANCHOR_MAX_CHARGE,
+};
 pub use connectors::{
     bars_shape, chain_boxes, fence_shape, pane_shape, wall_has_post, wall_shape, BARS_GROUP,
     FENCE_GROUP, PANE_GROUP, WALL_GROUP,

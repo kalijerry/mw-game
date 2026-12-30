@@ -10,6 +10,32 @@ impl Backend for FallbackSpeaker {
     fn take_notice(&mut self) -> Option<String> {
         FallbackSpeaker::take_notice(self)
     }
+
+    fn start_music(
+        &mut self,
+        id: &str,
+        track: u8,
+        offset_ms: u64,
+        gain: f32,
+        pan: f32,
+        cutoff_hz: Option<f32>,
+    ) {
+        if let Some(stream) = self.core.inner.as_mut() {
+            OutputStreamPort::start_music(stream, id, track, offset_ms, gain, pan, cutoff_hz);
+        }
+    }
+
+    fn update_music(&mut self, gain: f32, pan: f32, cutoff_hz: Option<f32>) {
+        if let Some(stream) = self.core.inner.as_mut() {
+            OutputStreamPort::update_music(stream, gain, pan, cutoff_hz);
+        }
+    }
+
+    fn stop_music(&mut self) {
+        if let Some(stream) = self.core.inner.as_mut() {
+            OutputStreamPort::stop_music(stream);
+        }
+    }
 }
 
 impl<O: OutputOpener> FallbackCore<O> {

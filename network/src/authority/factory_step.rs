@@ -91,6 +91,7 @@ impl AuthorityState {
                 for pos in f.furnaces_to_catch_up() {
                     self.dim.chests.catch_up(pos, now);
                 }
+                f.bind_playing_jukeboxes(self.dim.chests.jukebox.playing_cells());
                 if f.step_chests(
                     snap,
                     &self.dim.chunk_revs,
@@ -169,6 +170,7 @@ impl AuthorityState {
         for pos in f.furnaces_to_catch_up() {
             self.dim.chests.catch_up(pos, ms);
         }
+        f.bind_playing_jukeboxes(self.dim.chests.jukebox.playing_cells());
         let changed = f.step_chests(
             snap,
             &self.dim.chunk_revs,

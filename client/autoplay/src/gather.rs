@@ -11,7 +11,7 @@ use mw_player::FrameInput;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, MiningTool, ToolKind};
 
 /// 准星够得着的距离，留一点余地。
-const REACH: f32 = 4.6;
+pub(crate) const REACH: f32 = 4.6;
 
 /// 挖一种东西多久（游戏时间，秒）没有进账就放弃这条做法。
 const DRY: f64 = 1200.0;

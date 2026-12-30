@@ -253,6 +253,7 @@ fn submit(
     st.dim.chests.commit(boxes, st.dim.world.now_ms());
     if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
         st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
+        let _ = crate::authority::copper_golem::interact::try_summon_on_place(st, *pos, block)?;
         st.life.xp.mark_placed(*pos, block);
         st.debug.inspect_log.record(
             st.world.now_ms(),

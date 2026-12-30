@@ -66,7 +66,7 @@ fn die_and_respawn(
                     sender: PlayerId(0),
                     text,
                     ..
-                } => {
+                } if text != "岩石 进入了游戏" => {
                     own.push(text);
                 }
                 _ => {}
@@ -87,7 +87,9 @@ fn die_and_respawn(
         for event in b.poll_events() {
             if let SessionEvent::ChatMessage { sender, text, .. } = event {
                 assert_eq!(sender, PlayerId(0), "死讯是系统消息");
-                heard.push(text);
+                if text != "林间 进入了游戏" {
+                    heard.push(text);
+                }
             }
         }
         if died && heard.len() > before {

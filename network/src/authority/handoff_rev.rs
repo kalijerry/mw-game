@@ -57,6 +57,9 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.tools.casting.rev)
     } else if name == super::hand_use::omni::DOMAIN {
         Ok(st.tools.omni.rev)
+    } else if super::state::split_qualified(name)?.0 == super::chests::jukebox::DOMAIN {
+        let (_, dim) = super::state::split_qualified(name)?;
+        st.in_dim(&dim, |st| st.chests.jukebox.rev)
     } else if name == super::hand_use::cartography::DOMAIN {
         Ok(st.tools.cartography.rev)
     } else if name == ENV_JOURNAL_DOMAIN {
@@ -79,6 +82,8 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
     } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
         let (_, dim) = super::state::split_qualified(name)?;
         Ok(st.in_dim(&dim, |st| st.chests.rev())?)
+    } else if super::state::split_qualified(name)?.0 == super::copper_golem::DOMAIN {
+        super::copper_golem::journal::current_rev(st, name)
     } else if super::state::split_qualified(name)?.0 == super::decks::DECKS_DOMAIN {
         super::decks::current_rev(st, name)
     } else if super::state::split_qualified(name)?.0 == super::area::DOMAIN {

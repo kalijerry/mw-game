@@ -34,6 +34,7 @@ mod star;
 mod supplies;
 mod topology;
 mod types;
+pub mod wireless_link;
 
 pub use alloc::{
     AllocInput, Allocation, Allocator, FlowAllocator, GreedyAllocator, LoadResult, Wait,

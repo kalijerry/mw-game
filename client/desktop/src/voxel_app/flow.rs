@@ -145,6 +145,11 @@ impl Play {
             super::view::marks(out, &self.game)
         };
         marks.extend(cargo);
+        marks.extend(crate::fishing_cubes::fishing_cubes(
+            &self.game,
+            &self.peers,
+            out,
+        ));
         marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         if !self.gpu.has_breach_texture() {
@@ -198,8 +203,9 @@ impl Play {
         let ui = &self.vui.ui;
         // 开着格子窗口时右侧是物品列表，小地图和坐标让开。
         self.overlay.window_open = ui.window_open() || ui.ui.site_open();
-        self.overlay.quests_only = self.game.quests_only();
-        if ui.mode() == crate::survival::Mode::Creative {
+        self.overlay.quests_only =
+            self.game.quests_only() || self.net.is_some() || ui.ui.quests().is_some();
+        if self.overlay.quests_only || ui.mode() == crate::survival::Mode::Creative {
             return;
         }
         let (items, inv) = (ui.items(), &ui.player().inv);

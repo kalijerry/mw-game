@@ -23,7 +23,14 @@ pub(crate) fn signal_item(name: &str) -> Option<&str> {
     let name = name
         .strip_suffix("_on")
         .or_else(|| name.strip_suffix("_busy"))
+        .or_else(|| name.strip_suffix("_open"))
         .unwrap_or(name);
+    if matches!(
+        name,
+        "iron_door_lower_closed" | "iron_door_upper_closed" | "iron_door_lower" | "iron_door_upper"
+    ) {
+        return Some("iron_door");
+    }
     let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
     Some(mode.map_or(name, |(_, item)| item))
 }

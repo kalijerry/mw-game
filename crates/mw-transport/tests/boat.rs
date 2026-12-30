@@ -191,3 +191,52 @@ fn poling_on_land_is_slow_and_frame_split_does_not_matter() {
     }
     assert!(a.pos.distance(c.pos) < 0.05, "{:?} {:?}", a.pos, c.pos);
 }
+
+#[test]
+fn ice_pack_ice_and_blue_ice_enable_high_speed_highways_and_longer_coasting() {
+    let p = BoatParams::default();
+    let drive_speed = |ground| {
+        let mut b = Boat::new(Vec3::new(0.5, 0.0, 0.5), 0.0);
+        let v = land(ground);
+        run(&mut b, &v, REST, 0.1);
+        run(&mut b, &v, FORWARD, 8.0);
+        b.speed()
+    };
+    let (v_ice, v_pack, v_blue) = (
+        drive_speed("base:ice"),
+        drive_speed("base:pack_ice"),
+        drive_speed("base:blue_ice"),
+    );
+    assert!((v_ice - p.ice_speed).abs() < 0.5, "ice={v_ice}");
+    assert!((v_pack - p.pack_ice_speed).abs() < 0.5, "pack={v_pack}");
+    assert!((v_blue - p.blue_ice_speed).abs() < 1.0, "blue={v_blue}");
+
+    let coast = |ground| {
+        let mut b = Boat::new(Vec3::new(0.5, 0.0, 0.5), 0.0);
+        let v = land(ground);
+        run(&mut b, &v, REST, 0.1);
+        b.vel.z = -6.0;
+        run(&mut b, &v, REST, 15.0);
+        0.5 - b.pos.z
+    };
+    let (d_ice, d_pack, d_blue) = (
+        coast("base:ice"),
+        coast("base:pack_ice"),
+        coast("base:blue_ice"),
+    );
+    assert!(
+        d_ice < d_pack && d_pack < d_blue,
+        "{d_ice} {d_pack} {d_blue}"
+    );
+
+    // 蓝冰高速撞墙不穿模且不报错。
+    let mut wall = land("base:blue_ice");
+    for x in -3..=3 {
+        wall.grid.block(x, 0, -40);
+        wall.grid.block(x, 1, -40);
+    }
+    let mut fast = Boat::new(Vec3::new(0.5, 0.0, 0.5), 0.0);
+    run(&mut fast, &wall, REST, 0.1);
+    run(&mut fast, &wall, FORWARD, 5.0);
+    assert!(fast.pos.z as f32 - p.half_width >= -39.0 - 1e-3);
+}

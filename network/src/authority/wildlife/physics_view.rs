@@ -78,9 +78,9 @@ impl BlockRegistry for PhysicsBlocks {
 }
 
 /// 一次推进用的只读世界：地形快照加方块规则。
-pub(super) struct Cells<'a> {
-    pub(super) terrain: &'a TerrainSnapshot,
-    pub(super) blocks: &'a PhysicsBlocks,
+pub(in crate::authority) struct Cells<'a> {
+    pub(in crate::authority) terrain: &'a TerrainSnapshot,
+    pub(in crate::authority) blocks: &'a PhysicsBlocks,
 }
 
 impl mw_world::BlockAccess for Cells<'_> {

@@ -67,8 +67,8 @@ fn standalone_order_textures_and_light_are_stable() {
         assert_eq!(reg.emission(id), 14);
         assert_eq!(reg.emission_color(id), [0xff, 0xb2, 0x5a]);
     }
-    assert_eq!(reg.emission(ids[9]), 8);
-    assert_eq!(reg.emission_color(ids[9]), [0xff, 0x9a, 0x4a]);
+    // 熄灭态熔炉默认不发光；燃烧态 base:furnace_lit 在 register_furnace_lit_blocks 中登记。
+    assert_eq!(reg.emission(ids[9]), 0);
     let lit = ids.iter().filter(|&&id| reg.emission(id) > 0).map(|&id| {
         let def = reg.def(id).unwrap();
         (def.name.clone(), def.emission, def.emission_color)

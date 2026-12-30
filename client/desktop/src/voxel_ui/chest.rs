@@ -3,6 +3,8 @@
 
 mod crafter;
 pub(super) use crafter::Clip as CrafterClip;
+#[cfg(test)]
+mod crafter_lookup_tests;
 mod remote;
 
 use super::{title, VoxelUi};

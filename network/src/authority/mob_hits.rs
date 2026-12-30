@@ -16,10 +16,11 @@ use mw_session::PlayerId;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 impl AuthorityState {
-    /// 同时排空各维度的战斗包队列和底座主线队列。
+    /// 同时排空各维度的战斗包队列、底座主线队列和纯底座生态敌怪队列。
     pub(super) fn take_all_mob_hits(&mut self) -> Vec<MobHit> {
         let mut hits = self.take_mob_hits();
         hits.extend(super::mainline::take_hits(self));
+        hits.extend(self.take_base_ecology_hits());
         hits
     }
 

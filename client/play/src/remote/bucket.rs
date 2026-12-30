@@ -48,7 +48,7 @@ impl VoxelGame {
         true
     }
 
-    /// 本帧手持鱼竿右键水面时发一条命令；抛竿、咬钩和提竿都由服务端判定。
+    /// 本帧手持鱼竿右键时发一条命令：指着水面发水面格，其余发脚下格供服务端抛物线甩竿、收竿或钩拉。
     pub(crate) fn pick_remote_rod(
         &mut self,
         input: &FrameInput,
@@ -61,9 +61,11 @@ impl VoxelGame {
         }
         let eye = out.camera.eye.to_array();
         let dir = self.player().look.direction().to_array();
-        if let Some((water, true)) = first_fluid(self, eye, dir) {
-            let pos = [water.x, water.y, water.z];
-            self.push_remote_use(RemoteCmd::ToolUse { pos });
-        }
+        let pos = if let Some((water, true)) = first_fluid(self, eye, dir) {
+            [water.x, water.y, water.z]
+        } else {
+            mw_player::cell_at(self.player().body.pos).to_array()
+        };
+        self.push_remote_use(RemoteCmd::ToolUse { pos });
     }
 }

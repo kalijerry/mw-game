@@ -2,7 +2,6 @@
 
 use super::motion::{path_clear_with_height, STAND_HEIGHT};
 use super::{motion, way, AuthorityState};
-use crate::authority::life_env::VOID_Y;
 use crate::authority::Aboard;
 use mw_session::PlayerId;
 use mw_space::Hold;
@@ -29,7 +28,7 @@ impl AuthorityState {
         // 和客户端收到的一致，之后逐位比较才对得上。
         let feet = mw_wire::wire_feet(feet.map(Into::into));
         // 虚空线以下没有可站的地方，照样过去（和单机一样，到了就掉血）。
-        let void = feet[1] < f64::from(VOID_Y);
+        let void = feet[1] < f64::from(self.void_y_for(id));
         if !motion::in_world(feet) || !(void || motion::clear_for(self, id, feet)) {
             return false;
         }

@@ -55,6 +55,7 @@ pub(crate) fn env() -> Env {
             solid: false,
             opaque: false,
             needs_support: true,
+            stacks: false,
             emission: 14,
             shape: lantern_shape,
             ..BlockDef::solid("base:lantern", 8)

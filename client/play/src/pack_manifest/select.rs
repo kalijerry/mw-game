@@ -54,9 +54,13 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
     cfg.enable_claims = required.iter().any(|e| e.id == "claims");
     cfg.enable_diet = required.iter().any(|e| e.id == "diet");
     cfg.enable_survey = required.iter().any(|e| e.id == "survey");
+    cfg.enable_gates = required.iter().any(|e| e.id == "gates");
     if let Some(entry) = required.iter().find(|e| {
         e.version != ENGINE_VERSION
-            || !matches!(e.id.as_str(), "waypoints" | "claims" | "diet" | "survey")
+            || !matches!(
+                e.id.as_str(),
+                "waypoints" | "claims" | "diet" | "survey" | "gates"
+            )
     }) {
         return Err(if entry.version != ENGINE_VERSION {
             format!(
@@ -112,6 +116,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             "claims" => cfg.enable_claims = true,
             "diet" => cfg.enable_diet = true,
             "survey" => cfg.enable_survey = true,
+            "gates" => cfg.enable_gates = true,
             id if mw_packs::Edition::of_packs([id]) != mw_packs::Edition::Full => {
                 cfg.edition = mw_packs::Edition::of_packs([id]);
             }
@@ -147,6 +152,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "claims" => cfg.enable_claims = true,
                 "diet" => cfg.enable_diet = true,
                 "survey" => cfg.enable_survey = true,
+                "gates" => cfg.enable_gates = true,
                 _ => {}
             }
         }
@@ -180,6 +186,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "claims" => cfg.enable_claims = true,
                 "diet" => cfg.enable_diet = true,
                 "survey" => cfg.enable_survey = true,
+                "gates" => cfg.enable_gates = true,
                 _ => {}
             }
         }

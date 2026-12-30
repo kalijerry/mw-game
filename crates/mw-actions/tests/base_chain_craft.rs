@@ -27,8 +27,8 @@ fn atomic_chain_craft_pulls_unlocked_chest_and_preserves_conservation() {
     let mut w = World::new();
     w.join(ME, &[("cobble", 1)]);
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.pack = Inventory::new(6);
-    core.survival.pack.set(0, Some(w.stack("dirt", 1)));
+    core.inv.pack = Inventory::new(6);
+    core.inv.pack.set(0, Some(w.stack("dirt", 1)));
     w.players.insert(ME, core, 0);
     w.set_cursor(ME, "flower", 2);
     w.put_chest(AHEAD, &[("cobble", 3), ("dirt", 3)]);

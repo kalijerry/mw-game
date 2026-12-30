@@ -34,6 +34,22 @@ pub enum RichTipRow {
     },
     /// 弱化底部的次要脚标行。
     Footer(String),
+    /// 储物容量进度条与读数（收纳袋权重 / 便携箱槽位数）。
+    CapacityBar {
+        /// 当前占用。
+        used: u32,
+        /// 容量上限。
+        max: u32,
+        /// 读数文案。
+        label: String,
+    },
+    /// 收纳袋内容缩略图网格，支持高亮当前滚轮选中项。
+    ItemGrid {
+        /// `(物品编号, 主色, 件数)`。
+        items: Vec<(mw_items::ItemId, Color, u32)>,
+        /// 当前选中下标。
+        selected: Option<usize>,
+    },
 }
 
 /// 富文本提示卡完整描述。
@@ -87,6 +103,16 @@ pub fn draw_rich_tooltip(
             RichTipRow::Footer(text) => {
                 content_w = content_w.max(text_width_at(text, FONT_MICRO));
                 body_h += 14.0;
+            }
+            RichTipRow::CapacityBar { label, .. } => {
+                let (rw, rh) = crate::tips_storage::measure_capacity_bar(label);
+                content_w = content_w.max(rw);
+                body_h += rh;
+            }
+            RichTipRow::ItemGrid { items, .. } => {
+                let (rw, rh) = crate::tips_storage::measure_item_grid(items.len());
+                content_w = content_w.max(rw);
+                body_h += rh;
             }
         }
     }
@@ -254,6 +280,12 @@ pub fn draw_rich_tooltip(
                     Align::Left,
                 );
                 cy += 14.0;
+            }
+            RichTipRow::CapacityBar { used, max, label } => {
+                cy = crate::tips_storage::draw_capacity_bar(out, inner, cy, *used, *max, label);
+            }
+            RichTipRow::ItemGrid { items, selected } => {
+                cy = crate::tips_storage::draw_item_grid(out, inner, cy, items, *selected);
             }
         }
     }

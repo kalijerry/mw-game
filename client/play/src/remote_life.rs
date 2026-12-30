@@ -41,6 +41,9 @@ pub(crate) struct RemoteLife {
     scenes: BTreeMap<ChunkPos, u64>,
     /// 各区块下发的大型设备景象。
     pub(crate) spectacles: BTreeMap<ChunkPos, Vec<mw_world::spectacle::Spectacle>>,
+    /// 各区块下发的钓鱼浮漂实体。
+    pub(crate) bobbers: BTreeMap<ChunkPos, Vec<crate::fishing_view::BobberView>>,
+    pub(crate) bobber_fx: crate::fishing_view::BobberFxState,
     revision: u64,
     serial: u64,
     alpha: f32,

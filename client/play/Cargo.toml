@@ -35,7 +35,7 @@ combat = ["dep:mw-mod-combat", "mw-pack-view/combat"]
 mw-pack-view = { path = "../pack-view" }
 mw-behavior = { path = "../../crates/mw-behavior" }
 mw-pack-host = { path = "../../apps/mw-pack-host" }
-mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area", "claims", "diet", "survey"] }
+mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area", "claims", "diet", "gates", "survey"] }
 mw-casting = { path = "../../crates/mw-casting" }
 mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-magic = { path = "../../crates/mw-mod-magic" }
@@ -63,7 +63,6 @@ mw-sandbox = { path = "../../crates/mw-sandbox" }
 mw-sculpt = { path = "../../crates/mw-sculpt" }
 mw-ruins = { path = "../../crates/mw-ruins" }
 mw-far-terrain = { path = "../far-terrain" }
-mw-sites = { path = "../../crates/mw-sites" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-player = { path = "../../crates/mw-player" }

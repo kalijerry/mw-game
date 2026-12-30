@@ -1,9 +1,9 @@
 //! 单个玩家的体征记录：`mw-vitals` 快照加残余毫秒与死亡序号。
 
-use mw_vitals::{Snapshot, Vitals, VitalsConfig};
+use mw_vitals::{Snapshot, StatusEffects, Vitals, VitalsConfig};
 
 /// 单个玩家的体征，纯数据，不含配置（配置由状态表统一持有）。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct VitalsRec {
     /// `mw-vitals` 的全部动态字段。
     pub snap: Snapshot,
@@ -53,5 +53,10 @@ impl VitalsRec {
     /// 是否免伤（创造模式）。
     pub fn creative(&self) -> bool {
         self.snap.invulnerable
+    }
+
+    /// 当前生效中的定时状态效果。
+    pub fn effects(&self) -> &StatusEffects {
+        &self.snap.effects
     }
 }

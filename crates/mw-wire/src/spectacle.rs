@@ -19,6 +19,7 @@ const BEAM: u8 = MONITOR_LAST + 1;
 const BEAM_LAST: u8 = BEAM + 5;
 const GYRO: u8 = BEAM_LAST + 1;
 const GYRO_LAST: u8 = GYRO + 3;
+const JUKEBOX: u8 = GYRO_LAST + 1;
 
 /// 实体坐标和载荷。
 pub fn encode_spectacle(s: &Spectacle) -> ([Coord; 3], Vec<u8>) {
@@ -31,6 +32,7 @@ pub fn encode_spectacle(s: &Spectacle) -> ([Coord; 3], Vec<u8>) {
         SpectacleKind::Monitor { face, .. } => MONITOR + face % 4,
         SpectacleKind::Beam { axis } => BEAM + axis % 6,
         SpectacleKind::Gyro { turn } => GYRO + turn % 4,
+        SpectacleKind::Jukebox { .. } => JUKEBOX,
     };
     let [low, high] = s.permille.min(1000).to_le_bytes();
     let pos = [s.at.x, s.at.y, s.at.z].map(|n| n.saturating_mul(1000));
@@ -42,6 +44,15 @@ pub fn encode_spectacle(s: &Spectacle) -> ([Coord; 3], Vec<u8>) {
         data.extend(cell);
         data.push(look);
         put_pos(&mut data, camera);
+    } else if let SpectacleKind::Jukebox {
+        track,
+        next,
+        playing,
+        start_ms,
+    } = s.kind
+    {
+        data.extend([track, next, u8::from(playing)]);
+        data.extend(start_ms.to_le_bytes());
     }
     (pos, data)
 }
@@ -52,7 +63,8 @@ pub fn decode_spectacle(pos: [Coord; 3], data: &[u8]) -> Option<Spectacle> {
         return None;
     };
     let monitor = (MONITOR..=MONITOR_LAST).contains(&kind);
-    if !monitor && !rest.is_empty() {
+    let jukebox = kind == JUKEBOX;
+    if !monitor && !jukebox && !rest.is_empty() {
         return None;
     }
     let kind = match kind {
@@ -66,6 +78,7 @@ pub fn decode_spectacle(pos: [Coord; 3], data: &[u8]) -> Option<Spectacle> {
         MONITOR..=MONITOR_LAST => monitor_kind(kind - MONITOR, rest)?,
         BEAM..=BEAM_LAST => SpectacleKind::Beam { axis: kind - BEAM },
         GYRO..=GYRO_LAST => SpectacleKind::Gyro { turn: kind - GYRO },
+        JUKEBOX => jukebox_kind(rest)?,
         _ => return None,
     };
     let permille = u16::from_le_bytes([low, high]);
@@ -90,6 +103,21 @@ fn monitor_kind(face: u8, rest: &[u8]) -> Option<SpectacleKind> {
         cell: [col, row, cols, rows],
         camera,
         look,
+    })
+}
+
+fn jukebox_kind(rest: &[u8]) -> Option<SpectacleKind> {
+    let raw: &[u8; 11] = rest.try_into().ok()?;
+    let (track, next, playing) = (raw[0], raw[1], raw[2]);
+    if track > 15 || next > 15 || playing > 1 {
+        return None;
+    }
+    let start_ms = u64::from_le_bytes(raw[3..11].try_into().ok()?);
+    Some(SpectacleKind::Jukebox {
+        track,
+        next,
+        playing: playing == 1,
+        start_ms,
     })
 }
 
@@ -143,6 +171,23 @@ mod tests {
             assert_eq!(decode_spectacle(at, &sent), Some(beam));
         }
         assert!(decode_spectacle(pos, &[GYRO_LAST + 1, 0, 0, 0]).is_none());
+        let jb = Spectacle {
+            kind: SpectacleKind::Jukebox {
+                track: 15,
+                next: 3,
+                playing: true,
+                start_ms: 42_000,
+            },
+            at: BlockPos::new(10, 64, -20),
+            radius: 48,
+            permille: 1000,
+        };
+        let (at, sent) = encode_spectacle(&jb);
+        assert_eq!(decode_spectacle(at, &sent), Some(jb));
+        assert!(
+            decode_spectacle(at, &[JUKEBOX, 48, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).is_none()
+        );
+        assert!(decode_spectacle(pos, &[JUKEBOX + 1, 0, 0, 0]).is_none());
         assert!(decode_spectacle(pos, &[]).is_none());
         assert!(decode_spectacle(pos, &[2, 13, 0xFF, 0xFF]).is_none());
     }

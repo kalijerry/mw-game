@@ -215,9 +215,9 @@ impl Schedule {
             phase("industry.clients");
             let cells = &plant.parallel.cells;
             // 先搬运到区间末，才可提交本次完工。共用的输出槽按原设备顺序写。
-            self.visit(pool, self.loads.len(), 1536, |_, page| {
-                page.advance(cells, dt)
-            });
+            // 整页可攒时间时无需唤醒线程池，只在确实要逐台加锁时并行。
+            let advance_work = self.pages.iter().map(|p| p.advance_work(dt)).sum();
+            self.visit(pool, advance_work, 1536, |_, page| page.advance(cells, dt));
             for page in &mut self.pages {
                 page.finish(cells, dt);
             }

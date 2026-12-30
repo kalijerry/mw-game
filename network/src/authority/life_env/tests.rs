@@ -1,6 +1,7 @@
 //! `life_env` 定时状态效果修正辅助的单元测试。
 
-use super::{adjusted_fall_damage, adjusted_fire_damage, apply_effect_tick_hp, should_drown};
+use super::hazard::apply_effect_tick_hp;
+use crate::authority::life_env::{adjusted_fall_damage, adjusted_fire_damage, should_drown};
 use mw_mod_vitals::{StatusEffects, StatusKind};
 
 #[test]
@@ -223,8 +224,7 @@ fn host_water_breathing_prevents_drowning() {
             .hit_landed
     );
 
-    st.status_effects_mut(p)
-        .apply(StatusKind::WaterBreathing, 0, 4_000);
+    st.apply_status_effect(p, StatusKind::WaterBreathing, 0, 4_000);
     assert!(!st.surroundings(p).head_in_water);
     assert!(
         !st.plan_hurt(p, 2, DamageSource::Drowning)

@@ -68,6 +68,17 @@ impl DietHost {
                 state.set_food(def.key.clone(), info);
             }
         }
+        // 放置后分 7 次右键食用的蛋糕：只登记饮食效果，物品本身不可手持直接吃。
+        state.set_food(
+            "cake".to_owned(),
+            FoodInfo {
+                satiety: mw_sandbox::camping::CAKE_BITE_SATIETY,
+                saturation: Some(mw_sandbox::camping::CAKE_BITE_SATURATION_MILLI),
+                eat_ms: Some(0),
+                always_edible: false,
+                groups: vec!["produce".to_owned()],
+            },
+        );
         Self {
             state,
             present: BTreeSet::new(),

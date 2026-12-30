@@ -1,6 +1,6 @@
 //! 域意图：谁、对哪个修订、做什么。
 
-use mw_vitals::{DamageSource, Hit, Surroundings};
+use mw_vitals::{DamageSource, Hit, StatusKind, Surroundings};
 
 /// 体征域的操作。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,6 +33,29 @@ pub enum Op {
     MarkRelic {
         /// 死亡序号。
         seq: u64,
+    },
+    /// 施加定时状态效果或结算瞬间治疗/瞬间伤害。
+    ApplyEffect {
+        /// 效果种类。
+        kind: StatusKind,
+        /// 等级增幅（0 为一级）。
+        amplifier: u8,
+        /// 持续时间（毫秒）；瞬间效果可传 0。
+        duration_ms: u64,
+    },
+    /// 清除全部状态效果（例如饮用牛奶桶）。
+    ClearEffects,
+    /// 清除全部负面状态效果。
+    ClearNegativeEffects,
+    /// 移除指定状态效果。
+    RemoveEffect {
+        /// 效果种类。
+        kind: StatusKind,
+    },
+    /// 仅推进定时状态效果计时并结算再生/中毒/凋蚀/霜冻（供测试或独立结算路径使用）。
+    TickEffects {
+        /// 推进的游戏毫秒数。
+        elapsed_ms: u64,
     },
 }
 

@@ -28,7 +28,7 @@ fn set_ench(
         .with_enchant(ItemStack::new(reg.id(key).unwrap(), 1), Some(&data))
         .unwrap();
     let mut core = players.core(ME).unwrap().clone();
-    core.survival.inv.set(slot, Some(stack));
+    core.inv.inv.set(slot, Some(stack));
     players.insert(ME, core, 0);
 }
 
@@ -36,13 +36,13 @@ fn set_ench(
 fn rejects_insufficient_xp_mutex_capacity_and_unstable_rollback_without_loss() {
     let (reg, mut players, terrain) = rig(5);
     let mut core = players.core(ME).unwrap().clone();
-    core.survival
+    core.inv
         .inv
         .set(0, Some(ItemStack::new(reg.id("iron_pick").unwrap(), 1)));
-    core.survival
+    core.inv
         .inv
         .set(1, Some(ItemStack::new(reg.id("quartz").unwrap(), 5)));
-    core.survival
+    core.inv
         .inv
         .set(2, Some(ItemStack::new(reg.id("blank_scroll").unwrap(), 2)));
     players.insert(ME, core, 0);

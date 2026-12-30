@@ -8,6 +8,7 @@ pub mod anim;
 mod bag_panel;
 pub mod bio_hud;
 pub mod bookmark_rail;
+pub mod brewing_screen;
 pub mod cabinet_screen;
 mod card_stock;
 pub mod cartography_screen;
@@ -15,6 +16,7 @@ mod casting_screen;
 pub mod combat_hud;
 pub(crate) mod console_frame;
 pub(crate) mod console_picker;
+pub mod craft_station_view;
 pub mod creative_screen;
 pub mod diet_panel;
 mod disposal_screen;
@@ -85,12 +87,14 @@ pub mod slots;
 pub mod social;
 pub mod sound_mute_page;
 pub mod stats_screen;
+pub mod status_hud;
 mod tank_screen;
 mod text_select;
 pub mod theme;
 pub mod tips;
 mod tips_build;
 pub mod tips_card;
+mod tips_storage;
 pub mod title;
 pub mod tokens;
 pub mod ui;
@@ -120,6 +124,7 @@ pub use action::UiAction;
 pub use anim::{AlertPulse, AnimChannel, Tween};
 /// 任务书的书、进度和命令类型，转出给宿主用。
 pub use mw_quest as quests;
+pub use quest_screen::QuestGoalView;
 /// 砂床窗口。
 pub mod casting {
     pub use crate::casting_screen::{

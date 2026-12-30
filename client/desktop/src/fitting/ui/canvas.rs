@@ -62,10 +62,18 @@ impl Window {
                 painter.rect_stroke(bounds, 2., (width, color), egui::StrokeKind::Middle);
             }
         }
+        let title = match room.author(room.selected()) {
+            Some(author) => format!(
+                "{}  ·  {}",
+                room.label(),
+                mw_ui::i18n::tr_args("desk.model_pack.author", &[("author", author)])
+            ),
+            None => room.label(),
+        };
         painter.text(
             rect.center_top() + vec2(0., 8.),
             Align2::CENTER_TOP,
-            room.label(),
+            title,
             FontId::monospace(14.),
             Color32::from_rgb(180, 225, 216),
         );

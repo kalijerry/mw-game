@@ -3,6 +3,7 @@
 
 pub(super) mod actor_hooks;
 pub(super) mod content;
+pub(in crate::authority) mod gates;
 pub(super) mod hooks;
 mod view;
 
@@ -91,7 +92,8 @@ pub(super) fn build_ordered(
                 }
                 mw_sandbox::append_tool_tail(catalog)?;
                 // 版本的配方差异打在全部内置内容之上。
-                let ids = plan.ordered.iter().map(|m| m.id);
+                let ids: Vec<&'static str> = plan.ordered.iter().map(|m| m.id).collect();
+                mw_packs::spawn_eggs::append_for_ids(catalog, &ids)?;
                 Edition::of_packs(ids).apply(catalog, |pack| plan.contains(pack))?;
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)

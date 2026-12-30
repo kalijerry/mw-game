@@ -81,15 +81,26 @@ fn build() -> Containers {
 }
 
 #[test]
-fn encode_matches_independently_built_v3_bytes() {
-    assert_eq!(build().encode().unwrap(), expected());
+fn encode_writes_v5_and_decodes_legacy_v4_identically() {
+    let mut v5 = expected();
+    v5[0] = mw_mod_containers::VERSION;
+    assert_eq!(build().encode().unwrap(), v5);
+    assert_eq!(
+        Containers::decode(&expected(), items())
+            .unwrap()
+            .encode()
+            .unwrap(),
+        v5
+    );
 }
 
 #[test]
 fn decode_of_expected_bytes_reencodes_identically_in_another_registry() {
+    let mut v5 = expected();
+    v5[0] = mw_mod_containers::VERSION;
     let c = Containers::decode(&expected(), items()).unwrap();
     assert_eq!(c.len(), 2);
-    assert_eq!(c.encode().unwrap(), expected());
+    assert_eq!(c.encode().unwrap(), v5);
     let chest = c.get([1, 2, 3]).unwrap();
     let key = chest.keyed()[0].clone().unwrap().0;
     assert_eq!(key.data[0], ("a".to_string(), vec![]));

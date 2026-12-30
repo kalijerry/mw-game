@@ -25,4 +25,9 @@ pub const EXPERIMENTS: &[Experiment] = &[
         title: "通用超分测试",
         summary: "按 50% 比例绘制并显示超分耗时。按 F3+Y 开关测试，关闭后恢复原画质设置。",
     },
+    Experiment {
+        id: "deep-continuation-terrain",
+        title: "深层兼容续生成地形",
+        summary: "在导入世界已保存边界外使用实验性深层兼容地形预设（高度 -64 至 319、海平面 62），不影响默认世界。",
+    },
 ];

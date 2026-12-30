@@ -251,8 +251,7 @@ impl Bot {
                 return Ok(None);
             };
             self.obtain(cable_item, 1, depth + 1)?;
-            self.reach_to_place(p)?;
-            self.place_at(cable_item, p)?;
+            self.place_firmly(cable_item, p)?;
         }
         Ok(None)
     }

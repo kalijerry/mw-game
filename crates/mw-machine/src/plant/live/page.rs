@@ -36,6 +36,8 @@ pub(super) struct Page {
     pub overflow: bool,
     pub started: bool,
     pub sealed: bool,
+    /// `commit` 就地把已批开工项并入在制后置真，下次 `refresh_loads` 须同步表项但无需重新 `collect`。
+    pub loads_dirty: bool,
     pub reuse: bool,
     pub timed: bool,
     pub commits: usize,
@@ -66,18 +68,22 @@ pub(super) struct Page {
     unbid_cooling: Vec<usize>,
     /// 本页在申请表里、但未获电而降温的机器行号。
     idle_cooling: Vec<usize>,
+    promote_running: Vec<LoadReq>,
+    promote_starts: Vec<LoadReq>,
 }
 
 impl Page {
     pub fn begin(&mut self, reset: bool) {
         if self.raw.count() != 0 {
             self.sealed = false;
+            self.loads_dirty = false;
             self.full = self.full.except(self.raw);
         }
         if reset {
             self.moved = Rows::default();
             self.full = Rows::default();
             self.sealed = false;
+            self.loads_dirty = false;
             self.inspect = Rows::default();
             self.raw = Rows::default();
             self.watched = Rows::default();
@@ -90,6 +96,7 @@ impl Page {
     pub fn wake(&mut self, i: usize, raw: bool, watched: bool) {
         self.full.set(i, false);
         self.sealed = false;
+        self.loads_dirty = false;
         self.inspect.set(i, true);
         self.raw.set(i, raw);
         self.watched.set(i, watched);
@@ -105,10 +112,11 @@ impl Page {
     }
 
     pub fn collect(&mut self, cells: &[Cell], base: usize) {
-        self.reuse = self.sealed;
+        self.reuse = self.sealed && !self.loads_dirty;
         if self.sealed {
             return;
         }
+        self.loads_dirty = false;
         self.settle_mut(cells);
         // 缺电且已有固定订单的申请也可复用。开工、完工、端口或玩家修改会解除。
         self.sealed = true;

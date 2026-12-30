@@ -46,7 +46,7 @@ impl AuthorityState {
                     .players
                     .state
                     .core(player.0)
-                    .and_then(|c| c.survival.inv.get(usize::from(slot)))
+                    .and_then(|c| c.inv.inv.get(usize::from(slot)))
                     .map(|s| {
                         let key = &self.players.state.registry().get(s.item).key;
                         self.life.diets.food_eat_ms(key)
@@ -153,10 +153,11 @@ impl AuthorityState {
         let boxes = self.chests.snap(&[]);
         let drops = DropsSnap::new(None, 0);
         let mut vitals = VitalsState::new(self.life.vitals.state.config().clone());
-        let rec = *self
+        let rec = self
             .life
             .vitals
             .rec(player.0)
+            .cloned()
             .ok_or_else(|| anyhow!("vitals missing"))?;
         vitals.insert(player.0, rec, 0);
         let diet = self.life.diets.view(player.0, creative);

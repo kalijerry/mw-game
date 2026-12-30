@@ -5,7 +5,24 @@ use mw_scene::voxel::energy::{self, EnergyBeam};
 use mw_scene::voxel::monitor::Monitor;
 use mw_scene::voxel::plume::Plume;
 use mw_world::spectacle::{Spectacle, SpectacleKind};
-use mw_world::ChunkPos;
+use mw_world::{BlockPos, ChunkPos};
+
+/// 一台唱片机供音频、粒子与准星提示消费的只读状态视图。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JukeboxView {
+    /// 唱片机世界坐标（64 位 `Coord`）。
+    pub pos: BlockPos,
+    /// 当前曲目编号（0 为无，1..=15 对应比较器信号）。
+    pub track: u8,
+    /// 下一首预告曲目编号（0 为无，1..=15）。
+    pub next: u8,
+    /// 是否正在播放。
+    pub playing: bool,
+    /// 当前曲目开始播放的游戏时刻（毫秒）。
+    pub start_ms: u64,
+    /// 音频可听距离（格）。
+    pub radius: u8,
+}
 
 /// 三轴天仪炉心的光，按控制器的位置和朝向定炉心在哪。
 #[cfg(feature = "factory")]
@@ -58,7 +75,7 @@ impl VoxelGame {
                     beams.push(energy::relay_beam(at, axis, radius, strength));
                 }
                 // 监控屏见 [`VoxelGame::monitors`]。
-                SpectacleKind::Monitor { .. } => {}
+                SpectacleKind::Monitor { .. } | SpectacleKind::Jukebox { .. } => {}
             }
         }
         (beams, plumes)
@@ -85,6 +102,29 @@ impl VoxelGame {
             _ => None,
         })
         .collect()
+    }
+
+    /// 正在播放或带曲目预览的唱片机。
+    pub fn active_jukeboxes(&self) -> Vec<JukeboxView> {
+        self.seen_spectacles()
+            .into_iter()
+            .filter_map(|s| match s.kind {
+                SpectacleKind::Jukebox {
+                    track,
+                    next,
+                    playing,
+                    start_ms,
+                } => Some(JukeboxView {
+                    pos: s.at,
+                    track,
+                    next,
+                    playing,
+                    start_ms,
+                    radius: s.radius,
+                }),
+                _ => None,
+            })
+            .collect()
     }
 
     pub(crate) fn seen_spectacles(&self) -> Vec<Spectacle> {

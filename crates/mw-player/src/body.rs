@@ -15,6 +15,7 @@ use crate::swim;
 use crate::voxel::{Medium, VoxelView};
 use glam::{DVec3, Vec2, Vec3};
 use mw_physics::ContactResult;
+mod mobility_hooks;
 mod step_with_pitch;
 
 #[derive(Clone, Debug)]

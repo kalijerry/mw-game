@@ -1,0 +1,28 @@
+{
+  "base:tripwire": {
+    "faces": {
+      "all": "cloth_white"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "cloth_white"
+          },
+          "from": [
+            0,
+            1,
+            7.5
+          ],
+          "to": [
+            16,
+            2,
+            8.5
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

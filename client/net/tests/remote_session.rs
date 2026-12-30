@@ -80,14 +80,14 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 }
                 SessionEvent::StateChanged(s) => format!("{s:?}"),
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
+                SessionEvent::Bobbers { pos, .. } => format!("Bobbers({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
                 SessionEvent::Held(_)
                 | SessionEvent::Armor(_)
                 | SessionEvent::Dig(_)
                 | SessionEvent::Locator(_) => "Peer".into(),
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
-                SessionEvent::Waypoints(_) => "Waypoints".into(),
-                SessionEvent::Mainline { .. } => "Mainline".into(),
+                SessionEvent::Waypoints(_) | SessionEvent::Mainline { .. } => "World".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
                 SessionEvent::Wildlife(_) | SessionEvent::ActorDeaths(_) => "Wildlife".into(),
                 SessionEvent::Guns(f) => format!("Guns({})", f.step),

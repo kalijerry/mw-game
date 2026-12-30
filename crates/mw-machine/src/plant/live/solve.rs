@@ -26,12 +26,14 @@ fn replace(loads: &mut Vec<LoadReq>, start: usize, requests: &[LoadReq]) {
 impl Schedule {
     // 在制、外接、开工三段共用一张表。页内容和起点都没变时保留原行及编号。
     // 外设请求必须每轮查询，长度变化时重新定位后面的开工申请。
-    fn refresh_loads(&mut self, plant: &Plant) -> bool {
+    fn refresh_loads(&mut self, plant: &Plant) -> (bool, bool) {
         let mut next = 0;
         let mut unchanged = !self.pages.is_empty();
+        let mut clients_unchanged = true;
         for page in &mut self.pages {
             page.reuse &= page.running_offset == next;
             page.running_offset = next;
+            page.loads_dirty = false;
             if !page.reuse {
                 replace(&mut self.loads, next, &page.running);
             }
@@ -48,6 +50,7 @@ impl Schedule {
             if self.loads.get(start..next) != Some(requests.as_slice()) {
                 replace(&mut self.loads, start, &requests);
                 unchanged = false;
+                clients_unchanged = false;
             }
             self.spans.push(start..next);
         }
@@ -62,7 +65,7 @@ impl Schedule {
         }
         unchanged &= next == self.loads.len();
         self.loads.truncate(next);
-        unchanged
+        (unchanged, clients_unchanged)
     }
 
     fn current(&self, plant: &Plant) -> bool {
@@ -173,11 +176,12 @@ impl Schedule {
         if !self.pages.is_empty()
             && plant.clients.is_empty()
             && !self.turned
-            && self.pages.iter().all(|p| p.sealed)
+            && self.pages.iter().all(|p| p.sealed && !p.loads_dirty)
             && self.current(plant)
         {
             return Ok(());
         }
+        let all_kept_sealed = !self.pages.is_empty() && self.pages.iter().all(|p| p.sealed);
         let work = self
             .pages
             .iter()
@@ -185,7 +189,21 @@ impl Schedule {
             .map(Page::work)
             .sum();
         self.visit(pool, work, 1536, |base, page| page.collect(cells, base));
-        if self.refresh_loads(plant) && !self.turned && self.current(plant) {
+        let (unchanged, clients_unchanged) = self.refresh_loads(plant);
+        if unchanged && !self.turned && self.current(plant) {
+            self.step_clients(&mut plant.clients, plant.now, &plant.flows);
+            plant.flush_ports();
+            return Ok(());
+        }
+        if all_kept_sealed
+            && clients_unchanged
+            && !self.turned
+            && !self.in_turns
+            && !plant.fair_turns
+            && self.loads.len() == plant.flows().loads.len()
+            && plant.last_all_granted_invariant()
+        {
+            plant.replace_granted_loads(&self.loads);
             self.step_clients(&mut plant.clients, plant.now, &plant.flows);
             plant.flush_ports();
             return Ok(());

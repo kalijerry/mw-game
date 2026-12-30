@@ -12,9 +12,12 @@
 
 pub mod access_tags;
 pub mod armor;
+pub mod armor_dye;
 pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
+pub mod bound_chest;
+pub mod bundle;
 mod catalog;
 pub mod craft_plan;
 pub mod data;
@@ -43,6 +46,7 @@ pub mod pinyin;
 pub mod player;
 pub mod player_armor;
 pub mod player_trinkets;
+pub mod portable_box;
 pub mod recipe;
 pub mod recipe_data;
 mod resource;
@@ -53,10 +57,12 @@ pub use resource::{is_variant, resource_name_of, split_resource_name, MAX_RESOUR
 pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
 /// 配方图鉴检索语法、实时可合成筛选、排序与变体折叠索引。
 pub mod search;
+pub mod smithing_trim;
 /// 背包整理：合并同种物品，按类别与标识排序。
 pub mod sort;
 pub mod source;
 pub mod stations;
+pub mod storage;
 pub mod survival_qol;
 pub mod tool;
 pub mod tools_animated_doors_later;
@@ -91,6 +97,9 @@ pub use access_tags::{
     CAN_PLACE_ON_KEY,
 };
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
+pub use armor_dye::{
+    mix_armor_dye, mix_standard_dyes, wash_armor_dye, RgbColor, StandardDye, ARMOR_DYE_KEY,
+};
 pub use bom::{
     BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,
     Craftability, CycleGuard, IngredientPool, Leftover, ProcessKind, RawMaterial, StockSource,
@@ -104,6 +113,8 @@ pub use bookmark_preset::{
     PresetError, PresetImportReport, RecipeGroupPreset, MAX_PRESET_BYTES, MAX_PRESET_ENTRIES,
     PRESET_VERSION,
 };
+pub use bound_chest::BoundChest;
+pub use bundle::{BundleContents, BundleEntry, BundleSummary};
 pub use catalog::Catalog;
 pub use data::{DataId, ItemData};
 pub use enchant::{PlayerProgress, ENCH_DATA_KEY};
@@ -116,12 +127,23 @@ pub use modular_armor::ARMOR_PARTS_KEY;
 pub use modular_tool::TOOL_PARTS_KEY;
 pub use pinyin::{match_name, match_name_or_key, name_matches, NameMatch};
 pub use player::PlayerInv;
+pub use portable_box::{
+    PortableBoxPayload, PortableBoxSlot, PortableBoxSummary, PORTABLE_PREVIEW_LIMIT,
+};
 pub use recipe::{Kind, Recipe, RecipeRegistry};
 pub use search::{
     CatalogSlot, CatalogSort, CollapsibleGroup, CraftabilityCache, CraftableFilter, ItemSearchMeta,
     SearchQuery,
 };
+pub use smithing_trim::{
+    apply_smithing_upgrade, upgrade_durability_damage, ArmorTrim, GearSnapshot, SmithingError,
+    TrimMaterial, TrimPattern, UpgradeRecipe, ARMOR_TRIM_KEY,
+};
 pub use stations::{FluidRecipe, StationBook};
+pub use storage::{
+    StorageError, BOUND_CHEST_SLOTS, BUNDLE_DOMAIN, BUNDLE_MAX_WEIGHT, PORTABLE_BOX_DOMAIN,
+    PORTABLE_BOX_SLOTS, STORAGE_COLORS, STORAGE_PAYLOAD_VERSION,
+};
 pub use tool::{ToolKind, ToolSpec, TOOL_WEAR_KEY};
 pub use transfer::Cursor;
 pub use weapon::{WeaponKind, WeaponSpec};

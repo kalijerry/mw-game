@@ -2,13 +2,27 @@
 
 use super::*;
 
+/// 本局登记了的两格高门：木门和铁门。
+pub(super) fn all_doors(view: &dyn TerrainRead) -> impl Iterator<Item = Doors> {
+    let iron = || {
+        let [lc, uc, lo, uo] = IRON_DOOR.map(|name| view.block_id(name));
+        Some(Doors {
+            lc: lc?,
+            uc: uc?,
+            lo: lo?,
+            uo: uo?,
+        })
+    };
+    doors(view).into_iter().chain(iron())
+}
+
 /// 拆掉 `pos` 上的 `cur` 时门的另一半要一起清空。
 pub(super) fn door_clears(
     view: &dyn TerrainRead,
     pos: BlockPos,
     cur: BlockId,
 ) -> Result<Option<(BlockPos, BlockId)>, Reject> {
-    let Some(d) = doors(view) else {
+    let Some(d) = all_doors(view).find(|d| [d.lc, d.uc, d.lo, d.uo].contains(&cur)) else {
         return Ok(None);
     };
     let (p, want) = if cur == d.lc || cur == d.lo {

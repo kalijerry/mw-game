@@ -1,0 +1,30 @@
+{
+ "items": [
+  {
+   "key": "composter",
+   "name": "堆肥桶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8939066
+  }
+ ],
+ "recipes": [
+  {
+   "id": "composter",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "composter",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

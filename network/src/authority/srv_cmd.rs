@@ -110,6 +110,13 @@ pub enum ServerCommand {
     Dock(Option<u32>),
     /// 领地与队伍命令（`/claim`、`/unclaim`、`/team`），规范化后交给领地域。
     Claim(String),
+    /// 门网络命令（`/gate`）；`write` 为真时需要创造/作弊或管理员权限。
+    Gate {
+        /// 规范化后交给 `base:gates` 的命令文本。
+        line: String,
+        /// 是否修改门网络状态（只读查询为 `false`）。
+        write: bool,
+    },
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
     WebPair,
     /// 创造、调试与回家指令，语法在 `mw-cheats`。
@@ -208,6 +215,7 @@ impl ServerCommand {
             "dock" => parse_dock(&parts[1..]),
             "claim" | "unclaim" => super::claims::parse_claim(parts[0], &parts[1..]),
             "team" => super::claims::parse_team(&parts[1..]),
+            "gate" => super::pack_wire::gates::parse(&parts[1..]),
             "webpair" => {
                 ensure!(parts.len() == 1, "usage: /webpair");
                 Ok(Self::WebPair)
@@ -249,6 +257,8 @@ impl ServerCommand {
             Self::Shell(_) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,
+            Self::Gate { write: true, .. } => CommandPerm::Creative,
+            Self::Gate { write: false, .. } => CommandPerm::Player,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,

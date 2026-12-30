@@ -3,9 +3,9 @@
 use anyhow::{ensure, Context, Result};
 use mw_save::DirStore;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, WaterTones};
-use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
+use mw_worldgen::versioning::read_pin;
 use mw_worldgen::water_tone::chunk_water_tones;
-use mw_worldgen::{decode_overrides, restore_world, Palette, WorldGen};
+use mw_worldgen::{decode_overrides, Palette, WorldGen};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,6 +13,7 @@ use std::sync::Arc;
 #[cfg(test)]
 mod home_ores_tests;
 mod names;
+mod presets;
 mod rare;
 mod tones;
 
@@ -89,7 +90,7 @@ impl Loader {
                     .map_err(anyhow::Error::msg)?;
             }
         }
-        let hamlet_ids: BTreeMap<&str, BlockId> = mw_hamlet::BLOCKS
+        let hamlet_ids: BTreeMap<&'static str, BlockId> = mw_hamlet::BLOCKS
             .into_iter()
             .filter_map(|n| original.lookup(n).map(|id| (n, id)))
             .collect();
@@ -142,71 +143,15 @@ impl Loader {
                 .unwrap_or_default(),
         };
         let home_ores = mw_worldgen::home_ores::HOME_ORE_BLOCKS.map(|n| original.lookup(n));
-        let mut catalog = GeneratorCatalog::new();
         let flat_palette = palette.clone();
-        catalog
-            .register(1, move |seed, preset| {
-                match preset {
-                    DEFAULT_PRESET => {
-                        let mut world = mw_hamlet::dress(
-                            mw_ruins::dress_home(
-                                restore_world(seed, palette.clone(), overrides.clone()),
-                                preset,
-                            ),
-                            preset,
-                            |n| hamlet_ids.get(n).copied(),
-                        );
-                        let anchor = (!mainline_blocks.is_empty()).then(|| {
-                            mw_worldgen::mainline::SanctumAnchor::from_array(
-                                mw_mainline::sanctum::sanctum_anchor(seed),
-                            )
-                        });
-                        mw_worldgen::mainline::dress_overworld(&mut world, mainline_blocks, anchor);
-                        mw_worldgen::home_ores::mount(&mut world, home_ores);
-                        mw_worldgen::abundance::mount(&mut world);
-                        Ok(world)
-                    }
-                    mw_worldgen::mainline::CINDER_RIFT_PRESET => {
-                        Ok(mw_worldgen::mainline_cinder::cinder_rift_world(
-                            seed,
-                            palette.clone(),
-                            mainline_blocks,
-                        ))
-                    }
-                    mw_worldgen::mainline::VOID_SANCTUM_PRESET => {
-                        Ok(mw_worldgen::mainline_void::void_sanctum_world(
-                            seed,
-                            palette.clone(),
-                            mainline_blocks,
-                        ))
-                    }
-                    mw_sites::FRONTIER_PRESET => {
-                        let mut world = mw_sites::dress_frontier(
-                            restore_world(seed, palette.clone(), overrides.clone()),
-                            preset,
-                            |n| site_ids.get(n).copied(),
-                        );
-                        mw_worldgen::abundance::mount(&mut world);
-                        Ok(world)
-                    }
-                    // 功能试玩等单机存档钉选的超平坦预设，服务端同样能续生成。
-                    mw_worldgen::FLAT_PRESET => {
-                        Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
-                    }
-                    mw_worldgen::LARGE_BIOMES_PRESET => {
-                        Ok(mw_worldgen::WorldGen::large_biomes(seed, palette.clone()))
-                    }
-                    mw_worldgen::AMPLIFIED_PRESET => {
-                        Ok(mw_worldgen::WorldGen::amplified(seed, palette.clone()))
-                    }
-                    mw_worldgen::SKYBLOCK_PRESET => {
-                        Ok(mw_worldgen::WorldGen::skyblock(seed, palette.clone()))
-                    }
-                    mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
-                    other => custom_or_vista(seed, palette.clone(), other),
-                }
-            })
-            .map_err(anyhow::Error::msg)?;
+        let catalog = presets::build_catalog(presets::PresetDeps {
+            palette,
+            hamlet_ids,
+            site_ids,
+            mainline_blocks,
+            home_ores,
+            overrides,
+        })?;
         let mut generator = if district {
             WorldGen::flat(seed, flat_palette)
         } else {
@@ -278,21 +223,6 @@ impl Loader {
         generated.remap_blocks(|b| self.remap[b.0 as usize]);
         generated.compact();
         Ok(generated)
-    }
-}
-
-fn custom_or_vista(seed: i64, palette: Palette, preset: &str) -> Result<WorldGen, String> {
-    if let Some(parsed) = mw_worldgen::parse_flat_preset(preset) {
-        return WorldGen::flat_custom(seed, palette, &parsed?);
-    }
-    if let Some(parsed) = mw_worldgen::parse_single_biome(preset) {
-        return Ok(WorldGen::single_biome(seed, palette, parsed?));
-    }
-    match mw_voyage::capsule::Ship::of_preset(preset) {
-        Some(ship) => (ship.world)(seed, palette),
-        None => mw_worldgen::Vista::from_preset(preset)
-            .map(|v| v.generator(seed, palette))
-            .ok_or_else(|| format!("unsupported preset {preset}")),
     }
 }
 

@@ -1,0 +1,56 @@
+{
+ "terminal_battery_full": 2000,
+ "terminal_open_cost": 10,
+ "terminal_tiers": {
+  "local": {
+   "allow_cross_dim": false,
+   "max_radius": 16,
+   "op_cost": 2,
+   "cross_dim_loss_bps": 0
+  },
+  "base": {
+   "allow_cross_dim": false,
+   "max_radius": 48,
+   "op_cost": 2,
+   "cross_dim_loss_bps": 0
+  },
+  "cross_dim": {
+   "allow_cross_dim": true,
+   "max_radius": 48,
+   "op_cost": 2,
+   "cross_dim_loss_bps": 5000
+  }
+ },
+ "relay_tiers": {
+  "standard": {
+   "allow_cross_dim": false,
+   "items_per_window": 32,
+   "fluid_ml_per_window": 4000,
+   "power_per_window": 200,
+   "standby_energy": 2,
+   "item_energy_cost": 2,
+   "fluid_energy_per_l": 4,
+   "cross_dim_loss_bps": 0
+  },
+  "enhanced": {
+   "allow_cross_dim": true,
+   "items_per_window": 128,
+   "fluid_ml_per_window": 16000,
+   "power_per_window": 1000,
+   "standby_energy": 6,
+   "item_energy_cost": 2,
+   "fluid_energy_per_l": 3,
+   "cross_dim_loss_bps": 1500
+  },
+  "dimensional": {
+   "allow_cross_dim": true,
+   "items_per_window": 512,
+   "fluid_ml_per_window": 64000,
+   "power_per_window": 4000,
+   "standby_energy": 12,
+   "item_energy_cost": 1,
+   "fluid_energy_per_l": 2,
+   "cross_dim_loss_bps": 500
+  }
+ }
+}

@@ -72,6 +72,13 @@ pub struct Site {
     pub(crate) senses: Senses,
     pub(crate) clocks: BTreeSet<Cell>,
     pub(crate) hits: BTreeMap<Cell, u32>,
+    /// 比较/相减元件坐标，供背面模拟读数刷新。
+    pub(crate) comparators: BTreeSet<Cell>,
+    /// 石/轻/重压力板坐标。
+    pub(crate) extra_plates: BTreeSet<Cell>,
+    pub(crate) extra: crate::site_extra::ExtraState,
+    /// 容器与雕像的只读比较器强度（不落盘，由宿主每拍同步）。
+    pub(crate) meters: BTreeSet<Cell>,
     /// 六向侦测器状态与发射器/投掷器轮询游标。
     pub(crate) observers: crate::site_observer::Observers,
 }
@@ -94,6 +101,36 @@ impl Site {
     /// 没有任何电路方块。
     pub fn is_empty(&self) -> bool {
         self.circuit.is_empty() && self.shown.is_empty()
+    }
+
+    /// 设置 `cell` 供背面比较器读取的只读强度（0 清除）。
+    pub fn set_meter(&mut self, cell: Cell, level: u8) {
+        if level == 0 {
+            self.meters.remove(&cell);
+        } else {
+            self.meters.insert(cell);
+        }
+        self.circuit.set_meter(cell, level);
+    }
+
+    /// 整体同步本维度全部容器/雕像的只读比较器强度，自动清除已移除格子的读数。
+    pub fn sync_meters(&mut self, readings: &[(Cell, u8)]) {
+        let mut next: BTreeSet<Cell> = BTreeSet::new();
+        for &(cell, level) in readings {
+            if level > 0 {
+                next.insert(cell);
+                self.circuit.set_meter(cell, level);
+            }
+        }
+        for stale in self.meters.difference(&next) {
+            self.circuit.set_meter(*stale, 0);
+        }
+        self.meters = next;
+    }
+
+    /// `cell` 当前的比较器只读强度。
+    pub fn meter(&self, cell: Cell) -> u8 {
+        self.circuit.meter(cell)
     }
 
     /// `cell` 当前的信号强度，不是电路方块时为 0。
@@ -153,9 +190,15 @@ impl Site {
     /// 这几格的外观没能写进世界，下次更新时再核对。
     pub fn recheck(&mut self, cells: impl IntoIterator<Item = Cell>) {
         for cell in cells {
-            if let Some(Piece::Door { upper, .. }) = self.shown.get(&cell).map(|s| s.piece) {
-                // 门平时只在信号变化时动作，没写成的要另外记下。
-                self.retry.insert(lower_half(cell, upper));
+            match self.shown.get(&cell).map(|s| s.piece) {
+                Some(Piece::Door { upper, .. }) => {
+                    // 门平时只在信号变化时动作，没写成的要另外记下。
+                    self.retry.insert(lower_half(cell, upper));
+                }
+                Some(Piece::IronDoor { upper, .. }) => {
+                    self.extra.iron_retry.insert(lower_half(cell, upper));
+                }
+                _ => {}
             }
             self.enqueue(cell);
         }

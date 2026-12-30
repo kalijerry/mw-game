@@ -48,10 +48,14 @@ impl Site {
         } else {
             self.clocks.remove(&cell);
         }
-        if let Some(Piece::Switch(..) | Piece::Sensor(_)) = piece {
-            let fresh = !matches!(old, Some(Piece::Switch(..) | Piece::Sensor(_)));
+        if let Some(Piece::Switch(..) | Piece::Sensor(_) | Piece::SignalBlock) = piece {
+            let fresh = !matches!(
+                old,
+                Some(Piece::Switch(..) | Piece::Sensor(_) | Piece::SignalBlock)
+            );
             self.refresh_source(cell, fresh);
         }
+        self.note_extra_put(cell, old, piece);
         // 放下时的外观可能与强度对不上（改了设置、一步内拆了又放、上次存档留下的），核对一次。
         self.enqueue(cell);
     }
@@ -92,12 +96,22 @@ impl Site {
             }
             done += 1;
             self.release(done);
+            self.release_vibrations(done);
             self.tick_clocks(done);
             self.deliver(done);
             for cell in self.observers.tick(&mut self.circuit) {
                 self.enqueue(cell);
             }
             let changes = self.circuit.step();
+            let bulb_flips: Vec<Change> = if self.extra.bulbs.is_empty() {
+                Vec::new()
+            } else {
+                changes
+                    .iter()
+                    .copied()
+                    .filter(|c| self.extra.bulbs.contains(&c.cell))
+                    .collect()
+            };
             if !self.receivers.is_empty() {
                 for c in changes.iter().filter(|c| self.receivers.contains(&c.cell)) {
                     self.trace.changes.push((done, c.cell, c.old));
@@ -105,6 +119,9 @@ impl Site {
                         signals.push(*c);
                     }
                 }
+            }
+            if !bulb_flips.is_empty() {
+                self.step_bulbs(&bulb_flips);
             }
             self.run_chips();
             self.sample_ports(done, &mut ports);
@@ -142,6 +159,7 @@ impl Site {
             && self.clocks.is_empty()
             && self.links.is_quiet()
             && self.chips.is_quiet()
+            && self.extra.is_quiet()
             && self.observers.is_quiet()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()

@@ -157,6 +157,7 @@ async fn powered_crafter_crafts_once_and_the_hopper_takes_it() -> Result<()> {
         recipe: "plank_from_log".into(),
         cells,
         pulse: true,
+        disabled: 0,
     };
     let crafter = Chest::from_slots(slots, reg.clone()).with_memory(Some(memory));
     all.insert(CRAFTER, crafter);

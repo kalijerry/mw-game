@@ -93,8 +93,8 @@ fn survival_spoof_with_data_is_rejected_and_plain_pick_only_swaps() {
 
     let mut core = st.players.core(player).unwrap().clone();
     core.mode = Mode::Survival;
-    core.survival.inv.set(12, Some(ItemStack::new(stone, 5)));
-    core.survival.select(0);
+    core.inv.inv.set(12, Some(ItemStack::new(stone, 5)));
+    core.inv.select(0);
     st.players.state.insert(player.0, core, 0);
 
     let scope = DimScope::main();
@@ -191,8 +191,8 @@ fn creative_pick_copies_chest_payload_and_restores_on_place_atomically() {
 
     let mut core = st.players.core(player).unwrap().clone();
     core.mode = Mode::Creative;
-    core.creative = PlayerInv::new();
-    core.creative.sync(&reg);
+    core.inv = PlayerInv::new();
+    core.inv.sync(&reg);
     st.players.state.insert(player.0, core, 0);
 
     let scope = DimScope::main();

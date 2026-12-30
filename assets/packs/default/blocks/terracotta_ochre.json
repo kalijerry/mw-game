@@ -1,0 +1,8 @@
+{
+  "base:terracotta_ochre": {
+    "model": "faces",
+    "faces": {
+      "all": "cloth_orange"
+    }
+  }
+}

@@ -33,15 +33,29 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     mw_packs::command_post::register_block(&mut reg)?;
     mw_voyage::blocks::register_blocks(&mut reg)?;
     // 铭刻附魔设施与典籍书架追加在末尾，不扰动既有方块编号。
-    mw_sandbox::enchant::register_enchant_blocks(&mut reg)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut reg)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut reg)?;
-    mw_sandbox::omni::register_omni_block(&mut reg)?;
-    mw_circuit::register_actuator_blocks(&mut reg)?;
-    mw_sandbox::emitter::register_emitter_blocks(&mut reg)?;
-    mw_circuit::register_observer_blocks(&mut reg)?;
-    mw_sandbox::cartography::register_cartography_blocks(&mut reg)?;
+    register_tail_blocks(&mut reg)?;
     Ok(reg)
+}
+
+/// 末尾追加的基础扩展方块（附魔、主线、工具、万象仪、活塞/音符盒、发射/投掷器、侦测器与铜傀儡）。
+pub(in crate::authority) fn register_tail_blocks(reg: &mut Registry) -> Result<(), String> {
+    mw_sandbox::enchant::register_enchant_blocks(reg)?;
+    mw_sandbox::mainline_blocks::register_mainline_blocks(reg)?;
+    mw_sandbox::utility_blocks::register_utility_blocks(reg)?;
+    mw_sandbox::omni::register_omni_block(reg)?;
+    mw_circuit::register_actuator_blocks(reg)?;
+    mw_sandbox::emitter::register_emitter_blocks(reg)?;
+    mw_circuit::register_observer_blocks(reg)?;
+    mw_sandbox::cartography::register_cartography_blocks(reg)?;
+    mw_circuit::register_extra_signal_blocks(reg)?;
+    mw_sandbox::brewing::register_brewing_blocks(reg)?;
+    mw_sandbox::farming_blocks::register_farming_blocks(reg)?;
+    mw_sandbox::camping::register_camping_tail(reg)?;
+    mw_sandbox::jukebox::register_jukebox_block(reg)?;
+    mw_sandbox::storage_blocks::register_storage_blocks(reg)?;
+    mw_sandbox::copper_golem::register_copper_golem_blocks(reg)?;
+    mw_sandbox::building_ext::register_building_extensions(reg)?;
+    Ok(())
 }
 
 /// 名称到完整定义的参考注册表，物理按它给出下落、流体与需支撑属性。

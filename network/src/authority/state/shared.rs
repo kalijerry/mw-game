@@ -37,7 +37,7 @@ pub(in crate::authority) struct PlayerLife {
     /// 各玩家挖掘时的铭刻状态。
     pub(in crate::authority) dig: BTreeMap<u64, mw_actions::enchant::DigState>,
     pub(in crate::authority) armor_ench: crate::authority::command_enchant::armor::ArmorHost,
-    pub(in crate::authority) sleepers: BTreeMap<PlayerId, crate::authority::life_sleep::Sleeper>,
+    pub(in crate::authority) sleepers: crate::authority::life_sleep::SleepHost,
 }
 
 /// 存档、交接日志和异步保存进度。
@@ -88,6 +88,8 @@ pub(in crate::authority) struct Sessions {
 /// 世界元数据、管理命令状态与开服时钟。
 pub(in crate::authority) struct ServerWorld {
     pub(in crate::authority) spawn: Option<[i64; 3]>,
+    /// 主世界虚空阈值（格）；圣所维度固定使用默认阈值。
+    pub(in crate::authority) void_y: f32,
     /// 权威世界种子（铭刻候选池唯一来源，不信任客户端传值）。
     pub(in crate::authority) world_seed: u64,
     /// 种子、生成器版本与预设，`/seed` 用。
@@ -106,6 +108,10 @@ pub(in crate::authority) struct Interactions {
     pub(in crate::authority) sculpt: crate::authority::sculpt::SculptHost,
     pub(in crate::authority) angling: crate::authority::fishing::Angling,
     pub(in crate::authority) relink: crate::authority::hand_use::realm_relink::RelinkHost,
+    pub(in crate::authority) brewing: crate::authority::hand_use::brewing::BrewingHost,
+    pub(in crate::authority) cauldrons: crate::authority::hand_use::cauldron::CauldronHost,
+    pub(in crate::authority) potion_clouds:
+        crate::authority::life_tick::potion_cloud::PotionCloudHost,
     pub(in crate::authority) cartography: crate::authority::hand_use::cartography::CartographyHost,
 }
 
@@ -164,7 +170,7 @@ impl Interactions {
         use crate::authority::hand_use::{cartography, casting, omni, realm_relink};
         Ok(Self {
             bells: Default::default(),
-            campfires: Default::default(),
+            campfires: crate::authority::hand_use::campfire::Campfires::open(store)?,
             casting: casting::CastingHost::open(store)?,
             omni: omni::OmniHost::open(store)?,
             area: crate::authority::area::AreaLog::open(store)?,
@@ -172,6 +178,9 @@ impl Interactions {
             angling: crate::authority::fishing::Angling::open(seed, default_preset, store)?,
             relink: realm_relink::RelinkHost::open(store)?,
             cartography: cartography::CartographyHost::open(store)?,
+            brewing: crate::authority::hand_use::brewing::BrewingHost::open(store)?,
+            cauldrons: crate::authority::hand_use::cauldron::CauldronHost::open(store)?,
+            potion_clouds: Default::default(),
         })
     }
 }
