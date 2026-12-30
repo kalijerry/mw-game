@@ -120,7 +120,7 @@ fn check(
         return Err(refuse(RefuseRule::NoRoom));
     }
     if let Some(id) = st.catalog.block_table.id(block) {
-        st.gate_charges(player, &[(*pos, id)])?;
+        st.gate_player_charges(player, &[(*pos, id)])?;
         let fill = |p: &whole_cells::Part| Some((p.at, st.catalog.block_table.id(&p.name)?));
         let all: Vec<_> = parts.iter().filter_map(fill).chain([(*pos, id)]).collect();
         st.ensure_unoccupied(player, &all)?;

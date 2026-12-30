@@ -141,7 +141,8 @@ pub use draw::{
 pub use drive_screen::{DriveDisk, DriveScreen};
 pub use enchant_screen::{
     AffixView, CatalystView, CleanseEntryView, EnchantCmd, EnchantScreen, EnchantTab, EnchantView,
-    LineageShare, OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,
+    LineageShare, OfferCardView, ReforgeMode, ReforgePoolEntryView, ReforgePoolPreviewView,
+    ReforgePreviewView, ResonanceView,
 };
 pub use fleet_screen::{
     BlueprintCard, BlueprintCategory, BlueprintPartItem, DockRow, FleetCmd, FleetRow, FleetScreen,

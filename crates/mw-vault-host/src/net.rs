@@ -11,6 +11,7 @@ use mw_vault::terminal::{Entry, Terminal};
 use mw_vault::Key;
 use mw_vault_site::Providers;
 use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
+use std::collections::BTreeSet;
 mod load_state;
 
 /// 盘架状态在存档里的域名。
@@ -32,6 +33,8 @@ pub struct VaultNet {
     pub(crate) pending: Vec<crate::disks::Pending>,
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
+    /// 本次运行中启用阻塞模式的供料口。
+    pub(crate) blocking_feed_ports: BTreeSet<BlockPos>,
     pub(crate) orders: order::Orders,
     pub(crate) keeps: crate::keep::Keeps,
     /// 跨维度供料记在这张网上的事。
@@ -86,6 +89,7 @@ impl VaultNet {
             network: Network::new(blocks),
             pending: Vec::new(),
             providers: Providers::default(),
+            blocking_feed_ports: BTreeSet::new(),
             orders: Default::default(),
             keeps: Default::default(),
             supply: Default::default(),
@@ -125,6 +129,13 @@ impl VaultNet {
         self.suspects.note(self.network.racks(), all);
         self.ports.forget(all);
         self.signals.forget(all);
+        if !self.blocking_feed_ports.is_empty() {
+            for event in all {
+                if let WorldEvent::BlockChanged { pos, .. } = *event {
+                    self.blocking_feed_ports.remove(&pos);
+                }
+            }
+        }
     }
 
     /// 不触发重新标记地借出库网，只供对照测试。

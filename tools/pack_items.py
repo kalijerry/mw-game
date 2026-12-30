@@ -5,7 +5,7 @@ from pack_casting import bell_icon
 from pack_archery import archery_icons
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
-from pack_glass import glass_icons
+from pack_glass import COLORS, glass_icons
 from pack_hand_tools import axe, hammer, shears, shovel
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
@@ -234,12 +234,13 @@ def base_shape_icons(t):
                               ((0, 4, 7), (16, 7, 9)), ((0, 10, 7), (16, 13, 9)))
     out["fence_gate_wood"] = shape("ladder_rail", ((0, 0, 6), (2, 16, 10)), ((14, 0, 6), (16, 16, 10)),
                                    ((2, 4, 7), (14, 7, 9)), ((2, 10, 7), (14, 13, 9)), ((7, 4, 7), (9, 13, 9)))
-    for color in ("white", "black", "red", "orange", "yellow", "green", "blue", "purple"):
+    for color in COLORS:
         dye = "violet" if color == "purple" else color
         out["dye_" + dye] = _dye(t["carpet_" + color])
         out["cloth_" + color] = iso_cube(t["cloth_" + color], t["cloth_" + color])
         out.update(glass_icons(t["glass_" + color], "_" + color))
         out["carpet_" + color] = shape("carpet_" + color, ((0, 0, 0), (16, 2, 16)))
+    out["tinted_glass"] = iso_cube(t["tinted_glass"], t["tinted_glass"])
     return out
 
 
@@ -293,8 +294,7 @@ def item_icons(tiles):
     icons.update(base_shape_icons(t))
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
-    icons.update(bucket_icons())
-    icons.update(fishing_icons() | archery_icons())
+    icons.update(bucket_icons() | fishing_icons() | archery_icons())
     icons.update(survey_icons())
     icons.update(solar_icons())
     return icons

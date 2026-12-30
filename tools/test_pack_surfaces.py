@@ -170,7 +170,7 @@ class Surfaces(unittest.TestCase):
 
     def test_cloth_and_sand_soak_up_rain(self):
         cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
-        self.assertEqual(len(cloth), 16)
+        self.assertEqual(len(cloth), 32)
         cloth |= {k for k in BLOCKS if k.startswith("base:banner_")}  # 旗帜也是布
         soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
         beds = {f"base:{half}{facing}" for half in ("bed", "bed_head") for facing in ("", ":east", ":south", ":west")}
