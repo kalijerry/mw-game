@@ -12,6 +12,7 @@ mod shape;
 mod tracing;
 
 pub use access::GridWriter;
+pub(crate) use bricks::sparse_bricks_enabled;
 pub use part::{LampLook, LampPart, LAMP_PARTS};
 pub use shape::{ShapeBox, SHAPE_BOXES};
 pub use tracing::Tracing;

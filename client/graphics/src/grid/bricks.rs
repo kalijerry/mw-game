@@ -12,16 +12,20 @@ pub(super) struct BrickMasks {
     sent: Vec<Mask>,
 }
 
+pub(crate) fn sparse_bricks_enabled(device: &Device) -> bool {
+    static REQUESTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let total = SLOTS * CELL_BYTES + BYTES;
+    let limits = device.limits();
+    *REQUESTED.get_or_init(|| std::env::var_os("MW_SPARSE_BRICKS").is_some_and(|v| v == "1"))
+        && total <= limits.max_storage_buffer_binding_size.into()
+        && total <= limits.max_buffer_size
+}
+
 impl BrickMasks {
     pub(super) fn for_device(device: &Device) -> Option<Self> {
-        let total = SLOTS * CELL_BYTES + BYTES;
-        let limits = device.limits();
-        (std::env::var_os("MW_SPARSE_BRICKS").is_some_and(|v| v == "1")
-            && total <= limits.max_storage_buffer_binding_size.into()
-            && total <= limits.max_buffer_size)
-            .then(|| Self {
-                sent: vec![[0; WORDS]; SLOTS as usize],
-            })
+        sparse_bricks_enabled(device).then(|| Self {
+            sent: vec![[0; WORDS]; SLOTS as usize],
+        })
     }
 
     /// 和格数据一起排入队列。换槽或卸载只改槽位记录，物理缓冲里的掩码保持原样。
@@ -55,13 +59,28 @@ impl VoxelGrid {
 
 fn mask(cells: &[u32; CELLS]) -> Mask {
     let mut mask = [0; WORDS];
+    let mut flagged_air = 0u64;
+    let mut occupied_coarse = 0u64;
     for (i, &cell) in cells.iter().enumerate() {
-        // 盒子和带孔的贴图仍交给着色器。一格里只要可能碰到东西，就要保留整格。
-        if occupied(cell) || cell & LAMP_ONLY != 0 {
+        let solid = occupied(cell);
+        if solid || cell & LAMP_ONLY != 0 {
             let (x, z, y) = (i % 16, i / 16 % 16, i / 256);
-            let bit = x / 2 + z / 2 * 8 + y / 2 * 64;
-            mask[bit / 32] |= 1 << (bit % 32);
+            let coarse = x / 4 + z / 4 * 4 + y / 4 * 16;
+            let fine = (x / 2 % 2) + (z / 2 % 2) * 2 + (y / 2 % 2) * 4;
+            mask[coarse / 4] |= 1 << (coarse % 4 * 8 + fine);
+            if solid {
+                occupied_coarse |= 1 << coarse;
+            } else {
+                flagged_air |= 1 << coarse;
+            }
         }
+    }
+    // 原粗掩码只认材质编号。无材质的形状标记只在原步进会访问的粗块里保留。
+    let mut clear = flagged_air & !occupied_coarse;
+    while clear != 0 {
+        let coarse = clear.trailing_zeros() as usize;
+        mask[coarse / 4] &= !(255 << (coarse % 4 * 8));
+        clear &= clear - 1;
     }
     mask
 }
@@ -77,12 +96,23 @@ mod tests {
         for i in 0..CELLS {
             let (x, y, z) = (i & 15, i >> 8, (i >> 4) & 15);
             let mut expected = [0; WORDS];
-            let bit = (z / 2 % 4) * 8 + x / 2;
-            expected[y / 2 * 2 + z / 8] = 1 << bit;
+            let bit = (x & 12) * 2 + (y & 2) * 2 + (z & 2) + (x & 2) / 2;
+            expected[y / 4 * 4 + z / 4] = 1 << bit;
             cells[i] = cell(1, 0, 0) | SHAPED;
             assert_eq!(mask(&cells), expected, "格子 {x},{y},{z}");
             cells[i] = 0;
         }
+    }
+
+    #[test]
+    fn flagged_air_preserves_the_original_coarse_skip() {
+        let mut cells = [0; CELLS];
+        cells[2] = SHAPED;
+        cells[6] = LAMP_ONLY;
+        assert_eq!(mask(&cells), [0; WORDS]);
+
+        cells[0] = cell(1, 0, 0);
+        assert_eq!(mask(&cells)[0], 0b11);
     }
 
     #[test]

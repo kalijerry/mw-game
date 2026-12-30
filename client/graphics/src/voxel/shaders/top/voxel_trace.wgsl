@@ -162,6 +162,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
 fn walk_grid_visibility(start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>, require_ready: bool) -> Met {
     return walk_grid_query(start, dir, 0., reach, lamp, require_ready, true);
 }
+// GRID_QUERY_BEGIN
 fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>, require_ready: bool, visibility_only: bool) -> Met {
     // 整格和零头分开算，离原点很远也不丢精度。
     let base = vec3<i32>(floor(g.eye_time.xyz));
@@ -170,7 +171,6 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
     let ahead = vec3<f32>(d > vec3(0.));
-    let sparse = !visibility_only && all(lamp == NO_LAMP) && grid_has_bricks();
     let limit = i32(tracing.steps);
     var t = 0.;
     var side = vec3(0.);
@@ -187,19 +187,14 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
             size = 16;
             met.unsure = met.unsure || (known && grid_slots[slot].mask.z != 0u);
         } else {
+            // GRID_OCCUPANCY_BEGIN
             let b = vec3<u32>(v & vec3<i32>(15)) >> vec3<u32>(2u);
             let bit = b.x + b.z * 4u + b.y * 16u;
             if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
                 size = 4;
-            } else if sparse && !grid_brick_occupied(slot, v) {
-                let run = grid_walk_empty_brick(v, base, o, d, inv, ahead, t, reach, limit - i);
-                t = run.t;
-                side = run.side;
-                i += run.steps - 1;
-                if t > reach { break; }
-                continue;
             } else {
                 let cell = grid_cell(v);
+                // GRID_OCCUPANCY_END
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
                     let part = shape_hit(cell, o - vec3<f32>(v - base), inv);
                     if part.t >= 0. {
@@ -258,6 +253,8 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     if t <= reach { met.end = MET_LIMIT; }
     return met;
 }
+
+// GRID_QUERY_END
 
 // 沿 `dir` 看过去有多亮。参数同上，`mover` 是这条线上最先碰到的会动的模型，方块挡在它前面时才看不见它。
 fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen) -> Traced {
