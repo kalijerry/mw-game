@@ -44,10 +44,11 @@ fn flatness() -> f32 { return (1. - smoothstep(0.30, 0.62, day.weather.y)) * (1.
 // 日光从那里漏下来；雷雨时缝也合上。
 fn mass_cover(p: vec2<f32>) -> f32 {
     let b = flat_grain(GRAIN_MASS_SMALL, p, 0.7).r;
+    let sunny = clear_day();
     // 大的轮廓只取用得上的那种：阴雨天和积云多的日子没有长条，不多取一次。
     let banded = flatness();
     var two = 0.;
-    if banded < 1. { two = (flat_grain(GRAIN_MASS_WIDE, p, 0.3).r * 0.44 + b * 0.38) * (1. - banded); }
+    if banded < 1. { two = (flat_grain(GRAIN_MASS_WIDE, p, 0.3).r * mix(0.44, 0.59, sunny) + b * mix(0.38, 0.23, sunny)) * (1. - banded); }
     // 又低又长的云顺着风连成一条条，越近地平线叠得越密。
     if banded > 0. { two += (flat_grain(GRAIN_MASS_BAND, p, 0.45).r * 0.74 + b * 0.10) * banded; }
     let most = mix(0.18, 0.16, banded);
@@ -69,11 +70,12 @@ fn mass_cover(p: vec2<f32>) -> f32 {
 fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let h = (p.y - CLOUD_LOW) / (MASS_TOP - CLOUD_LOW);
     // 中间一大片一样高，只在边上矮下去，云顶才是一堆圆包而不是尖的。
+    let sunny = clear_day();
     let slab = flatness();
-    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover)) * mix(1., 0.24, slab);
+    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover)) * mix(1., 0.24, slab) * mix(1., 0.85, sunny);
     // 云底中间平，边上收上去；一刀切平的话，头顶的云会露出笔直的硬边。
     let foot = 0.12 * (1. - cover) * (1. - day.cloud.w);
-    let shape = sqrt(cover) * smoothstep(foot, foot + 0.05, h) * (1. - smoothstep(top * 0.35, top, h));
+    let shape = sqrt(cover) * smoothstep(foot, foot + mix(0.05, 0.13, sunny), h) * (1. - smoothstep(top * 0.35, top, h));
     if shape <= 0.02 { return 0.; }
     // 又低又长的云由扁平的大块叠成，不是一个个圆球。
     var body = 0.;
@@ -83,21 +85,22 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     if solid <= 0. { return 0.; }
     // 小团只会往里啃。啃得最狠也还是实心，或者先啃的一层已经啃光，剩下的就不用取。
     let hunger = mix(0.8, 1., clamp(h * 2., 0., 1.));
-    let small = mix(0.38, 0.16, day.cloud.w) * hunger;
+    let small = mix(mix(0.38, 0.16, day.cloud.w), 0.15, sunny) * hunger;
     let bite = mix(0.46, 0.34, day.cloud.w) * hunger;
-    let firm = 1. / mix(11., 6., day.cloud.w);
+    let firm = 1. / mix(mix(11., 6., day.cloud.w), 7., sunny);
     if solid - bite - small >= firm { return 1.; }
     let left = solid - (1. - deep_grain(GRAIN_PUFF, p, mix(88., 60., slab)).g) * bite;
     if left <= 0. { return 0.; }
-    let blur = smoothstep(12., 30., stride);
+    let blur = mix(smoothstep(12., 30., stride), 1., sunny);
     var curl = 0.5;
     if blur < 1. { curl = mix(deep_grain(GRAIN_CURL, p, 43.).g, 0.5, blur); }
     // 晴天离大团远的零星碎片只剩几格噪声，看得出方块和横纹，让它淡成一缕。
-    let shred = mix(smoothstep(0.42, 0.85, cover), 1., day.cloud.w);
+    let shred = mix(smoothstep(mix(0.42, 0.36, sunny), 0.85, cover), 1., day.cloud.w);
     return clamp((left - (1. - curl) * small) / firm, 0., 1.) * shred;
 }
 
-fn mass_density(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
+fn mass_density(world: vec3<f32>, cover: f32, stride: f32) -> f32 {
+    let p = world - vec3(0., cloud_lift(), 0.);
     let lump = heap(p, cover, stride);
     let grey = day.cloud.w;
     if grey <= 0. { return lump; }
@@ -118,10 +121,11 @@ fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     var sum = 0.;
     var far = 0.;
     var stride = 14.;
+    let ceiling = MASS_TOP + cloud_lift();
     let grow = select(2., CLOUD_SUN_GROW, steps == CLOUD_SUN_STEPS);
     for (var k = 0; k < steps; k++) {
         let p = at + g.sun.xyz * (far + stride * sun_part);
-        if p.y > MASS_TOP { break; }
+        if p.y > ceiling { break; }
         sum += mass_density(p, mass_cover(p.xz), stride) * stride;
         far += stride;
         stride *= grow;
@@ -149,18 +153,19 @@ fn aloft(y: f32) -> f32 { return smoothstep(CLOUD_LOW - CLOUD_RISE, CLOUD_LOW, y
 // 视线穿过云层的那一段：从多远到多远。云里和云上看得更远，云海才铺得到天边。
 fn cloud_span(at: vec3<f32>, dir: vec3<f32>) -> vec2<f32> {
     let rise = select(-1., 1., dir.y >= 0.) * max(abs(dir.y), 1e-4);
-    let a = (CLOUD_LOW - at.y) / rise;
-    let b = (MASS_TOP - at.y) / rise;
+    let y = at.y - cloud_lift();
+    let a = (CLOUD_LOW - y) / rise;
+    let b = (MASS_TOP - y) / rise;
     let near = max(min(a, b), 0.);
     return vec2(near, min(max(a, b), near + cloud_reach(at.y)));
 }
 
-fn cloud_reach(y: f32) -> f32 { return mix(1100., 5000., aloft(y)); }
+fn cloud_reach(y: f32) -> f32 { return mix(1100., 5000., cloud_aloft(y)); }
 
 // rgb 是已乘覆盖率的线性亮度，a 是覆盖率。
 fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter: f32) -> vec4<f32> {
     cloud_pace = vec2(0.);
-    let over = aloft(at.y);
+    let over = cloud_aloft(at.y);
     if over <= 0. && abs(dir.y) < 0.004 { return vec4(0.); }
     let c = dot(dir, g.sun.xyz);
     let above = sky_on(vec3(0., 1., 0.));
@@ -169,9 +174,9 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let near = span.x;
     let far = span.y;
     if far <= near || near > 16000. { return high; }
-    // 晴昼的厚云腹部多留一点阴影，直接晒到的薄边仍然明亮。
-    let sun_depth = mix(1., 1.32, clear_day());
-    // 阴天的云底晒不到天光，偏暗偏蓝。
+    let sunny = clear_day();
+    let base = CLOUD_LOW + cloud_lift();
+    let sun_depth = mix(1., 0.84, sunny);
     let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.66 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
     // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽，
     // 贴近地平线时整片天都透亮。
@@ -179,6 +184,8 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     // 傍晚前的阴天明暗差得最多：天光弱下去，日光还没低到能从云底下照遍整片天。
     let eve = 4. * wide * (1. - wide);
     let sun = cloud_sun() * mix(1., 0.20 * (1. - wide) * (1. - wide) + 0.82 * wide * wide * wide + (mix(3.6, 5.2, wide) + 1.5 * eve) * pow(smoothstep(0.4 - 0.4 * wide + 0.3 * eve, 1., c), 2.6), day.cloud.w);
+    // 朝下的云腹也能收到四周的天光和地面的反光，晴日把这份光抹匀一些。
+    let fill = mix(below, below * 0.55 + above * 0.48 + sun * 0.08, sunny);
     let dusky = 1. - 0.6 * eve * day.cloud.w * (1. - smoothstep(0.5, 1., c));
     // 从云里往外看时，近处走得密、远处走得疏。
     let bend = over * exp(-near / 400.);
@@ -206,11 +213,10 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
         let d = mass_density(p, amount, stride) * (1. - over * smoothstep(0.6, 1., along / reach));
         // 隔着空档的是另一团云，要重新数。
         if d <= 0. { due = 1.; continue; }
-        let h = clamp((p.y - CLOUD_LOW) / (CLOUD_HIGH - CLOUD_LOW), 0., 1.);
+        let h = clamp((p.y - base) / (CLOUD_HIGH - CLOUD_LOW), 0., 1.);
         // 阴天厚的地方透不下多少日光，云腹沉成蓝灰，只有薄处亮。
         let lit = sun * mix(1., 1. - (0.75 - 0.35 * wide * wide) * smoothstep(0.15, 0.75, amount), day.cloud.w);
         let through = exp(-d * stride * CLOUD_THICK);
-        // 云里和云上看过去，远的那些也要各自融进霭里。
         let haze = mix(1., exp(-along / 7000.), over);
         let weight = clear * (1. - through) * haze;
         due += weight;
@@ -222,7 +228,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
             due = 0.;
             counted = along;
         } else { owed += weight * lit; }
-        light += weight * mix(below, above, h) * mix(0.85, 0.45, d * (1. - h)) * dusky;
+        light += weight * mix(fill, above, h) * mix(0.85, mix(0.45, 0.72, sunny), d * (1. - h)) * dusky;
         kept += weight;
         nearness += clear * (1. - through) / max(away, 1.);
         clear *= through;
@@ -231,7 +237,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     light += owed * glow;
     let cover = mix(1. - clear, kept, over);
     // 远处的云融进地平线的霭里。
-    let seen = exp(-near / 7000.) * mix(smoothstep(0.004, 0.035, abs(dir.y)), 1. - smoothstep(9000., 16000., near), over);
+    let seen = exp(-near / mix(7000., 5100., sunny)) * mix(smoothstep(0.004, mix(0.035, 0.056, sunny), abs(dir.y)), 1. - smoothstep(9000., 16000., near), over);
     let low = vec4(light, cover) * seen;
     // 往下看时高处的薄云挡在前面。
     if dir.y < 0. {
@@ -253,9 +259,9 @@ struct CloudSheet {
 // 一格不正好盖两个像素，不能拿格子编号去乘。
 fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     // 站在云底以下往下看，没有云。
-    if g.eye_time.y < CLOUD_LOW && dir.y < -0.004 { return false; }
+    if g.eye_time.y < CLOUD_LOW + cloud_lift() && dir.y < -0.004 { return false; }
     // 镜头升高以后云会挡在地面前面，每一格都用得上，见 air_clouds.wgsl 的 cloud_between。
-    if aloft(g.eye_time.y) > 0. { return true; }
+    if cloud_aloft(g.eye_time.y) > 0. { return true; }
     let size = vec2<f32>(textureDimensions(depth_map));
     // 雾的起点按直线距离算，深度按沿视线方向算，换算后再近一点，宁可多画。
     let ahead = 0.95 * g.range.x / length(lens.corner.xyz + lens.right.xyz * middle.x + lens.down.xyz * middle.y);
@@ -277,8 +283,12 @@ fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     // 画面逐帧累积时，每帧再错开一点，几十帧合起来等于密得多的步子，近处的厚云才没有一道道细纹。
     // 步数少的档位一错就是一大截，站着不动也看得见云在跳，所以不错，见 CLOUD_DRIFT。
     let nudge = select(0.5, fract(f32(g.origin.w) * 0.618034), g.origin.w != 0 && CLOUD_DRIFT > 0.);
-    let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.25 * nudge;
-    sun_part = 0.5 + 0.7 * (fract(jitter * 2.618 + nudge * 5.236) - 0.5) * select(0., 1., g.origin.w != 0);
+    // 晴昼错开相邻射线的相位，避免固定的两格一组出现在薄云边缘。
+    let sunny = clear_day();
+    let quad = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.25 * nudge;
+    let seed = fract(52.9829189 * fract(dot(floor(s.clip.xy), vec2(0.06711056, 0.00583715))));
+    let jitter = mix(quad, 0.2 + 0.6 * fract(seed + 0.25 * nudge), sunny);
+    sun_part = 0.5 + mix(0.7, 0.20, sunny) * (fract(jitter * 2.618 + nudge * 5.236) - 0.5) * select(0., 1., g.origin.w != 0);
     let color = lit_clouds(g.eye_time.xyz, dir, CLOUD_STEPS, CLOUD_SUN_STEPS, jitter);
     return CloudSheet(color, cloud_pace);
 }

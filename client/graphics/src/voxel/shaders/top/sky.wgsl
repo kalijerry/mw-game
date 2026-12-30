@@ -39,6 +39,10 @@ fn clear_day() -> f32 {
     return smoothstep(0.55, 0.82, day.sun.y) * (1. - smoothstep(0., 0.35, day.cloud.w));
 }
 
+// 晴日积云抬高，与山脊之间留出一段清楚的天空。
+fn cloud_lift() -> f32 { return 170. * clear_day(); }
+fn cloud_aloft(y: f32) -> f32 { return aloft(y - cloud_lift()); }
+
 // 主画面和远景淡出共用同一片天空。飞到高处往下看，脚下的空气逐渐转蓝。
 fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
     let up = max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y));
@@ -172,7 +176,7 @@ fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     // 金色的傍晚远山是暗金的剪影，比背后的天暗，到最远处才化进天里。
     let bare = sky_behind(dir);
     let ridge = bare * mix(1., FAR_RIDGE, golden());
-    let cloud = smoothstep(0.88, 1., amount) * (1. - aloft(g.eye_time.y));
+    let cloud = smoothstep(0.88, 1., amount) * (1. - cloud_aloft(g.eye_time.y));
     if cloud == 0. { return vec4(ridge, amount); }
     return vec4(mix(ridge, cloud_over(on_screen(to).xy, bare), cloud), amount);
 }
