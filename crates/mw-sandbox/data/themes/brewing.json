@@ -72,7 +72,7 @@
   {
    "id": "burst_powder",
    "station": "hand",
-   "shapeless": ["sulfur", "charcoal"],
+   "shapeless": ["gunpowder", "sand"],
    "output": {"item": "burst_powder", "count": 2}
   },
   {

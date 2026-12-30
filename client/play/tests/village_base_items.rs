@@ -32,9 +32,21 @@ fn base_and_wandering_offers_have_zero_dangling_items_in_sandbox_only() {
         assert!(rows.iter().any(|o| o.side == Side::Sell && o.predictable));
         assert!(rows.iter().any(|o| o.side == Side::Buy && o.predictable));
     }
-    // 可选扩展货单在纯底座下按存在性过滤后为 0 条悬空项。
+    // 可选扩展货单按存在性过滤后没有悬空项；底座已有的作物与面包照常可交易。
     let filtered =
         OfferBook::with_present_items(OFFERS_JSON, OPTIONAL_OFFERS_JSON, |k| items.id(k).is_some())
             .unwrap();
-    assert_eq!(filtered.all().len(), base.all().len());
+    for offer in filtered.all() {
+        assert!(items.id(&offer.item).is_some(), "悬空项 {}", offer.id);
+    }
+    let extra: Vec<_> = filtered
+        .all()
+        .iter()
+        .filter(|o| base.all().iter().all(|b| b.id != o.id))
+        .map(|o| o.item.as_str())
+        .collect();
+    assert_eq!(
+        extra,
+        ["produce_wheat", "seed_wheat", "sapling_oak", "bread"]
+    );
 }

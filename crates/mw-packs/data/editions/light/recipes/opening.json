@@ -278,7 +278,7 @@
     }
    ],
    "output": {
-    "item": "ingot_gold",
+    "item": "gold_ingot",
     "count": 1
    },
    "time_ms": 4000,
@@ -358,7 +358,7 @@
     }
    ],
    "output": {
-    "item": "ingot_gold",
+    "item": "gold_ingot",
     "count": 1
    },
    "time_ms": 4000,

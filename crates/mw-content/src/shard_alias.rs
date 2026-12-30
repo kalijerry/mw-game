@@ -1,12 +1,13 @@
 //! 分片物品与旧物品表重复时的别名表。
 //!
-//! 旧表早已有铁锭、铜板等物品，分片又以另一套命名给出同一件东西。玩家只应见到一个，
+//! 旧表早已有铁锭、金锭、铜板等物品，分片又以另一套命名给出同一件东西。玩家只应见到一个，
 //! 所以以旧表键为准：分片键登记为旧键的别名，不再追加新物品；分片配方里的分片键
 //! 改写为旧键，存档和其他配方按分片键查询时同样解析到旧物品。
 
 /// `(分片键, 旧表键)`，按分片键排序。
 pub const SHARD_ALIASES: &[(&str, &str)] = &[
     ("ingot_copper", "copper_ingot"),
+    ("ingot_gold", "gold_ingot"),
     ("ingot_iron", "iron_ingot"),
     ("plate_copper", "copper_plate"),
     ("plate_iron", "iron_plate"),

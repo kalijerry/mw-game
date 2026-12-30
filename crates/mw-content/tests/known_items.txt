@@ -1178,7 +1178,6 @@ ingot_brass
 ingot_bronze
 ingot_chromium
 ingot_electrum
-ingot_gold
 ingot_lead
 ingot_nichrome
 ingot_nickel
