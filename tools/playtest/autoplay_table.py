@@ -25,14 +25,26 @@ def clock(secs):
     return f"{total // 60}:{total % 60:02d}"
 
 
-def load(directory):
-    """一个 JSON 是一次跑，取它最后一次尝试（通过就停）；同一种子可以有多个 JSON。"""
+def load_runs(directory):
+    """读取单种子 JSON，保留 `know_all` 模式标记（旧文件缺省为默认模式）。"""
     runs = []
     for path in sorted(pathlib.Path(directory).rglob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         if "attempts" in data and data["attempts"]:
-            runs.append((data["seed"], data["attempts"][-1]))
-    return sorted(runs, key=lambda run: run[0])
+            runs.append((bool(data.get("know_all", False)), data["seed"], data["attempts"][-1]))
+    return sorted(runs, key=lambda run: (run[0], run[1]))
+
+
+def load(directory):
+    """一个 JSON 是一次跑，取它最后一次尝试（通过就停）；同一种子可以有多个 JSON。"""
+    return [(seed, attempt) for _, seed, attempt in load_runs(directory)]
+
+
+def split_modes(tagged_runs):
+    """把记录按默认模式（False）与全知模式（True）分开。"""
+    normal = [(seed, att) for know_all, seed, att in tagged_runs if not know_all]
+    know_all = [(seed, att) for know_all, seed, att in tagged_runs if know_all]
+    return normal, know_all
 
 
 def milestones(runs):
@@ -94,18 +106,15 @@ def measured(runs, table):
     return text
 
 
-def render(title, runs, table, sentence, version, day):
+def seed_summary(runs):
     counts = Counter(seed for seed, _ in runs)
-    seeds = "、".join(
+    return "、".join(
         f"{seed}（{n} 次）" if n > 1 else str(seed) for seed, n in counts.items()
     )
+
+
+def render_table(table):
     out = [
-        f"# 代玩明细：{title}",
-        "",
-        f"{day}，版本 {version}，种子 {seeds}。用时都是游戏内时间。",
-        "",
-        sentence + "。",
-        "",
         "| 时代 | 里程碑 | 做成 | 用时中位数 | 死亡合计 | 被拉回 | 主要卡点 |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
@@ -115,7 +124,75 @@ def render(title, runs, table, sentence, version, day):
             f"| {r['era']} | {r['name']} | {r['done']}/{r['tried']} | {median} "
             f"| {r['deaths']} | {r['pulled']} | {r['why']} |"
         )
+    return out
+
+
+def render(title, runs, table, sentence, version, day, mode_label=None):
+    seeds = seed_summary(runs)
+    prefix = f"模式：{mode_label}，" if mode_label else ""
+    out = [
+        f"# 代玩明细：{title}",
+        "",
+        f"{day}，版本 {version}，{prefix}种子 {seeds}。用时都是游戏内时间。",
+        "",
+        sentence + "。",
+        "",
+        *render_table(table),
+    ]
     return "\n".join(out) + "\n"
+
+
+def render_both(title, normal, normal_table, normal_sentence, know, know_table, know_sentence, version, day):
+    out = [
+        f"# 代玩明细：{title}",
+        "",
+        f"{day}，版本 {version}。用时都是游戏内时间。",
+        "",
+        f"原模式：{normal_sentence}。全知模式：{know_sentence}。",
+        "",
+        "## 原模式",
+        "",
+        f"种子 {seed_summary(normal)}。{normal_sentence}。",
+        "",
+        *render_table(normal_table),
+        "",
+        "## 全知模式（--know-all）",
+        "",
+        f"种子 {seed_summary(know)}。{know_sentence}。",
+        "",
+        *render_table(know_table),
+    ]
+    return "\n".join(out) + "\n"
+
+
+def build_report(title, tagged_runs, version, day):
+    """按运行模式单独或分开输出明细表 Markdown 与摘要句。"""
+    normal, know = split_modes(tagged_runs)
+    if normal and know:
+        normal_table = list(rows(normal))
+        know_table = list(rows(know))
+        normal_sentence = measured(normal, normal_table)
+        know_sentence = measured(know, know_table)
+        sentence = f"原模式：{normal_sentence}；全知模式：{know_sentence}"
+        text = render_both(
+            title,
+            normal,
+            normal_table,
+            normal_sentence,
+            know,
+            know_table,
+            know_sentence,
+            version,
+            day,
+        )
+        return text, sentence
+    if know:
+        table = list(rows(know))
+        sentence = measured(know, table)
+        return render(title, know, table, sentence, version, day, "全知（--know-all）"), sentence
+    table = list(rows(normal))
+    sentence = measured(normal, table)
+    return render(title, normal, table, sentence, version, day, "默认"), sentence
 
 
 def main():
@@ -125,20 +202,17 @@ def main():
     parser.add_argument("--title", required=True)
     parser.add_argument("--write-measured", action="store_true")
     args = parser.parse_args()
-    runs = load(args.directory)
-    if not runs:
+    tagged_runs = load_runs(args.directory)
+    if not tagged_runs:
         parser.error(f"{args.directory} 里没有单种子 JSON")
-    table = list(rows(runs))
-    sentence = measured(runs, table)
     version = subprocess.check_output(
         ["git", "-C", str(ROOT), "rev-parse", "--short=8", "HEAD"], text=True
     ).strip()
     day = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    body, sentence = build_report(args.title, tagged_runs, version, day)
     target = VOLUME / "autoplay" / f"{args.name}.md"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        render(args.title, runs, table, sentence, version, day), encoding="utf-8"
-    )
+    target.write_text(body, encoding="utf-8")
     print(f"写好 {target.relative_to(ROOT)}\n{sentence}")
     if args.write_measured:
         row = VOLUME / "rows" / f"{args.name}.json"

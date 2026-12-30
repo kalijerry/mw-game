@@ -7,11 +7,9 @@ use mw_world::{BlockId, Registry};
 
 /// 尾追加全部底座建筑扩展方块，返回本次新增的编号。
 ///
-/// 当前契约阶段为空壳实现：不登记任何方块，保证调用前后已有方块表顺序与编号完全不变。
-/// 后续接入的扩展模块须保持幂等（已存在名称直接跳过），并始终追加在末尾。
+/// 按固定顺序幂等尾追加各建材扩展模块，确保既有纯底座方块表顺序与编号零偏移。
 pub fn register_building_extensions(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
-    let _ = reg;
-    Ok(Vec::new())
+    crate::building_colors::register_building_colors(reg)
 }
 
 #[cfg(test)]
@@ -67,11 +65,16 @@ mod tests {
         let second = register_building_extensions(&mut reg).unwrap();
         let after = snapshot(&reg);
 
-        assert!(first.is_empty());
+        assert_eq!(first.len(), 57);
         assert!(second.is_empty());
         assert!(!before.is_empty());
-        assert_eq!(after.len(), before.len());
-        assert_eq!(after, before);
-        eprintln!("mw_sandbox pure_base_registry block_count={}", before.len());
+        assert_eq!(after.len(), before.len() + first.len());
+        assert_eq!(&after[..before.len()], before.as_slice());
+        assert!(first.iter().all(|id| id.0 as usize >= before.len()));
+        eprintln!(
+            "mw_sandbox pure_base_registry block_count={} added={}",
+            before.len(),
+            first.len()
+        );
     }
 }

@@ -9,6 +9,8 @@ pub mod byproduct_atlas;
 mod byproduct_examples;
 pub mod chest;
 mod layout;
+pub mod multiblock_codec;
+mod multiblock_codec_io;
 pub mod multiblock_expand;
 pub mod overclock_hint;
 mod readout;

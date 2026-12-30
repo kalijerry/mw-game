@@ -42,7 +42,6 @@ mod work;
 mod works;
 mod yard;
 
-use super::wildlife::PhysicsBlocks;
 use journal::Delta;
 use mw_fleet::BlockLog;
 use mw_forge_ring::{Forge, Owner};
@@ -113,8 +112,6 @@ pub(super) struct Decks {
     running: running::Running,
     /// 现成大环的出现和拆除，等着进日志。
     pending: Vec<Delta>,
-    /// 载具上用的方块定义，见 `AuthorityState::deck_blocks`。
-    blocks: Option<Arc<PhysicsBlocks>>,
     /// 本维度来自统一重力表的外层均匀重力；未显式设置时回退主世界默认重力。
     dim_gravity: Option<mw_physics::UniformGravity>,
     /// 本维度全部附着空间的权威重力方块模拟状态。
