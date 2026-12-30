@@ -8,8 +8,8 @@ use mw_far_terrain::hamlet_cells;
 use mw_hamlet::{block_at, Cell, Site, BLOCKS, RADIUS};
 use mw_landmark::{detail::STEPS, Cells};
 use mw_world::{
-    coord, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkMesher, ChunkPos, Coord, Face, FloodLight,
-    GreedyMesher, LightEngine, LodMesher, Registry, World, AIR, CHUNK_SIZE,
+    coord, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkMesher, ChunkPos, Coord, Face,
+    FloodLight, GreedyMesher, LightEngine, LodMesher, Registry, World, AIR, CHUNK_SIZE,
 };
 use mw_worldgen::Palette;
 use std::collections::BTreeSet;
@@ -138,8 +138,9 @@ fn print_level(sample: BlockPos, step: i32, top: Option<f32>, fine: Option<f32>)
     let x = sample.x as f64 + f64::from(SAMPLE_OFFSET[0]);
     let z = sample.z as f64 + f64::from(SAMPLE_OFFSET[1]);
     let height = top.map_or_else(|| "missing".to_owned(), |y| format!("{y}"));
-    let delta = top
-        .zip(fine)
-        .map_or_else(|| "missing".to_owned(), |(y, near)| format!("{:+}", y - near));
+    let delta = top.zip(fine).map_or_else(
+        || "missing".to_owned(),
+        |(y, near)| format!("{:+}", y - near),
+    );
     println!("{x},{z},{},{phase},{step},{height},{delta}", sample.y);
 }
