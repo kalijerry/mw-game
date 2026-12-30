@@ -1,8 +1,7 @@
 """只把「原件改动带来的那部分」成品变化搬进当前工作区。
 
 整个生成会连带改掉别人手工登记在成品目录里的东西，所以每日同步不直接用整个生成的结果：在两棵临时工作树里
-各生成一次：一棵是现在的主干，一棵是上次同步合进来的那个提交配上次用的原件，两者的差才是原件带来的，三方合并进来。"""
-import shutil
+各生成一次：一棵是现在的主干，一棵是上次同步时的提交加上那次同步里改的生成脚本，两者的差才是原件带来的，三方合并进来。"""
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -57,18 +56,27 @@ def apply(root, before, after):
     return unsure
 
 
+def fixes(root, old):
+    """把上次同步提交里对 `tools/` 的改动补到旧树上。"""
+    done = git(root, "log", "-1", "--format=%H", "--", "art/synced.txt").strip()
+    if not done:
+        return
+    patch = git(root, "diff", "--binary", f"{done}~1", done, "--", "tools", ":!tools/sync_art*", ":!tools/test_*",
+                text=False)
+    if patch:
+        subprocess.run(["git", "-C", str(old), "apply", "--3way"], input=patch, check=True, capture_output=True)
+
+
 def sync(root, last, generate):
     """`generate(树根)` 在那棵树里跑生成脚本。`last` 是上次同步记下的提交。
 
-    旧树用同步合入时的脚本（新脚本可能非要新原件才跑得起来，旧脚本可能还带着那次同步里才修的毛病）。"""
+    旧树用当时的原件和脚本（新脚本可能非要新原件才跑得起来），只补上同步提交顺手修生成脚本的那几处。"""
     with tempfile.TemporaryDirectory() as folder:
         now, old = Path(folder) / "now", Path(folder) / "old"
         try:
-            done = git(root, "log", "-1", "--format=%H", "--", "art/synced.txt").strip()
-            for tree, commit in ((now, "HEAD"), (old, done or last)):
+            for tree, commit in ((now, "HEAD"), (old, last)):
                 git(root, "worktree", "add", "-q", "--detach", str(tree), commit)
-            shutil.rmtree(old / "art")
-            git(old, "checkout", "-q", last, "--", "art")
+            fixes(root, old)
             with ThreadPoolExecutor(2) as pool:
                 list(pool.map(generate, (old, now)))
             trees = []

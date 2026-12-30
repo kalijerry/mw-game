@@ -56,6 +56,14 @@ def since_last(root):
     return {path for _, path in changes}, [p for state, p in changes if state == "D" and p.startswith("art/")]
 
 
+def base(root):
+    """记号记主干上的提交：同步分支自己的提交合并时会被压掉，下次就找不到了。"""
+    try:
+        return git(root, "merge-base", "HEAD", "origin/main")
+    except subprocess.CalledProcessError:
+        return git(root, "rev-parse", "HEAD")
+
+
 def generate(root, changed=None):
     for command in commands(root, changed):
         done = subprocess.run([sys.executable, "-W", "ignore", "-B", *command], cwd=root, capture_output=True,
@@ -85,7 +93,7 @@ def main(args):
         print("成品和原件一致。")
     elif args in ([], ["--changed"]):
         changed, removed = since_last(ROOT) if args else (None, [])
-        head, unsure = git(ROOT, "rev-parse", "HEAD"), []
+        head, unsure = base(ROOT), []
         if changed is None:
             generate(ROOT)
         elif commands(ROOT, changed):
