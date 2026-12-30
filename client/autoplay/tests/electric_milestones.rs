@@ -4,12 +4,9 @@
 //! 排查规划断链时运行：
 //! `cargo test --manifest-path client/Cargo.toml -p mw-autoplay --test electric_milestones -- --ignored --nocapture`
 
-// 直接复用命令行的整厂规划格式化代码，这里也会包含模块内的单测。
-#[path = "../src/plan/plant.rs"]
-mod plant;
-
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals_factory::FACTORY_GOALS;
+use mw_autoplay::plan_plant::format_plan_with_plants;
 use mw_items::source::Way;
 use mw_stream::StreamConfig;
 
@@ -82,7 +79,7 @@ fn electric_factory_goals_and_plant_plans_use_live_sources() {
             source.needs
         );
 
-        let plan = plant::format_plan_with_plants(&bot, &sources, target);
+        let plan = format_plan_with_plants(&bot, &sources, target);
         let (assembly, indent) = if target == plant_product {
             ("", "")
         } else {
@@ -94,7 +91,8 @@ fn electric_factory_goals_and_plant_plans_use_live_sources() {
         let input_suffix = if assembly.is_empty() {
             plan.strip_prefix(plant_step.as_str())
         } else {
-            plan.split_once(plant_step.as_str()).map(|(_, suffix)| suffix)
+            plan.split_once(plant_step.as_str())
+                .map(|(_, suffix)| suffix)
         };
         assert!(plan.starts_with(format!("{target}（").as_str()), "{plan}");
         assert!(
