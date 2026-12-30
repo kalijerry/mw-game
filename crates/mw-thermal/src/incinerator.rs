@@ -13,20 +13,30 @@ const WASTE: [(&str, u64); 5] = [
 ];
 const SOLVENT: usize = 4;
 
+/// 焚烧炉运行状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IncineratorState {
+    /// 正在消耗废料发电。
     Running,
+    /// 无废料可烧或负载为 0。
     Idle,
+    /// 队首为固体废料且缺少可用灰渣槽位，已停机。
     AshFull,
 }
+/// 焚烧炉单次推进的输出结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IncinOut {
+    /// 本步产生的电能，单位毫单位。
     pub energy_mu: Mu,
+    /// 本步满 10 件固体废料后排出的灰渣数。
     pub ash_out: u64,
+    /// 本步完全燃尽的固体废料件数。
     pub solids_burnt: u64,
+    /// 推进结束时的运行状态。
     pub state: IncineratorState,
 }
 
+/// 采用游程编码先进先出队列的废料焚烧炉。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Incinerator {
     large: bool,
@@ -44,9 +54,11 @@ impl Default for Incinerator {
     }
 }
 impl Incinerator {
+    /// 新建无容量上限的焚烧炉（`large` 为 `true` 时为大型，否则小型）。
     pub fn new(large: bool) -> Self {
         Self::with_capacity(large, u64::MAX)
     }
+    /// 按给定总废料容量上限新建焚烧炉。
     pub fn with_capacity(large: bool, capacity: u64) -> Self {
         Self {
             large,
@@ -58,18 +70,22 @@ impl Incinerator {
             reserved: false,
         }
     }
+    /// 当前未满 10 件、尚未成批排出的已燃固体计数（0 至 9）。
     pub fn ash_count(&self) -> u8 {
         self.ash_count
     }
+    /// 当前是否已为未完成的一组固体废料预留灰渣槽位。
     pub fn ash_reserved(&self) -> bool {
         self.reserved
     }
+    /// 队列中尚未燃尽的废料总数。
     pub fn stock(&self) -> u64 {
         self.stock
     }
     fn value(&self, key: usize) -> u64 {
         WASTE[key].1 * if self.large { 55 } else { 40 } / 100
     }
+    /// 向队尾压入至多 `n` 单位指定废料（可带 `base:` 前缀），返回实际接收量。
     pub fn accept(&mut self, id: &str, n: u64) -> Result<u64, InsertError> {
         let key = WASTE
             .iter()
@@ -151,6 +167,7 @@ impl Incinerator {
         out
     }
 
+    /// 将焚烧炉状态及游程队列编码为带版本与类型标签的字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(4);
         e.byte(self.large as u8);
@@ -165,6 +182,7 @@ impl Incinerator {
         }
         e.finish()
     }
+    /// 从字节序列解码并校验焚烧炉状态。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 4)?;
         let mut s = Self::with_capacity(d.flag()?, d.word()?);

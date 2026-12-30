@@ -1,3 +1,5 @@
+//! 弱连通分量编号与缓存失效范围计算。
+
 use crate::{graph::cost, Cell, Graph};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
