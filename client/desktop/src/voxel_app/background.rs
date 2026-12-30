@@ -6,6 +6,7 @@ use super::{
     shell::{App, Scene},
     Instant, Play,
 };
+use crate::trace::window as timing;
 use std::time::Duration;
 use winit::{
     event::WindowEvent,
@@ -45,7 +46,7 @@ impl App {
             event,
             WindowEvent::Occluded(_) | WindowEvent::Focused(_) | WindowEvent::Resized(_)
         );
-        if changes && pacer.refresh(window) {
+        if changes && timing::timed("window.event.refresh", || pacer.refresh(window)) {
             self.redraw.reset();
         }
     }
@@ -61,7 +62,8 @@ impl App {
         let mut restored = false;
         if let Some((pacer, window)) = self.pacer() {
             // 最小化不一定在焦点事件之前生效，失焦期间补查；前台不查，省一次系统往返。
-            restored = pacer.needs_refresh() && pacer.refresh(window);
+            restored = pacer.needs_refresh()
+                && timing::timed("window.idle.refresh", || pacer.refresh(window));
             if pacer.hidden() {
                 due = pacer.tick_due(Instant::now());
                 flow = ControlFlow::WaitUntil(pacer.next_tick());
@@ -78,6 +80,7 @@ impl App {
                 _ => ControlFlow::WaitUntil(until),
             };
         }
+        let _span = timing::Slow::new("window.idle.work");
         events.set_control_flow(flow);
         if crate::agent::active() {
             self.pump_agent(events);
@@ -99,9 +102,9 @@ impl App {
         }
     }
 
-    pub(super) fn finish_pace_wait(&mut self, started: Option<Instant>) {
+    pub(super) fn finish_pace_wait(&mut self, started: Option<Instant>, now: Instant) {
         if let Some(Scene::Play(play)) = &mut self.scene {
-            if let Some((from, to)) = play.pacer.finish_wait(started, Instant::now()) {
+            if let Some((from, to)) = play.pacer.finish_wait(started, now) {
                 mw_telemetry::trace::past("pace", from, to);
             }
         }

@@ -1,6 +1,7 @@
 //! 出帧截止时申请重画，Windows 丢失请求时由事件循环接着画。
 
 use super::{shell::App, Instant};
+use crate::trace::window as timing;
 use std::time::Duration;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
 
@@ -12,6 +13,7 @@ const DRIVE: Duration = Duration::from_millis(4);
 #[derive(Default)]
 pub(super) struct RedrawWatch {
     requested: Option<Instant>,
+    recorded_request: Option<u64>,
     driving: bool,
 }
 
@@ -22,7 +24,13 @@ impl RedrawWatch {
             return false;
         }
         self.requested = Some(now);
+        self.recorded_request = timing::request_start();
         true
+    }
+
+    fn delivered(&mut self) {
+        timing::request_end(self.recorded_request.take(), false);
+        self.reset();
     }
 
     fn deadline(&self) -> Option<Instant> {
@@ -31,6 +39,7 @@ impl RedrawWatch {
     }
 
     fn take_over(&mut self) -> Option<Instant> {
+        timing::request_end(self.recorded_request.take(), true);
         let start = self.requested.take();
         (!std::mem::replace(&mut self.driving, true))
             .then_some(start)
@@ -40,6 +49,7 @@ impl RedrawWatch {
     /// 限帧等待期间没有应当送达的重画请求。
     fn defer(&mut self) {
         self.requested = None;
+        self.recorded_request = None;
     }
 
     /// 系统送达重画，或窗口变得看不见：清掉旧请求。
@@ -52,7 +62,7 @@ impl App {
     /// 系统送来一个窗口事件。
     pub(super) fn deliver(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
         if matches!(event, WindowEvent::RedrawRequested) {
-            self.redraw.reset();
+            self.redraw.delivered();
         }
         self.handle_window_event(events, event);
     }
@@ -69,6 +79,7 @@ impl App {
             return Some(deadline);
         }
         if self.redraw.request(now) {
+            mw_telemetry::trace::zone!("window.redraw.request");
             self.pacer()?.1.request_redraw();
         }
         // 只在 Windows 上见过丢失请求。别的平台自己画遮挡的窗口可能卡在取帧上。
@@ -89,10 +100,12 @@ impl App {
         if let Some(start) = self.redraw.take_over() {
             mw_telemetry::trace::past("redraw.lost", start, now);
             let note = format!(
-                "重画请求丢失 {} 毫秒，已自行续画",
+                "发出请求后 {} 毫秒未收到重画，已自行续画",
                 (now - start).as_millis()
             );
-            crate::diag::log(mw_telemetry::Level::Warn, "redraw", &note);
+            timing::timed("window.redraw.watchdog_log", || {
+                crate::diag::log(mw_telemetry::Level::Warn, "redraw", &note);
+            });
         }
         self.handle_window_event(events, WindowEvent::RedrawRequested);
         self.queue_redraw(Instant::now())
@@ -118,6 +131,29 @@ mod tests {
         assert_eq!(watch.deadline(), None);
         assert!(watch.request(start));
         assert_eq!(watch.deadline(), Some(start + LOST));
+    }
+
+    #[test]
+    fn a_request_timestamp_is_never_reused_after_delivery_timeout_or_cancellation() {
+        let now = Instant::now();
+        let mut watch = RedrawWatch::default();
+        for finish in [
+            RedrawWatch::delivered,
+            RedrawWatch::defer,
+            RedrawWatch::reset,
+        ] {
+            assert!(watch.request(now));
+            watch.recorded_request = Some(42);
+            assert!(!watch.request(now + DRIVE));
+            assert_eq!(watch.recorded_request, Some(42));
+            finish(&mut watch);
+            assert!(watch.recorded_request.is_none());
+            assert!(watch.deadline().is_none());
+        }
+        assert!(watch.request(now));
+        watch.recorded_request = Some(43);
+        assert_eq!(watch.take_over(), Some(now));
+        assert!(watch.recorded_request.is_none());
     }
 
     #[test]
