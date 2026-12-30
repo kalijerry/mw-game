@@ -1,0 +1,139 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "plant_pressure_warn",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "plant_pressure_warn",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						16
+					]
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						16
+					]
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						0
+					]
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						0
+					]
+				}
+			},
+			"type": "cube",
+			"uuid": "c88a902c-248f-474f-9075-355f68a73b01"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"c88a902c-248f-474f-9075-355f68a73b01"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "plant_pressure_warn.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "9d23c559-aebc-4c41-9c3d-309e5f3a3f1e",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABoUlEQVR42mO8ePvmf4YRDJgYRjgYDYCRHgAsX759QxF48PjZsPbwtdv3R1PAaACMBgBSGUAwz9x/MqQ9qKUoM5oCRgNgNAAoKANuXL2Owj977Oig9pCxlfVoGUDVFIAL6JqbDSqPXD55ir4BQK6FwyYFwICYtPSAeuDV06ejtcCApoAP7z6M7HYANy/XyE4Bos9fM4iSoH7n9BIIQ04EVeLRGwYGBgYG98wekuy/xTzaEhwNgNEAGA2A0QAYDYDRABgNgNEAGA2A0QAYiL4AyeDoFmhfIAG7+GgKGO4pAAaWLxgtA0ZkCnBfcmO0FhgNgNEAGMFlAHxMEFcZQeKY4GgKGLLtAByjwqNlwFBLAdcZ/lDVQaSax0yhF0ZTwIDZPEB5fjQFUDsFMDOTZoRiTg9VzRtNAfRKAfceQFZZC0pJDWoPwdyppKA4mgKomgJyMxIZGBgYGLbuODAoPeLt4UCW+0hKASvXbBrUsUmO+4gOgK07DjDw8PANWs+T677RMoCQgiAfV4bREaHRABgNgOFbBmzbd3Q0BYwGwGgAjFwAAI5rUpZJEE1bAAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}
