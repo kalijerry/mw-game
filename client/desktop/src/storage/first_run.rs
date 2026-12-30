@@ -13,6 +13,8 @@ pub(super) fn settings(phone: bool) -> Settings {
         s.shaders = ShaderTier::Basic;
         s.ground_cover = GroundCover::Off;
         s.bushy_leaves = false;
+        // 手机显卡还没量过。
+        s.occlusion_culling = false;
         s.upscale.scale = Some(67);
         s.fps_cap = 60;
     }

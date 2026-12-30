@@ -38,15 +38,23 @@ fn right_click_clears_then_sneak_right_click_undoes() {
     })
     .unwrap();
 
-    // 机器搬不动：整单不做。
+    // 机器默认受保护：跳过机器格，清掉其余普通方块并收回背包。
     b.set([4, 3, 0], "base:crusher").unwrap();
     let crusher = b.block_id("base:crusher");
     b.beats(40).unwrap();
     b.click().unwrap();
+    b.until("跳过机器、清掉其余石头并收回背包", |b| {
+        b.game.block(row[0]) == Some(AIR)
+            && b.game.block(row[2]) == Some(AIR)
+            && b.count("stone") == 2
+    })
+    .unwrap();
     b.beats(5).unwrap();
     for p in row {
         b.sync(p).unwrap();
     }
-    assert_eq!(b.game.block(row[0]), Some(stone));
+    assert_eq!(b.game.block(row[0]), Some(AIR));
     assert_eq!(b.game.block(row[1]), Some(crusher));
+    assert_eq!(b.game.block(row[2]), Some(AIR));
+    assert_eq!(b.count("stone"), 2);
 }

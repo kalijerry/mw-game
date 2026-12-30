@@ -1,4 +1,4 @@
-//! 计算管线和每帧的绑定组。缓冲会换新，绑定组就地现建，数量固定且很少。
+//! 计算管线与绑定组的创建。
 use crate::buffers::{Buffers, Level};
 use mw_graphics::voxel::cull::CullDepth;
 use wgpu::*;
@@ -59,7 +59,7 @@ pub fn fixed_sources() -> [String; 3] {
     ]
 }
 
-fn group(
+pub(super) fn group(
     device: &Device,
     of: &ComputePipeline,
     entries: &[(u32, BindingResource<'_>)],
@@ -111,19 +111,6 @@ impl Pipelines {
         }
     }
 
-    pub fn first_group(&self, device: &Device, b: &Buffers) -> BindGroup {
-        group(
-            device,
-            &self.first,
-            &[
-                (0, b.params.as_entire_binding()),
-                (1, b.commands.as_entire_binding()),
-                (2, b.visible.as_entire_binding()),
-                (3, b.first.as_entire_binding()),
-            ],
-        )
-    }
-
     /// 返回 (第 0 层用的, 其余层用的)。
     pub fn pyramid_groups(
         &self,
@@ -143,21 +130,6 @@ impl Pipelines {
             ],
         );
         (reduce, group(device, &self.down, &[level(), pyramid()]))
-    }
-
-    pub fn test_group(&self, device: &Device, b: &Buffers, origins: &Buffer) -> BindGroup {
-        group(
-            device,
-            &self.test,
-            &[
-                (0, b.params.as_entire_binding()),
-                (1, b.first.as_entire_binding()),
-                (2, b.visible.as_entire_binding()),
-                (3, b.second.as_entire_binding()),
-                (4, origins.as_entire_binding()),
-                (5, b.pyramid.as_entire_binding()),
-            ],
-        )
     }
 }
 

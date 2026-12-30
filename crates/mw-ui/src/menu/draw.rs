@@ -199,6 +199,12 @@ impl Menu {
                     && self.size.0 >= HINT_MIN_WIDTH
                     && hint_y + 22.0 <= self.size.1 - 4.0
                 {
+                    // 提示在面板外面，垫一块底色，免得直接压在草地上看不清。
+                    out.fill_rounded(
+                        Rect::new(c.x, hint_y - 4.0, c.w, 44.0),
+                        crate::tokens::Radius::R2.corners(),
+                        tokens.surface_base,
+                    );
                     let measure = FallbackMeasure;
                     let prompts = [
                         ("Esc", PadButton::East, crate::i18n::tr("ui.menu.resume")),

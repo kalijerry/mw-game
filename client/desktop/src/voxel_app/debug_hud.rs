@@ -59,8 +59,9 @@ impl Play {
             let frozen = mw_ui::i18n::tr_args("desk.time_hold.line", &[("ms", &ms)]);
             hud.extra.push(frozen);
         }
-        // 用触屏时按钮就在屏幕上，不提示键盘按键。
-        hud.prompt_hint = (!self.touch.seen()).then(|| {
+        // 用触屏时按钮就在屏幕上，不提示键盘按键；开着窗口时提示条会盖住窗口，也不画。
+        let playing = matches!(self.vui.ui.ui.screen, mw_ui::Screen::Hud);
+        hud.prompt_hint = (playing && !self.touch.seen()).then(|| {
             mw_ui::hud_hint(
                 self.pad.prompt_mode(),
                 &self.vui.ui.ui.settings.keys,

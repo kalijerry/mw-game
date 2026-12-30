@@ -1,6 +1,4 @@
-//! Shader packs: a directory holding `voxel.wgsl` (baseline tier) and
-//! optionally `voxel_low.wgsl` (for entry GPUs)
-//! and `voxel_high.wgsl` (shadows, volumetric light, reflections).
+//! 着色器包可提供 voxel.wgsl、入门档 voxel_low.wgsl 和高档 voxel_high.wgsl。
 //! Anything missing or failing validation falls back to the built-in baseline.
 //!
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
@@ -19,7 +17,6 @@
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
-
 macro_rules! forward_with {
     ($sampling:literal) => {
         concat!(
@@ -56,8 +53,7 @@ macro_rules! shared_with {
         )
     };
 }
-/// 低、标准、高和最高四档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
-/// 参数是取样次数表，各档只差它和 [`Detail`](super::detail::Detail)。
+/// 四个分层档共用画法，远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。各档只差取样次数表和 [`Detail`](super::detail::Detail)。
 macro_rules! layered_with {
     ($steps:literal) => {
         shared_with!(
@@ -76,8 +72,13 @@ macro_rules! layered_with {
             "shaders/top/mirror.wgsl",
             "shaders/top/received.wgsl",
             "shaders/top/voxel_trace.wgsl",
+            "shaders/top/voxel_grid.wgsl",
             "shaders/top/movers.wgsl",
+            "shaders/top/reflection_hiz.wgsl",
+            "shaders/top/reflection_projection.wgsl",
+            "shaders/top/path_reuse.wgsl",
             "shaders/top/reflection.wgsl",
+            "shaders/top/reflection_history.wgsl",
             "shaders/top/indirect.wgsl",
             "shaders/top/contact.wgsl",
             "shaders/top/clear.wgsl",
@@ -90,6 +91,7 @@ macro_rules! layered_with {
             "shaders/top/panel_light.wgsl",
             "shaders/top/lamps.wgsl",
             "shaders/top/lamps_more.wgsl",
+            "shaders/top/lamps_budget.wgsl",
             "shaders/top/local_lights.wgsl",
             "shaders/top/light.wgsl",
             "shaders/top/water_body.wgsl",
@@ -127,7 +129,6 @@ pub const BUILTIN_TOP: &str = layered_with!("shaders/top/steps_top.wgsl");
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.
 pub const SHADOW_ENTRY_POINTS: [&str; 1] = ["shadow_vs"];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Baseline,
@@ -166,7 +167,6 @@ pub struct ShaderPack {
     /// 只有随程序带的着色器能启用额外的渲染功能。
     builtin: Option<Caps>,
 }
-
 /// 着色器包用到的渲染器功能。资源包自带的着色器不认识这些功能，一律没有。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Caps {
@@ -192,7 +192,6 @@ impl Caps {
         fast_raster: false,
     };
 }
-
 impl ShaderPack {
     pub fn builtin() -> Self {
         Self::builtin_for(Tier::Baseline)
@@ -214,7 +213,6 @@ impl ShaderPack {
     pub fn builtin_low() -> Self {
         Self::builtin_for(Tier::Low)
     }
-
     pub fn builtin_high() -> Self {
         Self::builtin_for(Tier::High)
     }
@@ -245,13 +243,14 @@ impl ShaderPack {
             Tier::High => (BUILTIN_HIGH, "内置高档"),
             Tier::Top => (BUILTIN_TOP, "内置最高档"),
         };
+        let source: &str = &super::reflection_history::source(source, tier);
         let caps = if tier.layered() {
             Caps::LAYERED
         } else {
             Caps::default()
         };
         Self {
-            source: source.into(),
+            source: budget::source(tier, source),
             tier,
             origin: origin.into(),
             builtin: Some(caps),
@@ -298,3 +297,4 @@ pub fn has_entry_points(source: &str, tier: Tier) -> bool {
         .chain(extra)
         .all(|e| source.contains(&format!("fn {e}")))
 }
+mod budget;

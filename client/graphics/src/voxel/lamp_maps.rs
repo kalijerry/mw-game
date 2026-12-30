@@ -1,4 +1,4 @@
-//! 最高档的灯影：离相机最近的几盏灯各有六面小阴影图。灯和它周围的区块都没变时沿用旧图。
+//! 近灯和主视图贡献大的灯各有六面小阴影图。灯和周围区块都没变时沿用旧图。
 //! 着色器在 `shaders/top/lamps.wgsl`。
 use super::batch::{record_plan, BatchPlan};
 use super::effects::Effects;
@@ -8,9 +8,9 @@ use super::stained::Stained;
 use super::{lighting, VoxelRenderer};
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::DEPTH;
+use crate::view::View;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
-use mw_scene::voxel::Frustum;
 use pick::{Entry, Roster};
 use wgpu::*;
 
@@ -18,8 +18,10 @@ use bindings::bind;
 pub(super) use bindings::Layout;
 
 mod bindings;
+mod bins;
 mod casters;
 mod cube;
+mod mode;
 mod pick;
 pub(super) use pick::tint;
 
@@ -41,6 +43,14 @@ struct Block {
     lamps: [Entry; LAMPS],
     more: [Entry; MORE],
     local: [f32; 4], // 移动灯分区的最小角和灯数，0 盏时不读后面的表
+    static_lamps: bins::Table,
+}
+
+impl Block {
+    fn upload(&self, queue: &Queue, buffer: &Buffer) {
+        mw_trace::zone!("draw.scene.static-lamps.upload", HEADER);
+        queue.write_buffer(buffer, 0, bytemuck::bytes_of(self));
+    }
 }
 
 #[repr(C)]
@@ -156,6 +166,8 @@ impl VoxelRenderer {
         &mut self,
         encoder: &mut CommandEncoder,
         eye: Vec3,
+        view: &View,
+        lamp_rays: bool,
         timer: Option<&GpuTimer>,
     ) {
         let tier = self.tier();
@@ -172,6 +184,7 @@ impl VoxelRenderer {
             more: [Entry::zeroed(); MORE],
             lamps: [Entry::zeroed(); LAMPS],
             local: [0.; 4],
+            static_lamps: bins::Table::zeroed(),
         };
         maps.beams = None;
         if self.effects.has(Effects::LAMP) {
@@ -192,62 +205,78 @@ impl VoxelRenderer {
             }
         }
         if !wanted {
-            self.queue
-                .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
+            bins::record(&block.static_lamps, 0);
+            block.upload(&self.queue, &maps.lamps);
             return;
         }
-        for (slot, now) in maps.roster.choose(&self.chunks, eye) {
-            let Some(held) = &mut maps.roster.held[slot] else {
-                continue;
-            };
-            held.drawn = Some(now);
-            let at = Vec3::from(held.lamp.at);
-            let faces = turned.map(|m| Face {
-                view_proj: m.to_cols_array(),
-                at: at.extend(0.).into(),
-                pad: [0.; 44],
-            });
-            let first = slot * 6;
-            let start = STRIDE * first as u64;
-            self.queue
-                .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
-            for (k, m) in turned.iter().enumerate() {
-                let sees = Frustum::from_view_proj(*m * Mat4::from_translation(-at));
-                let casters = held.casters.visible(&sees);
-                maps.order.sort(&self.chunks, at, casters);
-                select::plan_opaque(
-                    &self.chunks,
-                    &maps.order,
-                    Facing::Eye(at),
-                    &mut maps.scratch,
-                    &mut maps.plan,
-                );
-                let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                    label: Some("lamp shadow"),
-                    color_attachments: &[],
-                    depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                        view: &maps.layers[first + k],
-                        depth_ops: Some(Operations {
-                            load: LoadOp::Clear(1.),
-                            store: StoreOp::Store,
-                        }),
-                        stencil_ops: None,
-                    }),
-                    ..Default::default()
-                });
-                pass.set_pipeline(pipeline);
-                for (i, group) in self.groups.iter().enumerate() {
-                    pass.set_bind_group(i as u32, group, &[]);
+        // 沿用主视图不抖动的旋转和投影，末列换成相对视点的深度偏移。
+        let screen = mode::enabled(tier, lamp_rays).then(|| {
+            Mat4::from_cols(
+                view.steady.x_axis,
+                view.steady.y_axis,
+                view.steady.z_axis,
+                view.eye_proj.w_axis,
+            )
+        });
+        let jobs = maps
+            .roster
+            .choose_with_view(&self.chunks, eye, &turned, screen);
+        {
+            mw_trace::zone!("draw.scene.lamps.record");
+            for (slot, mask) in jobs {
+                let held = maps.roster.held[slot].as_mut().unwrap();
+                let at = Vec3::from(held.lamp.at);
+                let first = slot * 6;
+                let start = STRIDE * first as u64;
+                if !held.drawn {
+                    let faces = turned.map(|m| Face {
+                        view_proj: m.to_cols_array(),
+                        at: at.extend(0.).into(),
+                        pad: [0.; 44],
+                    });
+                    self.queue
+                        .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
                 }
-                let offset = (start + STRIDE * k as u64) as u32;
-                pass.set_bind_group(3, &maps.face_group, &[offset]);
-                record_plan(&mut pass, &self.arena, &maps.plan, None);
+                for k in (0..6).filter(|&k| mask & (1 << k) != 0) {
+                    let casters = held.casters.visible(k);
+                    maps.order.sort(&self.chunks, at, casters);
+                    select::plan_opaque(
+                        &self.chunks,
+                        &maps.order,
+                        Facing::Eye(at),
+                        &mut maps.scratch,
+                        &mut maps.plan,
+                    );
+                    let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                        label: Some("lamp shadow"),
+                        color_attachments: &[],
+                        depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                            view: &maps.layers[first + k],
+                            depth_ops: Some(Operations {
+                                load: LoadOp::Clear(1.),
+                                store: StoreOp::Store,
+                            }),
+                            stencil_ops: None,
+                        }),
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(pipeline);
+                    for (i, group) in self.groups.iter().enumerate() {
+                        pass.set_bind_group(i as u32, group, &[]);
+                    }
+                    let offset = (start + STRIDE * k as u64) as u32;
+                    pass.set_bind_group(3, &maps.face_group, &[offset]);
+                    record_plan(&mut pass, &self.arena, &maps.plan, None);
+                }
+                held.recorded();
             }
         }
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
-        self.queue
-            .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
+        let active = bins::active(&block.more);
+        block.static_lamps = bins::Table::build(eye, &block.more[..active]);
+        bins::record(&block.static_lamps, active);
+        block.upload(&self.queue, &maps.lamps);
         if let Some(t) = timer {
             t.mark(encoder, "lamps");
         }

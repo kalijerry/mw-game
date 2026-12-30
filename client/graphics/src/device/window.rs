@@ -1,6 +1,7 @@
 //! 窗口画面：取下一张、改配置，以及借给呈现线程。
 use super::Screen;
 use crate::device_select::pick_mode;
+use std::time::{Duration, Instant};
 use wgpu::*;
 
 /// 把新的窗口配置转给借走画面的线程。
@@ -100,18 +101,23 @@ impl Screen {
         }
     }
 
-    pub fn acquire(&self) -> Result<Option<SurfaceTexture>, String> {
+    pub fn acquire(&self) -> Result<(Option<SurfaceTexture>, Duration), String> {
         let Some((Some(surface), config)) = &self.surface else {
-            return Ok(None);
+            return Ok((None, Duration::ZERO));
         };
         // 桌面显卡用不着等，免得影响高刷新率。
         if cfg!(target_os = "android") && !self.backlog.settled(&self.device) {
-            return Ok(None);
+            return Ok((None, Duration::ZERO));
         }
         use CurrentSurfaceTexture as Frame;
-        match surface.get_current_texture() {
+        let start = Instant::now();
+        let current = surface.get_current_texture();
+        let acquired = start.elapsed();
+        mw_trace::past("draw.acquire", start, start + acquired);
+        let frame = match current {
             Frame::Success(t) | Frame::Suboptimal(t) => Ok(Some(t)),
             Frame::Lost | Frame::Outdated => {
+                mw_trace::zone!("draw.surface_configure");
                 surface.configure(&self.device, config);
                 Ok(None)
             }
@@ -120,7 +126,8 @@ impl Screen {
                 Some(why) => format!("显卡已丢失：{why}"),
                 None => "获取窗口帧时图形校验失败".into(),
             }),
-        }
+        };
+        Ok((frame?, acquired))
     }
 }
 
