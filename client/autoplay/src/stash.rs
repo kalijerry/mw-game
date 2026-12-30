@@ -62,7 +62,10 @@ impl Bot {
     /// 有空位的箱子，没有就新做一只摆下。
     fn a_stash(&mut self) -> Result<usize, Stuck> {
         let me = self.feet();
-        let fits = |s: &Stash| s.used + 6 < SLOTS && mid(s.at).distance(me) < NEAR;
+        let fits = |s: &Stash| {
+            let loaded = self.game.block(s.at).map(|_| self.name(s.at));
+            s.used + 6 < SLOTS && mid(s.at).distance(me) < NEAR && is_stash_container(loaded)
+        };
         if let Some(i) = self.stashes.iter().position(fits) {
             return Ok(i);
         }
@@ -156,8 +159,22 @@ impl Bot {
             let got = self.take_out(i, item);
             self.stowing = false;
             if let Err(e) = got {
-                self.stashes[i].goods.remove(item);
-                self.diary.note(format!("没能从箱子取 {item}：{e}"));
+                let at = self.stashes[i].at;
+                let loaded = self.game.block(at).map(|_| self.name(at).to_owned());
+                if !is_stash_container(loaded.as_deref()) {
+                    self.stashes[i].goods.clear();
+                    self.stashes[i].used = SLOTS;
+                    self.diary.note(format!(
+                        "箱子 {},{},{} 已变为 {}，清空该处存货记录",
+                        at.x,
+                        at.y,
+                        at.z,
+                        loaded.as_deref().unwrap_or("")
+                    ));
+                } else {
+                    self.stashes[i].goods.remove(item);
+                    self.diary.note(format!("没能从箱子取 {item}：{e}"));
+                }
             }
         }
     }
@@ -179,5 +196,31 @@ impl Bot {
         self.stashes[i].goods.remove(item);
         self.stashes[i].used = self.chest_slots(at)?.iter().filter(|n| **n > 0).count();
         Ok(())
+    }
+}
+
+/// 判断已载入格是否仍是可作存货箱的箱子；未载入时先沿用旧记录。
+fn is_stash_container(loaded_name: Option<&str>) -> bool {
+    match loaded_name {
+        None => true,
+        Some(name) => matches!(
+            crate::rigs::strip_ns(name),
+            "chest" | "bound_chest" | "cart_chest"
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_stash_container;
+
+    #[test]
+    fn recognizes_chest_variants_and_rejects_replaced_blocks() {
+        assert!(is_stash_container(None));
+        assert!(is_stash_container(Some("base:chest")));
+        assert!(is_stash_container(Some("base:chest:north")));
+        assert!(is_stash_container(Some("base:bound_chest")));
+        assert!(!is_stash_container(Some("base:furnace")));
+        assert!(!is_stash_container(Some("base:air")));
     }
 }
