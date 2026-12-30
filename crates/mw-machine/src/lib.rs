@@ -44,6 +44,7 @@ mod dismantle;
 mod entities;
 mod face_mode;
 mod face_tools;
+mod face_tools_codec;
 mod faces;
 mod factory;
 mod fluid_codec;
@@ -118,6 +119,11 @@ pub use diagnosis::{Diagnosis, Resource, Shortfall};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use face_mode::{face_toward, FaceMode, FACE_STEPS};
 pub use face_tools::{CopyError, FaceConfig, InputReject, MachineConfigCard};
+pub use face_tools_codec::{
+    decode_config_card, decode_face_config, encode_config_card, encode_face_config,
+    validate_config_card, validate_face_config, CardCodecError, CONFIG_CARD_MAGIC,
+    CONFIG_CARD_VERSION, MAX_ALLOWED_INPUTS, MAX_KIND_BYTES,
+};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};
 pub use fuel_feed::FluidFuel;
