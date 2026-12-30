@@ -204,7 +204,10 @@ TEST_ONLY = {
     "mw-factory-host": {"mw-content", "mw-fluidfield", "serde_json"},
     "mw-gunnery": {"mw-physics"},
     "mw-research": {"serde_json"},
-    "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
+    "mw-headless": {
+        "mw-circuit", "mw-factory-host", "mw-items", "mw-logistics", "mw-player-db", "mw-player-store",
+        "mw-session", "mw-signal", "mw-zone",
+    },
     "mw-local-host": {"mw-journal", "tempfile"},
     "mw-machine": {"glam", "mw-industry", "mw-player"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},

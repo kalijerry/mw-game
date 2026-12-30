@@ -1,7 +1,7 @@
 //! 用纯存储负载对照文件和数据库后端的玩家检查点。
 //!
 //! 从仓库根目录运行：
-//! cargo run --release --locked -p mw-player-db --example player_checkpoint -- --rounds 50
+//! cargo run --release --locked -p mw-headless --example player_checkpoint -- --rounds 50
 //!
 //! 默认在系统临时目录中新建独占子目录，可用 --temp-parent 选择待测磁盘上的现有目录。
 //! 各组预存 4096 名玩家，只更新相同的 1、32 或 128 名活跃玩家；首存和一次预热不入样本。
