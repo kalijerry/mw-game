@@ -35,7 +35,7 @@ pub struct CullDepth<'a> {
 
 /// 两遍剔除的实现方。
 pub trait ChunkCuller {
-    /// 主通道之前调用，返回第一遍的间接参数。
+    /// 区块准备完毕即调用，只读本帧区块输入和上一帧历史，返回第一遍的间接参数。
     fn first(
         &mut self,
         device: &Device,

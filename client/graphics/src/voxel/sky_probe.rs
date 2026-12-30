@@ -1,6 +1,6 @@
 //! 上一两帧里一样东西有没有露出来，水面用它：画的时候套一个遮挡查询，结果晚几帧读回，不阻塞。
 //! 连着几帧一个像素都没露出时，它的倒影可以不画；它自己仍然照画，刚露出来就能知道。
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Arc;
 use wgpu::*;
 
@@ -8,6 +8,20 @@ const SLOTS: usize = 3;
 /// 连续这么多个结果都是零才算被挡住。
 const HOLD: u32 = 4;
 const BYTES: u64 = 8;
+const IDLE: u8 = 0;
+const PENDING: u8 = 1;
+const READY: u8 = 2;
+const FAILED: u8 = 3;
+const DISCARDED: u8 = 4;
+
+fn read_buffer(device: &Device) -> Buffer {
+    device.create_buffer(&BufferDescriptor {
+        label: Some("sky probe read"),
+        size: BYTES,
+        usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
 
 /// 连续多少个结果被挡住。
 #[derive(Default)]
@@ -31,11 +45,33 @@ impl Streak {
 
 struct Slot {
     read: Buffer,
-    /// 本帧刚把结果复制进来，还没请求映射。
-    copied: AtomicBool,
-    /// 映射请求已发出，尚未取走。
-    asked: bool,
-    ready: Arc<AtomicBool>,
+    state: Arc<AtomicU8>,
+}
+
+/// 回调也可能随未提交的命令一起丢弃。让这两条路径都归还槽位。
+struct Mapping {
+    state: Arc<AtomicU8>,
+    outcome: u8,
+}
+
+impl Mapping {
+    fn new(state: &Arc<AtomicU8>) -> Self {
+        state.store(PENDING, Ordering::Relaxed);
+        Self {
+            state: state.clone(),
+            outcome: DISCARDED,
+        }
+    }
+
+    fn complete(mut self, result: Result<(), BufferAsyncError>) {
+        self.outcome = if result.is_ok() { READY } else { FAILED };
+    }
+}
+
+impl Drop for Mapping {
+    fn drop(&mut self) {
+        self.state.store(self.outcome, Ordering::Release);
+    }
 }
 
 pub(super) struct SkyProbe {
@@ -44,85 +80,78 @@ pub(super) struct SkyProbe {
     slots: [Slot; SLOTS],
     next: AtomicUsize,
     streak: Streak,
-    /// 这一帧要不要套查询。
-    armed: AtomicBool,
     /// 这一帧真的画了查询。
     drawn: AtomicBool,
 }
 
 impl SkyProbe {
     pub fn new(device: &Device) -> Self {
-        let buffer = |label, usage| {
-            device.create_buffer(&BufferDescriptor {
-                label: Some(label),
-                size: BYTES,
-                usage,
-                mapped_at_creation: false,
-            })
-        };
         Self {
             set: device.create_query_set(&QuerySetDescriptor {
                 label: Some("sky probe"),
                 ty: QueryType::Occlusion,
                 count: 1,
             }),
-            resolve: buffer(
-                "sky probe resolve",
-                BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC,
-            ),
+            resolve: device.create_buffer(&BufferDescriptor {
+                label: Some("sky probe resolve"),
+                size: BYTES,
+                usage: BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            }),
             slots: std::array::from_fn(|_| Slot {
-                read: buffer(
-                    "sky probe read",
-                    BufferUsages::MAP_READ | BufferUsages::COPY_DST,
-                ),
-                copied: AtomicBool::new(false),
-                asked: false,
-                ready: Default::default(),
+                read: read_buffer(device),
+                state: Default::default(),
             }),
             next: AtomicUsize::new(0),
             streak: Streak::default(),
-            armed: AtomicBool::new(false),
             drawn: AtomicBool::new(false),
         }
     }
 
-    /// 帧开头调用，上一帧须已提交（或整帧丢弃）。取走到了的结果，返回是否被挡住。
+    /// 是否还有已登记的映射，供场景统一推进回调。
+    pub fn pending(&self) -> bool {
+        self.slots
+            .iter()
+            .any(|slot| slot.state.load(Ordering::Acquire) == PENDING)
+    }
+
+    /// 取走已到的结果。一个较早的映射未完成时，后面的先留着。
     pub fn begin_frame(&mut self, device: &Device) -> bool {
-        for slot in &mut self.slots {
-            if slot.copied.swap(false, Ordering::Relaxed) {
-                let flag = slot.ready.clone();
-                slot.read.slice(..).map_async(MapMode::Read, move |r| {
-                    flag.store(r.is_ok(), Ordering::Release);
-                });
-                slot.asked = true;
-            }
-        }
-        let _ = device.poll(PollType::Poll);
-        // 从最早写的槽开始取，保持先后顺序。
+        *self.drawn.get_mut() = false;
         for i in 0..SLOTS {
             let slot = &mut self.slots[(*self.next.get_mut() + i) % SLOTS];
-            if !slot.ready.swap(false, Ordering::Acquire) {
-                continue;
+            match slot.state.load(Ordering::Acquire) {
+                IDLE => continue,
+                PENDING => break,
+                READY => {
+                    let view = slot.read.slice(..).get_mapped_range();
+                    let samples = u64::from_le_bytes(view[..8].try_into().unwrap());
+                    drop(view);
+                    slot.read.unmap();
+                    self.streak.push(samples);
+                }
+                FAILED => {
+                    // 映射报错后原缓冲的映射范围可能仍被占用。
+                    slot.read = read_buffer(device);
+                    self.streak = Streak::default();
+                }
+                DISCARDED => self.streak = Streak::default(),
+                _ => unreachable!(),
             }
-            let view = slot.read.slice(..).get_mapped_range();
-            let samples = u64::from_le_bytes(view[..8].try_into().unwrap());
-            drop(view);
-            slot.read.unmap();
-            slot.asked = false;
-            self.streak.push(samples);
+            slot.state.store(IDLE, Ordering::Relaxed);
         }
-        self.armed.store(true, Ordering::Relaxed);
         self.streak.hidden()
     }
 
     /// 本帧的渲染通道要带上的查询集。
     pub fn set(&self) -> Option<&QuerySet> {
-        self.armed.load(Ordering::Relaxed).then_some(&self.set)
+        let slot = &self.slots[self.next.load(Ordering::Relaxed)];
+        (slot.state.load(Ordering::Acquire) == IDLE).then_some(&self.set)
     }
 
     /// 在带着 [`Self::set`] 的通道里画它。
     pub fn around(&self, pass: &mut RenderPass<'_>, draw: impl FnOnce(&mut RenderPass<'_>)) {
-        let armed = self.armed.load(Ordering::Relaxed);
+        let armed = self.set().is_some();
         if armed {
             pass.begin_occlusion_query(0);
         }
@@ -133,20 +162,19 @@ impl SkyProbe {
         }
     }
 
-    /// 通道结束后把结果复制出来；槽还没取走时跳过这一帧。
-    pub fn resolve(&self, encoder: &mut CommandEncoder) {
+    /// 通道结束后复制结果并为提交登记映射。返回本帧有没有可解析的查询。
+    pub fn resolve(&self, encoder: &mut CommandEncoder) -> bool {
         if !self.drawn.swap(false, Ordering::Relaxed) {
-            return;
+            return false;
         }
         let next = self.next.load(Ordering::Relaxed);
         let slot = &self.slots[next];
-        if slot.asked || slot.copied.load(Ordering::Relaxed) {
-            return;
-        }
         encoder.resolve_query_set(&self.set, 0..1, &self.resolve, 0);
         encoder.copy_buffer_to_buffer(&self.resolve, 0, &slot.read, 0, BYTES);
-        slot.copied.store(true, Ordering::Relaxed);
+        let mapping = Mapping::new(&slot.state);
+        encoder.map_buffer_on_submit(&slot.read, MapMode::Read, .., move |r| mapping.complete(r));
         self.next.store((next + 1) % SLOTS, Ordering::Relaxed);
+        true
     }
 }
 
@@ -163,5 +191,20 @@ mod tests {
         assert!(s.push(0));
         assert!(!s.push(1));
         assert!(!s.push(0));
+    }
+
+    #[test]
+    fn mapping_distinguishes_dropped_commands_and_mapping_errors() {
+        let state = Arc::new(AtomicU8::new(IDLE));
+        let mapping = Mapping::new(&state);
+        assert_eq!(state.load(Ordering::Relaxed), PENDING);
+        drop(mapping);
+        assert_eq!(state.load(Ordering::Relaxed), DISCARDED);
+
+        Mapping::new(&state).complete(Err(BufferAsyncError));
+        assert_eq!(state.load(Ordering::Relaxed), FAILED);
+
+        Mapping::new(&state).complete(Ok(()));
+        assert_eq!(state.load(Ordering::Relaxed), READY);
     }
 }
