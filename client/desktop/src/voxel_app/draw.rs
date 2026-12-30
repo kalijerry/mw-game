@@ -4,14 +4,12 @@ use super::*;
 
 impl Play {
     pub(super) fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
-        // 看不见时由后台节拍推进，重绘链在这里断开。
         let size = self.window.inner_size();
         if self.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(());
         }
         let now = Instant::now();
         crate::trace::begin(now);
-        // 整帧一段，里面没细分的时间会算在它自己头上。
         let whole = mw_telemetry::trace::Span::named("main");
         let dt = self.catch_up(now, self.pacer.background())?;
         begin_chunk_diag(&mut self.game, self.net.as_ref(), self.host.is_some());
@@ -66,13 +64,14 @@ impl Play {
         self.sync_overlay();
         timed("map", || self.sync_map());
         timed("goal", || self.update_goal());
+        #[cfg(feature = "factory")]
+        self.tick_demo(now);
         let notice = self.notice_line(now);
         timed("look", || self.update_look(&out, input.movement.sneak));
         let cargo = timed("cargo", || self.cargo_marks());
         let (mut raw, camera) = (self.egui_input(was_open), self.camera_view(&out));
         let k = self.window.scale_factor() as f32;
         let logical_size = (size.width as f32 / k, size.height as f32 / k);
-        // 当前结算关闭后再取下一份，避免多个弹窗争用同一帧输入。
         let victory_open = self.overlay.victory_open()
             || self.overlay.magic_victory_open()
             || self.overlay.bio_victory_open()
@@ -184,7 +183,7 @@ impl Play {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 mw_graphics::players::draw_signs(c, &frame, &signs);
-                overlay.draw(c, &hud);
+                timed("ui.overlay.hud", || overlay.draw(c, &hud));
                 #[cfg(feature = "factory")]
                 if menu {
                     self.remote_inv.draw_config_copies(c);
@@ -193,9 +192,10 @@ impl Play {
                 paused_card.then(|| overlay.draw_web_pairing_card(c, look));
                 dock_act.set(command::panel::draw_opt(c, look, dock.as_ref()));
                 touch.inspect(|t| t.draw(c, look));
+                #[cfg(feature = "factory")]
+                self.demo.as_deref().inspect(|preview| preview.draw(c));
             })
         });
-        // 菜单在分发动作前就已更新设置。切换后端后直接关窗口重启也要生效。
         if self.vui.ui.ui.settings.graphics_backend != previous_backend {
             self.save_settings_now();
         }

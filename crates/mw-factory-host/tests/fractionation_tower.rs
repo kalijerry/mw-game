@@ -37,7 +37,7 @@ fn load(hall: &mut Hall, tower: BlockPos, input: u32, ml: u32) {
     assert_eq!(filled.unwrap(), ml);
 }
 
-fn drain(hall: &mut Hall, tower: BlockPos, layer: Coord) -> Option<(u32, u32)> {
+fn drain(hall: &mut Hall, tower: BlockPos, layer: i32) -> Option<(u32, u32)> {
     hall.state
         .industry
         .with_machine(tower.offset([-1, layer, 0]), |m| {
@@ -46,7 +46,7 @@ fn drain(hall: &mut Hall, tower: BlockPos, layer: Coord) -> Option<(u32, u32)> {
         .unwrap()
 }
 
-fn fill_outlet(hall: &mut Hall, tower: BlockPos, layer: Coord, fluid: u32) -> u32 {
+fn fill_outlet(hall: &mut Hall, tower: BlockPos, layer: i32, fluid: u32) -> u32 {
     hall.state
         .industry
         .with_machine(tower.offset([-1, layer, 0]), |m| {

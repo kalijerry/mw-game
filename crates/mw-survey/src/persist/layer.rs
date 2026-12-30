@@ -1,3 +1,5 @@
+//! 勘测图层二进制序列化以及勘测卷（版本 1/2）编解码实现。
+
 use super::{ordered, read_pos, write_pos, SCROLL_VERSION_META, VERSION};
 use crate::vein_meta::VeinMeta;
 use crate::{Entry, Layer, Reading, SiteKey, SiteKind};
@@ -119,6 +121,7 @@ impl Layer {
         w.finish()
     }
 
+    /// 解码勘测卷（支持版本 1 与含矿脉元数据的版本 2）并合并到当前图层；校验失败时图层保持不变。
     pub fn read_scroll(&mut self, bytes: &[u8]) -> Result<(), &'static str> {
         let mut r = Reader::new(bytes);
         let ver = r.u8().map_err(|_| "勘测卷截断")?;

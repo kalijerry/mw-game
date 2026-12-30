@@ -4,8 +4,10 @@
 pub(crate) mod cache;
 mod draw;
 mod events;
+mod pagination;
 pub(crate) mod toolbar;
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use cache::Cache;
@@ -49,6 +51,8 @@ pub struct LookupDock {
     pub(crate) query: String,
     pub(crate) focus: bool,
     pub(crate) page: usize,
+    /// 最近一次绘制启用的分页条热区。
+    page_track: Cell<Option<Rect>>,
     /// 只列收藏的物品。
     pub(crate) only_marks: bool,
     pub(crate) pointer: (f32, f32),

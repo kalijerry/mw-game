@@ -1,6 +1,8 @@
+//! 储能阵列的二进制编解码（标签 3）。
 use super::*;
 use crate::codec::{Dec, DecodeError, Enc};
 impl Array {
+    /// 将阵列状态编码为字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(3);
         e.byte(self.shell);
@@ -11,6 +13,7 @@ impl Array {
         }
         e.finish()
     }
+    /// 从字节序列解码阵列状态并校验外壳、单元与存量上限。
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(bytes, 3)?;
         let shell = d.byte()?;

@@ -39,9 +39,11 @@ pub struct ProcessWindow {
     pub formed: bool,
     /// 当前伸缩层数。
     pub segments: u32,
-    /// 当前同时在制工位数。
+    /// 当前结构对应的工位上限。
     pub slots: u32,
-    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口。
+    /// 微粒阵列实际运行的单元数。其他结构或缺少读数时为空。
+    pub particle_array_running_cells: Option<u8>,
+    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口、4 缺勘测成分。
     /// 分馏塔的满口编码是 0x40 加六位出口掩码。
     pub stall: u8,
     /// 缺块或错块清单。
@@ -70,7 +72,7 @@ impl ProcessWindow {
     }
 
     pub(crate) fn valid_stall(stall: u8, formed: bool, segments: u32) -> bool {
-        if stall <= 3 {
+        if stall <= 4 {
             return true;
         }
         if !formed || !(2..=5).contains(&segments) {
@@ -147,11 +149,15 @@ impl FactoryState {
             ProcessStall::Unformed => 1,
             ProcessStall::MissingSupply => 2,
             ProcessStall::NoPowerPort => 3,
+            ProcessStall::MissingSurvey => 4,
         };
         Some(ProcessWindow {
             formed: view.formed,
             segments: view.segments,
             slots: view.slots,
+            particle_array_running_cells: self
+                .process
+                .particle_array_running_cells(pos, &self.industry.shop.factory.plant),
             stall,
             issues,
             ports,

@@ -1,52 +1,13 @@
+//! 木质与工业蜂箱的确定性状态机与周期推进。
+
+mod types;
+pub use types::*;
+
 use crate::{BeeRules, BeeStats, Mods, Product};
-use mw_genome::{Accum, EnvMiss, Genome, Payout, Schema, SiteView, Space};
+use mw_genome::{Accum, Payout, Schema, SiteView};
 use std::collections::BTreeMap;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Queen {
-    pub genome: Genome,
-    pub mate: Genome,
-}
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Newborn {
-    pub princess: Option<Genome>,
-    pub drones: Vec<Genome>,
-    pub fluid_used: Vec<(String, u32)>,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Stall {
-    NoQueen,
-    Power { have: u32, need: u32 },
-    Env(Vec<EnvMiss>),
-    Space(Vec<(String, u32)>),
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum HiveEvent {
-    CycleDone {
-        at_ms: u64,
-        produced: Vec<(String, u32)>,
-        discarded: Vec<(String, u64)>,
-    },
-    QueenDied {
-        at_ms: u64,
-        newborn: Newborn,
-    },
-    Stalled {
-        at_ms: u64,
-        why: Stall,
-    },
-}
-pub trait HiveIo {
-    fn power_w(&self) -> u32;
-    fn space(&self) -> &dyn Space;
-    fn site(&self) -> &dyn SiteView;
-}
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct HiveReport {
-    pub events: Vec<HiveEvent>,
-    pub power_ms: u64,
-}
-
+/// 蜂箱运行时状态（无世界句柄，仅按调用方提供的游戏毫秒推进）。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Hive {
     pub(crate) id: u64,
@@ -75,6 +36,7 @@ fn payout(acc: &mut Accum, p: &Product, percent: u32) -> Payout {
 }
 
 impl Hive {
+    /// 创建一个木质蜂箱（不耗电，无模块）。
     pub fn wood(id: u64, seed: u64) -> Self {
         Self {
             id,
@@ -82,6 +44,7 @@ impl Hive {
             ..Self::default()
         }
     }
+    /// 校验模块并创建一个工业蜂箱。
     pub fn industrial(id: u64, seed: u64, m: Mods) -> Result<Self, String> {
         m.validate()?;
         Ok(Self {
@@ -96,6 +59,7 @@ impl Hive {
         self.mods = m;
         Ok(())
     }
+    /// 放入在位蜂王并校验其与配种雄蜂基因组均符合当前基因表。
     pub fn insert_queen(&mut self, q: Queen, r: &BeeRules) -> Result<(), String> {
         if self.active.is_some() {
             return Err("queen already present".into());
@@ -109,6 +73,7 @@ impl Hive {
         self.stalled = false;
         Ok(())
     }
+    /// 取出在位蜂王并重置当前周期进度与停滞状态。
     pub fn take_queen(&mut self) -> Option<Queen> {
         self.life = 0;
         self.running = false;
@@ -127,12 +92,15 @@ impl Hive {
     pub fn queen(&self) -> Option<&Queen> {
         self.active.as_ref().map(|(q, _)| q)
     }
+    /// 当前在位蜂王剩余寿命周期数；无蜂王时为 0。
     pub fn life_left(&self) -> u32 {
         self.life
     }
+    /// 当前周期已推进的毫秒数。
     pub fn progress_ms(&self) -> u32 {
         self.progress
     }
+    /// 查询指定产物在累积器中的余量。
     pub fn remainder(&self, item: &str) -> u32 {
         self.accs.get(item).map_or(0, |a| a.rem)
     }
@@ -211,6 +179,7 @@ impl Hive {
         }
     }
 
+    /// 将蜂箱状态推进到 `now_ms`，返回期间产生的事件与耗电积分。
     pub fn advance_to(&mut self, now_ms: u64, r: &BeeRules, io: &dyn HiveIo) -> HiveReport {
         let mut report = HiveReport::default();
         let power = if self.industrial {

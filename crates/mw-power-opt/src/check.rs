@@ -1,17 +1,32 @@
+//! 校验分配结果与有向线流的公开不变量，不依赖求解器内部状态。
+
 use crate::feasible::feasible;
 use crate::flow::slot;
 use crate::{validate, Detailed, Options};
 use mw_power::{AllocInput, LinkKind, TermStatus, Wait};
 use std::collections::BTreeMap;
 
+/// 分配结果校验失败时报告的违规类型。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Violation {
+    /// 链路流量超限、方向非法、使用了不可用链路，或链路向量长度不匹配；字段为链路下标或实际长度。
     LinkOverCapacity(usize),
+    /// 节点净功率不守恒，或输入拓扑校验失败（此时为节点总数）。
     NodeNotBalanced(usize),
+    /// 供电端出力越限、状态非正常，或 `source_out` 长度不匹配；字段为供电端下标或实际长度。
     SourceOverCap(usize),
+    /// 储能单端口或整台充放越限、状态非正常，或充放向量长度不匹配；字段为储能下标（或主条目下标）或实际长度。
     StoreOverCap(usize),
-    PortShared { node: usize, seq: u32 },
+    /// 同节点同序号端口上的已准入负载总量超出端口容量。
+    PortShared {
+        /// 端口所属节点下标。
+        node: usize,
+        /// 节点内的端口序号。
+        seq: u32,
+    },
+    /// 负载准入非整批、标识或长度不匹配、等待原因非法，或被拒负载在其余已批负载不变时仍可供给；字段为负载标识或实际长度。
     PartialBatch(usize),
+    /// 非零有向线流图中存在环流。
     CircularFlow,
 }
 

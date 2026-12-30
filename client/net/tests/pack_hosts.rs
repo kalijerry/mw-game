@@ -1,4 +1,4 @@
-//! 固定输入建出新世界，真实服务端两次启动，独立断言每次装配的依赖顺序。
+//! 固定输入建档后核对进程内与 TCP 的玩法包清单，以及不同模拟线程数下的重开结果。
 use mw_network::{
     authority::{
         create_world_with, hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -6,9 +6,10 @@ use mw_network::{
     },
     identity::Identity,
     trust::Trust,
-    Mode, Server,
+    Mode, Server, Transport,
 };
 use mw_play::{PackConfig, VoxelGame};
+use mw_runtime::{profile::WorldProfile, PackRequirements, ThreadMode};
 use mw_save::{ChunkStore, DirStore};
 use mw_session::{OpId, PlayerId};
 use mw_world::{Chunk, ChunkPos, ChunkSource};
@@ -39,6 +40,26 @@ fn client(packs: PackConfig) -> VoxelGame {
     .unwrap()
 }
 
+async fn check_requirements(
+    client: &LiveClient,
+    mode: Mode,
+    transport: Transport,
+    expected: &PackRequirements,
+) {
+    let (actual, advertised) = client
+        .fetch_requirements(mode, Some("local-look"))
+        .await
+        .unwrap();
+    assert_eq!(actual, transport);
+    assert_eq!(&advertised, expected);
+    let (actual, reply) = client
+        .handshake_packs(mode, expected, Some("local-look"))
+        .await
+        .unwrap();
+    assert_eq!(actual, transport);
+    assert_eq!(reply.verify_for_entry(expected).unwrap(), expected);
+}
+
 #[test]
 fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
     let home = tempfile::tempdir().unwrap();
@@ -50,7 +71,7 @@ fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
         .unwrap();
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let identity = Identity::load_or_create(&home.path().join("cert")).unwrap();
-    for (index, expected) in [
+    let cases = [
         vec![],
         vec!["farm", "husbandry"],
         vec![
@@ -66,22 +87,24 @@ fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
             "structure",
             "vault",
         ],
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    ];
+    let budgets = [None, Some(1), Some(2), Some(4), Some(8)];
+    for (index, sim) in (0..cases.len()).flat_map(|index| budgets.map(|sim| (index, sim))) {
         let config =
             || PackConfig::from_flags(index == 2, index == 2, index == 1, index == 1, index == 2);
-        let dir = home.path().join(format!("world-{index}"));
+        let dir = home.path().join(format!("world-{index}-{sim:?}"));
         let ids = config().enabled_ids().into_iter().map(Into::into).collect();
-        let spec = NewWorldSpec {
+        let mut spec = NewWorldSpec {
             packs: Some(ids),
             ..NewWorldSpec::new(7)
         };
+        if sim.is_some() {
+            spec.profile = WorldProfile::test();
+        }
         create_world_with(&dir, &spec).unwrap();
         let local = client(config());
         let ordered: Vec<_> = local.pack_plan().ordered.iter().map(|p| p.id).collect();
-        assert_eq!(ordered, expected);
+        assert_eq!(ordered, cases[index]);
         let requirements = local.pack_requirements().clone();
         let plan = local.pack_plan().clone();
         let blocks = local.registry_arc();
@@ -93,8 +116,17 @@ fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
         let saved = mw_save::read_world_meta(&dir).unwrap().records;
         let mut cfg = AuthorityConfig::from_saved(&dir, grants.clone());
         cfg.packs.reverse();
+        cfg.thread_mode = sim.map(|sim| ThreadMode::Manual { sim, chunks: 1 });
+        let expected_sim = sim.unwrap_or(1);
         let host = AuthorityService::open(cfg.clone()).unwrap();
+        assert_eq!(host.thread_budget().sim, expected_sim);
         assert_eq!(host.requirements(), &requirements);
+        runtime.block_on(check_requirements(
+            &LiveClient::local(host.clone(), key),
+            Mode::Auto,
+            Transport::Local,
+            &requirements,
+        ));
         let config = mw_play::pack_config_from_requirements(host.requirements()).unwrap();
         assert_eq!(mw_play::resolve_pack_plan(&config).unwrap(), plan);
         assert!(host.dormant_packs().is_empty());
@@ -113,17 +145,12 @@ fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
         );
         let stop = server.shutdown_handle();
         let task = runtime.spawn(server.run());
-        let (_, advertised) = runtime
-            .block_on(client.fetch_requirements(Mode::Tcp, Some("local-look")))
-            .unwrap();
-        assert_eq!(advertised, requirements);
-        let (_, reply) = runtime
-            .block_on(client.handshake_packs(Mode::Tcp, &requirements, Some("local-look")))
-            .unwrap();
-        assert_eq!(
-            reply.verify_for_entry(&requirements).unwrap(),
-            &requirements
-        );
+        runtime.block_on(check_requirements(
+            &client,
+            Mode::Tcp,
+            Transport::Tcp,
+            &requirements,
+        ));
         runtime
             .block_on(client.fetch_scene(Mode::Tcp, OpId(100), pos, None, &*blocks, None))
             .unwrap();
@@ -131,10 +158,12 @@ fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
         runtime.block_on(task).unwrap().unwrap();
         host.tick().unwrap();
         host.save_at_boundary(&dir).unwrap();
+        host.close();
         drop(host);
         let again = AuthorityService::open(cfg).unwrap();
+        assert_eq!(again.thread_budget().sim, expected_sim);
         assert_eq!(again.requirements(), &requirements);
-        drop(again);
+        again.close();
         let after = mw_save::read_world_meta(&dir).unwrap().records;
         for key in ["packs", "packs.active", "profile"] {
             assert_eq!(after.get(key), saved.get(key), "{key}");

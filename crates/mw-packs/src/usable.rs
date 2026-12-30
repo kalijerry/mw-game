@@ -12,6 +12,10 @@ pub fn mark_windows(registry: &mut Registry) -> Result<(), String> {
     let machines: BTreeSet<String> = mw_content::shell_window_blocks()
         .map_err(|e| e.0)?
         .into_iter()
+        .chain([
+            "base:particle_array_controller".into(),
+            "base:particle_array_output".into(),
+        ])
         .collect();
     registry.mark_usable(|name| {
         name == crate::GRINDSTONE || machines.contains(unfaced(name)) || crate::has_site_page(name)

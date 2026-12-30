@@ -2148,6 +2148,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-demo-scene"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-items",
+ "mw-machine",
+ "mw-power",
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-desktop"
 version = "0.2.0"
 dependencies = [
@@ -2164,6 +2177,7 @@ dependencies = [
  "mw-console-gateway",
  "mw-crashdump",
  "mw-crew",
+ "mw-demo-scene",
  "mw-graphics",
  "mw-horizon",
  "mw-hudlayout",
@@ -3133,6 +3147,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-optics",
+ "mw-oredist",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
@@ -3412,6 +3427,7 @@ dependencies = [
  "mw-casting",
  "mw-cheats",
  "mw-circuit",
+ "mw-combat",
  "mw-command",
  "mw-console-gateway",
  "mw-construct",

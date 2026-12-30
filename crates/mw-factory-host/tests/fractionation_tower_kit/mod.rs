@@ -1,10 +1,10 @@
 //! 端到端化工测试中的分馏塔搭建夹具。
 
 use crate::hall_kit::Hall;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 
 /// 按三格塔壁、逐层西侧出口和底座口位搭建，电源由调用方布置。
-pub fn build(hall: &mut Hall, tower: BlockPos, layers: Coord) {
+pub fn build(hall: &mut Hall, tower: BlockPos, layers: i32) {
     let controller = format!("tower_controller_t{layers}");
     let shell = format!("shell_t{layers}");
     let outlet = format!("port_fluid_out_t{layers}");

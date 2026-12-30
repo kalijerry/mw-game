@@ -1,3 +1,5 @@
+//! 生物模拟舱与畜栏食槽的二进制编解码及共用读/写辅助。
+
 use crate::{Pod, Trough};
 use mw_genome::{Accum, Dec, Enc, ACC_UNIT};
 use std::collections::BTreeMap;
@@ -46,6 +48,7 @@ pub(crate) fn read_accs(d: &mut Dec) -> Result<BTreeMap<String, Accum>, String> 
     Ok(out)
 }
 impl Pod {
+    /// 将生物模拟舱状态编码为二进制记录。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1)
             .u64(self.at)
@@ -55,6 +58,7 @@ impl Pod {
         opt(e, &self.paid);
         write_accs(e, &self.accs);
     }
+    /// 从二进制记录解码生物模拟舱状态并校验周期一致性。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let at = d.u64()?;
@@ -76,12 +80,14 @@ impl Pod {
     }
 }
 impl Trough {
+    /// 将食槽存量编码为二进制记录。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1).u32(self.0.len() as u32);
         for (id, n) in &self.0 {
             e.str(id).u32(*n);
         }
     }
+    /// 从二进制记录解码食槽存量，拒绝重复饲料条目。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let mut out = BTreeMap::new();

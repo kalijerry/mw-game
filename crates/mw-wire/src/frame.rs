@@ -1,14 +1,20 @@
+//! 联机消息线框封装（魔数、版本、类型标签、长度与 CRC32 校验）及版本协商。
+
 use crate::{
     codec::{put, Input},
     WireError,
     WireError::*,
 };
+/// 当前线框协议版本号。
 pub const WIRE_VERSION: u16 = 1;
+/// 单个线框允许的最大字节数（含头部与 CRC32 尾部）。
 pub const MAX_FRAME: usize = 1 << 20;
+/// 从本机与对端支持的协议版本列表中选出最高共同版本。
 pub fn negotiate(local: &[u16], remote: &[u16]) -> Option<u16> {
     local.iter().copied().filter(|n| remote.contains(n)).max()
 }
 
+/// 计算输入字节的 CRC32 校验和（反射多项式 `0xedb88320`）。
 pub fn crc32(bytes: &[u8]) -> u32 {
     let mut crc = u32::MAX;
     for b in bytes {
@@ -23,10 +29,15 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 /// Use the wire tags in the golden frames, never a cast of this API enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
+    /// 线上方块名称表更新消息（线标签为 `2`）。
     Table = 1,
+    /// 完整区块快照消息（线标签为 `1`）。
     ChunkFull = 2,
+    /// 区块游程增量消息（线标签为 `3`）。
     ChunkDelta = 3,
+    /// 实体增量批次消息（线标签为 `4`）。
     Entity = 4,
+    /// 客户端请求消息（线标签为 `5`）。
     Request = 5,
     /// 世界环境快照同步消息；预留标签 6、7 供实体表与增量同步（#975）使用。
     Environment = 8,
@@ -87,6 +98,7 @@ impl Kind {
 pub fn seal(version: u16, kind: Kind, payload: &[u8]) -> Vec<u8> {
     try_seal(version, kind, payload).unwrap_or_default()
 }
+/// 按给定版本与消息类型封装载荷为线框；超出 [`MAX_FRAME`] 时返回 [`WireError::TooLarge`]。
 pub fn try_seal(version: u16, kind: Kind, payload: &[u8]) -> Result<Vec<u8>, WireError> {
     let mut out = b"MW".to_vec();
     out.extend(version.to_le_bytes());
@@ -101,6 +113,7 @@ pub fn try_seal(version: u16, kind: Kind, payload: &[u8]) -> Result<Vec<u8>, Wir
     Ok(out)
 }
 
+/// 校验魔数、版本、类型标签、长度与 CRC32，返回 `(version, kind, payload)` 切片。
 pub fn open(frame: &[u8]) -> Result<(u16, Kind, &[u8]), WireError> {
     let mut input = Input::new(frame)?;
     if input.take(2)? != b"MW" {

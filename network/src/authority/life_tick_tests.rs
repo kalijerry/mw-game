@@ -230,3 +230,53 @@ fn low_food_blocks_sprint_flag() {
         .insert(P.0, PlayerDiet::from_text("standard 6").unwrap());
     assert!(st.life.diets.sprint_blocked(P.0));
 }
+
+#[test]
+fn auto_feed_uses_eligible_slots_and_game_time_between_meals() {
+    use mw_items::pack_upgrades::{with_upgrades, Upgrade, UpgradeKind};
+    use mw_items::{Inventory, ItemStack};
+
+    let meals = |st: &AuthorityState| {
+        let inv = st.players.core(P).unwrap().active();
+        let count = |stack: Option<ItemStack>| stack.map_or(0, |s| s.count);
+        (
+            st.life.diets.get(P.0).unwrap().bar(),
+            count(inv.pack.get(0)),
+            count(inv.inv.get(0)),
+            count(inv.inv.get(35)),
+        )
+    };
+
+    for step in [1_000, 3_000] {
+        let mut st = host(Intensity::Standard, 20);
+        let reg = st.players.registry();
+        let berries = ItemStack::new(reg.id("berry").unwrap(), 1);
+        let pouch = ItemStack::new(reg.id("pouch").unwrap(), 1);
+        let pouch = with_upgrades(reg, pouch, &[Upgrade::new(UpgradeKind::Feed)]);
+        let mut core = st.players.core(P).unwrap().clone();
+        core.inv.back.set(0, Some(pouch));
+        core.inv.pack = Inventory::new(9);
+        core.inv.pack.set(0, Some(berries));
+        core.inv.inv.set(0, Some(berries));
+        core.inv.inv.set(35, Some(berries));
+        core.inv.locked.push(35);
+        st.players.state.insert(P.0, core, 0);
+        st.life
+            .diets
+            .state
+            .insert(P.0, PlayerDiet::from_text("standard 10").unwrap());
+
+        run(&mut st, 1_000, 1_000); // 先建立在线基线。
+        assert_eq!(meals(&st), (10, 1, 1, 1));
+        if step == 1_000 {
+            run(&mut st, step, step);
+            assert_eq!(meals(&st), (13, 0, 1, 1), "先吃收纳包的一份");
+            run(&mut st, step, step);
+            assert_eq!(meals(&st), (13, 0, 1, 1), "冷却中不吃第二份");
+            run(&mut st, step, step);
+        } else {
+            run(&mut st, step, step);
+        }
+        assert_eq!(meals(&st), (16, 0, 0, 1), "两种推进步长都保留锁格");
+    }
+}

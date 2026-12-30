@@ -1,0 +1,13 @@
+ui.site.row.plant_air_check = Air quality: {v}
+ui.site.row.plant_filter_outage = Filter outage: {v} game sec until too dirty
+ui.site.row.plant_open_door = Close the door at: {v}
+ui.site.value.plant_air_ready = Meets the cleanliness requirement
+ui.site.value.plant_air_close_doors = Close open doors to restore cleanliness
+ui.site.value.plant_air_install_filter = Install a filter unit
+ui.site.value.plant_air_improve_filter = Add filter capacity or upgrade the filters
+ui.site.value.plant_air_check_power = Check power to the filter units
+ui.site.value.plant_air_recover = Keep filters powered and let the air recover
+ui.site.act.open_door_look = Locate an open door
+ui.site.act.open_door_hide = Hide door outlines
+ui.site.act.open_door_show = Outline open doors
+ui.site.open_door_seen = Open door at {at}, {n} blocks away

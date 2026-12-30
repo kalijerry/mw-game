@@ -64,6 +64,10 @@ impl RecipeWindow {
         let lines = match self.hit(area, page, pointer) {
             Some(Hit::Back) => vec![crate::i18n::tr("ui.lookup.history_back")],
             Some(Hit::Forward) => vec![crate::i18n::tr("ui.lookup.history_forward")],
+            Some(Hit::Recovery) => page
+                .recovery
+                .map(|route| super::recovery::tip(reg, route))
+                .unwrap_or_default(),
             Some(Hit::StationTitle) => vec![
                 station_name(reg, page.station()),
                 crate::i18n::tr("ui.lookup.station_all_hint"),

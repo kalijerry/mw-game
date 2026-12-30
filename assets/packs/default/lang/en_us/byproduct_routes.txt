@@ -1,0 +1,7 @@
+ui.lookup.recovery = Recovery route
+ui.lookup.recovery.hint = Click to view steps that reuse this byproduct.
+ui.lookup.recovery.progress = Recovery step {step}/{total}
+ui.lookup.recovery.partial = Step {step}/{total} · Partial route
+ui.lookup.recovery.recirculates = Step {step}/{total} · Returns byproduct
+ui.lookup.recovery.return_hint = The last step produces this byproduct again. Reuse it in the first step.
+ui.lookup.recovery.backup = A full byproduct output can stop its machine. Leave room or route it out.

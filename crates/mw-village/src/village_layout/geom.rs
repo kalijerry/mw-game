@@ -137,12 +137,30 @@ pub(super) fn rotate_rect(
 }
 
 pub(super) fn entrance_for(bounds: PlotBounds, facing: Facing) -> [Coord; 2] {
-    let mx = (((bounds.min_x as i128) + (bounds.max_x as i128)) / 2) as Coord;
-    let mz = (((bounds.min_z as i128) + (bounds.max_z as i128)) / 2) as Coord;
+    // 向下取整使入口在地块跨零平移时保持同一相对位置。
+    let mx = ((bounds.min_x as i128) + (bounds.max_x as i128)).div_euclid(2) as Coord;
+    let mz = ((bounds.min_z as i128) + (bounds.max_z as i128)).div_euclid(2) as Coord;
     match facing {
         Facing::North => [mx, bounds.min_z],
         Facing::South => [mx, bounds.max_z],
         Facing::West => [bounds.min_x, mz],
         Facing::East => [bounds.max_x, mz],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn entrance_uses_lower_center_for_all_facings() {
+        let x = Coord::MIN + 10;
+        let z = Coord::MIN + 20;
+        let bounds = PlotBounds::from_origin_size(x, z, 4, 6).unwrap();
+
+        assert_eq!(
+            Facing::ALL.map(|facing| entrance_for(bounds, facing)),
+            [[x + 1, z], [x + 3, z + 2], [x + 1, z + 5], [x, z + 2]],
+        );
     }
 }

@@ -37,24 +37,28 @@ impl Sleepers {
 
     /// 刚访问的线 `after` 改变了全局补货计数时，扫描 `resting` 唤醒所有编号大于 `after`
     /// 且不再休眠的下游线，覆盖转发与包装式 `ItemStore`（不依赖外层 `Arc` 地址）。
+    /// 返回仍在休眠的下游线的最大编号，没有下游线时返回 `after`。
     pub(super) fn cascade_after(
         &mut self,
         lines: &[ItemLink],
         after: usize,
         cascade: &mut BinaryHeap<Reverse<usize>>,
-    ) {
-        if self.resting.is_empty() {
-            return;
-        }
+    ) -> usize {
+        let mut upper_bound = after;
         let idle = &self.idle;
         self.resting.retain(|&j| {
-            if j > after && !idle[j].rests(&lines[j], false) {
+            if j <= after {
+                return true;
+            }
+            if idle[j].rests(&lines[j], false) {
+                upper_bound = upper_bound.max(j);
+                true
+            } else {
                 cascade.push(Reverse(j));
                 false
-            } else {
-                true
             }
         });
+        upper_bound
     }
 
     /// 已有前缀有序时，只在追加的尾部乱序时才重排。
@@ -102,6 +106,12 @@ impl Sleepers {
         std::mem::swap(&mut self.ready, &mut ready);
         let mut cursor = 0usize;
         let mut cascade = BinaryHeap::<Reverse<usize>>::new();
+        // 新加入休眠表的线已按编号访问，只有入口已有的休眠线可能在访问位置之后。
+        let mut resting_upper_bound = if self.resting.is_empty() {
+            0
+        } else {
+            lines.len().saturating_sub(1)
+        };
         while cursor < ready.len() || !cascade.is_empty() {
             let i = match (ready.get(cursor).copied(), cascade.peek().copied()) {
                 (Some(r), Some(Reverse(c))) if c < r => {
@@ -123,7 +133,8 @@ impl Sleepers {
                 }
                 (None, None) => break,
             };
-            let ep_before = if managed && !self.resting.is_empty() {
+            let can_cascade = managed && i < resting_upper_bound;
+            let ep_before = if can_cascade {
                 crate::supply::epoch()
             } else {
                 start_epoch
@@ -139,9 +150,8 @@ impl Sleepers {
             } else {
                 self.ready.push(i);
             }
-            if visited && managed && !self.resting.is_empty() && crate::supply::epoch() != ep_before
-            {
-                self.cascade_after(lines, i, &mut cascade);
+            if visited && can_cascade && crate::supply::epoch() != ep_before {
+                resting_upper_bound = self.cascade_after(lines, i, &mut cascade);
             }
         }
         ready.clear();

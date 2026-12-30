@@ -4,6 +4,7 @@
 use mw_items::lookup::{availability, how_to_make, used_for, Stock};
 use mw_items::{FluidRecipe, ItemId, ItemStack, Kind, Recipe, StationBook};
 
+use super::recovery::{self, Recovery};
 use super::sources::{self, is_pseudo, Origin};
 use super::{RecipeWindow, Target, PER_PAGE};
 use crate::recipe_card::grid_cells;
@@ -61,6 +62,7 @@ pub struct Page {
     pub cards: Vec<Card>,
     /// 在查一件物品怎么来、却一条也没有。
     pub no_source: bool,
+    pub(super) recovery: Option<Recovery>,
 }
 
 impl Page {
@@ -246,7 +248,16 @@ impl RecipeWindow {
         book: &StationBook,
     ) -> Option<Page> {
         let v = self.history.current()?;
-        let all = entries(&v.target, data, total, book);
+        let route = match v.target {
+            Target::Item { item, .. } => recovery::trace(data, item, v.recovery),
+            _ => None,
+        };
+        let (recovery, steps) = route.unzip();
+        let all: Vec<_> = if v.recovery {
+            steps.into_iter().flatten().map(Entry::Items).collect()
+        } else {
+            entries(&v.target, data, total, book)
+        };
         let mut categories: Vec<String> = Vec::new();
         for e in &all {
             if !categories.iter().any(|c| c == e.category()) {
@@ -254,7 +265,9 @@ impl RecipeWindow {
             }
         }
         // 合成排第一，工位按标识，配方之外的来历排最后。
-        categories.sort_by_key(|c| (is_pseudo(c), c != CRAFTING, c.clone()));
+        if !v.recovery {
+            categories.sort_by_key(|c| (is_pseudo(c), c != CRAFTING, c.clone()));
+        }
         let category = v.category.min(categories.len().saturating_sub(1));
         let here: Vec<&Entry> = all
             .iter()
@@ -269,6 +282,7 @@ impl RecipeWindow {
             .map(|e| card(e, data, total, own, book))
             .collect();
         Some(Page {
+            recovery,
             no_source: all.is_empty() && matches!(v.target, Target::Item { uses: false, .. }),
             categories,
             category,

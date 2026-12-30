@@ -8,8 +8,11 @@ use mw_play::{parse_station_core, parse_station_valve, SiteAction, SiteValue, SC
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::Coord;
 
-/// 按钮文字；不是停堆按钮为 `None`。
+/// 发电站的告警定位与停堆按钮文字。
 pub(super) fn label(key: &str) -> Option<String> {
+    if bottleneck_pos(key).is_some() {
+        return Some(tr("power.bottleneck.locate"));
+    }
     if let Some((number, _, want)) = parse_station_valve(key) {
         let text = match want {
             0 => "ui.site.act.scram",
@@ -25,8 +28,15 @@ pub(super) fn label(key: &str) -> Option<String> {
     Some(tr_args(text, &[("n", &number.to_string())]))
 }
 
-/// 停着的设备那一行：键里带着种类和台数。不是这种行为 `None`。
+/// 发电站的停工汇总和逐台告警文字。
 pub(super) fn row(key: &str, value: &SiteValue) -> Option<String> {
+    if let ("station_bottlenecks_hidden", SiteValue::Text(count)) = (key, value) {
+        return Some(format!("{} · {count}", tr("power.bottleneck.more")));
+    }
+    if let (Some([x, y, z]), SiteValue::Key(reason)) = (bottleneck_pos(key), value) {
+        let reason = tr(reason);
+        return Some(format!("{reason} · {x}, {y}, {z}"));
+    }
     let (kind, n) = key.strip_prefix("station_idle.")?.rsplit_once('.')?;
     let SiteValue::Key(why) = value else {
         return None;
@@ -34,6 +44,17 @@ pub(super) fn row(key: &str, value: &SiteValue) -> Option<String> {
     let why = tr(&format!("ui.site.value.{why}"));
     let line = format!("ui.site.row.station_idle.{kind}");
     Some(tr_args(&line, &[("n", n), ("v", &why)]))
+}
+
+/// 告警行和定位按钮共用的 64 位坐标。
+pub(super) fn bottleneck_pos(key: &str) -> Option<[Coord; 3]> {
+    let mut axes = key.strip_prefix("bottleneck:")?.split_whitespace();
+    let pos = [
+        axes.next()?.parse().ok()?,
+        axes.next()?.parse().ok()?,
+        axes.next()?.parse().ok()?,
+    ];
+    axes.next().is_none().then_some(pos)
 }
 
 /// 按下 `key` 要改的堆芯与设定；不是停堆按钮为空。

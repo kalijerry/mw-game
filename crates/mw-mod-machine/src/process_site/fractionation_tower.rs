@@ -43,7 +43,7 @@ pub(super) const TOWER_4: ProcessSpec = spec(TOWERS[2], &[4000; 5]);
 pub(super) const TOWER_5: ProcessSpec = spec(TOWERS[3], &[4000; 5]);
 
 #[derive(Clone)]
-pub(super) struct TowerOutlets {
+pub(crate) struct TowerOutlets {
     layers: u8,
     fractions: [Option<u32>; 5],
     residues: [Option<u32>; 3],
