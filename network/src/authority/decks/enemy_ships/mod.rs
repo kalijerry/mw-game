@@ -3,6 +3,7 @@
 pub(in crate::authority) mod blueprints;
 mod condition;
 pub(in crate::authority) mod encounter;
+pub(super) mod salvage;
 mod spawn;
 mod step;
 mod wire;
@@ -115,6 +116,7 @@ pub(in crate::authority) struct EnemyShips {
     pub(super) ships: BTreeMap<SpaceKey, EnemyShip>,
     pub(super) seen_sectors: BTreeSet<(Coord, Coord)>,
     pub(super) next_check_ms: u64,
+    pending_salvage: BTreeMap<(Coord, Coord), salvage::Wreck>,
 }
 
 impl EnemyShips {
@@ -126,7 +128,11 @@ impl EnemyShips {
     }
 
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        if self.ships.is_empty() && self.seen_sectors.is_empty() && self.next_check_ms == 0 {
+        if self.ships.is_empty()
+            && self.seen_sectors.is_empty()
+            && self.next_check_ms == 0
+            && self.pending_salvage.is_empty()
+        {
             return Ok(());
         }
         store.write_state(ENEMY_DOMAIN, &wire::encode(self))?;
@@ -186,6 +192,7 @@ mod tests {
             next_check_ms: 4000,
             seen_sectors: BTreeSet::from([(0, 1), (-2, 5)]),
             ships: BTreeMap::new(),
+            pending_salvage: BTreeMap::new(),
         };
         let key = SpaceKey(7);
         state.ships.insert(

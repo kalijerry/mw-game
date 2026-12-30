@@ -13,7 +13,9 @@ use mw_runtime::System;
 use mw_world::{delta, BlockId, AIR};
 use pack::Host;
 
-pub use mw_mod_gear::host::{AreaReport, AreaStop};
+#[cfg(feature = "machine")]
+pub use mw_machine::is_device_block;
+pub use mw_mod_gear::host::{AreaReport, AreaStop, ProtectedKind};
 
 /// 存档域名。
 pub const AREA_DOMAIN: &str = "area_builder";
@@ -26,6 +28,10 @@ pub trait AreaWorld {
     fn set(&mut self, cell: Cell, block: BlockId);
     /// 建造器可以搬动的格返回它对应的物品；机器、容器、液体、多格方块等返回 `None`。
     fn movable(&self, cell: Cell, block: BlockId) -> Option<ItemId>;
+    /// 这里的方块是否属于清除与替换时默认跳过的箱机。
+    fn protected_kind(&self, _cell: Cell, _block: BlockId) -> Option<ProtectedKind> {
+        None
+    }
     /// 可以用建造器整片放置的方块返回它对应的物品。
     fn placeable(&self, block: BlockId) -> Option<ItemId>;
     /// 物品放下去是哪个方块。
@@ -178,7 +184,10 @@ impl AreaTool {
                     let cell = [x, y, z];
                     let old = world.block(cell).ok_or(AreaError::Unloaded)?;
                     let touched = op != AreaOp::Fill && old != AIR && old != block;
-                    if touched && world.movable(cell, old).is_none() {
+                    if touched
+                        && world.protected_kind(cell, old).is_none()
+                        && world.movable(cell, old).is_none()
+                    {
                         fixed += 1;
                     }
                 }

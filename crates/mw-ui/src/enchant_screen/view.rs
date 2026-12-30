@@ -35,7 +35,7 @@ impl EnchantTab {
     }
 }
 
-/// 重铸融合台的三项子操作模式。
+/// 重铸融合台的四项子操作模式。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ReforgeMode {
     /// 印模拓印（`imprints_used < 2`）。
@@ -45,18 +45,21 @@ pub enum ReforgeMode {
     Upgrade,
     /// 跨装备/卷轴转移。
     Transfer,
+    /// 词条重铸池与锁定预览。
+    Pool,
 }
 
 impl ReforgeMode {
     /// 全部子模式固定顺序。
-    pub const ALL: [ReforgeMode; 3] = [Self::Imprint, Self::Upgrade, Self::Transfer];
+    pub const ALL: [ReforgeMode; 4] = [Self::Imprint, Self::Upgrade, Self::Transfer, Self::Pool];
 
-    /// 模式下标（0..3）。
+    /// 模式下标（0..4）。
     pub const fn index(self) -> usize {
         match self {
             Self::Imprint => 0,
             Self::Upgrade => 1,
             Self::Transfer => 2,
+            Self::Pool => 3,
         }
     }
 
@@ -66,6 +69,7 @@ impl ReforgeMode {
             Self::Imprint => "ui.enchant.reforge.imprint",
             Self::Upgrade => "ui.enchant.reforge.upgrade",
             Self::Transfer => "ui.enchant.reforge.transfer",
+            Self::Pool => "ui.enchant.reforge.pool",
         }
     }
 }
@@ -237,6 +241,9 @@ pub struct EnchantView {
     pub reforge_mode: ReforgeMode,
     pub selected_affix: Option<String>,
     pub reforge_preview: Option<ReforgePreviewView>,
+    /// 重铸池模式下的已锁定词条 ID 列表与候选池预览。
+    pub locked_affixes: Vec<String>,
+    pub reforge_pool_preview: Option<super::pool_view::ReforgePoolPreviewView>,
     /// 祛魔解刻词条明细与最近一次操作结果提示。
     pub cleanse_entries: Vec<CleanseEntryView>,
     pub feedback: Option<(bool, String)>,
@@ -259,6 +266,8 @@ pub enum EnchantCmd {
     SetReforgeMode(ReforgeMode),
     /// 选中某条词条（融合或祛魔）。
     SelectAffix(String),
+    /// 切换重铸池模式下的锁定词条。
+    ToggleReforgeLock(String),
     /// 执行重铸融合操作（拓印/升阶/转移）。
     ApplyReforge {
         mode: ReforgeMode,

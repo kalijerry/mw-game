@@ -1,3 +1,5 @@
+//! 队伍与领地注册表的序列化与反序列化。
+
 use crate::{Col, PlayerId, Registry, Team, TeamId, Tier};
 use serde::Deserialize;
 
@@ -10,6 +12,7 @@ struct Records(
     Vec<(Col, TeamId)>,
 );
 impl Registry {
+    /// 将注册表序列化为带版本号的字节数组，派生计数不落盘。
     pub fn to_bytes(&self) -> Vec<u8> {
         // Sorted pairs also preserve composite keys. Derived counters are omitted.
         serde_json::to_vec(&(
@@ -21,6 +24,7 @@ impl Registry {
         ))
         .expect("finite registry")
     }
+    /// 从序列化字节恢复注册表并重建成员与区块计数，数据非法时返回错误。
     pub fn from_bytes(b: &[u8]) -> Result<Self, String> {
         let Records(v, last, teams, people, cols) =
             serde_json::from_slice(b).map_err(|e| e.to_string())?;

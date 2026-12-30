@@ -23,7 +23,14 @@ pub fn run_life(views: &LifeViews<'_>, req: &LifeRequest) -> Result<Outcome<Life
         parts.push(check(views, req, domain, &mut plans)?);
     }
     let merged = merge_allowed(table.allowed, parts, &req.expect, views)?;
-    let mut stages = LifeStages::default();
+    let mut stages = LifeStages {
+        last_hit: plans
+            .vitals
+            .iter()
+            .rev()
+            .find_map(|plan| plan.outcome.hits.last().copied()),
+        ..LifeStages::default()
+    };
     for &domain in table.apply {
         apply(views, domain, &plans, &mut stages)?;
     }

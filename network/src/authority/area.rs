@@ -200,7 +200,8 @@ fn apply(
     let sets: Vec<_> = world.writes.into_iter().collect();
     for (pos, _) in &sets {
         ensure!(
-            st.grants.can_edit(ticket, chunk_of_block(pos)).is_some(),
+            st.grants.can_edit(ticket, chunk_of_block(pos)).is_some()
+                && st.claims_allow_edit(player, *pos),
             "有一部分不归你编辑"
         );
     }

@@ -4,7 +4,7 @@
 //! 注意：`SourceBook` 只记录物品投料与工位方块，不包含流体投料、产出件数与工时；
 //! 因此该路径仅用于 `--plan` 展示，不改动 `know::Book` 的运行时估价。
 
-use mw_autoplay::bot::Bot;
+use crate::bot::Bot;
 use mw_items::source::{Source, SourceBook, Way as SourceWay};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -13,13 +13,13 @@ const MAX_DEPTH: usize = 12;
 const PLANT_NOTE: &str = "ui.source.plant";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct StepNode {
-    pub(super) label: String,
-    pub(super) inputs: Vec<(String, u32)>,
+struct StepNode {
+    label: String,
+    inputs: Vec<(String, u32)>,
 }
 
 /// 解析 `ui.source.plant` 条目：末项为工位方块，其余按出现次数汇总为物品投料。
-pub(super) fn decode_plant_source(source: &Source) -> Option<(&str, Vec<(String, u32)>)> {
+fn decode_plant_source(source: &Source) -> Option<(&str, Vec<(String, u32)>)> {
     if source.way != SourceWay::Plant || source.note != PLANT_NOTE || source.needs.is_empty() {
         return None;
     }
@@ -36,7 +36,7 @@ pub(super) fn decode_plant_source(source: &Source) -> Option<(&str, Vec<(String,
 }
 
 /// 按确定性规则挑选不与 `visiting` 形成循环的整厂工序。
-pub(super) fn pick_plant_node(
+fn pick_plant_node(
     sources: &SourceBook,
     item: &str,
     visiting: &BTreeSet<String>,
@@ -66,7 +66,7 @@ pub(super) fn pick_plant_node(
 }
 
 /// 结合 `bot.book` 与 `mw_play::source_book` 渲染 `item` 的做法树。
-pub(super) fn format_plan_with_plants(bot: &Bot, sources: &SourceBook, item: &str) -> String {
+pub fn format_plan_with_plants(bot: &Bot, sources: &SourceBook, item: &str) -> String {
     format_plan(item, &|name, visiting| {
         let cost = bot.book.cost(name);
         if cost.is_finite() {
