@@ -21,9 +21,11 @@ fn unpack<T: DeserializeOwned + Serialize>(tag: u8, bytes: &[u8]) -> Result<T, D
 macro_rules! record {
     ($ty:ty, $tag:literal, $valid:expr) => {
         impl $ty {
+            /// 将账本编码为带版本字节与类型标识的紧凑字节序列。
             pub fn encode(&self) -> Vec<u8> {
                 pack($tag, self)
             }
+            /// 从带版本字节与类型标识的字节序列解码并校验账本。
             pub fn decode(bytes: &[u8]) -> Result<Self, DataError> {
                 let state: Self = unpack($tag, bytes)?;
                 if !$valid(&state) {

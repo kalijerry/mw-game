@@ -16,16 +16,20 @@ impl AuthorityState {
             return Ok(());
         };
         for slot in slots {
-            if self.eat_slot(player, slot, now)? {
+            if self.eat_at(player, LifeAction::Eat { slot }, now)? {
                 break;
             }
         }
         Ok(())
     }
 
-    /// 服务端替玩家吃第 `slot` 格的一份（超出主背包往后数收纳包）；吃不下返回假。
-    pub(super) fn eat_slot(&mut self, player: PlayerId, slot: u16, now: u64) -> Result<bool> {
-        let action = LifeAction::Eat { slot };
+    /// 服务端替玩家进食，同时提交背包与饮食差量，正式提交后才记录进食时间。
+    pub(super) fn eat_at(
+        &mut self,
+        player: PlayerId,
+        action: LifeAction,
+        meal_at_ms: u64,
+    ) -> Result<bool> {
         let Ok(done) = self.run_views(player, OpId(0), action, &[], &[])? else {
             return Ok(false);
         };
@@ -33,12 +37,12 @@ impl AuthorityState {
         let mut parts = Vec::new();
         parts.extend(self.player_part(player, &items));
         parts.extend(self.life.diets.part(player.0, &diet));
-        let who = (player, OpId(0), now, Digest(0));
-        self.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
         let at = self.world.now_ms();
+        let who = (player, OpId(0), at, Digest(0));
+        self.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
         self.players.commit_stage(items, at);
         self.life.diets.commit(diet, at);
-        self.life.diets.mark_ate(player.0, at);
+        self.life.diets.mark_ate(player.0, meal_at_ms);
         Ok(true)
     }
 

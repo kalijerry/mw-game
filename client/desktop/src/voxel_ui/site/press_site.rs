@@ -15,6 +15,9 @@ impl VoxelUi {
             ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
+        if site_station::bottleneck_pos(&action.key).is_some() {
+            return None;
+        }
         if let Some(said) = press_infusion::missing(
             &action.key,
             &self.site_at.as_ref()?.on_table,

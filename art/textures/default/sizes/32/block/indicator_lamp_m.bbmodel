@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "indicator_lamp_m",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"name": "surface",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				}
+			},
+			"type": "cube",
+			"uuid": "08870f6a-c48f-4f06-b70f-8e987a90e02a"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"08870f6a-c48f-4f06-b70f-8e987a90e02a"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "indicator_lamp_m.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "c3fe6daa-62c4-47bb-9129-cf287d81aaa0",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOUlEQVR4nO2X4QnCMBCFX0JEEOwExQnsAK6i83UWB9AJpAuoWJD+qFwxksbW3tWEIvj+NPau9z1zUi9qC9wwoTQmlrGLTY3FErhfgXlMoGXsFUr6rN2Ae40F9xnGLsiVvwNHhUsI8LpG0sEoWwZsggvfNbe+V67aJgZ/hMeAcBLV6ttNHRs+ZMJIC6U4zT7FC6yqaO+BdADOzRllIBUUluSaMQX7ttnNozWnHToUvCvG2Qk9lMCFS3KELThL6omf0ZhY+m8Av9SCFIdZiByRgQJZxQX4Mf/Z0W/CAlnlFud8Sw6cxG4Bt6A0V3MTuYUlcJJ4HpACxDuwrpHkzeAaVlTTzoUfDcQw0QcntVrgjuWNCRXGgAv3R3/jBrpMhLHwznhrwfUJjXk062IYu7BnNXtiiawXY/I/owc+tniTgzr1GAAAAABJRU5ErkJggg=="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}

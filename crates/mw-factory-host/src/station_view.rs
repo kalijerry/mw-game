@@ -49,9 +49,12 @@ impl FactoryState {
     ) -> Option<MachineOverview> {
         let block = world.block(pos)?;
         self.powerplants.is_console(block).then(|| {
-            self.industry
-                .shop
-                .overview(pos, STATION_RADIUS, |p| allowed([p.x, p.y, p.z]))
+            self.industry.shop.overview_with_bottlenecks(
+                pos,
+                STATION_RADIUS,
+                |p| allowed([p.x, p.y, p.z]),
+                Some(&|p| self.plant_device_running(p).is_none()),
+            )
         })
     }
 }

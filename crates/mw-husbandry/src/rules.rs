@@ -1,35 +1,61 @@
+//! 蜂种规则、产物定义与蜂个体基因属性求值。
+
 use mw_genome::{Fallbacks, Genome, MutationTable, Schema, Window};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 单个蜂种产物的配置。
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Product {
+    /// 产物物品 ID。
     pub item: String,
+    /// 每周期千分件基础速率。
     pub rate_milli: u32,
+    /// 单周期产出数量上限；`None` 表示不限上限。
     pub cap_items: Option<u32>,
+    /// 若属于金属产物，记录用于能耗预算校验的金属标识。
     pub metal: Option<String>,
 }
+
+/// 单个蜂种的基础定义。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BeeSpecies {
+    /// 蜂种等位基因 ID。
     pub allele: String,
+    /// 适宜温湿度中心窗口（未叠加耐受基因）。
     pub center: Window,
+    /// 产物列表。
     pub products: Vec<Product>,
+    /// 缺失时回退到的基础蜂种等位基因 ID（若有）。
     pub fallback: Option<String>,
 }
+
+/// 完整蜂种规则集合（基因表、突变表、物种列表与周期时长）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BeeRules {
+    /// 蜂的基因表。
     pub schema: Schema,
+    /// 蜂种突变表。
     pub mutations: MutationTable,
+    /// 按基因表 `species` 位点等位基因顺序排列的蜂种列表。
     pub species: Vec<BeeSpecies>,
+    /// 单个工作周期时长（毫秒）。
     pub cycle_ms: u32,
     pub(crate) values: BTreeMap<String, Vec<u32>>,
 }
+
+/// 蜂个体基因组表达出的运行属性快照。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BeeStats {
+    /// 表达出的蜂种在 [`BeeRules::species`] 中的下标。
     pub species: usize,
+    /// 表达出的工效百分比。
     pub work_percent: u32,
+    /// 基础寿命周期数（未计入寿命模块）。
     pub life_cycles: u32,
+    /// 换代时产出的雄蜂数量。
     pub drones: u32,
+    /// 叠加耐受基因后的适宜温湿度窗口。
     pub window: Window,
 }
 
@@ -52,6 +78,7 @@ struct InputSpecies {
 }
 
 impl BeeRules {
+    /// 从 JSON 字符串解析并校验蜂种规则。
     pub fn from_json(s: &str) -> Result<Self, String> {
         let data: Input = serde_json::from_str(s).map_err(|e| e.to_string())?;
         let schema = Schema::from_json(&data.schema.to_string())?;
@@ -145,6 +172,7 @@ impl BeeRules {
         })
     }
 
+    /// 根据蜂个体基因组计算表达出的蜂种与运行属性。
     pub fn stats(&self, g: &Genome) -> BeeStats {
         let expressed = |id| g.expressed(&self.schema, self.schema.locus(id).unwrap()) as usize;
         let value = |id| self.values[id][expressed(id)];
@@ -163,6 +191,7 @@ impl BeeRules {
         }
     }
 
+    /// 构造全部带 `fallback` 蜂种组成的等位基因回退映射。
     pub fn fallbacks(&self) -> Fallbacks {
         Fallbacks(
             self.species

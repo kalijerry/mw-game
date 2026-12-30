@@ -32,6 +32,8 @@ pub struct MapState {
     pub show_docks: bool,
     pub show_deaths: bool,
     pub show_waypoints: bool,
+    /// 告警定位点及其过期时间，只保留最近一次。
+    pub(super) bottleneck_pin: Option<([Coord; 3], f64)>,
     /// 左侧「领地与队伍」抽屉是否展开。
     pub claims_drawer_open: bool,
     /// 是否处于点击大地图区块直接圈地/取消圈地模式。
@@ -53,6 +55,7 @@ impl Default for MapState {
             show_docks: true,
             show_deaths: true,
             show_waypoints: true,
+            bottleneck_pin: None,
             claims_drawer_open: false,
             claim_edit: false,
             group_filter: None,

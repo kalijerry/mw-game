@@ -5,16 +5,25 @@ use serde_json::{json, Value};
 /// 一批帧时间（微秒）的汇总。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FrameStats {
+    /// 样本帧数。
     pub count: usize,
+    /// 平均帧耗时，毫秒。
     pub avg_ms: f64,
+    /// 最短帧耗时，毫秒。
     pub min_ms: f64,
+    /// 最长帧耗时，毫秒。
     pub max_ms: f64,
+    /// 第 50 百分位帧耗时，毫秒。
     pub p50_ms: f64,
+    /// 第 95 百分位帧耗时，毫秒。
     pub p95_ms: f64,
+    /// 第 99 百分位帧耗时，毫秒。
     pub p99_ms: f64,
+    /// 平均帧率。
     pub fps: f64,
     /// 最慢 1% 帧的平均帧率。
     pub low1_fps: f64,
+    /// 帧耗时标准差，毫秒。
     pub stddev_ms: f64,
 }
 
@@ -28,6 +37,7 @@ pub fn percentile(sorted: &[u64], p: f64) -> u64 {
 }
 
 impl FrameStats {
+    /// 从一组微秒级帧耗时样本计算统计汇总；空样本返回默认值。
     pub fn from_micros(samples: &[u64]) -> Self {
         if samples.is_empty() {
             return Self::default();
@@ -60,6 +70,7 @@ impl FrameStats {
         }
     }
 
+    /// 转为保留三位小数的 JSON 对象。
     pub fn to_json(&self) -> Value {
         let r = |v: f64| (v * 1000.0).round() / 1000.0;
         json!({

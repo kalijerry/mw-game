@@ -1,5 +1,6 @@
 //! 能源与核电控制台的 `SitePage` → `PowerView` 映射。
 
+use super::super::site_station::bottleneck_pos;
 use super::{parse_pair_ratio, split_label_val};
 use mw_play::{SiteAction, SitePage, SiteValue};
 use mw_ui::i18n::tr;
@@ -36,6 +37,31 @@ pub(super) fn build(
                 output_value = format!("{t} W");
                 has_output = t.trim().parse::<f64>().is_ok_and(|n| n > 0.0);
             }
+            continue;
+        }
+        if let (Some([x, y, z]), SiteValue::Key(reason)) = (bottleneck_pos(key), val) {
+            units.push(PowerUnitView {
+                label: format!("{x}, {y}, {z}"),
+                status: String::new(),
+                tone: Tone::Blocked,
+                detail: Some(tr(reason)),
+                action_idx: actions.iter().position(|action| &action.key == key),
+                danger_action: false,
+            });
+            continue;
+        }
+        if key == "station_bottlenecks_hidden" {
+            units.push(PowerUnitView {
+                label: tr("power.bottleneck.more"),
+                status: match val {
+                    SiteValue::Text(count) => count.clone(),
+                    _ => String::new(),
+                },
+                tone: Tone::Quiet,
+                detail: None,
+                action_idx: None,
+                danger_action: false,
+            });
             continue;
         }
         if key.starts_with("station_idle.") {

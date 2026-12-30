@@ -261,6 +261,11 @@ impl PlantSite {
                 Some(_) => Vec::new(),
             },
             open_doors: hall.open_doors.len(),
+            open_door_coords: if hall.formed.is_some() && !checking {
+                hall.open_doors.iter().copied().collect()
+            } else {
+                Vec::new()
+            },
             formed: hall.formed.is_some(),
             gaps: hall.gaps.clone(),
             missing: hall
@@ -268,6 +273,8 @@ impl PlantSite {
                 .as_ref()
                 .map_or_else(Vec::new, |a| a.missing.clone()),
             cleanliness: hall.air.percent(),
+            filter_outage_ms: hall.filter_outage_ms(checking, self.remainder_ms),
+            filter_ceiling: hall.assessment.as_ref().map(|a| a.ceiling),
             required: hall.required,
             depth: hall.depth,
             trial: hall.trial.left.div_ceil(20),
