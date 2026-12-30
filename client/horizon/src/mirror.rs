@@ -40,8 +40,20 @@ fn may_show(frame: &Uniforms) -> bool {
         .into_iter()
         .fold(0., f32::max);
     let tilt = middle.y.clamp(-1., 1.).asin();
-    let [_, eye, _, near] = frame.eye;
-    let highest = (frame.field[3] - eye).max(0.).atan2(near);
+    let [x, eye, z, near] = frame.eye;
+    let mut highest = (frame.field[3] - eye).max(0.).atan2(near);
+    if frame.rings[3] > 0. {
+        // 外层只能在细场出口或视距截止处出现，用最近边距估计其最大仰角。
+        let [left, back, cell, _] = frame.field;
+        let width = crate::SIZE as f32 * cell;
+        let room = (x - left).min(z - back);
+        let room = room.min((left + width - x).min(back + width - z));
+        let mut start = frame.detail[0] * cell;
+        if room >= 0. {
+            start = start.min(room);
+        }
+        highest = highest.max((frame.rings[2] - eye).max(0.).atan2(start));
+    }
     tilt + spread > 0. && tilt - spread < highest
 }
 
@@ -86,7 +98,7 @@ mod tests {
     use bytemuck::Zeroable;
 
     /// 在水下 `eye` 高处仰着 `tilt` 度看，最高的山头高 300。
-    fn seen(eye: f32, tilt: f32) -> bool {
+    fn seen(eye: f32, tilt: f32, rings: [f32; 4]) -> bool {
         let forward = Vec3::new(0., tilt.to_radians().sin(), -tilt.to_radians().cos());
         let up = Vec3::new(0., forward.z.abs(), forward.y);
         let proj = Mat4::perspective_rh(70f32.to_radians(), 1.6, 0.05, 4000.);
@@ -94,16 +106,25 @@ mod tests {
         may_show(&Uniforms {
             inv_eye_proj: back.to_cols_array_2d(),
             eye: [0., eye, 0., 200.],
-            field: [0., 0., 0., 300.],
+            field: [-2048., -2048., 4., 300.],
+            detail: [480., 0., 0., 0.],
+            rings,
             ..Uniforms::zeroed()
         })
     }
 
     #[test]
     fn looking_steeply_down_at_the_water_skips_the_far_hills() {
-        assert!(seen(50., 0.) && seen(50., 40.), "平视水面");
-        assert!(seen(50., 80.), "山头仰角 51 度，画面下沿还够得到");
-        assert!(!seen(280., 80.), "山头只高一点，低头看水");
-        assert!(!seen(50., -80.), "朝下看");
+        let rings = [0.; 4];
+        assert!(seen(50., 0., rings) && seen(50., 40., rings), "平视水面");
+        assert!(seen(50., 80., rings), "山头仰角 51 度，画面下沿还够得到");
+        assert!(!seen(280., 80., rings), "山头只高一点，低头看水");
+        assert!(!seen(50., -80., rings), "朝下看");
+    }
+
+    #[test]
+    fn distant_peaks_expand_the_mirror_bounds_only_when_loaded() {
+        assert!(seen(500., 58., [0., 0., 900., 1.]));
+        assert!(!seen(500., 58., [0., 0., 900., 0.]));
     }
 }
