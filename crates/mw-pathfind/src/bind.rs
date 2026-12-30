@@ -1,22 +1,31 @@
+//! 隧道绑定图与有向环检测。
+
 use crate::MAX_EXITS;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+/// 隧道绑定或校验失败的原因。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BindError {
+    /// 绑定会形成有向环，携带以最小节点编号开头的环路径。
     Cycle(Vec<u32>),
+    /// 入口或出口节点未加入图中。
     Unknown,
+    /// 入口的出口数量已达到 [`MAX_EXITS`] 上限。
     TooManyExits,
 }
 
+/// 维护隧道入口到出口的有向图并阻止成环。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TunnelGraph {
     edges: BTreeMap<u32, BTreeSet<u32>>,
 }
 
 impl TunnelGraph {
+    /// 创建空的隧道绑定图。
     pub fn new() -> Self {
         Self::default()
     }
+    /// 向图中登记节点编号，已存在时保持原有边不变。
     pub fn add_node(&mut self, id: u32) {
         self.edges.entry(id).or_default();
     }
@@ -33,6 +42,7 @@ impl TunnelGraph {
         Ok(())
     }
 
+    /// 检查将 `entrance` 绑定到 `exit` 是否合法且不引入有向环。
     pub fn can_bind(&self, entrance: u32, exit: u32) -> Result<(), BindError> {
         self.endpoints(entrance, exit)?;
         let mut queue = VecDeque::from([exit]);
@@ -59,6 +69,7 @@ impl TunnelGraph {
         }
         Ok(())
     }
+    /// 校验无环及出口上限后添加从 `entrance` 到 `exit` 的绑定边。
     pub fn bind(&mut self, entrance: u32, exit: u32) -> Result<(), BindError> {
         self.can_bind(entrance, exit)?;
         self.restore_edge(entrance, exit)
@@ -70,6 +81,7 @@ impl TunnelGraph {
         self.edges.get_mut(&entrance).unwrap().insert(exit);
         Ok(())
     }
+    /// 移除从 `entrance` 到 `exit` 的绑定边，若边原本存在则返回 `true`。
     pub fn unbind(&mut self, entrance: u32, exit: u32) -> bool {
         self.edges
             .get_mut(&entrance)

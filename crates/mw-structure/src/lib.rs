@@ -21,6 +21,7 @@ mod blueprint;
 pub mod catalyst_forge_blueprint;
 mod check;
 mod data;
+pub mod deposit_extractor_blueprint;
 mod event;
 pub mod gyro_forge_blueprint;
 mod incremental;

@@ -1,10 +1,15 @@
-//! 油田地面集输的现场接线：方块增删告诉井账，右键设备说一句它接得怎么样。
+//! 油田的宿主接线：读取井位勘测结果、跟踪集输设备增删、报告集输状态。
 //!
-//! 单机与服务端共用这一层；规则在 `mw_fluidfield::gathering`。
+//! 集输与储层规则来自 `mw-fluidfield`。
 
 use crate::{Industry, UseHandler};
 use mw_fluidfield::gathering::{self, Station};
-use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
+use mw_fluidfield::reservoir::Reservoir;
+use mw_fluidfield::{Field, FieldMap};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, WorldEvent};
+use mw_worldgen::LatticeFields;
+
+pub use mw_fluidfield::reservoir::{Bit as WellBit, Mud as WellMud};
 
 const BLOCKS: [(&str, Station); 3] = [
     ("base:oil_gathering_station", Station::Gathering),
@@ -14,6 +19,18 @@ const BLOCKS: [(&str, Station); 3] = [
 
 /// 运行中但油井减产的原因码；`reason_item` 带逗号分隔的原因标识。
 pub const OIL_SHORT: u8 = 60;
+
+/// 按世界种子查询目标列的地下流体田。空田返回 `None`。
+pub fn survey_field(seed: i64, x: Coord, z: Coord) -> Option<Field> {
+    LatticeFields::new(seed).field_at(x, z)
+}
+
+/// 勘测目标列的原油储层，无原油时返回 `None`。
+pub fn survey_oil(seed: i64, x: Coord, z: Coord) -> Option<Reservoir> {
+    survey_field(seed, x, z)
+        .filter(|field| field.fluid == "crude_oil")
+        .map(|field| Reservoir::of(&field))
+}
 
 impl crate::FactoryState {
     /// 按版本规则关掉油田集输减产。

@@ -109,6 +109,51 @@ class NamingTests(unittest.TestCase):
         self.assertIn(3, rules)
 
 
+class ModelAttributionTests(unittest.TestCase):
+    model = ('{\n  "meta": {"format_version": "5.0", "model_format": "free"},\n'
+             '  "elements": [],\n\t"ai_used": true,\n\t"ai_agents": "zq403x"\n}\n')
+
+    def inspect(self, text, name="art/model.bbmodel"):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            with patch("model_attribution.MODEL_AGENT_CREDITS", {names.fingerprint("zq403x")}):
+                return names.inspect_files([path], root=root, rules=NamingTests.rules)
+
+    def test_registered_root_value_and_line_numbers(self):
+        self.assertEqual(self.inspect(self.model), [])
+        self.assertEqual(self.inspect(self.model.rstrip()), [])
+        with_name = self.model.replace('  "elements": [],', '  "elements": [{"name": "zq403x"}],')
+        self.assertEqual(self.inspect(with_name), ["art/model.bbmodel 第 3 行需复核独立命名"])
+        nested = self.model.replace('  "elements": [],', '  "elements": [{\n    "ai_agents": "zq403x"\n  }],')
+        self.assertEqual(self.inspect(nested), ["art/model.bbmodel 第 4 行需复核独立命名"])
+
+    def test_reject_unverified_fields(self):
+        for text in (
+            self.model.replace('"zq403x"', '"zq403x, note"'),
+            self.model.replace('"ai_used": true', '"ai_used": false'),
+            self.model.replace('"ai_used": true', '"ai_used": 1'),
+            self.model.replace('"elements": [],', '"elements": [], "ai_used": false,'),
+            self.model.replace('"elements": [],', '"elements": [], "ai_agents": "",'),
+            self.model.replace('\t"ai_agents": "zq403x"', '  "extra": {\n    "ai_agents": "zq403x"\n  }'),
+            self.model.replace('"ai_agents": "zq403x"', '"ai_agents": "zq403x", "name": "q8y"'),
+            self.model.replace('"format_version": "5.0"', '"format_version": "4.0"'),
+            self.model.replace('"elements": []', '"elements": {}'),
+            self.model.replace('"elements": []', '"elements": [NaN]'),
+            '{"extra": ' + self.model,
+            self.model.rstrip()[:-1],
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(len(self.inspect(text)), 1)
+
+    def test_file_path_and_other_file_types_are_still_checked(self):
+        self.assertEqual(len(self.inspect(self.model, "art/zq403x.bbmodel")), 1)
+        self.assertEqual(len(self.inspect(self.model, "art/model.json")), 1)
+        self.assertEqual(len(self.inspect(self.model, "docs/model.bbmodel")), 1)
+
+
 class AttributionTests(unittest.TestCase):
     target = "[zq403x](https://example.test/dev)"
     session = "Zq403x-Session: https://example.test/session_"

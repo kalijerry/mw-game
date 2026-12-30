@@ -2,7 +2,7 @@
 //!
 //! Deterministic route planning. Runtime inputs are plain graph snapshots.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 pub mod bind;
 pub mod cache;
 pub mod components;

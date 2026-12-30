@@ -40,7 +40,7 @@ pub struct ProcessWindow {
     pub slots: u32,
     /// 微粒阵列实际运行的单元数。其他结构或缺少读数时为空。
     pub particle_array_running_cells: Option<u8>,
-    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口。
+    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口、4 缺勘测成分。
     pub stall: u8,
     /// 缺块或错块清单。
     pub issues: Vec<ProcessIssueRow>,
@@ -109,6 +109,7 @@ impl FactoryState {
             ProcessStall::Unformed => 1,
             ProcessStall::MissingSupply => 2,
             ProcessStall::NoPowerPort => 3,
+            ProcessStall::MissingSurvey => 4,
         };
         Some(ProcessWindow {
             formed: view.formed,

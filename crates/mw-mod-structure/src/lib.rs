@@ -133,3 +133,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     namespaces: &["structure"],
     domains: &[STRUCTURE_ID],
 };
+
+/// 地壳萃取塔的伸缩蓝图。
+pub use mw_structure::deposit_extractor_blueprint;

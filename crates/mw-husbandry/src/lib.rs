@@ -3,7 +3,7 @@
 //! Deterministic hive, pen and archive production without world handles.
 //! Advance through the old input interval before reporting changed inputs.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod atlas;
 mod bee_data;
 pub mod bio_creature_yield;

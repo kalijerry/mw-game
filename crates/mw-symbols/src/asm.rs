@@ -12,9 +12,18 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// 默认只列有样本的指令和它前后这么多条。
-const AROUND: usize = 3;
+pub(crate) const AROUND: usize = 3;
 /// 一个函数读的字节上限。
-const MAX_BYTES: u64 = 256 * 1024;
+pub(crate) const MAX_BYTES: u64 = 256 * 1024;
+
+pub(crate) fn intel_formatter() -> IntelFormatter {
+    let mut formatter = IntelFormatter::new();
+    let options = formatter.options_mut();
+    options.set_branch_leading_zeros(false);
+    options.set_hex_prefix("0x");
+    options.set_hex_suffix("");
+    formatter
+}
 
 /// 读出程序里从模块偏移 `start` 起的机器码。
 fn code(binary: &Path, start: u64, end: u64) -> Result<Vec<u8>, String> {
@@ -131,11 +140,7 @@ impl Hotspots {
                 .field("start", format!("{start:#x}"))
                 .field("basis", "measured"),
         );
-        let mut formatter = IntelFormatter::new();
-        let options = formatter.options_mut();
-        options.set_branch_leading_zeros(false);
-        options.set_hex_prefix("0x");
-        options.set_hex_suffix("");
+        let mut formatter = intel_formatter();
         let mut last = None;
         for (index, instruction) in instructions.iter().enumerate() {
             if !all && !keep.contains(&index) {

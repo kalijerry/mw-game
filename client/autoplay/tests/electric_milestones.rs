@@ -1,4 +1,4 @@
-//! 电气时代里程碑规划回归校验（单次建表检查 `FACTORY_GOALS` 电气段与已知断点）。
+//! 电气时代里程碑、整厂来源与规划树回归校验（单次建表）。
 //!
 //! 构造完整 `Bot` 耗时约 60 秒，默认标记 `#[ignore]` 避免拖慢日常单测；
 //! 排查规划断链时运行：
@@ -6,17 +6,13 @@
 
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals_factory::FACTORY_GOALS;
+use mw_autoplay::plan_plant::format_plan_with_plants;
+use mw_items::source::Way;
 use mw_stream::StreamConfig;
-
-/// 当前已知仅由整座厂产线产出、尚未进入 `Book` 可达来源表的电气时代断点。
-const KNOWN_PLANT_ONLY_BREAKPOINTS: &[(&str, &str)] = &[
-    ("transformer_t4", "transformer_unit"),
-    ("foil_aluminum", "foil_aluminum"),
-];
 
 #[test]
 #[ignore = "spawns full Bot (~60s in debug); run explicitly with --ignored"]
-fn electric_factory_goals_have_finite_plan_and_known_breakpoints_stay_documented() {
+fn electric_factory_goals_and_plant_plans_use_live_sources() {
     let dir = std::env::temp_dir().join("mw-autoplay-6063-electric-check");
     let _ = std::fs::remove_dir_all(&dir);
     let cfg = StreamConfig {
@@ -47,15 +43,61 @@ fn electric_factory_goals_have_finite_plan_and_known_breakpoints_stay_documented
         }
     }
 
-    for &(item, missing) in KNOWN_PLANT_ONLY_BREAKPOINTS {
+    let sources = mw_play::source_book(&bot.items, bot.game.recipes());
+    for (target, plant_product, station, input, quantity) in [
+        (
+            "transformer_t4",
+            "transformer_unit",
+            "xfmr_test_bench_t4",
+            "transformer_filled",
+            2,
+        ),
+        (
+            "foil_aluminum",
+            "foil_aluminum",
+            "alum_foil_mill_t4",
+            "ingot_aluminum",
+            1,
+        ),
+    ] {
+        assert!(bot.items.id(target).is_some(), "unknown target {target}");
+        let source = sources
+            .of(plant_product)
+            .iter()
+            .find(|source| {
+                source.way == Way::Plant
+                    && source.note == "ui.source.plant"
+                    && source.needs.last().is_some_and(|key| key == station)
+            })
+            .unwrap_or_else(|| panic!("{plant_product} has no plant source at {station}"));
         assert!(
-            bot.items.id(item).is_some(),
-            "known breakpoint item {item} missing from registry"
+            source.needs[..source.needs.len() - 1]
+                .iter()
+                .map(String::as_str)
+                .eq(std::iter::repeat_n(input, quantity)),
+            "unexpected inputs for {plant_product} at {station}: {:?}",
+            source.needs
         );
-        println!(
-            "KNOWN_BREAKPOINT {item}: ways={}, cost={}, expected_missing={missing}",
-            bot.book.ways(item).len(),
-            bot.book.cost(item)
+
+        let plan = format_plan_with_plants(&bot, &sources, target);
+        let (assembly, indent) = if target == plant_product {
+            ("", "")
+        } else {
+            ("\n  ×1\n", "  ")
+        };
+        let plant_step = format!(
+            "{assembly}{indent}{plant_product}（整厂工序）← Plant(\"{station}\")\n{indent}  ×{quantity}\n{indent}  {input}"
+        );
+        let input_suffix = if assembly.is_empty() {
+            plan.strip_prefix(plant_step.as_str())
+        } else {
+            plan.split_once(plant_step.as_str())
+                .map(|(_, suffix)| suffix)
+        };
+        assert!(plan.starts_with(format!("{target}（").as_str()), "{plan}");
+        assert!(
+            input_suffix.is_some_and(|suffix| suffix.starts_with(['（', '：'])),
+            "{plan}"
         );
     }
 

@@ -1,3 +1,5 @@
+//! 按变更单元与区块失效的寻路树和单条路径缓存。
+
 mod routes;
 
 use crate::{components::footprint, search, Cell, Graph, Tree};
@@ -30,6 +32,7 @@ pub struct RouteCache {
 }
 
 impl RouteCache {
+    /// 创建最多保留 `cap` 条寻路树和 `cap` 条单路径记录的缓存；为 `0` 时不缓存。
     pub fn new(cap: usize) -> Self {
         Self {
             cap,
@@ -42,9 +45,11 @@ impl RouteCache {
             routes: Routes::new(cap),
         }
     }
+    /// 返回累计缓存命中次数。
     pub fn hits(&self) -> u64 {
         self.hits
     }
+    /// 标记发生变更的单元，有向边变更时需同时传入两个端点。
     pub fn invalidate(&mut self, changed: &[Cell]) {
         self.dirty.extend(changed);
     }
@@ -84,6 +89,7 @@ impl RouteCache {
         self.hits = self.hits.saturating_add(hit.into());
         path
     }
+    /// 查询从 `from` 出发、携带 `packet` 宽度的最短路树，必要时重算并缓存。
     pub fn tree(&mut self, g: &dyn Graph, from: Cell, packet: u32) -> &Tree {
         if self.cap == 0 {
             self.uncached = search(g, from, packet);
