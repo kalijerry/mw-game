@@ -70,6 +70,8 @@ pub fn sample_enchant_view() -> EnchantView {
         }],
         reforge_mode: ReforgeMode::Upgrade,
         selected_affix: None,
+        locked_affixes: vec![],
+        reforge_pool_preview: None,
         reforge_preview: None,
         cleanse_entries: vec![],
         feedback: None,

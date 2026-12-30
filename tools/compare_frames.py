@@ -4,7 +4,8 @@
 python3 -B tools/compare_frames.py 旧目录 新目录
 每组默认检查首、中、末帧。可用 MW_BENCH_FRAMES=3 取得帧号相邻的三张图。
 如另有同轨迹完整序列，用 --sequence walk-moving，按原名提供该组从 0 到末帧的全部图。
-报告未记录存档、视距、画质或驱动，需另行确认相同。旧、新、旧复测时分别用两份旧版对照。
+核对实际画质档位、视距、世界来源与驱动。旧报告的缺失字段显示为未知，需另行确认。
+世界来源只记来源类别或默认种子，存档副本需要另行核对。旧、新、旧复测时分别用两份旧版对照。
 退出码 0 表示所查像素相同，1 表示有差异，2 表示输入异常或不可比。
 """
 
@@ -147,8 +148,10 @@ def inputs(folder, sequences):
 def compare(old, new, sequences, all_phases):
     before, groups = inputs(old, sequences)
     after, _ = inputs(new, sequences)
-    check_pair(before, after)
+    metadata = check_pair(before, after)
     print(before.header)
+    print("运行元数据（旧 → 新）")
+    print("\n".join(metadata))
     print(f"每轮 {before.frames} 帧，共 {before.rounds} 轮。微秒，旧 → 新，P50±半极差 / P99±半极差 / 最大")
     print("“全部”为主线程计时，“整帧含显卡”为墙钟计时。区块重传另列。")
     print(f"坐标从左上角 (0, 0) 起。取四通道最大绝对差，按 {TILE}×{TILE} 分块。")

@@ -1,0 +1,9 @@
+{
+  "base:cloth_magenta": {
+    "faces": {
+      "all": "cloth_magenta"
+    },
+    "model": "faces",
+    "soaks": "cloth"
+  }
+}

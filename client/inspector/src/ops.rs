@@ -19,7 +19,7 @@ impl Ops {
     /// 打开时选中第一次失败的操作，没有失败就选最慢的。
     pub fn new(capture: Capture) -> Self {
         let rows = rows(&capture);
-        let slowest = || (0..rows.len()).max_by_key(|&i| rows[i].total_us());
+        let slowest = || (0..rows.len()).max_by_key(|&i| rows[i].measured_total_us());
         let picked = rows.iter().position(Row::failed).or_else(slowest);
         Self {
             capture,

@@ -6,8 +6,9 @@
 //! `build.rs` 把整个目录编进来，加一个主题不用登记。
 
 use crate::machine_shapes::hull_of;
+use mw_world::body::{body_turns, Cell};
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 /// `data/bodies/` 下全部文件的内容，按文件名接在一起。每种造型一行“方块名…… 东西 上下 南北”，
 /// 再从底层起逐层画，北在上，`#` 是占着的格子，层间空一行。
@@ -23,6 +24,8 @@ pub struct Hull {
     taken: Vec<[i32; 3]>,
     /// 切好的外形。头一次登记时切，之后每个登记表共用一份。
     shape: OnceLock<Option<mw_world::Hull>>,
+    /// 四个朝向的占位偏移。头一次登记时算出，之后每个登记表共用一份。
+    turns: OnceLock<[Arc<[Cell]>; 4]>,
 }
 
 /// 有造型的机器。
@@ -71,6 +74,7 @@ fn read(text: &'static str) -> Vec<Hull> {
             size,
             taken: taken.clone(),
             shape: OnceLock::new(),
+            turns: OnceLock::new(),
         }));
     }
     out
@@ -98,7 +102,15 @@ pub fn register_machine(reg: &mut Registry, def: BlockDef) -> Result<BlockId, St
         Some(hull) => {
             let cut = || hull_of(hull.block, hull.home(), &hull.taken);
             let shape = hull.shape.get_or_init(cut).clone();
-            reg.register_body(BlockDef { hull: shape, ..def }, &hull.cells())
+            let turns = match hull.turns.get() {
+                Some(turns) => turns,
+                None => {
+                    let built = body_turns(&format!("base:{}", hull.block), &hull.cells())?;
+                    let _ = hull.turns.set(built);
+                    hull.turns.get().expect("just initialized")
+                }
+            };
+            reg.register_body_shared(BlockDef { hull: shape, ..def }, turns)
         }
         None => reg.register(def),
     }

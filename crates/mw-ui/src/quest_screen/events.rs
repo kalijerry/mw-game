@@ -101,7 +101,8 @@ impl QuestScreen {
             } else {
                 self.detail_rows(items, &layout).1
             };
-            self.view.detail_scroll = (self.view.detail_scroll + d as f32 * 24.0).clamp(0.0, max);
+            let scroll = self.view.detail_scroll.min(max);
+            self.view.detail_scroll = (scroll + d as f32 * 24.0).clamp(0.0, max);
         } else if layout.canvas.contains(x, y) {
             self.zoom_at((x, y), -d.clamp(-4, 4));
         } else if layout.side.contains(x, y) {
@@ -242,11 +243,11 @@ impl QuestScreen {
                 Act::Check => vec![UiAction::Quest(Command::Check { quest: id })],
             };
         }
+        if !Self::detail_body(&layout).contains(x, y) {
+            return Vec::new();
+        }
         let rows = self.detail_rows(items, &layout).0;
-        let hit = rows
-            .iter()
-            .find(|r| r.rect.contains(x, y) && y < layout.detail.bottom() - 34.0)
-            .map(|r| r.hit);
+        let hit = rows.iter().find(|r| r.rect.contains(x, y)).map(|r| r.hit);
         match hit {
             Some(RowHit::Recipe(item)) => self.lookup = Some(item),
             Some(RowHit::Jump(q)) => self.jump(q),
