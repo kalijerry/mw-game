@@ -11,9 +11,8 @@ use mw_world::BlockPos;
 use std::collections::BTreeSet;
 
 fn gate_directions() -> impl Iterator<Item = (Direction, Direction)> {
-    FLAT.into_iter().flat_map(|dir @ [x, _, z]| {
-        [[z, 0, -x], [-z, 0, x]].map(move |side| (dir, side))
-    })
+    FLAT.into_iter()
+        .flat_map(|dir @ [x, _, z]| [[z, 0, -x], [-z, 0, x]].map(move |side| (dir, side)))
 }
 
 impl Bot {
@@ -55,14 +54,12 @@ impl Bot {
         let Some(route) = route else {
             if let Some(tier) = existing {
                 if tier == WARP_POWER_TIER && self.has_legacy_gate_feed(gate) {
-                    return Err(
-                        concat!(
-                            "跃迁门旧线只接了一台二档发电机，额定每秒 90 单位，",
-                            "单扇区吊装需要 500，还差 410。线路还受二档电缆（240）",
-                            "和三档变压器（270）限制"
-                        )
-                        .into(),
-                    );
+                    return Err(concat!(
+                        "跃迁门旧线只接了一台二档发电机，额定每秒 90 单位，",
+                        "单扇区吊装需要 500，还差 410。线路还受二档电缆（240）",
+                        "和三档变压器（270）限制"
+                    )
+                    .into());
                 }
                 // 玩家电网可以是别的拓扑，接着由门页和点火回执验证，不改接它。
                 return Ok(GateSupply::Existing(tier));
@@ -73,9 +70,9 @@ impl Bot {
         };
 
         // 已有工装在施工寻路时也视为不可挖。
-        let tools = TOOLS.into_iter().flat_map(|(item, offsets)| {
-            offsets.map(move |off| (item, gate.offset(off)))
-        });
+        let tools = TOOLS
+            .into_iter()
+            .flat_map(|(item, offsets)| offsets.map(move |off| (item, gate.offset(off))));
         let cells: Vec<_> = tools
             .filter(|&(item, at)| strip_ns(self.name(at)) == item)
             .filter_map(|(_, at)| self.game.block(at).map(|block| (at, block)))
@@ -124,9 +121,10 @@ impl Bot {
                         return Err("跃迁门的升压线路发生了额外接触".into());
                     }
                 }
-                self.place_link(part.item, part.at, route.dir).map_err(|why| {
-                    format!("跃迁门接线在 {:?} 摆 {} 时中断：{why}", part.at, part.item)
-                })?;
+                self.place_link(part.item, part.at, route.dir)
+                    .map_err(|why| {
+                        format!("跃迁门接线在 {:?} 摆 {} 时中断：{why}", part.at, part.item)
+                    })?;
                 self.check_gate_part(part)?;
                 // 保护整机的所有占格，避免下一次走位时挖掉整机。
                 self.mine.extend(part.cells.iter().map(|p| [p.x, p.y, p.z]));
@@ -141,7 +139,9 @@ impl Bot {
                 return Err("跃迁门没有实际接入五档电缆".into());
             }
             let sources = route.sources.as_ref().ok_or("跃迁门专用线路缺少两路电源")?;
-            Ok(GateSupply::Dedicated(sources.each_ref().map(|part| part.at)))
+            Ok(GateSupply::Dedicated(
+                sources.each_ref().map(|part| part.at),
+            ))
         })();
         for item in kept {
             self.release(item, 1);
@@ -162,7 +162,9 @@ impl Bot {
             .filter_map(|(dir, side)| Route::build(self, gate, dir, side, true))
             .any(|route| {
                 route.connected(self)
-                    && route.placement_order().all(|part| self.check_gate_part(part).is_ok())
+                    && route
+                        .placement_order()
+                        .all(|part| self.check_gate_part(part).is_ok())
             })
     }
 

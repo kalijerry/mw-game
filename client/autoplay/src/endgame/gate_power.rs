@@ -78,17 +78,32 @@ fn is_grid_block(name: &str) -> bool {
         || key.contains("busbar")
         || key.starts_with("transformer_t")
         || [
-            "battery_", "steam_engine_", "waterwheel_", "solar_panel_", "heat_recovery_",
-            "hrsg_", "geothermal_well_", "incinerator_", "enriched_reactor_controller_",
-            "combustion_chamber_controller_", "fuel_cell_controller_", "flywheel_",
-            "salt_heat_store_", "energy_vault_", "hand_crank_",
+            "battery_",
+            "steam_engine_",
+            "waterwheel_",
+            "solar_panel_",
+            "heat_recovery_",
+            "hrsg_",
+            "geothermal_well_",
+            "incinerator_",
+            "enriched_reactor_controller_",
+            "combustion_chamber_controller_",
+            "fuel_cell_controller_",
+            "flywheel_",
+            "salt_heat_store_",
+            "energy_vault_",
+            "hand_crank_",
         ]
         .iter()
         .any(|&prefix| key.starts_with(prefix))
         || matches!(
             key,
-            "animal_capstan" | "overshot_wheel" | "wind_hub" | "creative_source"
-                | "omni_instrument" | "grid_diode"
+            "animal_capstan"
+                | "overshot_wheel"
+                | "wind_hub"
+                | "creative_source"
+                | "omni_instrument"
+                | "grid_diode"
         )
 }
 
@@ -178,8 +193,7 @@ impl Route {
             let tap = along(tail.at, dir, 1);
             line.push(placement(cable_for_tier(3), tap));
             Some(
-                [side, side.map(|n| -n)]
-                    .map(|side| placement(supply::GENERATOR, tap.offset(side))),
+                [side, side.map(|n| -n)].map(|side| placement(supply::GENERATOR, tap.offset(side))),
             )
         };
         Some(Self {

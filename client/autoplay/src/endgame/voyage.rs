@@ -51,7 +51,9 @@ pub(super) fn first_voyage_state(
         return Err(format!("无法读取 {VOYAGE_QUEST} 的任务轮次"));
     };
     if *baseline > 0 {
-        return Err(format!("{VOYAGE_QUEST} 已有完成记录，无法用旧轮次验收新首航"));
+        return Err(format!(
+            "{VOYAGE_QUEST} 已有完成记录，无法用旧轮次验收新首航"
+        ));
     }
     if completed > 0 {
         return Err(format!("此门已有 {completed} 趟回港记录，无法验收新首航"));

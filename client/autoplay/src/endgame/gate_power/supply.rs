@@ -185,8 +185,11 @@ impl Bot {
                     return None;
                 }
                 let count = u32::try_from(short.div_ceil(*energy)).ok()?;
-                (u64::from(count) * energy <= tank.fuel.1 - tank.fuel.0)
-                    .then_some((item.as_str(), *energy, count))
+                (u64::from(count) * energy <= tank.fuel.1 - tank.fuel.0).then_some((
+                    item.as_str(),
+                    *energy,
+                    count,
+                ))
             })
             .min_by(|(a, _, an), (b, _, bn)| {
                 let cost = |item: &str, count: u32| {
