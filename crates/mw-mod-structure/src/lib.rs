@@ -31,6 +31,7 @@ pub use mw_structure::process_sample_blueprint::{
 };
 /// 巨构成形后会转的部分。
 pub use mw_structure::rotor::{Rotor, Turning, TURNINGS};
+pub use mw_structure::segmented_assembly_blueprint::segmented_assembly_blueprints;
 pub use mw_structure::star_forge_blueprint::{
     star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };

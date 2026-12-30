@@ -33,7 +33,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 底座、地区、机器、库网里冻结之后加的物品和配方。
     let (core_items, core_recipes) = core_catalog();
     let is_new_item = |k: &str| core_items.id(k).is_some() && original.id(k).is_none();
-    let is_new_recipe = |id: &str| core_recipes.get(id).is_some() && old_recipes.get(id).is_none();
+    // 分段装配线的配方也是后加的，用到旧材料只是新增用途。
+    let is_new_recipe = |id: &str| {
+        id.starts_with("segmented_assembly_")
+            || (core_recipes.get(id).is_some() && old_recipes.get(id).is_none())
+    };
     // 有意撤下的旧配方：电缆改成要黄铜板（电气时代才做得出）；暂存块还没有作用，先不给做。
     let retired = |id: &str| matches!(id, "cable" | "asm_cable") || buffer(id);
     fn buffer(id: &str) -> bool {

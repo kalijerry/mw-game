@@ -89,8 +89,12 @@ impl ProcessSite {
                     if let Some(m) = port.machine.as_ref().and_then(Weak::upgrade) {
                         let mut m = m.write().unwrap_or_else(|e| e.into_inner());
                         if port.kind == PortKind::ItemIn {
-                            for &item in &unit.accepted_inputs {
-                                m.input.set_capacity(item, PORT_ITEM_CAP);
+                            if let Some(assembly) = &unit.assembly {
+                                assembly.set_input_capacity(port.index, &mut m);
+                            } else {
+                                for &item in &unit.accepted_inputs {
+                                    m.input.set_capacity(item, PORT_ITEM_CAP);
+                                }
                             }
                         } else if port.kind == PortKind::Supply {
                             if let Some(forming) = &unit.forming {
@@ -109,7 +113,7 @@ impl ProcessSite {
             unit.sync_stall();
             unit.sync_budget();
             unit.sync_forming(factory.plant.now_ms());
-            let hold = unit.should_hold();
+            let hold = unit.assembly.is_some() || unit.should_hold();
             if let Some(ctrl_arc) = unit.ctrl_machine.as_ref().and_then(Weak::upgrade) {
                 ctrl_arc
                     .write()

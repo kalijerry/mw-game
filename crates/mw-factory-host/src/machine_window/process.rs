@@ -1,5 +1,6 @@
 //! 工艺结构控制器窗口的数据：成形状态、层数、工位数、停工原因、缺错块清单与各口内容。
 
+use super::{assembly_reason, AssemblyReason};
 use crate::FactoryState;
 use mw_mod_machine::ProcessStall;
 use mw_mod_structure::PortKind;
@@ -101,9 +102,18 @@ fn port_kind_code(kind: PortKind) -> u8 {
 
 impl FactoryState {
     /// 生成指定控制器位置的工艺结构窗口数据；不是工艺结构控制器返回 `None`。
-    pub(super) fn process_window(&self, pos: BlockPos) -> Option<ProcessWindow> {
+    pub(super) fn process_window(
+        &self,
+        pos: BlockPos,
+    ) -> Option<(ProcessWindow, Option<AssemblyReason>)> {
         let view = self.process.view_at(pos)?;
         let items = self.industry.items();
+        let name = |id: u32| {
+            ((id as usize) < items.len()).then(|| items.get(mw_items::ItemId(id)).key.clone())
+        };
+        let assembly = view
+            .assembly_wait
+            .and_then(|wait| assembly_reason(wait, name));
         let blocks = &self.process_blocks;
         let block_name = |id| blocks.get(&id).cloned().unwrap_or_default();
         let issues = view
@@ -125,10 +135,8 @@ impl FactoryState {
                     .filter_map(|(id, n, is_fluid)| {
                         let key = if is_fluid {
                             self.industry.fluid_key(id)?.to_owned()
-                        } else if (id as usize) < items.len() {
-                            items.get(mw_items::ItemId(id)).key.clone()
                         } else {
-                            return None;
+                            name(id)?
                         };
                         Some((key, n, is_fluid))
                     })
@@ -151,7 +159,7 @@ impl FactoryState {
             ProcessStall::NoPowerPort => 3,
             ProcessStall::MissingSurvey => 4,
         };
-        Some(ProcessWindow {
+        let window = ProcessWindow {
             formed: view.formed,
             segments: view.segments,
             slots: view.slots,
@@ -162,7 +170,8 @@ impl FactoryState {
             issues,
             ports,
             supply_buf: view.supply_buf,
-        })
+        };
+        Some((window, assembly))
     }
 }
 

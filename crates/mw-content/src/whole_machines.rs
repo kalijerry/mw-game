@@ -106,7 +106,8 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
-    )
+    )?;
+    crate::segmented_assembly_items::append_recipes(catalog)
 }
 
 /// 装配机里的一条配方，编号带 `line_`。

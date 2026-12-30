@@ -1,6 +1,6 @@
 //! 工艺结构控制器的只读快照查询（供窗口展示层数、缺错块清单、停工原因与各口内容）。
 
-use super::{ProcessSite, PROCESS_SPECS};
+use super::{AssemblyWait, ProcessSite, PROCESS_SPECS};
 use mw_machine::MachineView;
 use mw_structure::PortKind;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
@@ -56,6 +56,8 @@ pub struct ProcessView {
     pub slots: u32,
     /// 结构层停工原因。
     pub stall: ProcessStall,
+    /// 分段装配线的缺料或交接等待原因，其余结构为空。
+    pub assembly_wait: Option<AssemblyWait>,
     /// 分馏塔满口掩码。低五位按层编号，第六位是塔底残油口。
     pub blocked_fractionation_outlets: u8,
     /// 缺块或错块列表（最多 64 项供窗口展示）。
@@ -165,6 +167,7 @@ impl ProcessSite {
             formed: unit.formed,
             segments: unit.segments,
             slots: unit.cap.slots as u32,
+            assembly_wait: unit.assembly_wait(),
             stall: if unit.formed && unit.extractor.as_ref().is_some_and(|t| !t.has_survey()) {
                 ProcessStall::MissingSurvey
             } else {

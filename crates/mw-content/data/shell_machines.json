@@ -557,7 +557,7 @@
   },
   {
    "block": "base:assembly_line_controller_t3",
-   "station": "assembler",
+   "station": "segmented_assembly",
    "tier": 3,
    "slots": 3,
    "width": 1,
@@ -566,7 +566,7 @@
   },
   {
    "block": "base:assembly_line_controller_t4",
-   "station": "assembler",
+   "station": "segmented_assembly",
    "tier": 4,
    "slots": 4,
    "width": 1,
@@ -575,7 +575,7 @@
   },
   {
    "block": "base:assembly_line_controller_t5",
-   "station": "assembler",
+   "station": "segmented_assembly",
    "tier": 5,
    "slots": 5,
    "width": 1,
@@ -584,7 +584,7 @@
   },
   {
    "block": "base:assembly_line_controller_t6",
-   "station": "assembler",
+   "station": "segmented_assembly",
    "tier": 6,
    "slots": 6,
    "width": 1,
@@ -593,7 +593,7 @@
   },
   {
    "block": "base:assembly_line_controller_t7",
-   "station": "assembler",
+   "station": "segmented_assembly",
    "tier": 7,
    "slots": 7,
    "width": 1,

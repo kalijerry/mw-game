@@ -134,6 +134,10 @@ impl ProcessSite {
                 }
             }
             let unit = Unit {
+                assembly: meta
+                    .assembly
+                    .clone()
+                    .map(super::segmented_assembly::Assembly::new),
                 tower_outlets: meta.tower_outlets.clone(),
                 spec_idx,
                 compartments: super::compartment_tank::load(&mut r, spec, &saved_state.fluid_keys)?,

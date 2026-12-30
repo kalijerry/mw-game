@@ -120,7 +120,11 @@ pub fn reachable_with_fluids<'a>(
         }
         for r in recipes.all() {
             let station_ok = matches!(r.station.as_str(), "hand" | "workbench")
-                || (allowed(&r.station) && items.id(&r.station).is_some_and(|s| have.contains(&s)));
+                || (allowed(&r.station)
+                    // 工位名不是物品时（如分段装配线），造得出任意一台能跑它的设备就行。
+                    && std::iter::once(r.station.as_str())
+                        .chain(book.workers_of(&r.station))
+                        .any(|k| items.id(k).is_some_and(|s| have.contains(&s))));
             if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
                 have.insert(r.output.item);
                 have.extend(recipes.extras(&r.id).iter().map(|s| s.item));

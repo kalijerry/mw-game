@@ -10,6 +10,12 @@ impl Choices {
         }
     }
 
+    pub(in crate::workshop) fn station_recipes(&self, block: BlockId) -> Vec<mw_machine::Recipe> {
+        self.0
+            .get(&block)
+            .map_or_else(Vec::new, |station| station.recipes.clone())
+    }
+
     /// 成型车间明确选择工艺，保持自动排产与已选配方使用同一件模具。
     pub(crate) fn forming_mode(&mut self, controller: BlockId) {
         if let Some(station) = self.0.get_mut(&controller) {

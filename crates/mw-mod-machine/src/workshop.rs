@@ -266,6 +266,10 @@ impl Workshop {
         self.choices.has(block)
     }
 
+    pub(crate) fn station_recipes(&self, block: mw_world::BlockId) -> Vec<Recipe> {
+        self.choices.station_recipes(block)
+    }
+
     /// 某个工位全部配方用到的输入物品编号（供工艺结构入口口开容量）。
     pub(crate) fn station_inputs(&self, block: mw_world::BlockId) -> Vec<u32> {
         self.choices.station_inputs(block)
