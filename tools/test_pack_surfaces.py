@@ -33,7 +33,8 @@ def hand_mapped(pack):
     return {p.name.split(".")[0].removesuffix("_m") for p in (PACKS.parent.parent / "art/textures" / pack / "block").glob("*_m.*")}
 
 
-OWN_MAPS = [(CLASSIC, hand_mapped("default")), (MODERN, hand_mapped("modern"))]
+# 写实版没单画的照默认版的原件出
+OWN_MAPS = [(CLASSIC, hand_mapped("default")), (MODERN, hand_mapped("default") | hand_mapped("modern"))]
 
 
 def share(img, channel, at_least=1):
