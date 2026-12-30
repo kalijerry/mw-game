@@ -36,7 +36,7 @@ impl Layout {
                         .rev()
                         .map(|x| add_pipe([x, y, z])),
                 );
-                self.arrows.push([first, y, z]);
+                self.arrows.push(([first, y, z], WEST_FACE));
                 [first, y, z]
             } else {
                 self.pieces
@@ -67,13 +67,14 @@ impl Bot {
     pub(super) fn point_branch_pipes(
         &mut self,
         origin: BlockPos,
-        arrows: &[[i32; 3]],
+        arrows: &[([i32; 3], u8)],
     ) -> Result<(), Stuck> {
-        for &cell in arrows {
+        for &(cell, face) in arrows {
             let at = origin.offset(cell);
+            let spec = format!("arrow:{face}");
             self.face(at)
-                .and_then(|()| self.configure(at, "arrow:1"))
-                .map_err(|e| format!("设置支线管流向 {cell:?}：{e}"))?;
+                .and_then(|()| self.configure(at, &spec))
+                .map_err(|e| format!("设置支线管流向 {cell:?} ({spec})：{e}"))?;
         }
         Ok(())
     }
@@ -85,7 +86,7 @@ impl Bot {
         (xs, z, south, reverse): (&[i32], i32, i32, bool),
         pieces: &mut Vec<Piece>,
         homes: &mut Vec<[i32; 3]>,
-        arrows: &mut Vec<[i32; 3]>,
+        arrows: &mut Vec<([i32; 3], u8)>,
     ) {
         let mut west = None;
         let mut deferred = Vec::new();
@@ -102,7 +103,7 @@ impl Bot {
                 if reverse {
                     // 东边的机器是来源，要先摆好才能给它贴选择输出罐的泵件。
                     deferred.extend(pipes);
-                    arrows.push([west, 0, z]);
+                    arrows.push(([west, 0, z], WEST_FACE));
                 } else {
                     pieces.extend(pipes);
                 }

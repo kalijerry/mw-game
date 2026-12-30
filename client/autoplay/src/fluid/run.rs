@@ -2,7 +2,7 @@
 
 use super::layout::INLET_COVER;
 use super::layout::{Layout, FREE_SOURCE};
-use super::reactor::{self, CATALYST, ITEM_OUT, SUPPLY};
+use super::reactor::{self, CATALYST, ITEM_OUT};
 use super::{drive, Plan, Stage, SHORE_PUMP};
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
@@ -32,21 +32,25 @@ impl Bot {
         for link in &plan.links {
             *need.entry(INLET_COVER).or_default() += 1 + u32::from(link.outlet > 1);
         }
-        let covers = plan.vents.iter().filter(|v| v.1 > 1).count() + plan.taps.len();
+        let covers =
+            plan.vents.iter().filter(|v| v.1 > 1).count() + plan.taps.len() + plan.covers.len();
         let covers = covers as u32;
         if covers > 0 {
             *need.entry(INLET_COVER).or_default() += covers;
         }
-        let furnace = plan.is_furnace();
-        if furnace {
-            *need.entry(CATALYST).or_default() += 1;
-        }
-        let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
-        self.supply(&need, 1, depth)?;
-        // 支线在前：源头先投料。顺序和版面里的主格一致。
         let beside = line.side_stages();
         let stages: Vec<&Stage> = beside.chain(&line.main).collect();
         let counts: Vec<u32> = side.iter().chain(counts).copied().collect();
+        let furnace = plan.is_furnace();
+        if furnace {
+            for (s, &n) in stages.iter().zip(&counts) {
+                if reactor::is_reactor(&s.machine) {
+                    *need.entry(CATALYST).or_default() += reactor::catalyst_need(n);
+                }
+            }
+        }
+        let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
+        self.supply(&need, 1, depth)?;
         let wet = stages.iter().any(|s| is_vein_pump(&s.machine));
         let pumps = plan.pieces.iter().filter(|p| p.0 == SHORE_PUMP).count() as u32;
         let laid = self.fill_buckets(pumps).and_then(|()| {
@@ -54,7 +58,6 @@ impl Bot {
                 self.supply(&[(drive::FUEL.to_owned(), drive::FUEL_LOT)], 1, depth)?;
                 self.release(drive::FUEL, drive::FUEL_LOT);
             }
-            // 炉体各块右键会开窗口：蹲着摆。
             self.sneaking = furnace;
             let laid = self.lay(&plan, wet);
             self.sneaking = false;
@@ -69,6 +72,11 @@ impl Bot {
             None => Ok(()),
         };
         let made = fired.and_then(|()| self.work_line(origin, &plan, &stages, &counts, w, depth));
+        if self.diary.loud {
+            if let Err(e) = &made {
+                eprintln!("    流体线提前退出（准备拆线）：{e}");
+            }
+        }
         self.claim(origin, &plan, false);
         let cleared = self.tear_down(origin, &plan.pieces);
         made.and(cleared)
@@ -85,34 +93,39 @@ impl Bot {
     ) -> Result<(), Stuck> {
         let steam = plan.boiler.is_some();
         let at: Vec<BlockPos> = plan.homes.iter().map(|&h| origin.offset(h)).collect();
+        let bigs: Vec<bool> = line
+            .iter()
+            .map(|s| {
+                steam || reactor::is_reactor(&s.machine) || self.footprint(&s.machine).len() > 1
+            })
+            .collect();
         for (stage, &pos) in line.iter().zip(&at).filter(|_| !steam) {
-            self.power_up(origin, pos, &stage.machine, depth)?;
+            self.power_up(origin, plan, pos, &stage.machine, depth)?;
         }
         let target = *at.last().ok_or("流体线是空的")?;
         let last = line.len() - 1;
-        // 先点好成品，再从源头往下投料。
-        let big_target = steam || self.footprint(&line[last].machine).len() > 1;
+        let big_target = bigs[last];
         self.attend(target, big_target)?;
-        self.choose(target, w, &line[last].items)?;
-        // 前面几级同一台机器也有好几种做法，不点上它会照默认的那种缺料干等。
-        for (stage, &pos) in line.iter().zip(&at).take(last) {
-            let big = steam || self.footprint(&stage.machine).len() > 1;
+        if reactor::is_reactor(line[last].machine.as_str()) {
+            self.choose_stage(target, line[last])?;
+        } else {
+            self.choose(target, w, &line[last].items)?;
+        }
+        for ((stage, &pos), &big) in line.iter().zip(&at).zip(&bigs).take(last) {
             self.attend(pos, big)?;
             self.choose_stage(pos, stage)?;
         }
-        for ((stage, &pos), n) in line.iter().zip(&at).zip(counts) {
-            let big = steam || self.footprint(&stage.machine).len() > 1;
+        for (((stage, &pos), &n), &big) in line.iter().zip(&at).zip(counts).zip(&bigs) {
             for (k, c) in &stage.items {
                 self.load_stage(pos, k, c * n, big)?;
             }
+            if reactor::is_reactor(&stage.machine) {
+                self.load_catalyst(pos, n)?;
+            }
         }
         let lots = counts[last];
-        // 反应炉：耗材口先塞催化剂，成品从出料口取。
         let furnace = plan.is_furnace();
-        if furnace {
-            self.insert(target.offset(SUPPLY), CATALYST, 1)?;
-        }
-        let tray = match furnace {
+        let tray = match reactor::is_reactor(&line[last].machine) {
             true => target.offset(ITEM_OUT),
             false => target,
         };
@@ -123,11 +136,10 @@ impl Bot {
             most = drive::patience(most, line.len());
         }
         if furnace {
-            most += reactor::WARM_UP;
+            let total = reactor::stage_wait_secs(line, counts) * PATIENCE + 60.0;
+            most = most.max(total) + reactor::WARM_UP;
         }
-        // 版面长了，投完料可能离末级很远；开窗要够得着。
-        let big = steam || self.footprint(&line[last].machine).len() > 1;
-        self.attend(target, big)?;
+        self.attend(target, big_target)?;
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         let mut spent = 0.0;
         let made = loop {
@@ -158,19 +170,20 @@ impl Bot {
                 .zip(&at)
                 .map(|(s, &p)| format!("{}：{}", s.machine, self.line_state(p)))
                 .collect();
-            format!("{e}。{}", states.join("；"))
+            let msg = format!("{e}。{}", states.join("；"));
+            if self.diary.loud {
+                eprintln!("    流体线失败：{msg}");
+            }
+            msg
         });
-        self.attend(target, big)?;
+        self.attend(target, big_target)?;
         self.collect(tray)?;
-        if furnace {
-            // 没用掉的催化剂拿回来。
-            self.unload(target.offset(SUPPLY))?;
-        }
-        for (stage, &pos) in line.iter().zip(&at) {
-            let big = steam || self.footprint(&stage.machine).len() > 1;
+        for ((stage, &pos), &big) in line.iter().zip(&at).zip(&bigs) {
+            if reactor::is_reactor(&stage.machine) {
+                self.cleanup_reactor(pos);
+            }
             self.attend(pos, big)?;
             let done = self.collect(pos).and_then(|()| self.unload(pos));
-            // 支线整机的主格可能四面被自己和电挡着：剩料拆机时一起收回，不算失败。
             if pos == target || !big {
                 done?;
             }
@@ -178,13 +191,19 @@ impl Bot {
         made
     }
 
-    /// 点中这一级的配方。窗口里只列固体进出料，投料相同的几条要逐条点上，看机器说缺什么。
+    /// 点中这一级的配方。先按产物、固体料和流体进料精确匹配，匹配不到再退回按缺料试探。
     fn choose_stage(&mut self, at: BlockPos, stage: &Stage) -> Result<(), Stuck> {
         let Some(window) = self.window(at) else {
             return Ok(());
         };
+        if let Some(id) = reactor::match_stage_recipe(&window.recipes, stage) {
+            if window.choice != Some(id) {
+                self.set_recipe(at, id)?;
+                self.wait(0.5);
+            }
+            return Ok(());
+        }
         let solid = stage.items.len();
-        // 纯流体的级进什么就做什么；这时乱点反而会停在别的配方上。
         if solid == 0 {
             return Ok(());
         }
@@ -216,32 +235,35 @@ impl Bot {
     fn power_up(
         &mut self,
         origin: BlockPos,
+        plan: &Layout,
         machine: BlockPos,
         key: &str,
         depth: u32,
     ) -> Result<(), Stuck> {
-        // 支线的电往北接，主线往南。
         let south = if machine.z < origin.z { -1 } else { 1 };
-        for p in (1..=4).map(|step| machine.offset([0, 0, south * step])) {
-            if crate::rigs::strip_ns(self.name(p)) == FREE_SOURCE {
-                // 默认四档，右键一下升一档，八档一圈。
-                let clicks = (station_tier(key) + 4) % 8;
-                self.face(p)?;
-                for _ in 0..clicks {
-                    self.use_block(p)?;
-                }
-                return Ok(());
+        let mapped = plan
+            .sources
+            .iter()
+            .find(|(h, _)| origin.offset(*h) == machine)
+            .map(|(_, s)| origin.offset(*s));
+        let found = mapped
+            .into_iter()
+            .chain((1..=4).map(|step| machine.offset([0, 0, south * step])))
+            .find(|&p| crate::rigs::strip_ns(self.name(p)) == FREE_SOURCE);
+        if let Some(p) = found {
+            let clicks = (station_tier(key) + 4) % 8;
+            self.face(p)?;
+            for _ in 0..clicks {
+                self.use_block(p)?;
             }
+            return Ok(());
         }
         self.stoke(machine, depth)
     }
 
-    /// 右键放料，放不进去的走窗口。
-    /// 走到能开这台机器窗口的地方。整机走到它北面：正面朝着这边，也不会钻进机器和传动中间。
     fn attend(&mut self, at: BlockPos, north: bool) -> Result<(), Stuck> {
         match north {
             true => {
-                // 北面被支线占着时站过去也看不见：再就近找个看得见的地方。
                 let north = self.go_north(at);
                 self.face(at).or(north)
             }
@@ -251,14 +273,12 @@ impl Bot {
 
     fn load_stage(&mut self, at: BlockPos, key: &str, n: u32, big: bool) -> Result<(), Stuck> {
         self.attend(at, big)?;
-        // 整机的主格常被别的格挡着，点不上，直接从窗口放。
         if big {
             return self.insert(at, key, n);
         }
         if self.feed(at, key, n).is_ok() || self.insert(at, key, n).is_ok() {
             return Ok(());
         }
-        // 从旁边看过去被细管半挡着时服务端不认：站到机器顶上往下点。
         let above = at.offset([0, 1, 0]);
         let _ = self.go(crate::path::mid(above), &move |_, p| p == above);
         self.insert(at, key, n)
