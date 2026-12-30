@@ -6,6 +6,7 @@
 
 mod deposit_extractor;
 pub(crate) mod forming;
+mod fractionation_tower;
 mod particle_array;
 mod refund;
 mod relink;
@@ -21,6 +22,7 @@ pub use transfer::PROCESS_PERIOD_MS;
 pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
 
 use crate::Workshop;
+use fractionation_tower::TowerOutlets;
 use mw_machine::{Dropped, Factory, Machine};
 use mw_structure::{Facing, Formed, PortKind, Report};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
@@ -42,12 +44,14 @@ pub(super) struct PortEntry {
 }
 
 pub(super) struct SpecMeta {
+    pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
     pub(super) forming: Option<Arc<forming::Catalog>>,
 }
 
 pub(super) struct Unit {
+    pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) spec_idx: usize,
     pub(super) ctrl_id: Option<usize>,
     pub(super) ctrl_machine: Option<Weak<RwLock<Machine>>>,
@@ -108,6 +112,7 @@ impl ProcessSite {
             by_block.insert(ctrl_block, idx);
             kept_specs.push(spec);
             meta.push(SpecMeta {
+                tower_outlets: TowerOutlets::for_spec(&spec, shop),
                 supply_item,
                 accepted_inputs,
                 forming: forming::controller(spec.controller_block)
@@ -129,19 +134,6 @@ impl ProcessSite {
             by_block,
             shared,
         }
-    }
-
-    /// 这种方块是不是已登记工艺结构的控制器。
-    pub fn is_controller(&self, block: BlockId) -> bool {
-        self.by_block.contains_key(&block)
-    }
-
-    /// [`PROCESS_SPECS`] 里全部已登记的工艺结构控制器方块（供电走蓝图能量口，不直接接控制器）。
-    pub fn controller_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
-        PROCESS_SPECS
-            .iter()
-            .filter_map(|s| blocks.lookup(s.controller_block))
-            .collect()
     }
 
     /// 取走拆除控制器时无法放回耗材口的残留耗材。
@@ -257,6 +249,7 @@ impl ProcessSite {
         let spec = &self.specs[spec_idx];
         let meta = &self.meta[spec_idx];
         state.units.entry(pos).or_insert_with(|| Unit {
+            tower_outlets: meta.tower_outlets.clone(),
             spec_idx,
             ctrl_id: None,
             ctrl_machine: None,

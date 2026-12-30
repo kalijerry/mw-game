@@ -69,7 +69,7 @@ impl Reader<'_> {
         let segments = self.u32()?;
         let slots = self.u32()?;
         let stall = self.u8()?;
-        if stall > 4 {
+        if !ProcessWindow::valid_stall(stall, formed, segments) {
             return Err("工艺结构停工原因无效".into());
         }
         let supply_buf = self.u32()?;

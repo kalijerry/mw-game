@@ -107,4 +107,8 @@ pub const PROCESS_SPECS: &[ProcessSpec] = &[
     super::forming::spec(3),
     super::forming::spec(4),
     PARTICLE_ARRAY_SPEC,
+    super::fractionation_tower::TOWER_2,
+    super::fractionation_tower::TOWER_3,
+    super::fractionation_tower::TOWER_4,
+    super::fractionation_tower::TOWER_5,
 ];

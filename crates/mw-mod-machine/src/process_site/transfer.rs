@@ -4,6 +4,9 @@
 //! 剩余容量，再同步扣源端与入目标端，确保每批货只归属一处。耗材检查与 `held` 暂停在每次
 //! `deliver` 时刻立即核对，散架或耗材不足时冻结控制器并保留全部在制批次、预留和缓冲。
 
+mod supply;
+pub(super) use supply::SUPPLY_BUF_CAP;
+
 use super::{SharedState, Unit};
 use mw_machine::transfer_tank;
 use mw_power::{LoadReq, Power, PowerClient};
@@ -12,8 +15,6 @@ use std::sync::{Arc, RwLock, Weak};
 
 /// 口位与控制器之间按游戏时间搬运的周期（毫秒）。
 pub const PROCESS_PERIOD_MS: u64 = 100;
-/// 耗材口与控制器的默认缓冲上限（件）。
-pub(super) const SUPPLY_BUF_CAP: u32 = 64;
 
 #[derive(Clone, Default)]
 pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
@@ -165,7 +166,7 @@ impl Unit {
                     let mut p = port_arc.write().unwrap_or_else(|e| e.into_inner());
                     move_items(&mut c.output, &mut p.output, &[]);
                 }
-                PortKind::FluidOut => {
+                PortKind::FluidOut if self.tower_outlets.is_none() => {
                     let slot = usize::from(port.index);
                     let src = ctrl_arc
                         .read()
@@ -186,94 +187,8 @@ impl Unit {
                 _ => {}
             }
         }
-    }
-
-    fn refill_supply(&mut self) {
-        let Some(item) = self.supply_item else {
-            return;
-        };
-        if self.supply_per_batch == 0 {
-            return;
+        if let Some(outlets) = &self.tower_outlets {
+            outlets.transfer(self, &ctrl_arc);
         }
-        for port in self.ports.iter().filter(|p| p.kind == PortKind::Supply) {
-            let need = SUPPLY_BUF_CAP.saturating_sub(self.supply_buf);
-            if need == 0 {
-                break;
-            }
-            let Some(port_arc) = port.machine.as_ref().and_then(Weak::upgrade) else {
-                continue;
-            };
-            let mut p = port_arc.write().unwrap_or_else(|e| e.into_inner());
-            self.supply_buf += p.input.extract(item, need);
-        }
-    }
-
-    pub(super) fn settle_supply(&mut self) {
-        let Some(ctrl_arc) = self.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
-            return;
-        };
-        let next_seq = ctrl_arc
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .next_seq();
-        if next_seq > self.last_seq {
-            let started = next_seq - self.last_seq;
-            self.last_seq = next_seq;
-            if self.supply_per_batch > 0 {
-                let due = started
-                    .saturating_mul(u64::from(self.supply_per_batch))
-                    .min(u64::from(u32::MAX)) as u32;
-                self.supply_owed = self.supply_owed.saturating_add(due);
-            }
-        } else if next_seq < self.last_seq {
-            self.last_seq = next_seq;
-        }
-        if self.supply_owed > 0 {
-            let paid = self.supply_buf.min(self.supply_owed);
-            self.supply_buf -= paid;
-            self.supply_owed -= paid;
-        }
-    }
-
-    pub(super) fn sync_budget(&self) {
-        let Some(ctrl_arc) = self.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
-            return;
-        };
-        let budget = if self.supply_per_batch == 0 {
-            None
-        } else if self.supply_owed > 0 {
-            Some(0)
-        } else {
-            Some(u64::from(self.supply_buf / self.supply_per_batch))
-        };
-        ctrl_arc
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .set_start_budget(budget);
-    }
-
-    pub(super) fn sync_stall(&mut self) {
-        if !self.formed {
-            self.stall = super::ProcessStall::Unformed;
-            return;
-        }
-        if self.supply_per_batch > 0
-            && (self.supply_owed > 0 || self.supply_buf < self.supply_per_batch)
-        {
-            self.stall = super::ProcessStall::MissingSupply;
-            return;
-        }
-        if self.energy_port.is_some() && self.energy_node.is_none() {
-            self.stall = super::ProcessStall::NoPowerPort;
-            return;
-        }
-        self.stall = super::ProcessStall::None;
-    }
-
-    pub(super) fn should_hold(&self) -> bool {
-        matches!(
-            self.stall,
-            super::ProcessStall::Unformed | super::ProcessStall::NoPowerPort
-        )
     }
 }

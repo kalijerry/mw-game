@@ -1,5 +1,6 @@
 //! 变换气脱出的二氧化碳压成干冰，干冰把热铁锭急冷成硬铁锭。
 
+mod fractionation_tower_kit;
 mod hall_kit;
 
 use hall_kit::Hall;
@@ -32,13 +33,14 @@ fn shifted_gas_carbon_quenches_iron() {
         mw_world::ChunkPos::new(0, 0, 0),
         mw_world::Chunk::filled(mw_world::AIR),
     );
-    let (tower, chem) = (BlockPos::new(2, 2, 0), BlockPos::new(4, 2, 0));
-    hall.put(tower, "tower_controller_t3");
+    let (tower, chem) = (BlockPos::new(3, 2, 4), BlockPos::new(6, 2, 4));
+    fractionation_tower_kit::build(&mut hall, tower, 3);
     hall.put(chem, "chem_controller_t3");
-    for x in 2..=4 {
-        hall.put(BlockPos::new(x, 2, 1), "cable_t3");
+    hall.put(chem.offset([0, 0, 1]), "cable_t3");
+    for x in 3..=6 {
+        hall.put(BlockPos::new(x, 2, 6), "cable_t3");
     }
-    let generator = BlockPos::new(2, 2, 2);
+    let generator = BlockPos::new(3, 2, 7);
     hall.put(generator, "generator_rare_earth_t3");
     hall.run(2_000);
     assert!(hall.state.industry.add_fuel(generator, "coal", 64) > 0);
@@ -47,7 +49,10 @@ fn shifted_gas_carbon_quenches_iron() {
     let shifted = hall.state.industry.shop.fluid_id("shifted_gas").unwrap();
     let carbon = hall.state.industry.shop.fluid_id("carbon_dioxide").unwrap();
     let load = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(shifted, 4_000).unwrap();
-    hall.state.industry.with_machine(tower, load).unwrap();
+    hall.state
+        .industry
+        .with_machine(tower.offset([1, 0, 0]), load)
+        .unwrap();
     hall.run(40_000);
     let drain = |m: &mut Machine| {
         m.tanks_out.iter().any(|t| {
@@ -55,7 +60,11 @@ fn shifted_gas_carbon_quenches_iron() {
             matches!(tank.drain(1_000), Some((f, _)) if f == carbon)
         })
     };
-    assert!(hall.state.industry.with_machine(tower, drain).unwrap());
+    assert!(hall
+        .state
+        .industry
+        .with_machine(tower.offset([-1, 2, 0]), drain)
+        .unwrap());
 
     choose(&mut hall, chem, "dry_ice");
     let load = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(carbon, 1_000).unwrap();

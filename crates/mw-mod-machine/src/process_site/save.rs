@@ -131,6 +131,7 @@ impl ProcessSite {
                 }
             }
             let unit = Unit {
+                tower_outlets: meta.tower_outlets.clone(),
                 spec_idx,
                 ctrl_id: None,
                 ctrl_machine: None,

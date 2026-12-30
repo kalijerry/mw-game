@@ -18,6 +18,11 @@ impl Machine {
         self
     }
 
+    /// Amount of output tank space held by this machine's running batches, in millilitres.
+    pub fn output_tank_reserved(&self, index: usize) -> u32 {
+        self.reserved_out.get(index).copied().unwrap_or(0)
+    }
+
     /// 给机器设冷启动升温时间（毫秒）。
     pub fn with_warmup(mut self, ms: u64) -> Self {
         self.warmup_ms = ms;

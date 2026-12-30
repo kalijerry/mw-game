@@ -12,6 +12,7 @@ mod site;
 mod system;
 /// 识别结构用的蓝图。
 pub use mw_structure::forming_blueprint::blueprints as forming_blueprints;
+pub use mw_structure::fractionation_tower_blueprint::TOWERS as FRACTIONATION_TOWERS;
 pub use mw_structure::gyro_forge_blueprint::{
     gyro_forge_blueprint, GYRO_FORGE_CORE, GYRO_FORGE_ID,
 };
