@@ -4,6 +4,9 @@
 //! 前方的存储；进不去就停在原处。机械臂从身后取一件，下个周期放到身前。两者只有
 //! 被传动带到时才动。箱子、机器等由调用方经 [`Ports`] 提供，本模块不读世界。
 
+mod plan;
+pub use plan::StepPlan;
+
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -113,91 +116,8 @@ pub fn turned(cells: &Cells, direct: &BTreeSet<BlockPos>) -> BTreeSet<BlockPos> 
     out
 }
 
-/// 在转的传送带，下游在前：同一周期里前面腾出的位子后面立刻能补上。
-fn downstream_first(cells: &Cells, moving: &BTreeSet<BlockPos>) -> Vec<BlockPos> {
-    let mut depth: BTreeMap<BlockPos, usize> = BTreeMap::new();
-    for &start in moving
-        .iter()
-        .filter(|p| cells.get(p).is_some_and(|c| !c.arm))
-    {
-        let mut path = Vec::new();
-        let mut seen = BTreeSet::new();
-        let mut at = Some(start);
-        while let Some(p) = at.filter(|p| !depth.contains_key(p) && seen.insert(*p)) {
-            path.push(p);
-            at = feeds(cells, p);
-        }
-        let first = at.and_then(|p| depth.get(&p)).map_or(0, |d| d + 1);
-        for (d, p) in (first..).zip(path.into_iter().rev()) {
-            depth.insert(p, d);
-        }
-    }
-    let mut order: Vec<(usize, BlockPos)> = moving
-        .iter()
-        .filter(|p| cells.get(p).is_some_and(|c| !c.arm))
-        .map(|p| (depth[p], *p))
-        .collect();
-    order.sort_unstable();
-    order.into_iter().map(|(_, p)| p).collect()
-}
-
-/// 把 `item` 交到 `to`：传送带收进后面的位子，其余交给存储。
-fn hand(cells: &mut Cells, ports: &mut dyn Ports, from: BlockPos, to: BlockPos, item: u32) -> bool {
-    match cells.get_mut(&to) {
-        Some(next) if next.arm => false,
-        Some(next) => {
-            let head_on = next.front(to) == from;
-            let free = !head_on && next.slots[0].is_none();
-            if free {
-                next.slots[0] = Some(item);
-            }
-            free
-        }
-        None => ports.give(to, from, item),
-    }
-}
-
 /// 让 `moving` 里的格子走一个周期。传送带先走（下游在前），机械臂后走；本周期刚到
 /// 的货下个周期才能再动。
 pub fn step(cells: &mut Cells, moving: &BTreeSet<BlockPos>, ports: &mut dyn Ports) {
-    let mut fresh: BTreeSet<(BlockPos, usize)> = BTreeSet::new();
-    for pos in downstream_first(cells, moving) {
-        let cell = cells[&pos];
-        let to = cell.front(pos);
-        if let Some(item) = cell.slots[1].filter(|_| !fresh.contains(&(pos, 1))) {
-            if hand(cells, ports, pos, to, item) {
-                cells.get_mut(&pos).expect("本格").slots[1] = None;
-                fresh.insert((to, 0));
-            }
-        }
-        let cell = cells.get_mut(&pos).expect("本格");
-        if cell.slots[1].is_none() && !fresh.contains(&(pos, 0)) {
-            cell.slots[1] = cell.slots[0].take();
-            fresh.insert((pos, 1));
-        }
-    }
-    for &pos in moving {
-        let Some(cell) = cells.get(&pos).copied().filter(|c| c.arm) else {
-            continue;
-        };
-        let (from, to) = (cell.back(pos), cell.front(pos));
-        let mut held = cell.slots[0];
-        if let Some(item) = held {
-            if hand(cells, ports, pos, to, item) {
-                held = None;
-                fresh.insert((to, 0));
-            }
-        }
-        if held.is_none() && !cell.digs {
-            held = match cells.get_mut(&from) {
-                Some(belt) if !belt.arm => (0..2)
-                    .rev()
-                    .find(|&i| belt.slots[i].is_some() && !fresh.contains(&(from, i)))
-                    .and_then(|i| belt.slots[i].take()),
-                Some(_) => None,
-                None => ports.take(from, pos),
-            };
-        }
-        cells.get_mut(&pos).expect("本格").slots[0] = held;
-    }
+    StepPlan::new(cells, moving).step(cells, ports);
 }
