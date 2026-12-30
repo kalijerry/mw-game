@@ -2,6 +2,8 @@
 //! 做法和玩家一样：卡在制卡终端写、插进装配机，单子在终端下；做没做成只看任务书。
 
 mod factory;
+#[cfg(test)]
+mod tests;
 
 pub use factory::{FACTORY_ORDER_QUEST, FACTORY_ORDER_SIGNAL};
 
@@ -13,11 +15,12 @@ use mw_world::BlockPos;
 pub const ORDER_QUEST: &str = "light:first_order";
 
 /// 订单任务的直接前置；它们没完成时订单信号不计数。
+/// 与 `crates/mw-packs/data/editions/light/quests/main_1.json` 中 `light:first_order.requires` 对齐。
 const BEFORE_ORDER: [&str; 4] = [
     "light:card_term",
     "light:maker",
     "light:feed",
-    "light:brain",
+    "light:feed_term",
 ];
 
 /// 下单做的东西和件数：两块木板合四根木棍，料最好备。
@@ -140,21 +143,16 @@ impl Bot {
             .collect();
         near.sort_by_key(|&(x, z)| x * x + z * z);
         let spots: Vec<BlockPos> = near.iter().map(|&(x, z)| me.offset([x, 0, z])).collect();
-        let row = |at: BlockPos| layout(at).map(|(_, p)| p);
-        let floored = |bot: &Self, at| {
-            let cells = row(at);
-            cells.iter().all(|p| bot.is_solid(p.offset([0, -1, 0])))
-        };
-        let flat = spots
-            .iter()
-            .copied()
-            .find(|&at| floored(self, at) && row(at).iter().all(|p| self.stands(*p)));
-        // 没有现成的平地就挖出一块：地面实、只是上面堆着东西的地方。
+        let flat = find_flat_vault_origin(&spots, |p| self.is_solid(p), |p| self.wet(p));
+        // 没有现成的平地就挖出一块：底层地面实、只是上面堆着东西且不浸水的地方。
         let origin = flat
             .or_else(|| {
                 let dug = spots.iter().copied();
-                dug.filter(|&at| at != me)
-                    .find(|&at| floored(self, at) && self.level(&row(at)).is_ok())
+                dug.filter(|&at| at != me).find(|&at| {
+                    has_bottom_floor(at, |p| self.is_solid(p))
+                        && layout(at).into_iter().all(|(_, p)| !self.wet(p))
+                        && self.level(&base_cells(at)).is_ok()
+                })
             })
             .ok_or("身边没有放得下一排库网的平地")?;
         let parts = layout(origin);
@@ -163,4 +161,47 @@ impl Bot {
         }
         Ok(parts)
     }
+}
+
+/// 库网线底层 4 格（`y == origin.y`）。
+pub(super) fn base_cells(origin: BlockPos) -> Vec<BlockPos> {
+    layout(origin)
+        .into_iter()
+        .map(|(_, p)| p)
+        .filter(|p| p.y == origin.y)
+        .collect()
+}
+
+/// 仅检查底层 4 格正下方是否为实心支撑面；上层挂在细线顶面，不要求底层实心。
+pub(super) fn has_bottom_floor(
+    origin: BlockPos,
+    mut is_solid: impl FnMut(BlockPos) -> bool,
+) -> bool {
+    base_cells(origin)
+        .into_iter()
+        .all(|p| is_solid(p.offset([0, -1, 0])))
+}
+
+/// 判断 `origin` 处能否直接摆下两层 6 格库网线（底层有实心支撑，全部 6 格非实心且干燥）。
+pub(super) fn is_flat_vault_site(
+    origin: BlockPos,
+    mut is_solid: impl FnMut(BlockPos) -> bool,
+    mut is_wet: impl FnMut(BlockPos) -> bool,
+) -> bool {
+    has_bottom_floor(origin, &mut is_solid)
+        && layout(origin)
+            .into_iter()
+            .all(|(_, p)| !is_solid(p) && !is_wet(p))
+}
+
+/// 在候选原点列表中挑选首个可直接平地摆放的位置。
+pub(super) fn find_flat_vault_origin(
+    spots: &[BlockPos],
+    mut is_solid: impl FnMut(BlockPos) -> bool,
+    mut is_wet: impl FnMut(BlockPos) -> bool,
+) -> Option<BlockPos> {
+    spots
+        .iter()
+        .copied()
+        .find(|&at| is_flat_vault_site(at, &mut is_solid, &mut is_wet))
 }

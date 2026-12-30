@@ -3,9 +3,20 @@
 //! 覆盖状态探测脱敏公开摘要、进服行为准则版本确认、托管资源包 SHA-256 校验、
 //! 自动备份轮转淘汰与单人配额治理判定。无网络、无墙钟、无真实文件系统 I/O。
 
+mod admin;
+mod admin_codec;
 mod pack;
 mod policy;
 
+pub use admin::{
+    authenticate_and_validate, AdminAction, AdminError, AdminRequest, AdminResponse,
+    AdminResponseStatus, AdminToken, MAX_ADMIN_TOKEN_LEN, MAX_BACKUP_LABEL_BYTES,
+    MAX_BROADCAST_BYTES, MAX_DETAIL_BYTES, MAX_PLAYER_ID_BYTES, MAX_REASON_BYTES,
+    MIN_ADMIN_TOKEN_LEN,
+};
+pub use admin_codec::{
+    decode_request, decode_response, encode_request, encode_response, ADMIN_CODEC_VERSION,
+};
 pub use pack::{
     is_lower_sha256_hex, PackDecision, ResourcePackError, ResourcePackManifest, SHA256_HEX_LEN,
 };

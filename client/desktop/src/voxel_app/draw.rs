@@ -45,6 +45,9 @@ impl Play {
         self.on_life(&out, dt);
         #[cfg(feature = "trials")]
         self.step_tour(std::time::Duration::from_secs_f32(dt));
+        let (g, peers, p) = (&mut self.game, &self.peers, &mut self.particles);
+        self.moving
+            .step_drops(g, p, dt, |g, id| peers.chest_of(g, id));
         timed("fx", || self.show_fx(&out, dt));
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
@@ -166,11 +169,8 @@ impl Play {
         self.gpu.set_breach(self.vui.site_gaps());
         self.gpu.apply_peek(&mut self.overlay.peek);
         let touch = (!self.vui.ui.open() && !self.overlay.captures()).then_some(&self.touch);
-        let external_quest_tracker = self.overlay.shows_quest_goal(&hud);
-        self.vui
-            .ui
-            .ui
-            .set_quest_tracker_external(external_quest_tracker);
+        let external_quest = self.overlay.shows_quest_goal(&hud);
+        self.vui.ui.ui.set_quest_tracker_external(external_quest);
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);

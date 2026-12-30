@@ -137,8 +137,12 @@ pub use search::{
     SearchQuery,
 };
 pub use smithing_trim::{
-    apply_smithing_upgrade, upgrade_durability_damage, ArmorTrim, GearSnapshot, SmithingError,
-    TrimMaterial, TrimPattern, UpgradeRecipe, ARMOR_TRIM_KEY,
+    apply_armor_trim, apply_smithing_upgrade, execute_smithing, execute_smithing_with_mode,
+    parse_trim_material_item_key, parse_trim_template_item_key, preview_smithing,
+    preview_smithing_with_mode, trim_material_item_key, trim_template_item_key,
+    upgrade_durability_damage, ArmorTrim, GearSnapshot, SmithingError, SmithingInput,
+    SmithingOperation, SmithingReject, SmithingResult, SmithingSlotConsume, TrimMaterial,
+    TrimPattern, UpgradeRecipe, ARMOR_TRIM_KEY, TRIM_MATERIAL_PREFIX, TRIM_TEMPLATE_PREFIX,
 };
 pub use stations::{FluidRecipe, StationBook};
 pub use storage::{

@@ -112,6 +112,27 @@ impl BlockEntities {
         self.bodies.home(pos).unwrap_or(pos)
     }
 
+    /// 这种方块是不是有隔离区要求的机器（含外观与朝向变体）。
+    pub fn has_standoff_block(&self, block: BlockId) -> bool {
+        self.standoffs
+            .get(&self.base(block))
+            .is_some_and(|s| !s.crowd.is_empty())
+    }
+
+    /// 这种方块是不是看冷热的机器（含外观与朝向变体）。
+    pub fn has_climate_block(&self, block: BlockId) -> bool {
+        self.standoffs
+            .get(&self.base(block))
+            .is_some_and(|s| !s.steady.is_empty() || !s.drift.is_empty())
+    }
+
+    /// 这种方块是不是能借邻炉热量的机器（含外观与朝向变体）。
+    pub fn has_heat_link_block(&self, block: BlockId) -> bool {
+        self.heat_links
+            .get(&self.base(block))
+            .is_some_and(|r| !r.is_empty())
+    }
+
     /// 落在 `chunk` 内的全部多格机器占位格或连体从属格（升序）。
     pub fn body_cells_in(&self, chunk: ChunkPos) -> impl Iterator<Item = BlockPos> + '_ {
         self.bodies

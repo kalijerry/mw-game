@@ -203,25 +203,24 @@ impl Conveyor {
         let Some(chunk) = world.chunk(c) else {
             return Vec::new();
         };
-        let has = chunk.palette().iter().any(|&b| self.is_block(b));
+        let slab = mw_world::chunk_slab(c);
         let stale: Vec<BlockPos> = {
             let set = self.read();
-            set.cells
-                .keys()
-                .chain(set.gear.keys())
-                .copied()
-                .filter(|p| p.chunk() == c)
-                .collect()
+            let cells = set.cells.range(slab.clone()).map(|(&p, _)| p);
+            let gear = set.gear.range(slab).map(|(&p, _)| p);
+            cells.chain(gear).filter(|p| p.chunk() == c).collect()
         };
+        let has = chunk.present().any(|b| self.is_block(b));
         if !has && stale.is_empty() {
             return Vec::new();
         }
         let origin = c.origin();
-        let found = chunk.iter().filter(|&(_, b)| self.is_block(b));
-        let cells: Vec<(BlockPos, BlockId)> = found
-            .map(|(l, b)| (origin.offset([l.x.into(), l.y.into(), l.z.into()]), b))
-            .chain(stale.into_iter().filter_map(|p| Some((p, world.block(p)?))))
-            .collect();
+        let mut cells = Vec::new();
+        chunk.for_each_matching(
+            |b| self.is_block(b),
+            |l, b| cells.push((origin.offset([l.x.into(), l.y.into(), l.z.into()]), b)),
+        );
+        cells.extend(stale.into_iter().filter_map(|p| Some((p, world.block(p)?))));
         cells
             .into_iter()
             .filter_map(|(pos, block)| self.place(pos, block))

@@ -30,7 +30,6 @@ mw-passengers
 mw-physics
 mw-player
 mw-player-store
-mw-power
 mw-ring
 mw-ruins
 mw-runtime

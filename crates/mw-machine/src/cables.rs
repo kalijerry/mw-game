@@ -120,25 +120,24 @@ impl Wires {
         chunk: &Chunk,
         kinds: &BTreeMap<BlockId, CableKind>,
     ) -> bool {
-        let mut found = 0;
-        let mut changed = false;
-        let origin = c.origin();
-        let position = |p: mw_world::LocalPos| origin.offset([p.x.into(), p.y.into(), p.z.into()]);
-        if chunk.palette().iter().any(|b| kinds.contains_key(b)) {
-            for (local, block) in chunk.iter() {
-                if let Some(&kind) = kinds.get(&block) {
-                    found += 1;
-                    changed |= self.set(position(local), Some(kind));
-                }
-            }
-        }
+        let (mut found, mut changed, origin) = (0, false, c.origin());
+        let hit = |b| kinds.contains_key(&b);
+        chunk.for_each_matching(hit, |local, block| {
+            found += 1;
+            changed |= self.set(skeleton::cell_pos(origin, local), Some(kinds[&block]));
+        });
         // After inserting every observed cable, a surplus can only be stale
         // positions. Equal counts before insertion would miss a moved cable.
         if self.counts.get(&c).copied().unwrap_or(0) > found {
-            for (local, block) in chunk.iter() {
-                if !kinds.contains_key(&block) {
-                    changed |= self.set(position(local), None);
-                }
+            let span = skeleton::chunk_span(c);
+            let stale: Vec<_> = self
+                .at
+                .range(span)
+                .map(|(&p, _)| p)
+                .filter(|p| p.chunk() == c && !hit(chunk.get(p.local())))
+                .collect();
+            for p in stale {
+                changed |= self.set(p, None);
             }
         }
         changed
