@@ -142,8 +142,7 @@ pub fn paint_with_skin(
             } => {
                 let dst = map.rect(rect);
                 paint_fill_rounded(&p, dst, *radius, tint(*c), scale);
-                if let Some(viewport) = screen.filter(|_| backdrop::is_panel(list, idx, rect, *c))
-                {
+                if let Some(viewport) = screen.filter(|_| backdrop::is_panel(list, idx, rect, *c)) {
                     backdrop::paint(&p, viewport, dst, *radius, scale);
                 }
             }

@@ -57,6 +57,8 @@ pub struct SeedResult {
     pub seed: i64,
     /// 目标里程碑。
     pub target: String,
+    /// 是否开启 `--know-all` 全知模式。
+    pub know_all: bool,
     /// 重试预算内是否至少通过一次。
     pub passed: bool,
     /// 首次尝试是否直接通过。

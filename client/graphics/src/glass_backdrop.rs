@@ -64,8 +64,11 @@ impl Renderer {
             .as_ref()
             .is_some_and(|v| matches!(v.tier(), Tier::Medium | Tier::High | Tier::Top));
         let world_texture = world.texture();
-        let supported = cfg!(any(target_os = "windows", target_os = "linux", target_os = "macos"))
-            && !self.glass_backdrop.failed
+        let supported = cfg!(any(
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "macos"
+        )) && !self.glass_backdrop.failed
             && self.glass_backdrop.preference.unwrap_or(default)
             && world_texture
                 .usage()

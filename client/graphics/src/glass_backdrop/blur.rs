@@ -81,8 +81,10 @@ impl Blur {
     ) -> Result<TextureId, String> {
         let world_texture = world.texture();
         let size = world_texture.size();
-        let copy_format = (!world_texture.usage().contains(TextureUsages::TEXTURE_BINDING))
-            .then(|| world_texture.format());
+        let copy_format = (!world_texture
+            .usage()
+            .contains(TextureUsages::TEXTURE_BINDING))
+        .then(|| world_texture.format());
         let key = ([size.width, size.height], copy_format);
         if self.images.as_ref().is_none_or(|images| images.key != key) {
             let images = guarded(device, || BlurImages::new(device, key))?;
