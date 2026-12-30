@@ -49,11 +49,7 @@ impl WorldManager {
         let seed_str = w.seed.map_or_else(|| "-".to_owned(), |s| s.to_string());
         let info = crate::i18n::tr_args(
             "ui.manage.info",
-            &[
-                ("slug", &w.slug),
-                ("seed", &seed_str),
-                ("backup", backup),
-            ],
+            &[("slug", &w.slug), ("seed", &seed_str), ("backup", backup)],
         );
         let info = if w.light {
             format!("{}  {info}", crate::i18n::tr("ui.manage.light"))

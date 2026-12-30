@@ -84,8 +84,7 @@ impl WorldManager {
 
         match *ev {
             UiEvent::Scroll(d) => {
-                if !self.uses_columns()
-                    || self.list_rect().contains(self.pointer.0, self.pointer.1)
+                if !self.uses_columns() || self.list_rect().contains(self.pointer.0, self.pointer.1)
                 {
                     let max = self.worlds.len().saturating_sub(self.visible_rows());
                     self.scroll = self

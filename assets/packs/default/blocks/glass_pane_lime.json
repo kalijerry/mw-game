@@ -1,0 +1,60 @@
+{
+  "base:glass_pane_lime": {
+    "faces": {
+      "all": "glass_lime"
+    },
+    "inside": {
+      "tint": "#a4dc60"
+    },
+    "joins": "line",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_lime",
+            "east": "glass_lime",
+            "north": "glass_lime",
+            "south": "glass_lime",
+            "up": "glass_edge_lime",
+            "west": "glass_lime"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_lime",
+            "east": "glass_lime",
+            "north": "glass_lime",
+            "south": "glass_lime",
+            "up": "glass_edge_lime",
+            "west": "glass_lime"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}

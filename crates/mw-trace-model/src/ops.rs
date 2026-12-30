@@ -17,13 +17,18 @@ pub struct Row {
 }
 
 impl Row {
-    /// 按键（或排队）到最后一步的微秒数。
+    /// 按键（或排队、发出）到最后一步的微秒数，未知时返回零。
     pub fn total_us(&self) -> u64 {
+        self.measured_total_us().unwrap_or(0)
+    }
+
+    /// 记录里同时有起点和结束事件时，返回两者之间的微秒数。
+    pub fn measured_total_us(&self) -> Option<u64> {
         let c = &self.client;
-        let start = c.press.or(c.queued).or(c.sent).unwrap_or(0);
+        let start = c.press.or(c.queued).or(c.sent)?;
         let ends = [c.effect, c.delivered, c.reply, c.rollback];
-        let end = ends.into_iter().flatten().max().unwrap_or(start);
-        end.saturating_sub(start)
+        let end = ends.into_iter().flatten().max()?;
+        end.checked_sub(start)
     }
 
     /// 服务端没执行，或不知道执行没有。
@@ -44,28 +49,54 @@ impl Row {
         let word = match self.client.outcome {
             Outcome::None => "还没有结论",
             Outcome::Applied => "成功",
+            Outcome::NotExecuted if self.client.action == Action::Move => "被服务端拉回",
             Outcome::NotExecuted => "被拒",
             Outcome::NotSent => "没发出去",
             Outcome::Unknown => "不知道执行没有",
             Outcome::Superseded => "被后一次顶掉",
         };
         match self.reject() {
-            Some(r) if self.failed() => format!("{word}：{}", reason(&r)),
+            Some(r) if self.failed() => {
+                format!("{word}：{}", reason_for_action(&r, self.client.action))
+            }
+            None if self.client.outcome == Outcome::NotExecuted => {
+                format!("{word}：记录里没有拒绝原因")
+            }
             _ => word.to_owned(),
         }
     }
 }
 
-/// 拒绝原因的中文说明。距离按毫米、时间按毫秒记录。
+/// 命令拒绝原因的中文说明。距离按毫米、时间按毫秒记录。
 pub fn reason(r: &Reject) -> String {
+    reason_for_action(r, Action::Other)
+}
+
+fn reason_for_action(r: &Reject, action: Action) -> String {
     let meters = |v: f64| v / 1000.;
     match RULES.get(usize::from(r.rule)).copied() {
-        Some("out_of_reach") => format!(
+        Some("out_of_reach") if r.limit > 0. => format!(
             "够不着，距离 {:.2} 格，上限 {:.2} 格",
             meters(r.actual),
             meters(r.limit)
         ),
-        Some("cooldown") => format!("还在冷却，隔了 {:.0} 毫秒，要 {:.0}", r.actual, r.limit),
+        Some("out_of_reach") => "够不着".to_owned(),
+        Some("cooldown") if r.limit > 0. => format!(
+            "还在冷却，隔了 {:.0} 毫秒，要 {:.0} 毫秒",
+            r.actual, r.limit
+        ),
+        Some("cooldown") => "还在冷却".to_owned(),
+        // 移动回拉的 too_fast 与命令拒绝的 Told 共用编号。
+        Some("too_fast") if action == Action::Move => format!(
+            "移动过快，移动 {:.2} 格，上限 {:.2} 格",
+            meters(r.actual),
+            meters(r.limit)
+        ),
+        Some("too_fast") => "原因见聊天消息".to_owned(),
+        Some("blocked") if action == Action::Move => {
+            format!("移动被挡住，尝试移动 {:.2} 格", meters(r.actual))
+        }
+        Some("blocked") => "原因未归类".to_owned(),
         Some("target_gone") => "目标已经不在".to_owned(),
         Some("invulnerable") => "目标无敌中".to_owned(),
         Some("no_access") => "没有权限".to_owned(),
@@ -98,7 +129,7 @@ impl Filter {
     pub fn keeps(&self, row: &Row) -> bool {
         self.action.is_none_or(|a| a == row.client.action)
             && (!self.failed || row.failed())
-            && row.total_us() >= self.min_ms * 1000
+            && row.total_us() / 1000 >= self.min_ms
     }
 }
 

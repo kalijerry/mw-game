@@ -79,12 +79,7 @@ impl WorldManager {
         let top = p.y + 38.0;
         if self.uses_columns() {
             let detail = self.detail_rect();
-            return Rect::new(
-                p.x + PAD,
-                top,
-                detail.x - COLUMN_GAP - p.x - PAD,
-                detail.h,
-            );
+            return Rect::new(p.x + PAD, top, detail.x - COLUMN_GAP - p.x - PAD, detail.h);
         }
         let bottom_reserve = 30.0 + self.action_area_h() + 44.0 + PAD;
         let h = (p.bottom() - bottom_reserve - top).max(74.0);
