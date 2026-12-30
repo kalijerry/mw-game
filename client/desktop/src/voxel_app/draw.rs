@@ -215,7 +215,7 @@ impl Play {
             ..frame
         };
         let draw_res = timed("render", || {
-            self.gpu.draw(&frame, &ctx, full, shot.as_deref())
+            self.gpu.draw_window(&frame, &ctx, full, shot.as_deref())
         });
         if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
             crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
@@ -223,18 +223,15 @@ impl Play {
         draw_res?;
         let agent_shot = shot.zip(pre);
         self.export_gpu();
-        self.report_shots();
         if let Some((path, pre)) = agent_shot {
+            self.report_shots();
             crate::agent::after_shot_draw(&path, &pre, &Ok(()));
         }
         crate::agent::poll_shot_timeout();
-        let net = self.net.as_ref();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.as_ref(), net);
+        self.record_render([stats.loaded, stats.live_meshes])?;
         self.display.record(now, Instant::now());
-        crate::probe::draw_times(self.gpu.draw_times());
         #[cfg(feature = "lab")]
         self.serve_lab();
-        crate::probe::frame();
         self.finish_ui_frame(events);
         self.serve_keymap_request();
         self.watch_quality();

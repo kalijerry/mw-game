@@ -55,8 +55,13 @@ impl Play {
                 .set_recent_sounds(self.overlay.sfx.recent_sounds());
         }
         for action in self.vui.take_actions() {
-            // 改设置、存档退出等会在这里当场做完。
-            crate::probe::timed("ui.action", || self.ui_action(events, action));
+            if self.render_completion.pending.is_some()
+                && matches!(&action, mw_ui::UiAction::SettingsChanged(_))
+            {
+                self.render_completion.settings = Some(action);
+            } else {
+                crate::probe::timed("ui.action", || self.ui_action(events, action));
+            }
         }
         if let Some(action) = self.overlay.take_death_action() {
             self.handle_death_action(action);

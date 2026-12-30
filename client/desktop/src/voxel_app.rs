@@ -54,6 +54,7 @@ mod quest_link;
 mod quick;
 mod redraw_watch;
 mod remote;
+mod render_completion;
 #[cfg(feature = "factory")]
 pub(crate) const LOADED_SYNC_INTERVAL: std::time::Duration = remote::LOADED_SYNC_INTERVAL;
 mod remote_chat;
@@ -81,6 +82,7 @@ pub(crate) struct Play {
     pub(crate) window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Box<dyn RenderHost>,
+    render_completion: render_completion::RenderCompletion,
     world: Option<PathBuf>,
     pub(crate) game: VoxelGame,
     pub(crate) vui: VoxelUi,

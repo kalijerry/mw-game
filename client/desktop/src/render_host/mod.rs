@@ -14,6 +14,7 @@ mod types;
 mod wgpu_host;
 mod wgpu_host_quality;
 mod wgpu_map;
+mod window;
 
 #[cfg(test)]
 mod tests;
@@ -54,22 +55,18 @@ pub(crate) trait RenderHost {
 
     /// 调整窗口/交换链视口尺寸（物理像素）。
     fn resize(&mut self, size: [u32; 2]);
-
     /// 窗口被系统回收前释放显示表面，保留设备与已上传资源。
     fn suspend_window(&mut self);
-
     /// 窗口恢复时在现有设备上重建显示表面。
     fn resume_window(&mut self, window: Arc<Window>, size: [u32; 2]) -> Result<(), String>;
 
     /// 当前昼夜时间（一天的 `0.0..1.0`）。
     fn time_of_day(&self) -> f32;
-
     /// 设置当前昼夜时间（一天的 `0.0..1.0`）。
     fn set_time_of_day(&mut self, time: f32);
 
     /// 按水平视距（区块）自动匹配距离雾起止范围。
     fn fit_fog(&mut self, radius_chunks: i32);
-
     /// 显式设置距离雾的起止距离（世界格）。
     fn set_fog_range(&mut self, near: f32, far: f32);
 
@@ -133,7 +130,6 @@ pub(crate) trait RenderHost {
 
     /// 切换垂直同步开关并返回当前呈现模式名称。
     fn set_vsync(&mut self, on: bool) -> String;
-
     /// 返回当前实际场景绘制尺寸及超分/缩放失败原因（如有）。
     fn render_size(&self) -> ([u32; 2], Option<&str>);
 
@@ -289,6 +285,10 @@ pub(crate) trait RenderHost {
     }
     /// 卸载插帧生成器。
     fn remove_frame_generator(&mut self) {}
+    /// 返回可选的窗口提交入口。
+    fn window_renderer(&mut self) -> Option<&mut mw_graphics::WindowRenderer> {
+        None
+    }
     /// 若底层是 `wgpu` 渲染器，返回其只读引用。
     fn as_wgpu(&self) -> Option<&mw_graphics::Renderer> {
         None

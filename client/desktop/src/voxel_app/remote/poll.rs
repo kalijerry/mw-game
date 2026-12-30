@@ -83,16 +83,15 @@ impl Play {
             SessionEvent::Roster {
                 revision,
                 players,
-                mut names,
+                names,
             } => {
                 self.remote_inv.chest_dirty |= self
                     .game
                     .remote_vacuum_publication(revision, self.vui.open_box_pos());
-                let rows = players.iter().map(|p| p.id.0).zip(names.iter().cloned());
-                self.overlay.set_net_roster(revision, rows.collect());
-                names.retain(|n| !n.is_empty());
-                crate::probe::bundle_players(&names);
-                self.overlay.chat.names.players = names;
+                let rows: Vec<_> = players.iter().map(|p| p.id.0).zip(names).collect();
+                self.update_lan_players(&rows);
+                self.overlay.set_net_roster(revision, rows);
+                crate::probe::bundle_players(&self.overlay.chat.names.players);
             }
             SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
             other => self.handle_remote_chat_event(other),

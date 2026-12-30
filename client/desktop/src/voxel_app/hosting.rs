@@ -191,6 +191,7 @@ impl Play {
         self.net = Some(hosted.session);
         self.host = Some(hosted.host);
         self.vui.set_hosted(true);
+        self.init_lan();
         self.last_loaded_sync = Instant::now() - super::remote::LOADED_SYNC_INTERVAL;
         self.apply_settings();
     }
@@ -216,14 +217,10 @@ impl Play {
 
     /// 每帧：跟着暂停菜单停走，把自动存档和推进的问题告诉玩家。
     pub(super) fn tend_host(&mut self) {
-        self.tend_lan();
         let (Some(host), Some(session)) = (&self.host, &self.net) else {
             return;
         };
-        let paused = self.vui.ui.paused();
-        if host.is_paused() != paused {
-            host.set_paused(session, paused);
-        }
+        host.request_paused(session, self.vui.ui.paused());
         let problems = host.take_problems();
         self.tell_problems(problems);
         let failed = self.overlay.save_in_turn();
@@ -237,14 +234,18 @@ impl Play {
         }
     }
 
-    /// 立刻存档，界面层的地图也写到盘上。不是本地宿主的世界返回 `false`。
-    pub(super) fn save_host(&mut self) -> bool {
+    /// 保存本地宿主的世界和界面地图，按需等待写盘。其他世界返回 `false`。
+    pub(super) fn save_host(&mut self, wait: bool) -> bool {
         let Some(host) = &self.host else {
             return false;
         };
-        let failed = host.save().err();
-        self.tell_problems(failed.into_iter().collect());
-        let failed = self.overlay.save(true);
+        let result = if wait {
+            host.save()
+        } else {
+            host.request_save()
+        };
+        self.tell_problems(result.err().into_iter().collect());
+        let failed = self.overlay.save(wait);
         self.tell_map(failed);
         true
     }

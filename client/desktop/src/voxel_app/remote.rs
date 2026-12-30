@@ -90,6 +90,7 @@ impl Play {
             window,
             gui,
             gpu,
+            render_completion: Default::default(),
             world: None,
             game,
             vui,

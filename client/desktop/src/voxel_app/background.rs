@@ -141,6 +141,9 @@ impl App {
 impl Play {
     /// 一拍后台推进。计时器被系统放慢时按实际经过的时间分步补齐。
     pub(super) fn background_tick(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        if !self.poll_render(events)? {
+            return Ok(());
+        }
         let now = Instant::now();
         crate::trace::hidden();
         let dt = self.catch_up(now, true)?;
