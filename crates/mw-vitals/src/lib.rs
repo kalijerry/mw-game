@@ -17,6 +17,7 @@ mod effects_mods;
 mod snapshot;
 mod source;
 mod state;
+pub mod tactical_totem;
 mod types;
 
 pub use config::VitalsConfig;

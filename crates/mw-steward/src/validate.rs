@@ -1,8 +1,9 @@
+//! 规则约束校验与同基地物品依赖环检测。
+
 use crate::{Action, Cond, Recipes, Rule, RuleError, MAX_RULES_PER_BASE};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Rule IDs are global (skip reports identify a rule by ID alone). Item
-/// dependencies, including those of currently disabled rules, are local.
+/// 校验新增规则是否与既有规则冲突：规则 ID 全局唯一，数量上限与物品依赖环按基地独立检查（含停用规则）。
 pub fn validate(existing: &[Rule], new: &Rule, recipes: &dyn Recipes) -> Result<(), RuleError> {
     let same_base = existing.iter().filter(|r| r.base == new.base);
     if existing.iter().any(|r| r.id == new.id) {

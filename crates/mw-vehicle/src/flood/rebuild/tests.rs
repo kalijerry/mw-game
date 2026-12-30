@@ -171,3 +171,39 @@ fn random_edits_match_a_full_rebuild() {
     }
     assert!(breached > 0 && kept_water > 0, "两条路都要走到");
 }
+
+#[test]
+fn single_edits_match_batch_with_fixed_and_changed_bounds() {
+    let mut single = World::new(1.0 / 120.0, Tune::default());
+    let mut batch = World::new(1.0 / 120.0, Tune::default());
+    let id = single.add(ship(), &Pose::REST).expect("放得下");
+    let batch_id = batch.add(ship(), &Pose::REST).expect("放得下");
+    let edits = [
+        ([6, 2, 2], Some(HULL)),
+        ([6, 2, 2], None),
+        ([6, 2, 0], None),
+        ([6, 2, 0], Some(HULL)),
+        ([7, 0, 0], Some(HULL.with_physics(0.75, 0.5, true))),
+        ([13, 2, 0], Some(HULL)),
+        ([13, 2, 0], None),
+        ([13, 2, 0], None),
+    ];
+    for (at, cell) in edits {
+        let old = single.crafts[&id].holds.clone();
+        let events = single.edit(id, at, cell).expect("单格编辑有效");
+        let full_events = batch
+            .edit_many(batch_id, &[(at, cell), (at, cell)])
+            .expect("批量编辑有效");
+        assert_eq!(events, full_events, "{at:?}");
+        check(&single, id, &old, &format!("{at:?}"));
+        let actual = &single.crafts[&id];
+        let full = &batch.crafts[&batch_id];
+        assert_eq!(actual.grid, full.grid);
+        assert_eq!(actual.bounds, full.bounds);
+        assert_eq!(actual.reach, full.reach);
+        assert_eq!(actual.pieces, full.pieces);
+        assert_eq!(actual.holds, full.holds);
+        assert_eq!(actual.faces, full.faces);
+        assert_eq!(actual.hydro_cells, full.hydro_cells);
+    }
+}

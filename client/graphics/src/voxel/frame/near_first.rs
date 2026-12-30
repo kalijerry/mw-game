@@ -18,37 +18,45 @@ pub(super) fn near_first(plan: &mut BatchPlan, distance_sq: impl Fn(u32) -> f32)
     if !(2..=MAX_PAGES).contains(&n) {
         return;
     }
-    let mut pages = [(plan.runs[0], [0; 4]); MAX_PAGES];
-    let pages = &mut pages[..n];
+    let mut page_bands = [None; MAX_PAGES];
     let (mut prev_hi, mut prev_page) = (0usize, None);
-    let (mut needs_reorder, mut has_empty, mut active) = (false, false, 0u8);
-    for (dest, &page) in pages.iter_mut().zip(&plan.runs) {
-        let start = page.first_cmd as usize;
-        let cmds = &plan.cmds[start..start + page.cmd_count as usize];
-        let counts = band_counts(cmds, &distance_sq);
-        *dest = (page, counts);
-        let (mut lo, mut hi) = (None, 0usize);
-        for (band, &count) in counts.iter().enumerate() {
-            if count > 0 {
-                lo.get_or_insert(band);
-                hi = band;
-                active |= 1 << band;
-            }
-        }
-        if let Some(lo) = lo {
+    let mut needs_reorder = false;
+    // 页内已按距离排列。页间顺序只取决于首尾段，不必先找页内切点。
+    for (&page, bands) in plan.runs.iter().zip(&mut page_bands) {
+        *bands = band_range(page_commands(&plan.cmds, page), &distance_sq);
+        if let Some((lo, hi)) = *bands {
             needs_reorder |= lo < prev_hi || prev_page == Some(page.page);
             prev_hi = hi;
             prev_page = Some(page.page);
         } else {
-            has_empty = true;
+            needs_reorder = true;
         }
     }
-    if !needs_reorder && !has_empty {
+    if !needs_reorder {
         return;
     }
-    let merged = merged_run_count(pages, active);
+
+    let mut pages = [(plan.runs[0], [0; 4]); MAX_PAGES];
+    let pages = &mut pages[..n];
+    let mut active = 0u8;
+    let mut nonempty_segments = 0;
+    for ((dest, &page), &bands) in pages.iter_mut().zip(&plan.runs).zip(&page_bands) {
+        let counts = bands.map_or([0; 4], |(lo, hi)| {
+            band_counts_between(page_commands(&plan.cmds, page), &distance_sq, lo, hi)
+        });
+        *dest = (page, counts);
+        for (band, &count) in counts.iter().enumerate() {
+            if count > 0 {
+                active |= 1 << band;
+                nonempty_segments += 1;
+            }
+        }
+    }
     plan.runs.clear();
-    plan.runs.reserve(merged);
+    // 合并只会减少页段数，现有容量可能不足时才精确计数。
+    if plan.runs.capacity() < nonempty_segments {
+        plan.runs.reserve(merged_run_count(pages, active));
+    }
     for band in 0..=BOUNDS.len() {
         if active & (1 << band) == 0 {
             continue;
@@ -80,12 +88,16 @@ fn merged_run_count(pages: &[(PageRun, [u32; 4])], active: u8) -> usize {
     merged
 }
 
-/// 每页已经由近到远排列。区间左闭右开，等于界限的命令留给更远一段。
-fn band_counts(cmds: &[DrawIndexedIndirectArgs], distance_sq: &impl Fn(u32) -> f32) -> [u32; 4] {
-    let n = cmds.len() as u32;
-    let (Some(first), Some(last)) = (cmds.first(), cmds.last()) else {
-        return [0; 4];
-    };
+fn page_commands(cmds: &[DrawIndexedIndirectArgs], page: PageRun) -> &[DrawIndexedIndirectArgs] {
+    let start = page.first_cmd as usize;
+    &cmds[start..start + page.cmd_count as usize]
+}
+
+fn band_range(
+    cmds: &[DrawIndexedIndirectArgs],
+    distance_sq: &impl Fn(u32) -> f32,
+) -> Option<(usize, usize)> {
+    let (first, last) = (cmds.first()?, cmds.last()?);
     let band_of = |d: f32| {
         BOUNDS
             .iter()
@@ -96,11 +108,26 @@ fn band_counts(cmds: &[DrawIndexedIndirectArgs], distance_sq: &impl Fn(u32) -> f
     let first_slot = first.first_instance;
     let lo = band_of(distance_sq(first_slot));
     if lo == BOUNDS.len() || first_slot == last.first_instance {
-        let mut counts = [0; 4];
-        counts[lo] = n;
-        return counts;
+        return Some((lo, lo));
     }
-    let hi = band_of(distance_sq(last.first_instance));
+    Some((lo, band_of(distance_sq(last.first_instance))))
+}
+
+#[cfg(test)]
+fn band_counts(cmds: &[DrawIndexedIndirectArgs], distance_sq: &impl Fn(u32) -> f32) -> [u32; 4] {
+    band_range(cmds, distance_sq).map_or([0; 4], |(lo, hi)| {
+        band_counts_between(cmds, distance_sq, lo, hi)
+    })
+}
+
+/// 每页已经由近到远排列。区间左闭右开，等于界限的命令留给更远一段。
+fn band_counts_between(
+    cmds: &[DrawIndexedIndirectArgs],
+    distance_sq: &impl Fn(u32) -> f32,
+    lo: usize,
+    hi: usize,
+) -> [u32; 4] {
+    let n = cmds.len() as u32;
     if lo == hi {
         let mut counts = [0; 4];
         counts[lo] = n;

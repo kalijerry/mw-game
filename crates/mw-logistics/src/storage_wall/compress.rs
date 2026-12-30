@@ -172,6 +172,10 @@ impl CompressBarrel {
         self.destroyed
     }
 
+    pub(super) fn restore_destroyed(&mut self, destroyed: u64) {
+        self.destroyed = destroyed;
+    }
+
     /// Whole items of `item` currently available to extract.
     pub fn available_of(&self, item: ItemId) -> u64 {
         self.ladder

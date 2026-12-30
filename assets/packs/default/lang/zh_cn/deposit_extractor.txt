@@ -1,0 +1,8 @@
+item.extractor_controller = 地壳萃取塔控制器
+item.extractor_casing_t6 = 萃取塔塔架节
+item.extractor_drill_head = 萃取塔钻头模块
+block.extractor_controller = 地壳萃取塔控制器
+block.extractor_casing_t6 = 萃取塔塔架节
+block.extractor_drill_head = 萃取塔钻头模块
+fluid.extractor_focus_medium = 定向介质
+play.process.stall.missing_survey = 手持勘测探头右键，读取完整矿床成分。

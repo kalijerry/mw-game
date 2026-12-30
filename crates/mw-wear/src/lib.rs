@@ -1,8 +1,8 @@
-//! 工具与装备的耐久磨损。
+//! 随身装备、背包、睡袋、黑暗度与照明规则及状态编解码。
 //!
-//! Item identifiers, stack limits and the game clock belong to the host.
+//! 物品标识、堆叠上限与游戏时钟由宿主提供。
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod bedroll;
 mod dark;
 mod exped;
@@ -16,12 +16,18 @@ pub use flood::*;
 pub use pack::*;
 pub use save::WearState;
 
+/// 装备与背包规则操作失败时返回的错误。
 #[derive(Debug, PartialEq, Eq)]
 pub enum WearError {
+    /// 容器空间不足，无法容纳全部物品。
     Full,
+    /// 当前操作不符合规则，携带中文原因说明。
     NotAllowed(&'static str),
+    /// 过滤列表中的物品种类超过上限。
     TooMany,
+    /// 所需资源不足或为空，携带中文原因说明。
     Empty(&'static str),
+    /// 黑暗度只允许调暗，不允许调亮。
     OnlyLower,
 }
 impl std::fmt::Display for WearError {

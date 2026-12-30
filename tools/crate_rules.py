@@ -24,7 +24,7 @@ CRATES = {
     "mw-decay": ("crates/mw-decay", {"mw-coord"}),
     "mw-river": ("crates/mw-river", set()),
     "mw-saltworks": ("crates/mw-saltworks", set()),
-    "mw-combat": ("crates/mw-combat", {"mw-coord", "mw-physics", "serde", "serde_json"}),
+    "mw-combat": ("crates/mw-combat", {"mw-coord", "mw-physics", "mw-vitals", "serde", "serde_json"}),
     "mw-command": ("crates/mw-command", {"glam", "mw-coord"}),
     "mw-console": ("crates/mw-console", {"mw-coord", "serde", "serde_json"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),

@@ -20,7 +20,7 @@ pub fn run(dir: &Path, compat: bool, tier: Tier) -> Result<(), String> {
     ] {
         rig.vui.ui.give(item, count)?;
     }
-    let mut text = report::header(&rig.gpu, (rig.size, rig.ratio), rig.eye, frames, rounds);
+    let mut text = rig.report_header(source.is_some(), frames, rounds);
     for (name, motion, panel) in CASES {
         rig.set_panel(panel);
         let case = (motion, panel);
