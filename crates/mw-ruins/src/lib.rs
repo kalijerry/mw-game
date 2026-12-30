@@ -5,6 +5,8 @@
 
 mod archaeology;
 mod blocks;
+pub mod cinder_loot;
+pub mod cinder_sites;
 mod home;
 mod home_query;
 mod island;
