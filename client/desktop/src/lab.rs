@@ -8,7 +8,6 @@ pub mod upscale;
 
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
-use mw_lab_occlusion::Occlusion;
 use mw_play::VoxelGame;
 use mw_ui::{menu::LabRow, Ui};
 use std::ffi::OsString;
@@ -124,20 +123,13 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     let Some(Ok(mut s)) = STATE.get().map(Mutex::lock) else {
         return;
     };
-    let id = mw_lab_occlusion::ID;
     if crate::fast_raster::enabled() {
         // 实验版可能已保存其他档位的选择，快速档不混入超分和超远地形。
         for item in EXPERIMENTS {
-            if item.id != id && s.session.active(item.id) {
-                s.session.fail(item.id, "快速光栅仅支持遮挡剔除实验");
+            if s.session.active(item.id) {
+                s.session.fail(item.id, "快速光栅不支持实验项");
             }
         }
-    }
-    if !s.session.active(id) {
-        gpu.remove_chunk_culler();
-    } else if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
-        eprintln!("遮挡剔除用不了：{why}");
-        s.session.fail(id, why);
     }
     crate::far_view::force(s.session.active(mw_horizon::ID));
     crate::far_view::sync(gpu, game);

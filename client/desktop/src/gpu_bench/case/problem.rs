@@ -35,6 +35,7 @@ impl Case {
             gpu.resize(self.size);
             gpu.keep_offscreen_target();
         }
+        crate::render_host::set_occlusion(gpu, self.cull)?;
         gpu.set_quality(self.quality());
         if fast && gpu.samples() != 1 {
             return Err("快速光栅未使用单采样".into());

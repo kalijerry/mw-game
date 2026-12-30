@@ -19,6 +19,9 @@ fn label(row: &Row) -> String {
 
 pub(super) fn view(dir: &Path) -> PerfView {
     let read = std::fs::read_to_string(dir.join("gpu-bench.json")).map_err(|e| e.to_string());
+    if let Some(compared) = read.as_ref().ok().and_then(|text| compared(text)) {
+        return compared;
+    }
     match read.and_then(|text| summary::parse(&text)) {
         Ok(s) => PerfView::Done {
             adapter: s.adapter,
@@ -36,6 +39,31 @@ pub(super) fn view(dir: &Path) -> PerfView {
         },
         Err(why) => PerfView::Failed(why),
     }
+}
+
+/// 遮挡剔除对比的结果：每个机位关、开各多少帧，以及画面是否一致。普通测试返回 `None`。
+fn compared(text: &str) -> Option<PerfView> {
+    let found = summary::occlusion(text)?;
+    let fps = |v: Option<f64>| v.map_or_else(|| "—".to_owned(), |fps| format!("{fps:.0}"));
+    let pixels = mw_ui::i18n::tr(match found.same_picture {
+        Some(true) => "desk.perf.same_picture",
+        Some(false) => "desk.perf.different_picture",
+        None => "desk.perf.not_compared",
+    });
+    Some(PerfView::Done {
+        adapter: format!("{} · {pixels}", found.adapter),
+        columns: ["desk.perf.occlusion_off", "desk.perf.occlusion_on"]
+            .map(mw_ui::i18n::tr)
+            .to_vec(),
+        rows: found
+            .rows
+            .iter()
+            .map(|(station, values)| PerfRow {
+                label: mw_ui::i18n::tr(&format!("desk.perf.station.{station}")),
+                values: values.map(fps).to_vec(),
+            })
+            .collect(),
+    })
 }
 
 #[cfg(test)]

@@ -21,13 +21,30 @@ pub(super) fn apply_quality(
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_improved_fog(q.improved_fog);
     }
+    let occlusion_error = set_occlusion(gpu, q.occlusion).err();
     gpu.set_quality(Quality {
         scale: q.scale,
         temporal: q.temporal,
         sharpness: q.sharpness,
         method,
     });
-    HostQualityOutcome { glow_error }
+    HostQualityOutcome {
+        glow_error,
+        occlusion_error,
+    }
+}
+
+/// 装上或撤掉遮挡剔除；状态没变时什么也不做，免得重编管线。
+pub(crate) fn set_occlusion(gpu: &mut Renderer, on: bool) -> Result<(), String> {
+    if on == gpu.has_chunk_culler() {
+        return Ok(());
+    }
+    if on {
+        gpu.set_chunk_culler(|device| Box::new(mw_occlusion::Occlusion::new(device)))
+    } else {
+        gpu.remove_chunk_culler();
+        Ok(())
+    }
 }
 
 /// 按既有策略在 `wgpu` 上装配插帧生成器（优先可选 MetalFX，失败回退到外推）。

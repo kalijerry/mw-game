@@ -70,6 +70,7 @@ impl Settings {
                 | Field::DepthBlur
                 | Field::GlobalLight
                 | Field::ImprovedFog
+                | Field::Occlusion
                 | Field::Upscale
                 | Field::FrameGen
                 | Field::ShowFps
@@ -110,6 +111,7 @@ impl Settings {
             Field::GlobalLight => self.global_light = !self.global_light,
             Field::ImprovedFog => self.improved_fog = !self.improved_fog,
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
+            Field::Occlusion => self.occlusion_culling = !self.occlusion_culling,
             Field::Upscale => self.upscale.toggle(),
             Field::FrameGen => self.upscale.toggle_generate(),
             Field::ShowFps => self.show_fps = !self.show_fps,
@@ -188,6 +190,7 @@ impl Settings {
             Field::GlobalLight => self.global_light as u8 as f32,
             Field::ImprovedFog => self.improved_fog as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
+            Field::Occlusion => self.occlusion_culling as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GraphicsBackend => self.graphics_backend.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),

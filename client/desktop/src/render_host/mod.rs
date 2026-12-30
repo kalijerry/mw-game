@@ -10,14 +10,13 @@ mod metal_host_fx;
 #[cfg(target_os = "macos")]
 mod metal_host_quality;
 mod open;
+#[cfg(test)]
+mod tests;
 mod types;
 mod wgpu_host;
 mod wgpu_host_quality;
 mod wgpu_map;
 mod window;
-
-#[cfg(test)]
-mod tests;
 
 pub(crate) use open::{fill_backend, open_backend, preference};
 pub(crate) use types::{
@@ -26,6 +25,7 @@ pub(crate) use types::{
     HostUpscaleMethod, HostVoxelStats,
 };
 pub(crate) use wgpu_host::WgpuHost;
+pub(crate) use wgpu_host_quality::set_occlusion;
 
 use glam::DVec3;
 use mw_net::DigMark;

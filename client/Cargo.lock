@@ -2184,7 +2184,6 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
- "mw-lab-occlusion",
  "mw-lab-reconstruction",
  "mw-local-host",
  "mw-machine-ui",
@@ -2196,6 +2195,7 @@ dependencies = [
  "mw-net",
  "mw-net-glue",
  "mw-network",
+ "mw-occlusion",
  "mw-pack-index",
  "mw-play",
  "mw-player",
@@ -2620,15 +2620,6 @@ dependencies = [
  "mw-graphics",
  "pollster",
  "serde_json",
- "wgpu",
-]
-
-[[package]]
-name = "mw-lab-occlusion"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "mw-graphics",
  "wgpu",
 ]
 
@@ -3512,6 +3503,15 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "webpki-roots",
+]
+
+[[package]]
+name = "mw-occlusion"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "wgpu",
 ]
 
 [[package]]

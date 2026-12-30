@@ -78,6 +78,32 @@ pub fn write_png(path: &Path, width: u32, height: u32, rgba: &[u8]) -> Result<()
         .map_err(|e| e.to_string())
 }
 
+/// How many pixels of two same-sized PNG files differ by more than `tolerance`
+/// in some channel.
+pub fn differing_pixels(a: &Path, b: &Path, tolerance: u8) -> Result<u64, String> {
+    let read = |path: &Path| -> Result<(Vec<u8>, [u32; 2]), String> {
+        let fail = |e: String| format!("{}：{e}", path.display());
+        let file = File::open(path).map_err(|e| fail(e.to_string()))?;
+        let mut reader = png::Decoder::new(file)
+            .read_info()
+            .map_err(|e| fail(e.to_string()))?;
+        let mut data = vec![0; reader.output_buffer_size()];
+        let info = reader
+            .next_frame(&mut data)
+            .map_err(|e| fail(e.to_string()))?;
+        data.truncate(info.buffer_size());
+        Ok((data, [info.width, info.height]))
+    };
+    let ((a, size), (b, other)) = (read(a)?, read(b)?);
+    if size != other || a.len() != b.len() {
+        return Err("两张截图尺寸不同".into());
+    }
+    let pairs = a.chunks_exact(4).zip(b.chunks_exact(4));
+    let differs =
+        |(x, y): &(&[u8], &[u8])| x.iter().zip(*y).any(|(x, y)| x.abs_diff(*y) > tolerance);
+    Ok(pairs.filter(differs).count() as u64)
+}
+
 /// A copy of one frame on its way to a file.
 pub struct Readback {
     buffer: Buffer,

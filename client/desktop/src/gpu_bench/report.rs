@@ -10,6 +10,8 @@ use serde_json::{json, Map, Value};
 use std::{fs, path::Path};
 
 mod memory;
+mod pixel_check;
+pub(super) use pixel_check::PixelCheck;
 mod tables;
 
 /// 一个绘制步骤画了多少东西。
@@ -97,6 +99,7 @@ pub(super) struct Head {
     pub world_view: Option<WorldView>,
     pub fast_raster: bool,
     pub chunk_culler: bool,
+    pub pixel_checks: Vec<PixelCheck>,
     pub transient_saves_memory: bool,
     pub notes: Vec<String>,
     pub machine: Machine,
@@ -113,6 +116,7 @@ impl Head {
             backend: gpu.backend.clone(),
             driver: gpu.driver_info.clone(),
             build: crate::build_tag(),
+            pixel_checks: Vec::new(),
             rounds,
             radius,
             world_view: None,
@@ -258,6 +262,7 @@ pub(super) fn to_json(head: &Head, series: &[Series]) -> Value {
         "view": head.world_view.as_ref().map(WorldView::to_json),
         "fast_raster": head.fast_raster,
         "chunk_culler": head.chunk_culler,
+        "pixel_checks": head.pixel_checks.iter().map(PixelCheck::to_json).collect::<Vec<_>>(),
         "transient_saves_memory": head.transient_saves_memory,
         "notes": head.notes,
         "machine": head.machine.to_json(),

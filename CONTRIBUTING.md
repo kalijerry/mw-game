@@ -135,7 +135,7 @@ python3 -B -m unittest discover -s tools
 | `mw-research` | 无 |
 | `mw-keymap` | 无 |
 | `mw-lab` | 无 |
-| `mw-lab-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
+| `mw-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-horizon` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-blastfx` | `mw-graphics`、`wgpu`、`bytemuck`、`glam` |
