@@ -16,6 +16,12 @@ pub(super) struct Tiles {
     dispatch: [u32; 2],
 }
 
+pub(in crate::voxel) fn enabled(device: &Device) -> bool {
+    // 打光和雾的布局已有 19 张片元贴图。给反射层另留一个槽。
+    std::env::var_os("MW_SSR_HIZ").is_some_and(|v| v == "1")
+        && device.limits().max_sampled_textures_per_shader_stage >= 20
+}
+
 /// 实验路径关闭或设备绑定槽不足时，整个打光通道沿用原布局。
 pub(in crate::voxel) fn shader_source(source: &str, enabled: bool) -> Cow<'_, str> {
     if enabled {
@@ -50,10 +56,7 @@ fn texture(device: &Device, [width, height]: [u32; 2], usage: TextureUsages) -> 
 
 impl Layout {
     pub fn new(device: &Device) -> Option<Self> {
-        // 打光和雾的布局已有 19 张片元贴图。给反射层另留一个槽。
-        if !std::env::var_os("MW_SSR_HIZ").is_some_and(|v| v == "1")
-            || device.limits().max_sampled_textures_per_shader_stage < 20
-        {
+        if !enabled(device) {
             return None;
         }
         let module = device.create_shader_module(ShaderModuleDescriptor {

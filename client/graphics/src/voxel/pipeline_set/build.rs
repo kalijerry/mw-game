@@ -27,11 +27,7 @@ impl Layouts {
         crate::guarded(device, || {
             let caps = pack.caps();
             let source = if caps.deferred {
-                let source = deferred::reflection_depth::shader_source(
-                    &pack.source,
-                    self.reflection_depth.is_some(),
-                );
-                clear_pipelines::source(device, &source).into()
+                clear_pipelines::source(device, &pack.source).into()
             } else {
                 pack.source.as_str().into()
             };
