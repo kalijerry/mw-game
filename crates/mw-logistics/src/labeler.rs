@@ -6,8 +6,11 @@ use crate::tag::{Tag, TagMap};
 use mw_world::{BlockAccess, BlockPos, Face};
 use std::collections::{BTreeSet, VecDeque};
 
+/// Hand labeler bound to a world view and conduit block table.
 pub struct Labeler<'a, W: BlockAccess> {
+    /// Read-only block view used to inspect conduits.
     pub world: &'a W,
+    /// Conduit block lookup table identifying families.
     pub blocks: &'a ConduitBlocks,
 }
 

@@ -9,7 +9,9 @@ use std::collections::{BTreeMap, BinaryHeap};
 /// Both endpoints consume service time. Equal costs prefer the first path in
 /// lexicographic cell order, independent of neighbor enumeration order.
 pub struct FastestPath<'a> {
+    /// Installed pipe segments keyed by cell coordinate.
     pub segments: &'a BTreeMap<Cell, Segment>,
+    /// Minimum packet capacity required along the route.
     pub packet: u32,
 }
 

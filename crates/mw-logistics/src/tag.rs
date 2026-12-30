@@ -7,6 +7,7 @@ use crate::{Cell, ItemId};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 use std::collections::BTreeMap;
 
+/// Numeric identifier of a conduit line tag (`0` means untagged).
 pub type Tag = u16;
 /// Longest item whitelist a tag may carry.
 pub const MAX_FILTER: usize = 6;
@@ -18,6 +19,7 @@ pub struct TagMap {
 }
 
 impl TagMap {
+    /// Returns the tag assigned to `pos`, or `0` when untagged.
     pub fn tag_at(&self, pos: BlockPos) -> Tag {
         self.tags.get(&pos).copied().unwrap_or(0)
     }
@@ -68,9 +70,11 @@ impl TagMap {
 pub struct TagRules {
     /// Empty means every item.
     pub filter: Vec<ItemId>,
+    /// Arbitration priority; higher values are served first.
     pub priority: u8,
 }
 
+/// Rules keyed by conduit tag.
 #[derive(Clone, Debug, Default)]
 pub struct TagTable {
     rules: BTreeMap<Tag, TagRules>,
@@ -86,12 +90,14 @@ impl TagTable {
         true
     }
 
+    /// Returns true when `tag` allows `item` through its whitelist.
     pub fn accepts(&self, tag: Tag, item: ItemId) -> bool {
         self.rules
             .get(&tag)
             .is_none_or(|r| r.filter.is_empty() || r.filter.contains(&item))
     }
 
+    /// Returns the arbitration priority configured for `tag` (`0` if unset).
     pub fn priority(&self, tag: Tag) -> u8 {
         self.rules.get(&tag).map_or(0, |r| r.priority)
     }
@@ -100,7 +106,9 @@ impl TagTable {
 /// Round robin among the highest priority requesters. Requester ids are tags.
 #[derive(Clone, Debug, Default)]
 pub struct PriorityArbiter {
+    /// Tag rules supplying requester priorities.
     pub table: TagTable,
+    /// Round-robin pointer among tied top-priority tags.
     pub rotation: RoundRobin,
 }
 
@@ -125,9 +133,13 @@ impl Arbiter for PriorityArbiter {
 /// any tag and end a line: a route may start or finish at one, but never
 /// passes through it, so an endpoint does not merge two lines.
 pub struct TaggedTopology<'a, W: BlockAccess> {
+    /// Read-only block view used to inspect conduits and endpoints.
     pub world: &'a W,
+    /// Conduit block lookup table identifying conduit families.
     pub blocks: &'a ConduitBlocks,
+    /// Tag assignments separating adjacent conduit networks.
     pub tags: &'a TagMap,
+    /// Block ids treated as line endpoints.
     pub endpoints: &'a [BlockId],
     /// Where the query starts. Only this cell may be an endpoint with exits.
     pub origin: Cell,
@@ -138,6 +150,7 @@ fn pos(c: Cell) -> BlockPos {
 }
 
 impl<W: BlockAccess> TaggedTopology<'_, W> {
+    /// Returns the conduit family and tag at `c`, if `c` holds a conduit block.
     pub fn conduit(&self, c: Cell) -> Option<(Family, Tag)> {
         let id = self.world.block(pos(c))?;
         let (family, _) = self.blocks.get(id)?;

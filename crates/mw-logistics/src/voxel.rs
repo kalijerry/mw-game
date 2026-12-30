@@ -7,12 +7,14 @@ use mw_world::{BlockAccess, BlockId, BlockPos};
 /// Cells are connected when both hold a conduit block and touch by a face.
 /// Unloaded chunks count as not connected.
 pub struct WorldTopology<'a, W: BlockAccess> {
+    /// Read-only block view used to inspect neighbouring cells.
     pub world: &'a W,
     /// Block kinds that carry cargo (pipes, belts, endpoints).
     pub conduits: &'a [BlockId],
 }
 
 impl<W: BlockAccess> WorldTopology<'_, W> {
+    /// Returns true when `c` is loaded and holds a block listed in `conduits`.
     pub fn is_conduit(&self, c: Cell) -> bool {
         self.world
             .block(BlockPos::new(c[0], c[1], c[2]))

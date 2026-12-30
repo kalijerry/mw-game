@@ -8,27 +8,11 @@ use crate::store::Tank;
 use crate::tier::Heat;
 use crate::{Blocked, FluidId};
 
-pub const TICK_MS: u64 = 50;
-/// Budget units per millilitre: rate (ml/s) * 50 ms = rate / 20 ml.
-const UNIT: u32 = (1_000 / TICK_MS) as u32;
+mod types;
+use types::UNIT;
+pub use types::{FluidSegment, TICK_MS};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FluidSegment {
-    pub capacity_ml: u32,
-    pub rate_ml_per_s: u32,
-}
-
-impl FluidSegment {
-    /// Material tier `t` pipe: `1000 * (t + 1)` ml, same cap per second.
-    pub fn tier(t: u32) -> Self {
-        let v = 1_000 * (t + 1);
-        Self {
-            capacity_ml: v,
-            rate_ml_per_s: v,
-        }
-    }
-}
-
+/// Segmented fluid transport line with integer millilitre volumes and fractional rate budgets.
 #[derive(Clone, Debug)]
 pub struct FluidLine {
     check_receiver: bool,
@@ -51,6 +35,7 @@ pub struct FluidLine {
 }
 
 impl FluidLine {
+    /// Creates an empty fluid line with the given segment capacities and rates.
     pub fn new(segs: Vec<FluidSegment>) -> Self {
         let n = segs.len();
         Self {
@@ -76,10 +61,12 @@ impl FluidLine {
         self.check_receiver = true;
     }
 
+    /// Total fluid currently held across all segments, in millilitres.
     pub fn in_transit(&self) -> u32 {
         self.volume.iter().sum()
     }
 
+    /// Fluid kind currently occupying the line, if any.
     pub fn fluid(&self) -> Option<FluidId> {
         self.fluid
     }
@@ -98,10 +85,12 @@ impl FluidLine {
             .collect()
     }
 
+    /// Current fluid volume in each segment, in millilitres.
     pub fn volumes(&self) -> &[u32] {
         &self.volume
     }
 
+    /// Game clock of the last completed tick, in milliseconds.
     pub fn now_ms(&self) -> u64 {
         self.now_ms
     }
