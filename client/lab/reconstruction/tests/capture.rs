@@ -88,6 +88,7 @@ fn paired_inputs_are_training_only() {
         Options {
             paired: true,
             extra: false,
+            motion_gt: false,
         },
     )
     .unwrap_err();
@@ -116,6 +117,7 @@ fn paired_export_keeps_training_target_and_omits_own_baseline() {
             Options {
                 paired,
                 extra: true,
+                motion_gt: false,
             },
         )
         .unwrap();

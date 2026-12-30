@@ -40,5 +40,5 @@ pub fn export_world<'a>(
         options: Options::default(),
         compare: true,
     }
-    .write(out, gpu, camera, animate)
+    .write(out, gpu, camera, animate, None)
 }
