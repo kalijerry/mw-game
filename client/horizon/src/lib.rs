@@ -71,6 +71,8 @@ pub struct Inbox {
     pub rings: Option<Rings>,
     /// 高空俯瞰的新页表与待上传的增量，缺席时沿用上一次。
     pub aerial: Option<Aerial>,
+    /// 仅用于高空地表取景的离海高度，缺省时按实际距离投影。
+    pub aerial_height: Option<f32>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
     /// 海面高度，与近处画出来的水面相同。
@@ -151,7 +153,10 @@ impl Horizon {
         if let Some(update) = inbox.aerial.take() {
             self.pages.set(device, queue, update);
         }
-        let aerial = self.pages.uniform(frame.origin, inbox.sea, frame.eye.y);
+        let mut aerial = self.pages.uniform(frame.origin, inbox.sea, frame.eye.y);
+        if aerial[3] > 0. {
+            aerial[3] = inbox.aerial_height.unwrap_or(frame.eye.y - inbox.sea);
+        }
         // 高空首批地表可以先于近处高度场送到。
         let (origin, top) = self
             .textures
