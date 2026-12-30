@@ -1,6 +1,6 @@
 //! 打开单个符号文件，按模块内偏移查源码位置。
 
-use object::read::{Object, ObjectSegment, ObjectSymbol};
+use object::read::{Object, ObjectSegment, ObjectSymbol, ReadRef};
 use pdb_addr2line::pdb::PDB;
 use std::fmt;
 use std::fs::File;
@@ -116,12 +116,11 @@ impl Symbols {
                 let fail = |why: String| Error::Unreadable(path.clone(), why);
                 let data = std::fs::read(path).map_err(|e| fail(e.to_string()))?;
                 let file = object::File::parse(&*data).map_err(|e| fail(e.to_string()))?;
-                let address = base.wrapping_add(offset);
-                Ok(file
-                    .symbols()
-                    .filter(|s| s.size() > 0)
-                    .find(|s| (s.address()..s.address() + s.size()).contains(&address))
-                    .map(|s| (s.address() - base, s.address() + s.size() - base)))
+                Ok(file.symbols().find_map(|symbol| {
+                    let start = symbol.address().checked_sub(*base)?;
+                    let end = start.checked_add(symbol.size())?;
+                    (start..end).contains(&offset).then_some((start, end))
+                }))
             }
         }
     }
@@ -146,7 +145,7 @@ fn image_base(path: &Path) -> Result<u64, String> {
 }
 
 /// 见 [`image_base`]。
-pub(crate) fn base_of(file: &object::File<'_>) -> u64 {
+pub(crate) fn base_of<'data, R: ReadRef<'data>>(file: &object::File<'data, R>) -> u64 {
     if file.format() != object::BinaryFormat::MachO {
         return file.relative_address_base();
     }

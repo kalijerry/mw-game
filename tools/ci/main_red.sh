@@ -23,5 +23,10 @@ number=$(gh issue list --repo "$repo" --state open --search "in:title \"$title\"
 if [[ -n "$number" ]]; then
   gh issue comment "$number" --repo "$repo" --body-file "$body"
 else
-  gh issue create --repo "$repo" --title "$title" --body-file "$body" --assignee "$OWNER"
+  owner_type=$(gh api "repos/$repo" --jq .owner.type)
+  assignee=()
+  if [[ "$owner_type" == User ]]; then
+    assignee=(--assignee "$OWNER")
+  fi
+  gh issue create --repo "$repo" --title "$title" --body-file "$body" "${assignee[@]}"
 fi

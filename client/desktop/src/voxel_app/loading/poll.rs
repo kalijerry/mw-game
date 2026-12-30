@@ -128,7 +128,9 @@ impl LoadingScene {
                         crate::voxel_pack::pack_dir(),
                         p.settings.output_device.as_deref(),
                     );
-                    let vui = crate::voxel_ui::VoxelUi::in_world(&p.game)?;
+                    let vui = crate::probe::timed("load.ui.create", || {
+                        crate::voxel_ui::VoxelUi::in_world(&p.game)
+                    })?;
                     self.overlay = Some(overlay);
                     self.vui = Some(vui);
                     self.coord
@@ -193,7 +195,9 @@ impl LoadingScene {
                     self.shell.gpu.follow(p.game.player().camera().eye);
                     let removed: Vec<[mw_world::Coord; 3]> =
                         update.removed.drain(..).map(|k| k.map(i64::from)).collect();
-                    self.shell.gpu.upload_chunks(&removed, &update.meshes);
+                    crate::probe::timed("load.chunks.upload", || {
+                        self.shell.gpu.upload_chunks(&removed, &update.meshes)
+                    });
                     let session = p.hosted.as_ref().map(|h| &h.session);
                     sync_chunk_diag(&mut p.game, session, &update.meshes);
                     self.coord.on_chunk_progress(r.done, r.total);
