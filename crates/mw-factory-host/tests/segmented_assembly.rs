@@ -187,3 +187,32 @@ fn full_output_and_controller_buffer_leave_first_segment_inputs_untouched() {
     assert_eq!(inlet_plates(&rig.state), 18);
     assert_eq!(ledger(&rig.state), (1, 3));
 }
+
+#[test]
+fn window_reports_the_line_instead_of_a_switched_off_controller() {
+    use mw_factory_host::{WindowState, ASSEMBLY_LENGTH};
+    const SWITCHED_OFF: u8 = 6;
+    let mut rig = line(10);
+    rig.state.advance(6_500).unwrap();
+    let running = rig.state.machine_window(CTRL, 1).unwrap();
+    assert_eq!(running.state, WindowState::Running);
+    assert_ne!(running.reason, SWITCHED_OFF);
+
+    let longer = running
+        .recipes
+        .iter()
+        .find(|r| r.inputs.len() == 7)
+        .unwrap()
+        .id;
+    let mut idle = line(10);
+    idle.state
+        .industry
+        .shop
+        .set_recipe_choice(CTRL, Some(longer))
+        .unwrap();
+    idle.state.advance(100).unwrap();
+    let window = idle.state.machine_window(CTRL, 1).unwrap();
+    assert_eq!(window.state, WindowState::Idle);
+    assert_eq!(window.reason, ASSEMBLY_LENGTH);
+    assert_eq!(window.reason_item, "7");
+}

@@ -1,30 +1,8 @@
 //! 工艺多方块控制器窗口的文字行：层数、工位数、停工原因、缺错块坐标清单与各口内容。
 
 use super::fluid_text;
-use mw_factory_host::{
-    MachineWindow, WindowState, ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED, ASSEMBLY_OUTPUT_SPACE,
-};
-
-fn assembly_line(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Option<String> {
-    let stage = w.reason_item.as_str();
-    let line = match w.reason {
-        ASSEMBLY_MISSING => {
-            let missing = w.missing.first()?;
-            let name = item(&missing.key);
-            let short = missing.need.saturating_sub(missing.have).to_string();
-            crate::i18n::tr_args(
-                "play.assembly.wait.missing",
-                &[("stage", stage), ("item", &name), ("short", &short)],
-            )
-        }
-        ASSEMBLY_OCCUPIED => {
-            crate::i18n::tr_args("play.assembly.wait.occupied", &[("stage", stage)])
-        }
-        ASSEMBLY_OUTPUT_SPACE => crate::i18n::tr("play.assembly.wait.output_space"),
-        _ => return None,
-    };
-    Some(line)
-}
+use super::process_status::{assembly_line, stall_key};
+use mw_factory_host::{MachineWindow, WindowState};
 
 fn port_key(kind: u8) -> &'static str {
     match kind {
@@ -71,17 +49,7 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
     if return_blocked {
         lines.push(particle_array_return_line(&w.reason_item));
     }
-    let stall_key = match p.stall {
-        1 => Some("play.process.stall.unformed"),
-        2 => Some("play.process.stall.missing_supply"),
-        3 => Some("play.process.stall.no_power_port"),
-        4 => Some("play.process.stall.missing_survey"),
-        5 => Some("play.process.stall.reactor_coil"),
-        6 => Some("play.process.stall.reactor_heating"),
-        7 => Some("play.process.stall.reactor_catalyst"),
-        _ => None,
-    };
-    if let Some(key) = stall_key {
+    if let Some(key) = stall_key(p.stall).filter(|_| p.stall < 0x40) {
         lines.push(crate::i18n::tr(key));
     } else if p.formed {
         lines.extend(assembly_line(w, item));
