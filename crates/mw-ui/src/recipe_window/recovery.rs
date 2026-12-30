@@ -25,7 +25,10 @@ const WASH_IRON: Step = ("shardm_ore_wash_iron", "powder_iron");
 fn steps(key: &str) -> Option<(&'static [Step], bool)> {
     Some(match key {
         // ore_byproducts registers tailings as a second output of WASH_IRON.
-        "tailings" => (&[("shardm_ore_separate_iron", "iron_dust"), WASH_IRON], true),
+        "tailings" => (
+            &[("shardm_ore_separate_iron", "iron_dust"), WASH_IRON],
+            true,
+        ),
         "slag" => (&[("shardm_route_slag_iron", "iron_dust"), WASH_IRON], false),
         "soot" => (
             &[

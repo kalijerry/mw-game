@@ -26,7 +26,11 @@ fn representative_byproducts_feed_the_next_industrial_step() {
             &["shardm_route_reagent", "shardm_route_float_washed_iron"],
             "concentrate_iron",
         ),
-        ("powder_nickel", &["shardm_route_nickel_dust"], "ingot_nickel"),
+        (
+            "powder_nickel",
+            &["shardm_route_nickel_dust"],
+            "ingot_nickel",
+        ),
     ];
     let byproducts = shard_items::ore_byproducts()
         .into_iter()
@@ -48,8 +52,8 @@ fn representative_byproducts_feed_the_next_industrial_step() {
         ("shardm_ore_wash_iron", "tailings"),
         ("shardm_route_float_washed_iron", "powder_sulfur"),
     ] {
-        assert!(byproducts.iter().any(|(id, item, count)| {
-            id == last && item == origin && *count > 0
-        }));
+        assert!(byproducts
+            .iter()
+            .any(|(id, item, count)| { id == last && item == origin && *count > 0 }));
     }
 }
