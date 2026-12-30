@@ -200,11 +200,11 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed, ProcessIssueRow,
-    ProcessPortRow, ProcessWindow, RecipeRow, WindowState, COMPARTMENT_AUTO_FULL,
+    CompartmentTankSettings, GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed,
+    ProcessIssueRow, ProcessPortRow, ProcessWindow, RecipeRow, WindowState, COMPARTMENT_AUTO_FULL,
     COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN, COMPARTMENT_TANK_READY,
-    CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE,
-    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
+    CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE,
+    NO_TIDE_IDLE, NO_WASTE_IDLE,
     PICK_RECIPE_IDLE, PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE,
     SINK_EMPTY_IDLE, STEAM_EXTRACTING, UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
 };
@@ -220,6 +220,7 @@ pub use mw_mod_camera::CameraView;
 pub use mw_mod_datacenter::Tally as HallTally;
 pub use mw_mod_decay::Milestones as HotMilestones;
 pub use mw_mod_dense::{self as dense_works, DenseDone};
+pub use mw_mod_factory::compartment_spec::setting as compartment_setting;
 pub use mw_mod_factory::{
     bay_item, faces_item, filter_item, lane_item, launch_item, list_item, parse_bay, parse_lane,
     parse_launch, parse_recipe, parse_rule, recipe_item, rule_item, switch_item, use_notice_code,

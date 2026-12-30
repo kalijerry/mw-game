@@ -26,6 +26,7 @@ pub enum TankError {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Cell<F> {
     fluid: Option<F>,
+    designated: bool,
     held: u64,
     reserved: u64,
 }
@@ -66,6 +67,7 @@ impl<F: Clone + Eq> CompartmentTank<F> {
             cells: vec![
                 Cell {
                     fluid: None,
+                    designated: false,
                     held: 0,
                     reserved: 0,
                 };
@@ -123,12 +125,38 @@ impl<F: Clone + Eq> CompartmentTank<F> {
         Ok(())
     }
 
-    /// Takes `ml` out of a cell; an emptied, unreserved cell becomes unbound.
+    /// Takes `ml` out of a cell; an empty cell without a designation becomes unbound.
     pub fn drain(&mut self, cell: usize, ml: u64) -> Result<(), TankError> {
         let c = self.cells.get_mut(cell).ok_or(TankError::Short)?;
         c.held = c.held.checked_sub(ml).ok_or(TankError::Short)?;
         c.clear_empty();
         Ok(())
+    }
+
+    /// Validates a cell designation without changing its balance.
+    pub fn check_designation(&self, cell: usize, fluid: Option<&F>) -> Result<(), TankError> {
+        let c = self.cells.get(cell).ok_or(TankError::UnknownCell(cell))?;
+        if fluid.is_some() && c.held + c.reserved > 0 && fluid != c.fluid.as_ref() {
+            return Err(TankError::WrongFluid(cell));
+        }
+        Ok(())
+    }
+
+    /// Pins a fluid to a cell, or restores automatic binding without moving any liquid.
+    pub fn designate(&mut self, cell: usize, fluid: Option<F>) -> Result<(), TankError> {
+        self.check_designation(cell, fluid.as_ref())?;
+        let c = &mut self.cells[cell];
+        c.designated = fluid.is_some();
+        if let Some(fluid) = fluid {
+            c.fluid = Some(fluid);
+        }
+        c.clear_empty();
+        Ok(())
+    }
+
+    /// Explicitly designated fluid, if any.
+    pub fn designation(&self, cell: usize) -> Option<&F> {
+        self.cells.get(cell).filter(|c| c.designated)?.fluid.as_ref()
     }
 
     /// Fluid bound to a cell, if any.
@@ -144,7 +172,7 @@ impl<F: Clone + Eq> CompartmentTank<F> {
 
 impl<F> Cell<F> {
     fn clear_empty(&mut self) {
-        if self.held == 0 && self.reserved == 0 {
+        if !self.designated && self.held == 0 && self.reserved == 0 {
             self.fluid = None;
         }
     }

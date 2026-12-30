@@ -11,9 +11,11 @@ use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
+mod compartment_settings;
 mod compartment_tank;
 mod machine_window_2;
 mod process;
+pub use compartment_settings::CompartmentTankSettings;
 pub use compartment_tank::{
     COMPARTMENT_AUTO_FULL, COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN,
     COMPARTMENT_TANK_READY,
@@ -82,7 +84,7 @@ pub struct MachineWindow {
     pub faces: u16,
     /// 机器自带的小储罐，输入在前。
     pub tanks: Vec<crate::SideTank>,
-    /// 这台机器有专用页面时，页面的编码（`mw_packs::SitePage`），客户端改开那一页；没有为空。
+    /// 专用页面或窗口附加数据的编码，以各自的标记区分；没有为空。
     pub page: Vec<u8>,
     /// 工艺多方块控制器窗口附加信息（层数、工位数、停工原因、缺错块清单、各口内容）。
     pub process: Option<ProcessWindow>,

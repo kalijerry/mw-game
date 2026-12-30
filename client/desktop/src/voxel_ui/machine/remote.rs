@@ -4,11 +4,13 @@
 //! 减少翻成取走、取回命令，交给宿主发给服务端；命令落定后宿主重新查询并覆盖本机内容。
 //! 经过鼠标的部分按鼠标上件数的增减认出来，命令带上 `mw_play::CMD_HAND`。
 
+mod compartments;
+
 use super::adapter::{Adapter, Cells, Shape};
 use crate::voxel_ui::{title, VoxelUi};
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::totals;
-use mw_play::{MachineWindow, VoxelGame};
+use mw_play::{CompartmentTankSettings, MachineWindow, VoxelGame};
 use mw_ui::UiAction;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
@@ -42,6 +44,8 @@ pub struct MachineCmd {
 pub(in crate::voxel_ui) struct RemoteMachine {
     pub(super) pos: BlockPos,
     win: MachineWindow,
+    compartments: Option<CompartmentTankSettings>,
+    editing_compartments: bool,
     /// 开窗时摆下的格数；格位变多要重开一次。
     cells: Cells,
 }
@@ -143,7 +147,8 @@ impl VoxelUi {
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;
-        if !win.page.is_empty() {
+        let compartments = CompartmentTankSettings::decode(&win.page)?;
+        if compartments.is_none() && !win.page.is_empty() {
             let page = mw_play::SitePage::decode(&win.page)?;
             self.adopt_site(game, pos, &page, open);
             return Ok(());
@@ -154,11 +159,19 @@ impl VoxelUi {
             self.ui.ui.open_machine(&adapter, capacity);
             self.ui.notify(UiAction::Opened);
             let cells = adapter.cells;
-            self.remote_machine = Some(RemoteMachine { pos, win, cells });
+            self.remote_machine = Some(RemoteMachine {
+                pos,
+                win,
+                cells,
+                compartments,
+                editing_compartments: false,
+            });
         } else if let Some(m) = self.remote_machine.as_mut().filter(|m| m.pos == pos) {
             // 存货变多到原来的格子摆不下时，按新格数重开。
             let cells = m.cells.grown(Cells::of(self.ui.items(), &win));
             m.win = win;
+            m.compartments = compartments;
+            m.editing_compartments &= m.compartments.is_some();
             if cells != m.cells {
                 m.cells = cells;
                 let name = title(game, pos);
@@ -186,11 +199,18 @@ impl VoxelUi {
         let name = title(game, pos);
         let mut adapter = Adapter::with_cells(self.ui.items(), &machine.win, &name, machine.cells)
             .with_hall(game.has_hall(pos));
+        adapter.compartment_settings = machine.compartments.is_some();
+        let mut editing = machine.editing_compartments;
+        let mut setting = None;
         let before = self.ui.player().cursor.0;
         let ui = &mut self.ui;
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
-            ui.run_with(c, Some(&mut adapter));
+            if let Some(settings) = machine.compartments.as_ref().filter(|_| editing) {
+                setting = compartments::draw(c, machine, settings, &mut editing);
+            } else {
+                ui.run_with(c, Some(&mut adapter));
+            }
             extra(c);
         });
         let delta = adapter.deltas();
@@ -211,6 +231,7 @@ impl VoxelUi {
             count,
         });
         self.local.machine_cmds.extend(cmds);
+        self.local.machine_cmds.extend(setting);
         if let Some(choice) = adapter.chosen {
             self.local.machine_cmds.push(MachineCmd {
                 pos: at,
@@ -229,6 +250,7 @@ impl VoxelUi {
         }
         // 本机内容跟着窗口走，下一帧的差额才从这里算起。
         if let Some(m) = self.remote_machine.as_mut() {
+            m.editing_compartments = editing || adapter.edit_compartments;
             if let (Some(ml_s), Some(v)) = (adapter.valve_set, m.win.valve.as_mut()) {
                 v.0 = ml_s;
             }

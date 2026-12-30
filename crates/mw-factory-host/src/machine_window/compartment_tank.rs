@@ -31,6 +31,9 @@ impl FactoryState {
             .map_or((COMPARTMENT_TANK_BROKEN, String::new()), |process| {
                 reason(process, &cells, |key| self.industry.shop.fluid_id(key))
             });
+        if let Some((fluids, cells)) = self.process.compartment_settings(pos) {
+            window.page = super::CompartmentTankSettings { fluids, cells }.encode();
+        }
         window.state = WindowState::Idle;
         (window.reason, window.reason_item) = reason;
         window.tanks = cells

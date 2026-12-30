@@ -3,3 +3,7 @@ play.compartment_tank.broken = 储罐暂停（结构不完整）
 play.compartment_tank.auto_full = 自动入口暂缓进液（没有容积足够的相容格）
 play.compartment_tank.cell_full = 第 {cell} 格剩余容量不足（已计入预留）
 play.compartment_tank.cell_mixed = 第 {cell} 格已绑定另一种流体
+play.compartment_tank.settings = 储液格设置
+play.compartment_tank.automatic = 自动分配（解除指定）
+play.compartment_tank.cell_balance = 第 {cell} 格：{fluid}，实存 {held} 毫升，预留 {reserved} 毫升
+play.compartment_tank.cell_occupied = 第 {cell} 格有实存或预留，只能保留原液种或解除指定。

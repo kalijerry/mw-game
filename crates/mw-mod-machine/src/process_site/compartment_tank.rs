@@ -12,6 +12,7 @@ use mw_world::{BlockId, BlockPos};
 use std::sync::Weak;
 
 mod codec;
+mod configuration;
 mod legacy_t1;
 pub(super) use codec::{load, save};
 
