@@ -287,5 +287,7 @@ if __name__ == "__main__":
     out = paths[0] if paths else "assets/packs/default"
     changed = generate(out, size or TILE)
     if size is None:  # after the small tiles: the finer surfaces are judged on those
+        with tempfile.TemporaryDirectory() as fresh:  # 原地那份里还留着上次盖的原件，比不出哪些和脚本画的不一样
+            changed = generate(fresh)
         with ProcessPoolExecutor(len(FINER)) as pool:
             list(pool.map(generate_finer, [out] * len(FINER), FINER, [changed] * len(FINER)))

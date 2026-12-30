@@ -67,6 +67,24 @@ pub fn fill_name([x, y, z]: [i32; 3]) -> String {
     format!("base:body_{}_{y}_{}", x + REACH, z + REACH)
 }
 
+/// 校验并预先生成整机四个朝向（0 北、1 东、2 南、3 西）的偏移表，供多个注册表共享。
+pub fn body_turns(name: &str, cells: &[[i32; 3]]) -> Result<[Arc<[Cell]>; 4], String> {
+    let near = |c: &[i32; 3]| c.iter().all(|v| v.abs() <= SPAN);
+    if let Some(bad) = cells.iter().find(|c| !near(c)) {
+        return Err(format!("{name} 占的格子 {bad:?} 离主格太远"));
+    }
+    let cells = linked(cells).map_err(|bad| format!("{name} 占的格子 {bad:?} 和别的格子断开了"))?;
+    Ok(std::array::from_fn(|turn| {
+        let spin = |c: &Cell| Cell {
+            at: turned(c.at, turn as u8),
+            link: turned(c.link, turn as u8),
+        };
+        let mut rotated: Vec<_> = cells.iter().map(spin).collect();
+        rotated.sort_unstable();
+        rotated.into()
+    }))
+}
+
 impl Registry {
     /// 登记共用的占位方块。重复调用不再登记。
     pub fn register_fills(&mut self) -> Result<(), String> {
@@ -96,12 +114,16 @@ impl Registry {
     /// 登记一台整机，四个朝向各一个编号，返回朝北的编号。`cells` 是朝北时主格以外要占的格子。
     /// 主格不挡邻面，也不挡光。`base.hull` 给朝北的外形，其余朝向跟着转。
     pub fn register_body(&mut self, base: BlockDef, cells: &[[i32; 3]]) -> Result<BlockId, String> {
-        let near = |c: &[i32; 3]| c.iter().all(|v| v.abs() <= SPAN);
-        if let Some(bad) = cells.iter().find(|c| !near(c)) {
-            return Err(format!("{} 占的格子 {bad:?} 离主格太远", base.name));
-        }
-        let cells = linked(cells)
-            .map_err(|bad| format!("{} 占的格子 {bad:?} 和别的格子断开了", base.name))?;
+        let turns = body_turns(&base.name, cells)?;
+        self.register_body_shared(base, &turns)
+    }
+
+    /// 用已校验并生成的四朝向偏移表登记整机，多个注册表之间直接共享底层切片。
+    pub fn register_body_shared(
+        &mut self,
+        base: BlockDef,
+        turns: &[Arc<[Cell]>; 4],
+    ) -> Result<BlockId, String> {
         self.register_fills()?;
         let first = self.register_stateful(
             BlockDef {
@@ -110,16 +132,10 @@ impl Registry {
             },
             StateKind::Facing4,
         )?;
-        for turn in 0..4u8 {
-            let spin = |c: &Cell| Cell {
-                at: turned(c.at, turn),
-                link: turned(c.link, turn),
-            };
-            let mut cells: Vec<_> = cells.iter().map(spin).collect();
-            cells.sort_unstable();
-            let def = &mut self.defs[first.0 as usize + usize::from(turn)];
-            def.body = Some(Body::Home(cells.into()));
-            def.hull = def.hull.as_ref().map(|h| h.facing(turn));
+        for (turn, cells) in turns.iter().enumerate() {
+            let def = &mut self.defs[first.0 as usize + turn];
+            def.body = Some(Body::Home(Arc::clone(cells)));
+            def.hull = def.hull.as_ref().map(|h| h.facing(turn as u8));
         }
         Ok(first)
     }

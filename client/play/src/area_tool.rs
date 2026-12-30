@@ -83,9 +83,10 @@ impl AreaWorld for Reach<'_> {
         }
         #[cfg(feature = "factory")]
         if mw_packs::area::is_device_block(name)
-            || state.factory.as_ref().is_some_and(|factory| {
-                factory.industry.shop.factory.machines.is_machine(block)
-            })
+            || state
+                .factory
+                .as_ref()
+                .is_some_and(|factory| factory.industry.shop.factory.machines.is_machine(block))
         {
             return Some(ProtectedKind::Machine);
         }

@@ -8,5 +8,6 @@ publish.workspace = true
 [dependencies]
 mw-coord.workspace = true
 mw-physics.workspace = true
+mw-vitals.workspace = true
 serde.workspace = true
 serde_json.workspace = true

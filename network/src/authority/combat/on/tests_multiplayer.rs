@@ -96,7 +96,9 @@ fn offline_base_does_not_spawn_mobs_or_start_involuntary_waves() {
         last_ms: 0,
         hits: VecDeque::new(),
         flags: flag_table(&names).unwrap(),
-        hulls: crate::authority::block_table::WalkDefs::hulls(&names).unwrap(),
+        hulls: crate::authority::block_table::WalkDefs::hulls(&names)
+            .unwrap()
+            .into(),
         weather: WeatherRegistry::new(),
         passive: BTreeSet::new(),
         sites: super::sites::SiteScan::new(&names),
@@ -141,7 +143,9 @@ fn revived_player_gets_shelter_without_disturbing_distant_player_combat() {
         last_ms: 0,
         hits: VecDeque::new(),
         flags: flag_table(&names).unwrap(),
-        hulls: crate::authority::block_table::WalkDefs::hulls(&names).unwrap(),
+        hulls: crate::authority::block_table::WalkDefs::hulls(&names)
+            .unwrap()
+            .into(),
         weather: WeatherRegistry::new(),
         passive: BTreeSet::new(),
         sites: super::sites::SiteScan::new(&names),

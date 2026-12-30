@@ -151,7 +151,13 @@ impl AreaWorld for Site<'_> {
         let machine = self.st.catalog.block_table.body(block).is_some()
             || is_device_block(name)
             || self.st.factory.as_ref().is_some_and(|factory| {
-                factory.state().industry.shop.factory.machines.is_machine(block)
+                factory
+                    .state()
+                    .industry
+                    .shop
+                    .factory
+                    .machines
+                    .is_machine(block)
             });
         machine.then_some(ProtectedKind::Machine)
     }

@@ -2,7 +2,7 @@
   "name": "超越",
   "kind": "时代",
   "written": 0,
-  "measured": "未测",
+  "measured": "量不了完整 4 种子（f6c69e87，ci-test）：--mode factory --from 致密铁核 --until 终局通关 --know-all --peaceful（种子 2026）start_from 漏发 25 件，墙钟 600 秒未完首步；--from 跃迁门扇区件 --until 终局通关（漏发 43 件）4 种子 2026/1337/4242/7777 均 0/4：跃迁门扇区件中位 2:14（报 warp_sector_bearing_a 没有任何拿得到的来源）、跃迁门核心中位 0:26 与终局通关 0:00（均报 warp_gate_core 没有任何拿得到的来源）；--from 终局通关（种子 2026，漏发 47 件）2:09 仍报 warp_gate_core 无来源（#4997/#4998 未关）。另超平坦作弊发料 --works catalyst_forge 1/1 拿到 2 件，游戏 5:54（对比 works.md 5:58）；--plan 已识别 10 项各厂成品为整厂工序 Plant(...)，但 star_core_fuel/casing_t7/control_board_t7/drive_t7/stellar_alloy_ingot/跃迁门扇区与核心均估为 inf 秒（不可当游戏时长）",
   "gaps": [
     "全时代只有约 28 种新做法",
     "跃迁门可以绕过本时代",

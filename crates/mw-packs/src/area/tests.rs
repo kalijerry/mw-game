@@ -41,7 +41,9 @@ impl AreaWorld for Grid {
         }
     }
     fn block_of(&self, i: ItemId) -> Option<BlockId> {
-        [STONE, BRICK].into_iter().find(|&b| self.placeable(b) == Some(i))
+        [STONE, BRICK]
+            .into_iter()
+            .find(|&b| self.placeable(b) == Some(i))
     }
 }
 
