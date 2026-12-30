@@ -23,14 +23,14 @@ fn load(hall: &mut Hall, at: BlockPos, item: u32, count: u32) {
     let inserted = hall
         .state
         .industry
-        .with_machine(at, |m| m.input.insert(item, count));
+        .with_machine(at, |machine| machine.input.insert(item, count));
     assert_eq!(inserted, Some(count));
 }
 
 fn take(hall: &mut Hall, at: BlockPos, item: u32) -> u32 {
     hall.state
         .industry
-        .with_machine(at, |m| m.output.extract(item, u32::MAX))
+        .with_machine(at, |machine| machine.output.extract(item, u32::MAX))
         .unwrap()
 }
 

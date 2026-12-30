@@ -58,7 +58,7 @@ pub(super) struct Unit {
     pub(super) supply_buf: u32,
     pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
-    pub(super) reactor: Option<reactor::Reactor>,
+    reactor: Option<reactor::Reactor>,
     pub(super) accepted_inputs: Vec<u32>,
     pub(super) stall: ProcessStall,
     pub(super) issues: Vec<ProcessIssue>,
