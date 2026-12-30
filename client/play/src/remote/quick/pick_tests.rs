@@ -227,7 +227,8 @@ fn composter_keeps_its_window_unless_the_hand_holds_something_to_compost() {
     for held in [None, Some("bread")] {
         let mut inv = PlayerInv::new();
         if let Some(key) = held {
-            inv.inv.set(0, Some(ItemStack::new(items.id(key).unwrap(), 1)));
+            inv.inv
+                .set(0, Some(ItemStack::new(items.id(key).unwrap(), 1)));
         }
         let s = Survival {
             inv: &mut inv,
