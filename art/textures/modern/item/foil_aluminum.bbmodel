@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"foil_aluminum","resolution":{"width":32,"height":32},"elements":[{"uuid":"d5927771-c83e-589a-918e-a16dd6126981","name":"foil_aluminum","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["d5927771-c83e-589a-918e-a16dd6126981"],"groups":[],"textures":[{"uuid":"ea2ac499-d870-5fb6-b7fc-6af2bc87eb8c","id":"0","name":"foil_aluminum.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nGNgGAUDDBiROdeun/vPwMDAICwsSVNLxcUk4fYyoUvS2nJ0wIJL4tbT91S1SE1akIGBgYFhztJd+B3w9u1zhrc/OBhSk7Oo6oDZc6cxHDpwGkMcIwroDUYdMOqAUQeMOmDUAaMOGHXAqANGHYDRJhQWlmQQZoC04agJ1KQFGdSi3fA3SmuapzNMn9DEwMDAwNDf3U9VB8DMRQcoHZOgqNT/VLUVDRib2jAwMDAwVBfGMxJQOgroBwBRZCM1kDl0XwAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "foil_aluminum",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "d5927771-c83e-589a-918e-a16dd6126981",
+			"name": "foil_aluminum",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d5927771-c83e-589a-918e-a16dd6126981"
+	],
+	"textures": [
+		{
+			"uuid": "ea2ac499-d870-5fb6-b7fc-6af2bc87eb8c",
+			"name": "foil_aluminum.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABvklEQVR4nGNgGAWjYBQMMGCkpeH7zl39v2HLbhSxSXUFKHayUMsibOIgy7MSw9GF/yM7goUaFhELyup7GLoaS1AcwUgNi1RlJTHEuqcvgvseZDEMQB3AoCEryYg1BPBZjs0iGLj9+DlJoZDXNAEcCiy0sgjZQnyABZfvSbUIBC5eu4UhBvLtoZNnGbZs28/g4+UIppEBIzInpaLjf1SYL9mWoYP79x6C0wEoFGCWgxw0bf5KeHZkoZZl6ODh42cYCc/O3BhDHQulliFbhAzkZaUYrl65CfYtCIBCAsZGLgcY0aMARGvrqJNkEQiALMMFuLg4cJaEjOiKQY6AOQDZUphFhCyDgTkdFUQV8yzYBGEWgBwCY1/9iGppVlIYnC0lIsDw7M0HhgdPXzJs23mQgRTAiC5w7tY9eFacNm8VikXYADbLifU9hgPW7T/+X0FanFi9FFsOAkzIHHpbjuIAkO+JtRhm+Zb9x+Hi5FgOAizE+h5kKQggW6yjpgT2PbmWozgA2RJsAJvFj+4/Jtde7A549uYDiiRyEMMsBgHkrEaJ70EAIxdcuXUPw0IYoKbFWB2AXBzjAtSyeBQMGgAAHvrxGP4UtMsAAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "codex"
+}
