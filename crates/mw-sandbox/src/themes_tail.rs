@@ -9,7 +9,10 @@ use crate::themes::{self, THEMES};
 
 /// 尾追加的建筑/扩展主题列表。元素为 `(主题名, JSON 全文)`，按声明顺序经
 /// [`Catalog::append_missing`] 追加；后续子单新增主题直接接在末尾。
-pub const EXT_THEMES: &[(&str, &str)] = &[];
+pub const EXT_THEMES: &[(&str, &str)] = &[(
+    "building_colors16",
+    include_str!("../data/themes/building_colors16.json"),
+)];
 
 /// 依次按去重策略尾追加 [`THEMES`] 中归属 `tool_group` 的主题与 [`EXT_THEMES`]。
 ///

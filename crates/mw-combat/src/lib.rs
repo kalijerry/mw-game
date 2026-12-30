@@ -6,6 +6,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod anger;
 pub mod beacon_conduit;
+pub mod boss_event_ledger;
 mod damage;
 pub mod deep_warden;
 mod deep_warden_sonic;
@@ -33,6 +34,8 @@ pub mod tools_neutral_anger_later;
 pub mod trial;
 mod turret;
 pub mod village_raid;
+pub mod village_raid_persist;
+mod village_raid_validate;
 mod village_raid_waves;
 pub mod wither_boss;
 mod wither_boss_summon;
@@ -55,6 +58,7 @@ pub use tactical_proj::*;
 pub use tactical_totem::*;
 pub use turret::*;
 pub use village_raid::*;
+pub use village_raid_persist::*;
 pub use wither_boss::*;
 
 pub const JUDGE_RANGE: u32 = 10_000;

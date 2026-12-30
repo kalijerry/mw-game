@@ -15,7 +15,7 @@ impl VoxelGame {
 
 impl VoxelGame {
     /// 这次右键实际放下的方块：手里的方块按点击的面和玩家朝向选出族内的变体（贴墙的火把、
-    /// 半砖、楼梯）；需要支撑的方块下方（或依附的那一侧）没有整格实心方块时放不下，返回 `None`。
+    /// 半砖、楼梯）；需要支撑或水的方块不满足对应条件时返回 `None`。
     pub(crate) fn block_to_place(
         &self,
         action: Option<UseAction>,
@@ -29,7 +29,15 @@ impl VoxelGame {
         let ctx = self.placement_ctx(hit, cam);
         let block = self.registry.placement(block, &ctx);
         let at = BlockPos::new(c.x, c.y, c.z);
-        can_stand(self.dim.streamer.world(), &*self.registry, at, block).then_some(block)
+        let world = self.dim.streamer.world();
+        if self
+            .registry
+            .submerged_in(block)
+            .is_some_and(|water| world.block(at) != Some(water))
+        {
+            return None;
+        }
+        can_stand(world, &*self.registry, at, block).then_some(block)
     }
     /// 点在半砖空着那半边的面上、手里是同种半砖：返回被点的格和叠成的整格。
     pub(crate) fn stack_slab(

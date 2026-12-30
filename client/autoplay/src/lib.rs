@@ -46,6 +46,7 @@ pub mod night;
 pub mod path;
 pub mod plant;
 pub mod power;
+pub mod pregather;
 pub mod rigs;
 pub mod search;
 pub mod sense;

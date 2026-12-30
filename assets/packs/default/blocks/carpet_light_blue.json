@@ -1,0 +1,29 @@
+{
+  "base:carpet_light_blue": {
+    "faces": {
+      "all": "carpet_light_blue"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "carpet_light_blue"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            1,
+            16
+          ]
+        }
+      ]
+    },
+    "render": "cutout",
+    "soaks": "cloth"
+  }
+}
