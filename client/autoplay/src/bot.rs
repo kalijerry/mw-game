@@ -71,6 +71,8 @@ pub struct Bot {
     pub(crate) sky: bool,
     /// 空岛版的台面接好了。
     pub(crate) decked: bool,
+    /// 空岛版的西侧泥土树台接好了。
+    pub(crate) grove_expanded: bool,
     /// 空岛刷石机出货的箱子。
     pub(crate) tap: Option<mw_world::BlockPos>,
     /// 正在浮上去换气。
@@ -131,6 +133,7 @@ impl Bot {
             tap: None,
             sky: false,
             decked: false,
+            grove_expanded: false,
             surfacing: false,
             sore: BTreeMap::new(),
             held_attack: false,

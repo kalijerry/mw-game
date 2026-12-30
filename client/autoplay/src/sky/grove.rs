@@ -1,16 +1,20 @@
-//! 岛上的树场：砍树干，敲树叶收树苗，种下等它长成再砍。
+//! 岛上的树场：砍树干、敲树叶收树苗并防止困在树冠里，补种在草地和西侧泥土树台上。
 
+use super::plan::{
+    leaf_escape_cells, sort_tree_spots, tree_spot_ok, FLOOR, SCAN_HALF_Z, SCAN_MAX_X, SCAN_MIN_X,
+};
 use crate::bot::{Bot, Stuck};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, Coord};
 
-/// 岛的水平范围和树能长到的高度。
-const SPAN: Coord = 8;
+/// 树能长到的高度范围（覆盖常规圆冠与宽冠）。
 const HEIGHTS: std::ops::RangeInclusive<Coord> = 64..=76;
 /// 查挡光时比树高再往上看几格。
 const SKY: Coord = 16;
-/// 同时种几棵。
-const PLOTS: usize = 3;
+/// 原岛同时种几棵。
+const BASE_PLOTS: usize = 3;
+/// 西侧泥土树台建成后同时种几棵。
+const EXPANDED_PLOTS: usize = 6;
 /// 敲树叶时最多收这么多棵苗。
 const STOCK: u32 = 32;
 
@@ -21,14 +25,24 @@ impl Bot {
             if self.late() {
                 return Err(format!("超过时限还差 {} 根原木", n - self.free("log")));
             }
+            self.escape_leaves();
             let had = self.free("log");
-            let felled = self.growing("base:log").len();
-            if self.harvest("base:log", "log", n) && self.free("log") > had {
-                // 树干砍掉就趁早把树叶敲了：树苗是这座岛唯一补不回来的东西。
-                if self.growing("base:log").len() < felled && self.growing("base:log").is_empty() {
+            let before = self.growing("base:log").len();
+            let hit = self.harvest("base:log", "log", n);
+            let after = self.growing("base:log").len();
+            if hit && self.free("log") > had {
+                // 每砍完一批树干或树干清空就顺手敲树叶，保住树苗库存并清出低垂树冠。
+                if after < before && (after == 0 || self.free("sapling_oak") < STOCK / 2) {
                     self.harvest("base:leaves", "sapling_oak", STOCK);
+                    self.clear_low_leaves();
                 }
                 continue;
+            }
+            if before > 0 && !hit {
+                // 有树干但够不着：多半被低垂树叶挡住，先敲树叶再试。
+                if self.harvest("base:leaves", "sapling_oak", STOCK) {
+                    continue;
+                }
             }
             self.replant()?;
             for _ in 0..200 {
@@ -38,12 +52,46 @@ impl Bot {
         Ok(())
     }
 
-    /// 岛上叫 `name` 的方块，从低到高。
+    /// 困在树叶里、被低垂树叶顶头或站在高处树冠上时，主动敲开脱困。
+    pub(crate) fn escape_leaves(&mut self) {
+        if !self.sky {
+            return;
+        }
+        let me = self.cell();
+        let trapped = self.name(me) == "base:leaves"
+            || self.name(me.offset([0, 1, 0])) == "base:leaves"
+            || (me.y > FLOOR + 1 && self.name(me.offset([0, -1, 0])) == "base:leaves");
+        if !trapped {
+            return;
+        }
+        let safe_drop = self.is_solid(BlockPos::new(me.x, FLOOR, me.z));
+        for p in leaf_escape_cells(me, safe_drop) {
+            if self.name(p) == "base:leaves" {
+                let _ = self.break_cell(p);
+            }
+        }
+    }
+
+    /// 清掉人行高度（`FLOOR + 1..=FLOOR + 2`）上挡路和压住种植格的低矮树叶。
+    fn clear_low_leaves(&mut self) {
+        for y in FLOOR + 1..=FLOOR + 2 {
+            for x in SCAN_MIN_X..=SCAN_MAX_X {
+                for z in -SCAN_HALF_Z..=SCAN_HALF_Z {
+                    let p = BlockPos::new(x, y, z);
+                    if self.name(p) == "base:leaves" {
+                        let _ = self.reach(p).and_then(|()| self.break_cell(p));
+                    }
+                }
+            }
+        }
+    }
+
+    /// 树场范围内叫 `name` 的方块，从低到高。
     fn growing(&self, name: &str) -> Vec<BlockPos> {
         let mut out = Vec::new();
         for y in HEIGHTS {
-            for x in -SPAN..=SPAN {
-                for z in -SPAN..=SPAN {
+            for x in SCAN_MIN_X..=SCAN_MAX_X {
+                for z in -SCAN_HALF_Z..=SCAN_HALF_Z {
                     let p = BlockPos::new(x, y, z);
                     if self.name(p) == name {
                         out.push(p);
@@ -54,9 +102,26 @@ impl Bot {
         out
     }
 
-    /// 挨个敲掉够得着的，捡起掉的东西；敲到过任何一个返回真。
+    /// 所有可供种树的草地与泥土块（仅限 `FLOOR` 层）。
+    fn tree_soils(&self) -> Vec<BlockPos> {
+        let mut out = Vec::new();
+        for x in SCAN_MIN_X..=SCAN_MAX_X {
+            for z in -SCAN_HALF_Z..=SCAN_HALF_Z {
+                let p = BlockPos::new(x, FLOOR, z);
+                if matches!(self.name(p), "base:grass" | "base:dirt") {
+                    out.push(p);
+                }
+            }
+        }
+        out
+    }
+
+    /// 挨个敲掉够得着的，按需捡起掉落物；敲到过任何一个返回真。
     fn harvest(&mut self, block: &str, item: &str, want: u32) -> bool {
         let mut any = false;
+        let is_leaves = block == "base:leaves";
+        let item_id = self.id(item).ok();
+        let mut broken = 0u32;
         for at in self.growing(block) {
             if self.free(item) >= want || self.late() {
                 break;
@@ -64,21 +129,39 @@ impl Bot {
             let had = self.have(item);
             if self.reach(at).and_then(|()| self.break_cell(at)).is_ok() {
                 any = true;
-                self.pick_up(item, had);
+                broken += 1;
+                if !is_leaves {
+                    self.pick_up(item, had);
+                } else if broken.is_multiple_of(6)
+                    || item_id.is_some_and(|id| self.game.loose_items().any(|d| d.item == id.0))
+                {
+                    self.pick_up(item, had);
+                }
             }
+        }
+        if is_leaves && any && self.free(item) < want {
+            let had = self.have(item);
+            self.pick_up(item, had);
         }
         any
     }
 
-    /// 没树可砍：补种几棵。树苗从树叶里敲。
+    fn plot_target(&self) -> usize {
+        if self.grove_expanded {
+            EXPANDED_PLOTS
+        } else {
+            BASE_PLOTS
+        }
+    }
+
+    /// 没树可砍：补种树苗，优先种在西侧泥土树台和远离东侧机器台面的位置。
     fn replant(&mut self) -> Result<(), Stuck> {
-        // 头顶被挡住的苗不长（多半是自己垫脚留下的方块），不算数。
+        let target = self.plot_target();
         let planted = self.saplings_in_light();
-        if planted >= PLOTS {
+        if planted >= target {
             return Ok(());
         }
-        let need = (PLOTS - planted) as u32;
-        // 枯叶自己掉的苗躺在地上，先去捡。
+        let need = (target - planted) as u32;
         if self.free("sapling_oak") < need {
             let had = self.have("sapling_oak");
             self.pick_up("sapling_oak", had);
@@ -87,30 +170,32 @@ impl Bot {
         if self.free("sapling_oak") < need {
             self.harvest("base:leaves", "sapling_oak", need);
         }
-        let mut spots = Vec::new();
-        for p in self.growing("base:grass") {
-            let up = p.offset([0, 1, 0]);
-            // 离水和边上留一格，树冠别盖住出生点的工位。
-            if !self.is_solid(up)
-                && !self.wet(up)
-                && self.sunlit(up)
-                && p.x.abs() <= 3
-                && p.z.abs() <= 3
-            {
-                spots.push(up);
-            }
-        }
-        // 种在远离出生点的角上。
-        spots.sort_by_key(|p| std::cmp::Reverse(p.x.abs() + p.z.abs()));
+        let east = self.island_edge(true).unwrap_or(4);
+        let mut existing = self.growing("base:sapling_oak");
+        let mut spots: Vec<BlockPos> = self
+            .tree_soils()
+            .into_iter()
+            .map(|p| p.offset([0, 1, 0]))
+            .filter(|&up| {
+                !self.is_solid(up)
+                    && !self.wet(up)
+                    && self.sunlit(up)
+                    && up.x.abs() <= 8
+                    && up.z.abs() <= 6
+                    && (!self.decked || tree_spot_ok(up, east, &[]))
+            })
+            .collect();
+        sort_tree_spots(&mut spots);
         for at in spots {
-            if self.free("sapling_oak") == 0 || self.saplings_in_light() >= PLOTS {
+            if self.free("sapling_oak") == 0 || self.saplings_in_light() >= target {
                 break;
             }
-            let near = |q: &BlockPos| (q.x - at.x).abs() + (q.z - at.z).abs() < 4;
-            if self.growing("base:sapling_oak").iter().any(near) {
+            if !tree_spot_ok(at, if self.decked { east } else { east + 2 }, &existing) {
                 continue;
             }
-            let _ = self.place_firmly("sapling_oak", at);
+            if self.place_firmly("sapling_oak", at).is_ok() {
+                existing.push(at);
+            }
         }
         if self.growing("base:sapling_oak").is_empty() {
             return Err("树砍完了，树叶也没敲出能种的树苗".into());
@@ -119,8 +204,10 @@ impl Bot {
     }
 
     fn saplings_in_light(&self) -> usize {
-        let all = self.growing("base:sapling_oak").into_iter();
-        all.filter(|&p| self.sunlit(p)).count()
+        self.growing("base:sapling_oak")
+            .into_iter()
+            .filter(|&p| self.sunlit(p))
+            .count()
     }
 
     /// 头顶一直到树能长到的高处都没有挡光的方块。
