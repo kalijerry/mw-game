@@ -99,7 +99,8 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     var hit = trace(at.xy, size, false);
     let reach = u.detail.x * u.field.z;
     // 高度场之外只接着画海面，一直铺到天边。
-    if (!hit.found || hit.flat_distance > reach) { hit = open_sea(at.xy, size, reach); }
+    let beyond = !hit.found || hit.flat_distance > reach;
+    if (beyond) { hit = open_sea(at.xy, size, reach); }
     if (!hit.found) { discard; }
     let clip = u.eye_proj * vec4<f32>(hit.at - u.eye.xyz, 1.0);
     let depth = clamp(clip.z / clip.w, 0.0, 0.999999);
@@ -109,7 +110,7 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     if (kept <= 0.0) { discard; }
     // 水面四周没有比它低的，擦着格边也算顶面。
     if (hit.wet) {
-        let sea = under_sea(hit.cell, normalize(hit.at - u.eye.xyz));
+        let sea = under_sea(hit, beyond);
         // 倒影里碰得到的是更高处的湖，不用给水面通道做记号。
         return Lit(select(sea, vec4<f32>(sea.rgb * kept, kept), u.eye.y < u.main_light.w), depth);
     }
@@ -130,23 +131,6 @@ fn open_sea(at: vec2<f32>, size: vec2<f32>, reach: f32) -> Ground {
     let t = (metres(textureLoad(ground, cell, 0).rg).y - u.eye.y) / dir.y;
     if (t * flat_len < reach * 0.9) { return miss; }
     return on_water(cell, dir, flat_len, t);
-}
-
-// 透过海面看见的颜色，水面的反光和波纹由渲染器的水面通道补。a 是 -1 减去有几成像海。
-fn under_sea(cell: vec2<i32>, dir: vec3<f32>) -> vec4<f32> {
-    let bed = textureLoad(beds, cell, 0);
-    let water = textureLoad(waters, cell, 0);
-    let tone = tone_of(water.rgb);
-    // 水面比整格低一点，见 `Inbox::sea`。
-    let deep = max(bed.a * 255.0 - 0.225, 0.0);
-    // 四周水面占到这么多开始像海，与 seas.rs 的 `SHARE` 相同。
-    let sea = smoothstep(0.55, 0.75, water.a);
-    let bent = length(dir.xz) * INTO_WATER;
-    let path = deep / sqrt(1.0 - bent * bent);
-    let extinct = extinct_in(sea, tone);
-    let lit = u.sky_up.rgb + u.main_light.rgb * max(u.sun.y, 0.0);
-    let seen = pow(bed.rgb, vec3<f32>(2.2)) * lit * exp(-extinct * (path + 0.8 * deep));
-    return vec4<f32>(seen + deep_glow(sea, tone, lit) * filled_in(extinct, path), -1.0 - sea);
 }
 
 fn view_ray(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
