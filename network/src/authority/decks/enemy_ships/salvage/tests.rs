@@ -16,8 +16,7 @@ use std::sync::{mpsc, Arc};
 const SECTOR: Sector = (0, 0);
 
 fn open(dir: &Path) -> Result<Arc<AuthorityService>> {
-    let grants =
-        AuthorityGrants::for_owner(&[9; 32], "打捞测试", [ChunkPos::new(0, 0, 0)].into())?;
+    let grants = AuthorityGrants::for_owner(&[9; 32], "打捞测试", [ChunkPos::new(0, 0, 0)].into())?;
     let service = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))?;
     assert!(
         service.recovery_notes().is_empty(),
@@ -121,7 +120,11 @@ fn wreck_salvage_replays_once_across_queue_and_release_interruptions() -> Result
             .collect();
         assert_eq!(
             items,
-            [("steel_hull_riveted", 12), ("gun_barrel", 2), ("gun_loader", 1)]
+            [
+                ("steel_hull_riveted", 12),
+                ("gun_barrel", 2),
+                ("gun_loader", 1)
+            ]
         );
         Ok(drops)
     })?;
