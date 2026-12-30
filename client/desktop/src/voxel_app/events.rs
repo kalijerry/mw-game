@@ -1,6 +1,7 @@
 //! 窗口事件分派：缩放、焦点、键鼠和输入法事件交给对应模块。
 
 use super::{command, Play};
+use crate::trace::window as timing;
 use winit::{
     event::{ElementState, WindowEvent},
     event_loop::ActiveEventLoop,
@@ -17,11 +18,18 @@ impl Play {
         if self.demo_window_event(&event) {
             return Ok(());
         }
-        let _ = self.gui.on_window_event(&self.window, &event);
         if matches!(&event, WindowEvent::RedrawRequested) {
-            if let Some(notice) = crate::storage::take_settings_notice() {
+            timing::timed("window.redraw.gui", || {
+                let _ = self.gui.on_window_event(&self.window, &event);
+            });
+            if let Some(notice) = timing::timed(
+                "window.redraw.settings_notice",
+                crate::storage::take_settings_notice,
+            ) {
                 self.push_notice(notice);
             }
+        } else {
+            let _ = self.gui.on_window_event(&self.window, &event);
         }
         // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
         match event {
@@ -58,15 +66,18 @@ impl Play {
     }
 
     fn redraw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
-        if !self.poll_render(events)? {
+        if !timing::timed("window.redraw.poll_render", || self.poll_render(events))? {
+            mw_telemetry::trace::zone!("window.redraw.render_pending");
             return Ok(());
         }
-        self.report_shots();
+        timing::timed("window.redraw.shots", || self.report_shots());
         if self.render_completion.resize_pending {
-            let size = self.window.inner_size();
-            if size.width > 0 && size.height > 0 {
-                self.resize_view(size.into());
-            }
+            timing::timed("window.redraw.resize_pending", || {
+                let size = self.window.inner_size();
+                if size.width > 0 && size.height > 0 {
+                    self.resize_view(size.into());
+                }
+            });
         }
         self.draw(events)
     }
