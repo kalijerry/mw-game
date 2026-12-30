@@ -83,3 +83,19 @@ pub fn cmd(target: &str, op: u64, rev: u64, payload: &str) -> RawCmd {
         payload: payload.as_bytes().to_vec(),
     }
 }
+
+/// 先选配方的控制器：选进料含 `input`、出料含 `output` 的那条（物品或流体键都行）。
+pub fn pick(shop: &mut Workshop, spot: BlockPos, input: &str, output: &str) {
+    let item = |key: &str| shop.items().id(key).map(|i| i.0);
+    let (from, from_fluid) = (item(input), shop.fluid_id(input));
+    let (to, to_fluid) = (item(output), shop.fluid_id(output));
+    let wanted = shop.recipes_at(spot).into_iter().find(|r| {
+        let takes = r.inputs.iter().any(|&(i, _)| Some(i) == from)
+            || r.fluids.inputs.iter().any(|f| Some(f.0) == from_fluid);
+        let gives = r.outputs.iter().any(|&(i, _)| Some(i) == to)
+            || r.fluids.outputs.iter().any(|f| Some(f.0) == to_fluid);
+        takes && gives
+    });
+    let wanted = wanted.unwrap_or_else(|| panic!("没有 {input} 做 {output} 的配方"));
+    shop.set_recipe_choice(spot, Some(wanted.id)).unwrap();
+}

@@ -7,23 +7,23 @@ use mw_telemetry::Level;
 use mw_ui::i18n::tr_args;
 
 impl Play {
-    /// 设置立刻落盘，失败写入诊断日志并推入 HUD 通知队列。
-    pub(super) fn save_settings_now(&mut self) {
-        let saved = crate::storage::save_settings(&self.vui.ui.ui.settings);
-        if let Some(e) = saved.unwrap_or_else(Some) {
-            crate::diag::log(Level::Warn, "voxel_app", &e);
-            eprintln!("{e}");
-            self.push_notice(e);
-        }
+    /// 将当前设置交给后台写盘。
+    pub(super) fn save_settings_now(&self) {
+        crate::storage::enqueue_settings(&self.vui.ui.ui.settings);
     }
 
-    /// 保存叠加层里的地图。联机与本地宿主的世界由服务端保存，这里不动；失败推送进 HUD 通知队列。
+    /// 同步保存本地宿主世界及本机地图，供系统切后台和自动化使用。
     pub(crate) fn save(&mut self) {
-        timed("save", || self.write_snapshot());
+        timed("save", || self.write_snapshot(true));
     }
 
-    fn write_snapshot(&mut self) -> bool {
-        if self.save_host() || self.net.is_some() {
+    /// 游戏内手动保存本地宿主世界时，将世界和地图写入交给后台。
+    pub(super) fn save_manually(&mut self) {
+        timed("save", || self.write_snapshot(false));
+    }
+
+    fn write_snapshot(&mut self, wait_for_host: bool) -> bool {
+        if self.save_host(wait_for_host) || self.net.is_some() {
             return true;
         }
         let mut saved = true;
@@ -44,7 +44,7 @@ impl Play {
             session.disconnect();
             return;
         }
-        if !self.write_snapshot() {
+        if !self.write_snapshot(true) {
             return;
         }
         let Some(dir) = self.world.as_deref() else {

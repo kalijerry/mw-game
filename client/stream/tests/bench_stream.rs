@@ -56,7 +56,7 @@ fn run_case(threads: usize) {
 
     eprintln!(
         "BENCH_STREAM threads={threads} r={RH}/{RV} loaded={} frames={frames} settle_ms={settle_ms:.2} \
-wtm_peak={} light_peak={} mesh_peak={} gen_peak={} \
+wtm_peak={} light_peak={} mesh_peak={} gen_peak={} upload_peak={} \
 w_gen={}ms/{}j w_light={}ms/{}j w_mesh={}ms/{}j \
 plan_ms={:.2} light_ms={:.2} meshes_ms={:.2} \
 edit_mean_ms={:.2} edit_max_ms={:.2}",
@@ -65,6 +65,7 @@ edit_mean_ms={:.2} edit_max_ms={:.2}",
         peaks.lighting,
         peaks.meshing,
         peaks.generating,
+        peaks.waiting_to_upload,
         st.worker_ms[0],
         st.worker_jobs[0],
         st.worker_ms[1],

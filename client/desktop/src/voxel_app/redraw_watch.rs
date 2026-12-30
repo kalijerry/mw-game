@@ -1,104 +1,101 @@
-//! 重画链兜底：窗口看得见却迟迟等不到重画请求时，由事件循环自己接着画。
-//!
-//! 每一帧画完才申请下一帧。系统一旦弄丢一次申请，画面和游戏就一起停住，
-//! 直到别的动作（比如拖标题栏）逼系统重画。Windows 上真机录到过。
+//! 出帧截止时申请重画，Windows 丢失请求时由事件循环接着画。
 
 use super::{shell::App, Instant};
 use std::time::Duration;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
 
-/// 正常情况下画完到下一次重画请求不到 1 毫秒，超过这么久就当作丢了。
+/// 发出请求后超过这么久还没收到重画，就当作丢了。
 const LOST: Duration = Duration::from_millis(100);
-/// 接手期间两帧之间至少隔这么久，画不出东西时也不空转。帧率仍由 `Pacer` 管。
+/// 接手期间两帧之间至少隔这么久。帧率上限仍由 `Pacer` 管。
 const DRIVE: Duration = Duration::from_millis(4);
 
 #[derive(Default)]
 pub(super) struct RedrawWatch {
-    /// 上一次处理完重画的时刻。
-    drawn: Option<Instant>,
-    /// 系统的请求丢了，正在自己画。
+    requested: Option<Instant>,
     driving: bool,
 }
 
-/// [`RedrawWatch::check`] 的结论。
-#[derive(Debug, PartialEq, Eq)]
-enum Verdict {
-    /// 还不用管，最晚到这时再来看。
-    Wait(Instant),
-    /// 现在画一帧。`lost` 只在刚发现丢失时给出停了多久。
-    Draw { lost: Option<Duration> },
-}
-
 impl RedrawWatch {
-    /// 系统送来了重画请求。
-    fn delivered(&mut self) {
-        self.driving = false;
-    }
-
-    fn drawn(&mut self, now: Instant) {
-        self.drawn = Some(now);
-    }
-
-    /// 窗口看不见时不画，恢复后从头计时。
-    fn reset(&mut self) {
-        *self = Self::default();
-    }
-
-    fn check(&mut self, now: Instant) -> Verdict {
-        let last = *self.drawn.get_or_insert(now);
-        let due = last + if self.driving { DRIVE } else { LOST };
-        if now < due {
-            return Verdict::Wait(due);
+    /// 到了出帧时刻，只发一次请求，等系统送达。
+    fn request(&mut self, now: Instant) -> bool {
+        if self.requested.is_some() {
+            return false;
         }
-        let lost = (!self.driving).then(|| now - last);
-        self.driving = true;
-        Verdict::Draw { lost }
+        self.requested = Some(now);
+        true
+    }
+
+    fn deadline(&self) -> Option<Instant> {
+        let timeout = if self.driving { DRIVE } else { LOST };
+        self.requested.map(|start| start + timeout)
+    }
+
+    fn take_over(&mut self) -> Option<Instant> {
+        let start = self.requested.take();
+        (!std::mem::replace(&mut self.driving, true))
+            .then_some(start)
+            .flatten()
+    }
+
+    /// 限帧等待期间没有应当送达的重画请求。
+    fn defer(&mut self) {
+        self.requested = None;
+    }
+
+    /// 系统送达重画，或窗口变得看不见：清掉旧请求。
+    pub(super) fn reset(&mut self) {
+        *self = Self::default();
     }
 }
 
 impl App {
     /// 系统送来一个窗口事件。
     pub(super) fn deliver(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
-        let redraw = matches!(event, WindowEvent::RedrawRequested);
-        if redraw {
-            self.redraw.delivered();
+        if matches!(event, WindowEvent::RedrawRequested) {
+            self.redraw.reset();
         }
         self.handle_window_event(events, event);
-        if redraw {
-            self.redraw.drawn(Instant::now());
-        }
     }
 
-    /// 睡眠前调用：该接手就画一帧。返回最晚该醒来的时刻，窗口看不见时不用醒。
-    pub(super) fn watch_redraw(
-        &mut self,
-        events: &ActiveEventLoop,
-        visible: bool,
-    ) -> Option<Instant> {
-        // 只在 Windows 上见过；别的系统不给看不见的窗口送重画，自己画可能卡在取帧上。
-        if !cfg!(windows) || !visible {
+    /// 先等限帧截止，到了才申请重画并开始检查请求是否送达。
+    fn queue_redraw(&mut self, now: Instant) -> Option<Instant> {
+        let (pacer, _) = self.pacer()?;
+        if pacer.hidden() {
             self.redraw.reset();
             return None;
         }
-        let now = Instant::now();
-        match self.redraw.check(now) {
-            Verdict::Wait(until) => Some(until),
-            Verdict::Draw { lost } => {
-                if let Some(lost) = lost {
-                    // 记进时间线和日志，下次能从录制里认出来。
-                    mw_telemetry::trace::past("redraw.lost", now - lost, now);
-                    let note = format!("重画请求丢失 {} 毫秒，已自行续画", lost.as_millis());
-                    crate::diag::log(mw_telemetry::Level::Warn, "redraw", &note);
-                }
-                self.handle_window_event(events, WindowEvent::RedrawRequested);
-                self.redraw.drawn(Instant::now());
-                // 同时再向系统要一次，送到了就交还给它。
-                if let Some((_, window)) = self.pacer() {
-                    window.request_redraw();
-                }
-                Some(Instant::now() + DRIVE)
-            }
+        if let Some(deadline) = pacer.redraw_wait(now) {
+            self.redraw.defer();
+            return Some(deadline);
         }
+        if self.redraw.request(now) {
+            self.pacer()?.1.request_redraw();
+        }
+        // 只在 Windows 上见过丢失请求。别的平台自己画遮挡的窗口可能卡在取帧上。
+        if cfg!(windows) {
+            self.redraw.deadline()
+        } else {
+            None
+        }
+    }
+
+    /// 睡眠前安排重画，Windows 上的请求丢失时接手并排下一帧。
+    pub(super) fn watch_redraw(&mut self, events: &ActiveEventLoop) -> Option<Instant> {
+        let now = Instant::now();
+        let until = self.queue_redraw(now)?;
+        if now < until {
+            return Some(until);
+        }
+        if let Some(start) = self.redraw.take_over() {
+            mw_telemetry::trace::past("redraw.lost", start, now);
+            let note = format!(
+                "重画请求丢失 {} 毫秒，已自行续画",
+                (now - start).as_millis()
+            );
+            crate::diag::log(mw_telemetry::Level::Warn, "redraw", &note);
+        }
+        self.handle_window_event(events, WindowEvent::RedrawRequested);
+        self.queue_redraw(Instant::now())
     }
 }
 
@@ -107,33 +104,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn takes_over_only_after_the_request_is_lost_and_hands_back() {
+    fn tracks_only_one_pending_request_and_retries_after_takeover() {
         let start = Instant::now();
-        let at = |ms| start + Duration::from_millis(ms);
         let mut watch = RedrawWatch::default();
-        watch.drawn(at(0));
-        assert_eq!(watch.check(at(50)), Verdict::Wait(at(100)));
-        assert_eq!(
-            watch.check(at(130)),
-            Verdict::Draw {
-                lost: Some(Duration::from_millis(130))
-            }
-        );
-        watch.drawn(at(131));
-        assert_eq!(watch.check(at(132)), Verdict::Wait(at(135)));
-        assert_eq!(watch.check(at(135)), Verdict::Draw { lost: None });
-        watch.delivered();
-        watch.drawn(at(136));
-        assert_eq!(watch.check(at(140)), Verdict::Wait(at(236)));
+        assert!(watch.request(start));
+        assert!(!watch.request(start + LOST / 2));
+        assert_eq!(watch.deadline(), Some(start + LOST));
+        assert_eq!(watch.take_over(), Some(start));
+        assert!(watch.request(start + LOST));
+        assert_eq!(watch.deadline(), Some(start + LOST + DRIVE));
+        assert_eq!(watch.take_over(), None);
+        watch.reset();
+        assert_eq!(watch.deadline(), None);
+        assert!(watch.request(start));
+        assert_eq!(watch.deadline(), Some(start + LOST));
     }
 
     #[test]
-    fn hidden_time_does_not_count_as_lost() {
+    fn a_frame_interval_longer_than_the_watchdog_starts_no_loss_timer() {
         let start = Instant::now();
         let mut watch = RedrawWatch::default();
-        watch.drawn(start);
-        watch.reset();
-        let back = start + Duration::from_secs(60);
-        assert_eq!(watch.check(back), Verdict::Wait(back + LOST));
+        assert!(watch.request(start));
+        watch.defer();
+        assert_eq!(watch.deadline(), None);
+        let scheduled = start + Duration::from_millis(250);
+        assert!(watch.request(scheduled));
+        assert_eq!(watch.deadline(), Some(scheduled + LOST));
     }
 }

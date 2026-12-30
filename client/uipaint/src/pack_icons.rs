@@ -6,6 +6,8 @@
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use egui::{Color32, ColorImage, Context, Painter, Rect, TextureHandle, TextureOptions};
 use mw_items::{ItemId, ItemRegistry};
@@ -15,12 +17,13 @@ use crate::icons::{FlatIcons, IconSource};
 use crate::image::{error_pixels, read_png_rgba, RawImage};
 
 pub use crate::image::IconPixels;
+mod background;
 mod compose_from;
 
 /// 错误贴图默认边长。
 const ERROR_ICON_SIDE: usize = 16;
 
-type Draw = Box<dyn Fn(&str) -> Option<IconPixels>>;
+type Draw = dyn Fn(&str) -> Option<IconPixels>;
 
 /// 物品图标最终命中的回退来源（对应 `item-icons.md` 第 7 节）。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -38,26 +41,48 @@ pub enum IconOrigin {
 }
 
 /// 读取材质包里的物品图标。包目录按顺序叠加，后面的覆盖前面的同名图标；
-/// 图标到第一次用到时才读盘、解码、合成和上传，开局开销不随物品总数增长。
+/// 图标到第一次用到时才读盘、解码、合成和上传。
 pub struct PackIcons {
     ctx: Context,
-    active_packs: Vec<PathBuf>,
-    compose: Vec<OnceCell<Option<PackCompose>>>,
-    default_pack: Option<PathBuf>,
-    default_compose: OnceCell<Option<PackCompose>>,
+    resolver: Arc<Mutex<Resolver>>,
     slots: HashMap<ItemId, Slot>,
-    draw: Option<Draw>,
-    use_error_texture: bool,
+    draw: Option<Box<Draw>>,
+    background: Option<background::Background>,
+    revision: Cell<u64>,
     problems: RefCell<Vec<String>>,
     fallback: FlatIcons,
 }
 
+struct Resolver {
+    active_packs: Vec<PathBuf>,
+    compose: Vec<OnceCell<Option<PackCompose>>>,
+    default_pack: Option<PathBuf>,
+    default_compose: OnceCell<Option<PackCompose>>,
+    use_error_texture: bool,
+}
+
 struct Slot {
-    name: String,
-    files: Vec<PathBuf>,
-    default_file: Option<PathBuf>,
+    files: Arc<IconFiles>,
+    prepared: RefCell<Option<PreparedIcon>>,
     texture: OnceCell<Option<TextureHandle>>,
     origin: Cell<Option<IconOrigin>>,
+}
+
+#[derive(Clone)]
+struct IconFiles {
+    name: String,
+    active: Vec<PathBuf>,
+    default: Option<PathBuf>,
+}
+
+struct PreparedIcon {
+    origin: IconOrigin,
+    image: ColorImage,
+}
+
+fn next_revision() -> u64 {
+    static REV: AtomicU64 = AtomicU64::new(1);
+    REV.fetch_add(1, Ordering::Relaxed)
 }
 
 fn icon_files(dir: &Path) -> HashSet<String> {
@@ -86,7 +111,7 @@ impl PackIcons {
             .ids()
             .map(|id| {
                 let name = items.get(id).icon_name().to_owned();
-                let files = packs
+                let active = packs
                     .iter()
                     .zip(&present)
                     .rev()
@@ -96,9 +121,12 @@ impl PackIcons {
                 (
                     id,
                     Slot {
-                        name,
-                        files,
-                        default_file: None,
+                        files: Arc::new(IconFiles {
+                            name,
+                            active,
+                            default: None,
+                        }),
+                        prepared: RefCell::new(None),
                         texture: OnceCell::new(),
                         origin: Cell::new(None),
                     },
@@ -107,13 +135,17 @@ impl PackIcons {
             .collect();
         Self {
             ctx: ctx.clone(),
-            active_packs: packs.to_vec(),
-            compose: packs.iter().map(|_| OnceCell::new()).collect(),
-            default_pack: None,
-            default_compose: OnceCell::new(),
+            resolver: Arc::new(Mutex::new(Resolver {
+                active_packs: packs.to_vec(),
+                compose: packs.iter().map(|_| OnceCell::new()).collect(),
+                default_pack: None,
+                default_compose: OnceCell::new(),
+                use_error_texture: false,
+            })),
             slots,
             draw: None,
-            use_error_texture: false,
+            background: None,
+            revision: Cell::new(next_revision()),
             problems: RefCell::default(),
             fallback: FlatIcons,
         }
@@ -123,22 +155,26 @@ impl PackIcons {
     /// 若该目录已在 `load` 的包列表里，不会重复检查。
     pub fn with_default_pack(mut self, dir: impl Into<PathBuf>) -> Self {
         let dir = dir.into();
-        if !self.active_packs.iter().any(|p| p == &dir) {
-            let names = icon_files(&dir);
-            let item_dir = dir.join("textures/item");
-            for slot in self.slots.values_mut() {
-                if names.contains(&slot.name) {
-                    slot.default_file = Some(item_dir.join(format!("{}.png", slot.name)));
+        {
+            let mut resolver = self.resolver.lock().unwrap();
+            if !resolver.active_packs.iter().any(|p| p == &dir) {
+                let names = icon_files(&dir);
+                let item_dir = dir.join("textures/item");
+                for slot in self.slots.values_mut() {
+                    if names.contains(&slot.files.name) {
+                        let files = Arc::make_mut(&mut slot.files);
+                        files.default = Some(item_dir.join(format!("{}.png", files.name)));
+                    }
                 }
+                resolver.default_pack = Some(dir);
             }
-            self.default_pack = Some(dir);
         }
         self
     }
 
     /// 启用步骤 5 的错误贴图（洋红/黑棋盘格）。未启用时，全部未命中退回平面图标。
-    pub fn with_error_texture(mut self) -> Self {
-        self.use_error_texture = true;
+    pub fn with_error_texture(self) -> Self {
+        self.resolver.lock().unwrap().use_error_texture = true;
         self
     }
 
@@ -147,7 +183,7 @@ impl PackIcons {
         error_pixels(side)
     }
 
-    /// 给包里没有图标和组合规则的物品补图（步骤 3，如等距小方块）。要在画第一个图标前调用。
+    /// 给同步读取补图（步骤 3，如等距小方块）。要在画第一个图标前调用。
     pub fn fill(&mut self, draw: impl Fn(&str) -> Option<IconPixels> + 'static) {
         self.draw = Some(Box::new(draw));
     }
@@ -156,20 +192,26 @@ impl PackIcons {
     pub fn resolve(&self, key: &str) -> (IconOrigin, IconPixels) {
         let key = key.strip_prefix("item/").unwrap_or(key);
         let rel = format!("{key}.png");
-        let active_files: Vec<PathBuf> = self
+        let resolver = self.resolver.lock().unwrap();
+        let active = resolver
             .active_packs
             .iter()
             .rev()
             .map(|d| d.join("textures/item").join(&rel))
             .filter(|p| p.is_file())
             .collect();
-        let default_file = self
+        let default = resolver
             .default_pack
             .as_ref()
             .map(|d| d.join("textures/item").join(&rel))
             .filter(|p| p.is_file());
-        let (origin, raw) = self
-            .resolve_raw(key, &active_files, default_file.as_deref())
+        let files = IconFiles {
+            name: key.to_owned(),
+            active,
+            default,
+        };
+        let (origin, raw) = resolver
+            .resolve_raw(&files, self.draw.as_deref(), &self.problems)
             .unwrap_or_else(|| (IconOrigin::Error, raw_square(error_pixels(ERROR_ICON_SIDE))));
         let px = if raw.width == raw.height {
             (raw.width, raw.px)
@@ -179,27 +221,55 @@ impl PackIcons {
         (origin, px)
     }
 
-    /// 返回物品图标最终命中的回退来源；尚未加载时会触发按需加载。
+    /// 返回物品图标最终命中的回退来源；尚未加载时同步加载。
     pub fn origin(&self, item: ItemId) -> Option<IconOrigin> {
         let slot = self.slots.get(&item)?;
         let _ = self.texture(item);
         slot.origin.get()
     }
 
-    fn texture(&self, item: ItemId) -> Option<&TextureHandle> {
-        let slot = self.slots.get(&item)?;
-        slot.texture.get_or_init(|| self.upload(slot)).as_ref()
+    /// 损坏或缺失的图标文件跳过，原因攒在这里，由调用方取走并决定是否记录。
+    pub fn take_problems(&self) -> Vec<String> {
+        self.collect_ready();
+        self.problems.take()
     }
 
-    fn read_first_png(&self, files: &[PathBuf]) -> Option<RawImage> {
-        files.iter().find_map(|path| {
-            read_png_rgba(path)
-                .map_err(|e| {
-                    self.problems
-                        .borrow_mut()
-                        .push(format!("{}：{e}", path.display()))
-                })
-                .ok()
-        })
+    /// 这个物品是否有图片图标，没有的画平面图标。会立即读取它的图标。
+    pub fn has(&self, item: ItemId) -> bool {
+        self.texture(item).is_some()
+    }
+
+    /// 已经上传的图标数。
+    pub fn loaded(&self) -> usize {
+        let done = |s: &&Slot| s.texture.get().is_some_and(Option::is_some);
+        self.slots.values().filter(done).count()
+    }
+
+    fn texture(&self, item: ItemId) -> Option<&TextureHandle> {
+        self.collect_ready();
+        let slot = self.slots.get(&item)?;
+        self.wait_for_icon(item);
+        slot.texture
+            .get_or_init(|| {
+                let prepared = slot.prepared.take().or_else(|| {
+                    self.resolver.lock().unwrap().prepare(
+                        &slot.files,
+                        self.draw.as_deref(),
+                        &self.problems,
+                    )
+                })?;
+                if self.background.is_some() {
+                    self.revision.set(next_revision());
+                }
+                Some(self.upload(slot, prepared))
+            })
+            .as_ref()
+    }
+
+    fn upload(&self, slot: &Slot, prepared: PreparedIcon) -> TextureHandle {
+        slot.origin.set(Some(prepared.origin));
+        let name = format!("item/{}", slot.files.name);
+        self.ctx
+            .load_texture(name, prepared.image, TextureOptions::NEAREST)
     }
 }

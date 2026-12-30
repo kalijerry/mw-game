@@ -142,7 +142,12 @@ impl Overlay {
         if !(self.minimap || self.map.open) {
             return;
         }
-        let changed = self.map_feed.step(game, &mut self.cache, o.map_colors);
+        // 等地表缓存读入后再探索，避免读盘结果盖掉这几帧的新列。
+        let changed = if self.map_store.loading() {
+            Vec::new()
+        } else {
+            self.map_feed.step(game, &mut self.cache, o.map_colors)
+        };
         let was = self.cave.on;
         let wanted = self.minimap && o.cave && !self.limits.no_caves;
         let below = self.cave.step(game, wanted, o.map_colors);

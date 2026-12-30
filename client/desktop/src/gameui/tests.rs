@@ -129,6 +129,15 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     };
     assert!(custom.keys.keymap_mut().bind("figure:wave", "KeyB"));
     crate::storage::save_settings(&custom).unwrap();
+    assert_eq!(crate::storage::load_settings(), (custom.clone(), None));
+    let mut newest = custom.clone();
+    newest.sensitivity = 1.7;
+    crate::storage::enqueue_settings(&custom);
+    crate::storage::enqueue_settings(&newest);
+    assert_eq!(crate::storage::load_settings(), (newest.clone(), None));
+    newest.sensitivity = 1.8;
+    crate::storage::enqueue_settings(&newest);
+    crate::storage::save_settings(&custom).unwrap();
     assert_eq!(crate::storage::load_settings(), (custom, None));
     // 实验版的设置放在子目录里，按实际存档目录写坏文件。
     let broken = crate::storage::directory().unwrap().join("settings.json");
@@ -145,7 +154,16 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
         ..defaults
     };
     assert!(crate::storage::save_settings(&changed).is_err());
-    assert_eq!(crate::storage::load_settings(), (changed, None));
+    assert_eq!(crate::storage::load_settings(), (changed.clone(), None));
+    let latest = Settings {
+        sensitivity: 2.5,
+        ..changed
+    };
+    crate::storage::enqueue_settings(&latest);
+    crate::storage::flush_settings();
+    let problem = crate::storage::take_settings_notice().unwrap();
+    assert!(problem.contains(&path.display().to_string()), "{problem}");
+    assert_eq!(crate::storage::load_settings(), (latest, None));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

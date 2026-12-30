@@ -10,6 +10,8 @@ pub(crate) mod forming;
 mod fractionation_tower;
 mod insert;
 mod particle_array;
+mod reactor;
+mod reactor_specs;
 mod refund;
 mod relink;
 mod save;
@@ -32,7 +34,7 @@ use mw_structure::{Facing, Formed, PortKind, Report};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock, Weak};
-use transfer::{ProcessClient, SUPPLY_BUF_CAP};
+use transfer::ProcessClient;
 
 /// 额外电网端子在 `Factory::set_extra_terminals_group` 里的组名，避免覆盖窑与冶炼炉。
 pub const PROCESS_TERMINAL_GROUP: &str = "process";
@@ -75,6 +77,7 @@ pub(super) struct Unit {
     pub(super) supply_buf: u32,
     pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
+    reactor: Option<reactor::Reactor>,
     pub(super) accepted_inputs: Vec<u32>,
     pub(super) forming: Option<forming::Forming>,
     pub(super) stall: ProcessStall,
@@ -96,6 +99,7 @@ pub struct ProcessSite {
     specs: Vec<ProcessSpec>,
     meta: Vec<SpecMeta>,
     by_block: BTreeMap<BlockId, usize>,
+    coils: [Option<BlockId>; 3],
     shared: Arc<RwLock<SharedState>>,
 }
 
@@ -143,6 +147,7 @@ impl ProcessSite {
             specs: kept_specs,
             meta,
             by_block,
+            coils: reactor::coil_blocks(blocks),
             shared,
         }
     }
@@ -174,8 +179,13 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
+                        let new_spec = self.by_block.get(&new).copied();
+                        let other_controller = new_spec.is_some_and(|idx| {
+                            state.units.get(&pos).is_some_and(|u| u.spec_idx != idx)
+                        });
                         if old != new
-                            && (self.replaces_forming(old, new)
+                            && (other_controller
+                                || self.replaces_forming(old, new)
                                 || compartment_tank::replace_unit(
                                     self,
                                     old,
@@ -189,7 +199,7 @@ impl ProcessSite {
                                 touched = true;
                             }
                         }
-                        if let Some(&spec_idx) = self.by_block.get(&new) {
+                        if let Some(spec_idx) = new_spec {
                             self.insert_unit(&mut state, pos, spec_idx);
                             touched = true;
                         }
@@ -211,6 +221,11 @@ impl ProcessSite {
                         unit.formed = true;
                         unit.ever_formed = true;
                         unit.facing = info.facing;
+                        if let Some(reactor) = &mut unit.reactor {
+                            if let Some(ceiling) = reactor::coil_ceiling(world, &self.coils, pos) {
+                                reactor.ceiling = ceiling;
+                            }
+                        }
                         unit.segments = info.segments;
                         unit.cap = (self.specs[unit.spec_idx].cap)(info.segments);
                         unit.issues.clear();

@@ -83,7 +83,7 @@ impl ChunkStreamer {
         );
         for changed in changed {
             self.groups.lit(changed);
-            if !self.draws(changed) {
+            if !self.draws(changed) && !self.waiting_to_upload(changed) {
                 self.diag.mark(changed, StreamChunkStage::WaitMesh);
             }
         }
@@ -234,7 +234,10 @@ impl ChunkStreamer {
                     self.groups.lit(pos);
                     // 已完成的网格可能没有可见面。单独补光不会派发网格任务，
                     // 只有首次建网格需要在这里开始计时，后续重建在派工时打点。
-                    if self.diag.enabled() && !self.is_chunk_meshed(pos) {
+                    if self.diag.enabled()
+                        && !self.is_chunk_meshed(pos)
+                        && !self.waiting_to_upload(pos)
+                    {
                         if self.world.chunk(pos).is_some_and(|c| c.is_empty())
                             || !self.needs_mesh(pos)
                         {

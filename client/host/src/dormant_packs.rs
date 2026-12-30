@@ -39,33 +39,48 @@ impl LocalHost {
 
     /// 停住或继续。停住时等待正在做的那一拍做完后返回，之后世界不推进、操作不发、在场租约不走。
     pub fn set_paused(&self, session: &NetSession, paused: bool) {
-        if paused {
-            session.hold(true);
-        }
+        self.change_pause(session, paused, true);
+    }
+
+    /// 请求停住或继续。暂停立即阻止新的一拍并冻结后续操作，在途的一拍结束后停住在场租约时钟。
+    /// 有在途的一拍时立即返回。可用 [Self::is_paused] 查询是否已经停住。
+    pub fn request_paused(&self, session: &NetSession, paused: bool) {
+        self.change_pause(session, paused, false);
+    }
+
+    fn change_pause(&self, session: &NetSession, paused: bool, wait_for_tick: bool) {
         if let Some(ticker) = &self.ticker {
-            ticker.set_paused(paused);
-        }
-        self.service.set_paused(paused);
-        if !paused {
-            session.hold(false);
+            ticker.change_pause(&self.service, paused, wait_for_tick, |held| {
+                session.hold(held)
+            });
+        } else {
+            if paused {
+                session.hold(true);
+            }
+            self.service.set_paused(paused);
+            if !paused {
+                session.hold(false);
+            }
         }
     }
 
-    /// 是否停住。
+    /// 是否已确认停住，且在场租约时钟也已停住。
     pub fn is_paused(&self) -> bool {
         self.service.is_paused()
     }
 
-    /// 立刻存档，写到盘上才返回。暂停时也能用，个别时候会先走一两拍。
+    /// 等已请求的手动存档完成，再做一次存档，写到盘上才返回。暂停时也能用。
     pub fn save(&self) -> Result<(), Problem> {
-        self.service
-            .save_at_boundary(&self.dir)
-            .map_err(|e| Problem::Save(format!("{e:#}")))
+        self.manual_save.wait();
+        manual_save::persist(&self.service, &self.dir)
     }
 
-    /// 取走上次之后推进和自动存档出的问题。
+    /// 取走上次之后推进和存档出的问题。
+    /// 手动存档只保留最近一次尚未取走的失败，后续成功也不会清除它。
     pub fn take_problems(&self) -> Vec<Problem> {
-        self.ticker.as_ref().map_or_else(Vec::new, Ticker::problems)
+        let mut problems = self.ticker.as_ref().map_or_else(Vec::new, Ticker::problems);
+        problems.extend(self.manual_save.take_problem());
+        problems
     }
 
     /// 按固定顺序退出，返回途中的问题。存档没写成时不做备份。
@@ -83,7 +98,8 @@ impl LocalHost {
         // 先让局域网里的人断开，之后的存档里就是他们最后的样子。
         self.close_lan();
         let mut problems = ticker.stop();
-        let saved = self.save();
+        problems.extend(self.manual_save.stop());
+        let saved = manual_save::persist(&self.service, &self.dir);
         self.service.close();
         match (saved, backup) {
             (Err(e), _) => problems.push(e),

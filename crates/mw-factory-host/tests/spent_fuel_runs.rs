@@ -1,13 +1,15 @@
 //! 乏燃料后处理整套跑通：泡凉的燃料棒溶进硝酸，溶液经管子进离心机分出铀，残渣烧成玻璃固化块。
 
 mod hall_kit;
+mod reactor_layout;
 
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_mod_logistics::site::Conduits;
 use mw_world::BlockPos;
 
-const DISSOLVER: BlockPos = BlockPos::new(10, 3, 10);
+// 溶解炉是三节反应炉：第一个出液口挨着管子。
+const DISSOLVER: BlockPos = BlockPos::new(10, 3, 8);
 const PIPE: BlockPos = BlockPos::new(11, 3, 10);
 // 三档离心机占三格宽两格深，主格在正中前排。
 const SPINNER: BlockPos = BlockPos::new(13, 3, 10);
@@ -42,21 +44,44 @@ fn feed(hall: &mut Hall, at: BlockPos, key: &str, n: u32) {
 fn spent_rods_become_uranyl_and_glass() {
     let mut hall = Hall::open(None);
     hall.put(DISSOLVER, "chem_controller_t2");
+    for (offset, block) in reactor_layout::shell(2) {
+        hall.put(DISSOLVER.offset(offset), &block);
+    }
+    // 反应炉要走整套事件处理才会成形。
+    hall.flush();
+    assert!(hall.state.process.view_at(DISSOLVER).unwrap().formed);
     hall.put(PIPE, "fluid_pipe_t2");
     hall.put(SPINNER, "centrifuge_t3");
     hall.put(FURNACE, "foundry_controller_t3");
-    power(&mut hall, DISSOLVER, 2);
+    let dissolver_line = DISSOLVER.offset([0, 0, 1]);
+    power(&mut hall, dissolver_line, 2);
     power(&mut hall, SPINNER.offset([0, 0, 1]), 3);
     power(&mut hall, FURNACE, 3);
     let mut conduits = Conduits::new(&hall.reg);
     run(&mut hall, &mut conduits, 1_000);
-    for (at, tier) in [(DISSOLVER, 2), (SPINNER.offset([0, 0, 1]), 3), (FURNACE, 3)] {
+    for (at, tier) in [
+        (dissolver_line, 2),
+        (SPINNER.offset([0, 0, 1]), 3),
+        (FURNACE, 3),
+    ] {
         let source = hall.at(at.offset([0, 0, 2]));
         let factory = &mut hall.state.industry.shop.factory;
         assert_eq!(factory.set_creative_tier(source, tier), Some(tier));
     }
 
+    // 反应炉先选配方才开工。
+    let rod = hall.item("fission_rod_cooled");
+    let shop = &mut hall.state.industry.shop;
+    let dissolve = shop
+        .recipes_at(DISSOLVER)
+        .into_iter()
+        .find(|r| r.inputs.iter().any(|s| s.0 == rod))
+        .expect("能溶解冷却燃料棒");
+    shop.set_recipe_choice(DISSOLVER, Some(dissolve.id))
+        .unwrap();
     feed(&mut hall, DISSOLVER, "fission_rod_cooled", 4);
+    let supply = DISSOLVER.offset(reactor_layout::SUPPLY);
+    feed(&mut hall, supply, "catalyst", 1);
     let acid = hall.state.industry.shop.fluid_id("nitric_acid").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(acid, 800);
     let at = hall.at(DISSOLVER);

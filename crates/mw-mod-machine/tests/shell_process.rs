@@ -70,16 +70,16 @@ fn item(shop: &Workshop, key: &str) -> u32 {
 #[test]
 fn chem_controller_cracks_heavy_oil_with_hydrogen() {
     let (mut shop, spot) = place("base:chem_controller_t3");
-    // 氢只够一批轻裂解（20 毫升），重油有 500 毫升：应出一批 250 毫升轻油。
+    // 氢只够一批轻裂解：100 毫升重油加 20 毫升氢产 120 毫升轻油。
     fill(&mut shop, spot, 0, "heavy_oil", 500);
     fill(&mut shop, spot, 1, "hydrogen", 20);
     pick_light_oil(&mut shop, spot);
     shop.advance(10_000).unwrap();
-    assert_eq!(out_tank(&shop, spot, 0), Some(("light_oil".into(), 250)));
+    assert_eq!(out_tank(&shop, spot, 0), Some(("light_oil".into(), 120)));
     let left = shop
         .read_machine(spot, |m| m.tanks_in[0].read().unwrap().amount())
         .unwrap();
-    assert_eq!(left, 250, "500 毫升重油用掉 250");
+    assert_eq!(left, 400, "500 毫升重油用掉 100");
 }
 
 #[test]

@@ -1,14 +1,36 @@
 //! 从 `lib` 拆出：`draw`。
 
 use super::*;
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+use crate::window_worker::WindowFrame;
 
 impl Renderer {
     pub fn draw(
         &mut self,
         frame: &Frame<'_>,
         ctx: &egui::Context,
+        out: egui::FullOutput,
+        file: Option<&Path>,
+    ) -> Result<(), String> {
+        self.draw_inner(
+            frame,
+            ctx,
+            out,
+            file,
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
+            None,
+        )
+    }
+
+    pub(crate) fn draw_inner(
+        &mut self,
+        frame: &Frame<'_>,
+        ctx: &egui::Context,
         mut out: egui::FullOutput,
         file: Option<&Path>,
+        #[cfg(any(target_os = "windows", target_os = "linux"))] defer: Option<
+            &mut dyn FnMut(WindowFrame) -> Result<(), String>,
+        >,
     ) -> Result<(), String> {
         self.follow(frame.eye);
         self.set_egui_textures(&out.textures_delta.set);
@@ -62,6 +84,33 @@ impl Renderer {
                 t.end(&mut encoder, "hud");
             }
             let turn = self.wait_turn();
+            let prepare = self
+                .voxel
+                .as_ref()
+                .map_or([Duration::ZERO; 4], |v| v.prepare_times());
+            let detail = DrawDetail::of(prepare, hud_parts);
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
+            let present = match (defer, present) {
+                (Some(submit), Some(surface)) => {
+                    let start = Instant::now();
+                    earlier.extend(extra);
+                    earlier.push(encoder.finish());
+                    let finish = start.elapsed();
+                    mw_trace::past("draw.finish", start, start + finish);
+                    let times = DrawTimes::of(
+                        [acquired + turn, scene, hud, finish, Duration::ZERO],
+                        detail,
+                    );
+                    return submit(WindowFrame {
+                        queue: self.screen.queue.clone(),
+                        commands: earlier,
+                        surface,
+                        times,
+                        free: out.textures_delta.free,
+                    });
+                }
+                (_, present) => present,
+            };
             let s = &self.screen;
             let t3 = Instant::now();
             let last = extra.into_iter().chain([encoder.finish()]);
@@ -80,11 +129,6 @@ impl Renderer {
             let present = t4.elapsed();
             mw_trace::past("draw.present", t4, t4 + present);
             let s = &self.screen;
-            let prepare = self
-                .voxel
-                .as_ref()
-                .map_or([Duration::ZERO; 4], |v| v.prepare_times());
-            let detail = DrawDetail::of(prepare, hud_parts);
             self.times = DrawTimes::of([acquired + turn, scene, hud, submit, present], detail);
             if let (Some(readback), Some(path)) = (readback, file) {
                 let offscreen = snapshot.is_some();

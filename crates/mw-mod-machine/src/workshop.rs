@@ -110,6 +110,9 @@ impl Workshop {
                 if forming::controller(spec.controller_block) {
                     choices.forming_mode(ctrl);
                 }
+                if mw_structure::chem_reactor_blueprint::BLUEPRINTS.contains(&spec.blueprint_id) {
+                    choices.pick_first(ctrl);
+                }
             }
         }
         for key in auto_marks::PICK_FIRST {
