@@ -110,6 +110,8 @@ fn unpack_brush(packed: f32, n: vec3<f32>, strength: f32) -> vec4<f32> {
 // 一盏光照出来的亮度。`v` 指向眼睛，`l` 指向光，`light` 是光的颜色，已经乘过阴影。
 fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec3<f32> {
     let nl = dot(s.n, l);
+    // 实心面背向光时，体色、高光和绒毛项都乘零；薄片仍可透光。
+    if nl <= 0. && s.thin <= 0. { return vec3(0.); }
     var body = s.albedo * max(nl, 0.);
     if s.thin > 0. {
         let along = dot(-v, l);
@@ -163,15 +165,23 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     let lit = reflectance(rough, max(abs(nl), 1e-3));
     // 一张面片代表许多朝向不同的叶子，不会整片同时反光；太阳低、迎着光看时，叶面都斜斜地反光，连成亮带。
     // 只有薄的草尖露在外面，下半截被别的草挡着；整面都是乱叶子的（粗糙度 1）几乎不反光。
-    let bare = smoothstep(0.2, 0.8, s.thin) * (1. - smoothstep(0.8, 0.95, s.rough));
-    let shine = select(1., mix(0.1, mix(0.3, 1., e * e * e), bare), s.thin > 0.);
+    var shine = 1.;
+    var nap = smoothstep(0.86, 0.95, s.rough);
+    if s.thin > 0. {
+        let bare = smoothstep(0.2, 0.8, s.thin) * (1. - smoothstep(0.8, 0.95, s.rough));
+        shine = mix(0.1, mix(0.3, 1., e * e * e), bare);
+        nap = 0.6 * (1. - canopied(s));
+    }
     // 布、绒毛和草皮竖着许多细丝，斜着看时细丝的侧面被照亮。
-    let nap = select(smoothstep(0.86, 0.95, s.rough), 0.6 * (1. - canopied(s)), s.thin > 0.) * (1. - s.metal);
-    let fuzz = 0.5 * (1. - nh * nh) / max(up + nv - up * nv, 0.05) * up * nap * mix(0.35, 1., e * e);
-    let nap_color = mix(vec3(0.05), s.albedo, 0.6);
+    nap *= 1. - s.metal;
+    var fuzz_light = vec3(0.);
+    if nap > 0. {
+        let fuzz = 0.5 * (1. - nh * nh) / max(up + nv - up * nv, 0.05) * up * nap * mix(0.35, 1., e * e);
+        fuzz_light = mix(vec3(0.05), s.albedo, 0.6) * fuzz;
+    }
     // 进来和出去时各被表面反射掉一部分，剩下的才进到里面。
     let enter = (1. - f0 * lit.x - lit.y) * (1. - f0 * seen.x - seen.y);
-    return (body * enter * (1. - s.metal) + gloss * shine + nap_color * fuzz) * light;
+    return (body * enter * (1. - s.metal) + gloss * shine + fuzz_light) * light;
 }
 
 // 从 `v` 看过去，反射方向上的亮度有几成映到眼里。
@@ -183,11 +193,15 @@ fn glossiness(s: Skin, v: vec3<f32>) -> vec3<f32> {
 
 // 四面八方的光。`around` 是照到面上的天光与灯光，已乘遮蔽；`mirror` 是反射方向上看到的亮度，
 // 粗糙的面应当传更模糊的颜色。
-fn material_ambient(s: Skin, v: vec3<f32>, around: vec3<f32>, mirror: vec3<f32>) -> vec3<f32> {
+fn material_ambient(s: Skin, v: vec3<f32>, around: vec3<f32>, mirror: vec3<f32>, canopy: f32) -> vec3<f32> {
     let gloss = glossiness(s, v);
-    let body = select(s.albedo, leaf_shown(s) + leaf_light(s) * 0.9, s.thin > 0.);
-    let deep = mix(vec3(1.), canopy_room(body), canopied(s));
-    return body * deep * (1. - s.metal) * (1. - gloss) * around + gloss * mirror * (1. - canopied(s));
+    let reflected = gloss * mirror * (1. - canopy);
+    if s.metal == 1. { return reflected; }
+    var body = s.albedo;
+    if s.thin > 0. { body = leaf_shown(s) + leaf_light(s) * 0.9; }
+    var deep = vec3(1.);
+    if canopy > 0. { deep = mix(deep, canopy_room(body), canopy); }
+    return body * deep * (1. - s.metal) * (1. - gloss) * around + reflected;
 }
 
 // 有多湿就把材质变成多湿。水填进细孔：颜色变深变浓，表面变光滑；金属不吸水，只变光滑。
