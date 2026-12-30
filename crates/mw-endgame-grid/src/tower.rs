@@ -9,6 +9,7 @@ use mw_power::{Allocation, ChargeMode, Grid, Port, Store};
 
 const MILLI: u64 = 1000;
 
+/// 分层储能塔在电网中的位置与层数管理封装。
 pub struct TowerSite {
     port: Port,
     layers: u8,
@@ -51,6 +52,7 @@ impl TowerSite {
         }
     }
 
+    /// 返回当前塔层数。
     pub fn layers(&self) -> u8 {
         self.layers
     }
@@ -60,10 +62,12 @@ impl TowerSite {
         self.store
     }
 
+    /// 返回当前层数对应的总容量，单位。
     pub fn capacity_units(&self) -> u64 {
         capacity_units(self.layers)
     }
 
+    /// 返回当前存量，单位（由毫单位向下取整）。
     pub fn stored_units(&self, grid: &Grid) -> u64 {
         grid.stored(self.store) / MILLI
     }

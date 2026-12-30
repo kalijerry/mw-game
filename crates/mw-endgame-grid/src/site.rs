@@ -9,13 +9,18 @@ use crate::{CatalystUnit, CollectorUnit, ResolverUnit, TowerSite};
 use mw_power::{Grid, PowerClient};
 use std::collections::BTreeMap;
 
+/// 世界中的三维方块格坐标。
 pub type Cell = [mw_coord::Coord; 3];
 
 /// 存档里的设备种类编号。
 pub mod kind {
+    /// 天体解析炉。
     pub const RESOLVER: u8 = 1;
+    /// 催化熔炉。
     pub const CATALYST: u8 = 2;
+    /// 微粒收集器。
     pub const COLLECTOR: u8 = 3;
+    /// 分层储能塔。
     pub const TOWER: u8 = 4;
 }
 
@@ -26,6 +31,7 @@ enum Entry {
     Tower(TowerSite),
 }
 
+/// 按方块格登记终局设备句柄与客户端编号的站点表。
 #[derive(Default)]
 pub struct Site {
     at: BTreeMap<Cell, Entry>,
@@ -33,14 +39,17 @@ pub struct Site {
 }
 
 impl Site {
+    /// 创建空的设备登记表。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 返回已登记设备总数。
     pub fn len(&self) -> usize {
         self.at.len()
     }
 
+    /// 返回登记表是否为空。
     pub fn is_empty(&self) -> bool {
         self.at.is_empty()
     }
@@ -54,6 +63,7 @@ impl Site {
         self.put(cell, Entry::Resolver, unit)
     }
 
+    /// 在指定格放下催化熔炉；该格已有设备时返回 `None`，不覆盖。
     pub fn place_catalyst(
         &mut self,
         cell: Cell,
@@ -62,6 +72,7 @@ impl Site {
         self.put(cell, Entry::Catalyst, unit)
     }
 
+    /// 在指定格放下微粒收集器；该格已有设备时返回 `None`，不覆盖。
     pub fn place_collector(
         &mut self,
         cell: Cell,
@@ -93,6 +104,7 @@ impl Site {
         true
     }
 
+    /// 查询指定格上的天体解析炉句柄。
     pub fn resolver(&self, cell: Cell) -> Option<Handle<ResolverUnit>> {
         match self.at.get(&cell)? {
             Entry::Resolver(h) => Some(h.clone()),
@@ -100,6 +112,7 @@ impl Site {
         }
     }
 
+    /// 查询指定格上的催化熔炉句柄。
     pub fn catalyst(&self, cell: Cell) -> Option<Handle<CatalystUnit>> {
         match self.at.get(&cell)? {
             Entry::Catalyst(h) => Some(h.clone()),
@@ -107,6 +120,7 @@ impl Site {
         }
     }
 
+    /// 查询指定格上的微粒收集器句柄。
     pub fn collector(&self, cell: Cell) -> Option<Handle<CollectorUnit>> {
         match self.at.get(&cell)? {
             Entry::Collector(h) => Some(h.clone()),
@@ -114,6 +128,7 @@ impl Site {
         }
     }
 
+    /// 获取指定格上分层储能塔的可变引用。
     pub fn tower_mut(&mut self, cell: Cell) -> Option<&mut TowerSite> {
         match self.at.get_mut(&cell)? {
             Entry::Tower(t) => Some(t),
