@@ -21,7 +21,7 @@ pub use mw_enchant::{
     THORN_SHOCK_RADIUS, WIND_GLIDE_FALL_CAP_MM_S, WIND_GLIDE_SAFE_FALL_BONUS,
 };
 
-pub use mw_enchant::{effective_capacity, used_capacity};
+pub use mw_enchant::{active_synergies_across, effective_capacity, used_capacity};
 
 /// 玩家历练与铭刻种子状态（单机与服务端共用，纯整数）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

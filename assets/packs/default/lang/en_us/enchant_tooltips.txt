@@ -2,3 +2,4 @@ ui.tips.enchant_capacity = Inscription capacity {used}/{max}
 ui.tips.enchant_curse = Curse: {name}
 ui.tips.enchant_imprints_inherited = Inherited imprint use {used}/{max}
 ui.tips.enchant_imprints_left = Imprints left {left}/{max}
+ui.tips.worn_synergy = Equipped synergy: {name}

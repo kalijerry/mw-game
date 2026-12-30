@@ -5,6 +5,7 @@ use mw_items::{Category, ItemRegistry, ItemStack};
 use crate::draw::{Color, DrawList, IconKind};
 use crate::tips::{advanced, category_text, food_group_text, format_permille_pct};
 use crate::tips_card::{draw_rich_tooltip, RichTipRow, RichTooltip};
+use crate::tips_enchant::EnchantTip;
 
 fn category_badge_color(cat: Category) -> Color {
     match cat {
@@ -36,6 +37,19 @@ pub fn draw_item_tooltip(
     x: f32,
     y: f32,
     screen: (f32, f32),
+) {
+    let tip = crate::tips_enchant::build(reg, stack);
+    draw_item_tooltip_with_enchant(out, reg, stack, x, y, screen, tip);
+}
+
+pub(crate) fn draw_item_tooltip_with_enchant(
+    out: &mut DrawList,
+    reg: &ItemRegistry,
+    stack: ItemStack,
+    x: f32,
+    y: f32,
+    screen: (f32, f32),
+    enchant: Option<EnchantTip>,
 ) {
     let tokens = out.look.tokens();
     let def = reg.get(stack.item);
@@ -183,7 +197,7 @@ pub fn draw_item_tooltip(
         }
     }
 
-    if let Some(tip) = crate::tips_enchant::build(reg, stack) {
+    if let Some(tip) = enchant {
         if need_div {
             rows.push(RichTipRow::Divider);
         }
