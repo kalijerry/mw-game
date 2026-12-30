@@ -5,15 +5,19 @@ use std::time::Duration;
 /// 最近一帧 `draw` 里各阶段的耗时（毫秒），用来找帧时间里没被别处计到的部分。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DrawTimes {
-    /// 向显示表面要下一张图（垂直同步或交换链满了会在这里等）。
+    /// 帧生成开始前等空闲贴图槽。
+    pub slot_wait: f32,
+    /// 提交前等呈现线程把前一批的铺图命令排入队列。
+    pub turn_wait: f32,
+    /// 同步路径向显示表面要下一张图。帧生成的取图在呈现线程上单独打点。
     pub acquire: f32,
     /// 记录场景绘制命令。
     pub scene: f32,
     /// 界面：网格化、上传、记录。
     pub hud: f32,
-    /// 提交给显卡队列。
+    /// 整理命令缓冲并提交给显卡队列。
     pub submit: f32,
-    /// 呈现（有的呈现模式在这里等）。
+    /// 直接呈现或窗口提交线程呈现。帧生成的呈现在呈现线程上单独打点。
     pub present: f32,
     /// 场景和界面里再细分的耗时，已含在 `scene` 与 `hud` 里，不计入 [`Self::total`]。
     pub detail: DrawDetail,
@@ -59,9 +63,11 @@ impl DrawDetail {
 }
 
 impl DrawTimes {
-    pub(crate) fn of(d: [Duration; 5], detail: DrawDetail) -> Self {
+    pub(crate) fn of(d: [Duration; 5], wait: [Duration; 2], detail: DrawDetail) -> Self {
         let ms = |i: usize| d[i].as_secs_f32() * 1000.;
         Self {
+            slot_wait: wait[0].as_secs_f32() * 1000.,
+            turn_wait: wait[1].as_secs_f32() * 1000.,
             acquire: ms(0),
             scene: ms(1),
             hud: ms(2),
@@ -72,7 +78,13 @@ impl DrawTimes {
     }
 
     pub fn total(&self) -> f32 {
-        self.acquire + self.scene + self.hud + self.submit + self.present
+        self.slot_wait
+            + self.turn_wait
+            + self.acquire
+            + self.scene
+            + self.hud
+            + self.submit
+            + self.present
     }
 }
 
@@ -84,12 +96,17 @@ mod tests {
     fn draw_times_convert_to_milliseconds_and_add_up() {
         let us = Duration::from_micros;
         let detail = DrawDetail::of([us(100), us(200), us(300), us(50)], [us(20); 3]);
-        let t = DrawTimes::of([us(500), us(1000), us(250), us(250), us(2000)], detail);
+        let t = DrawTimes::of(
+            [us(500), us(1000), us(250), us(250), us(2000)],
+            [us(125), us(375)],
+            detail,
+        );
+        assert_eq!((t.slot_wait, t.turn_wait), (0.125, 0.375));
         assert_eq!(
             (t.acquire, t.scene, t.hud, t.submit, t.present),
             (0.5, 1., 0.25, 0.25, 2.)
         );
-        assert!((t.total() - 4.).abs() < 1e-6, "细分不重复计入合计");
+        assert!((t.total() - 4.5).abs() < 1e-6, "细分不重复计入合计");
         assert!((t.detail.prepare() - 0.65).abs() < 1e-6);
     }
 }

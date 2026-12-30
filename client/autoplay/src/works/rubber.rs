@@ -3,18 +3,27 @@
 
 use crate::bot::{Bot, Stuck};
 
-/// 发下去的东西。
-const KIT: [(&str, u32); 16] = [
+/// 发下去的东西（含多方块反应炉构件与足够的流体管）。
+const KIT: [(&str, u32); 25] = [
     ("water_pump_t1", 4),
     ("electrolyzer_t1", 2),
     ("chem_controller_t2", 8),
+    ("reaction_coil_t2", 8),
+    ("catalyst_bed", 8),
+    ("shell_t2", 48),
+    ("port_supply", 8),
+    ("port_energy_t2", 8),
+    ("port_item_in", 8),
+    ("port_item_out", 8),
+    ("port_fluid_in_t2", 16),
+    ("port_fluid_out_t2", 16),
     ("mixer_t2", 1),
     ("caster_t2", 1),
     ("flare_t3", 4),
     ("creative_source", 16),
     ("cable", 16),
     ("cable_t2", 16),
-    ("fluid_pipe", 64),
+    ("fluid_pipe", 192),
     ("cover_pump_t0", 8),
     ("coke", 64),
     ("catalyst", 32),

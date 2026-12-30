@@ -44,9 +44,11 @@ pub(super) fn layout(line: &[Stage], shapes: &[Vec<[i32; 3]>]) -> Layout {
         boiler: None,
         bulk: Vec::new(),
         links: Vec::new(),
+        covers: Vec::new(),
         taps: Vec::new(),
         arrows: Vec::new(),
         vents: Vec::new(),
+        sources: Vec::new(),
         boosted: false,
     };
     let mut west = 0;

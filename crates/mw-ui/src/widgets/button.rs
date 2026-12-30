@@ -180,6 +180,9 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
     if rect.w <= 0.0 || rect.h <= 0.0 {
         return;
     }
+    let mut held = *opts;
+    held.state.pressed |= out.held(rect);
+    let opts = &held;
     let tokens = out.look.tokens();
     let radius = if out.look == Look::Classic {
         Radius::R0.corners()
