@@ -170,10 +170,11 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
     let ahead = vec3<f32>(d > vec3(0.));
-    let sparse = !visibility_only && grid_has_bricks();
+    let sparse = !visibility_only && all(lamp == NO_LAMP) && grid_has_bricks();
+    let limit = i32(tracing.steps);
     var t = 0.;
     var side = vec3(0.);
-    for (var i = 0; i < i32(tracing.steps); i++) {
+    for (var i = 0; i < limit; i++) {
         let p = o + d * (t + GRID_STEP_EPS);
         let v = base + vec3<i32>(floor(p));
         let chunk = v >> vec3<u32>(4u);
@@ -191,7 +192,12 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
             if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
                 size = 4;
             } else if sparse && !grid_brick_occupied(slot, v) {
-                size = 2;
+                let run = grid_walk_empty_brick(v, base, o, d, inv, ahead, t, reach, limit - i);
+                t = run.t;
+                side = run.side;
+                i += run.steps - 1;
+                if t > reach { break; }
+                continue;
             } else {
                 let cell = grid_cell(v);
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
@@ -241,11 +247,11 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
                 }
             }
         }
-        let each = grid_exit(v - base, (v & vec3<i32>(-size)) - base, size, ahead, o, inv, t);
+        // 走到这一块的边界。整数算边界，远处也不会卡在边上。
+        let low = vec3<f32>((v & vec3<i32>(-size)) - base);
+        let each = (low + ahead * f32(size) - o) * inv;
         t = max(min(each.x, min(each.y, each.z)), t);
-        side = -sign(d) * vec3<f32>(each <= vec3(t));
-        // 正好穿过棱时只认一个面。
-        if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
+        side = grid_step_side(each, d, t);
         if require_ready && t + GRID_STEP_EPS >= reach { return met; } // 下一步别越过灯心去查背后的区块。
         if t > reach { break; }
     }

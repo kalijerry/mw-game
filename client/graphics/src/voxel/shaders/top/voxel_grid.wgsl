@@ -16,17 +16,36 @@ fn grid_brick_occupied(slot: i32, v: vec3<i32>) -> bool {
     return (grid_cells[word] & (1u << (bit & 31u))) != 0u;
 }
 
-// 整数算边界，远处也不会卡在边上。细砖内的单格面若紧贴出口，按原步进采样，
-// 避免跨过恰好从棱角穿入的另一格，或改变刚好在两平面交点的命中法线。
-fn grid_exit(v: vec3<i32>, low: vec3<i32>, size: i32, ahead: vec3<f32>, o: vec3<f32>, inv: vec3<f32>, t: f32) -> vec3<f32> {
-    let each = (vec3<f32>(low) + ahead * f32(size) - o) * inv;
-    if size == 2 {
-        let edge = min(each.x, min(each.y, each.z));
-        let inside = (vec3<f32>(low + vec3(1)) - o) * inv;
-        let close = (inside > vec3(t)) & (inside <= vec3(edge)) & (inside >= vec3(edge - GRID_STEP_EPS));
-        if any(close) { return (vec3<f32>(v) + ahead - o) * inv; }
+fn grid_step_side(each: vec3<f32>, d: vec3<f32>, t: f32) -> vec3<f32> {
+    let side = -sign(d) * vec3<f32>(each <= vec3(t));
+    // 正好穿过棱时只认一个面。
+    if side.y != 0. { return vec3(0., side.y, 0.); }
+    if side.x != 0. { return vec3(side.x, 0., 0.); }
+    return side;
+}
+
+struct EmptyRun { t: f32, side: vec3<f32>, steps: i32 }
+
+// 空砖内仍逐格扣除原步数、检查最远距离并用同样的偏移采样，不再读网格。
+fn grid_walk_empty_brick(
+    v: vec3<i32>, base: vec3<i32>, o: vec3<f32>, d: vec3<f32>, inv: vec3<f32>,
+    ahead: vec3<f32>, start_t: f32, reach: f32, limit: i32,
+) -> EmptyRun {
+    let brick = v & vec3<i32>(-2);
+    var at = v;
+    var t = start_t;
+    var each = vec3(0.);
+    var steps = 0;
+    loop {
+        each = (vec3<f32>(at - base) + ahead - o) * inv;
+        t = max(min(each.x, min(each.y, each.z)), t);
+        steps += 1;
+        if t > reach || steps >= limit { break; }
+        let p = o + d * (t + GRID_STEP_EPS);
+        at = base + vec3<i32>(floor(p));
+        if any((at & vec3<i32>(-2)) != brick) { break; }
     }
-    return each;
+    return EmptyRun(t, grid_step_side(each, d, t), steps);
 }
 
 // 面上一点的贴图坐标，朝向和区块网格一致：侧面 u 向右、v 向下，顶底面沿 +X、+Z。
