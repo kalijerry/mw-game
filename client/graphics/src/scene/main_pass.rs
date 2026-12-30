@@ -53,7 +53,8 @@ impl Renderer {
                     .write_buffer(&self.pipelines.camera, Lit::OFFSET, bytes_of(&lit));
             }
             v.draw_shadow(encoder, s.timer.as_ref());
-            v.draw_lamps(encoder, eye, view, s.timer.as_ref());
+            let lamp_rays = self.grid.is_some() && tracing.steps > 0 && tracing.lamps > 0;
+            v.draw_lamps(encoder, eye, view, lamp_rays, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
             let late = v.caps().deferred;
             v.draw_shade(encoder);

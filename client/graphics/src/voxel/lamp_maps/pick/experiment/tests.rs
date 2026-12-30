@@ -128,34 +128,143 @@ fn shadows_and_fallback_share_the_original_cutoff_weight() {
 }
 
 #[test]
-fn exploration_rotates_one_visible_candidate_without_displacing_near_lights() {
-    let mut selector = Selector::default();
-    let camera = Camera {
-        eye: Vec3::ZERO,
-        projection: camera(Vec3::Z),
-    };
-    let candidates: Vec<_> = (0..=LAMPS)
-        .map(|i| Candidate {
-            lamp: lamp([0., 0., 1. + i as f32], 14),
-            part: 1.,
-        })
-        .collect();
-    selector.select(camera, &candidates);
-    let old = selector.planned;
-    let unused = candidates
-        .iter()
-        .find(|c| !old.contains(&Some(c.lamp)))
-        .unwrap();
-    selector.frame = EXPLORE_EVERY;
-    selector.select(camera, &candidates);
-    assert!(selector.planned.contains(&Some(unused.lamp)));
-    assert_eq!(selector.planned[..4], old[..4]);
+fn stationary_overbooked_view_stops_replacing_slots() {
+    let lamps = (0..16).map(|i| lamp([0., 0., 6. + i as f32], 15)).collect();
+    let mut table = ChunkTable::default();
+    table.insert(
+        [0; 3],
+        GpuChunk {
+            lamps,
+            ..Default::default()
+        },
+    );
+    let mut roster = Roster::default();
+    frames(&mut roster, &table, Vec3::Z, (SETTLE + 4) as usize);
+    let before = roster.held.each_ref().map(|h| h.as_ref().map(|h| h.lamp));
+    // 无关区块更新不该重新打开收敛窗口。
+    table.insert([20, 0, 0], GpuChunk::default());
     assert_eq!(
-        selector
-            .planned
+        frames(&mut roster, &table, Vec3::Z, (2 * EXPLORE_EVERY) as usize),
+        0
+    );
+    assert_eq!(
+        roster.held.each_ref().map(|h| h.as_ref().map(|h| h.lamp)),
+        before
+    );
+    assert!(roster.reservoir.unwrap().selector.sampled_at <= 1 + SETTLE);
+}
+
+#[test]
+fn exploration_only_considers_candidates_with_a_material_gain() {
+    let mut selector = Selector::default();
+    let mut scores = [0.; MORE];
+    scores[..4].copy_from_slice(&[1., 0.1, 1.05, 1.2]);
+    assert_eq!(selector.explore(&scores, &[0], 1.1), Some(3));
+    assert_eq!(selector.explore(&scores, &[0, 3], 1.1), None);
+}
+
+#[test]
+fn turn_handoff_conserves_weight_while_replacement_draws_are_deferred() {
+    let mut table = ChunkTable::default();
+    let lamps: Vec<_> = [-20., 20.]
+        .into_iter()
+        .flat_map(|z| (10..=15).map(move |l| lamp([0., 0., z], l)))
+        .collect();
+    table.insert(
+        [0; 3],
+        GpuChunk {
+            lamps: lamps.clone(),
+            ..Default::default()
+        },
+    );
+    let mut roster = Roster::default();
+    frames(&mut roster, &table, Vec3::Z, 12);
+    let mut entered = false;
+    for frame in 1..=12 {
+        let jobs = roster.choose_with_view(
+            &table,
+            Vec3::ZERO,
+            &cube::projections(),
+            Some(camera(Vec3::NEG_Z)),
+        );
+        assert!(jobs.len() <= 2);
+        // 跳过前几帧的绘制，使新灯等够原来的完整淡入时长。
+        if frame > 7 {
+            for (slot, _) in jobs {
+                roster.held[slot].as_mut().unwrap().recorded();
+            }
+        }
+        let mapped = roster.entries();
+        let mut rest = [super::super::Entry::zeroed(); MORE];
+        roster.rest(&mut rest);
+        for lamp in &lamps {
+            let matches = |entry: &&super::super::Entry| {
+                entry.at[..3] == lamp.at && entry.at[3] == f32::from(lamp.level)
+            };
+            let total: f32 = mapped
+                .iter()
+                .chain(&rest)
+                .filter(matches)
+                .map(|entry| entry.color[3])
+                .sum();
+            assert_eq!(total, 1.);
+            if lamp.at[2] < 0. {
+                let weight = mapped
+                    .iter()
+                    .find(matches)
+                    .map_or(0., |entry| entry.color[3]);
+                if !entered {
+                    assert!(weight <= STEP);
+                }
+            }
+        }
+        entered |= mapped
             .iter()
-            .filter(|lamp| !old.contains(lamp))
-            .count(),
-        1
+            .any(|entry| entry.at[2] < 0. && entry.color[3] > 0.);
+    }
+    assert!(entered);
+}
+
+#[test]
+fn disabling_the_reservoir_restores_legacy_single_cell_lamp_entries() {
+    let embedded = Lamp {
+        side: [0, 1, 0],
+        panel: [1, 1],
+        ..lamp([0., 1., 0.], 14)
+    };
+    let mut table = ChunkTable::default();
+    table.insert(
+        [0; 3],
+        GpuChunk {
+            lamps: vec![embedded, embedded],
+            ..Default::default()
+        },
+    );
+    let mut roster = Roster::default();
+    frames(&mut roster, &table, Vec3::Z, 2);
+    let mut rest = [super::super::Entry::zeroed(); MORE];
+    roster.rest(&mut rest);
+    assert_eq!(
+        roster
+            .entries()
+            .iter()
+            .find(|e| e.color[3] > 0.)
+            .unwrap()
+            .side[3],
+        -1.
+    );
+    assert_eq!(rest.iter().filter(|e| e.color[3] > 0.).count(), 1);
+    assert!(roster
+        .choose(&table, Vec3::ZERO, &cube::projections())
+        .is_empty());
+    assert!(roster.reservoir.is_none());
+    assert_eq!(
+        roster
+            .entries()
+            .iter()
+            .find(|e| e.color[3] > 0.)
+            .unwrap()
+            .side[3],
+        257.
     );
 }

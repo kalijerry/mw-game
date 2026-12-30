@@ -16,6 +16,12 @@ pub(super) struct Camera {
 }
 
 impl Camera {
+    /// 不把末位误差和不到十六分之一格的抖动当成镜头在移动。
+    pub fn moved_since(self, previous: Self) -> bool {
+        self.eye.distance_squared(previous.eye) >= 0.0625f32.powi(2)
+            || !self.projection.abs_diff_eq(previous.projection, 0.001)
+    }
+
     pub fn forward(self) -> Vec3 {
         Vec3::new(
             self.projection.x_axis.w,

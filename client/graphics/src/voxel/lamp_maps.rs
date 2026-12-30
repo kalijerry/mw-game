@@ -1,4 +1,4 @@
-//! 最高档的灯影：离相机最近的几盏灯各有六面小阴影图。灯和它周围的区块都没变时沿用旧图。
+//! 近灯和主视图贡献大的灯各有六面小阴影图。灯和周围区块都没变时沿用旧图。
 //! 着色器在 `shaders/top/lamps.wgsl`。
 use super::batch::{record_plan, BatchPlan};
 use super::effects::Effects;
@@ -12,7 +12,6 @@ use crate::view::View;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use pick::{Entry, Roster};
-use std::sync::OnceLock;
 use wgpu::*;
 
 use bindings::bind;
@@ -21,6 +20,7 @@ pub(super) use bindings::Layout;
 mod bindings;
 mod casters;
 mod cube;
+mod mode;
 mod pick;
 pub(super) use pick::tint;
 
@@ -158,6 +158,7 @@ impl VoxelRenderer {
         encoder: &mut CommandEncoder,
         eye: Vec3,
         view: &View,
+        lamp_rays: bool,
         timer: Option<&GpuTimer>,
     ) {
         let tier = self.tier();
@@ -198,12 +199,8 @@ impl VoxelRenderer {
                 .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
             return;
         }
-        static RESERVOIR: OnceLock<bool> = OnceLock::new();
-        let enabled = *RESERVOIR.get_or_init(|| {
-            std::env::var_os("MW_SHADOW_RESERVOIR").is_some_and(|value| value == "1")
-        });
         // 沿用主视图不抖动的旋转和投影，末列换成相对视点的深度偏移。
-        let screen = enabled.then(|| {
+        let screen = mode::enabled(tier, lamp_rays).then(|| {
             Mat4::from_cols(
                 view.steady.x_axis,
                 view.steady.y_axis,

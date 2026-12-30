@@ -1,4 +1,4 @@
-//! 哪几盏灯占着灯影图：取离相机最近的，灯和周围区块都没变就不重画。
+//! 管理灯影槽、缓存和每帧绘制预算。
 use super::super::chunk_table::ChunkTable;
 use super::super::select;
 use super::casters::{Casters, ALL_FACES};
@@ -8,6 +8,7 @@ use glam::{Mat4, Vec3};
 use mw_scene::voxel::lamps::Lamp;
 
 mod experiment;
+mod weights;
 
 /// 这么多格以外的灯不投影子。
 const REACH: f32 = 48.;
@@ -176,9 +177,12 @@ impl Roster {
         let changed = self.rank_nearby(table, eye);
         if let Some(view) = view {
             self.select_maps(table, eye, view, projections, changed);
-        } else if changed {
-            self.keep_slots(table, projections);
-            self.assign_slots();
+        } else {
+            let switched = self.reservoir.take().is_some();
+            if changed || switched {
+                self.keep_slots(table, projections);
+                self.assign_slots();
+            }
         }
         let mut stale = Vec::new();
         for &slot in &self.order {
@@ -218,52 +222,14 @@ impl Roster {
             mw_trace::plot(&DRAW, f64::from(redrawn));
             mw_trace::plot(&WAIT, f64::from(pending));
         }
-        stale.truncate(budget);
-        stale
-    }
-
-    pub fn entries(&self) -> [Entry; LAMPS] {
-        self.held.each_ref().map(|held| match held {
-            Some(h) if h.drawn => entry(&h.lamp, h.fade),
-            _ => Entry::zeroed(),
-        })
-    }
-
-    /// 把没有图、或图正在淡入淡出的灯写进 `into`，其余项不动。
-    /// 两边的几成加起来正好是一盏，灯进出名额时总亮度不变。
-    pub fn rest(&self, into: &mut [Entry]) {
-        // 装不下时，快到末尾的也逐渐淡掉。
-        let cut = (self.near.get(into.len())).map_or(REACH, |(away, _)| *away);
-        let mut count = 0;
-        for (away, lamp) in &self.near {
-            if *away >= cut || count == into.len() {
-                break;
-            }
-            let mapped = (self.held.iter().flatten())
-                .find(|h| h.lamp == *lamp && h.drawn)
-                .map_or(0., |h| h.fade);
-            let total = ((cut - away) / FADE).clamp(0., 1.);
-            let part = if self.reservoir.is_some() {
-                (total - mapped).max(0.)
-            } else {
-                (1. - mapped).min(total)
-            };
-            if part > 0. {
-                into[count] = entry(lamp, part);
-                count += 1;
+        if self.reservoir.is_some() {
+            // 等预算期间交回格网遮挡，避免使用改动前的影子。
+            for &(slot, _) in stale.iter().skip(budget) {
+                self.held[slot].as_mut().unwrap().fade = 0.;
             }
         }
-    }
-}
-
-/// `part` 是这盏灯算几成。
-fn entry(lamp: &Lamp, part: f32) -> Entry {
-    Entry {
-        at: Vec3::from(lamp.at).extend(f32::from(lamp.level)).into(),
-        color: tint(lamp).extend(part).into(),
-        side: Vec3::from(lamp.side.map(f32::from))
-            .extend(f32::from(u16::from_le_bytes(lamp.panel)))
-            .into(),
+        stale.truncate(budget);
+        stale
     }
 }
 

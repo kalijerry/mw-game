@@ -1,4 +1,4 @@
-//! 实验性选图策略。近灯优先，余下的槽按主视图选灯，并限速交接。
+//! 近灯优先，余下的槽按主视图选灯，并限速交接。
 mod screen;
 
 use super::{Casters, ChunkTable, Held, Lamp, Roster, FADE, LAMPS, REACH};
@@ -11,6 +11,8 @@ const CLOSE: f32 = 4.;
 const STEP: f32 = 0.25;
 const SAMPLE_EVERY: u64 = 8;
 const EXPLORE_EVERY: u64 = 96;
+/// 视点或灯光不动后，允许几次重投影再停止换图。
+const SETTLE: u64 = 3 * SAMPLE_EVERY;
 
 #[derive(Clone, Copy)]
 struct Candidate {
@@ -25,6 +27,12 @@ pub(super) struct State {
     version: Option<u64>,
 }
 
+impl State {
+    pub(super) fn fallback(&self) -> impl Iterator<Item = (Lamp, f32)> + '_ {
+        self.candidates.iter().map(|c| (c.lamp, c.part))
+    }
+}
+
 #[derive(Default)]
 struct Selector {
     screen: Screen,
@@ -33,6 +41,7 @@ struct Selector {
     sampled_from: Option<Camera>,
     frame: u64,
     sampled_at: u64,
+    input_at: u64,
     explored_at: u64,
 }
 
@@ -55,8 +64,11 @@ impl Roster {
             projection: view,
         };
         // 只从旧清单可覆盖的灯里选图，清单之外仍只走原来的方块光。
+        let mut lamps_changed = false;
         if changed || updated {
             let cut = self.near.get(MORE).map_or(REACH, |(away, _)| *away);
+            // 区块网格变了但候选灯相同的情况下，更新投影面即可。
+            let old = updated.then(|| candidates.iter().map(|c| c.lamp).collect::<Vec<_>>());
             candidates.clear();
             for &(away, lamp) in self.near.iter().take(MORE) {
                 let part = ((cut - away) / FADE).clamp(0., 1.);
@@ -64,24 +76,34 @@ impl Roster {
                     candidates.push(Candidate { lamp, part });
                 }
             }
+            lamps_changed =
+                old.is_some_and(|old| old.into_iter().ne(candidates.iter().map(|c| c.lamp)));
         }
         let find = |lamp| candidates.iter().position(|c| c.lamp == lamp);
         selector.frame += 1;
-        let moved = selector.sampled_from.is_none_or(|previous| {
+        let jumped = selector.sampled_from.is_none_or(|previous| {
             previous.eye.distance_squared(eye) >= 1.
                 || previous.forward().dot(camera.forward()) < 0.98
                 || previous.projection.w_axis != camera.projection.w_axis
         });
-        if moved
-            || updated
-            || selector.frame - selector.sampled_at >= SAMPLE_EVERY
-            || selector
-                .planned
-                .iter()
-                .flatten()
-                .any(|&lamp| find(lamp).is_none())
+        let moved = selector
+            .sampled_from
+            .is_some_and(|previous| camera.moved_since(previous));
+        let vanished = selector
+            .planned
+            .iter()
+            .flatten()
+            .any(|&lamp| find(lamp).is_none());
+        if jumped || moved || lamps_changed || vanished {
+            selector.input_at = selector.frame;
+        }
+        if jumped
+            || lamps_changed
+            || vanished
+            || (selector.frame - selector.input_at <= SETTLE
+                && selector.frame - selector.sampled_at >= SAMPLE_EVERY)
         {
-            selector.select(camera, candidates);
+            selector.select(camera, candidates, moved);
         }
 
         for slot in 0..LAMPS {
@@ -91,7 +113,7 @@ impl Roster {
             let kept = selector.planned.contains(&Some(old));
             if let Some(i) = find(old) {
                 let held = self.held[slot].as_mut().unwrap();
-                held.fade = if kept {
+                held.fade = if kept && held.drawn {
                     held.fade + STEP
                 } else {
                     (held.fade - STEP).max(0.)
@@ -128,7 +150,7 @@ impl Roster {
             if let Some(slot) = slot {
                 self.held[slot].get_or_insert_with(|| Held {
                     lamp,
-                    fade: STEP.min(candidates[find(lamp).unwrap()].part),
+                    fade: 0.,
                     drawn: false,
                     casters: Casters::default(),
                 });
@@ -145,7 +167,7 @@ impl Roster {
 }
 
 impl Selector {
-    fn select(&mut self, camera: Camera, candidates: &[Candidate]) {
+    fn select(&mut self, camera: Camera, candidates: &[Candidate], moved: bool) {
         mw_trace::zone!("draw.scene.lamps.reservoir");
         self.sampled_at = self.frame;
         self.sampled_from = Some(camera);
@@ -192,11 +214,14 @@ impl Selector {
         let weakest = (protected..selected.len())
             .min_by(|&a, &b| scores[selected[a]].total_cmp(&scores[selected[b]]));
         if let Some(place) = weakest {
-            let explore = self.frame - self.explored_at >= EXPLORE_EVERY;
+            let explore = moved && self.frame - self.explored_at >= EXPLORE_EVERY;
             if explore {
                 self.explored_at = self.frame;
             }
-            let trial = explore.then(|| self.explore(&scores, &selected)).flatten();
+            let minimum = 1.1 * scores[selected[place]];
+            let trial = explore
+                .then(|| self.explore(&scores, &selected, minimum))
+                .flatten();
             if let Some(i) = trial
                 .or_else(|| best(&selected).filter(|&i| scores[i] > 1.4 * scores[selected[place]]))
             {
@@ -206,11 +231,11 @@ impl Selector {
         self.planned = std::array::from_fn(|i| selected.get(i).map(|&j| candidates[j].lamp));
     }
 
-    fn explore(&mut self, scores: &[f32; MORE], selected: &[usize]) -> Option<usize> {
+    fn explore(&mut self, scores: &[f32; MORE], selected: &[usize], minimum: f32) -> Option<usize> {
         let mut mass = 0.;
         let mut pick = None;
         for (i, &score) in scores.iter().enumerate() {
-            if score <= 0. || selected.contains(&i) {
+            if score <= minimum || selected.contains(&i) {
                 continue;
             }
             mass += score;
