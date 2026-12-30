@@ -138,6 +138,15 @@ impl MachineModel for Adapter {
     fn set_valve(&mut self, ml_s: u64) {
         self.valve_set = Some(ml_s);
     }
+    fn buttons(&self) -> Vec<String> {
+        self.compartment_settings
+            .then(|| mw_ui::i18n::tr("play.compartment_tank.settings"))
+            .into_iter()
+            .collect()
+    }
+    fn press(&mut self, index: usize) {
+        self.edit_compartments = self.compartment_settings && index == 0;
+    }
     fn can_cover_hall(&self) -> bool {
         self.hall
     }
