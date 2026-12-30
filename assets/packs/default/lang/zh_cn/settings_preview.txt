@@ -1,0 +1,11 @@
+settings.preview.title = 画面示意对照
+settings.preview.reference = 最低档 · 关闭附加效果
+settings.preview.selected = 当前选择 · {tier}
+settings.preview.effect = 示意中的{name} · {value}
+settings.preview.cost_context = 开销随设备和场景而变
+settings.preview.cost = 光影相对开销 · {tier}
+settings.preview.work_basic = 基础顶点光照与雾
+settings.preview.work_low = 少量取样，水面只映天空
+settings.preview.work_medium = 增加取样与岸边倒影
+settings.preview.work_high = 光追倒影，取样少于最高档
+settings.preview.work_top = 光追倒影，取样最多

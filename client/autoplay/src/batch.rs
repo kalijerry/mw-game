@@ -84,6 +84,7 @@ pub fn build_seed_result(seed: i64, target: &str, attempts: Vec<AttemptOutcome>)
     SeedResult {
         seed,
         target: target.to_owned(),
+        know_all: false,
         passed,
         first_try_passed,
         attempts,

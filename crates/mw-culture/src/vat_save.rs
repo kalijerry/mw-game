@@ -1,3 +1,5 @@
+//! 菌群与培养罐运行状态的二进制编解码。
+
 use crate::{
     codec::{flag, version},
     vat::Batch,
@@ -7,6 +9,7 @@ use mw_genome::{Accum, Dec, Enc, ACC_UNIT};
 use std::collections::BTreeMap;
 
 impl Colony {
+    /// 将菌群量与供给计时器状态编码写入缓冲区。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1)
             .u32(self.amount)
@@ -14,6 +17,7 @@ impl Colony {
             .u8(u8::from(self.supplied))
             .u64(self.elapsed);
     }
+    /// 从解码器读取菌群状态并校验版本与计时余量。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let c = Self {
@@ -36,6 +40,7 @@ fn read_items(d: &mut Dec) -> Result<Vec<(String, u32)>, String> {
     Ok(items)
 }
 impl Vat {
+    /// 将培养罐状态、菌群、进行中批次与余数累积器编码写入缓冲区。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1)
             .u64(self.at)
@@ -61,6 +66,7 @@ impl Vat {
             e.str(s).str(item).u32(a.rem);
         }
     }
+    /// 从解码器读取培养罐状态并校验版本、温区、批次与余数合法性。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let at = d.u64()?;

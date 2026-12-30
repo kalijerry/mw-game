@@ -98,6 +98,10 @@ pub(crate) fn build(game: &VoxelGame) -> Prepared {
     let (tiles, _) = crate::probe::timed("grid.tiles", || {
         crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names())
     });
+    crate::probe::timed("grid.table.assemble", || assemble(game, &blocks, &tiles))
+}
+
+fn assemble(game: &VoxelGame, blocks: &[(String, [u16; 6])], tiles: &TileSet) -> Prepared {
     let registry = game.registry();
     let mut table = Table {
         cells: vec![0; registry.len()],
@@ -114,12 +118,12 @@ pub(crate) fn build(game: &VoxelGame) -> Prepared {
     }
     // 先选出顶面或最大盒子的层，多种方块共用同一层时只算一份反射色和金属比例。
     let mut samples = std::collections::HashMap::new();
-    for (name, faces) in &blocks {
+    for (name, faces) in blocks {
         let Some(id) = registry.lookup(name) else {
             continue;
         };
         let Some((def, flags)) = registry.def(id).and_then(|d| {
-            let glass = || is_glass(d, &tiles, faces[2]).then_some(LEAFY);
+            let glass = || is_glass(d, tiles, faces[2]).then_some(LEAFY);
             Some((d, kind(d).or_else(glass)?))
         }) else {
             continue;
@@ -136,7 +140,7 @@ pub(crate) fn build(game: &VoxelGame) -> Prepared {
             ..Default::default()
         };
         if flags == LAMP_ONLY {
-            material.lamp = Some(lamp_look(def, &tiles, faces[2], slot));
+            material.lamp = Some(lamp_look(def, tiles, faces[2], slot));
         }
         if flags == SHAPED {
             let boxes = shape_boxes(&def.shape, *faces, slot);
@@ -150,7 +154,7 @@ pub(crate) fn build(game: &VoxelGame) -> Prepared {
         }
         let (color, metalness) = *samples
             .entry(layer)
-            .or_insert_with(|| (average(&tiles, layer), metal(&tiles, layer)));
+            .or_insert_with(|| (average(tiles, layer), metal(tiles, layer)));
         material.albedo = if def.emission == 0 {
             color
         } else {

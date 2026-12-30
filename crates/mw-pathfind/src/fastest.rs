@@ -12,6 +12,7 @@ struct Label {
     parent: Option<usize>,
 }
 
+/// 以起点为根的确定性最短路树。
 #[derive(Clone, Debug, Default)]
 pub struct Tree {
     index: HashMap<Cell, usize>,
@@ -19,9 +20,11 @@ pub struct Tree {
 }
 
 impl Tree {
+    /// 返回起点到 `to` 的最小累计耗时，不可达时返回 `None`。
     pub fn time(&self, to: Cell) -> Option<u64> {
         self.index.get(&to).map(|&k| self.labels[k].time)
     }
+    /// 返回起点到 `to` 的字典序最小最短路径，不可达时返回 `None`。
     pub fn path(&self, to: Cell) -> Option<Vec<Cell>> {
         let mut at = Some(*self.index.get(&to)?);
         let mut path = Vec::new();
@@ -32,6 +35,7 @@ impl Tree {
         path.reverse();
         Some(path)
     }
+    /// 遍历所有已到达的单元。
     pub fn reached(&self) -> impl Iterator<Item = Cell> + '_ {
         self.labels.iter().map(|l| l.cell)
     }
@@ -69,9 +73,11 @@ impl Tree {
     }
 }
 
+/// 从 `from` 出发计算携带 `packet` 宽度的完整最短路树。
 pub fn search(g: &dyn Graph, from: Cell, packet: u32) -> Tree {
     explore(g, from, packet, None, 0, None)
 }
+/// 计算从 `from` 到 `to`、携带 `packet` 宽度的最短路径。
 pub fn route(g: &dyn Graph, from: Cell, to: Cell, packet: u32) -> Option<Vec<Cell>> {
     explore(g, from, packet, Some(to), 0, None).path(to)
 }

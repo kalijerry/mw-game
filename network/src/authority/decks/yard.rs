@@ -148,6 +148,7 @@ impl AuthorityState {
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;
+        let wrecks = self.wreck_candidates(false);
         let pre_poses = self.space_drop_poses();
         let decks = &mut self.dim.decks;
         let ring_decks = decks.ring_decks(now, &self.motion.physics);
@@ -163,6 +164,7 @@ impl AuthorityState {
         yard.prune_loose();
         let has_loose = yard.has_settled_loose();
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
+            self.stage_destroyed_wrecks(wrecks);
             let drops = self.gone_space_drops_payload(&out.gone, &pre_poses);
             self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)?;
         }

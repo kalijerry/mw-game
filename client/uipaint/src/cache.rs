@@ -6,7 +6,7 @@ use mw_ui::skin::Look;
 use std::sync::Arc;
 
 use crate::icons::IconSource;
-use crate::paint::paint_with_skin;
+use crate::paint::{backdrop, paint_with_skin};
 use crate::skin::GuiSkin;
 
 /// 除绘制命令外，决定图形长什么样的全部条件。
@@ -19,6 +19,7 @@ struct Place {
     layer: LayerId,
     skin_rev: u64,
     look: Look,
+    backdrop: Option<Rect>,
 }
 
 /// 记住上一帧的绘制命令、皮肤区间与带裁切矩形的图形：静止帧直接沿用，动效/皮肤变化时重绘。
@@ -65,6 +66,7 @@ impl PaintCache {
             layer: painter.layer_id(),
             skin_rev: skin.map_or(0, GuiSkin::revision),
             look: list.look(),
+            backdrop: backdrop::viewport(ctx, list.look()),
         };
         let fresh = self.place == Some(place)
             && self.probe.as_ref().is_some_and(|p| Arc::ptr_eq(p, &probe))

@@ -11,6 +11,7 @@ try:
     import pack_compose
     import texture_art
     from gen_default_pack import FINER, block_groups, generate
+    from pack_digest import file_digest
     from pack_fine import finer, icon_material, material_of
     from pack_fine_detail import only_enlarged, refine
     from pack_palette import TILE
@@ -23,7 +24,7 @@ PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 
 
 def files(root):
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in Path(root).rglob("*") if p.is_file()}
+    return {p.relative_to(root).as_posix(): file_digest(p) for p in Path(root).rglob("*") if p.is_file()}
 
 
 def average(img):

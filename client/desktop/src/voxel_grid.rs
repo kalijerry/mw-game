@@ -91,7 +91,7 @@ impl State {
                 self.queue(grid, game, key);
             }
         }
-        self.queue.sort(self.center);
+        crate::probe::timed("grid.queue.sort", || self.queue.sort(self.center));
     }
 }
 
@@ -174,19 +174,21 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         for mesh in &out.meshes {
             state.queue(&mut grid, game, mesh.key.map(|v| v as Coord));
         }
-        let start = Instant::now();
-        while let Some(key) = state.queue.pop() {
-            if let Some(cells) = read(game, &state.table, key) {
-                grid.set(key.map(|v| v), &cells);
-                state.resident.insert(key);
-            } else {
-                state.resident.remove(&key);
-                grid.remove(key.map(|v| v));
+        crate::probe::timed("grid.backlog", || {
+            let start = Instant::now();
+            while let Some(key) = state.queue.pop() {
+                if let Some(cells) = read(game, &state.table, key) {
+                    grid.set(key.map(|v| v), &cells);
+                    state.resident.insert(key);
+                } else {
+                    state.resident.remove(&key);
+                    grid.remove(key.map(|v| v));
+                }
+                if start.elapsed() >= PER_FRAME {
+                    break;
+                }
             }
-            if start.elapsed() >= PER_FRAME {
-                break;
-            }
-        }
+        });
     });
 }
 
