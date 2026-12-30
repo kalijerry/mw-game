@@ -13,6 +13,7 @@ pub const PLAIN_GLOW: f32 = 2.4;
 
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Counts {
+    pub skipped: u64,
     pub depth: u64,
     pub light: u64,
     pub shape: u64,
@@ -44,6 +45,7 @@ pub struct PixelData {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
+    pub hiz: bool,
     pub seek_steps: i32,
     pub soaked_rays: i32,
     pub soaked_ground: f32,

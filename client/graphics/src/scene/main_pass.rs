@@ -150,6 +150,10 @@ impl Renderer {
             if let Some(t) = timer {
                 t.mark(encoder, "opaque");
             }
+            let built_reflection_depth = v.build_reflection_depth(encoder);
+            if let (Some(t), true) = (timer, built_reflection_depth) {
+                t.mark(encoder, "reflection depth");
+            }
             v.draw_clouds(encoder);
             if let Some(t) = timer {
                 t.mark(encoder, "clouds");

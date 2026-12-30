@@ -87,6 +87,7 @@ pub(crate) struct Layouts {
     pub(super) lamps: super::lamp_maps::Layout,
     pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
+    pub(super) reflection_depth: Option<deferred::reflection_depth::Layout>,
     /// 写几何贴图的管线，第 1 组多两张材质数组。
     solid: PipelineLayout,
     pub(super) surfaced: BindGroupLayout,
@@ -113,7 +114,8 @@ impl Layouts {
             })
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
-        let geometry = super::geometry_group::layout(device);
+        let reflection_depth = deferred::reflection_depth::Layout::new(device);
+        let geometry = super::geometry_group::layout(device, reflection_depth.is_some());
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
         let clear = clear_pipelines::layout(device);
@@ -131,6 +133,7 @@ impl Layouts {
             air: super::air::Layout::new(device, globals, &geometry, &shadow),
             globals: globals.clone(),
             geometry,
+            reflection_depth,
             cast: layout(&[Some(globals), Some(&surfaced), Some(origins)]),
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
