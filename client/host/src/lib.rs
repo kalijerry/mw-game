@@ -41,6 +41,9 @@ use std::time::Duration;
 use ticker::Ticker;
 mod dormant_packs;
 
+/// 本地会话名单中房主的玩家号。局域网访客列表不包含房主。
+pub const OWNER_ID: u64 = OWNER.0;
+
 /// 开一个本地世界要的设置。
 #[derive(Clone, Debug)]
 pub struct HostConfig {

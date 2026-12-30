@@ -3,20 +3,24 @@
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
+mod assembly_specs;
 mod compartment_tank;
 mod deposit_extractor;
 pub(crate) mod forming;
 mod fractionation_tower;
+mod insert;
 mod particle_array;
 mod refund;
 mod relink;
 mod save;
+mod segmented_assembly;
 mod specs;
 mod transfer;
 mod view;
 
 pub use deposit_extractor::DepositExtractionProgress;
 pub use forming::FormingWait;
+pub use segmented_assembly::AssemblyWait;
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
 pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
@@ -44,6 +48,7 @@ pub(super) struct PortEntry {
 }
 
 pub(super) struct SpecMeta {
+    pub(super) assembly: Option<Arc<[mw_machine::Recipe]>>,
     pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
@@ -51,6 +56,7 @@ pub(super) struct SpecMeta {
 }
 
 pub(super) struct Unit {
+    pub(super) assembly: Option<segmented_assembly::Assembly>,
     pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) spec_idx: usize,
     compartments: Option<compartment_tank::Compartments>,
@@ -114,6 +120,8 @@ impl ProcessSite {
             by_block.insert(ctrl_block, idx);
             kept_specs.push(spec);
             meta.push(SpecMeta {
+                assembly: segmented_assembly::is_assembly(spec.blueprint_id)
+                    .then(|| shop.station_recipes(station_block).into()),
                 tower_outlets: TowerOutlets::for_spec(&spec, shop),
                 supply_item,
                 accepted_inputs,
@@ -213,6 +221,7 @@ impl ProcessSite {
                                 .into_iter()
                                 .map(|(p, kind, index)| {
                                     let machine = old.get(&p).and_then(|e| e.machine.clone());
+                                    let index = unit.port_index(pos, p, kind, index);
                                     PortEntry {
                                         pos: p,
                                         kind,
@@ -253,37 +262,6 @@ impl ProcessSite {
         let terminals = self.extra_terminals();
         factory.set_extra_terminals_group(PROCESS_TERMINAL_GROUP, &terminals);
         self.relink(factory);
-    }
-
-    pub(super) fn insert_unit(&self, state: &mut SharedState, pos: BlockPos, spec_idx: usize) {
-        let spec = &self.specs[spec_idx];
-        let meta = &self.meta[spec_idx];
-        state.units.entry(pos).or_insert_with(|| Unit {
-            tower_outlets: meta.tower_outlets.clone(),
-            spec_idx,
-            compartments: compartment_tank::new(spec),
-            ctrl_id: None,
-            ctrl_machine: None,
-            formed: false,
-            ever_formed: false,
-            facing: Facing::North,
-            segments: 0,
-            cap: (spec.cap)(0),
-            ports: Vec::new(),
-            energy_port: None,
-            energy_node: None,
-            supply_item: meta.supply_item,
-            supply_per_batch: spec.supply_per_batch,
-            supply_buf: 0,
-            supply_owed: 0,
-            last_seq: 0,
-            accepted_inputs: meta.accepted_inputs.clone(),
-            forming: meta.forming.clone().map(forming::Forming::new),
-            stall: ProcessStall::Unformed,
-            issues: Vec::new(),
-            extractor: (spec.blueprint_id == deposit_extractor::SPEC.blueprint_id)
-                .then(deposit_extractor::Tower::default),
-        });
     }
 
     /// 全部已跟踪工艺结构的能量口坐标（已去重、有序）。

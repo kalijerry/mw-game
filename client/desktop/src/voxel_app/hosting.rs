@@ -191,6 +191,7 @@ impl Play {
         self.net = Some(hosted.session);
         self.host = Some(hosted.host);
         self.vui.set_hosted(true);
+        self.init_lan();
         self.last_loaded_sync = Instant::now() - super::remote::LOADED_SYNC_INTERVAL;
         self.apply_settings();
     }
@@ -216,7 +217,6 @@ impl Play {
 
     /// 每帧：跟着暂停菜单停走，把自动存档和推进的问题告诉玩家。
     pub(super) fn tend_host(&mut self) {
-        self.tend_lan();
         let (Some(host), Some(session)) = (&self.host, &self.net) else {
             return;
         };

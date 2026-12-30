@@ -112,4 +112,9 @@ pub const PROCESS_SPECS: &[ProcessSpec] = &[
     super::fractionation_tower::TOWER_4,
     super::fractionation_tower::TOWER_5,
     super::compartment_tank::SPEC,
+    super::assembly_specs::spec(0),
+    super::assembly_specs::spec(1),
+    super::assembly_specs::spec(2),
+    super::assembly_specs::spec(3),
+    super::assembly_specs::spec(4),
 ];
