@@ -7,6 +7,7 @@ use mw_power::{LoadReq, Port, Power, PowerClient};
 /// 每个收集单元的功率，单位每秒。
 pub const POWER_PER_UNIT: Power = 20;
 
+/// 微粒收集器的电网客户端封装，满额供电时累计产出星际微粒。
 #[derive(Clone)]
 pub struct CollectorUnit {
     port: Port,
@@ -17,6 +18,7 @@ pub struct CollectorUnit {
 }
 
 impl CollectorUnit {
+    /// 按端口与收集单元数量创建微粒收集器单元。
     pub fn new(port: Port, units: u32) -> Self {
         Self {
             port,
@@ -32,6 +34,7 @@ impl CollectorUnit {
         std::mem::take(&mut self.made)
     }
 
+    /// 返回当前星际微粒的累计进度（单元·毫秒）。
     pub fn progress_ms(&self) -> u64 {
         self.c.progress_ms()
     }
@@ -53,6 +56,7 @@ impl CollectorUnit {
         self.port = port;
     }
 
+    /// 返回收集单元数量。
     pub fn units(&self) -> u32 {
         self.c.units
     }
@@ -63,6 +67,7 @@ impl CollectorUnit {
         self.made += self.c.advance(dt, self.held);
     }
 
+    /// 序列化收集单元数量、当前进度与待取产出为小端字节快照。
     pub fn snapshot(&self) -> Vec<u8> {
         let mut w = W::default();
         w.u32(self.c.units).u64(self.c.save()).u64(self.made);
@@ -76,6 +81,7 @@ impl CollectorUnit {
         at.snapshot()
     }
 
+    /// 从字节快照恢复收集器状态；格式错误时返回说明。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = R(bytes);
         let (units, progress, made) = (r.u32()?, r.u64()?, r.u64()?);
