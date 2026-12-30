@@ -14,8 +14,7 @@ fn walk_grid_sparse_visibility(start: vec3<f32>, dir: vec3<f32>, reach: f32, lam
         let v = base + vec3<i32>(floor(o + d * (t + GRID_STEP_EPS)));
         if all(v == lamp) { return met; }
         let chunk = v >> vec3<u32>(4u);
-        let w = chunk & (GRID_SPAN - vec3(1));
-        let slot = w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
+        let slot = grid_slot(chunk);
         let entry = grid_slots[slot];
         let known = all(entry.chunk == chunk);
         var size = 16;

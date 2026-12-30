@@ -22,7 +22,8 @@ const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
 const GRID_SHAPED = 3u << 24u;    // 盒子拼成的方块，材质里放的是盒子从哪一项开始、有几个
 const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，材质里放的是两个盒子和亮处的颜色
 fn grid_slot(chunk: vec3<i32>) -> i32 {
-    let w = ((chunk % GRID_SPAN) + GRID_SPAN) % GRID_SPAN;
+    // GRID_SPAN 各分量须为 2 的幂，掩码对负区块坐标也等价于欧几里得取余。
+    let w = chunk & (GRID_SPAN - vec3<i32>(1));
     return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
 }
 // 这一格的区块已经加载，内容还没写进来。
@@ -191,7 +192,8 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
             if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
                 size = 4;
             } else {
-                let cell = grid_cell(v);
+                let l = v & vec3(15);
+                let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, grid_slots[slot].mask.z != 0u);
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
                     let part = shape_hit(cell, o - vec3<f32>(v - base), inv);
                     if part.t >= 0. {
