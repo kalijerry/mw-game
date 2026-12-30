@@ -119,6 +119,7 @@ fn commit(
         vitals,
         diet,
         env,
+        ..
     } = out.stages;
     let BaseStages {
         player: player_stage,

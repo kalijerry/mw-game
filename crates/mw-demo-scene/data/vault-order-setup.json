@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "vault-order-setup",
+  "title": "库网下单前的接线",
+  "subject": "base:vault_term",
+  "bounds": { "min": [1, 1, 1], "max": [9, 7, 8] },
+  "initial_blocks": [
+    { "pos": [3, 3, 4], "block": "base:vault_rack" },
+    { "pos": [6, 3, 4], "block": "base:vault_term" }
+  ],
+  "steps": [
+    {
+      "id": "link-the-inventory",
+      "caption": "用库网线把盘架和终端连起来，插盘后就能在终端存取原料。",
+      "camera": {
+        "focus": [5, 3, 4],
+        "yaw_deg": 35,
+        "pitch_deg": 28,
+        "distance": 8,
+        "highlight": [[3, 3, 4], [4, 3, 4], [5, 3, 4], [6, 3, 4]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [4, 3, 4], "block": "base:vault_line_light" },
+        { "kind": "place_block", "pos": [5, 3, 4], "block": "base:vault_line_light" }
+      ]
+    },
+    {
+      "id": "attach-the-assembler",
+      "caption": "把编码终端和自动装配台贴着库网线放，写好的装配工艺卡装进装配台。",
+      "camera": {
+        "focus": [4, 3, 4],
+        "yaw_deg": 35,
+        "pitch_deg": 35,
+        "distance": 8,
+        "highlight": [[5, 3, 3], [4, 3, 5]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [5, 3, 3], "block": "base:vault_term_card" },
+        { "kind": "place_block", "pos": [4, 3, 5], "block": "base:vault_assembler" }
+      ]
+    },
+    {
+      "id": "attach-the-feed-port",
+      "caption": "让供料口的一面贴库网线、另一面贴粉碎机，加工工艺卡就装在供料口里。",
+      "camera": {
+        "focus": [5, 3, 5],
+        "yaw_deg": -30,
+        "pitch_deg": 28,
+        "distance": 8,
+        "highlight": [[5, 3, 4], [5, 3, 5], [5, 3, 6]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [5, 3, 5], "block": "base:vault_port_feed" },
+        { "kind": "place_block", "pos": [5, 3, 6], "block": "base:crusher" }
+      ]
+    },
+    {
+      "id": "wire-the-machine",
+      "caption": "用电缆把粉碎机接到发电机，接好后还要加燃料才能供电。",
+      "camera": {
+        "focus": [6, 3, 6],
+        "yaw_deg": -30,
+        "pitch_deg": 25,
+        "distance": 7,
+        "highlight": [[5, 3, 6], [6, 3, 6], [7, 3, 6]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [6, 3, 6], "block": "base:cable" },
+        { "kind": "place_block", "pos": [7, 3, 6], "block": "base:generator" }
+      ]
+    },
+    {
+      "id": "wire-the-dispatch-controller",
+      "caption": "把终端上方的调度控制器用控制线接到粉碎机，再配置补单程序，缺料时才能自动下单。",
+      "camera": {
+        "focus": [6, 4, 5],
+        "yaw_deg": -30,
+        "pitch_deg": 32,
+        "distance": 9,
+        "highlight": [[6, 4, 4], [6, 4, 5], [6, 4, 6], [5, 4, 6]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [6, 4, 4], "block": "base:dispatch_controller" },
+        { "kind": "place_block", "pos": [6, 4, 5], "block": "base:control_cable" },
+        { "kind": "place_block", "pos": [6, 4, 6], "block": "base:control_cable" },
+        { "kind": "place_block", "pos": [5, 4, 6], "block": "base:control_cable" }
+      ]
+    }
+  ]
+}

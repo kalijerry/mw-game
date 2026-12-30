@@ -139,6 +139,7 @@ fn run_attempt(
     }
     for (idx, g) in goals.iter().enumerate().skip(start_idx) {
         bot.kept.clear();
+        bot.pinned.clear();
         bot.chasing.clear();
         bot.sense.trips.clear();
         // 动力站工程要几个小时游戏时间，不算在这个里程碑的时限里。
@@ -166,13 +167,9 @@ fn run_attempt(
             }
         }
         if stuck.is_none() {
-            for (item, n) in g.items {
-                if let Err(e) = bot.get(item, *n) {
-                    let c = bot.cell();
-                    stuck = Some(e);
-                    stuck_pos = Some([c.x, c.y, c.z]);
-                    break;
-                }
+            if let Err(e) = bot.run_goal_items(g.items, opts.know_all) {
+                let c = bot.cell();
+                (stuck, stuck_pos) = (Some(e), Some([c.x, c.y, c.z]));
             }
         }
         if stuck.is_none() && (opts.light || opts.sky) && g.name == LIGHT_ORDER_GOAL {
@@ -261,7 +258,8 @@ fn run_single(opts: &Opts) -> Result<(), String> {
     if opts.out.is_none() {
         println!("{last_report}");
     }
-    let result = build_seed_result(opts.seed, target, attempts);
+    let mut result = build_seed_result(opts.seed, target, attempts);
+    result.know_all = opts.know_all;
     if let Some(path) = &opts.json_out {
         write_file(path, &seed_to_json(&result))?;
     }
@@ -292,7 +290,9 @@ fn run_batch(seeds: &[i64], opts: &Opts) -> Result<(), String> {
                 break;
             }
         }
-        results.push(build_seed_result(seed, target, attempts));
+        let mut sr = build_seed_result(seed, target, attempts);
+        sr.know_all = opts.know_all;
+        results.push(sr);
     }
     emit_summary(results, opts)
 }
