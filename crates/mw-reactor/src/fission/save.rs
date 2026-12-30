@@ -1,7 +1,9 @@
+//! 裂变堆芯状态的二进制编解码（标签 `1`）。
 use super::*;
 use crate::codec::{Dec, DecodeError, Enc};
 
 impl Core {
+    /// 将当前堆芯状态编码为存档字节（失效冷却剂缓存块以寿命值 `1` 保存）。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(1);
         e.byte(self.mode as u8);
@@ -18,6 +20,7 @@ impl Core {
         e.finish()
     }
 
+    /// 从 [`Core::encode`] 生成的字节恢复堆芯状态，校验元件、寿命与温度阈值区间。
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(bytes, 1)?;
         let mode = match d.byte()? {

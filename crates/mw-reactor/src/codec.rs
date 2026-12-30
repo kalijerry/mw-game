@@ -1,9 +1,14 @@
 //! Each machine binds its own tag and format version.
+/// 反应堆模块存档解码错误。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DecodeError {
+    /// 存档格式版本号不匹配。
     Version,
+    /// 字节长度不足，数据被截断。
     Truncated,
+    /// 标记字节、枚举值或字段取值不合法。
     Invalid,
+    /// 有效载荷后存在多余字节。
     Trailing,
 }
 

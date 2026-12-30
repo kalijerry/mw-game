@@ -2,7 +2,7 @@
 //!
 //! Deterministic board-game power rules. No grid, clock or world I/O.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod basin;
 pub mod breeder;
@@ -23,7 +23,9 @@ pub mod turbine_tiers;
 pub mod waste_pipeline;
 
 pub use codec::DecodeError;
+/// 能量整数计量单位（“单位”）。
 pub type Units = u64;
+/// 能量毫单位（1 单位 = 1,000 毫单位）。
 pub type MilliUnits = u64;
 
 fn bounded(x: u128) -> u64 {

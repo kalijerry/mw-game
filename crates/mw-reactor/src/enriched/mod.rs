@@ -4,27 +4,42 @@ mod save;
 use crate::{bounded, DecodeError};
 pub use fuel::{burn_table, FuelSpec, FUELS};
 
+/// 输出上限（单位/秒，数值上等于毫单位/毫秒）。
 pub const OUTPUT_CAP: u64 = 2_430;
+/// 每输出 100 单位消耗的冷却液毫升数。
 pub const COOLANT_PER_100: u64 = 1;
 
+/// 富集燃料堆的储罐余量（微升）。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Tanks {
+    /// 燃料余量（微升）。
     pub fuel_ul: u64,
+    /// 冷却液余量（微升）。
     pub coolant_ul: u64,
+    /// 增益液余量（微升）。
     pub booster_ul: u64,
+    /// 废液仓剩余可用容量（微升）。
     pub waste_room_ul: u64,
 }
 
+/// 本次推进的限制因素。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Limit {
+    /// 未触发限制，按请求输出。
     None,
+    /// 请求输出或推进时长为零。
     Demand,
+    /// 受 [`OUTPUT_CAP`] 端口上限限制。
     PortCap,
+    /// 受冷却液存量或供给速率限制。
     Coolant,
+    /// 受废液仓剩余容量限制。
     WasteFull,
+    /// 受燃料或增益液存量限制。
     NoFuel,
 }
 
+/// 富集燃料堆运行时状态，按整微升预留并保留余下毫单位信用。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reactor {
     fuel: usize,
@@ -38,9 +53,12 @@ pub struct Reactor {
     rate_tenths: u8,
 }
 
+/// 单次推进的输出与限幅原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Out {
+    /// 本次实际产出能量（毫单位）。
     pub energy_mu: u64,
+    /// 本次推进命中的限制因素。
     pub limit: Limit,
 }
 
@@ -72,12 +90,15 @@ impl Reactor {
     pub fn is(&self, fuel: usize, booster: bool) -> bool {
         self.fuel == fuel && self.booster == booster
     }
+    /// 返回储罐余量的可变引用，供调用方补料或腾出废液空间。
     pub fn tanks_mut(&mut self) -> &mut Tanks {
         &mut self.tanks
     }
+    /// 返回储罐余量的只读引用。
     pub fn tanks(&self) -> &Tanks {
         &self.tanks
     }
+    /// 已扣燃料中尚未消耗的余量能量（毫单位）。
     pub fn fuel_credit_mu(&self) -> u64 {
         self.fuel_credit
     }
