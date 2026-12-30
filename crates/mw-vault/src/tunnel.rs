@@ -4,23 +4,34 @@ use std::collections::BTreeMap;
 
 use crate::Cell;
 
+/// 隧道编号。
 pub type TunnelId = u32;
+/// 隧道端点编号。
 pub type EndpointId = u32;
 
+/// 单条隧道最多支持的出口数量。
 pub const MAX_OUTPUTS: usize = 8;
+/// 限速统计窗口时长（毫秒，游戏时间）。
 pub const WINDOW_MS: u64 = 1_000;
 /// 物品与流体隧道每个出口每窗口最多转发的量。
 pub const ITEMS_PER_WINDOW: u64 = 32;
+/// 流体隧道每个出口每窗口最多转发的毫升数。
 pub const FLUID_ML_PER_WINDOW: u64 = 4_000;
 /// 每个端点每秒的待机损耗，能量隧道专用。
 pub const STANDBY: u32 = 1;
 
+/// 隧道传输的介质种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
+    /// 物品隧道。
     Item,
+    /// 流体隧道。
     Fluid,
+    /// 能量隧道。
     Power,
+    /// 信号隧道。
     Signal,
+    /// 光照隧道。
     Light,
 }
 
@@ -35,20 +46,29 @@ impl Kind {
     }
 }
 
+/// 隧道的单个出口槽位。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Slot {
+    /// 当前绑定的出口端点编号，空位为 `None`。
     pub endpoint: Option<EndpointId>,
     /// 最近一次的坐标。端点被拆后名册保留空位，放回原坐标可以恢复。
     pub at: Option<Cell>,
 }
 
+/// 一条隧道的登记信息。
 #[derive(Clone, Debug)]
 pub struct Tunnel {
+    /// 隧道编号。
     pub id: TunnelId,
+    /// 隧道显示名称。
     pub name: String,
+    /// 传输的介质种类。
     pub kind: Kind,
+    /// 入口端点编号。
     pub input: EndpointId,
+    /// 入口端点所在格坐标。
     pub input_at: Cell,
+    /// 出口槽位列表。
     pub outputs: Vec<Slot>,
     /// 轮询指针：下一个先试的出口。随存档保存。
     pub pointer: usize,
@@ -61,6 +81,7 @@ pub struct Quota {
 }
 
 impl Quota {
+    /// 计算给定时刻所属的限速窗口序号。
     pub fn window(now: u64) -> u64 {
         now / WINDOW_MS
     }
@@ -72,6 +93,7 @@ impl Quota {
         }
     }
 
+    /// 返回指定键在当前窗口内剩余的可用额度。
     pub fn left(&self, k: (u8, u32, u32), now: u64, cap: u64) -> u64 {
         match self.used.get(&k) {
             Some(&(w, n)) if w == Self::window(now) => cap.saturating_sub(n),
@@ -79,6 +101,7 @@ impl Quota {
         }
     }
 
+    /// 扣减指定键在当前窗口内的已用额度。
     pub fn spend(&mut self, k: (u8, u32, u32), now: u64, n: u64) {
         let w = Self::window(now);
         let e = self.used.entry(k).or_insert((w, 0));
@@ -88,10 +111,12 @@ impl Quota {
         e.1 += n;
     }
 
+    /// 构造按隧道出口位记账的额度键。
     pub fn slot_key(t: TunnelId, slot: usize) -> (u8, u32, u32) {
         Self::key(Some((t, slot)), 0)
     }
 
+    /// 构造按端点记账的额度键。
     pub fn endpoint_key(e: EndpointId) -> (u8, u32, u32) {
         Self::key(None, e)
     }

@@ -19,23 +19,30 @@ pub fn buffer_items(tier: u8) -> u64 {
 /// 每块暂存块另外提供的流体暂存。
 pub const BUFFER_FLUID_ML: u64 = 8_000;
 
+/// 制作处理器的并发与暂存规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Processor {
     /// 同时在加工中的批次数。
     pub parallel: u32,
+    /// 物品暂存总量（件）。
     pub item_buffer: u64,
+    /// 流体暂存总量（毫升）。
     pub fluid_buffer: u64,
 }
 
+/// 制作处理器容量不足原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shortage {
     /// 没有处理核，不能做任务。
     NoCore,
     /// 任务量超过暂存总量。
     ItemBuffer {
+        /// 缺少的物品暂存容量（件）。
         short: u64,
     },
+    /// 流体量超过暂存总量。
     FluidBuffer {
+        /// 缺少的流体暂存容量（毫升）。
         short: u64,
     },
 }

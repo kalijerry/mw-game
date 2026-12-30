@@ -6,52 +6,78 @@ use crate::card::{Card, CardBook, CardId, MachineId};
 use crate::plan::{Claims, Plan, Res};
 use crate::processor::Processor;
 
+/// 制作任务编号。
 pub type JobId = u64;
 
+/// 制作任务生命周期状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
+    /// 进行中。
     Running,
+    /// 已全部完成并结清。
     Done,
+    /// 已撤单。
     Cancelled,
 }
 
 /// 回流凭据。用任务、批次和输出序号匹配，不依赖同名物品的到达顺序。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Receipt {
+    /// 所属任务编号。
     pub job: JobId,
+    /// 批次序号。
     pub batch: u64,
+    /// 工艺卡输出槽序号。
     pub output: u32,
 }
 
+/// 已发出、等待回流的单批加工记录。
 #[derive(Clone, Copy, Debug)]
 pub struct Flight {
+    /// 批次序号。
     pub batch: u64,
+    /// 执行的工艺卡编号。
     pub card: CardId,
+    /// 实际占用的机器编号；装配卡为 `None`。
     pub machine: Option<MachineId>,
+    /// 发出时刻（毫秒，游戏时间）。
     pub start: u64,
+    /// 预计到期时刻（毫秒，游戏时间）。
     pub due: u64,
 }
 
+/// 尚未全部发出的工艺卡步骤。
 #[derive(Clone, Debug)]
 pub struct Pending {
+    /// 工艺卡编号。
     pub card: CardId,
+    /// 剩余待发批次数。
     pub left: u64,
+    /// 依赖深度，原料一侧更深。
     pub depth: u32,
 }
 
+/// 单个制作任务的运行状态。
 #[derive(Clone, Debug)]
 pub struct Job {
+    /// 任务编号。
     pub id: JobId,
+    /// 当前任务状态。
     pub state: State,
+    /// 分配给该任务的制作处理器规格。
     pub processor: Processor,
+    /// 待发步骤列表（按深度降序、卡号升序排列）。
     pub pending: Vec<Pending>,
     /// 暂存里的原料、中间品与成品。
     pub pool: BTreeMap<Res, u64>,
+    /// 正在加工或待回流的批次。
     pub flights: Vec<Flight>,
+    /// 下一个分配的批次序号。
     pub next_batch: u64,
 }
 
 impl Job {
+    /// 按已确认计划与处理器规格创建进行中的制作任务。
     pub fn new(id: JobId, plan: &Plan, processor: Processor) -> Self {
         let mut pending: Vec<Pending> = plan
             .steps
@@ -160,6 +186,7 @@ impl Job {
         }
     }
 
+    /// 是否已无待发批次且无在途批次。
     pub fn finished(&self) -> bool {
         self.pending.iter().all(|p| p.left == 0) && self.flights.is_empty()
     }

@@ -64,7 +64,9 @@ impl Rules {
 /// 线缆外观。两种线缆在通道上没有区别。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineKind {
+    /// 轻型线缆。
     Light,
+    /// 干线线缆。
     Trunk,
 }
 
@@ -85,10 +87,15 @@ pub fn line_color(name: &str) -> Option<(&str, u8)> {
 /// 占 1 条通道的设备种类：终端、驱动器、外部存储接口、供料口、隔离口。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeviceKind {
+    /// 终端。
     Terminal,
+    /// 驱动器（盘架）。
     Rack,
+    /// 外部存储接口。
     ExtPort,
+    /// 供料口。
     Feed,
+    /// 隔离口。
     Gate,
     /// 单品巨库的控制器。
     BulkItem,
@@ -103,13 +110,17 @@ pub enum DeviceKind {
 /// 线缆、控制核和占通道设备的摆放。线缆与控制核导电，设备是挂在导电格旁的叶子。
 #[derive(Clone, Debug, Default)]
 pub struct Layout {
+    /// 各格线缆及其外观类型。
     pub lines: BTreeMap<Cell, LineKind>,
+    /// 控制核所在格集合。
     pub cores: BTreeSet<Cell>,
+    /// 占通道设备及其类型与所在格。
     pub devices: BTreeMap<DeviceId, (DeviceKind, Cell)>,
     /// 扳手断开的面：第 i 位依次为 +x、-x、+y、-y、+z、-z。任一侧断开就不通。
     pub cuts: BTreeMap<Cell, u8>,
     /// 染过色的线缆及颜色编号。两格颜色不同就不通；没染色的和什么都通。
     pub colors: BTreeMap<Cell, u8>,
+    /// 通道容量规则。
     pub rules: Rules,
 }
 
@@ -117,7 +128,10 @@ pub struct Layout {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Verdict {
     /// 在线，附到最近控制核（小网则到起点设备）经过的导电格数。
-    Online { hops: u32 },
+    Online {
+        /// 到达最近控制核（或小网起点）的导电格跳数。
+        hops: u32,
+    },
     /// 全网的通道总量用完。
     NoChannel,
     /// 小网设备超过上限，需要控制核。
@@ -127,6 +141,7 @@ pub enum Verdict {
 }
 
 impl Verdict {
+    /// 设备是否处于在线状态。
     pub fn online(&self) -> bool {
         matches!(self, Verdict::Online { .. })
     }
@@ -146,6 +161,7 @@ pub struct NetUsage {
 /// 一次分配的全部结果。
 #[derive(Clone, Debug, Default)]
 pub struct Allocation {
+    /// 各设备的通道分配结论。
     pub verdicts: BTreeMap<DeviceId, Verdict>,
     /// 每个导电格所属网络的序号。
     pub labels: BTreeMap<Cell, usize>,
