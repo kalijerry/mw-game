@@ -1,0 +1,13 @@
+{
+  "base:glass_lime": {
+    "faces": {
+      "all": "glass_lime"
+    },
+    "inside": {
+      "tint": "#a4dc60"
+    },
+    "joins": "line",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

@@ -13,9 +13,11 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod magic_alchemy_codec;
 pub mod magic_alchemy_multiblock;
 pub mod magic_alchemy_stability;
 pub mod magic_alchemy_types;
+pub mod magic_alchemy_validate;
 pub mod magic_cross_catalyst;
 pub mod magic_essence_research_1;
 pub mod magic_essence_research_2;
