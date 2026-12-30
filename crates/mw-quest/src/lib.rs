@@ -13,9 +13,11 @@ mod advancements_progress;
 mod audit;
 mod book;
 mod claim_plan;
+mod claim_summary;
 mod diagnose;
 mod edit;
 mod graph;
+mod hint_codec;
 mod index;
 mod layer;
 mod model;
@@ -35,8 +37,13 @@ pub use advancements_progress::{AdvEvent, AdvProgress, MAX_ADV_BYTES, MAX_ADV_EN
 pub use audit::{ChapterCount, Known};
 pub use book::{Book, Problem};
 pub use claim_plan::{ClaimBatch, ClaimScope};
+pub use claim_summary::ClaimSummary;
 pub use diagnose::{diagnose_quest, task_targets, JumpTarget, QuestDiagnostic, TaskGap};
 pub use edit::{edit_book, Edit};
+pub use hint_codec::{
+    build_quest_hint, BlockerReason, CalcJumpRequest, CalcTargetKind, HintStage, QuestHint,
+    MAX_HINT_BYTES,
+};
 pub use layer::Layer;
 pub use model::{Chapter, Keys, Quest, Reward, Stack, Task, Text};
 pub use progress::{Event, Progress, QuestState};
