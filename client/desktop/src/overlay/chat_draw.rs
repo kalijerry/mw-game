@@ -7,10 +7,10 @@ use super::chat_layout::{
     CHAT_TOP_MARGIN, INPUT_FONT_SIZE, MSG_GAP, OPEN_MSG_GAP, OPEN_VISUAL_LINES,
 };
 use super::chat_style::{
-    accent, counter_state, kind_color, open_backdrop, paint_panel, panel_edge_focus, prompt_glyph,
-    text_dim, text_main, BACKDROP_PAD, CARET_WIDTH, COUNTER_FONT_SIZE, COUNTER_GAP,
-    INPUT_MIN_HEIGHT, INPUT_PAD_X, INPUT_PAD_Y, MSG_FONT_SIZE, PANEL_RADIUS, PLACEHOLDER_FONT_SIZE,
-    PROMPT_FONT_SIZE, PROMPT_SLOT_W,
+    accent, counter_state, kind_color, kind_color_on_light, open_backdrop, paint_panel,
+    panel_edge_focus, prompt_glyph, text_dim, text_main, BACKDROP_PAD, CARET_WIDTH,
+    COUNTER_FONT_SIZE, COUNTER_GAP, INPUT_MIN_HEIGHT, INPUT_PAD_X, INPUT_PAD_Y, MSG_FONT_SIZE,
+    PANEL_RADIUS, PLACEHOLDER_FONT_SIZE, PROMPT_FONT_SIZE, PROMPT_SLOT_W,
 };
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Galley, Painter, Pos2, Rect, Stroke};
@@ -117,7 +117,11 @@ impl Overlay {
         let mut outer_heights = Vec::with_capacity(lines.len());
         for line in lines.iter().rev() {
             let alpha = message_alpha(open, self.now, line.born, FADE_SECONDS);
-            let c = kind_color(line.kind);
+            let c = if pal.is_light {
+                kind_color_on_light(line.kind, pal.text_primary, pal.danger)
+            } else {
+                kind_color(line.kind)
+            };
             let c = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (alpha * 255.) as u8);
             let galley = p.layout_job(wrap_job(line.text.clone(), font.clone(), c, wrap_w));
             row_counts.push(galley.rows.len().max(1));
