@@ -13,6 +13,7 @@
 #![forbid(unsafe_code)]
 
 mod advance;
+pub mod bubble_step;
 mod cave_sim;
 mod cave_sim_codec;
 mod cave_sim_step;
