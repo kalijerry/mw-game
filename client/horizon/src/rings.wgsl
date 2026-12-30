@@ -179,6 +179,11 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
             let slope_color = vec3(0.057, 0.091, 0.121) + gray * vec3(0.15, 0.18, 0.22);
             let fade = 0.52 + 0.44 * smoothstep(1800., 6000., d);
             var albedo = mix(rgb * 0.64, slope_color, fade);
+            // 保留取样地表里偏绿的色差，提亮暗叶色。水和中性的雪、岩沿用粗地色。
+            let green = min(v.g - v.r, v.g - v.b);
+            let foliage = smoothstep(0.008, 0.10, green) * smoothstep(0., 0.12, v.r);
+            let grove = vec3(0.027, 0.058, 0.047) + rgb * 0.67;
+            albedo = mix(albedo, grove, 0.82 * foliage);
             // 叠画通道只衔接几何，沿用粗地表的色和法线。
             if (top_pass && d < anchor.start + JOIN_WIDTH) {
                 let offset = d - anchor.start;
