@@ -5,7 +5,7 @@
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | machine:by_nickel | 铁里的镍 |  | 持有 powder_nickel ×16 | 煤块 ×16 |
-| machine:by_gold | 伴生金成锭 |  | 交付 ingot_gold ×16 | circuit ×4 |
+| machine:by_gold | 伴生金成锭 |  | 交付 金锭 ×16 | circuit ×4 |
 | machine:by_copper | 镍里的铜 | machine:by_nickel | 持有 copper_dust ×32 | flotation_reagent ×16 |
 | machine:by_zinc | 锡里的锌 |  | 持有 powder_zinc ×16 | flotation_reagent ×16 |
 | machine:by_lead | 锌里的铅 | machine:by_zinc | 持有 powder_lead ×16 | 煤块 ×16 |

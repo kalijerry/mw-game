@@ -79,7 +79,7 @@
 | light:fac_wash_full | 无人洗矿线 | light:fac_washer | 放置 crusher ×1；放置 washer_t1 ×1；放置 熔炉 ×1；放置 漏斗 ×3 | 齿轮 ×4 |
 | light:fac_casing34 | 三四档机壳 | light:fac_casing2、light:fac_bronze | 交付 casing_t3 或 casing_t4 ×2 | plate_aluminum ×8；rod_aluminum ×4 |
 | light:fac_alloyer2 | 合金炉 T2 | light:fac_steel | 持有 alloyer_t2 ×1 | 经验 30 |
-| light:fac_gold | 金锭 | light:fac_centrifuge2 | 持有 ingot_gold ×8 | 经验 30 |
+| light:fac_gold | 金锭 | light:fac_centrifuge2 | 持有 金锭 ×8 | 经验 30 |
 | light:fac_platinum | 铂锭（可选） | light:fac_centrifuge2 | 持有 ingot_platinum ×4 | ingot_nickel ×8 |
 | light:fac_fines | 回收碎粉 | light:fac_recycler | 机器产出 fines_iron ×16；机器产出 fines_copper ×16 | iron_rod ×4 |
 | light:fac_mixed | 混料备货 | light:fac_mixer | 机器产出 mix_silicon_charge ×16；机器产出 mix_sulfur_coal ×16 | 经验 30 |

@@ -2041,7 +2041,7 @@
    "station": "melter_t2",
    "items": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
@@ -2808,7 +2808,7 @@
    "outputs": [],
    "item_outputs": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
@@ -4240,7 +4240,7 @@
    "station": "foundry_controller_t3",
    "items": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
@@ -5027,7 +5027,7 @@
    "outputs": [],
    "item_outputs": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
