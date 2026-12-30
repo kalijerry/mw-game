@@ -127,7 +127,11 @@ impl ProcessSite {
             formed: unit.formed,
             segments: unit.segments,
             slots: unit.cap.slots as u32,
-            stall: unit.stall,
+            stall: if unit.formed && unit.extractor.as_ref().is_some_and(|t| !t.has_survey()) {
+                ProcessStall::MissingSurvey
+            } else {
+                unit.stall
+            },
             issues: unit.issues.clone(),
             ports,
             supply_buf: unit.supply_buf,

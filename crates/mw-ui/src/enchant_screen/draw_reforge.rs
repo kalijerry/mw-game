@@ -21,7 +21,7 @@ pub(super) struct ReforgeRects {
 
 impl EnchantScreen {
     pub(super) fn reforge_rects(&self, work: Rect) -> ReforgeRects {
-        let mode_bar = Rect::new(work.x, work.y, work.w.min(310.0), 24.0);
+        let mode_bar = Rect::new(work.x, work.y, work.w.min(390.0), 24.0);
         let top = mode_bar.bottom() + 8.0;
         let left_w = (work.w * 0.44).clamp(140.0, 260.0);
         let primary_slot = Rect::new(work.x + 12.0, top + 16.0, SLOT_SIZE, SLOT_SIZE);
@@ -33,7 +33,7 @@ impl EnchantScreen {
         );
         let list_y = primary_slot.bottom() + 18.0;
         let source_affixes = match self.view.reforge_mode {
-            ReforgeMode::Imprint => &self.view.target_affixes,
+            ReforgeMode::Imprint | ReforgeMode::Pool => &self.view.target_affixes,
             ReforgeMode::Upgrade | ReforgeMode::Transfer => &self.view.secondary_affixes,
         };
         let affix_pills = source_affixes
@@ -85,6 +85,10 @@ impl EnchantScreen {
         let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
         let seg_state = SegmentedState::new(self.view.reforge_mode.index());
         draw_segmented(out, r.mode_bar, &label_refs, &seg_state, false);
+        if self.view.reforge_mode == ReforgeMode::Pool {
+            self.draw_reforge_pool_tab(reg, player, work, &r, out);
+            return;
+        }
 
         let p_stack = self.view.target_slot.and_then(|s| player.inv.get(s));
         let s_stack = self.view.secondary_slot.and_then(|s| player.inv.get(s));
@@ -122,7 +126,7 @@ impl EnchantScreen {
         }
 
         let source_affixes = match self.view.reforge_mode {
-            ReforgeMode::Imprint => &self.view.target_affixes,
+            ReforgeMode::Imprint | ReforgeMode::Pool => &self.view.target_affixes,
             ReforgeMode::Upgrade | ReforgeMode::Transfer => &self.view.secondary_affixes,
         };
         for (pill, id) in &r.affix_pills {

@@ -1,7 +1,11 @@
+//! 基准结果文档的 JSON 编解码与格式校验。
+
 use crate::{cases::valid_name, BenchError, BenchError::BadJson, CaseResult, Stats};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
+/// 基准结果 JSON 文档的格式版本号标识。
 pub const RESULT_FORMAT: &str = "mw-game/bench-result/v1";
+/// 将基准结果列表与元信息映射序列化为规范 JSON 字符串，摘要格式化为 16 位小写十六进制。
 pub fn to_json(results: &[CaseResult], meta: &BTreeMap<String, String>) -> String {
     let cases:Vec<_>=results.iter().map(|r|{
         let s=&r.stats;
@@ -11,7 +15,9 @@ pub fn to_json(results: &[CaseResult], meta: &BTreeMap<String, String>) -> Strin
     }).collect();
     json!({"format":RESULT_FORMAT,"meta":meta,"results":cases}).to_string()
 }
+/// 从基准结果文档解析出的 `(元信息, 用例结果列表)` 二元组。
 pub type Document = (BTreeMap<String, String>, Vec<CaseResult>);
+/// 解析并严格校验基准结果 JSON 文档，拒绝未知字段、重复用例名及不一致的统计值。
 pub fn from_json(text: &str) -> Result<Document, BenchError> {
     let v: Value = serde_json::from_str(text).map_err(|_| BadJson)?;
     if v["format"] != RESULT_FORMAT || v.as_object().ok_or(BadJson)?.len() != 3 {
