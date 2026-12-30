@@ -10,12 +10,11 @@ struct FarWater {
     let p = vec2<i32>(at.xy);
     let below = textureLoad(behind_color, p, 0);
     let depth = textureLoad(behind_depth, p, 0);
-    if below.a > -0.5 { discard; }
-    var to = from_eye(at.xy / vec2<f32>(textureDimensions(behind_color)), depth);
-    if to.y > -0.05 { discard; }
-    // 远海继续用定高交点压住深度量化；其它水面使用自己的命中位置。
     let drop = planar.seas.corner.z - g.eye_time.y;
-    if drop <= -0.05 && abs(to.y - drop) < 0.25 { to *= drop / to.y; }
+    if below.a > -0.5 || drop > -0.05 { discard; }
+    // 远处的深度分不清几格远近，位置按视线和水面的交点算。
+    let way = from_eye(at.xy / vec2<f32>(textureDimensions(behind_color)), depth);
+    let to = way * (drop / min(way.y, -1e-4));
     var i: Water;
     i.clip = vec4(at.xy, depth, 1.);
     i.world = g.eye_time.xyz + to;
