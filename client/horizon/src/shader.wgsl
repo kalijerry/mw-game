@@ -109,13 +109,14 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     if (kept <= 0.0) { discard; }
     // 水面四周没有比它低的，擦着格边也算顶面。
     if (hit.wet) {
-        let sea = under_sea(hit.cell, normalize(hit.at - u.eye.xyz));
+        let water = under_sea(hit.cell, normalize(hit.at - u.eye.xyz));
+        let sea = vec4(through_air(water.rgb, hit), water.a);
         // 倒影里碰得到的是更高处的湖，不用给水面通道做记号。
         return Lit(select(sea, vec4<f32>(sea.rgb * kept, kept), u.eye.y < u.main_light.w), depth);
     }
     let sky = mix(u.sky_side.rgb, u.sky_up.rgb, hit.normal.y * 0.5 + 0.5);
     let color = hit.albedo * (sky * hit.shade + u.main_light.rgb * max(dot(hit.normal, u.sun.xyz), 0.0));
-    return Lit(vec4<f32>(color * kept, kept), depth);
+    return Lit(vec4<f32>(through_air(color, hit) * kept, kept), depth);
 }
 
 // 朝下的视线越过高度场：看它出界处是不是海，是就按那个海面高度算交点。
@@ -262,7 +263,11 @@ fn shade(hit: Ground) -> vec4<f32> {
     let thick = smoothstep(u.fog.x, u.fog.y, distance);
     let thin = 0.22 * smoothstep(0.15, 1.0, distance / u.fog.y);
     let edge = smoothstep(SIZE * 0.4, SIZE * 0.49, flat_distance / u.field.z);
-    let amount = max(max(thick, thin), select(edge, 0., u.rings.w > 0.));
+    // 普通档直接露出后面的天空，这里只补山谷与山顶之间的浓度差。
+    var amount = max(max(thick, thin), select(edge, 0., u.rings.w > 0.));
+    if (u.rings.w > 0.) {
+        amount += (1. - amount) * 0.42 * aerial_share(hit);
+    }
     if (u.fog.z < 0.5) { color = pow(color, vec3<f32>(1.0 / 2.2)); }
     return vec4<f32>(color, 1.0 - amount);
 }
