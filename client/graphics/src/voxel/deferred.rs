@@ -31,6 +31,7 @@ pub(super) struct Geometry {
     /// 场景深度贴图换新时要跟着重建。
     depth: Texture,
     reflection_depth: Option<reflection_depth::Tiles>,
+    pub(super) hit_history: Option<Buffer>,
     /// 各层和深度，换间接受光时用来重建绑定组。
     pub(super) views: Vec<TextureView>,
     pub group: BindGroup,
@@ -118,6 +119,7 @@ impl Geometry {
         size: [u32; 2],
         depth: TextureView,
         build_reflection_depth: bool,
+        build_hit_history: bool,
     ) -> Self {
         let layers = LAYERS.map(|format| {
             let output = Output { format, samples: 1 };
@@ -131,6 +133,9 @@ impl Geometry {
             .as_ref()
             .filter(|_| build_reflection_depth)
             .map(|layout| layout.tiles(device, size, &depth));
+        let hit_history = (build_hit_history && layouts.hit_fallback.is_some())
+            .then(|| super::hit_history::buffer(device, size))
+            .flatten();
         let group = geometry_group::group(
             device,
             &layouts.geometry,
@@ -146,6 +151,7 @@ impl Geometry {
                         .as_ref()
                         .map(|layout| &layout.fallback)
                 }),
+            hit_history.as_ref().or(layouts.hit_fallback.as_ref()),
         );
         Self {
             size,
@@ -153,6 +159,7 @@ impl Geometry {
             air: layouts.air.half(device, size),
             depth: depth.texture().clone(),
             reflection_depth,
+            hit_history,
             views,
             group,
         }
@@ -197,6 +204,7 @@ impl VoxelRenderer {
                     self.tier(),
                     super::pack::Tier::High | super::pack::Tier::Top
                 ),
+                self.tier() == super::pack::Tier::Top,
             );
             self.geometry = Some(made);
         }

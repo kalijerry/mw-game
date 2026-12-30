@@ -32,6 +32,8 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
+    /// 仅主视图符合静止命中复用条件时选用。
+    pub light_hits: Option<RenderPipeline>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
     /// 合批的生物，目标与 `opaque` 相同。只有内置的着色器会画。
@@ -87,6 +89,7 @@ pub(crate) struct Layouts {
     pub(super) lamps: super::lamp_maps::Layout,
     pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
+    pub(super) hit_fallback: Option<Buffer>,
     pub(super) reflection_depth: Option<deferred::reflection_depth::Layout>,
     /// 写几何贴图的管线，第 1 组多两张材质数组。
     solid: PipelineLayout,
@@ -115,7 +118,17 @@ impl Layouts {
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
         let reflection_depth = deferred::reflection_depth::Layout::new(device);
-        let geometry = super::geometry_group::layout(device, reflection_depth.is_some());
+        let geometry_layout =
+            |hits| super::geometry_group::layout(device, reflection_depth.is_some(), hits);
+        let hit_layout = super::hit_history::enabled(device)
+            .then(|| crate::guarded(device, || geometry_layout(true)).ok())
+            .flatten();
+        let hit_fallback = hit_layout
+            .as_ref()
+            .and_then(|_| super::hit_history::buffer(device, [1, 1]));
+        let geometry = hit_layout
+            .filter(|_| hit_fallback.is_some())
+            .unwrap_or_else(|| geometry_layout(false));
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
         let clear = clear_pipelines::layout(device);
@@ -134,6 +147,7 @@ impl Layouts {
             globals: globals.clone(),
             geometry,
             reflection_depth,
+            hit_fallback,
             cast: layout(&[Some(globals), Some(&surfaced), Some(origins)]),
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),

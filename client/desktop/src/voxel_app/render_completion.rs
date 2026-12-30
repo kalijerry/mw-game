@@ -18,7 +18,7 @@ impl Play {
             return Ok(false);
         }
         if let Some(stats) = self.render_completion.pending.take() {
-            self.report_render(stats);
+            crate::trace::window::timed("window.render.probe", || self.report_render(stats));
             if let Some(action) = self.render_completion.settings.take() {
                 crate::probe::timed("ui.action", || self.ui_action(events, action));
             }

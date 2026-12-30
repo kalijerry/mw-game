@@ -7,7 +7,7 @@ use super::{
 
 impl Play {
     pub(super) fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
-        let size = self.window.inner_size();
+        let size = crate::trace::window::timed("window.redraw.size", || self.window.inner_size());
         if self.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(());
         }

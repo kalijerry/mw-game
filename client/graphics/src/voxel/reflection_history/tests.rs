@@ -143,3 +143,47 @@ fn walking_and_daylight_keep_layers_but_cuts_and_new_grids_restart_them() {
     assert!(!history.moving(None));
     assert!(!history.moving(Some(sample(27))));
 }
+
+#[test]
+fn hit_stamps_are_adjacent_only_in_continuously_unchanged_frames() {
+    let scene = stationary();
+    let mut history = History::default();
+    for _ in 0..=super::WARMUP {
+        history.advance_hits(Some(&scene));
+        assert_eq!(history.hit_stamp(), 0);
+    }
+    history.advance_hits(Some(&scene));
+    let first = history.hit_stamp();
+    assert!(first > 1);
+    history.advance_hits(Some(&scene));
+    assert_eq!(history.hit_stamp(), first + 1);
+
+    history.advance_hits(None);
+    assert_eq!(history.hit_stamp(), 0);
+    for _ in 0..=super::WARMUP {
+        history.advance_hits(Some(&scene));
+        assert_eq!(history.hit_stamp(), 0);
+    }
+    history.advance_hits(Some(&scene));
+    assert!(history.hit_stamp() > first + 2);
+}
+
+#[test]
+fn hit_geometry_survives_lighting_changes_but_not_voxel_edits() {
+    let mut scene = stationary();
+    let mut history = History::default();
+    for _ in 0..=(super::WARMUP + 1) {
+        history.advance_hits(Some(&scene));
+    }
+    let before = history.hit_stamp();
+    assert!(before > 1);
+
+    scene.sky = DayCycle::new(0.6).state();
+    scene.held[3] = 0.7;
+    history.advance_hits(Some(&scene));
+    assert_eq!(history.hit_stamp(), before + 1);
+
+    scene.revisions[2] += 1;
+    history.advance_hits(Some(&scene));
+    assert_eq!(history.hit_stamp(), 0);
+}

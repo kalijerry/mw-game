@@ -255,9 +255,13 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
 }
 
 // 沿 `dir` 看过去有多亮。参数同上，`mover` 是这条线上最先碰到的会动的模型，方块挡在它前面时才看不见它。
-fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen) -> Traced {
+fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen, replay: HitReplay, record: u32, layer: f32) -> Traced {
     let there = mover.body.t;
-    let met = walk_grid(start, dir, wide, select(tracing.reach, there, there >= 0.), NO_LAMP);
+    var met = replay.met;
+    if !HIT_REUSE || !replay.valid {
+        met = walk_grid(start, dir, wide, select(tracing.reach, there, there >= 0.), NO_LAMP);
+        if HIT_REUSE && record != HIT_NO_SLOT { hit_record(record, layer, met, start, there); }
+    }
     let block = met.end == MET_BLOCK && !met.unsure;
     if there >= 0. && !(block && dot(met.hit - fract(g.eye_time.xyz) - start, dir) < there) {
         return Traced(body_light(mover.body, start, dir, mover.shown), 1., 0.);

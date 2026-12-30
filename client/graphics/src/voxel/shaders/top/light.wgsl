@@ -140,7 +140,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     sun_pixel = at.xy;
     let p = vec2<i32>(at.xy);
     let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
-    let ahead = ahead_of(textureLoad(depth_map, p, 0));
+    let depth = textureLoad(depth_map, p, 0);
+    let ahead = ahead_of(depth);
     let to = eye_ray(uv) * ahead;
     let shape = textureLoad(shape_map, p, 0);
     let lit = textureLoad(light_map, p, 0);
@@ -164,6 +165,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let kind = select(0u, code - SOAKED, code > SOAKED && code < LOFTY);
     let face = select(normal_of(select(code, 2u, kind > 0u)), n, code >= LOFTY);
     if PATH_REUSE && tracing.stable_reflection > 0. { path_receiver(to, face, n, code, mat); }
+    if HIT_REUSE { hit_receiver(to, shape.xy, mat, shown); }
     let world = to + g.eye_time.xyz;
 
     var skin = Skin(albedo(shown.rgb), n, mat.x, metal, lit.w, brush);
@@ -231,6 +233,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         let strength = smoothstep(0.17, 0.30, skin.rough) * 0.62;
         if path_single { mirror = mix(mirror, gather, strength); }
     }
+    if HIT_REUSE && depth >= 1. { discard; }
     if standing.depth > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
     var c = material_ambient(skin, v, around, mirror, canopy) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
