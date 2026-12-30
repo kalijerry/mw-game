@@ -1,11 +1,11 @@
 //! 最高档的几何贴图：不透明物体先写颜色、形状、受光和材质，再由一个全屏通道统一打光。
 //! 着色器在 `shaders/top/`。全程单采样，锯齿交给时域抗锯齿。
 use super::pipeline_set::Layouts;
-use super::{geometry_group, VoxelRenderer};
+use super::{VoxelRenderer, geometry_group};
 use crate::effect::GeometryInputs;
 use crate::gpu_timer::GpuTimer;
 use crate::grid::VoxelGrid;
-use crate::pipeline::{Output, DEPTH};
+use crate::pipeline::{DEPTH, Output};
 use crate::targets;
 use mw_scene::voxel::daylight::Daylight;
 use wgpu::*;
@@ -74,7 +74,7 @@ pub(super) fn light_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
-    output: Output,
+    (entry, targets): (&str, &[Option<ColorTargetState>]),
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("voxel light"),
@@ -90,8 +90,8 @@ pub(super) fn light_pipeline(
         multisample: Default::default(),
         fragment: Some(FragmentState {
             module,
-            entry_point: Some("light_fs"),
-            targets: &[Some(output.format.into())],
+            entry_point: Some(entry),
+            targets,
             compilation_options: Default::default(),
         }),
         cache: None,
@@ -118,7 +118,7 @@ impl Geometry {
                 .create_view(&Default::default())
         });
         let views: Vec<_> = layers.iter().cloned().chain([depth.clone()]).collect();
-        let group = geometry_group::group(device, &layouts.geometry, &views, None, None);
+        let group = geometry_group::group(device, &layouts.geometry, &views, None, None, None);
         Self {
             size,
             layers,
@@ -134,6 +134,7 @@ impl VoxelRenderer {
     /// 绘制尺寸要变了：放掉按旧尺寸建的贴图和引用着它们的绑定组，下一次画时按需重建。
     pub(crate) fn release_sized(&mut self, device: &Device) {
         self.geometry = None;
+        self.path_frames = Default::default();
         self.clear = None;
         self.spaces.all.values_mut().for_each(|s| s.clear = None);
         self.release_water();

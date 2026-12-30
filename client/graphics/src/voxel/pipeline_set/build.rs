@@ -26,11 +26,14 @@ impl Layouts {
     ) -> Result<PipelineSet, String> {
         crate::guarded(device, || {
             let caps = pack.caps();
-            let source = if caps.deferred {
+            let source: std::borrow::Cow<str> = if caps.deferred {
                 clear_pipelines::source(device, &pack.source).into()
             } else {
                 pack.source.as_str().into()
             };
+            let paths = (pack.is_builtin() && pack.tier == super::super::pack::Tier::Top)
+                .then(|| super::super::path_lighting::Lighting::new(device, self, &source, output))
+                .flatten();
             let module = device.create_shader_module(ShaderModuleDescriptor {
                 label: Some("voxel"),
                 source: ShaderSource::Wgsl(source),
@@ -121,9 +124,14 @@ impl Layouts {
                 } else {
                     make("voxel opaque", world, ("vs", "opaque"), mesh, false)
                 });
-                let light = caps
-                    .deferred
-                    .then(|| job!(deferred::light_pipeline(device, &module, &self.lit, output)));
+                let light = caps.deferred.then(|| {
+                    job!(deferred::light_pipeline(
+                        device,
+                        &module,
+                        &self.lit,
+                        ("light_fs", &[Some(output.format.into())]),
+                    ))
+                });
                 let parts = if caps.deferred {
                     Some(job!(solid("part_solid_vs", posed)))
                 } else {
@@ -192,9 +200,10 @@ impl Layouts {
                     ))
                 });
                 let air = caps.deferred.then(|| {
-                    job!(self
-                        .air
-                        .pipelines(device, &module, &self.lighting, &self.lit, output))
+                    job!(
+                        self.air
+                            .pipelines(device, &module, &self.lighting, &self.lit, output)
+                    )
                 });
                 let shadow = shadowed.then(|| {
                     job!(match caps.deferred {
@@ -243,6 +252,7 @@ impl Layouts {
                 Ok::<_, String>(PipelineSet {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
+                    paths,
                     parts: parts.map(wait).transpose()?,
                     creatures: creatures.map(wait).transpose()?,
                     translucent: wait(translucent)?,

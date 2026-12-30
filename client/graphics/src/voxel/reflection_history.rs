@@ -1,10 +1,10 @@
 //! 静态磨砂反射的采样调度。只保留最近一帧的场景参数，颜色由时域超分累积。
 use super::effects::Effects;
-use super::{pack::Tier, VoxelRenderer};
+use super::{VoxelRenderer, pack::Tier};
+use crate::Frame;
 use crate::grid::{Tracing, VoxelGrid};
 use crate::upscale::Method;
 use crate::view::View;
-use crate::Frame;
 use glam::{DVec3, Mat4};
 use mw_scene::voxel::{environment::EnvironmentPack, sky::SkyState};
 use std::sync::OnceLock;
@@ -60,6 +60,11 @@ impl History {
     }
 }
 
+pub(super) fn legacy_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("MW_REFLECTION_HISTORY").as_deref() == Ok("1"))
+}
+
 impl VoxelRenderer {
     pub(crate) fn prepare_reflection_history(
         &mut self,
@@ -70,8 +75,7 @@ impl VoxelRenderer {
         sky: &SkyState,
         (grid, tracing): (Option<&VoxelGrid>, Tracing),
     ) -> bool {
-        static ENABLED: OnceLock<bool> = OnceLock::new();
-        if !ENABLED.get_or_init(|| std::env::var("MW_REFLECTION_HISTORY").as_deref() == Ok("1")) {
+        if !legacy_enabled() && !super::path_lighting::enabled() {
             return false;
         }
         let sky = self.sky_override.unwrap_or(*sky);

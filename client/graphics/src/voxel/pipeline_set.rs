@@ -1,7 +1,7 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::clear::pipelines::{self as clear_pipelines, ClearPipelines};
-use super::clouds::{cloud_pipeline, PACE, SHADE, SHEET};
+use super::clouds::{PACE, SHADE, SHEET, cloud_pipeline};
 use super::creatures::{CREATURES, JOINTS};
 use super::deferred;
 use super::mirror::FORMAT as MIRROR;
@@ -9,7 +9,7 @@ use super::pack::ShaderPack;
 use super::parts::INSTANCES;
 use super::surface_array;
 use super::water::pipelines::{self as water_pipelines, WaterPipelines};
-use crate::pipeline::{Output, DEPTH};
+use crate::pipeline::{DEPTH, Output};
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
 
@@ -32,6 +32,7 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
+    pub(super) paths: Option<super::path_lighting::Lighting>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
     /// 合批的生物，目标与 `opaque` 相同。只有内置的着色器会画。
@@ -113,7 +114,7 @@ impl Layouts {
             })
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
-        let geometry = super::geometry_group::layout(device);
+        let geometry = super::geometry_group::layout(device, false);
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
         let clear = clear_pipelines::layout(device);

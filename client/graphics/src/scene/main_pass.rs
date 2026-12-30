@@ -39,14 +39,15 @@ impl Renderer {
         let eye = frame.eye.as_vec3();
         let stable_reflection = self.voxel.as_mut().is_some_and(|v| {
             v.use_wide_pipelines(wide);
-            v.prepare_reflection_history(
+            let stable = v.prepare_reflection_history(
                 reflection_method,
                 frame,
                 view,
                 [images.render, images.display],
                 &sky,
                 (self.grid.as_ref(), tracing),
-            )
+            );
+            v.prepare_path_frames(&s.device, images.render, stable)
         });
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.set_far_sea(far_sea);

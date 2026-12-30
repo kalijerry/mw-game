@@ -78,6 +78,7 @@ macro_rules! layered_with {
             "shaders/top/movers.wgsl",
             "shaders/top/reflection.wgsl",
             "shaders/top/reflection_history.wgsl",
+            "shaders/top/path_off.wgsl",
             "shaders/top/indirect.wgsl",
             "shaders/top/contact.wgsl",
             "shaders/top/clear.wgsl",
@@ -127,7 +128,6 @@ pub const BUILTIN_TOP: &str = layered_with!("shaders/top/steps_top.wgsl");
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.
 pub const SHADOW_ENTRY_POINTS: [&str; 1] = ["shadow_vs"];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Baseline,
@@ -140,7 +140,6 @@ pub enum Tier {
     /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。
     Top,
 }
-
 impl Tier {
     /// 内置着色器是不是先写几何贴图再打光的那套画法。
     pub fn layered(self) -> bool {
