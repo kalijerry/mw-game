@@ -36,7 +36,9 @@ fn hit_receiver(to: vec3<f32>, shape: vec2<f32>, mat: vec4<f32>, shown: vec4<f32
     let bend = fwidthFine(geometry);
     let tile = vec2<u32>(sun_pixel) / 8u;
     let block = tile / 2u;
-    let owned = all((tile & vec2(1u)) == (block.yx & vec2(1u)));
+    // 加入组坐标的高位，避免选块和八帧刷新周期重合。每组仍只有一个块持有槽位。
+    let owner = block.yx ^ (block >> vec2(2u));
+    let owned = all((tile & vec2(1u)) == (owner & vec2(1u)));
     let refresh = (u32(max(tracing.turn, 1.)) - 1u + tile.x * 3u + tile.y * 5u) & 7u;
     let rotating = PATH_REUSE && path_surface && tracing.stable_reflection > 0.;
     hit_stable = hit_history.stamp > 0u && owned && (!rotating || refresh == 0u || refresh == 7u)

@@ -81,7 +81,8 @@ pub(super) fn buffer(device: &Device, size: [u32; 2]) -> Option<Buffer> {
 
 pub(super) fn begin(queue: &Queue, buffer: &Buffer, stamp: u32) -> bool {
     static COUNT: OnceLock<bool> = OnceLock::new();
-    let count = stamp != 0 && stamp % 16 < 2 && *COUNT.get_or_init(|| flag("MW_HIT_REUSE_COUNT"));
+    // 与八帧轮换错开，避免探针始终只采到两个相位。
+    let count = stamp != 0 && stamp % 17 < 2 && *COUNT.get_or_init(|| flag("MW_HIT_REUSE_COUNT"));
     let header = [stamp, u32::from(count), 0, 0, 0];
     queue.write_buffer(buffer, 0, bytemuck::cast_slice(&header));
     count
