@@ -1,47 +1,15 @@
 //! 从真实本地权威服务重取一块暂时读不出的地形。
 
-use super::{wait, wait_for_stats, TICKET};
-use mw_net::{LocalConfig, NetSession, PlayerPose, RemoteChunkSource, SessionEvent};
-use mw_network::authority::{create_world, AuthorityConfig, AuthorityGrants, AuthorityService};
-use mw_play::{pack_config_from_requirements, VoxelGame};
-use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, ChunkSource, Coord};
+use super::{cell, open_saved_world, report_pose, wait, wait_for_stats};
+use mw_net::SessionEvent;
+use mw_network::authority::NewWorldSpec;
+use mw_world::ChunkSource;
 
 #[test]
 fn local_nearby_terrain_is_retried_after_the_save_is_readable_again() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path().join("world");
-    let [x, y, z] = create_world(&dir, 2026).unwrap().map(|v| v as Coord);
-    let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
-    let grants = AuthorityGrants::for_owner(&TICKET, "player", near.into()).unwrap();
-    grants.set_owner_view([32, 6]);
-    let service = AuthorityService::open(AuthorityConfig::from_saved(&dir, grants)).unwrap();
-    let requirements = service.requirements().clone();
-
-    let (source, wanted) = RemoteChunkSource::pair();
-    let mut game = VoxelGame::open_remote(
-        &Models::default(),
-        source.clone(),
-        glam::Vec3::ZERO,
-        StreamConfig {
-            radius_h: 32,
-            threads: 1,
-            ..StreamConfig::default()
-        },
-        pack_config_from_requirements(&requirements).unwrap(),
-    )
-    .unwrap();
-    let session = NetSession::connect_local(
-        LocalConfig {
-            service,
-            ticket: TICKET,
-            expected_packs: requirements,
-        },
-        game.registry_arc(),
-        source.clone(),
-        wanted,
-    );
+    let (session, mut game) = open_saved_world(&dir, &NewWorldSpec::new(2026), false);
 
     let mut feet = None;
     wait(&session, "落点和脚下地形", |event| {
@@ -58,15 +26,7 @@ fn local_nearby_terrain_is_retried_after_the_save_is_readable_again() {
         feet.is_some_and(|[x, y, z]| game.is_chunk_loaded(cell([x, y - 0.1, z]).chunk()))
     });
     let feet = feet.unwrap();
-    session.set_pose(Some(PlayerPose {
-        feet,
-        ..PlayerPose::default()
-    }));
-    wait(
-        &session,
-        "服务端确认落点",
-        |event| matches!(event, SessionEvent::Presence { own, .. } if own.feet == feet),
-    );
+    report_pose(&session, feet);
     let target = cell(feet).chunk().offset([2, 0, 0]);
     assert!(!game.is_chunk_loaded(target));
 
@@ -74,7 +34,7 @@ fn local_nearby_terrain_is_retried_after_the_save_is_readable_again() {
     let meta = dir.join("world.txt");
     let aside = dir.join("world.unavailable");
     std::fs::rename(&meta, &aside).unwrap();
-    source.try_generate(target);
+    session.chunk_source().try_generate(target);
     let failed = wait_for_stats(&session, "读盘失败和原因", |stats| {
         stats.unreadable > 0 && stats.unreadable_reason.is_some()
     });
@@ -95,9 +55,4 @@ fn local_nearby_terrain_is_retried_after_the_save_is_readable_again() {
         _ => false,
     });
     assert!(game.is_chunk_loaded(target));
-}
-
-fn cell(at: [f64; 3]) -> BlockPos {
-    let [x, y, z] = at.map(|v| v.floor() as Coord);
-    BlockPos::new(x, y, z)
 }

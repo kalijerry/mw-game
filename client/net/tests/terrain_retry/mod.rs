@@ -1,11 +1,19 @@
 //! 进程内会话应保留静止玩家已经发出的区块需求。
 
+mod reconnect;
 mod unreadable;
 
 use super::*;
-use mw_net::ChunkStats;
-use mw_world::{BlockId, BlockRegistry};
-use std::sync::atomic::{AtomicBool, Ordering};
+use mw_net::{ChunkStats, PlayerPose};
+use mw_network::authority::{create_world_with, NewWorldSpec, OWNER};
+use mw_play::{pack_config_from_requirements, VoxelGame};
+use mw_scene::voxel::models::Models;
+use mw_stream::StreamConfig;
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
+use std::{
+    path::Path,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 const NEIGHBOR: ChunkPos = ChunkPos::new(1, 0, 0);
 const MARKER: LocalPos = LocalPos { x: 4, y: 0, z: 4 };
@@ -185,4 +193,54 @@ fn wait_for_stats(
         );
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+fn open_saved_world(dir: &Path, spec: &NewWorldSpec, cheats: bool) -> (NetSession, VoxelGame) {
+    let [x, y, z] = create_world_with(dir, spec).unwrap().map(|v| v as Coord);
+    let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
+    let grants = AuthorityGrants::for_owner(&TICKET, "player", near.into()).unwrap();
+    grants.set_owner_view([32, 6]);
+    grants.set_host(OWNER, cheats);
+    let service = AuthorityService::open(AuthorityConfig::from_saved(dir, grants)).unwrap();
+    let requirements = service.requirements().clone();
+    let (source, wanted) = RemoteChunkSource::pair();
+    let game = VoxelGame::open_remote(
+        &Models::default(),
+        source.clone(),
+        glam::Vec3::ZERO,
+        StreamConfig {
+            radius_h: 32,
+            threads: 1,
+            ..StreamConfig::default()
+        },
+        pack_config_from_requirements(&requirements).unwrap(),
+    )
+    .unwrap();
+    let session = NetSession::connect_local(
+        LocalConfig {
+            service,
+            ticket: TICKET,
+            expected_packs: requirements,
+        },
+        game.registry_arc(),
+        source,
+        wanted,
+    );
+    (session, game)
+}
+
+fn report_pose(session: &NetSession, feet: [f64; 3]) {
+    session.set_pose(Some(PlayerPose {
+        feet,
+        ..PlayerPose::default()
+    }));
+    wait(session, "服务端确认脚底", |event| {
+        matches!(event, SessionEvent::Presence { own, settled, .. }
+            if own.feet == feet && settled.0 > 0)
+    });
+}
+
+fn cell(at: [f64; 3]) -> BlockPos {
+    let [x, y, z] = at.map(|v| v.floor() as Coord);
+    BlockPos::new(x, y, z)
 }
