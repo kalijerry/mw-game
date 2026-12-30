@@ -71,6 +71,54 @@ fn crown_span(crown: Crown, foot: f32, off: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(top - crown.thick + min(floor(out * 0.6), 1.0), top - min(round, crown.thick));
 }
 
+// 林下的天光与直射各剩多少。按地表落点取样，让投影在粗细网格之间连续。
+fn forest_light(cell: vec2<i32>, point: vec3<f32>) -> vec2<f32> {
+    let span = u.field.z;
+    let local = point.xz - u.field.xy - vec2<f32>(cell) * span;
+    let sun = u.sun.xyz;
+    let flat_sun = length(sun.xz);
+    let along = sun.xz / max(flat_sun, 1e-4);
+    let stretch = flat_sun / max(sun.y, 0.24);
+    let day = smoothstep(0.04, 0.24, sun.y);
+    // 树干最多偏半格方块。限制阴影的长度和宽度，到邻域之外时影响正好归零。
+    let reach = span * 0.8125 * day;
+    var light = vec2<f32>(1.0);
+    for (var z = -1; z <= 1; z++) {
+        for (var x = -1; x <= 1; x++) {
+            let offset = vec2<i32>(x, z);
+            let at = cell + offset;
+            if (any(at < vec2<i32>(0)) || any(at >= vec2<i32>(i32(SIZE)))) { continue; }
+            let center = (vec2<f32>(offset) + 0.5) * span - local;
+            let nearest = center - along * clamp(dot(center, along), 0.0, reach);
+            // 离天光或直射遮蔽的范围都太远，不读贴图。
+            if (dot(center, center) >= 16.0 && dot(nearest, nearest) >= 9.0) { continue; }
+            let crown = crown_of(at);
+            if (crown.top <= 0.0) { continue; }
+            let off = vec2<f32>(offset) * span + crown.trunk - local;
+            let radius = clamp(1.35 + crown.thick * 0.13, 1.55, 2.25);
+            // 单个地面样本估树脚；高度过渡留出相邻阶梯的落差。
+            let foot = land_at(at + vec2<i32>(step(vec2<f32>(0.5 * span), crown.trunk)));
+            let high = foot + crown.top - point.y;
+            let cover = smoothstep(0.0, 3.0, high);
+            let shift = clamp((high - crown.thick * 0.45) * stretch, 0.0, reach);
+            let projected = off - along * shift;
+            let sky_radius = radius + 0.9;
+            let sky = 1.0 - smoothstep(0.3, sky_radius * sky_radius, dot(off, off));
+            let direct = 1.0 - smoothstep(0.2 * radius * radius, radius * radius, dot(projected, projected));
+            light *= vec2<f32>(1.0) - cover * vec2<f32>(0.28 * sky, 0.52 * direct * day);
+        }
+    }
+    return max(light, vec2<f32>(0.68, 0.40));
+}
+
+// 由树干到落点的朝向给整片树冠打光。
+fn crown_normal(cell: vec2<i32>, point: vec2<f32>) -> vec3<f32> {
+    let crown = crown_of(cell);
+    let trunk = u.field.xy + vec2<f32>(cell) * u.field.z + crown.trunk;
+    let off = point - trunk;
+    return normalize(vec3<f32>(off.x, select(1.9, 1.35, crown.pointed), off.y));
+}
+
 // 格里碰上的一面。
 struct Struck {
     found: bool,

@@ -69,12 +69,13 @@ struct Ground {
     albedo: vec3<f32>,   // 线性，水面不用
     wet: bool,
     shade: f32,
+    kind: u32,          // 与 Struck.kind 相同
 }
 
 fn missed() -> Ground { var g: Ground; return g; }
 
 fn on_water(cell: vec2<i32>, dir: vec3<f32>, flat_len: f32, t: f32) -> Ground {
-    return Ground(true, cell, vec3<f32>(0.0, 1.0, 0.0), t * flat_len, t, u.eye.xyz + dir * t, vec3<f32>(0.0), true, 1.0);
+    return Ground(true, cell, vec3<f32>(0.0, 1.0, 0.0), t * flat_len, t, u.eye.xyz + dir * t, vec3<f32>(0.0), true, 1.0, 1u);
 }
 
 @fragment
@@ -113,9 +114,24 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
         // 倒影里碰得到的是更高处的湖，不用给水面通道做记号。
         return Lit(select(sea, vec4<f32>(sea.rgb * kept, kept), u.eye.y < u.main_light.w), depth);
     }
-    let sky = mix(u.sky_side.rgb, u.sky_up.rgb, hit.normal.y * 0.5 + 0.5);
-    let color = hit.albedo * (sky * hit.shade + u.main_light.rgb * max(dot(hit.normal, u.sun.xyz), 0.0));
-    return Lit(vec4<f32>(color * kept, kept), depth);
+    return Lit(vec4<f32>(land_light(hit) * kept, kept), depth);
+}
+
+fn land_light(hit: Ground) -> vec3<f32> {
+    var normal = hit.normal;
+    var light = vec2<f32>(hit.shade, 1.0);
+    var leaf_glow = 0.0;
+    if (hit.kind == 0u) {
+        light = forest_light(hit.cell, hit.at);
+    } else if (hit.kind == 2u) {
+        normal = crown_normal(hit.cell, hit.at.xz);
+        // 暗处保留漫射天光，并给叶面一点透过来的日光。
+        light.x = mix(0.74, 1.0, smoothstep(0.62, 1.0, hit.shade));
+        leaf_glow = 0.10 * max(u.sun.y, 0.0);
+    }
+    let sky = mix(u.sky_side.rgb, u.sky_up.rgb, normal.y * 0.5 + 0.5);
+    let direct = max(dot(normal, u.sun.xyz), 0.0);
+    return hit.albedo * (sky * light.x + u.main_light.rgb * mix(direct, 1.0, leaf_glow) * light.y);
 }
 
 // 朝下的视线越过高度场：看它出界处是不是海，是就按那个海面高度算交点。
@@ -219,7 +235,7 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
                 if (hit.kind == 2u) { albedo = pow(crown_of(here).color, vec3<f32>(2.2)); }
                 let seen = smoothstep(STEPS_SEEN.x, STEPS_SEEN.y, 1.0 / max(hit.t * pixel, 1e-4));
                 let normal = normalize(mix(broad, hit.face, seen));
-                return Ground(true, here, normal, hit.t * flat_len, hit.t, u.eye.xyz + dir * hit.t, albedo, false, hit.shade);
+                return Ground(true, here, normal, hit.t * flat_len, hit.t, u.eye.xyz + dir * hit.t, albedo, false, hit.shade, hit.kind);
             }
             side = select(1, 0, tx.x < tx.y);
             t = exit + 0.02;
