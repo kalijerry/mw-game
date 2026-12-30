@@ -1,3 +1,5 @@
+//! 迁移事务编排：恢复中断日志、备份、隔离损坏文件、转换写回与失败回滚。
+
 use crate::{
     codec, journal,
     plan::{self, Plan, JOURNAL, META},
@@ -130,6 +132,7 @@ fn failure(message: String) -> Report {
     Report::new(Outcome::RolledBack(message))
 }
 
+/// 对给定 [`SaveFs`] 执行完整迁移事务并返回 [`Report`]。
 pub fn migrate(fs: &mut dyn SaveFs, reg: &Registry, t: &Targets, o: &Options) -> Report {
     match journal::recover(fs) {
         Ok(false) => {}
