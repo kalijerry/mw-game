@@ -30,18 +30,28 @@ impl<'a> Parser<'a> {
         self.bytes.get(self.pos).copied()
     }
 
-    fn expect(&mut self, b: u8) -> Result<(), String> {
+    fn eat(&mut self, b: u8) -> bool {
         self.skip_ws();
-        match self.peek() {
-            Some(c) if c == b => {
-                self.pos += 1;
-                Ok(())
-            }
-            other => Err(format!(
-                "偏移 {} 处期待 {:?}，得到 {other:?}",
-                self.pos, b as char
-            )),
+        let hit = self.peek() == Some(b);
+        self.pos += usize::from(hit);
+        hit
+    }
+
+    fn sep(&mut self, close: u8, msg: &str) -> Result<bool, String> {
+        if self.eat(b',') {
+            Ok(false)
+        } else if self.eat(close) {
+            Ok(true)
+        } else {
+            Err(msg.to_owned())
         }
+    }
+
+    fn expect(&mut self, b: u8) -> Result<(), String> {
+        if self.eat(b) {
+            return Ok(());
+        }
+        Err(format!("偏移 {} 处期待 {:?}", self.pos, b as char))
     }
 
     fn parse_val(&mut self) -> Result<Val, String> {
@@ -115,12 +125,8 @@ impl<'a> Parser<'a> {
 
     fn push_utf8(&mut self, s: &mut String) -> Result<(), String> {
         let rest = &self.bytes[self.pos - 1..];
-        let end = (1..=4)
-            .find(|&n| rest.len() >= n && std::str::from_utf8(&rest[..n]).is_ok())
-            .ok_or("无效 UTF-8")?;
-        let ch = std::str::from_utf8(&rest[..end])
-            .ok()
-            .and_then(|t| t.chars().next())
+        let ch = (1..=4)
+            .find_map(|n| std::str::from_utf8(rest.get(..n)?).ok()?.chars().next())
             .ok_or("无效 UTF-8")?;
         self.pos += ch.len_utf8() - 1;
         s.push(ch);
@@ -154,21 +160,13 @@ impl<'a> Parser<'a> {
     fn parse_arr(&mut self) -> Result<Val, String> {
         self.expect(b'[')?;
         let mut out = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
+        if self.eat(b']') {
             return Ok(Val::Arr(out));
         }
         loop {
             out.push(self.parse_val()?);
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(Val::Arr(out));
-                }
-                _ => return Err("数组缺少逗号或 ]".to_owned()),
+            if self.sep(b']', "数组缺少逗号或 ]")? {
+                return Ok(Val::Arr(out));
             }
         }
     }
@@ -176,23 +174,15 @@ impl<'a> Parser<'a> {
     fn parse_obj(&mut self) -> Result<Val, String> {
         self.expect(b'{')?;
         let mut out = BTreeMap::new();
-        self.skip_ws();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
+        if self.eat(b'}') {
             return Ok(Val::Obj(out));
         }
         loop {
             let k = self.parse_str()?;
             self.expect(b':')?;
             out.insert(k, self.parse_val()?);
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b'}') => {
-                    self.pos += 1;
-                    return Ok(Val::Obj(out));
-                }
-                _ => return Err("对象缺少逗号或 }".to_owned()),
+            if self.sep(b'}', "对象缺少逗号或 }")? {
+                return Ok(Val::Obj(out));
             }
         }
     }
@@ -289,9 +279,14 @@ pub fn seed_from_json(text: &str) -> Result<SeedResult, String> {
             stages,
         });
     }
+    let know_all = m
+        .get("know_all")
+        .filter(|v| !matches!(v, Val::Null))
+        .map_or(Ok(false), as_bool)?;
     Ok(SeedResult {
         seed: as_i64(req(m, "seed")?)?,
         target: as_str(req(m, "target")?)?,
+        know_all,
         passed: as_bool(req(m, "passed")?)?,
         first_try_passed: as_bool(req(m, "first_try_passed")?)?,
         attempts,
