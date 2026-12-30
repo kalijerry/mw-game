@@ -104,6 +104,8 @@ impl Horizon {
             entry(4, BindingResource::TextureView(&self.textures.bed_view)),
             entry(6, BindingResource::TextureView(&self.textures.ground_view)),
             entry(7, BindingResource::TextureView(&self.textures.tree_view)),
+            entry(8, BindingResource::TextureView(&self.atlas.view)),
+            entry(9, BindingResource::Sampler(&self.atlas.linear)),
         ];
         match target {
             Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),

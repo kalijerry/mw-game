@@ -19,6 +19,7 @@ pub(crate) struct Uniforms {
     pub(crate) sky_side: [f32; 4],
     pub(crate) main_light: [f32; 4],
     pub(crate) detail: [f32; 4],
+    pub(crate) rings: [f32; 4],
 }
 
 pub(crate) struct Pipeline {
@@ -56,7 +57,8 @@ pub fn source(samples: u32, early: bool) -> String {
         mw_graphics::effect::WATER_BODY,
         include_str!("cell.wgsl"),
         shader
-    )
+    ) + "\n"
+        + include_str!("rings.wgsl")
 }
 
 impl Pipeline {
