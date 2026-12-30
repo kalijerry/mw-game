@@ -251,7 +251,7 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
         game.far_terrain()
             .and_then(|t| outer::Outer::start(t, crate::block_colors::current(), center))
     };
-    let flight = (outer.is_some() && !std::env::var_os("MW_AERIAL").is_some_and(|s| s == "0"))
+    let flight = (outer.is_some() && std::env::var_os("MW_AERIAL").is_none_or(|s| s != "0"))
         .then(|| aerial::Flight::new(terrain));
     STATE.set(Some(State {
         feed,
