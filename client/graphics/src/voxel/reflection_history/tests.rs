@@ -39,24 +39,22 @@ fn stationary() -> Snapshot {
         eye: DVec3::ZERO,
         camera: Mat4::IDENTITY,
         sizes: [[1280, 720], [1920, 1080]],
-        revisions: [1, 2, 3, 4, 5],
+        revisions: [1, 2, 3, 4],
         sky: DayCycle::new(0.5).state(),
         environment: Default::default(),
         effects: Default::default(),
         held: [0.; 4],
         tracing: Default::default(),
         method: Method::Own,
-        parts: 0,
-        lamps: Vec::new(),
     }
 }
 
 fn warmed() -> History {
     let mut history = History::default();
     for _ in 0..12 {
-        history.advance(Some(stationary()), true, false);
+        history.advance(Some(stationary()));
     }
-    assert!(history.advance(Some(stationary()), true, false).0);
+    assert!(history.advance(Some(stationary())));
     history
 }
 
@@ -71,42 +69,57 @@ fn changed_input_demands_full_sampling_on_the_same_frame() {
         |s| s.revisions[1] += 1,
         |s| s.revisions[2] += 1,
         |s| s.revisions[3] += 1,
-        |s| s.revisions[4] += 1,
         |s| s.sky.wet = 0.5,
         |s| s.effects = s.effects.without(super::Effects::LAMP),
         |s| s.environment.ambient_occlusion = Some(0.3),
         |s| s.held[3] = 1.,
         |s| s.tracing.rays = 1,
         |s| s.method = Method::General,
-        |s| s.parts += 1,
     ];
     for (index, change) in changes.iter().enumerate() {
         let mut next = stationary();
         change(&mut next);
         let mut history = warmed();
-        assert!(!history.advance(Some(next), true, false).0, "input {index}");
-        assert!(!history.advance(Some(stationary()), true, false).0);
+        assert!(!history.advance(Some(next)), "input {index}");
+        assert!(!history.advance(Some(stationary())));
     }
 }
 
 #[test]
 fn missing_frame_discards_an_otherwise_matching_view() {
     let mut history = warmed();
-    assert!(!history.advance(None, true, false).0);
-    assert!(!history.advance(Some(stationary()), true, false).0);
+    assert!(!history.advance(None));
+    assert!(!history.advance(Some(stationary())));
 }
 
 #[test]
-fn unchanged_parts_allow_only_path_history() {
+fn walking_and_daylight_keep_layers_but_cuts_and_new_grids_restart_them() {
     let mut history = History::default();
-    for _ in 0..12 {
-        assert!(!history.advance(Some(stationary()), false, true).0);
+    let sample = |frame: u32| {
+        let mut s = stationary();
+        s.camera =
+            Mat4::perspective_rh(1., 1., 0.1, 100.) * Mat4::from_rotation_y(frame as f32 * 0.01);
+        s.eye.x = f64::from(frame) * 0.1;
+        s.sky = DayCycle::new(0.5 + frame as f32 * 0.0001).state();
+        s.revisions[2] += u64::from(frame);
+        s
+    };
+    for frame in 0..12 {
+        assert_eq!(
+            history.moving(Some(sample(frame))),
+            frame > u32::from(super::WARMUP)
+        );
     }
-    assert_eq!(
-        history.advance(Some(stationary()), false, true),
-        (false, true)
-    );
-    let mut changed = stationary();
-    changed.parts += 1;
-    assert_eq!(history.advance(Some(changed), false, true), (false, false));
+    let mut turned = sample(12);
+    turned.camera *= Mat4::from_rotation_y(1.);
+    assert!(!history.moving(Some(turned)));
+    for frame in 13..25 {
+        history.moving(Some(sample(frame)));
+    }
+    assert!(history.moving(Some(sample(25))));
+    let mut replaced = sample(26);
+    replaced.revisions[1] += 1;
+    assert!(!history.moving(Some(replaced)));
+    assert!(!history.moving(None));
+    assert!(!history.moving(Some(sample(27))));
 }

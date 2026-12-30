@@ -93,7 +93,6 @@ pub(super) struct Parts {
     drawn: Option<(usize, u64)>,
     /// 上一帧往阴影图里画过会动的影子，这一帧要先擦掉。
     pub cast_before: bool,
-    pub(super) paths: super::path_lighting::Parts,
 }
 
 impl Parts {
@@ -109,7 +108,6 @@ impl Parts {
             order: 0,
             drawn: None,
             cast_before: false,
-            paths: Default::default(),
         }
     }
 
@@ -125,12 +123,11 @@ impl Parts {
 
     pub fn clear(&mut self) {
         self.runs.clear();
-        self.paths.clear();
     }
 
     /// 换了渲染原点：上一帧的姿态对不上了。
     pub fn forget(&mut self) {
-        self.clear();
+        self.runs.clear();
         self.drawn = None;
     }
 
@@ -165,9 +162,6 @@ impl VoxelRenderer {
     pub fn set_part_shapes(&mut self, device: &Device, meshes: &[MeshPart]) {
         let packed = pack(meshes, &self.layers);
         self.parts.clear();
-        if super::path_lighting::enabled() {
-            self.parts.paths.shapes_changed();
-        }
         self.parts.stock = (!packed.indices.is_empty()).then(|| {
             let buffer = |label, bytes: &[u8], usage| {
                 let buffer = device.create_buffer(&BufferDescriptor {
@@ -200,9 +194,6 @@ impl VoxelRenderer {
         let parts = &mut self.parts;
         parts.runs.clone_from(&frame.runs);
         parts.order = frame.order;
-        if super::path_lighting::enabled() {
-            parts.paths.set_pose(frame);
-        }
         if frame.is_empty() {
             return;
         }

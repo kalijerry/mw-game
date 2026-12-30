@@ -32,7 +32,6 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
-    pub(super) paths: Option<super::path_lighting::Lighting>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
     /// 合批的生物，目标与 `opaque` 相同。只有内置的着色器会画。
@@ -116,7 +115,7 @@ impl Layouts {
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
         let reflection_depth = deferred::reflection_depth::Layout::new(device);
-        let geometry = super::geometry_group::layout(device, reflection_depth.is_some(), false);
+        let geometry = super::geometry_group::layout(device, reflection_depth.is_some());
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
         let clear = clear_pipelines::layout(device);

@@ -17,7 +17,7 @@ const GRID_ATLAS: u32 = 14;
 /// 不步进时绑的空缓冲有多大：放得下每种数组的一项。
 const EMPTY: u64 = 64;
 
-pub(super) fn layout(device: &Device, reflection_depth: bool, paths: bool) -> BindGroupLayout {
+pub(super) fn layout(device: &Device, reflection_depth: bool) -> BindGroupLayout {
     let entry = |binding, sample_type| BindGroupLayoutEntry {
         binding,
         visibility: ShaderStages::FRAGMENT,
@@ -58,24 +58,6 @@ pub(super) fn layout(device: &Device, reflection_depth: bool, paths: bool) -> Bi
     entries.push(traced(GRID_ATLAS - TRACED_BINDING, color));
     if reflection_depth {
         entries.push(entry(reflection_depth::BINDING, plain));
-    }
-    if paths {
-        use super::path_lighting::{CACHE_BINDING, FRAME_BINDING};
-        entries.extend(
-            [
-                (
-                    CACHE_BINDING,
-                    BufferBindingType::Storage { read_only: false },
-                ),
-                (FRAME_BINDING, BufferBindingType::Uniform),
-            ]
-            .map(|(binding, ty)| BindGroupLayoutEntry {
-                binding,
-                visibility: ShaderStages::FRAGMENT,
-                ty: buffer(ty),
-                count: None,
-            }),
-        );
     }
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("geometry layers"),
@@ -148,7 +130,6 @@ pub(super) fn group(
     indirect: Option<&TextureView>,
     traced: Option<&Traced>,
     reflection_depth: Option<&TextureView>,
-    paths: Option<[&Buffer; 2]>,
 ) -> BindGroup {
     let dark = indirect.is_none().then(|| no_indirect(device));
     let nothing = traced.is_none().then(|| Traced::nothing(device));
@@ -191,15 +172,6 @@ pub(super) fn group(
             resource: BindingResource::TextureView(&t.atlas),
         });
     }
-    if let Some(paths) = paths {
-        use super::path_lighting::{CACHE_BINDING, FRAME_BINDING};
-        entries.extend([CACHE_BINDING, FRAME_BINDING].into_iter().zip(paths).map(
-            |(binding, buffer)| BindGroupEntry {
-                binding,
-                resource: buffer.as_entire_binding(),
-            },
-        ));
-    }
     device.create_bind_group(&BindGroupDescriptor {
         label: Some("geometry layers"),
         layout,
@@ -225,7 +197,6 @@ impl super::VoxelRenderer {
                 indirect,
                 traced.as_ref(),
                 geometry.reflection_depth_view(&self.layouts),
-                None,
             )
         })
     }

@@ -55,7 +55,6 @@ mod pack_tiles;
 mod par;
 mod particles;
 pub(crate) mod parts;
-mod path_lighting;
 mod peeks;
 pub(crate) mod pipeline_set;
 mod pipelines;
@@ -165,7 +164,6 @@ pub struct VoxelRenderer {
     /// 上面两份模型在金属、积水、玻璃这些反光面里的样子。
     movers: movers::Movers,
     reflection_history: reflection_history::History,
-    path_frames: path_lighting::Frames,
     parts: parts::Parts,
     creatures: creatures::Creatures,
     groups: [BindGroup; 3],

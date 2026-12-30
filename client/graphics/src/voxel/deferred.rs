@@ -78,20 +78,6 @@ pub(super) fn light_pipeline(
     layout: &PipelineLayout,
     output: Output,
 ) -> RenderPipeline {
-    light_pipeline_for(
-        device,
-        module,
-        layout,
-        ("light_fs", &[Some(output.format.into())]),
-    )
-}
-
-pub(super) fn light_pipeline_for(
-    device: &Device,
-    module: &ShaderModule,
-    layout: &PipelineLayout,
-    (entry, targets): (&str, &[Option<ColorTargetState>]),
-) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("voxel light"),
         layout: Some(layout),
@@ -106,8 +92,8 @@ pub(super) fn light_pipeline_for(
         multisample: Default::default(),
         fragment: Some(FragmentState {
             module,
-            entry_point: Some(entry),
-            targets,
+            entry_point: Some("light_fs"),
+            targets: &[Some(output.format.into())],
             compilation_options: Default::default(),
         }),
         cache: None,
@@ -160,7 +146,6 @@ impl Geometry {
                         .as_ref()
                         .map(|layout| &layout.fallback)
                 }),
-            None,
         );
         Self {
             size,
@@ -193,7 +178,6 @@ impl VoxelRenderer {
     /// 绘制尺寸要变了：放掉按旧尺寸建的贴图和引用着它们的绑定组，下一次画时按需重建。
     pub(crate) fn release_sized(&mut self, device: &Device) {
         self.geometry = None;
-        self.path_frames = Default::default();
         self.clear = None;
         self.spaces.all.values_mut().for_each(|s| s.clear = None);
         self.release_water();

@@ -170,9 +170,3 @@ pub(in crate::voxel) fn pipelines(
         ),
     }
 }
-
-#[cfg(test)]
-pub(in crate::voxel) fn prepare_source(source: &str, dual: bool, reflection_depth: bool) -> String {
-    let source = deferred::reflection_depth::shader_source(source, reflection_depth);
-    prepare(dual, &source)
-}

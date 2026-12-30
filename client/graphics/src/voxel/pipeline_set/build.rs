@@ -26,16 +26,11 @@ impl Layouts {
     ) -> Result<PipelineSet, String> {
         crate::guarded(device, || {
             let caps = pack.caps();
-            let source: std::borrow::Cow<str> = if caps.deferred {
+            let source = if caps.deferred {
                 clear_pipelines::source(device, &pack.source).into()
             } else {
                 pack.source.as_str().into()
             };
-            let paths = (pack.is_builtin() && pack.tier == super::super::pack::Tier::Top)
-                .then(|| {
-                    super::super::path_lighting::Lighting::new(device, self, &pack.source, output)
-                })
-                .flatten();
             let module = device.create_shader_module(ShaderModuleDescriptor {
                 label: Some("voxel"),
                 source: ShaderSource::Wgsl(source),
@@ -248,7 +243,6 @@ impl Layouts {
                 Ok::<_, String>(PipelineSet {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
-                    paths,
                     parts: parts.map(wait).transpose()?,
                     creatures: creatures.map(wait).transpose()?,
                     translucent: wait(translucent)?,

@@ -13,7 +13,7 @@ pub(super) use beams::BeamBounds;
 mod tests;
 
 /// 点光向所有方向发光，聚光从内锥到外锥平滑衰减。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub enum Beam {
     /// 点光。
     Point,
@@ -29,7 +29,7 @@ pub enum Beam {
 }
 
 /// 一盏只影响画面的灯。颜色和强度使用线性值。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct LocalLight {
     /// 调用方分配的稳定编号，同一批内唯一，用于同分时稳定选灯。
     pub id: u64,

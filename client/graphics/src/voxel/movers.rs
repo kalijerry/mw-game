@@ -49,7 +49,6 @@ pub(super) struct Movers {
     buffer: Buffer,
     /// 缓冲里现在有没有面。
     filled: bool,
-    unseen_revision: u64,
 }
 
 impl Movers {
@@ -64,7 +63,6 @@ impl Movers {
                 mapped_at_creation: false,
             }),
             filled: false,
-            unseen_revision: 0,
         }
     }
 
@@ -75,27 +73,11 @@ impl Movers {
     /// 换掉一份网格里的面。`meshes` 的坐标已经减过渲染原点。
     pub fn take(&mut self, which: Which, meshes: &[ChunkMesh], layers: &LayerTable) {
         let quads = &mut self.quads[which as usize];
-        let next = || meshes.iter().flat_map(|m| quad::of_mesh(m, layers));
-        if matches!(which, Which::Unseen) && super::path_lighting::enabled() {
-            if !quads.iter().copied().eq(next()) {
-                self.unseen_revision = self.unseen_revision.wrapping_add(1);
-                quads.clear();
-                quads.extend(next());
-            }
-        } else {
-            quads.clear();
-            quads.extend(next());
-        }
-    }
-
-    pub fn unseen_revision(&self) -> u64 {
-        self.unseen_revision
+        quads.clear();
+        quads.extend(meshes.iter().flat_map(|m| quad::of_mesh(m, layers)));
     }
 
     pub fn clear(&mut self) {
-        if !self.quads[Which::Unseen as usize].is_empty() {
-            self.unseen_revision = self.unseen_revision.wrapping_add(1);
-        }
         self.quads.iter_mut().for_each(Vec::clear);
     }
 

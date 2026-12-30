@@ -3,13 +3,6 @@
 use super::*;
 
 impl VoxelRenderer {
-    pub(crate) fn diagnostic_pipeline(&self, format: TextureFormat) -> Option<&RenderPipeline> {
-        self.diagnostic_light
-            .as_ref()
-            .filter(|test| test.format == format)
-            .map(|test| &test.pipeline)
-    }
-
     /// 把不透明区块画进几何贴图。`clear` 为假时接着上一遍画；`models` 表示连动态模型一起画。
     pub(crate) fn draw_solid(
         &self,
@@ -81,31 +74,7 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let test = self.diagnostic_pipeline(color.texture().format());
-        let path = self
-            .active()
-            .paths
-            .as_ref()
-            .filter(|_| test.is_none())
-            .and_then(|paths| {
-                self.path_frames
-                    .buffers(encoder)
-                    .map(|buffers| (paths, buffers))
-            });
-        let fresh = if let Some((paths, buffers)) = path {
-            let traced = grid.map(|g| self.surfaces.traced(g, self.movers.buffer()));
-            Some(geometry_group::group(
-                device,
-                &paths.geometry,
-                &geometry.views,
-                indirect,
-                traced.as_ref(),
-                geometry.reflection_depth_view(&self.layouts),
-                Some(buffers),
-            ))
-        } else {
-            self.read_geometry(device, indirect, grid)
-        };
+        let fresh = self.read_geometry(device, indirect, grid);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -113,7 +82,7 @@ impl VoxelRenderer {
                 view: color,
                 resolve_target: None,
                 ops: Operations {
-                    load: LoadOp::Clear(Color::TRANSPARENT),
+                    load: LoadOp::Clear(Color::BLACK),
                     store: StoreOp::Store,
                 },
             })],
@@ -124,11 +93,11 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        let pipeline = path
-            .map(|(paths, _)| &paths.pipeline)
-            .or(test)
-            .unwrap_or(pipeline);
-        pass.set_pipeline(pipeline);
+        let test = self
+            .diagnostic_light
+            .as_ref()
+            .filter(|test| test.format == color.texture().format());
+        pass.set_pipeline(test.map_or(pipeline, |test| &test.pipeline));
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         if let Some(lamps) = &shadow.lamps {

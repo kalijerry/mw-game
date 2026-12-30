@@ -56,8 +56,6 @@ fn every_shader_the_renderer_builds_is_valid() {
     sources.push(include_str!("voxel/shaders/count.wgsl").to_owned());
     // 最高档按显卡去掉一部分行，两种写法上面都校验过，这里拿没去掉之前的来找文件。
     sources.push(crate::voxel::pack::BUILTIN_TOP.to_owned());
-    // 反射路径片段在运行时拼进打光着色器，拼好的版本由 `voxel::path_lighting` 的用例校验。
-    sources.push(include_str!("voxel/shaders/top/path_reuse.wgsl").to_owned());
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let missing = unlisted(&src, &sources).expect("读源码目录");
     assert!(

@@ -131,10 +131,6 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
-    return shade_pixel(at);
-}
-
-fn shade_pixel(at: vec4<f32>) -> vec4<f32> {
     sun_pixel = at.xy;
     let p = vec2<i32>(at.xy);
     let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
@@ -160,6 +156,7 @@ fn shade_pixel(at: vec4<f32>) -> vec4<f32> {
     }
     let kind = select(0u, code - SOAKED, code > SOAKED && code < LOFTY);
     let face = select(normal_of(select(code, 2u, kind > 0u)), n, code >= LOFTY);
+    if PATH_REUSE && tracing.stable_reflection > 0. { path_receiver(to, face, n, code, mat, metal); }
     let world = to + g.eye_time.xyz;
 
     var skin = Skin(albedo(shown.rgb), n, mat.x, metal, lit.w, brush);
