@@ -4,6 +4,7 @@
 //! 送料收料见 `machines.rs`，对外接口见 `api.rs`。
 
 mod api;
+mod forming_preview;
 mod fresh;
 mod machines;
 mod save;

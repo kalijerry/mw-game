@@ -43,7 +43,12 @@ pub struct OrderLine {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OrderPage {
     Amount,
-    Plan { lines: Vec<PlanLine>, ready: bool },
+    Plan {
+        lines: Vec<PlanLine>,
+        ready: bool,
+        /// 同一成型车间按计划顺序的换模次数与等待游戏毫秒。
+        forming_wait: Option<(u32, u32)>,
+    },
     Jobs(Vec<OrderLine>),
 }
 
@@ -152,7 +157,21 @@ impl OrderScreen {
     }
 
     pub fn show_plan(&mut self, lines: Vec<PlanLine>, ready: bool) {
-        self.page = OrderPage::Plan { lines, ready };
+        self.show_plan_with_forming_wait(lines, ready, None);
+    }
+
+    /// 显示计划及可用的成型车间换模预览。
+    pub fn show_plan_with_forming_wait(
+        &mut self,
+        lines: Vec<PlanLine>,
+        ready: bool,
+        forming_wait: Option<(u32, u32)>,
+    ) {
+        self.page = OrderPage::Plan {
+            lines,
+            ready,
+            forming_wait: forming_wait.filter(|&(changes, _)| ready && changes > 0),
+        };
         self.first = 0;
     }
 
@@ -235,9 +254,16 @@ impl OrderScreen {
 
     /// 可见第 `row` 行。
     pub fn row_rect(&self, row: usize) -> Rect {
+        let top = match &self.page {
+            OrderPage::Plan {
+                forming_wait: Some(_),
+                ..
+            } => 48.0,
+            _ => 30.0,
+        };
         Rect::new(
             self.rect.x + PAD,
-            self.rect.y + 30.0 + row as f32 * ROW,
+            self.rect.y + top + row as f32 * ROW,
             WIDTH - 2.0 * PAD,
             ROW - 4.0,
         )

@@ -14,7 +14,8 @@ pub const FORMING_CHANGING: u8 = 66;
 impl FactoryState {
     /// 预览位于 `pos` 的成型车间顺序完成各配方的换模次数和累计等待毫秒。
     pub fn forming_preview(&self, pos: BlockPos, recipes: &[u32]) -> Option<(u64, u64)> {
-        self.process.forming_preview(pos, recipes)
+        self.process
+            .forming_preview(pos, recipes, self.industry.now_ms())
     }
 
     pub(super) fn forming_reason(&self, pos: BlockPos) -> Option<(u8, String)> {

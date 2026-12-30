@@ -5,3 +5,4 @@ item.forming_mold_shape = Forming Die
 play.forming.missing = Install {name} in the supply port above the controller
 play.forming.draining = 1 mold change after current batches finish ({ms} ms)
 play.forming.changing = 1 mold change in progress ({ms} ms remaining)
+ui.order.plan.forming_wait = Planned mold changes {n} · Wait {ms} ms

@@ -233,18 +233,28 @@ impl ProcessSite {
     }
 
     /// 预览同一车间顺序加工这些配方的换模次数和合计游戏毫秒。
-    /// 首次装模不计等待。未知配方或非成型车间返回空。
-    pub fn forming_preview(&self, pos: BlockPos, recipes: &[u32]) -> Option<(u64, u64)> {
+    /// 首次装模不计等待，正在换到首道配方的模具时只计余量。
+    /// 未知配方或未成形的成型车间返回空。
+    pub fn forming_preview(&self, pos: BlockPos, recipes: &[u32], now: u64) -> Option<(u64, u64)> {
         let state = self.shared.read().unwrap_or_else(|e| e.into_inner());
-        let forming = state.units.get(&pos)?.forming.as_ref()?;
+        let unit = state.units.get(&pos).filter(|unit| unit.formed)?;
+        let forming = unit.forming.as_ref()?;
         let mut current = forming.active;
         let mut changes = 0_u64;
-        for recipe in recipes {
+        let mut wait_ms = 0_u64;
+        for (index, recipe) in recipes.iter().enumerate() {
             let next = *forming.catalog.recipes.get(recipe)?;
-            changes += u64::from(needs_change(current, next));
+            if needs_change(current, next) {
+                changes += 1;
+                let wait = forming
+                    .change
+                    .filter(|change| index == 0 && change.target == next)
+                    .map_or(CHANGE_MS, |change| change.ready_at.saturating_sub(now));
+                wait_ms = wait_ms.saturating_add(wait);
+            }
             current = Some(next);
         }
-        Some((changes, changes.saturating_mul(CHANGE_MS)))
+        Some((changes, wait_ms))
     }
 
     /// 当前选中的作业是否需要模具、等待清空工位或等待换模完成。

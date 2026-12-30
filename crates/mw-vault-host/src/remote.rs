@@ -10,7 +10,8 @@ use mw_vault::terminal::Terminal;
 use mw_world::{BlockAccess, BlockPos};
 use std::collections::BTreeMap;
 
-const VERSION: u32 = 4;
+const BASE_VERSION: u32 = 4;
+const FORMING_WAIT_VERSION: u32 = 5;
 /// 一次回复最多带的库存行数，超出时置 [`TerminalView::truncated`]。
 pub const MAX_LINES: usize = 2000;
 /// 库存行合计的字节上限。带数据的资源名长，整份回复要装得进一次查询。
@@ -84,7 +85,12 @@ impl TerminalView {
     /// 编码为字节。
     pub fn encode(&self) -> Vec<u8> {
         let mut w = Writer::new();
-        w.u32(VERSION).u32(u32::from(self.truncated));
+        let version = if self.plan.as_ref().is_some_and(|p| p.forming_wait.is_some()) {
+            FORMING_WAIT_VERSION
+        } else {
+            BASE_VERSION
+        };
+        w.u32(version).u32(u32::from(self.truncated));
         w.u32(self.lines.len() as u32);
         for l in &self.lines {
             w.bytes(l.key.as_bytes())
@@ -119,7 +125,8 @@ impl TerminalView {
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         let text = |b: &[u8]| String::from_utf8(b.to_vec()).map_err(|e| e.to_string());
         let mut r = Reader::new(bytes);
-        if r.u32()? != VERSION {
+        let version = r.u32()?;
+        if version != BASE_VERSION && version != FORMING_WAIT_VERSION {
             return Err("库网内容版本不认识".into());
         }
         let truncated = r.u32()? != 0;
@@ -154,8 +161,9 @@ impl TerminalView {
             });
         }
         let plan = match r.u32()? {
-            0 => None,
-            _ => Some(RemotePlan::read(&mut r)?),
+            0 if version == BASE_VERSION => None,
+            0 => return Err("缺少成型车间所在的订单计划".into()),
+            _ => Some(RemotePlan::read(&mut r, version == FORMING_WAIT_VERSION)?),
         };
         let page = match r.u32()? {
             0 => None,
