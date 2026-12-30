@@ -30,6 +30,8 @@ fn join_distance(dir: vec2<f32>, reach: f32) -> f32 {
 
 // 四个首圈步幅内接回粗层。只在这段读取一次细场的四角，不把树冠当成山脊。
 const JOIN_WIDTH = 256.;
+const JOIN_COLOR_WIDTH = 24.;
+const WATER_HEIGHT_TOLERANCE = 0.125;
 struct Join {
     start: f32,
     cell: vec2<i32>,
@@ -53,13 +55,6 @@ fn join_at(axis: vec2<f32>, start: f32, d: f32) -> Join {
     let water = max(max(corners.water.x, corners.water.y), max(corners.water.z, corners.water.w));
     out.top = max(land, water);
     out.wet = water > land;
-    if (out.wet) {
-        // 复用刚读的水位，选最高的水面角来接颜色。
-        let first = select(vec2<i32>(1, 1), vec2<i32>(0, 1), water == corners.water.z);
-        let row = select(first, vec2<i32>(1, 0), water == corners.water.y);
-        let corner = select(row, vec2<i32>(0), water == corners.water.x);
-        out.cell = clamped(out.cell + corner);
-    }
     return out;
 }
 
@@ -85,7 +80,25 @@ fn band_stride(d: f32) -> f32 {
     return select(64., select(256., 1024., d >= 16384.), d >= 4096.);
 }
 
-fn beyond(dir: vec3<f32>, reach: f32, sea: bool) -> Ground {
+struct Entry { d: f32, found: bool }
+
+fn coarse_entry(axis: vec2<f32>, slope_y: f32, start: f32, coarse: f32) -> Entry {
+    // 显式粗档只核对撞在接缝入口的射线，用最近的一格辨认悬空的侧壁。
+    let p = (u.eye.xz - u.field.xy + axis * max(start - 0.02, 0.)) / u.field.z;
+    if (any(p < vec2(0.)) || any(p >= vec2(SIZE))) { return Entry(start, true); }
+    let h = metres(textureLoad(ground, clamped(vec2<i32>(floor(p + 0.5))), 0).rg);
+    let fine = max(h.x, h.y);
+    let gap = u.eye.y + slope_y * start - fine;
+    if (gap <= 0.5) { return Entry(start, true); }
+
+    // 用端点连成坡，直接算交点。飞过整个坡仍未碰上时，接着追踪粗地表。
+    let end = start + clamp((coarse - fine) * 2., 32., JOIN_WIDTH);
+    let close = band_at(u.eye.xz + axis * end, end).a - (u.eye.y + slope_y * end);
+    if (close < 0.) { return Entry(end, false); }
+    return Entry(mix(start, end, gap / (gap + close)), true);
+}
+
+fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
     let flat = length(dir.xz);
     if (flat < 1e-4) { return missed(); }
     let axis = dir.xz / flat;
@@ -99,7 +112,8 @@ fn beyond(dir: vec3<f32>, reach: f32, sea: bool) -> Ground {
     }
     if (d > 65536.) { return missed(); }
     let base = u.eye.y + slope_y * d;
-    let high = max(u.rings.z, u.field.w);
+    let full_join = top_pass || u.detail.y <= 0.;
+    let high = select(u.rings.z, max(u.rings.z, u.field.w), full_join);
     if (slope_y >= 0. && base > high) { return missed(); }
     if (slope_y < 0. && u.eye.y + 65536. * slope_y > high) { return missed(); }
     // 先解析跳至整张图的上界，再依距离同步放宽步幅。
@@ -109,29 +123,50 @@ fn beyond(dir: vec3<f32>, reach: f32, sea: bool) -> Ground {
         let stride = band_stride(entry);
         d = max(d, floor(entry / stride) * stride);
     }
-    let anchor = join_at(axis, start, d);
+    var anchor: Join;
+    if (full_join) { anchor = join_at(axis, start, d); }
     var back = d;
     // 最坏从零开始取样，三圈各至多 64、48、48 步，加上起终点。
     for (var i = 0; i < 162; i++) {
         let p = u.eye.xz + axis * d;
         let ground = band_at(p, d);
         let y = u.eye.y + slope_y * d;
-        if (y <= joined_height(anchor, d, ground.a)) {
+        var height = ground.a;
+        if (full_join) { height = joined_height(anchor, d, height); }
+        if (y <= height) {
+            if (!full_join && d == start) {
+                let seam = coarse_entry(axis, slope_y, d, ground.a);
+                d = seam.d;
+                back = d;
+                if (!seam.found) {
+                    let stride = band_stride(d);
+                    d = min((floor(d / stride) + 1.) * stride, 65536.);
+                    continue;
+                }
+            }
             // 回退细分首次穿越的一小段，消除山脊前后移动时的阶梯。
-            for (var k = 0; k < 4; k++) {
-                let mid = (back + d) * 0.5;
-                let h = joined_height(anchor, mid, band_at(u.eye.xz + axis * mid, mid).a);
-                if (u.eye.y + slope_y * mid > h) { back = mid; } else { d = mid; }
+            if (back < d) {
+                for (var k = 0; k < 4; k++) {
+                    let mid = (back + d) * 0.5;
+                    var h = band_at(u.eye.xz + axis * mid, mid).a;
+                    if (full_join) { h = joined_height(anchor, mid, h); }
+                    if (u.eye.y + slope_y * mid > h) { back = mid; } else { d = mid; }
+                }
             }
             let at = u.eye.xz + axis * d;
             let v = band_at(at, d);
             let t = band_depth(d / flat);
-            let weight = join_weight(anchor, d);
-            let wet = mix(select(0.125, -1., anchor.wet), v.r, weight) < -0.4;
-            if (sea && wet) {
-                var water = on_water(vec2(-1), dir, flat, t);
-                water.flat_distance = d;
-                return water;
+            if (top_pass) {
+                // 只有还贴着细场或粗场水位的部分才画水面，接缝里的斜坡照常画实地。
+                let weight = join_weight(anchor, d);
+                let height = mix(anchor.top, v.a, weight);
+                let coarse_water = v.r < -0.4 && abs(height - v.a) <= WATER_HEIGHT_TOLERANCE;
+                let fine_water = weight < 1. && anchor.wet && abs(height - anchor.top) <= WATER_HEIGHT_TOLERANCE;
+                if (coarse_water || fine_water) {
+                    var water = on_water(vec2(-1), dir, flat, t);
+                    water.flat_distance = d;
+                    return water;
+                }
             }
             let w = max(32., d / 64.);
             let hx = band_at(at + vec2(w, 0.), d).a;
@@ -144,20 +179,19 @@ fn beyond(dir: vec3<f32>, reach: f32, sea: bool) -> Ground {
             let slope_color = vec3(0.057, 0.091, 0.121) + gray * vec3(0.15, 0.18, 0.22);
             let fade = 0.52 + 0.44 * smoothstep(1800., 6000., d);
             var albedo = mix(rgb * 0.64, slope_color, fade);
-            if (weight < 1.) {
-                let block = anchor.fraction * u.field.z;
-                var fine = vec3(0., 1., 0.);
-                var tint = vec3(0.);
-                if (anchor.wet) {
-                    tint = textureLoad(colors, anchor.cell, 0).rgb;
-                } else {
-                    fine = slope(anchor.cell, block);
-                    tint = ground_color(anchor.cell, block, anchor.top - 0.01);
+            // 叠画通道只衔接几何，沿用粗地表的色和法线。
+            if (top_pass && d < anchor.start + JOIN_WIDTH) {
+                let offset = d - anchor.start;
+                let s = clamp(offset / JOIN_WIDTH, 0., 1.);
+                let change = 1.5 * s * (1. - s) * (v.a - anchor.top) / JOIN_WIDTH;
+                lean -= vec3(axis.x, 0., axis.y) * change;
+                // 只在出口附近取细场地色，避免把一个取样点沿坡拖成长条。
+                if (offset < JOIN_COLOR_WIDTH) {
+                    let block = anchor.fraction * u.field.z;
+                    let tint = ground_color(anchor.cell, block, anchor.top - 0.01);
+                    let tint_weight = 1. - smoothstep(0., JOIN_COLOR_WIDTH, offset);
+                    albedo = mix(albedo, pow(tint, vec3(2.2)), tint_weight);
                 }
-                let s = clamp((d - anchor.start) / JOIN_WIDTH, 0., 1.);
-                let change = 6. * s * (1. - s) * (v.a - anchor.top) / JOIN_WIDTH;
-                lean = mix(fine / fine.y, lean, weight) - vec3(axis.x, 0., axis.y) * change;
-                albedo = mix(pow(tint, vec3(2.2)), albedo, weight);
             }
             return Ground(true, vec2(0), normalize(lean), d, t, u.eye.xyz + dir * t, albedo, false, 1.);
         }
