@@ -51,6 +51,7 @@ impl VaultNet {
         }
         let mut orders = std::mem::take(&mut self.orders);
         let providers = self.providers.clone();
+        let blocking_ports = std::mem::take(&mut self.blocking_feed_ports);
         let mut busy: BTreeSet<MachineId> = orders
             .list
             .iter()
@@ -83,7 +84,8 @@ impl VaultNet {
             ));
             let running = o.engine.job(JOB).is_some_and(|j| j.state == State::Running);
             o.engine.advance(o.engine.now_ms() + dt_ms, &mut stock);
-            let mut ends = Machines::new(factory.as_deref_mut(), world, &providers, items, others);
+            let mut ends = Machines::new(factory.as_deref_mut(), world, &providers, items, others)
+                .with_blocking_ports(&blocking_ports);
             o.dispatch.tick(&mut o.engine, &mut ends, &mut stock);
             for m in o.dispatch.take_reclaim() {
                 orders.reclaim.insert(m, o.term);
@@ -127,6 +129,7 @@ impl VaultNet {
         let extra = orders.finished.len().saturating_sub(FINISHED_KEPT);
         orders.finished.drain(..extra);
         self.orders = orders;
+        self.blocking_feed_ports = blocking_ports;
     }
 }
 
