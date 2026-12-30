@@ -41,6 +41,7 @@ impl Overlay {
         let state = self.net.get_or_insert_with(NetHudState::connecting);
         let mut social = state.social.borrow_mut();
         social.friends = friends;
+        social.friends.sync_online(&self.chat.names.players);
         social.error = None;
         social.open = true;
     }
@@ -58,6 +59,7 @@ impl Overlay {
         if let Some(net) = &self.net {
             let mut s = net.social.borrow_mut();
             s.friends = friends;
+            s.friends.sync_online(&self.chat.names.players);
             s.draft_friend.clear();
         }
     }
@@ -67,5 +69,36 @@ impl Overlay {
         if let Some(net) = &self.net {
             net.social.borrow_mut().error = error;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_ui::social::FriendBook;
+
+    #[test]
+    fn friends_follow_roster_events_and_edits_without_a_host_query() {
+        let mut overlay = Overlay::new(None);
+        let mut book = FriendBook::default();
+        book.add("Lin", "").unwrap();
+        let counts = |o: &Overlay| o.net.as_ref().unwrap().social.borrow().friends.counts();
+
+        overlay.set_net_roster(7, vec![(2, "lin".into()), (3, String::new())]);
+        assert_eq!(overlay.chat.names.players, ["lin"]);
+        overlay.open_social_with(book.clone());
+        assert_eq!(counts(&overlay), (1, 1));
+
+        // 场景修订号不变也可能有人进出。编辑好友应立即用已有名单。
+        overlay.set_net_roster(7, vec![(4, "小溪".into())]);
+        assert_eq!(counts(&overlay), (0, 1));
+        book.add("小溪", "").unwrap();
+        overlay.set_social_friends(book.clone());
+        assert_eq!(counts(&overlay), (1, 2));
+
+        overlay.close_social();
+        overlay.set_net_roster(7, vec![]);
+        overlay.open_social_with(book);
+        assert_eq!(counts(&overlay), (0, 2));
     }
 }

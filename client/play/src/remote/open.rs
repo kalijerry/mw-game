@@ -4,6 +4,7 @@
 //! 都登记为“可能的机器”，由宿主向服务端查询；服务端说那里没有机器就什么也不开。
 
 use crate::{Survival, VoxelGame};
+use mw_actions::enchant::{station_block, EnchantStation};
 use mw_player::UseAction;
 use mw_player::{FrameInput, FrameOutput};
 use mw_world::{BlockPos, BlockRegistry};
@@ -23,6 +24,8 @@ pub(crate) struct WindowAsk {
     pub tank: Option<BlockPos>,
     /// 库网终端：待服务端回内容。
     pub vault: Option<BlockPos>,
+    /// 铭刻台、熔铸台或祛魔盆。
+    pub enchant: Option<(BlockPos, EnchantStation)>,
 }
 
 impl WindowAsk {
@@ -32,6 +35,7 @@ impl WindowAsk {
             .iter()
             .all(Option::is_none)
             && !self.bench
+            && self.enchant.is_none()
     }
 }
 
@@ -72,6 +76,8 @@ impl VoxelGame {
             ask.furnace = Some(at);
         } else if self.registry.lookup("base:workbench") == Some(id) {
             ask.bench = true;
+        } else if let Some(station) = self.enchant_station(id) {
+            ask.enchant = Some((at, station));
         } else if let Some(tank) = self.tank_here(at).then_some(at).or_else(|| self.gauge(at)) {
             ask.tank = Some(tank);
         } else if self.vault_here(id) {
@@ -84,6 +90,15 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
+    /// 这种方块是哪一种铭刻设施。
+    fn enchant_station(&self, id: mw_world::BlockId) -> Option<EnchantStation> {
+        use EnchantStation::{DisenchantBasin, FusionForge, InscriptionTable};
+        let name = &self.registry.def(id)?.name;
+        [InscriptionTable, FusionForge, DisenchantBasin]
+            .into_iter()
+            .find(|&kind| name == station_block(kind))
+    }
+
     /// 这种方块有没有站点页；工厂包没编进来时永远没有。
     pub(crate) fn site_here(&self, id: mw_world::BlockId) -> bool {
         #[cfg(feature = "factory")]

@@ -52,6 +52,10 @@ fn is_bone_mealable(name: &str) -> bool {
         )
 }
 
+fn compostable(key: &str) -> bool {
+    mw_mod_voxel_sim::compost_chance_permille(key).is_some()
+}
+
 impl VoxelGame {
     /// 转发农耕（含 `farm` 开启时的原有逻辑）以及纯底座的骨粉、堆肥桶、锄地、种植与采摘右键。
     pub(crate) fn pick_remote_base_farming(
@@ -83,6 +87,15 @@ impl VoxelGame {
         else {
             return false;
         };
+        if name == "base:composter" && !held.as_deref().is_some_and(compostable) {
+            // 桶还有机器窗口：空手或拿着不能堆肥的东西时不占掉这一下。腐熟了权威端照样收取；
+            // 用扫过那一类命令，没腐熟被拒时不弹提示。
+            if input.use_pressed {
+                let at = [pos.x, pos.y, pos.z];
+                self.push_remote_use(RemoteCmd::FarmSweep { pos: at });
+            }
+            return false;
+        }
         let above_air = self.block(pos.offset([0, 1, 0])) == Some(AIR);
         let below_air = self.block(pos.offset([0, -1, 0])) == Some(AIR);
         let hit_use = match name.as_str() {
