@@ -502,7 +502,6 @@ key.gesture.unbound = 在动作搜索里选择「切换视角」，再选择手�
 key.gesture.view = 按 {key} 切换到第三人称，再选择手势
 key.action.dash = 飞行冲刺
 key.action.fly_speed = 飞行速度
-key.action.quick_zoom = 快捷望远（按住）
 key.action.console_forward = 镜头前移
 key.action.console_back = 镜头后移
 key.action.console_left = 镜头左移

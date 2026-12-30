@@ -502,7 +502,6 @@ key.gesture.unbound = Select Change View in Action Search, then choose a gesture
 key.gesture.view = Press {key} to switch to third person, then choose a gesture
 key.action.dash = Flight dash
 key.action.fly_speed = Flight speed
-key.action.quick_zoom = Quick zoom (hold)
 key.action.console_forward = Camera forward
 key.action.console_back = Camera back
 key.action.console_left = Camera left
