@@ -8,11 +8,13 @@
 mod field;
 mod mirror;
 mod pipeline;
+mod rings;
 mod textures;
 mod tree;
 
 pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
+pub use rings::{ring_center, RingSampler, Rings};
 pub use tree::Tree;
 
 use bytemuck::Zeroable;
@@ -60,6 +62,8 @@ pub const ID: &str = "far-horizon";
 pub struct Inbox {
     /// 待上传的远景。
     pub field: Option<Field>,
+    /// 新到的外层地形，缺席时沿用上次上传的一份。
+    pub rings: Option<Rings>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
     /// 海面高度，与近处画出来的水面相同。
@@ -87,6 +91,7 @@ enum Target<'a> {
 pub struct Horizon {
     feed: Feed,
     textures: Textures,
+    atlas: rings::Atlas,
     uniforms: Buffer,
     pipeline: Option<Pipeline>,
     unsupported: Option<(u32, TextureFormat, bool)>,
@@ -103,6 +108,7 @@ impl Horizon {
         Self {
             feed,
             textures: Textures::new(device),
+            atlas: rings::Atlas::new(device),
             uniforms: device.create_buffer(&BufferDescriptor {
                 label: Some("horizon frame"),
                 size: std::mem::size_of::<Uniforms>() as u64,
@@ -129,6 +135,9 @@ impl Horizon {
         let mut inbox = self.feed.borrow_mut();
         if let Some(field) = inbox.field.take() {
             self.textures.set(queue, &field);
+        }
+        if let Some(rings) = inbox.rings.take() {
+            self.atlas.set(queue, rings);
         }
         let (origin, top) = self.textures.loaded?;
         let on_top = matches!(target, Target::Scene);
@@ -171,6 +180,7 @@ impl Horizon {
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(ABSENT).to_array(),
+            rings: self.atlas.uniform(frame.origin, frame.eye.to_array()),
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;

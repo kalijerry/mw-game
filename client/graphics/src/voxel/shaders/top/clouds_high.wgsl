@@ -13,9 +13,11 @@ fn cloud_sun() -> vec3<f32> {
     let rich = max(mix(pale, day.cloud.rgb, 1. + mix(0.55, 0.3, day.sun_light.w) * low), vec3(0.));
     // 只把日光拉浓，太阳高一点发柠檬黄，低一点又发粉；晴朗的傍晚一半换成固定的暖金色，整段时间都稳。
     let gold = mix(rich * mix(vec3(1.), vec3(1., 1.19, 0.48), warm), mix(rich, pale * CLOUD_GOLD, 0.5), low * day.sun_light.w);
+    // 晴昼的受光云边接近白色，保留日光的亮度。
+    let white = mix(gold, pale, 0.65 * clear_day());
     // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
     let creamy = mix(vec3(1.), vec3(1.17, 1., 0.82), day.cloud.w * (1. - under_clouds()));
-    return through_grey(gold) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
+    return through_grey(white) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
 // 丝状云被揉弯多少格。
@@ -26,7 +28,8 @@ fn sheet_near(height: f32, y: f32) -> f32 { return smoothstep(0., 80., abs(heigh
 
 // 高处的薄云。`above` 是天光。
 fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<f32> {
-    let open = 1. - day.cloud.w;
+    // 薄云稍透些，云缝里的蓝天和低处的积云更容易分辨。
+    let open = (1. - day.cloud.w) * mix(1., 0.90, clear_day());
     let steep = abs(dir.y);
     if steep < 0.01 || open < 0.02 { return vec4(0.); }
     let sun = cloud_sun() * sheet_light();
@@ -68,6 +71,6 @@ fn scale_at(q: vec2<f32>, away: f32) -> f32 {
     let body = flat_grain(GRAIN_SCALE_BODY, r, 0.2).r;
     let edge = flat_grain(GRAIN_SCALE_EDGE, r, 0.6).r;
     // 远处小团小于一个像素，抹成平均值，不闪。
-    let fine = mix(edge, 0.5, smoothstep(2500., 7000., away));
+    let fine = mix(edge, 0.5, smoothstep(2500., 7000., away + 1700. * clear_day()));
     return smoothstep(0.40, 0.78, big * 0.34 + body * 0.40 + fine * 0.26);
 }
