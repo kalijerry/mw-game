@@ -32,6 +32,7 @@ pub mod industry_structures_2;
 pub mod industry_structures_later;
 mod layout;
 mod memory;
+pub mod particle_array_blueprint;
 mod plan;
 pub mod power_plants;
 pub mod process_sample_blueprint;

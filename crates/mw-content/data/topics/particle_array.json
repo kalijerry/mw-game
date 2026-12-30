@@ -1,0 +1,35 @@
+{
+  "machines": [
+    {
+      "block": "base:particle_array_controller",
+      "station": "particle_array",
+      "tier": 6,
+      "slots": 1,
+      "width": 1,
+      "input_cap": 0,
+      "output_cap": 64,
+      "tanks_in": [4000],
+      "tanks_out": [4000]
+    },
+    {
+      "block": "base:particle_array_output",
+      "station": "particle_array_output",
+      "tier": 6,
+      "slots": 1,
+      "width": 1,
+      "input_cap": 0,
+      "output_cap": 64
+    }
+  ],
+  "fluid_recipes": [
+    {
+      "key": "collect_array_particle",
+      "station": "particle_array",
+      "inputs": [["coolant", 30]],
+      "outputs": [["warm_water", 30]],
+      "item_outputs": [["stellar_particle", 1]],
+      "time_ms": 300000,
+      "energy": 6000
+    }
+  ]
+}
