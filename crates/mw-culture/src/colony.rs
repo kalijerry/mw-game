@@ -1,3 +1,6 @@
+//! 培养罐菌群的温区吻合度与倍增衰减计时。
+
+/// 计算目标温区与实际温区的吻合度百分比，偏差超过 2 档返回 `None`。
 pub fn fit_percent(target: u8, actual: u8) -> Option<u32> {
     match target.abs_diff(actual) {
         0 => Some(100),
@@ -7,14 +10,17 @@ pub fn fit_percent(target: u8, actual: u8) -> Option<u32> {
     }
 }
 
+/// 菌群量及其在营养供给或断供状态下的计时器。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Colony {
+    /// 当前菌群量。
     pub amount: u32,
     pub(crate) at: u64,
     pub(crate) supplied: bool,
     pub(crate) elapsed: u64,
 }
 impl Colony {
+    /// 在 `now_ms` 时刻创建初始菌群量为 10 的接种状态。
     pub fn inoculated(now_ms: u64) -> Self {
         Self {
             amount: 10,
@@ -37,6 +43,7 @@ impl Colony {
             Some(self.period() - self.elapsed)
         }
     }
+    /// 将菌群推进到 `now_ms`，按供给状态每 30 秒倍增至上限或每 60 秒减半。
     pub fn advance_to(&mut self, now_ms: u64, supplied: bool, cap: u32) {
         if now_ms < self.at {
             return;

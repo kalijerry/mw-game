@@ -1,5 +1,6 @@
 //! 供料口后面的机器：订单的料（含流体）整批送进工厂机器，产物及未写明副产物/容器全部收回库网。
 
+mod blocking;
 mod card_recipe;
 mod fluids;
 mod pool;
@@ -9,7 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) use self::card_recipe::card_recipe;
 use self::card_recipe::factory_item;
-use self::fluids::{collect_fluid, machine_has_inputs, plan_fluids, reclaim_machine, split_machine_id};
+use self::fluids::{
+    collect_fluid, machine_has_inputs, plan_fluids, reclaim_machine, split_machine_id,
+};
 pub(crate) use self::pool::{machine_id, machine_pools, machine_pos, neighbor, neighbors};
 use mw_factory_host::FactoryState as Factory;
 use mw_items::ItemRegistry;
@@ -31,6 +34,7 @@ pub(crate) struct Machines<'a> {
     /// 被别的订单占着的机器编号与对应的工厂物理机器编号（挡住多供料口贴同一台机器或多格机器混单）。
     busy: BTreeSet<MachineId>,
     busy_machines: BTreeSet<usize>,
+    blocking_ports: Option<&'a BTreeSet<BlockPos>>,
 }
 
 impl<'a> Machines<'a> {
@@ -52,7 +56,13 @@ impl<'a> Machines<'a> {
             items,
             busy,
             busy_machines,
+            blocking_ports: None,
         }
+    }
+
+    fn with_blocking_ports(mut self, ports: &'a BTreeSet<BlockPos>) -> Self {
+        self.blocking_ports = Some(ports);
+        self
     }
 
     /// 供料口还在且挨着机器时，机器的位置。区块没载入时当作不在。
@@ -99,6 +109,7 @@ impl Endpoints for Machines<'_> {
         if card.outputs.is_empty() {
             return Err(Stall::Isolated);
         }
+        self.check_feed_blocking(machine, pos, card.id)?;
         let factory = self.factory.as_deref_mut().ok_or(Stall::Isolated)?;
         let Some(recipe_id) = card_recipe(factory, self.items, pos, card) else {
             return Ok(());

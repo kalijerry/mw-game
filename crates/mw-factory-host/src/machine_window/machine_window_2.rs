@@ -220,6 +220,27 @@ impl FactoryState {
             .map_or((reason, reason_item), |(code, detail)| (code, Some(detail)));
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         let process = self.process_window(pos);
+        let (progress, state, reason, reason_item, feed) = self
+            .process
+            .deposit_extractor_progress(pos)
+            .map_or((progress, state, reason, reason_item, feed), |extractor| {
+                let (state, reason) = if extractor.powered {
+                    (WindowState::Running, 0)
+                } else if extractor.blocked.is_some() {
+                    (WindowState::Idle, 4)
+                } else if extractor.timing.1 > 0 {
+                    (WindowState::Paused, 3)
+                } else {
+                    (WindowState::Idle, 0)
+                };
+                (
+                    extractor.timing,
+                    state,
+                    reason,
+                    extractor.blocked.and_then(name),
+                    PowerFeed::Loose,
+                )
+            });
         let feed = match (&process, feed) {
             (Some(p), PowerFeed::Loose)
                 if p.formed && p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>

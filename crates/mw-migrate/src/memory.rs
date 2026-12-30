@@ -1,8 +1,12 @@
+//! 基于内存映射的 [`SaveFs`] 实现，支持注入写入失败与崩溃点供测试使用。
+
 use crate::{SaveError, SaveFs};
 use std::collections::BTreeMap;
 
+/// 内存文件系统适配器，可记录写入次数并模拟单次故障或崩溃。
 #[derive(Debug, Default, Clone)]
 pub struct MemFs {
+    /// 当前保存的文件名到字节内容的映射。
     pub files: BTreeMap<String, Vec<u8>>,
     writes: usize,
     fail: Option<usize>,
@@ -12,24 +16,30 @@ fn io() -> SaveError {
     std::io::Error::other("injected write failure").into()
 }
 impl MemFs {
+    /// 创建空的内存文件系统。
     pub fn new() -> Self {
         Self::default()
     }
+    /// 使用给定文件映射创建内存文件系统。
     pub fn from_files(files: BTreeMap<String, Vec<u8>>) -> Self {
         Self {
             files,
             ..Self::default()
         }
     }
+    /// 丢弃写计数与故障注入状态，仅保留当前文件快照重新打开。
     pub fn reopen(self) -> Self {
         Self::from_files(self.files)
     }
+    /// 返回已执行的写操作（写入、改名、删除）累计次数。
     pub fn writes(&self) -> usize {
         self.writes
     }
+    /// 设定在后续第 `n` 次写操作时触发一次可恢复的 I/O 失败。
     pub fn fail_on_write(&mut self, n: usize) {
         self.fail = Some(self.writes.saturating_add(n))
     }
+    /// 设定在再完成 `n` 次写操作后持续返回 I/O 错误以模拟崩溃。
     pub fn crash_after_writes(&mut self, n: usize) {
         self.crash = Some(self.writes.saturating_add(n))
     }

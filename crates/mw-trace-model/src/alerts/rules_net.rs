@@ -1,7 +1,7 @@
 //! 报警规则（下）：命令排队越积越长、往返时间突增、两端状态不一致。
 
 use super::{Alert, AlertCode, AlertInput, AlertTarget, Severity, Thresholds};
-use mw_optrace::{Outcome, ServerOp};
+use mw_optrace::{action_name, OpSummary, Outcome, ServerOp};
 use std::collections::BTreeMap;
 
 fn median_u64(values: &mut [u64]) -> u64 {
@@ -26,13 +26,13 @@ pub(super) fn queue_buildup(input: &AlertInput, th: &Thresholds) -> Option<Alert
     if let Some(alert) = queue_depth_alert(input, th) {
         return Some(alert);
     }
-    let mut waits: Vec<(u64, u64, u64)> = input
+    let mut waits: Vec<(u64, u64, &OpSummary)> = input
         .ops
         .iter()
         .filter_map(|o| {
             let start = o.press.or(o.queued)?;
             let sent = o.sent?;
-            Some((start, sent.saturating_sub(start), o.trace))
+            Some((start, sent.saturating_sub(start), o))
         })
         .collect();
     if waits.len() < th.queue_min_ops {
@@ -48,7 +48,8 @@ pub(super) fn queue_buildup(input: &AlertInput, th: &Thresholds) -> Option<Alert
     if tail_med < th.queue_warn_us || (!growing && tail_med < th.queue_high_us) {
         return None;
     }
-    let worst = waits[split..].iter().max_by_key(|(_, w, _)| *w)?;
+    let recent = &waits[split..];
+    let (_, _, sample) = recent.iter().max_by_key(|(_, w, _)| *w)?;
     let severity = if tail_med >= th.queue_high_us {
         Severity::High
     } else {
@@ -59,17 +60,48 @@ pub(super) fn queue_buildup(input: &AlertInput, th: &Thresholds) -> Option<Alert
         head_med as f64 / 1000.0,
         th.queue_warn_us as f64 / 1000.0,
     );
+    let gap = |from: Option<u64>, to: Option<u64>| to?.checked_sub(from?);
+    let describe_ms = |us: Option<u64>| {
+        us.map_or_else(
+            || "无有效记录".to_owned(),
+            |us| format!("{:.1}ms", us as f64 / 1000.0),
+        )
+    };
+    let phase = |mut values: Vec<u64>| {
+        let n = values.len();
+        let median = describe_ms((n > 0).then(|| median_u64(&mut values)));
+        format!("{median}（{n} 条）")
+    };
+    let press_wait = phase(
+        recent
+            .iter()
+            .filter_map(|(_, _, o)| gap(o.press, o.queued))
+            .collect(),
+    );
+    let queue_wait = phase(
+        recent
+            .iter()
+            .filter_map(|(_, _, o)| gap(o.queued, o.sent))
+            .collect(),
+    );
+    let sample_press = describe_ms(gap(sample.press, sample.queued));
+    let sample_queue = describe_ms(gap(sample.queued, sample.sent));
+    let action = action_name(sample.action);
     Some(Alert {
         code: AlertCode::QueueBuildup,
         severity,
         value: tail_ms,
         threshold: th_ms,
         unit: "ms",
-        detail: format!("排队中位耗时从 {head_ms:.1}ms 升至 {tail_ms:.1}ms（阈值 {th_ms:.0}ms）"),
-        cause: "操作产生速度快于联机线程发送或确认速度，可能写通道阻塞或发送过于频繁".to_owned(),
+        detail: format!(
+            "发出前总耗时中位数 {head_ms:.1} → {tail_ms:.1}ms（阈值 {th_ms:.0}ms）。\
+             近期分段中位数：按键至入队 {press_wait}，入队至发出 {queue_wait}。\
+             近期总耗时最长的样本 {action}：按键至入队 {sample_press}，入队至发出 {sample_queue}"
+        ),
+        cause: "按键后尚未入队的等待也会抬高总耗时，无按键记录时从入队开始计时".to_owned(),
         target: AlertTarget::Op {
-            trace: worst.2,
-            ev: input.ev_of(worst.2),
+            trace: sample.trace,
+            ev: input.ev_of(sample.trace),
         },
     })
 }
@@ -108,10 +140,10 @@ fn queue_depth_alert(input: &AlertInput, th: &Thresholds) -> Option<Alert> {
         threshold: th.queue_depth_warn as f64,
         unit: "条",
         detail: format!(
-            "待发队列从 {head_avg:.1} 条积压到 {tail_avg:.1} 条（阈值 {} 条）",
+            "队列深度采样均值 {head_avg:.1} → {tail_avg:.1} 条（阈值 {} 条）",
             th.queue_depth_warn
         ),
-        cause: "命令入队持续快于出队，可能联机线程堵塞或服务端处理不过来".to_owned(),
+        cause: "深度采样记录了待处理命令数，可结合分段耗时核对等待位置".to_owned(),
         target,
     })
 }

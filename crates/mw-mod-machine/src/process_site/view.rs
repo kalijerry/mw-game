@@ -1,6 +1,6 @@
 //! 工艺结构控制器的只读快照查询（供窗口展示层数、缺错块清单、停工原因与各口内容）。
 
-use super::{ProcessSite, ProcessStall};
+use super::ProcessSite;
 use mw_machine::MachineView;
 use mw_structure::PortKind;
 use mw_world::{BlockId, BlockPos};
@@ -127,10 +127,29 @@ impl ProcessSite {
             formed: unit.formed,
             segments: unit.segments,
             slots: unit.cap.slots as u32,
-            stall: unit.stall,
+            stall: if unit.formed && unit.extractor.as_ref().is_some_and(|t| !t.has_survey()) {
+                ProcessStall::MissingSurvey
+            } else {
+                unit.stall
+            },
             issues: unit.issues.clone(),
             ports,
             supply_buf: unit.supply_buf,
         })
     }
+}
+
+/// 工艺结构停工原因（只读快照与窗口共用）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProcessStall {
+    /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
+    None = 0,
+    /// 结构散架或未成形，控制器暂停并保留在制批次、预留和缓冲。
+    Unformed = 1,
+    /// 缺少所需耗材。
+    MissingSupply = 2,
+    /// 蓝图含能量口但尚未接入供电网络。
+    NoPowerPort = 3,
+    /// 萃取塔还没有完整矿床成分。
+    MissingSurvey = 4,
 }

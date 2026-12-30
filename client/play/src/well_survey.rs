@@ -4,10 +4,8 @@
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use mw_fluidfield::reservoir::{Bit, Mud, Reservoir};
-use mw_fluidfield::FieldMap;
+use mw_factory_host::{survey_oil, WellBit, WellMud};
 use mw_player::{FrameInput, Hit};
-use mw_worldgen::LatticeFields;
 
 impl VoxelGame {
     /// 返回右键是否已有去处。
@@ -25,27 +23,23 @@ impl VoxelGame {
         let Some(hit) = target.filter(|_| input.use_pressed) else {
             return false;
         };
-        let field = LatticeFields::new(self.land_seed())
-            .field_at(hit.cell.x, hit.cell.z)
-            .filter(|f| f.fluid == "crude_oil");
-        notes.push(match field {
+        notes.push(match survey_oil(self.land_seed(), hit.cell.x, hit.cell.z) {
             None => crate::i18n::tr_args("play.well.no_oil", &[]),
-            Some(field) => {
-                let res = Reservoir::of(&field);
-                let bit = match res.bit() {
-                    Bit::Soft => "play.well.bit_soft",
-                    Bit::Medium => "play.well.bit_medium",
-                    Bit::Hard => "play.well.bit_hard",
+            Some(survey) => {
+                let bit = match survey.bit() {
+                    WellBit::Soft => "play.well.bit_soft",
+                    WellBit::Medium => "play.well.bit_medium",
+                    WellBit::Hard => "play.well.bit_hard",
                 };
-                let mud = match res.advised_mud() {
-                    Mud::Light => "play.well.mud_light",
-                    Mud::Heavy => "play.well.mud_heavy",
+                let mud = match survey.advised_mud() {
+                    WellMud::Light => "play.well.mud_light",
+                    WellMud::Heavy => "play.well.mud_heavy",
                 };
                 crate::i18n::tr_args(
                     "play.well.survey",
                     &[
-                        ("depth", &res.depth.to_string()),
-                        ("pressure", &res.pressure.to_string()),
+                        ("depth", &survey.depth.to_string()),
+                        ("pressure", &survey.pressure.to_string()),
                         ("bit", &crate::i18n::tr_args(bit, &[])),
                         ("mud", &crate::i18n::tr_args(mud, &[])),
                     ],

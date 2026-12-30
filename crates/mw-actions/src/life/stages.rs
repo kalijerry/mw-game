@@ -5,7 +5,7 @@ use crate::base::{BasePlans, BaseStages};
 use mw_mod_containers::Plan as ContainersPlan;
 use mw_mod_diet::{DietStage, Plan as DietPlan};
 use mw_mod_environment::{EnvironmentStage, Op as EnvOp};
-use mw_mod_vitals::{Plan as VitalsPlan, VitalsStage};
+use mw_mod_vitals::{Hit, Plan as VitalsPlan, VitalsStage};
 
 /// 各域暂存差量。绝对写入，由宿主按操作表顺序提交，见 [`super::commit_life`]。
 #[derive(Clone, Debug, Default)]
@@ -18,6 +18,8 @@ pub struct LifeStages {
     pub diet: DietStage,
     /// 环境域差量。
     pub env: EnvironmentStage,
+    /// 体征规则确认的最后一次有效命中，供宿主处理受击与死亡。
+    pub last_hit: Option<Hit>,
 }
 
 /// 检查阶段产出的各域计划。

@@ -89,7 +89,10 @@ fn absent_mold_blocks_start_and_installed_mold_stays_in_rack() {
     let mold = install(&mut rig, "forming_mold_press");
     rig.state.advance(4_100).unwrap();
     assert!(energy(&rig) > 0);
-    let stored = rig.state.industry.read_machine(RACK, |m| m.input.count(mold));
+    let stored = rig
+        .state
+        .industry
+        .read_machine(RACK, |m| m.input.count(mold));
     assert_eq!(stored, Some(1));
 }
 

@@ -11,6 +11,7 @@ import rig_art
 from gen_rigs import rigs
 from pack_naval_tiles import tiles as naval_tiles
 from pack_rig_tiles import tiles
+from pack_tables import COMMITTED
 
 
 def curves(group):
@@ -49,7 +50,12 @@ class RigTest(unittest.TestCase):
 
     def test_every_tile_exists(self):
         used = {t for *_, s in self.solids() for t in s["tex"].values()}
-        self.assertEqual(used - set(tiles()) - set(naval_tiles()), set())
+        block_textures = COMMITTED / "textures" / "block"
+        packaged = {path.stem for path in block_textures.glob("*.png") if path.is_file()}
+        ship_tiles = rig_art.tiles(rig_art.ART / "ships")
+        embedded = {name for name, data in ship_tiles.items() if data}
+        available = set(tiles()) | set(naval_tiles()) | embedded | packaged
+        self.assertEqual(used - available, set())
 
     def test_key_times_rise_and_span_the_period(self):
         for name, rig in self.rigs.items():

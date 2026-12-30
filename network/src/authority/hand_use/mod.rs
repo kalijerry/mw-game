@@ -17,6 +17,7 @@ pub(super) mod casting;
 pub(super) mod cauldron;
 mod cauldron_drip;
 mod cauldron_save;
+pub(super) mod deposit_extractor;
 pub(super) mod drawer;
 pub(super) mod fishing_save;
 pub(super) mod gate_book;

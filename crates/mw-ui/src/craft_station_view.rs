@@ -1,5 +1,9 @@
 //! 锻造台、切石机与织布机的纯确定性交互视图状态模型（无渲染、墙钟与线程）。
 use serde::{Deserialize, Serialize};
+
+mod smithing;
+pub use smithing::SmithingPreviewReject;
+
 pub const MAX_LOOM_LAYERS: usize = 6;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CraftStationError {
@@ -89,6 +93,8 @@ impl SmithingStationState {
     pub fn clear(&mut self) {
         self.slots = [None, None, None];
     }
+    /// 生成槽位展示摘要。
+    /// 实际操作是否可用由 [Self::preview_with_rules] 判断。
     pub fn preview(&self) -> SmithingPreview {
         use SmithingSlotKind::{Gear, Material, Template};
         let missing_slots: Vec<_> = [Template, Gear, Material]

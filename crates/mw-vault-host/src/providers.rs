@@ -89,6 +89,29 @@ pub(crate) fn neighbor(
 }
 
 impl VaultNet {
+    /// 设置供料口本次运行的阻塞模式。开启后，目标机器的输入仓和输入罐都清空才推送加工批次。
+    /// 新放置的供料口默认关闭。位置未加载或不是供料口时返回 `false`。
+    pub fn set_feed_blocking(
+        &mut self,
+        pos: BlockPos,
+        enabled: bool,
+        world: &dyn BlockAccess,
+        blocks: &dyn BlockRegistry,
+    ) -> bool {
+        let Some(block) = world.block(pos).and_then(|id| blocks.def(id)) else {
+            return false;
+        };
+        if !block.name.ends_with("vault_port_feed") {
+            return false;
+        }
+        if enabled {
+            self.blocking_feed_ports.insert(pos);
+        } else {
+            self.blocking_feed_ports.remove(&pos);
+        }
+        true
+    }
+
     /// 供料终端的分组，按组名再按位置排。`title` 把方块名换成显示名。
     pub fn providers_view(
         &mut self,

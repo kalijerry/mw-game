@@ -86,7 +86,7 @@ struct Change {
     ready_at: u64,
 }
 
-pub(super) struct Forming {
+pub(crate) struct Forming {
     pub(super) catalog: Arc<Catalog>,
     active: Option<u8>,
     change: Option<Change>,
@@ -101,7 +101,7 @@ pub enum FormingWait {
     Busy {
         /// 全部工位空闲后还要经过的换模时间（毫秒）。
         wait_ms: u64,
-    }
+    },
     /// 正在换模，包含剩余游戏毫秒。
     Changing(u64),
 }
@@ -200,7 +200,11 @@ impl Unit {
             .filter(|p| p.kind == PortKind::Supply)
             .filter_map(|p| p.machine.as_ref().and_then(Weak::upgrade))
             .any(|rack| {
-                rack.read().unwrap_or_else(|e| e.into_inner()).input.count(item) > 0
+                rack.read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .input
+                    .count(item)
+                    > 0
             })
     }
 
@@ -212,8 +216,8 @@ impl Unit {
             let mut machine = ctrl.write().unwrap_or_else(|e| e.into_inner());
             let mode = forming.requested(&machine);
             let installed = mode.is_some_and(|mode| self.mold_installed(&forming, mode));
-            let ready = self.formed
-                && forming.prepare(mode, installed, !machine.batches().is_empty(), now);
+            let ready =
+                self.formed && forming.prepare(mode, installed, !machine.batches().is_empty(), now);
             machine.set_start_budget(if ready { None } else { Some(0) });
         }
         if !self.formed {
@@ -272,9 +276,7 @@ impl ProcessSite {
             return None;
         }
         if !machine.batches().is_empty() {
-            return Some(FormingWait::Busy {
-                wait_ms: CHANGE_MS,
-            });
+            return Some(FormingWait::Busy { wait_ms: CHANGE_MS });
         }
         let remaining = forming
             .change

@@ -1,7 +1,7 @@
 //! 不开窗口接进程内服务：按桌面端的收发方式接会话，世界由调用方一拍一拍地推进。
 //! 对照测试和自动代玩共用。窗口、背包界面和提示归调用方。
 
-use crate::{apply_world, edit_cmd, Applied};
+use crate::{apply_world, send_edit, Applied};
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
     Aboard, CommandFailure, LiftDir, NetSession, PlayerPose, PredictionId, SessionEvent,
@@ -226,7 +226,7 @@ impl Headless {
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
-            let key = session.send(edit_cmd(pos, block, click))?;
+            let key = send_edit(session, pos, block, click)?;
             pending.insert(key, Tell::Quiet);
             Some(key.0)
         });

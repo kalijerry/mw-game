@@ -6,9 +6,11 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod anger;
 pub mod beacon_conduit;
+pub mod boss_beacon_codec;
 pub mod boss_event_ledger;
 mod damage;
 pub mod deep_warden;
+pub mod deep_warden_codec;
 mod deep_warden_sonic;
 mod deep_warden_step;
 mod drops;
@@ -26,7 +28,6 @@ pub mod tactical_loadout_codec;
 mod tactical_mace;
 mod tactical_polearm;
 mod tactical_proj;
-mod tactical_totem;
 pub mod tools_base_turrets_later;
 pub mod tools_hostile_fauna_later;
 pub mod tools_mob_variants_later;
@@ -38,6 +39,7 @@ pub mod village_raid_persist;
 mod village_raid_validate;
 mod village_raid_waves;
 pub mod wither_boss;
+pub mod wither_boss_codec;
 mod wither_boss_summon;
 
 pub use anger::*;
@@ -50,6 +52,7 @@ pub use hound::*;
 pub use knockback::*;
 pub use mobs::*;
 use mw_coord::Coord;
+use mw_vitals::tactical_totem;
 pub use shield::*;
 pub use suffocate::*;
 pub use tactical_mace::*;

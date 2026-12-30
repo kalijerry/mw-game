@@ -70,6 +70,9 @@ impl ProcessSite {
             if let Some(forming) = &u.forming {
                 forming.save(&mut w);
             }
+            if let Some(tower) = &u.extractor {
+                tower.save(&mut w);
+            }
         }
         w.finish()
     }
@@ -152,6 +155,15 @@ impl ProcessSite {
                     ProcessStall::Unformed
                 },
                 issues: Vec::new(),
+                extractor: if spec.blueprint_id == super::deposit_extractor::SPEC.blueprint_id {
+                    Some(if version == VERSION {
+                        super::deposit_extractor::Tower::load(&mut r)?
+                    } else {
+                        super::deposit_extractor::Tower::default()
+                    })
+                } else {
+                    None
+                },
             };
             if loaded.insert(pos, unit).is_some() {
                 return Err("工艺结构存档控制器位置重复".into());

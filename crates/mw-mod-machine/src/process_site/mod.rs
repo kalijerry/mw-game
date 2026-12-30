@@ -4,17 +4,20 @@
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
+mod deposit_extractor;
 pub(crate) mod forming;
+mod refund;
 mod relink;
 mod save;
 mod specs;
 mod transfer;
 mod view;
 
+pub use deposit_extractor::DepositExtractionProgress;
 pub use forming::FormingWait;
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
-pub use view::{ProcessIssue, ProcessPortView, ProcessView};
+pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
 
 use crate::Workshop;
 use mw_machine::{Dropped, Factory, Machine};
@@ -28,19 +31,6 @@ use transfer::{ProcessClient, SUPPLY_BUF_CAP};
 pub const PROCESS_TERMINAL_GROUP: &str = "process";
 /// 物品入口口默认开给每种配方原料的容量上限（件）。
 pub(super) const PORT_ITEM_CAP: u32 = 64;
-
-/// 工艺结构停工原因（只读快照与窗口共用）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProcessStall {
-    /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
-    None = 0,
-    /// 结构散架或未成形，控制器暂停并保留在制批次、预留和缓冲。
-    Unformed = 1,
-    /// 缺少所需耗材。
-    MissingSupply = 2,
-    /// 蓝图含能量口但尚未接入供电网络。
-    NoPowerPort = 3,
-}
 
 #[derive(Clone)]
 pub(super) struct PortEntry {
@@ -77,6 +67,7 @@ pub(super) struct Unit {
     pub(super) forming: Option<forming::Forming>,
     pub(super) stall: ProcessStall,
     pub(super) issues: Vec<ProcessIssue>,
+    pub(super) extractor: Option<deposit_extractor::Tower>,
 }
 
 #[derive(Default)]
@@ -84,6 +75,7 @@ pub(super) struct SharedState {
     pub(super) units: BTreeMap<BlockPos, Unit>,
     pub(super) last_transfer_ms: u64,
     pub(super) dropped: Vec<Dropped>,
+    pub(super) extractor_medium: Option<u32>,
 }
 
 /// 全部工艺结构控制器的运行宿主。
@@ -125,6 +117,7 @@ impl ProcessSite {
             units: BTreeMap::new(),
             last_transfer_ms: u64::MAX,
             dropped: Vec::new(),
+            extractor_medium: shop.fluid_id(deposit_extractor::MEDIUM),
         }));
         shop.factory
             .plant
@@ -181,7 +174,7 @@ impl ProcessSite {
                             && (!self.is_controller(new) || self.replaces_forming(old, new))
                         {
                             if let Some(removed) = state.units.remove(&pos) {
-                                transfer::refund_supply(pos, removed, &mut state.dropped);
+                                refund::refund_supply(pos, removed, &mut state.dropped);
                                 touched = true;
                             }
                         }
@@ -283,6 +276,8 @@ impl ProcessSite {
             forming: meta.forming.clone().map(forming::Forming::new),
             stall: ProcessStall::Unformed,
             issues: Vec::new(),
+            extractor: (spec.blueprint_id == deposit_extractor::SPEC.blueprint_id)
+                .then(deposit_extractor::Tower::default),
         });
     }
 
