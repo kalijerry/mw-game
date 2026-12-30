@@ -28,7 +28,7 @@ const BACKING_BLOCKS: [&str; 18] = [
     "base:pale_prism",
     "base:reef_stone",
     "base:deep_slate",
-    "base:vault_brick",
+    "base:chamber_brick",
     "base:ash_brick",
     "base:quarry_stone",
     "base:moss_stone",
