@@ -1,6 +1,12 @@
 // 没有阴影图的灯：每个像素给最亮的几盏沿体素网格查有没有挡住，其余的轮流抽一盏。没有网格时一盏也不挑，仍用方块光。
 const PICKED = 4; // `tracing.lamps` 最多这么大
 
+struct MoreLampPicks {
+    which: vec4<u32>,
+    gain: vec4<f32>, // 正数才查询可见性
+    sum: MoreLamps,
+}
+
 struct MoreLamps {
     light: vec3<f32>, // 同 FromLamps
     known: f32,       // 方块光里已经算进 `light` 的几成
@@ -26,7 +32,10 @@ fn lamp_chance(pixel: vec2<f32>) -> f32 {
 
 // 一盏灯没被挡住时照过来多少，用来排先后和抽签。照不到的是 0。
 fn lamp_weight(lamp: NearLamp, to: vec3<f32>, face: vec3<f32>, thin: f32) -> f32 {
-    let d = length(to);
+    return lamp_energy(lamp, to, face, thin, length(to));
+}
+
+fn lamp_energy(lamp: NearLamp, to: vec3<f32>, face: vec3<f32>, thin: f32, d: f32) -> f32 {
     // 背着灯的面照不到，叶片透光除外。
     if d > lamp.at.w + 1. || (dot(face, to) <= 0. && thin <= 0.) { return 0.; }
     // 发光的方块在网格里不挡光，嵌着的灯要靠朝向挡住背面。
@@ -67,11 +76,8 @@ fn next_lamp(bits: ptr<function, vec2<u32>>, index: u32) -> u32 {
     return 32u + firstTrailingBit(left.y);
 }
 
-fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, bounced: Bounced) -> MoreLamps {
+fn pick_more_lamps(s: Skin, eye_to: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, picks: i32, bounced: Bounced) -> MoreLampPicks {
     var sum = MoreLamps(vec3(0.), 0., bounced);
-    let picks = min(i32(tracing.lamps), PICKED);
-    if picks <= 0 || tracing.steps <= 0. { return sum; }
-    let world = eye_to + g.eye_time.xyz;
     // 从亮到暗排好的四盏和它们的编号，第五亮的只记亮度。
     var best = vec4(0.);
     var which = vec4<u32>(0u);
@@ -102,7 +108,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
             fifth = max(fifth, w);
         }
     }
-    if best.x < 1e-4 { return sum; }
+    if best.x < 1e-4 { return MoreLampPicks(which, vec4(0.), sum); }
 
     let place = vec4<i32>(1, 2, 3, 4);
     // 有时域累积时最后一个名额抽签：其余的灯按亮度每帧抽一盏，放大到它们的总和，平均下来一盏也不漏。
@@ -143,8 +149,24 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         gain = select(gain, vec4(total / max(held, 1e-9)), last);
         keep = place <= vec4(picks);
     }
+    return MoreLampPicks(which, select(vec4(0.), gain, keep & (best > vec4(0.))), sum);
+}
+
+fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: f32, pixel: vec2<f32>, bounced: Bounced) -> MoreLamps {
+    let picks = min(i32(tracing.lamps), PICKED);
+    if picks <= 0 || tracing.steps <= 0. { return MoreLamps(vec3(0.), 0., bounced); }
+    let world = eye_to + g.eye_time.xyz;
+    var selected: MoreLampPicks;
+    if LIGHT_BUDGET && tracing.turn > 0. && picks > 2 {
+        selected = pick_budget_lamps(s, v, eye_to, world, face, block, pixel, bounced);
+    } else {
+        selected = pick_more_lamps(s, eye_to, world, face, block, pixel, picks, bounced);
+    }
+    let which = selected.which;
+    let gain = selected.gain;
+    var sum = selected.sum;
     for (var j = 0; j < PICKED; j++) {
-        if !keep[j] || best[j] <= 0. || gain[j] <= 0. { continue; }
+        if gain[j] <= 0. { continue; }
         let lamp = near.more[which[j]];
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         let d = length(to);
