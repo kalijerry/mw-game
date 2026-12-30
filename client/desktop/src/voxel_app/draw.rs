@@ -6,6 +6,25 @@ use super::{
 };
 
 impl Play {
+    pub(super) fn step_frame_zoom(&mut self, dt: f32, active: bool, use_held: bool) -> f32 {
+        let zoom_key = super::binds::QUICK_ZOOM_KEY;
+        if !active {
+            self.keys.remove(&zoom_key);
+        }
+        let spy_key = self
+            .vui
+            .ui
+            .player()
+            .held()
+            .map(|s| self.vui.ui.items().get(s.item).key.as_str());
+        self.game.step_view_zoom(
+            spy_key,
+            active && use_held,
+            self.keys.contains(&zoom_key),
+            dt,
+        )
+    }
+
     pub(super) fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
         let size = crate::trace::window::timed("window.redraw.size", || self.window.inner_size());
         if self.pacer.hidden() || size.width == 0 || size.height == 0 {
@@ -20,14 +39,6 @@ impl Play {
         let was_open = self.vui.ui.open();
         self.poll_remote();
         let input = self.sample(dt);
-        let spy_key = self
-            .vui
-            .ui
-            .player()
-            .held()
-            .map(|s| self.vui.ui.items().get(s.item).key.as_str());
-        self.game
-            .step_spyglass(spy_key, input.use_held && !self.vui.ui.open(), dt);
         self.sweep(&input, dt);
         self.sync_mode_and_permissions();
         self.overlay.run_web_orders(&mut self.game);

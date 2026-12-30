@@ -12,7 +12,9 @@ const SPYGLASS_BLEND_SPEED: f32 = 9.0;
 /// 客户端制图与随身探索仪表状态。只控制渲染视野与读数，绝不修改交互距离。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClientCartography {
+    view_zoom: f32,
     spyglass_zoom: f32,
+    quick_zoom: f32,
     last_death: Option<(String, [Coord; 3])>,
     table_pos: Option<[Coord; 3]>,
 }
@@ -20,13 +22,16 @@ pub struct ClientCartography {
 impl ClientCartography {
     /// 推进望远镜平滑变焦（0..=1），返回当前视野缩放系数。
     pub fn step_spyglass(&mut self, dt: f32, held: bool) -> f32 {
-        let target = if held { 1.0 } else { 0.0 };
-        let k = 1.0 - (-SPYGLASS_BLEND_SPEED * dt.max(0.0)).exp();
-        self.spyglass_zoom += (target - self.spyglass_zoom) * k;
-        if (target - self.spyglass_zoom).abs() < 0.002 {
-            self.spyglass_zoom = target;
-        }
+        self.step_view_zoom(dt, held, false);
         self.fov_scale()
+    }
+
+    /// 推进共享视野、手持镜框和快捷望远灵敏度的平滑过渡。
+    pub fn step_view_zoom(&mut self, dt: f32, spyglass_held: bool, quick_held: bool) {
+        let k = 1.0 - (-SPYGLASS_BLEND_SPEED * dt.max(0.0)).exp();
+        blend_zoom(&mut self.view_zoom, spyglass_held || quick_held, k);
+        blend_zoom(&mut self.spyglass_zoom, spyglass_held, k);
+        blend_zoom(&mut self.quick_zoom, quick_held, k);
     }
 
     /// 当前望远镜遮罩混合强度（0 未开镜，1 完全拉近）。
@@ -36,7 +41,12 @@ impl ClientCartography {
 
     /// 当前视野乘数，平滑插值于 `1.0` 与 [`SPYGLASS_FOV_SCALE`] 之间。
     pub fn fov_scale(&self) -> f32 {
-        1.0 + (SPYGLASS_FOV_SCALE - 1.0) * self.spyglass_zoom.clamp(0.0, 1.0)
+        zoom_scale(self.view_zoom)
+    }
+
+    /// 快捷望远使用同一缩放曲线降低转向灵敏度，释放后恢复设置值。
+    pub fn quick_zoom_sensitivity(&self) -> f32 {
+        zoom_scale(self.quick_zoom)
     }
 
     /// 记录最近一次死亡的维度与整数格坐标。
@@ -60,11 +70,37 @@ impl ClientCartography {
     }
 }
 
+fn blend_zoom(value: &mut f32, held: bool, k: f32) {
+    let target = if held { 1.0 } else { 0.0 };
+    *value += (target - *value) * k;
+    if (target - *value).abs() < 0.002 {
+        *value = target;
+    }
+}
+
+fn zoom_scale(zoom: f32) -> f32 {
+    1.0 + (SPYGLASS_FOV_SCALE - 1.0) * zoom.clamp(0.0, 1.0)
+}
+
 impl crate::game::VoxelGame {
     /// 步进望远镜平滑变焦；仅当主手持有 `spyglass` 且按住右键时拉近焦距。
     pub fn step_spyglass(&mut self, held_key: Option<&str>, use_held: bool, dt: f32) -> f32 {
-        let active = use_held && held_key == Some(mw_sandbox::cartography::ITEM_SPYGLASS);
-        self.cartography.step_spyglass(dt, active)
+        self.step_view_zoom(held_key, use_held, false, dt);
+        self.spyglass_fov_scale()
+    }
+
+    /// 步进两种望远方式，返回快捷望远的转向灵敏度乘数。
+    pub fn step_view_zoom(
+        &mut self,
+        held_key: Option<&str>,
+        use_held: bool,
+        quick_held: bool,
+        dt: f32,
+    ) -> f32 {
+        let spyglass_held = use_held && held_key == Some(ITEM_SPYGLASS);
+        self.cartography
+            .step_view_zoom(dt, spyglass_held, quick_held);
+        self.cartography.quick_zoom_sensitivity()
     }
 
     /// 当前望远镜遮罩混合比例（0..=1）。

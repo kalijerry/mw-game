@@ -23,6 +23,12 @@ impl Play {
             return;
         }
         let in_play = self.locked && !self.vui.ui.open();
+        if k == crate::voxel_app::binds::QUICK_ZOOM_KEY {
+            if !repeat && in_play && !self.overlay.captures() && !self.command.active() {
+                self.keys.insert(k);
+            }
+            return;
+        }
         let chat_was_open = self.overlay.chat.is_open();
         // 玩家把视角本身绑成带 Shift 的组合时，优先保留切换视角。
         let mut shift = self.input.shift();
@@ -42,6 +48,7 @@ impl Play {
             }
         }
         if !chat_was_open && self.overlay.chat.is_open() {
+            self.keys.remove(&crate::voxel_app::binds::QUICK_ZOOM_KEY);
             self.load_chat_names();
         }
         match press {
