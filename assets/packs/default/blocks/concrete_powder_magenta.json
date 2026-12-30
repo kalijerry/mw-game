@@ -1,0 +1,8 @@
+{
+  "base:concrete_powder_magenta": {
+    "faces": {
+      "all": "concrete_powder_magenta"
+    },
+    "model": "faces"
+  }
+}

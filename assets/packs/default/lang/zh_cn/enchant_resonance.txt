@@ -1,0 +1,11 @@
+ui.enchant.lineage.archive = 典籍
+ui.enchant.lineage.crystal = 晶矿
+ui.enchant.lineage.hearth = 炉火
+ui.enchant.lineage.sylvan = 自然
+ui.enchant.lineage.signal = 信号
+ui.enchant.lineage.abyssal = 深渊
+ui.enchant.res_tip_pick_lineage = 悬停谱系查看它的触媒
+ui.enchant.res_tip_lineage = {name} · {weight}‰ · 能量 {power}
+ui.enchant.res_tip_lineage_empty = 这个谱系没有触媒
+ui.enchant.res_tip_catalyst = {name} · {counted}/{raw} (上限 {cap}) +{power}P
+ui.enchant.res_tip_catalyst_legend = 计入 / 周围数量 · 同类上限 · 贡献能量

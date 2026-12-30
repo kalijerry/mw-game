@@ -1,6 +1,8 @@
 //! 六向侦测器、发射器与投掷器的权威端集成测试。
 
+mod clock;
 mod harness;
+mod world;
 
 use super::CircuitHost;
 use harness::{

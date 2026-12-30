@@ -1,1 +1,217 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"base:crop_carrot_s1","resolution":{"width":16,"height":16},"elements":[{"uuid":"0149888c-b947-54ee-b68d-acb91322fbcb","name":"cross45","type":"cube","box_uv":false,"from":[1,0,8],"to":[15,16,8],"origin":[8,8,8],"rotation":[0,45,0],"faces":{"north":{"uv":[1,0,15,16],"texture":0},"south":{"uv":[1,0,15,16],"texture":0},"west":{"uv":[8,0,8,16],"texture":0},"east":{"uv":[8,0,8,16],"texture":0},"up":{"uv":[1,8,15,8],"texture":0},"down":{"uv":[1,8,15,8],"texture":0}}},{"uuid":"d931c5b8-f3a0-5f1b-9f61-222b28ddb78b","name":"cross-45","type":"cube","box_uv":false,"from":[1,0,8],"to":[15,16,8],"origin":[8,8,8],"rotation":[0,-45,0],"faces":{"north":{"uv":[1,0,15,16],"texture":0},"south":{"uv":[1,0,15,16],"texture":0},"west":{"uv":[8,0,8,16],"texture":0},"east":{"uv":[8,0,8,16],"texture":0},"up":{"uv":[1,8,15,8],"texture":0},"down":{"uv":[1,8,15,8],"texture":0}}}],"outliner":["0149888c-b947-54ee-b68d-acb91322fbcb","d931c5b8-f3a0-5f1b-9f61-222b28ddb78b"],"groups":[],"textures":[{"uuid":"aaa67072-591f-5673-bfad-a3bf9ee59f34","id":"0","name":"crop_carrot_s1.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcElEQVR4nGNgGAWjYBRQD6w6l/afYkOaN3gTNGTmoej/DAwMDJ1bff5Xr3L/z8DAwMACk/z77w9D3ESz/4vyTzHOPhL9P9VmKWPtarf/HOzsDM9ffWQQE+FiOH/9AUP5Muf/Hz7/YHj68hMDAwMDAwDKWyf4fHBX7AAAAABJRU5ErkJggg=="},{"uuid":"1c11dd7b-d7e4-539f-b484-1501eb1b0caf","id":"1","name":"crop_carrot_s1@32.png","width":32,"height":32,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABHklEQVR4nO3QsUrDUBQG4D+XOmQQcXHwQfoA0iFrETrq1Dq66CA41dkh0BcQOvRuGR2kD+DQLDqlg8ESUmuTNGlsJXKPgyY0xaEg4nK+7Z4L5/85AGOMMcYYY4yxb3JwQv+eJ+0WSbv5p0Wk3SRpt4oMsfoZJQlewhkue8avS6wHAYB5d0ijcQDXey1mpQL+NEAYx5ilKY7M6sYl5KAcdH1bJ38awXH9Yta2DArjOR6cER6Hzz8XyO3u6NCAjUp0+g168iY469YIAK4sg9LlAkPXLwq0ra+LJuk7lCqvrKw+tHxYERBCg1KEY7NKN6f3WqffICE0OO4EQTTH/t42dH0LQRzDGydYLDNc9GqUr88+FADgvHtQJKZv2VoS8AkvLIeEc1QQOAAAAABJRU5ErkJggg=="},{"uuid":"625aaa18-9a1d-5cda-958a-d00cc9dc2871","id":"2","name":"crop_carrot_s1@64.png","width":64,"height":64,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACVUlEQVR4nO3Uv2sTYRgH8O+laWPaUFEQnJz8Byq0m7MBV7FFbDPlNtHJPyC7YMBFJUOdkgw2o4uLYAmKOSKICIGKoWDSmpjfd0l6j0OaeJdccim2RMr3A4F7yXPPvc9zz70AEREREREREREREREREREREREREREREREREZ1ryYwqs97DWXOtMaGpEtfC564RcS0sCc1evMc5VKBAQeIcTUMio4oCBYC9JGXSDf1/BYKNlZdjY2clmVHl7o0XE/cV18LHhQMQYH0ofswEAHrbQFPv/Sq1Jp693fivpiGRUUVcXklsd1NaehulSh2lSh3lWnMkZmKKSCooANBodfCzWIMAePXww0wnIa6ptrrXV5wnYHjvALDtsPexE2C15J/HcsAHBUAounYmkzDNefP83T1p6QaqjebgrTrpF2+aguJhL2Zc8qkaAACXLvoH16fdhOTxeTOpCZFUUAqlEvKFAj592UM6m0M6m3OM61//KjdhmpO3OnUDvF4PlgO+wfq0mhDb3ZSGYeB3rYFStY4nb+6M5LUWZbSP0NI7jrmscaYpqNYN1+dP3QAACCz5bOutf2xCJBWU/eIB8oUCtK/fkc7m8PnbD4Siq2KNsd6jG+7FA71vfxrek2zYf8EergAIPV2V7UcfB4dL7P198XjmAADtTheVWguPb78eOXyGN2zXC4/s3BqJaeld23oruibXr10eydBoth0yjjpRAwBg3juHTvfIkvlv6shOUPYPDgdr0xTs5cuDz0UABBYXcPVKwPU5D2I3xZrbmtMqsLjgWJ3bt9/3B7lIEgxnfVZeAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "base:crop_carrot_s1",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "0149888c-b947-54ee-b68d-acb91322fbcb",
+			"name": "cross45",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"rotation": [
+				0,
+				45,
+				0
+			],
+			"type": "cube",
+			"from": [
+				1,
+				0,
+				8
+			],
+			"to": [
+				15,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						0,
+						15,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						1,
+						0,
+						15,
+						16
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						8,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						8,
+						16
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						1,
+						8,
+						15,
+						8
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						1,
+						8,
+						15,
+						8
+					],
+					"texture": 0
+				}
+			}
+		},
+		{
+			"uuid": "d931c5b8-f3a0-5f1b-9f61-222b28ddb78b",
+			"name": "cross-45",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"rotation": [
+				0,
+				-45,
+				0
+			],
+			"type": "cube",
+			"from": [
+				1,
+				0,
+				8
+			],
+			"to": [
+				15,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						0,
+						15,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						1,
+						0,
+						15,
+						16
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						8,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						8,
+						16
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						1,
+						8,
+						15,
+						8
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						1,
+						8,
+						15,
+						8
+					],
+					"texture": 0
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"0149888c-b947-54ee-b68d-acb91322fbcb",
+		"d931c5b8-f3a0-5f1b-9f61-222b28ddb78b"
+	],
+	"textures": [
+		{
+			"uuid": "aaa67072-591f-5673-bfad-a3bf9ee59f34",
+			"name": "crop_carrot_s1.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbUlEQVR42mNgGAWjYBRQBTAyMDAwJHQZ/jdQEGaYtOgRw70ttxhxKbYtMfivLc/FcPXhN4ZgMxGGgrA9jHDFSj5q/6U1uOCKD/dcYETXDGM/vfENbhFW22CGactDDLz68BvD0xvfGBgYGDBcCAC34SMExB7rvwAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0"
+		},
+		{
+			"uuid": "1c11dd7b-d7e4-539f-b484-1501eb1b0caf",
+			"name": "crop_carrot_s1@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAlklEQVR42mNgGAWjYBSMglEwCkbBKBgFo2AUjIKRDhhhjIQuw//4FC4oO89IrKGEzEI2kxFdo4GCMJx/4cFbkh2BbjmyeTAzkc1hxGcANs34HDJhlct/bOrxeYCR1GA0UBDG8IVvucZ/Z2MZDAuJCTlGcuITFjJ7zz5h2Nx5g9G3XOP/5s4bWNMTKWmHrETlW67xnxKzAV6jRQsbv9p8AAAAAElFTkSuQmCC",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "1"
+		},
+		{
+			"uuid": "625aaa18-9a1d-5cda-958a-d00cc9dc2871",
+			"name": "crop_carrot_s1@64.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABRElEQVR42u3Wv0rDUBTH8d+ZipuQ1cEghdDJ4uLi5JxHEDr6BPoM9gkcBR8hj9DFTScJiNQXEFydrtOFNPbG/G2KfD9Tm5acc36X3FwJAAAAAAAAAAAAAAAAAAAAAAAAwH9i5QtJGjv/Oc/Wv35fLOfu4ebZ9m2QxXLumvzfz2BdbxS68T4OLUlPq6+NxbU6Nz49jiRJLx+fo4YQGtj3F+L73taXNSlYLPRXGH2HsG34qsHL/YX6saaFQ0VDgXQNIr1NXBQdtBq6Tn0bIv1yM21CSNLYnV8ctg6+bl3rY8Pp8gxWrXqboZsGbkPsulWNl3fh8qpPZxNdnh3VHrbro2ZDv3pCYdw/vm+EkKSxu746aTR0H3uM7epdXGzUr/Tb67fybG3l76OeBLuGUXdFikNL0nQ2UXaX2+hH4V3yx+6xhpekH8iLnQ2nh6mLAAAAAElFTkSuQmCC",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "2"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

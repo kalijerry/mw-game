@@ -3,11 +3,9 @@
 use mw_items::{Category, ItemRegistry, ItemStack};
 
 use crate::draw::{Color, DrawList, IconKind};
-use crate::tips::{
-    advanced, category_text, enchant_display_name, food_group_text, format_permille_pct,
-    item_synergy_labels, roman_level,
-};
+use crate::tips::{advanced, category_text, food_group_text, format_permille_pct};
 use crate::tips_card::{draw_rich_tooltip, RichTipRow, RichTooltip};
+use crate::tips_enchant::EnchantTip;
 
 fn category_badge_color(cat: Category) -> Color {
     match cat {
@@ -39,6 +37,19 @@ pub fn draw_item_tooltip(
     x: f32,
     y: f32,
     screen: (f32, f32),
+) {
+    let tip = crate::tips_enchant::build(reg, stack);
+    draw_item_tooltip_with_enchant(out, reg, stack, x, y, screen, tip);
+}
+
+pub(crate) fn draw_item_tooltip_with_enchant(
+    out: &mut DrawList,
+    reg: &ItemRegistry,
+    stack: ItemStack,
+    x: f32,
+    y: f32,
+    screen: (f32, f32),
+    enchant: Option<EnchantTip>,
 ) {
     let tokens = out.look.tokens();
     let def = reg.get(stack.item);
@@ -186,44 +197,34 @@ pub fn draw_item_tooltip(
         }
     }
 
-    if let Ok(Some(ench)) = reg.enchant_data(stack) {
-        if !ench.entries.is_empty() {
-            if need_div {
-                rows.push(RichTipRow::Divider);
-            }
-            need_div = true;
-            for e in &ench.entries {
-                let curse = e.id.starts_with("curse_");
-                let name = enchant_display_name(&e.id);
-                let lv = roman_level(e.level);
-                let text = if lv.is_empty() || curse {
-                    name
-                } else {
-                    format!("{name} {lv}")
-                };
-                rows.push(RichTipRow::IconLine {
-                    icon: if curse {
-                        IconKind::Warn
-                    } else {
-                        IconKind::Star
-                    },
-                    color: if curse {
-                        tokens.func_danger.fg
-                    } else {
-                        tokens.func_vault.fg
-                    },
-                    text,
-                    mono: false,
-                });
-            }
-            for syn in item_synergy_labels(&ench.entries) {
-                rows.push(RichTipRow::IconLine {
-                    icon: IconKind::Power,
-                    color: tokens.accent_primary.fg,
-                    text: crate::i18n::tr_args("ui.tips.synergy", &[("name", &syn)]),
-                    mono: false,
-                });
-            }
+    if let Some(tip) = enchant {
+        if need_div {
+            rows.push(RichTipRow::Divider);
+        }
+        need_div = true;
+        for affix in tip.affixes {
+            let (icon, color) = if affix.is_curse {
+                (IconKind::Warn, tokens.func_danger.fg)
+            } else {
+                (IconKind::Star, tokens.func_vault.fg)
+            };
+            rows.push(RichTipRow::IconLine {
+                icon,
+                color,
+                text: affix.text,
+                mono: false,
+            });
+        }
+        for text in tip.synergies {
+            rows.push(RichTipRow::IconLine {
+                icon: IconKind::Power,
+                color: tokens.accent_primary.fg,
+                text,
+                mono: false,
+            });
+        }
+        if let Some(text) = tip.summary {
+            rows.push(RichTipRow::Footer(text));
         }
     }
 

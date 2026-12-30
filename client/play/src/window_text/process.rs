@@ -1,7 +1,7 @@
 //! 工艺多方块控制器窗口的文字行：层数、工位数、停工原因、缺错块坐标清单与各口内容。
 
 use super::fluid_text;
-use mw_factory_host::MachineWindow;
+use mw_factory_host::{MachineWindow, WindowState};
 
 fn port_key(kind: u8) -> &'static str {
     match kind {
@@ -31,6 +31,23 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
         head_key,
         &[("layers", &layers), ("slots", &slots)],
     )];
+    let show_next_batch = p.formed && p.stall == 0;
+    let return_blocked = show_next_batch
+        && w.state == WindowState::Running
+        && w.reason == MachineWindow::PARTICLE_ARRAY_RETURN_BLOCKED
+        && !w.reason_item.is_empty();
+    if let Some(running) = p.particle_array_running_cells {
+        lines.push(crate::i18n::tr_args(
+            "play.particle_array.running_cells",
+            &[("running", &running.to_string()), ("max", &slots)],
+        ));
+        if show_next_batch && u32::from(running) < p.slots {
+            particle_array_fluid_lines(w, return_blocked, &mut lines);
+        }
+    }
+    if return_blocked {
+        lines.push(particle_array_return_line(&w.reason_item));
+    }
     let stall_key = match p.stall {
         1 => Some("play.process.stall.unformed"),
         2 => Some("play.process.stall.missing_supply"),
@@ -111,6 +128,66 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
     lines
 }
 
+fn particle_array_return_line(fluid: &str) -> String {
+    crate::i18n::tr_args(
+        "play.particle_array.return_blocked",
+        &[("name", &fluid_text(fluid))],
+    )
+}
+
+fn particle_array_fluid_lines(w: &MachineWindow, return_blocked: bool, lines: &mut Vec<String>) {
+    let recipe = match (w.choice, w.recipes.as_slice()) {
+        (Some(id), recipes) => recipes.iter().find(|r| r.id == id),
+        (None, [recipe]) if !w.must_pick => Some(recipe),
+        _ => None,
+    };
+    let Some(recipe) = recipe else {
+        return;
+    };
+    let ([(coolant, coolant_ml)], [(return_fluid, return_ml)]) = (
+        recipe.fluid_inputs.as_slice(),
+        recipe.fluid_outputs.as_slice(),
+    ) else {
+        return;
+    };
+    if coolant.is_empty() || return_fluid.is_empty() {
+        return;
+    }
+    let [intake, outlet] = w.tanks.as_slice() else {
+        return;
+    };
+    if intake.output || !outlet.output {
+        return;
+    }
+
+    if intake.amount == 0 || !intake.fluid.is_empty() {
+        let available = if intake.fluid == coolant.as_str() {
+            intake.amount
+        } else {
+            0
+        };
+        let missing = coolant_ml.saturating_sub(available);
+        if missing > 0 {
+            lines.push(crate::i18n::tr_args(
+                "play.particle_array.coolant_short",
+                &[("name", &fluid_text(coolant)), ("ml", &missing.to_string())],
+            ));
+        }
+    }
+
+    if return_blocked {
+        return;
+    }
+    // 罐体剩余容积是可用空间的上限，可用来确认没有预留读数时的物理堵塞。
+    let incompatible =
+        outlet.amount > 0 && !outlet.fluid.is_empty() && outlet.fluid != return_fluid.as_str();
+    let blocked =
+        w.state == WindowState::Idle && w.reason == 5 && w.reason_item == return_fluid.as_str();
+    if incompatible || blocked || outlet.capacity.saturating_sub(outlet.amount) < *return_ml {
+        lines.push(particle_array_return_line(return_fluid));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,6 +220,7 @@ mod tests {
                 formed,
                 segments: 3,
                 slots: 1,
+                particle_array_running_cells: None,
                 stall,
                 issues: Vec::new(),
                 ports: vec![ProcessPortRow {

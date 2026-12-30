@@ -145,17 +145,26 @@ impl FallQueue {
                 self.defer_counts.remove(&k);
                 continue;
             };
+            let product = cells.water_contact_product(block);
+            if let Some(hardened) = crate::water_contact::product(cells, pos, product) {
+                cells.set(pos, hardened);
+                out.changed.push(pos);
+                continue;
+            }
             let below = pos.offset(down);
             let Some(under) = cells.block(below) else {
                 continue;
             };
-            let use_grid = self.mode == FallMode::Grid || self.grid_only.contains(&k);
+            let use_grid =
+                self.mode == FallMode::Grid || product.is_some() || self.grid_only.contains(&k);
             if !use_grid && self.handed.contains(&k) {
                 continue;
             }
             if use_grid {
                 if under == AIR || reg.is_liquid(under) {
-                    cells.set(below, block);
+                    let moved =
+                        crate::water_contact::product(cells, below, product).unwrap_or(block);
+                    cells.set(below, moved);
                     cells.set(pos, AIR);
                     out.changed.extend([pos, below]);
                     if self.grid_only.remove(&k) {
@@ -247,12 +256,18 @@ impl FallQueue {
                 break;
             };
             let pos = at(k);
-            let Some(block) = cells
-                .block(pos)
-                .filter(|&b| reg.def(b).is_some_and(|d| d.needs_support))
-            else {
+            let Some(block) = cells.block(pos) else {
                 continue;
             };
+            let product = cells.water_contact_product(block);
+            if let Some(hardened) = crate::water_contact::product(cells, pos, product) {
+                cells.set(pos, hardened);
+                out.changed.push(pos);
+                continue;
+            }
+            if !reg.def(block).is_some_and(|d| d.needs_support) {
+                continue;
+            }
             let Some(under) = cells.block(pos.neighbor(support_face(reg, block))) else {
                 continue;
             };

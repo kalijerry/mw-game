@@ -20,14 +20,14 @@
 | endgame:res_walk | 检修走道（可选） | endgame:res_mark | 放置 deco_resolver_walkway ×8；放置 deco_resolver_pillar ×2 | 火把 ×8 |
 | endgame:res_stock | 轮换样本 | endgame:res_sample | 持有 region_sample_t1 ×1；持有 region_sample_t2 ×1；持有 region_sample_t3 ×1 | 玻璃 ×4 |
 | endgame:res_archive | 归档深层样本 | endgame:res_case | 持有 resolver_sample_archive ×1 | 玻璃 ×4 |
-| endgame:res_frame | 收集阵列骨架 | endgame:res_case | 持有 particle_array_shell ×4 | wire ×8 |
+| endgame:res_frame | 收集阵列骨架 | endgame:res_case | 持有 收集阵列外壳 ×4 | wire ×8 |
 | endgame:res_restore | 小批重构 | endgame:res_mark、endgame:res_stamp | 交付 ingot_nickel 或 ingot_platinum 或 ingot_silver 或 ingot_chromium 或 ingot_titanium 或 ingot_tungsten ×8 | plate_steel ×4 |
 | endgame:res_sort | 分拣备件 | endgame:res_ports | 持有 resolver_output_sorter ×1 | wire ×4 |
 | endgame:res_atlas | 致密图鉴 | endgame:res_archive、endgame:res_mark | 持有 dense_atlas_terminal ×1 | wire ×4 |
-| endgame:res_cell | 捕获微粒 | endgame:res_frame | 持有 particle_array_cell ×2 | cable_t3 ×4 |
-| endgame:res_return | 阵列热交换 | endgame:res_frame、endgame:res_vent | 持有 particle_array_output ×1 | plate_titanium ×2 |
+| endgame:res_cell | 捕获微粒 | endgame:res_frame | 持有 收集单元 ×2 | cable_t3 ×4 |
+| endgame:res_return | 阵列热交换 | endgame:res_frame、endgame:res_vent | 持有 收集阵列出口 ×1 | plate_titanium ×2 |
 | endgame:res_parallel | 并行运算 | endgame:res_atlas、endgame:res_sort | 持有 resolver_parallel_unit ×1 | plate_steel ×4 |
 | endgame:res_display | 六族展墙（可选） | endgame:res_stamp | 持有 dense_atlas_stamp_base_metal ×1；持有 dense_atlas_stamp_rare_metal ×1；持有 dense_atlas_stamp_crystal ×1；持有 dense_atlas_stamp_mineral ×1；持有 dense_atlas_stamp_polymer ×1；持有 dense_atlas_stamp_energy ×1；放置 deco_dense_atlas_wall ×1；放置 deco_dense_core_pedestal ×1 | 玻璃 ×4 |
-| endgame:res_array | 整装阵列 | endgame:res_parallel、endgame:res_cell、endgame:res_return | 持有 particle_array_controller ×1 | wire ×4 |
+| endgame:res_array | 整装阵列 | endgame:res_parallel、endgame:res_cell、endgame:res_return | 持有 收集阵列控制器 ×1 | wire ×4 |
 | endgame:res_bulk | 大批重构（可选） | endgame:res_array、endgame:res_restore | 交付 ingot_nickel 或 ingot_platinum 或 ingot_silver 或 ingot_chromium 或 ingot_titanium 或 ingot_tungsten ×64 | 玻璃 ×8 |
 | endgame:res_museum | 阵列展区（可选） | endgame:res_display、endgame:res_cell | 放置 deco_particle_dish ×1；放置 deco_vault_core_model ×1；放置 deco_medal_case ×1 | 玻璃 ×4 |

@@ -6,6 +6,7 @@
 
 mod deposit_extractor;
 pub(crate) mod forming;
+mod particle_array;
 mod refund;
 mod relink;
 mod save;

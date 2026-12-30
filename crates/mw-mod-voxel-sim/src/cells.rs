@@ -14,6 +14,10 @@ pub trait PhysicsRead {
     fn block(&self, pos: Pos) -> Option<BlockId>;
     /// 方块与流体注册表，提供实心、流体、下落、需支撑等属性。
     fn registry(&self) -> &dyn BlockRegistry;
+    /// 宿主登记的遇水转化目标，按此世界的方块编号返回。
+    fn water_contact_product(&self, _block: BlockId) -> Option<BlockId> {
+        None
+    }
     /// 这个区块里出现过的方块种类（可以多不能少）；区块未加载或视图不提供时返回 `None`。
     ///
     /// 区块载入时用来跳过不含流体、下落或需支撑方块的区块，免去逐格扫描。
@@ -120,6 +124,10 @@ impl<'a> Cells<'a> {
         self.view.chunk_waterlog(chunk)
     }
 
+    pub(crate) fn water_contact_product(&self, block: BlockId) -> Option<BlockId> {
+        self.view.water_contact_product(block)
+    }
+
     pub(crate) fn reg(&self) -> &'a dyn BlockRegistry {
         self.view.registry()
     }
@@ -186,5 +194,9 @@ impl PhysicsRead for Cells<'_> {
 
     fn registry(&self) -> &dyn BlockRegistry {
         Cells::reg(self)
+    }
+
+    fn water_contact_product(&self, block: BlockId) -> Option<BlockId> {
+        Cells::water_contact_product(self, block)
     }
 }

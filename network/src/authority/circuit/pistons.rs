@@ -212,6 +212,10 @@ impl AuthorityState {
         }
 
         self.shift_loot_chests(&container_moves);
+        self.dim
+            .circuit
+            .site_mut()
+            .relocate_emitters(&container_moves);
         let now_ms = self.dim.world.now_ms();
         self.dim.circuit.pistons.extended = extended;
         for s in &strokes {

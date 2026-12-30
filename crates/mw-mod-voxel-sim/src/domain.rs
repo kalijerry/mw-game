@@ -53,6 +53,14 @@ impl PhysicsRead for Reader<'_> {
     fn registry(&self) -> &dyn mw_world::BlockRegistry {
         self.0.registry()
     }
+
+    fn water_contact_product(&self, block: mw_world::BlockId) -> Option<mw_world::BlockId> {
+        self.0.water_contact_product(block)
+    }
+
+    fn waterlog(&self, pos: Pos) -> Option<mw_world::FluidInfo> {
+        self.0.waterlog(pos)
+    }
 }
 
 impl Domain for PhysicsDomain {
