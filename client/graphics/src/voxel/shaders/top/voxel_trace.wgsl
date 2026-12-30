@@ -17,24 +17,20 @@ struct Tracing {
 @group(1) @binding(12) var grid_sampler: sampler;
 @group(1) @binding(14) var grid_atlas: texture_2d_array<f32>;
 @group(1) @binding(16) var grid_tiles_third: texture_2d_array<f32>;
-
 const GRID_SPAN = vec3<i32>(16, 8, 16);
 const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
 const GRID_SHAPED = 3u << 24u;    // 盒子拼成的方块，材质里放的是盒子从哪一项开始、有几个
 const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，材质里放的是两个盒子和亮处的颜色
-
 fn grid_slot(chunk: vec3<i32>) -> i32 {
     let w = ((chunk % GRID_SPAN) + GRID_SPAN) % GRID_SPAN;
     return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
 }
-
 // 这一格的区块已经加载，内容还没写进来。
 fn grid_waiting(v: vec3<i32>) -> bool {
     let chunk = v >> vec3<u32>(4u);
     let slot = grid_slot(chunk);
     return grid_slots[slot].mask.z != 0u && all(grid_slots[slot].chunk == chunk);
 }
-
 fn grid_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
     let slot = grid_slot(chunk);
@@ -43,7 +39,6 @@ fn grid_cell(v: vec3<i32>) -> u32 {
     let l = v & vec3<i32>(15);
     return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
-
 // 贴图第 `level` 层的颜色。编号与 surface.wgsl 相同，每 2048 层换页。
 fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
     if tile >= ATLAS { return textureSampleLevel(grid_atlas, grid_sampler, atlas_uv(uv, tile), atlas_layer(tile), level); }
@@ -51,7 +46,6 @@ fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
     if tile >= PAGE { return textureSampleLevel(grid_tiles_more, grid_sampler, uv, tile - PAGE, level); }
     return textureSampleLevel(grid_tiles, grid_sampler, uv, tile, level);
 }
-
 // 粗糙面按粗糙度偏法线，由时域累积平均成模糊倒影；无时域累积时相邻 2×2 像素分走一组方向由 quad_mean 平均。`count`/`part` 为总条数与序号。
 fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part_here: f32, count_here: f32) -> vec3<f32> {
     let alone = tracing.turn == 0.;
@@ -116,7 +110,6 @@ const MET_LIMIT = 2u;   // 步数用完了
 // 不找灯时的 `lamp`，走不到的一格。
 const NO_LAMP = vec3<i32>(2147483647);
 const LAMP_DARK = vec3(0.2); // 灯上不发光的部分的颜色
-
 // 一格里的灯。`o` 是起点相对这一格的角，`inv` 是方向的倒数。没碰到时 `t` 小于 0。
 struct LampHit { t: f32, side: vec3<f32>, glow: bool }
 fn lamp_hit(m: vec4<u32>, o: vec3<f32>, inv: vec3<f32>) -> LampHit {
@@ -139,10 +132,8 @@ fn lamp_hit(m: vec4<u32>, o: vec3<f32>, inv: vec3<f32>) -> LampHit {
     }
     return best;
 }
-
 // 盒子拼成的方块一格里最多几个盒子，和 `SHAPE_BOXES` 一致。
 const SHAPE_BOXES = 16;
-
 // 一格里的盒子。参数同 `lamp_hit`，`cell` 的 26–31 位是连着哪几个方向，没连上的臂不算。
 // 没碰到时 `t` 小于 0。`tiles` 是碰到的盒子的六面贴图。
 struct ShapeHit { t: f32, side: vec3<f32>, tiles: vec3<u32> }
@@ -169,18 +160,20 @@ fn shape_hit(cell: u32, o: vec3<f32>, inv: vec3<f32>) -> ShapeHit {
     }
     return best;
 }
-
 fn metal_of(cell: u32) -> f32 { return f32(grid_materials[cell & 0xffffu].x >> 28u) / 15.; }
 fn face_from(side: vec3<f32>) -> u32 {
     return select(select(4u + u32(side.z < 0.), 2u + u32(side.y < 0.), side.y != 0.), u32(side.x < 0.), side.x != 0.);
 }
-
 // `start` 相对相机，`dir` 是单位向量，`wide` 是每走一格倒影模糊开多少格，最远走 `reach` 格。
 // `lamp` 是要找的灯在哪一格，走到就停；途中发光的方块不算挡住，和灯影图一致。
 fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>) -> Met {
-    return walk_grid_checked(start, dir, wide, reach, lamp, false);
+    return walk_grid_query(start, dir, wide, reach, lamp, false, false);
 }
-fn walk_grid_checked(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>, require_ready: bool) -> Met {
+// 灯光只用 end 和 unsure。和倒影共用区块跳空、步数及盒子和镂空贴图判定。
+fn walk_grid_visibility(start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>, require_ready: bool) -> Met {
+    return walk_grid_query(start, dir, 0., reach, lamp, require_ready, true);
+}
+fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>, require_ready: bool, visibility_only: bool) -> Met {
     // 整格和零头分开算，离原点很远也不丢精度。
     let base = vec3<i32>(floor(g.eye_time.xyz));
     var met = Met(MET_NOTHING, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u, 0., false);
@@ -218,6 +211,7 @@ fn walk_grid_checked(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, la
                         let level = log2(max(f32(textureDimensions(grid_tiles).x) * part.t * wide, 1.));
                         let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
                         if tex.a >= 0.5 {
+                            if visibility_only { met.end = MET_BLOCK; return met; }
                             // 盒子四周的光取这一格自己的；挡光的方块自己那格是黑的，取面外侧那格。
                             let own = v - vec3<i32>(part.side);
                             let dark = ((cell >> 16u) & 0xffu) == 0u;
@@ -230,22 +224,27 @@ fn walk_grid_checked(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, la
                         let part = lamp_hit(m, o - vec3<f32>(v - base), inv);
                         // 灯是小盒子，四周的光就取它自己这一格的。
                         if part.t >= 0. {
+                            if visibility_only { met.end = MET_BLOCK; return met; }
                             let shown = select(LAMP_DARK, unpack4x8unorm(m.w).rgb, part.glow);
                             return Met(MET_BLOCK, v - vec3<i32>(part.side), part.side, o + d * part.t, shown, select(0u, 1u, part.glow), 0., met.unsure);
                         }
                     }
                 } else if (cell & 0xffffu) != 0u && t > 0. {
-                    let m = grid_materials[cell & 0xffffu];
-                    let face = face_from(side);
-                    let tile = (m[1u + face / 2u] >> (16u * (face & 1u))) & 0xffffu;
-                    let hit = o + d * t;
-                    let texels = f32(textureDimensions(grid_tiles).x) * t * wide;
-                    let level = log2(max(texels, 1.));
-                    let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
-                    let glow = (m.x >> 24u) & 15u;
-                    let passes = glow > 0u && lamp.x != NO_LAMP.x;
-                    if ((cell & GRID_LEAFY) == 0u || tex.a >= 0.5) && !passes {
-                        return Met(MET_BLOCK, v, side, hit, tex.rgb, glow, metal_of(cell), met.unsure);
+                    let material = cell & 0xffffu;
+                    let properties = grid_materials[material].x;
+                    let glow = (properties >> 24u) & 15u;
+                    let leafy = (cell & GRID_LEAFY) != 0u;
+                    if glow == 0u || lamp.x == NO_LAMP.x {
+                        if visibility_only && !leafy { met.end = MET_BLOCK; return met; }
+                        let face = face_from(side);
+                        let tile = (grid_materials[material][1u + face / 2u] >> (16u * (face & 1u))) & 0xffffu;
+                        let hit = o + d * t;
+                        let level = log2(max(f32(textureDimensions(grid_tiles).x) * t * wide, 1.));
+                        let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
+                        if !leafy || tex.a >= 0.5 {
+                            if visibility_only { met.end = MET_BLOCK; return met; }
+                            return Met(MET_BLOCK, v, side, hit, tex.rgb, glow, f32(properties >> 28u) / 15., met.unsure);
+                        }
                     }
                 }
             }

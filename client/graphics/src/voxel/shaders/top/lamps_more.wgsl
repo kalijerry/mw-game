@@ -114,7 +114,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         // 以板心查遮挡，和共用一张灯影图时一致。
         let aim = lamp.at.xyz - world - side + lamp_spot(dir, pixel, f32(j));
         let far = length(aim);
-        let met = walk_grid(eye_to + side, aim / max(far, 1e-3), 0., far, vec3<i32>(floor(lamp.at.xyz)));
+        let met = walk_grid_visibility(eye_to + side, aim / max(far, 1e-3), far, vec3<i32>(floor(lamp.at.xyz)), false);
         if met.end == MET_BLOCK { continue; }
         sum.light += material_direct(s, v, dir, lamp.color.rgb * lamp_bright(lamp, d) * gain[j]);
     }
