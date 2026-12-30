@@ -78,8 +78,9 @@ mod sites_magic;
 #[cfg(feature = "survey")]
 pub mod survey {
     pub use mw_mod_survey::{
-        apply_layer_delta, export_layer_delta, layer_hash, merge_entry, merge_vein_meta,
-        record_survey_meta, Entry, Layer, Reading, SiteKey, SiteKind, VeinMeta, SURVEY_ID,
+        apply_layer_delta, deposit_view, export_layer_delta, layer_hash, merge_entry,
+        merge_vein_meta, record_survey_meta, DepositInfo, DepositSurveyWorld, Entry, FieldInfo,
+        Layer, Reading, SiteKey, SiteKind, VeinMeta, DETECTOR_RANGE, SURVEY_ID,
     };
 }
 #[cfg(feature = "structure")]

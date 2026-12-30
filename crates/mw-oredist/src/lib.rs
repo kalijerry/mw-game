@@ -6,6 +6,7 @@ pub mod bulk_drill;
 mod clumps;
 mod deposits;
 pub mod extractor;
+pub mod extractor_cycle;
 mod fields;
 pub mod names;
 pub mod orbit;

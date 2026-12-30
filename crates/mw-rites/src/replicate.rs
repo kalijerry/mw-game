@@ -1,9 +1,23 @@
+//! 物品复制成本预览、预留、下单判定与分解返还。
+
 use crate::Vec10;
 
+/// 复制规划或预留订单的判定结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reply {
-    Ready { ms: u64, energy: u32 },
-    Wait { lacking: (usize, u32) },
+    /// 可立即执行。
+    Ready {
+        /// 预计复制耗时（毫秒）。
+        ms: u64,
+        /// 预计复制耗能。
+        energy: u32,
+    },
+    /// 谐质库存不足，需等待补料。
+    Wait {
+        /// 首项不足的 `(谐质下标, 缺口数量)`。
+        lacking: (usize, u32),
+    },
+    /// 不可复制或订单数值溢出时被拒绝，并附原因说明。
     Refuse(&'static str),
 }
 impl std::fmt::Display for Reply {
@@ -22,6 +36,7 @@ impl std::fmt::Display for Reply {
 pub fn copy_cost(spec: &Vec10) -> Vec10 {
     spec.map(|n| n.saturating_mul(2))
 }
+/// 校验 `n` 件物品的复制订单并返回就绪、等待或拒绝结果，不扣减库存。
 pub fn plan_order(spec: &Vec10, n: u32, stock: &Vec10, copyable: bool) -> Reply {
     if !copyable {
         return Reply::Refuse("该物品不可复制");
@@ -44,6 +59,7 @@ pub fn plan_order(spec: &Vec10, n: u32, stock: &Vec10, copyable: bool) -> Reply 
         energy,
     }
 }
+/// 校验复制订单；若返回 [`Reply::Ready`]，则立即从 `stock` 扣除对应谐质（单件双倍）。
 pub fn reserve_order(spec: &Vec10, n: u32, stock: &mut Vec10, copyable: bool) -> Reply {
     let plan = plan_order(spec, n, stock, copyable);
     if matches!(plan, Reply::Ready { .. }) {
@@ -53,6 +69,7 @@ pub fn reserve_order(spec: &Vec10, n: u32, stock: &mut Vec10, copyable: bool) ->
     }
     plan
 }
+/// 分解单件物品，返回其谐质规格与固定能耗 40。
 pub fn dissolve(spec: &Vec10) -> (Vec10, u32) {
     (*spec, 40)
 }

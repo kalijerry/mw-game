@@ -1,40 +1,20 @@
 //! 从 `manage_draw` 拆出：`draw_info`、`draw_footer`。
 
 use super::*;
+use crate::title::WorldEntry;
 
 impl WorldManager {
     pub(super) fn draw_info(&self, out: &mut DrawList, p: Rect, reduced: bool) {
         let Some(w) = self.current() else { return };
-        let tokens = out.look.tokens();
         let bp = self.breakpoint();
-        let seed_str = w.seed.map_or_else(|| "-".to_owned(), |s| s.to_string());
         let none = crate::i18n::tr("ui.manage.none");
-        let backup_str = self.current_backup().unwrap_or(&none);
-        let info = crate::i18n::tr_args(
-            "ui.manage.info",
-            &[
-                ("slug", &w.slug),
-                ("seed", &seed_str),
-                ("backup", backup_str),
-            ],
-        );
-        let info = if w.light {
-            format!("{}  {info}", crate::i18n::tr("ui.manage.light"))
-        } else {
-            info
-        };
+        let backup = self.current_backup().unwrap_or(&none);
         let (prev_b, next_b) = self.backup_nav_rects();
-        let max_w = (prev_b.x - p.x - PAD - 8.0).max(40.0);
-        out.styled_text(
-            p.x + PAD,
-            self.info_y() + 5.0,
-            info,
-            FONT_CAPTION,
-            FontStyle::MonoNumeric,
-            Some(max_w),
-            tokens.text_secondary,
-            Align::Left,
-        );
+        if self.uses_columns() {
+            self.draw_column_info(out, w, backup);
+        } else {
+            self.draw_stacked_info(out, w, backup, p, prev_b);
+        }
         let has_prev = !w.backups.is_empty() && self.backup_idx > 0;
         let has_next = self.backup_idx + 1 < w.backups.len();
         for (rect, key, en, foc) in [
@@ -55,6 +35,94 @@ impl WorldManager {
             };
             draw_button(out, rect, &crate::i18n::tr(key), &opts);
         }
+    }
+
+    fn draw_stacked_info(
+        &self,
+        out: &mut DrawList,
+        w: &WorldEntry,
+        backup: &str,
+        p: Rect,
+        prev: Rect,
+    ) {
+        let tokens = out.look.tokens();
+        let seed_str = w.seed.map_or_else(|| "-".to_owned(), |s| s.to_string());
+        let info = crate::i18n::tr_args(
+            "ui.manage.info",
+            &[("slug", &w.slug), ("seed", &seed_str), ("backup", backup)],
+        );
+        let info = if w.light {
+            format!("{}  {info}", crate::i18n::tr("ui.manage.light"))
+        } else {
+            info
+        };
+        let max_w = (prev.x - p.x - PAD - 8.0).max(40.0);
+        out.styled_text(
+            p.x + PAD,
+            self.info_y() + 5.0,
+            info,
+            FONT_CAPTION,
+            FontStyle::MonoNumeric,
+            Some(max_w),
+            tokens.text_secondary,
+            Align::Left,
+        );
+    }
+
+    fn draw_column_info(&self, out: &mut DrawList, w: &WorldEntry, backup: &str) {
+        let tokens = out.look.tokens();
+        let detail = self.detail_rect().inset(PAD);
+        let mut health = w.health.label();
+        if w.light {
+            health.push_str("  ·  ");
+            health.push_str(&crate::i18n::tr("ui.manage.light"));
+        }
+        for (dy, text, font, style, color) in [
+            (
+                0.0,
+                w.display_name.as_str(),
+                FONT_H2,
+                FontStyle::Semibold,
+                tokens.text_primary,
+            ),
+            (
+                22.0,
+                health.as_str(),
+                FONT_CAPTION,
+                FontStyle::Regular,
+                w.health.color(),
+            ),
+            (
+                42.0,
+                w.slug.as_str(),
+                FONT_CAPTION,
+                FontStyle::MonoNumeric,
+                tokens.text_secondary,
+            ),
+        ] {
+            out.styled_text(
+                detail.x,
+                detail.y + dy,
+                text,
+                font,
+                style,
+                Some(detail.w),
+                color,
+                Align::Left,
+            );
+        }
+
+        let label = crate::i18n::tr("ui.manage.action.backup");
+        out.styled_text(
+            detail.x,
+            self.info_y() - 20.0,
+            format!("{label}  ·  {backup}"),
+            FONT_CAPTION,
+            FontStyle::MonoNumeric,
+            Some(detail.w),
+            tokens.text_secondary,
+            Align::Left,
+        );
     }
 
     pub(super) fn draw_footer(&self, out: &mut DrawList, p: Rect, reduced: bool) {

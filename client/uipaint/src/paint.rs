@@ -2,6 +2,7 @@
 //!
 //! 禁止产出 `Primitive::Callback`，确保 `mw-graphics`（wgpu）、`mw-metal` 与安卓端一致呈现。
 
+pub(crate) mod backdrop;
 mod shapes;
 mod vector;
 
@@ -53,6 +54,7 @@ pub fn paint_with_skin(
 ) {
     let map = Map { scale, origin };
     let look = list.look();
+    let screen = backdrop::viewport(painter.ctx(), look);
     let tint = |c: Color| to_c32(skin.map_or(c, |s| s.remap_color(look, c)));
     let spans = if skin.is_some_and(|s| s.revision() > 0) && !list.skins.is_empty() {
         let mut s = list.skins.clone();
@@ -137,7 +139,13 @@ pub fn paint_with_skin(
                 rect,
                 radius,
                 color: c,
-            } => paint_fill_rounded(&p, map.rect(rect), *radius, tint(*c), scale),
+            } => {
+                let dst = map.rect(rect);
+                paint_fill_rounded(&p, dst, *radius, tint(*c), scale);
+                if let Some(viewport) = screen.filter(|_| backdrop::is_panel(list, idx, rect, *c)) {
+                    backdrop::paint(&p, viewport, dst, *radius, scale);
+                }
+            }
             DrawCmd::FrameRounded {
                 rect,
                 radius,
