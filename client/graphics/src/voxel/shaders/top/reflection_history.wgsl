@@ -1,6 +1,6 @@
 // 静止时将散射方向分层轮换，由已有时域超分累积各层的贡献。每四帧仍有一帧完整取样。
 fn reflection_phase(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, p: vec2<i32>, solid: bool, no_seek: bool, rays: f32) -> f32 {
-    if PATH_REUSE { return path_phase(s, face, to, v, solid, rays); }
+    if PATH_REUSE { return path_phase(solid, rays); }
     if tracing.stable_reflection == 0. || tracing.turn == 0. || rays != 2. { return -1.; }
     let turn = u32(tracing.turn) - 1u;
     if turn % 4u == 0u || !solid || !no_seek || s.metal < 0.9 || s.thin > 0. || dot(face, v) < 0.5 { return -1.; }
