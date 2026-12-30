@@ -190,3 +190,57 @@ fn the_ground_below_is_the_ground_below() {
         assert!(near == bare, "站在地面上：{tier:?}");
     }
 }
+
+/// 平地以外才有红山。分别把它移到三层中心附近，应当还能挡住水平视线。
+#[test]
+fn mountains_beyond_the_first_field_reach_the_screen() {
+    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_top()] {
+        let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
+            return;
+        };
+        r.enable_voxels(&TileSet::placeholder(4), &pack).unwrap();
+        r.time_of_day = 0.5;
+        let (v, device) = r.voxels().unwrap();
+        assert_eq!(v.tier(), pack.tier);
+        v.fog = [3300., 4000.];
+        v.upload(device, &[patch()]);
+        let feed = Feed::default();
+        let own = feed.clone();
+        r.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))
+            .unwrap();
+        feed.borrow_mut().field = Some(Field::build(Field::origin_around([0, 0]), |_, _| {
+            land(GROUND, [15, 170, 15])
+        }));
+        feed.borrow_mut().near = 176.;
+        feed.borrow_mut().fog = [3300., 4000.];
+        // 同一视线先量没有山的天空，再加入一座山。远处的雾会改变色调，
+        // 比较同一像素的变化，避免把有雾的山误判为没画。
+        let target = Vec3::new(3000., 240., 0.5);
+        feed.borrow_mut().rings = mw_horizon::RingSampler::default().sample(
+            [0, 0],
+            || false,
+            |_, _| (-300., Some([255, 0, 0])),
+        );
+        let sky = center(&mut r, 240., target);
+        for ridge in [3072, 8192, 32768, 64512] {
+            feed.borrow_mut().rings = mw_horizon::RingSampler::default().sample(
+                [0, 0],
+                || false,
+                |x, _| {
+                    if (x - ridge).abs() <= (ridge / 8).min(1024) {
+                        (850., Some([255, 0, 0]))
+                    } else {
+                        (-300., Some([255, 0, 0]))
+                    }
+                },
+            );
+            let pixel = center(&mut r, 240., target);
+            let difference = (0..3).map(|i| pixel[i].abs_diff(sky[i])).max().unwrap();
+            assert!(
+                difference > 8,
+                "{:?} 山距 {ridge}，山色 {pixel:?}，天空 {sky:?}",
+                pack.tier
+            );
+        }
+    }
+}

@@ -37,8 +37,14 @@ impl Requests {
 /// 离上次中心超过这么远（方块）就重算。
 const RECENTER: i32 = 384;
 
+mod drive;
+mod outer;
+use drive::{fog_range, frame, wait};
+
 struct State {
     feed: Feed,
+    outer: Option<outer::Outer>,
+    extended: bool,
     ask: Requests,
     ready: Receiver<Field>,
     center: [Coord; 2],
@@ -216,7 +222,7 @@ pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
         STATE.set(None);
         crate::voxel_view::fit_fog(gpu, game.view_distance());
     }
-    frame(game);
+    frame(gpu, game, false);
 }
 
 fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<(), String> {
@@ -230,8 +236,16 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
     let center = here(game);
     let _ = ask.send(center);
+    let outer = if std::env::var_os("MW_OUTER").is_some_and(|v| v == "0") {
+        None
+    } else {
+        game.far_terrain()
+            .and_then(|t| outer::Outer::start(t, crate::block_colors::current(), center))
+    };
     STATE.set(Some(State {
         feed,
+        outer,
+        extended: false,
         ask,
         ready,
         center,
@@ -242,58 +256,11 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
 
 /// 开着远景时，雾要推到远处；返回 `None` 表示照原来的。
 pub fn fog(radius_chunks: i32) -> Option<[f32; 2]> {
-    STATE.with_borrow(|state| state.as_ref().map(|_| fog_range(radius_chunks)))
-}
-
-/// 走远了就重算，算好了交给渲染端。
-fn frame(game: &VoxelGame) {
-    STATE.with_borrow_mut(|state| {
-        let Some(state) = state else {
-            return;
-        };
-        let at = here(game);
-        if (0..2).any(|i| (at[i] - state.center[i]).abs() > coord(RECENTER)) {
-            state.feed.borrow_mut().field = None;
-            state.center = at;
-            state.waiting = state.ask.send(at);
-        }
-        let radius = game.view_distance();
-        let mut inbox = state.feed.borrow_mut();
-        // 刚传送完区块没到时，远景从实际画到的地方接手，不在视距边上切出一圈侧壁。
-        inbox.near = game.drawn_reach();
-        inbox.floor = Some(game.loaded_floor() as f32 + 16.);
-        inbox.fog = fog_range(radius);
-        // 近处水面比整格低 0.225。
-        inbox.sea = (FarTerrain::SEA + 1) as f32 - 0.225;
-        // 计算期间可能又跨过了阈值，只接收仍在请求的那张图。
-        let origin = Field::origin_around(state.center);
-        if let Some(field) = state.ready.try_iter().find(|f| f.origin == origin) {
-            inbox.field = Some(field);
-            state.waiting = false;
-        }
-    });
-}
-
-fn fog_range(radius_chunks: i32) -> [f32; 2] {
-    [radius_chunks as f32 * 16. * 0.8, REACH * 0.95]
+    STATE.with_borrow(|state| state.as_ref().map(|s| fog_range(radius_chunks, s.extended)))
 }
 
 /// 离屏截图和测速用：按档位装好，并等远景算出来。
 pub fn ready(gpu: &mut Renderer, game: &VoxelGame) {
     sync(gpu, game);
-    wait(game);
-}
-
-/// 等到要的那张远景算好。
-fn wait(game: &VoxelGame) {
-    STATE.with_borrow_mut(|state| {
-        if let Some(state) = state.as_mut().filter(|s| s.waiting) {
-            let origin = Field::origin_around(state.center);
-            if let Some(field) = state.ready.iter().find(|f| f.origin == origin) {
-                state.feed.borrow_mut().field = Some(field);
-                state.waiting = false;
-            }
-        }
-    });
-    frame(game);
+    wait(gpu, game);
 }
