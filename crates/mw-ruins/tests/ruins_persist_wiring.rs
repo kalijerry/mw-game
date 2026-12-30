@@ -58,10 +58,10 @@ fn anchor(kind: SurfaceStructureKind, x: Coord, y: Coord, z: Coord) -> SurfaceSi
 
 fn rich_snapshot() -> RuinsPersistSnapshot {
     let cfg = TrialSpawnerConfig::default();
-    let waiting = TrialSpawnerState::new(BlockPos::new(FAR_NEG, -64, FAR_NEG), cfg.clone());
-    let mut active = TrialSpawnerState::new(BlockPos::new(-1, 0, 1), cfg.clone());
+    let waiting = TrialSpawnerState::new(BlockPos::new(FAR_NEG, -64, FAR_NEG), cfg);
+    let mut active = TrialSpawnerState::new(BlockPos::new(-1, 0, 1), cfg);
     assert!(active.activate(&[101, 202, 303], TrialTier::Standard));
-    let mut rewarding = TrialSpawnerState::new(BlockPos::new(FAR_POS, 32, FAR_NEG), cfg.clone());
+    let mut rewarding = TrialSpawnerState::new(BlockPos::new(FAR_POS, 32, FAR_NEG), cfg);
     rewarding.tier = TrialTier::Ominous;
     rewarding.participants.insert(9);
     rewarding.phase = TrialPhase::Rewarding {
