@@ -25,6 +25,8 @@ struct NearLamps {
     lamps: array<NearLamp, LAMP_COUNT>,
     more: array<NearLamp, LAMP_MORE>, // 没有图的灯，`color.w` 是图那边没算到的几成，0 是清单到头
     area: vec4<f32>,
+    static_start: vec4<f32>, // 静态灯分箱最小角、启用分箱的额外灯数
+    static_axes: array<vec4<u32>, 24>, // 每轴 16 段，xy、zw 各一段
     moving: array<LocalLamp, 128>,
     bins: array<vec4<u32>, 384>,
     beams: vec4<u32>, // 当前画面投进空气的聚光灯号，0 到头
