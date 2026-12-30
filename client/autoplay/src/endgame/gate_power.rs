@@ -2,7 +2,7 @@
 
 use super::{TOOLS, WARP_GATE_CORE, WARP_POWER_TIER};
 use crate::bot::Bot;
-use crate::power::{cable_for_tier, is_generator_name, FLAT};
+use crate::power::{cable_for_tier, FLAT};
 use crate::rigs::strip_ns;
 use crate::sense::SIDES;
 use mw_world::block::AIR;
@@ -10,6 +10,8 @@ use mw_world::{BlockPos, Coord};
 use std::collections::BTreeSet;
 
 mod install;
+mod supply;
+pub(super) use supply::GateSupply;
 
 // 两格站位留在线路一侧，第一台变压器从工装圈外开始摆。
 const EXIT: i32 = 4;
@@ -26,6 +28,7 @@ struct Route {
     // 从门到发电机的电气顺序，便于核对段与段之间的接触。
     line: Vec<Part>,
     companions: Vec<Part>,
+    sources: Option<[Part; 2]>,
 }
 
 fn along(at: BlockPos, dir: Direction, distance: i32) -> BlockPos {
@@ -70,10 +73,23 @@ fn cable_tier(name: &str) -> Option<u8> {
 fn is_grid_block(name: &str) -> bool {
     let key = strip_ns(name);
     cable_tier(name).is_some()
-        || is_generator_name(name)
+        || key.contains("generator")
+        || key.contains("turbine")
+        || key.contains("busbar")
         || key.starts_with("transformer_t")
-        || key.starts_with("busbar_terminal_t")
-        || key == "grid_diode"
+        || [
+            "battery_", "steam_engine_", "waterwheel_", "solar_panel_", "heat_recovery_",
+            "hrsg_", "geothermal_well_", "incinerator_", "enriched_reactor_controller_",
+            "combustion_chamber_controller_", "fuel_cell_controller_", "flywheel_",
+            "salt_heat_store_", "energy_vault_", "hand_crank_",
+        ]
+        .iter()
+        .any(|&prefix| key.starts_with(prefix))
+        || matches!(
+            key,
+            "animal_capstan" | "overshot_wheel" | "wind_hub" | "creative_source"
+                | "omni_instrument" | "grid_diode"
+        )
 }
 
 fn tool_column(gate: BlockPos, p: BlockPos) -> bool {
@@ -109,7 +125,13 @@ fn continuous_line(line: &[Part]) -> bool {
 }
 
 impl Route {
-    fn build(bot: &Bot, gate: BlockPos, dir: Direction, side: Direction) -> Option<Self> {
+    fn build(
+        bot: &Bot,
+        gate: BlockPos,
+        dir: Direction,
+        side: Direction,
+        legacy: bool,
+    ) -> Option<Self> {
         let chain = bot.wire_plan(WARP_GATE_CORE, dir);
         let gate_cable = cable_for_tier(WARP_POWER_TIER);
         // 首段确定了共享升压表的档位。工位表不可用时它会回退到一档。
@@ -133,7 +155,10 @@ impl Route {
             .map(|at| placement(gate_cable, at))
             .collect();
         let mut companions = Vec::new();
-        for link in chain {
+        for link in chain
+            .into_iter()
+            .take_while(|link| legacy || link.item != "transformer_t3")
+        {
             let at = along(origin, dir, link.step);
             line.push(placement(link.item, at));
             companions.extend(
@@ -142,17 +167,36 @@ impl Route {
                     .map(|(item, at)| placement(item, at)),
             );
         }
+        let sources = if legacy {
+            None
+        } else {
+            // 两台三档源共用一条三档线，绕过三档变压器和二档线的低容量。
+            let tail = line.last()?;
+            if tail.item != cable_for_tier(3) {
+                return None;
+            }
+            let tap = along(tail.at, dir, 1);
+            line.push(placement(cable_for_tier(3), tap));
+            Some(
+                [side, side.map(|n| -n)]
+                    .map(|side| placement(supply::GENERATOR, tap.offset(side))),
+            )
+        };
         Some(Self {
             dir,
             line,
             companions,
+            sources,
         })
     }
 
+    fn source_parts(&self) -> impl Iterator<Item = &Part> {
+        self.sources.iter().flatten()
+    }
+
     fn placement_order(&self) -> impl Iterator<Item = &Part> {
-        self.line[EXIT as usize..]
-            .iter()
-            .rev()
+        self.source_parts()
+            .chain(self.line[EXIT as usize..].iter().rev())
             .chain(&self.companions)
             .chain(self.line[..EXIT as usize].iter().rev())
     }
@@ -160,18 +204,20 @@ impl Route {
     fn fits(&self, bot: &Bot, gate: BlockPos) -> bool {
         let mut occupied = BTreeSet::new();
         for part in self.placement_order() {
-            if !bot.stands(part.at)
+            let installed = bot.check_gate_part(part).is_ok();
+            if (!installed && !bot.stands(part.at))
                 || part.cells.iter().any(|&p| {
                     p == gate
                         || tool_column(gate, p)
                         || !occupied.insert(p)
-                        || bot.game.block(p) != Some(AIR)
+                        || (!installed && bot.game.block(p) != Some(AIR))
                         || p.y == part.at.y && !bot.is_solid(p.offset([0, -1, 0]))
                 })
             {
                 return false;
             }
-            if part.cells.len() > 1
+            if !installed
+                && part.cells.len() > 1
                 && ![2, 3].into_iter().any(|back| {
                     let stance = along(part.at, self.dir, -back);
                     bot.stands(stance)
@@ -190,9 +236,16 @@ impl Route {
 
     fn connected(&self, bot: &Bot) -> bool {
         continuous_line(&self.line)
-            && self.line.iter().all(|part| {
+            && self.source_parts().all(|source| {
+                self.line.last().is_some_and(|tap| touches(source, tap))
+                    && self.line.iter().rev().skip(1).all(|p| !touches(p, source))
+            })
+            && self.line.iter().chain(self.source_parts()).all(|part| {
                 part.cells.iter().copied().flat_map(neighbors).all(|p| {
-                    self.line.iter().any(|own| own.cells.contains(&p))
+                    self.line
+                        .iter()
+                        .chain(self.source_parts())
+                        .any(|own| own.cells.contains(&p))
                         || (bot.game.block(p).is_some()
                             && !is_grid_block(bot.name(bot.game.machine_home(p))))
                 })

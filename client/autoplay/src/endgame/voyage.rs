@@ -1,7 +1,7 @@
 //! 跃迁门装料与首航流程（对齐 `crates/mw-endgame/src/warp_gate/voyage.rs` 与 `endgame:voyage`）。
 
 use super::notice::{gate_row, victory_since};
-use super::{EndgamePlan, STAR_CORE_FUEL};
+use super::{EndgamePlan, SECTORS_EACH, STAR_CORE_FUEL, WARP_SECTORS};
 use crate::bot::{Bot, Stuck};
 use mw_packs::{parse_put, SitePage};
 use mw_world::BlockPos;
@@ -77,6 +77,24 @@ impl Bot {
         Ok(plan)
     }
 
+    pub(super) fn load_gate_sectors(
+        &mut self,
+        plan: &mut EndgamePlan,
+        depth: u32,
+    ) -> Result<(), Stuck> {
+        for (index, sector) in WARP_SECTORS.into_iter().enumerate() {
+            let mounted = self.gate_sector_progress(plan.gate_pos)?[index].0;
+            let missing = SECTORS_EACH.saturating_sub(mounted);
+            if missing != 0 {
+                self.load_ignition_item(plan.gate_pos, sector, missing, depth)?;
+            }
+            for _ in 0..SECTORS_EACH {
+                plan.load_sector(sector);
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn load_ignition_item(
         &mut self,
         gate: BlockPos,
@@ -103,8 +121,9 @@ impl Bot {
         let page = self.gate_page(gate)?;
         let state = gate_row(&page, "endgame_state").unwrap_or("未知");
         let sectors = gate_row(&page, "warp_sectors").unwrap_or("未知");
+        let demand = gate_row(&page, "warp_demand").unwrap_or("未知");
         Err(format!(
-            "跃迁门尚缺 {item} ×{remaining}，页面一直未开放投料（状态 {state}，已校准扇区 {sectors}）"
+            "跃迁门尚缺 {item} ×{remaining}，页面一直未开放投料（状态 {state}，已校准扇区 {sectors}，门页需电每秒 {demand}）"
         ))
     }
 

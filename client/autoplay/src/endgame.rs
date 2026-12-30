@@ -212,7 +212,7 @@ impl EndgamePlan {
         ]
     }
 
-    /// 返回五档电网接入跃迁门所需的标准元件序列。
+    /// 返回旧版单机升压的标准元件序列，用于识别既有线路。
     pub fn power_line() -> Vec<&'static str> {
         crate::power::wire_line_for(WARP_GATE_CORE)
     }
@@ -243,7 +243,7 @@ impl Bot {
         self.complete_gate_run()
     }
 
-    /// 摆放 `warp_gate_core`，补齐五档供电，装入扇区件与 10 份星核燃料，并等验收、试点火和充能走完。
+    /// 摆放 `warp_gate_core`，供电达标后装料，再等验收、试点火和充能走完。
     fn ignite_warp_gate(&mut self, depth: u32, first: usize) -> Result<EndgamePlan, Stuck> {
         let gate_pos = match self.placed(WARP_GATE_CORE) {
             Some(pos) => pos,
@@ -258,7 +258,8 @@ impl Bot {
         self.require_unlit_gate(gate_pos)?;
         let mut plan = EndgamePlan::new(gate_pos);
         plan.phase = EndgamePhase::WireTierFivePower;
-        plan.set_grid_tier(self.wire_gate(gate_pos, depth)?);
+        let supply = self.wire_gate(gate_pos, depth)?;
+        plan.set_grid_tier(supply.tier());
 
         for (tool, offsets) in TOOLS {
             for offset in offsets {
@@ -277,12 +278,8 @@ impl Bot {
                 self.place_firmly(tool, at)?;
             }
         }
-        for sector in WARP_SECTORS {
-            self.load_ignition_item(gate_pos, sector, SECTORS_EACH, depth)?;
-            for _ in 0..SECTORS_EACH {
-                plan.load_sector(sector);
-            }
-        }
+        supply.probe_dedicated(self, gate_pos, depth)?;
+        self.load_gate_sectors(&mut plan, depth)?;
         self.load_ignition_item(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED, depth)?;
         plan.load_fuel(WARP_FUEL_REQUIRED);
         plan.victory_at_ms = Some(self.await_gate_ignition(gate_pos, first)?);

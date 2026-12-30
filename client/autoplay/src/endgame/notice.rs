@@ -84,9 +84,10 @@ impl Bot {
         let page = self.gate_page(at)?;
         let state = gate_row(&page, "endgame_state").unwrap_or("未知");
         let sectors = gate_row(&page, "warp_sectors").unwrap_or("未知");
+        let demand = gate_row(&page, "warp_demand").unwrap_or("未知");
         let charge = gate_row(&page, "warp_charge").unwrap_or("未知");
         Err(format!(
-            "未收到跃迁门点火回执（状态 {state}，已校准扇区 {sectors}，充能 {charge}）"
+            "未收到跃迁门点火回执（状态 {state}，已校准扇区 {sectors}，充能 {charge}，门页需电每秒 {demand}）"
         ))
     }
 }
