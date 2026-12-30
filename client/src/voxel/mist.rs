@@ -45,8 +45,10 @@ impl Mist {
         let night = 1. - smooth(-0.35, 0., height);
         let dusty = sky.mood.dust * risen * (1. - smooth(0.25, 0.5, height));
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
+        // 晴天太阳高时，远山少隔一层均匀的霭。晴昼范围与天空着色一致。
+        let clear_day = smooth(0.55, 0.82, height) * (1. - smooth(0., 0.35, wet));
         Self {
-            even: 0.0004 + 0.0016 * wet + 0.0012 * storm,
+            even: 0.0004 - 0.00018 * clear_day + 0.0016 * wet + 0.0012 * storm,
             // 夜里和尘多的傍晚，海面的雾要厚到把天边那条线化开。
             low: 0.0010
                 + MORNING_MIST * morning

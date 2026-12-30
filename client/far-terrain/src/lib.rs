@@ -5,12 +5,16 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bridge;
 mod frontier;
 mod hamlet;
+mod relief;
 mod sampler;
 
+pub use bridge::sample_bridge_columns;
 pub use frontier::{silhouette_to_cells, site_label, FrontierLandmarks};
 pub use hamlet::{hamlet_cells, HamletLandmarks};
+pub use relief::ReliefLandmarks;
 pub use sampler::{FarTerrain, HamletClearings};
 
 use mw_landmark::Draw;
