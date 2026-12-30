@@ -72,6 +72,16 @@ impl TowerOutlets {
             .map_or(fallback, |index| index.max(fallback))
     }
 
+    pub(super) fn outlet_bit(&self, index: u8) -> u8 {
+        if index < self.layers {
+            1 << index
+        } else if index == self.layers && self.layers < 5 {
+            1 << 5
+        } else {
+            0
+        }
+    }
+
     pub(super) fn transfer(&self, unit: &Unit, controller: &Arc<RwLock<Machine>>) {
         let controller = controller.read().unwrap_or_else(|e| e.into_inner());
         let outputs = &controller.tanks_out;

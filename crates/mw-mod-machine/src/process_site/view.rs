@@ -41,6 +41,8 @@ pub struct ProcessView {
     pub slots: u32,
     /// 结构层停工原因。
     pub stall: ProcessStall,
+    /// 分馏塔满口掩码。低五位按层编号，第六位是塔底残油口。
+    pub blocked_fractionation_outlets: u8,
     /// 缺块或错块列表（最多 64 项供窗口展示）。
     pub issues: Vec<ProcessIssue>,
     /// 各口位内容。
@@ -73,6 +75,8 @@ impl ProcessSite {
     pub fn view_at(&self, pos: BlockPos) -> Option<ProcessView> {
         let state = self.shared.read().unwrap_or_else(|e| e.into_inner());
         let unit = state.units.get(&pos)?;
+        let tower_outlets = unit.tower_outlets.as_ref().filter(|_| unit.formed);
+        let mut blocked_fractionation_outlets = 0;
         let ports = unit
             .ports
             .iter()
@@ -99,11 +103,16 @@ impl ProcessSite {
                             }
                         }
                         PortKind::FluidOut => {
-                            for t in &m.tanks_out {
-                                if let Some((f, ml)) =
-                                    t.read().unwrap_or_else(|e| e.into_inner()).contents()
-                                {
+                            for (index, t) in m.tanks_out.iter().enumerate() {
+                                let tank = t.read().unwrap_or_else(|e| e.into_inner());
+                                if let Some((f, ml)) = tank.contents() {
                                     contents.push((f, ml, true));
+                                }
+                                if let Some(outlets) = tower_outlets {
+                                    let reserved = m.output_tank_reserved(index);
+                                    if index == 0 && tank.space() <= reserved {
+                                        blocked_fractionation_outlets |= outlets.outlet_bit(p.index);
+                                    }
                                 }
                             }
                         }
@@ -128,6 +137,7 @@ impl ProcessSite {
             segments: unit.segments,
             slots: unit.cap.slots as u32,
             stall: unit.stall,
+            blocked_fractionation_outlets,
             issues: unit.issues.clone(),
             ports,
             supply_buf: unit.supply_buf,

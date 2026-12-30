@@ -4,6 +4,7 @@ mod fractionation_tower_kit;
 mod hall_kit;
 
 use hall_kit::Hall;
+use mw_factory_host::MachineWindow;
 use mw_world::{BlockPos, Coord};
 
 fn fluid(hall: &Hall, key: &str) -> u32 {
@@ -45,6 +46,35 @@ fn drain(hall: &mut Hall, tower: BlockPos, layer: Coord) -> Option<(u32, u32)> {
         .unwrap()
 }
 
+fn fill_outlet(hall: &mut Hall, tower: BlockPos, layer: Coord, fluid: u32) -> u32 {
+    hall.state
+        .industry
+        .with_machine(tower.offset([-1, layer, 0]), |m| {
+            let mut output = m.tanks_out[0].write().unwrap();
+            let capacity = output.capacity();
+            assert!(capacity > 0);
+            assert_eq!(output.fill(fluid, capacity).unwrap(), capacity);
+            capacity
+        })
+        .unwrap()
+}
+
+fn blocked_outlets(hall: &Hall, tower: BlockPos) -> Vec<u8> {
+    let window = hall.state.machine_window(tower, 0).unwrap();
+    let process = MachineWindow::decode(&window.encode())
+        .unwrap()
+        .process
+        .unwrap();
+    let mut indices: Vec<_> = process
+        .ports
+        .iter()
+        .filter(|port| process.fractionation_outlet_blocked(port))
+        .map(|port| port.index)
+        .collect();
+    indices.sort_unstable();
+    indices
+}
+
 #[test]
 fn blocked_outlet_pauses_new_batches_and_taller_tower_recovers_remaining_fractions() {
     let mut hall = Hall::open(None);
@@ -68,24 +98,19 @@ fn blocked_outlet_pauses_new_batches_and_taller_tower_recovers_remaining_fractio
     let residue = fluid(&hall, "residue_k3");
     choose_input(&mut hall, short, "crude_oil", 1_000);
     choose_input(&mut hall, tall, "residue_k3", 350);
-    let full = hall
-        .state
-        .industry
-        .with_machine(short.offset([-1, 1, 0]), |m| {
-            let mut output = m.tanks_out[0].write().unwrap();
-            let capacity = output.space();
-            assert!(capacity > 0);
-            assert_eq!(output.fill(gas, capacity).unwrap(), capacity);
-            capacity
-        })
-        .unwrap();
+    let full = fill_outlet(&mut hall, short, 1, gas);
     let batch_seq = |hall: &Hall| hall.state.industry.read_machine(short, |m| m.next_seq());
     let before = batch_seq(&hall).unwrap();
     load(&mut hall, short, crude, 1_000);
     hall.run(10_000);
     assert_eq!(batch_seq(&hall), Some(before));
     assert_eq!(drain(&mut hall, short, 0), None);
+    let full_bottom = fill_outlet(&mut hall, short, 0, residue);
+    assert_eq!(blocked_outlets(&hall, short), [0, 3]);
     assert_eq!(drain(&mut hall, short, 1), Some((gas, full)));
+    assert_eq!(blocked_outlets(&hall, short), [3]);
+    assert_eq!(drain(&mut hall, short, 0), Some((residue, full_bottom)));
+    assert!(blocked_outlets(&hall, short).is_empty());
 
     hall.run(10_000);
     assert_eq!(drain(&mut hall, short, 1), Some((gas, 100)));

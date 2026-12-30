@@ -96,6 +96,25 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
                 .collect::<Vec<_>>()
                 .join(", ")
         };
+        if p.fractionation_outlet_blocked(port) {
+            let layer = (u32::from(port.index) + 1).to_string();
+            let key = if u32::from(port.index) == p.segments {
+                "play.fractionation_tower.residue_blocked"
+            } else {
+                "play.fractionation_tower.layer_blocked"
+            };
+            lines.push(crate::i18n::tr_args(
+                key,
+                &[
+                    ("layer", &layer),
+                    ("x", &x),
+                    ("y", &y),
+                    ("z", &z),
+                    ("contents", &contents),
+                ],
+            ));
+            continue;
+        }
         lines.push(crate::i18n::tr_args(
             port_key(port.kind),
             &[
