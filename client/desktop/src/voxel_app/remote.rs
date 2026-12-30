@@ -60,7 +60,8 @@ impl Play {
                 None => overlay.start_audio(pack),
             }
             overlay.net = Some(NetHudState::connecting());
-            let vui = VoxelUi::in_world(&game)?;
+            let mut vui = VoxelUi::in_world(&game)?;
+            vui.ui.enable_background_icons();
             let shaders =
                 super::shaders::Shaders::start(shell.gpu.as_mut(), &game, tier, settings.shaders)?;
             let session = NetSession::connect_with_source_and_netsim(
