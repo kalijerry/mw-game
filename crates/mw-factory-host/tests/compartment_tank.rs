@@ -1,5 +1,6 @@
 //! 分格储罐的成形、隔液、按格拒收、拆隔板暂停和存档回归。
 
+mod compartment_tank_legacy_t1;
 mod process_site_kit;
 
 use mw_factory_host::{

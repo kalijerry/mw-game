@@ -155,6 +155,12 @@ impl ProcessSite {
         }
         drop(saved_state);
         let mut shared = self.shared.write().unwrap_or_else(|e| e.into_inner());
+        // Callers may have already registered controllers from the restored world.
+        for (pos, unit) in std::mem::take(&mut shared.units) {
+            if unit.compartments.is_some() {
+                loaded.entry(pos).or_insert(unit);
+            }
+        }
         shared.units = loaded;
         shared.last_transfer_ms = u64::MAX;
         Ok(())

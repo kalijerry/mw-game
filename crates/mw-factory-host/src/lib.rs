@@ -66,6 +66,7 @@ mod hand_sieve;
 mod industry;
 mod inline_host;
 mod label_spec;
+mod legacy_tank;
 mod lone;
 mod machine_window;
 mod meter_log;

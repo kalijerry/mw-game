@@ -175,7 +175,9 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
-                        if old != new && compartment_tank::replace_unit(self, old, new) {
+                        if old != new
+                            && compartment_tank::replace_unit(self, old, new, state.units.get(&pos))
+                        {
                             if let Some(removed) = state.units.remove(&pos) {
                                 compartment_tank::drop_contents(pos, &removed, &mut state.dropped);
                                 transfer::refund_supply(pos, removed, &mut state.dropped);

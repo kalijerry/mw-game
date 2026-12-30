@@ -12,6 +12,7 @@ use mw_world::{BlockId, BlockPos};
 use std::sync::Weak;
 
 mod codec;
+mod legacy_t1;
 pub(super) use codec::{load, save};
 
 pub(super) type Compartments = CompartmentTank<FluidId>;
@@ -37,7 +38,18 @@ pub(super) const SPEC: ProcessSpec = ProcessSpec {
     },
 };
 
-pub(super) fn replace_unit(site: &ProcessSite, old: BlockId, new: BlockId) -> bool {
+pub(super) fn replace_unit(
+    site: &ProcessSite,
+    old: BlockId,
+    new: BlockId,
+    current: Option<&Unit>,
+) -> bool {
+    // The host replays remembered controllers as AIR -> controller after loading their state.
+    if old == mw_world::AIR
+        && current.is_some_and(|u| site.by_block.get(&new) == Some(&u.spec_idx))
+    {
+        return false;
+    }
     !site.is_controller(new)
         || [old, new]
             .iter()
