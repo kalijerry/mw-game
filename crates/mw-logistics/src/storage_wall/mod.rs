@@ -2,10 +2,20 @@
 //! compressing barrels, one-click deposit of matching inventory stacks, and
 //! two-pass overflow void handling so free space is filled before discarding.
 
+mod codec;
 mod compress;
+mod snapshot;
 mod unit;
 
+pub use codec::{
+    decode_compress_ladder, decode_wall_snapshot, encode_compress_ladder, encode_wall_snapshot,
+    WALL_CODEC_VERSION,
+};
 pub use compress::{CompressBarrel, CompressLadder, CompressTier, InsertOutcome};
+pub use snapshot::{
+    BulkSlotRecord, CompressSlotRecord, WallCodecError, WallSlotRecord, WallSnapshot,
+    MAX_LABEL_BYTES, MAX_LADDER_TIERS, MAX_WALL_SLOTS,
+};
 pub use unit::WallUnit;
 
 use crate::logistics_drawers::HUB_RANGE;

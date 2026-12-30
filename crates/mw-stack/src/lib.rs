@@ -27,7 +27,7 @@ mod report;
 )]
 mod os;
 
-pub use id::build_id;
+pub use id::{build_id, object_build_id};
 pub use profile::{Profile, Sample};
 pub use report::{Capture, Frame, Module, SECTION};
 

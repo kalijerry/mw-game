@@ -32,7 +32,9 @@ pub(super) fn check_and_commit(
     let mut expect = Vec::new();
     let mut drops = DropsSnap::new(None, st.world.revision(DROPS_ID).unwrap_or(0));
     let picked = match *cmd {
-        AuthorityCommand::Break { pos, .. } if chain => chain::pick(st, ticket, player, pos),
+        AuthorityCommand::Break { pos, face, .. } if chain && face < 6 => {
+            chain::pick(st, ticket, player, &snap, pos)
+        }
         _ => None,
     };
     let (action, chunk, cells) = match *cmd {
@@ -128,7 +130,7 @@ pub(super) fn check_and_commit(
             let joined =
                 held.and_then(|h| super::super::line_join::of_use(snapshot, table, &action, h));
             let what = (held, joined);
-            // 连锁带出的格子不过触达，只要拷进视图。
+            // 选格已核对额外格，这里只把它们拷进视图。
             let more = picked.iter().flat_map(|p| p.cells.iter().copied());
             let all: Vec<_> = cells.iter().copied().chain(more).collect();
             super::super::act_window::around(snapshot, table, &st.chunk_revs, (&all, feet), what)
@@ -227,7 +229,7 @@ pub(super) fn check_and_commit(
     super::super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
-        st.gate_charges(player, &placed)?;
+        st.gate_player_charges(player, &placed)?;
         st.ensure_unoccupied(player, &placed)?;
         let table = &st.catalog.block_table;
         st.chests

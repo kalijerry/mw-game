@@ -13,6 +13,9 @@ use crate::recipe_window::{Cell, Hit, Page};
 use crate::ui::{Data, Ui};
 use crate::ui_audio::UiSound;
 mod apply_rail_lookup;
+mod plan_panel;
+
+pub(crate) use plan_panel::PlanPanel;
 
 impl Ui {
     /// 配方窗口开着时的输入。返回 `None` 表示交由左收藏栏或右查询栏处理。
@@ -71,6 +74,9 @@ impl Ui {
         let in_dock =
             place.is_some_and(|p| p.rect.contains(at.0, at.1) || p.mark.contains(at.0, at.1));
         let in_rail = lay.rail.contains(at.0, at.1) || self.rail.is_dragging();
+        if !in_rail && !in_dock && self.open_plan_panel(lay, ev, data) {
+            return Some(vec![]);
+        }
         if !self.dock.focus && !in_rail && !in_dock {
             if let Some((Key::ChainAutoCraft, mods)) = ev.key_info() {
                 if let Some(idx) = self

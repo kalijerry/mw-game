@@ -8,10 +8,6 @@ use mw_world::BlockPos;
 
 /// 找空地时离脚下最远几格。
 const REACH: i32 = 12;
-/// 支线从北面进主线机器：两头贴泵件的面号，和主线机器要进的第二个进料罐。
-const NORTH_FACE: u8 = 5;
-const SOUTH_FACE: u8 = 4;
-const SECOND_TANK: u8 = 2;
 const UP_FACE: u8 = 2;
 
 impl Bot {
@@ -45,30 +41,26 @@ impl Bot {
                 false => Ok(()),
             };
             // 倒完水先原地摆：一走动，水坑就可能被当成路垫上。
-            // 接支线的管排在最后，一条支线一节。
+            // 每条支线靠近接收机器的最后一节管需要先贴泵件。
             let first_link = plan.pieces.len() - plan.links.len();
             let link = i.checked_sub(first_link).map(|n| plan.links[n]);
-            let done = pit.and_then(|()| match big {
-                _ if is_big(item) => self.place_link(item, at, [0, 0, d[2].signum()]),
-                _ if link.is_some() => {
-                    let outlet = link.map_or(1, |l| l.outlet);
-                    let target = at.offset([0, 0, 1]);
-                    let inlet = self.pump_cover(target, NORTH_FACE, true, SECOND_TANK);
-                    let out = inlet.and_then(|()| match outlet {
-                        1 => Ok(()),
-                        n => self.pump_cover(at.offset([0, 0, -1]), SOUTH_FACE, false, n),
-                    });
-                    out.and_then(|()| self.place_firmly(item, at))
+            let done = pit.and_then(|()| {
+                if let Some(link) = link {
+                    return self
+                        .branch_covers(origin, link)
+                        .and_then(|()| self.place_firmly(item, at));
                 }
-                true => self.place_facing_north(item, at),
-                // 立管和火炬悬在机器顶上，贴着下面那件点上去。
-                false if d[1] > 0 => self.vent_piece(plan, item, at, *d),
-                false if item == SHORE_PUMP => self.place_on_water(item, at),
-                false if plan.taps.iter().any(|t| t.0 == *d) => self
-                    .side_tap(plan, at, *d)
-                    .and_then(|()| self.place_from_south(item, at)),
-                false if plan.boosted => self.place_firmly(item, at),
-                false => self.place_from_south(item, at),
+                match big {
+                    _ if is_big(item) => self.place_link(item, at, [0, 0, d[2].signum()]),
+                    true => self.place_facing_north(item, at),
+                    false if d[1] > 0 => self.vent_piece(plan, item, at, *d),
+                    false if item == SHORE_PUMP => self.place_on_water(item, at),
+                    false if plan.taps.iter().any(|t| t.0 == *d) => self
+                        .side_tap(plan, at, *d)
+                        .and_then(|()| self.place_from_south(item, at)),
+                    false if plan.boosted => self.place_firmly(item, at),
+                    false => self.place_from_south(item, at),
+                }
             });
             if done.is_ok() && (big || is_big(item)) {
                 // 只记这一件占的格：还没摆的整件先记上，走路会绕开，站位就没了。
@@ -87,6 +79,11 @@ impl Bot {
                 return Err(format!("搭流体线摆 {item}：{e}"));
             }
         }
+        if let Err(e) = self.point_branch_pipes(origin, &plan.arrows) {
+            self.claim(origin, plan, false);
+            self.tear_down(origin, &plan.pieces)?;
+            return Err(e);
+        }
         Ok(origin)
     }
 
@@ -103,8 +100,10 @@ impl Bot {
         let done = if item == super::vent::FLARE {
             // 立管在朝机器这一排的那一侧。
             let filler = self.filler();
-            let pipe = plan.vents.iter().find(|v| v.0[0] == d[0] && v.0[1] == d[1]);
-            let pipe = pipe.filter(|v| (v.0[2] - d[2]).abs() == 1);
+            let pipe = plan
+                .vents
+                .iter()
+                .find(|v| v.0[0] == d[0] && v.0[1] == d[1] && (v.0[2] - d[2]).abs() == 1);
             filler.and_then(|f| {
                 let z = pipe.ok_or("火炬旁边没有立管")?.0[2] - d[2];
                 let under = at.offset([0, 0, z]);

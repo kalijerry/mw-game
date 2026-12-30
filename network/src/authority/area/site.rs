@@ -8,7 +8,7 @@ use anyhow::{anyhow, bail, ensure, Result};
 use mw_coord::Coord;
 use mw_items::{ItemId, ItemRegistry, PlayerInv};
 use mw_mod_player::Op;
-use mw_packs::area::{AreaError, AreaJob, AreaWorld};
+use mw_packs::area::{is_device_block, AreaError, AreaJob, AreaWorld, ProtectedKind};
 use mw_runtime::action::PlaceGate;
 use mw_runtime::ResKey;
 use mw_session::PlayerId;
@@ -132,6 +132,34 @@ impl AreaWorld for Site<'_> {
 
     fn movable(&self, _cell: [Coord; 3], block: BlockId) -> Option<ItemId> {
         self.plain(block)
+    }
+
+    fn protected_kind(&self, cell: [Coord; 3], block: BlockId) -> Option<ProtectedKind> {
+        let name = self.st.catalog.block_table.name(block)?;
+        let chest = self.st.chests.containers.get(cell);
+        if mw_mod_containers::FurnaceKind::from_block_name(name).is_some()
+            || chest.is_some_and(|chest| chest.is_furnace())
+        {
+            return Some(ProtectedKind::Machine);
+        }
+        if mw_mod_containers::lock_slots(name).is_some()
+            || name == "base:freq_chest"
+            || chest.is_some()
+        {
+            return Some(ProtectedKind::Container);
+        }
+        let machine = self.st.catalog.block_table.body(block).is_some()
+            || is_device_block(name)
+            || self.st.factory.as_ref().is_some_and(|factory| {
+                factory
+                    .state()
+                    .industry
+                    .shop
+                    .factory
+                    .machines
+                    .is_machine(block)
+            });
+        machine.then_some(ProtectedKind::Machine)
     }
 
     fn placeable(&self, block: BlockId) -> Option<ItemId> {

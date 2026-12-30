@@ -1,32 +1,9 @@
-use crate::{fit_percent, Colony, StrainDef, VatRules};
-use mw_genome::{Accum, Space};
-use std::collections::BTreeMap;
+//! 培养罐与发酵缸的接种、控温、批量耗料与时间推进。
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum VatStall {
-    NoStrain,
-    Colony { have: u32, need: u32 },
-    Temp { below: i8 },
-    Power { have: u32, need: u32 },
-    Input { item: String, missing: u32 },
-    Space(Vec<(String, u32)>),
-}
-/// The inventory is stable for a call. A successful availability check
-/// guarantees the corresponding take; hosts commit the entire input batch.
-pub trait VatIo {
-    fn power_w(&self) -> u32;
-    fn region_temp(&self) -> u8;
-    fn nutrient_supplied(&self) -> bool;
-    fn space(&self) -> &dyn Space;
-    fn have(&self, item: &str) -> u32;
-    fn take(&mut self, item: &str, n: u32) -> bool;
-}
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct VatReport {
-    pub produced: Vec<(String, u32)>,
-    pub power_ms: u64,
-    pub stall: Option<VatStall>,
-}
+pub use crate::vat_types::{VatIo, VatReport, VatStall};
+use crate::{fit_percent, Colony, StrainDef, VatRules};
+use mw_genome::Accum;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Batch {
@@ -36,6 +13,7 @@ pub(crate) struct Batch {
     pub next: Vec<(String, u32)>,
 }
 
+/// 自动培养罐或手工发酵缸的运行状态与余数累积器。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Vat {
     pub(crate) hand: bool,
@@ -59,6 +37,7 @@ fn credit(to: &mut Vec<(String, u32)>, id: &str, n: u32) {
 }
 
 impl Vat {
+    /// 创建未接种的培养罐；`hand` 为 `true` 时表示手工发酵缸。
     pub fn new(hand: bool) -> Self {
         let mut colony = Colony::inoculated(0);
         colony.amount = 0;
@@ -85,6 +64,7 @@ impl Vat {
     pub fn has_strain(&self) -> bool {
         self.strain.is_some()
     }
+    /// 在 `now_ms` 时刻接种指定菌种并初始化菌群；已有菌种或时间倒退时返回错误。
     pub fn inoculate(&mut self, strain: &str, now_ms: u64) -> Result<(), String> {
         if self.strain.is_some() || strain.is_empty() || now_ms < self.at {
             return Err("invalid inoculation".into());
@@ -94,6 +74,7 @@ impl Vat {
         self.colony = Colony::inoculated(now_ms);
         Ok(())
     }
+    /// 清空当前菌群并移除已接种菌种；存在进行中批次或未接种时返回错误。
     pub fn remove_strain(&mut self) -> Result<String, String> {
         if self.batch.is_some() {
             return Err("batch in progress".into());
@@ -101,12 +82,15 @@ impl Vat {
         self.colony.amount = 0;
         self.strain.take().ok_or_else(|| "no strain".into())
     }
+    /// 设置目标温区档位（截断到 `0..=4`）；`None` 表示跟随环境温区。
     pub fn set_target_temp(&mut self, t: Option<u8>) {
         self.target = t.map(|v| v.min(4));
     }
+    /// 返回当前菌群量。
     pub fn colony(&self) -> u32 {
         self.colony.amount
     }
+    /// 返回指定菌种与产出物尚未凑满整数份的累积余数。
     pub fn remainder(&self, strain: &str, item: &str) -> u32 {
         self.accs
             .get(&(strain.into(), item.into()))
@@ -119,6 +103,7 @@ impl Vat {
             self.target.unwrap_or_else(|| io.region_temp())
         }
     }
+    /// 返回当前运行或启动下一批所需的功率，单位为瓦（手工缸恒为 0）。
     pub fn power_need(&self, r: &VatRules, io: &dyn VatIo) -> u32 {
         if self.hand {
             return 0;
@@ -213,6 +198,7 @@ impl Vat {
         self.at = at;
     }
 
+    /// 将培养罐推进到 `now_ms`，按菌群变化节点尝试起批并返回产出与停滞报告。
     pub fn advance_to(&mut self, now_ms: u64, r: &VatRules, io: &mut dyn VatIo) -> VatReport {
         let mut report = VatReport::default();
         if now_ms < self.at {

@@ -4,7 +4,7 @@
 //! 底部附等宽护甲/韧性摘要条；所有颜色避开纯黑 `#000000`。
 
 use mw_items::expand::STRAP_SLOTS;
-use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_items::{ArmorStats, ItemRegistry, ItemStack, PlayerInv};
 
 use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
 use crate::pixel::{sunken, SUNKEN};
@@ -126,6 +126,10 @@ pub(super) fn draw(out: &mut DrawList, frame: Rect, reg: &ItemRegistry, player: 
     }
     // 底部护甲/韧性摘要条。
     let stats = player.armor_stats(reg);
+    if out.look == Look::Glass {
+        draw_glass_armor(out, frame, stats);
+        return;
+    }
     let bar = Rect::new(frame.x + 3.0, frame.bottom() - 16.0, frame.w - 6.0, 13.0);
     out.fill(bar, tokens.surface_base.with_alpha(210));
     let summary = if stats.toughness > 0 {
@@ -148,6 +152,43 @@ pub(super) fn draw(out: &mut DrawList, frame: Rect, reg: &ItemRegistry, player: 
         c,
         Align::Center,
     );
+}
+
+fn draw_glass_armor(out: &mut DrawList, frame: Rect, stats: ArmorStats) {
+    // 深晶套装的防御和韧性作为条形满格的参照。
+    const DEFENSE_REFERENCE: u32 = 20;
+    const TOUGHNESS_REFERENCE: u32 = 12;
+
+    let tokens = out.look.tokens();
+    let summary = Rect::new(frame.x + 3.0, frame.bottom() - 21.0, frame.w - 6.0, 18.0);
+    out.fill(summary, tokens.surface_base.with_alpha(210));
+    let track_width = (summary.w - 10.0) * 0.5;
+    let defense_x = summary.x + 3.0;
+    let toughness_x = summary.right() - 3.0 - track_width;
+    for (x, label, value, reference) in [
+        (defense_x, "D", stats.defense, DEFENSE_REFERENCE),
+        (toughness_x, "T", stats.toughness, TOUGHNESS_REFERENCE),
+    ] {
+        let track = Rect::new(x, summary.bottom() - 5.0, track_width, 3.0);
+        out.fill(track, tokens.border_default);
+        if value > 0 {
+            let fraction = value.min(reference) as f32 / reference as f32;
+            out.fill(
+                Rect::new(track.x, track.y, track.w * fraction, track.h),
+                tokens.accent_primary.fg,
+            );
+        }
+        out.styled_text(
+            x + track_width * 0.5,
+            summary.y + 1.0,
+            format!("{label}{value}"),
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            Some(track_width),
+            tokens.text_primary,
+            Align::Center,
+        );
+    }
 }
 
 /// 下标与 [`mw_items::player_trinkets::TRINKET_KINDS`] 一致。
