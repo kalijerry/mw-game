@@ -66,11 +66,12 @@ impl AuthorityState {
             self.life.diets.clock.insert(player, slot);
             for done in seen + 1..=seen + slot.saturating_sub(seen).min(MAX_CATCH_UP) {
                 // 第 `done` 格结束于 `done * QUANTUM_MS`：此前发生的命中先扣，再推进这一格。
-                self.apply_mob_hits(player, &mut queue, Some(done * QUANTUM_MS));
+                let step_at_ms = done * QUANTUM_MS;
+                self.apply_mob_hits(player, &mut queue, Some(step_at_ms));
                 let id = PlayerId(player);
                 let fed = self
                     .tick_nourish(id, QUANTUM_MS, now)
-                    .and_then(|()| self.tick_pack(id, now));
+                    .and_then(|()| self.tick_pack(id, now, step_at_ms));
                 let lived = fed.and_then(|()| self.advance_life(id, now));
                 if let Err(e) = lived.and_then(|()| self.tick_protection(id, QUANTUM_MS, now)) {
                     // 单个玩家这一格推不动（例如死亡处的区块未加载）不拖垮整个模拟刻。

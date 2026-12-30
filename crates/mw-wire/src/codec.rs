@@ -1,3 +1,5 @@
+//! 变长整数、64 位世界坐标与字节切片的内部编解码辅助。
+
 use crate::{WireError, WireError::*, MAX_FRAME};
 use mw_world::{from_i64, ChunkPos, Coord};
 

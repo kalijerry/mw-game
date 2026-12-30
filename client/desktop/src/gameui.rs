@@ -10,6 +10,8 @@ use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{FlatIcons, GuiSkin, IconSource, PackIcons, PaintCache, Translator};
 use std::sync::Arc;
+#[cfg(feature = "factory")]
+mod demo;
 mod run_with;
 
 pub struct GameUi {

@@ -947,6 +947,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-physics",
+ "mw-vitals",
  "serde",
  "serde_json",
 ]
@@ -2012,6 +2013,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-optics",
+ "mw-oredist",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",

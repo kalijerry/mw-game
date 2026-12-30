@@ -5,12 +5,13 @@ use super::CombatServer;
 use crate::authority::terrain::TerrainSnapshot;
 use mw_mod_combat::host::{site_of, SiteKind, MAX_CATCH_UP_STEPS};
 use mw_session::PlayerId;
-use mw_world::{coord, delta, BlockId, BlockPos, ChunkPos, Coord, LocalPos, CHUNK_SIZE};
+use mw_world::{coord, delta, BlockId, BlockPos, ChunkPos, Coord, LocalPos, NameTable, CHUNK_SIZE};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// 设施扫描的状态：每个区块上次扫描时的修订，以及等着落地的路障损毁。
 pub(super) struct SiteScan {
-    names: Vec<String>,
+    names: Arc<NameTable>,
     terrain_cursor: Option<u64>,
     seen: BTreeMap<ChunkPos, u64>,
     broken: Vec<[Coord; 3]>,
@@ -23,9 +24,14 @@ pub(super) struct SiteScan {
 }
 
 impl SiteScan {
+    #[cfg(test)]
     pub(super) fn new(names: &[String]) -> Self {
+        Self::with_names(Arc::new(NameTable::from_names(names.to_vec())))
+    }
+
+    pub(super) fn with_names(names: Arc<NameTable>) -> Self {
         Self {
-            names: names.to_vec(),
+            names,
             terrain_cursor: None,
             seen: BTreeMap::new(),
             broken: Vec::new(),
@@ -48,7 +54,10 @@ impl SiteScan {
     }
 
     fn name(&self, id: BlockId) -> &str {
-        self.names.get(id.0 as usize).map_or("", String::as_str)
+        self.names
+            .names()
+            .get(id.0 as usize)
+            .map_or("", String::as_str)
     }
 }
 

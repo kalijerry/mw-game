@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"chest_t3_front_m","resolution":{"width":32,"height":32},"elements":[{"uuid":"9123b5fd-6681-5a7e-bc72-5e3f8232ed61","name":"chest_t3_front_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["9123b5fd-6681-5a7e-bc72-5e3f8232ed61"],"groups":[],"textures":[{"uuid":"dab47584-b6e5-5013-ac90-72c717bc453f","id":"0","name":"chest_t3_front_m.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMElEQVR4nO3OMQEAIAzAsIJM/PsYMvakBprzpmmxuzkHAAAAAAAAAAAAAAAAAACo+tsVAph96YBTAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "chest_t3_front_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "9123b5fd-6681-5a7e-bc72-5e3f8232ed61",
+			"name": "chest_t3_front_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"9123b5fd-6681-5a7e-bc72-5e3f8232ed61"
+	],
+	"textures": [
+		{
+			"uuid": "dab47584-b6e5-5013-ac90-72c717bc453f",
+			"name": "chest_t3_front_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAsklEQVR42u2WvwrCMBCHv2oHkRLbKu5uvoGbb+AL+JqO3foQru5FRLsIoVIXoRkyXHFICndLIHe/3Ef+3CU59/QEtBmBTQEUQAEUIP2NH6lgBfcjbH2+GpoXbEbkn8exAy08pYID5A1Yn28PeTViLQPraO6AlQo6hu55gRvACXZOiJ3eKzBQSAVXaJ0zXHrmiknWgYVU8HZis2FOS7ECKIACKMDfH5JHiOQGymjacRkK4AuFxhu2mlWMqQAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "codex"
+}

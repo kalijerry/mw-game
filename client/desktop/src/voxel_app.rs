@@ -9,6 +9,7 @@ use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
+#[cfg(not(target_os = "android"))]
 mod auto_scale;
 pub(crate) mod backdrop;
 mod background;
@@ -24,6 +25,8 @@ mod draw;
 #[cfg(test)]
 mod dash_tests;
 mod debug_hud;
+#[cfg(feature = "factory")]
+mod demo;
 mod events;
 mod flow;
 mod flow_pad;
@@ -38,6 +41,8 @@ mod lifecycle;
 mod loading;
 mod lookat;
 mod map_sync;
+#[cfg(any(target_os = "android", test))]
+mod mobile_scale;
 mod open;
 mod pacer;
 mod pacing;
@@ -149,6 +154,10 @@ pub(crate) struct Play {
     thread_auto: bool,
     /// 指挥台俯视视角。
     command: command::Command,
+    #[cfg(feature = "factory")]
+    demo: Option<Box<demo::Preview>>,
+    #[cfg(feature = "factory")]
+    demo_key_up: Option<Key>,
 }
 pub use shell::run;
 pub(crate) use shell::run_with_backend;

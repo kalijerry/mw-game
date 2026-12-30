@@ -2,7 +2,7 @@
   "name": "信息",
   "kind": "时代",
   "written": 0,
-  "measured": "未测",
+  "measured": "量不了完整 4 种子（f6c69e87，ci-test）：--mode factory --from 四档机壳 --until 库网下单 --know-all --peaceful（种子 2026）start_from 因背包上限漏发 17 件前置，墙钟 600 秒内未完成首步四档机壳（且报没有这辆载具/Missing）；单步 --from 库网下单 墙钟 300 秒超时（漏发 19 件）。另超平坦作弊发料 --works chip_shop 1/1 拿到 28 件，游戏 7:34（对比早期 works.md 5:58，不可当游戏时长）；--plan 从零估 casing_t4 约 6.2h、control_board_t4 约 2.8h",
   "gaps": [
     "钛和硅都是一步电解",
     "芯片可以绕过",

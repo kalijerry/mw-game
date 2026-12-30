@@ -1,24 +1,17 @@
+//! 奖励袋掉落表校验、确定性发放、保底计数与幂等开启账本。
 use crate::{judge, rng::JUDGE_RANGE, DataError};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod types;
+pub use types::*;
+
+/// 三个掉落组（常见、少见、稀有）的基础权重。
 pub const GROUP_WEIGHTS: [u32; 3] = [70, 25, 5];
+/// 连续未出稀有组的最大次数；达到该次数后下一袋必出稀有组。
 pub const PITY_MISSES: u32 = 9;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BagItem {
-    pub key: String,
-    pub count: u32,
-    pub weight: u32,
-}
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BagTable {
-    pub tier: u8,
-    pub groups: [Vec<BagItem>; 3],
-}
-
+/// 校验单张奖励袋掉落表：等级在 1 至 4、三组非空、条目合法且不含主线必需首件。
 pub fn validate_table(
     t: &BagTable,
     known: &dyn Fn(&str) -> bool,
@@ -46,38 +39,7 @@ pub fn validate_table(
     errors
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BagId {
-    pub player: u64,
-    pub tier: u8,
-    pub seq: u64,
-}
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Bag {
-    pub id: BagId,
-    pub items: Vec<(String, u32)>,
-    pub rare: bool,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Receipt {
-    pub id: BagId,
-    pub items: Vec<(String, u32)>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum IssueError {
-    UnknownTier,
-    InvalidRoll,
-    Exhausted,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OpenError {
-    Unknown,
-    NoSpace,
-}
-
+/// 奖励袋发放与开启账本，记录种子、掉落表、发放结果、开启状态及保底计数。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "Ledger")]
 pub struct Issuer {
@@ -139,6 +101,7 @@ impl Issuer {
             opened: BTreeSet::new(),
         })
     }
+    /// 从 JSON 文本解析并校验各等级掉落表后创建发放账本。
     pub fn from_json(
         seed: u64,
         text: &str,
@@ -159,6 +122,7 @@ impl Issuer {
         self.tables.iter().find(|t| t.tier == tier)
     }
 
+    /// 查询玩家在指定等级下的保底进度，返回 `(距必出稀有组剩余袋数, 下一发放序号)`。
     pub fn progress(&self, player: u64, tier: u8) -> (u32, u64) {
         let (misses, seq) = self
             .counters
@@ -168,12 +132,14 @@ impl Issuer {
         (PITY_MISSES + 1 - misses, seq)
     }
 
+    /// 按事件编号发放奖励袋，使用种子与 `(player, tier, seq)` 确定性抽签；重复事件返回既有结果。
     pub fn issue(&mut self, event: u64, player: u64, tier: u8) -> Result<Bag, IssueError> {
         let seq = self.progress(player, tier).1;
         let roll = |tag| judge(self.seed, &[player, u64::from(tier), seq, tag]);
         self.issue_with(event, player, tier, roll(1), roll(2))
     }
 
+    /// 使用给定抽签值（`[0, JUDGE_RANGE)`）按事件编号发放奖励袋；重复事件返回既有结果。
     pub fn issue_with(
         &mut self,
         event: u64,
@@ -214,6 +180,7 @@ impl Issuer {
         Ok(b)
     }
 
+    /// 开启指定奖励袋并返回回执；若需区分首次开启与重读，请使用 [`Issuer::open_once`]。
     pub fn open(&mut self, id: BagId, space_ok: bool) -> Result<Receipt, OpenError> {
         self.open_once(id, space_ok).map(|(receipt, _)| receipt)
     }

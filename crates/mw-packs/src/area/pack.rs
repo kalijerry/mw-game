@@ -1,6 +1,6 @@
 //! [`AreaHost`] 的实现：世界经 [`AreaWorld`]，物料与电池走玩家背包。
 
-use super::AreaWorld;
+use super::{AreaWorld, ProtectedKind};
 use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use mw_mod_gear::host::{AreaHost, Cell, Pool};
 use mw_world::BlockId;
@@ -81,6 +81,10 @@ impl<'a> Host<'a> {
 impl AreaHost for Host<'_> {
     fn block(&self, cell: Cell) -> Option<u32> {
         self.world.block(cell).map(|b| b.0)
+    }
+
+    fn protected_kind(&self, cell: Cell) -> Option<ProtectedKind> {
+        self.world.protected_kind(cell, self.world.block(cell)?)
     }
 
     fn set_block(&mut self, cell: Cell, block: u32) {

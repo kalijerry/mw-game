@@ -36,6 +36,7 @@ APPS = {
         "mw-command",
         "mw-console-gateway",
         "mw-crashdump",
+        "mw-demo-scene",
         "mw-stack",
         "mw-sampler",
         "mw-crew",

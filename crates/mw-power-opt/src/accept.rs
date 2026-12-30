@@ -1,3 +1,5 @@
+//! 按负载分组顺序执行整批准入及拒供原因判定。
+
 use crate::flow::{Network, State};
 use crate::Options;
 use mw_power::AllocInput;

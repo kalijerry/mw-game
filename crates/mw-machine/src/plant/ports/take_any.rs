@@ -18,7 +18,7 @@ impl PortHandle {
             return None;
         }
         let mut s = write_lock(&self.0.state);
-        if !s.alive || !s.open(side, true) {
+        if !s.alive || !s.output_open(side) {
             return None;
         }
         let (item, count) = s.output.take_first(catalog_end, max)?;
@@ -43,7 +43,7 @@ impl PortHandle {
         }
         let s = read_lock(&self.0.state);
         s.alive.then(|| {
-            if s.open(side, true) {
+            if s.output_open(side) {
                 s.output.count(item)
             } else {
                 0
@@ -62,7 +62,7 @@ impl PortHandle {
             return None;
         }
         let s = read_lock(&self.0.state);
-        if !s.alive || !s.open(side, true) {
+        if !s.alive || !s.output_open(side) {
             return None;
         }
         (0..catalog_end)
