@@ -4,6 +4,7 @@
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
+mod fractionation_tower;
 mod relink;
 mod save;
 mod specs;
@@ -15,6 +16,7 @@ pub use transfer::PROCESS_PERIOD_MS;
 pub use view::{ProcessIssue, ProcessPortView, ProcessView};
 
 use crate::Workshop;
+use fractionation_tower::TowerOutlets;
 use mw_machine::{Dropped, Factory, Machine};
 use mw_structure::{Facing, Formed, PortKind, Report};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
@@ -49,11 +51,13 @@ pub(super) struct PortEntry {
 }
 
 pub(super) struct SpecMeta {
+    pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
 }
 
 pub(super) struct Unit {
+    pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) spec_idx: usize,
     pub(super) ctrl_id: Option<usize>,
     pub(super) ctrl_machine: Option<Weak<RwLock<Machine>>>,
@@ -111,6 +115,7 @@ impl ProcessSite {
             by_block.insert(ctrl_block, idx);
             kept_specs.push(spec);
             meta.push(SpecMeta {
+                tower_outlets: TowerOutlets::for_spec(&spec, shop),
                 supply_item,
                 accepted_inputs,
             });
@@ -255,6 +260,7 @@ impl ProcessSite {
         let spec = &self.specs[spec_idx];
         let meta = &self.meta[spec_idx];
         state.units.entry(pos).or_insert_with(|| Unit {
+            tower_outlets: meta.tower_outlets.clone(),
             spec_idx,
             ctrl_id: None,
             ctrl_machine: None,

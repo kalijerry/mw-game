@@ -1,0 +1,12 @@
+{
+  "fluid_recipes": [
+    {"key": "tower_refraction_k2_to_k3", "station": "tower_t3", "inputs": [["residue_k2", 600]], "outputs": [["light_oil", 250], ["residue_k3", 350]], "time_ms": 8000, "energy": 640},
+    {"key": "tower_refraction_k2_to_k4", "station": "tower_t4", "inputs": [["residue_k2", 600]], "outputs": [["light_oil", 250], ["heavy_oil", 250], ["residue_k4", 100]], "time_ms": 8000, "energy": 1280},
+    {"key": "tower_refraction_k3_to_k4", "station": "tower_t4", "inputs": [["residue_k3", 350]], "outputs": [["heavy_oil", 250], ["residue_k4", 100]], "time_ms": 8000, "energy": 1280},
+    {"key": "tower_refraction_k2_to_k5", "station": "tower_t5", "inputs": [["residue_k2", 600]], "outputs": [["light_oil", 250], ["heavy_oil", 250], ["bitumen", 100]], "time_ms": 8000, "energy": 2560},
+    {"key": "tower_refraction_k3_to_k5", "station": "tower_t5", "inputs": [["residue_k3", 350]], "outputs": [["heavy_oil", 250], ["bitumen", 100]], "time_ms": 8000, "energy": 2560},
+    {"key": "tower_refraction_k4_to_k5", "station": "tower_t5", "inputs": [["residue_k4", 100]], "outputs": [["bitumen", 100]], "time_ms": 8000, "energy": 2560},
+    {"key": "tower_collect_crude_4", "station": "tower_t4", "inputs": [["crude_oil", 1000]], "outputs": [["light_gas", 100], ["naphtha", 300], ["light_oil", 250], ["heavy_oil", 250], ["residue_k4", 100]], "time_ms": 8000, "energy": 1280},
+    {"key": "tower_collect_crude_5", "station": "tower_t5", "inputs": [["crude_oil", 1000]], "outputs": [["light_gas", 100], ["naphtha", 300], ["light_oil", 250], ["heavy_oil", 250], ["bitumen", 100]], "time_ms": 8000, "energy": 2560}
+  ]
+}

@@ -142,7 +142,7 @@ impl Unit {
                     let mut p = port_arc.write().unwrap_or_else(|e| e.into_inner());
                     move_items(&mut c.output, &mut p.output, &[]);
                 }
-                PortKind::FluidOut => {
+                PortKind::FluidOut if self.tower_outlets.is_none() => {
                     let slot = usize::from(port.index);
                     let src = ctrl_arc
                         .read()
@@ -162,6 +162,9 @@ impl Unit {
                 }
                 _ => {}
             }
+        }
+        if let Some(outlets) = &self.tower_outlets {
+            outlets.transfer(self, &ctrl_arc);
         }
     }
 
@@ -216,7 +219,11 @@ impl Unit {
         let Some(ctrl_arc) = self.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
             return;
         };
-        let budget = if self.supply_per_batch == 0 {
+        let blocked =
+            self.tower_outlets.is_some() && super::fractionation_tower::has_blocked_outlet(self);
+        let budget = if blocked {
+            Some(0)
+        } else if self.supply_per_batch == 0 {
             None
         } else if self.supply_owed > 0 {
             Some(0)
