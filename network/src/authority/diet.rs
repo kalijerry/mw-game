@@ -119,6 +119,14 @@ impl DietHost {
         self.pending_activity.entry(player).or_default().merge(&act);
     }
 
+    /// 已累计、还没在生命刻结算的活动消耗（微点）。
+    pub(super) fn pending_exhaustion(&self, player: u64) -> u32 {
+        self.pending_activity.get(&player).map_or(0, |activity| {
+            let cost = activity.cost_micro(&mw_mod_diet::ExhaustionRates::default());
+            u32::try_from(cost).unwrap_or(u32::MAX)
+        })
+    }
+
     pub(super) fn take_activity(&mut self, player: u64) -> mw_mod_diet::Activity {
         self.pending_activity.remove(&player).unwrap_or_default()
     }
