@@ -168,7 +168,10 @@ pub fn plant_page(
         }
     }
     if let Some(ceiling) = filter_short {
-        text("plant_need_grade", format!("{ceiling}% / {}%", view.required));
+        text(
+            "plant_need_grade",
+            format!("{ceiling}% / {}%", view.required),
+        );
     }
     if view.formed {
         if view.required > 0 {
