@@ -73,6 +73,7 @@ impl ProcessSite {
     }
 
     /// 读回工艺结构控制器状态；格式错误、版本不符、重复位置或未知蓝图时整份拒绝。
+    /// 保留读档时先从世界登记且没有对应存档条目的 T1 分格罐。
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = Reader::new(bytes);
         let version = r.u8()?;

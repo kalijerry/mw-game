@@ -35,6 +35,9 @@ impl Tanks {
 
     /// 从对接口 `from` 往对接口 `to` 最多能送多少毫升，不超过 `most`。液体不同就一点也不能送。
     pub fn fits(&self, from: BlockPos, to: BlockPos, most: u32) -> u32 {
+        if self.legacy_t1_positions.contains(&from) || self.legacy_t1_positions.contains(&to) {
+            return 0;
+        }
         let read = |p| {
             Some(
                 self.tanks

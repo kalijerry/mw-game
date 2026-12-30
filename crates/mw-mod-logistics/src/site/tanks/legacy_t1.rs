@@ -23,7 +23,8 @@ impl Tanks {
                 if !adopt(*pos, fluid, amount) {
                     return true;
                 }
-                tank.drain(amount);
+                let removed = tank.drain(amount);
+                debug_assert_eq!(removed, Some((fluid, amount)));
             }
             drop(tank);
             tanks.remove(pos);
