@@ -23,7 +23,7 @@ pub struct Port {
     pub tier: u8,
     /// Port width multiplier applied to [`rated_power`].
     pub width: u8,
-    /// Attachment sequence; the earliest source or non-empty store fixes its segment's tier.
+    /// Attachment sequence; the earliest source or positive-capacity store fixes its segment's tier.
     pub seq: u32,
 }
 
