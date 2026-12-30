@@ -1,6 +1,7 @@
 //! 加密探测与按玩家授权的只读场景服务。
 #![forbid(unsafe_code)]
 mod backup_cli;
+mod backup_preview_cli;
 mod demo;
 mod diag;
 mod fetch;
@@ -24,6 +25,7 @@ use std::{env, io::Write, net::SocketAddr, path::Path};
 const USAGE: &str = "mw-network [start [DIR]]
 mw-network host WORLD [--listen ADDR] [--invite CODE] [--admin NAME]... [--view CHUNKS] [--share-seed on|off] [--map-off minimap,radar,waypoints,caves] [--map-item ITEM] [--backup-every MINUTES] [--portmap on|off] [--stop-file PATH]
 mw-network account WORLD reset NAME
+mw-network backup-preview
 mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
 mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--web-console ADDR [--web-console-expose]] [--backup-every MINUTES [--backup-keep N]] [--stop-file PATH] [--limit NAME=N]...
@@ -34,6 +36,7 @@ mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
 mw-network place ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP X Y Z BLOCK
 mw-network command ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP LINE
+backup-preview reads inventory and policy JSON from stdin (see network/backup-preview.md)
 ADDR = IP:port, MODE = auto | quic | tcp
 --limit NAME: connections peer_connections requests peer_requests player_requests unauthenticated handshaking streams";
 
@@ -50,6 +53,9 @@ async fn main() -> Result<()> {
     if args[0] == "--help" {
         println!("{USAGE}");
         return Ok(());
+    }
+    if args[0] == "backup-preview" {
+        return backup_preview_cli::preview(&args[1..]);
     }
     if args[0] == "init-demo" {
         let [_, dir] = &args[..] else {

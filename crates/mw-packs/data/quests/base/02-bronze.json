@@ -529,8 +529,8 @@
     "en": "Hopper"
    },
    "desc": {
-    "zh": "让箱子自己往炉里送料，只送不挑，上游别混料。",
-    "en": "Feeds machines from chests without filtering, so keep sources clean."
+    "zh": "在工作台用 10 个铁锭和 2 个箱子做 2 个漏斗。手持漏斗，潜行右键点熔炉的顶面和侧面，各放一个，两个漏斗口都朝向熔炉。\n领取奖励的两个箱子，再潜行右键点两个漏斗的顶面，各放一个箱子。顶面的漏斗送原料，侧面的漏斗送煤，成品从炉里取。\n不进料时，按对应入口检查箱子和漏斗，取走混进去的杂物。",
+    "en": "At a workbench, craft 2 hoppers from 10 iron ingots and 2 chests. While sneaking, right-click the top and one side of the furnace with a hopper so both spouts point into it.\nClaim the two reward chests. Sneak again and right-click the top of each hopper with a chest. Put smeltable items in the top feed and coal in the side feed. Collect the output from the furnace.\nIf either feed stalls, check its chest and hopper and remove any stray items."
    },
    "pos": [
     3,

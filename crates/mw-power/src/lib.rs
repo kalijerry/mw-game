@@ -5,7 +5,7 @@
 //! Power is whole units per second and energy is milliunits, so one millisecond at
 //! one unit per second is exactly one milliunit. No remainder is ever dropped.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 mod alloc;
 pub mod bottleneck;
@@ -16,6 +16,7 @@ pub mod cooling;
 mod forest;
 mod grid;
 pub mod hysteresis;
+pub mod hysteresis_codec;
 pub mod inverter;
 mod mesh;
 pub mod overload;

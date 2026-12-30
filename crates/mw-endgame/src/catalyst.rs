@@ -9,6 +9,7 @@ mod next_event_ms;
 /// 每台再生槽每毫秒推进的毫升数的分母：10 毫秒 1 毫升。
 const MS_PER_ML: u64 = 10;
 
+/// 催化熔炉的运行模式。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
     /// 常规：1,000 毫升催化液，返还 900，配方功率，结构并行。
@@ -30,10 +31,12 @@ impl Mode {
         }
     }
 
+    /// 每批消耗的催化液（毫升）。
     pub fn cost_ml(self) -> u64 {
         1_000 - 400 * self.permille() / 1_000
     }
 
+    /// 每批返还的残液（毫升）。
     pub fn residue_ml(self) -> u64 {
         900 - 330 * self.permille() / 1_000
     }
@@ -48,16 +51,24 @@ impl Mode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blocked {
     /// 催化液不足，缺几毫升。
-    Catalyst { missing_ml: u64 },
+    Catalyst {
+        /// 缺少的催化液毫升数。
+        missing_ml: u64,
+    },
     /// 残液罐空间不足，缺几毫升。
-    ResidueSpace { missing_ml: u64 },
+    ResidueSpace {
+        /// 缺少的残液罐空间毫升数。
+        missing_ml: u64,
+    },
 }
 
 /// 在制批次：剩余毫秒与开工时锁定的残液量。
 type Run = (u32, u64);
 
+/// 催化熔炉状态与批量模拟。
 #[derive(Clone, Debug)]
 pub struct Forge {
+    /// 当前运行模式（开工时锁定）。
     pub mode: Mode,
     /// 结构并行（汇聚模式再乘 2）。
     pub parallel: u32,
@@ -65,9 +76,13 @@ pub struct Forge {
     pub converge_array: bool,
     /// 省液：每批催化液与残液都少一成。
     pub thrift: bool,
+    /// 再生槽台数。
     pub regen_units: u32,
+    /// 现有催化液（毫升）。
     pub catalyst_ml: u64,
+    /// 现有残液（毫升）。
     pub residue_ml: u64,
+    /// 残液罐总容量（毫升）。
     pub residue_cap_ml: u64,
     /// 每批时长，毫秒（已含超频）。
     pub batch_ms: u32,
@@ -77,15 +92,18 @@ pub struct Forge {
     running: Vec<Run>,
     /// 再生槽已累计的毫秒（不足 10 毫秒的部分）。
     regen_acc: u64,
+    /// 已推进的累计时钟，毫秒。
     pub clock_ms: u64,
     /// 每批开工的时刻，毫秒。
     pub starts: Vec<u64>,
+    /// 累计完工批数。
     pub done: u32,
     /// 累计新消耗的催化液净量，毫升。
     pub consumed_ml: u64,
 }
 
 impl Forge {
+    /// 按并行数、再生槽台数、初始催化液与残液罐容创建催化熔炉（默认每批 20,000 毫秒）。
     pub fn new(parallel: u32, regen_units: u32, catalyst_ml: u64, residue_cap_ml: u64) -> Self {
         Self {
             mode: Mode::Normal,
@@ -116,6 +134,7 @@ impl Forge {
         true
     }
 
+    /// 当前模式下的最大在制并行批数。
     pub fn cap(&self) -> usize {
         (u64::from(self.parallel) * (1_000 + self.mode.permille()) / 1_000) as usize
     }
@@ -129,6 +148,7 @@ impl Forge {
         )
     }
 
+    /// 当前在制批数。
     pub fn in_flight(&self) -> usize {
         self.running.len()
     }
@@ -188,20 +208,31 @@ impl Forge {
 /// 可存档的熔炉状态（不含结构参数：并行、再生槽数、罐容、批时长由结构重建）。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Saved {
+    /// 运行模式。
     pub mode: Mode,
+    /// 催化液存量（毫升）。
     pub catalyst_ml: u64,
+    /// 残液存量（毫升）。
     pub residue_ml: u64,
+    /// 待开工批数。
     pub waiting: u32,
+    /// 在制批次（剩余毫秒，锁定的残液毫升数）。
     pub running: Vec<(u32, u64)>,
+    /// 再生槽未满 10 毫秒的累计毫秒数。
     pub regen_acc: u64,
+    /// 累计时钟（毫秒）。
     pub clock_ms: u64,
+    /// 累计完工批数。
     pub done: u32,
+    /// 累计消耗的催化液量（毫升）。
     pub consumed_ml: u64,
 }
 
+/// 订单预览结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Preview {
     /// （第几批，将等待毫秒）。
     pub waits: Vec<(u32, u64)>,
+    /// 全部批次完工距当前时刻的毫秒数。
     pub finish_ms: u64,
 }

@@ -3,64 +3,19 @@
 //! 统一按 1,000 毫秒游戏时间窗口限制带宽，每窗口首次通信收取待机能耗，
 //! 物料与流体另按传输量扣费并严格守恒；跨维度传输要求双方档位允许且远端区块已常驻。
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use mw_world::ChunkPos;
+use std::collections::BTreeMap;
 
 mod codec;
+mod types;
+
+pub use types::{RelayAnchor, RelayError, RelayTransfer};
 
 use crate::access::PlayerId;
 use crate::tunnel::WINDOW_MS;
-use crate::wireless::{Area, BPS_SCALE};
+use crate::wireless::BPS_SCALE;
 use crate::wireless_config::{
     cell_chunk, ChunkResidency, RelayChannel, RelayMedium, RelayRole, RelayTier, WirelessRules,
 };
-use crate::Cell;
-
-/// 单个无线中继锚点（发射端或接收端）。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RelayAnchor {
-    pub id: u32,
-    pub channel: RelayChannel,
-    pub medium: RelayMedium,
-    pub role: RelayRole,
-    pub tier: RelayTier,
-    pub area: Area,
-    pub at: Cell,
-    pub online: bool,
-    /// 本地权威能量缓冲，用于支付每窗口待机能耗与物料/流体传输能耗。
-    pub energy_buffer: u64,
-    /// 允许操作该锚点的玩家集合；调用方须在集合内方可发起中继传输。
-    pub authorized: BTreeSet<PlayerId>,
-}
-
-/// 无线中继校验或执行失败原因。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RelayError {
-    DuplicateAnchor(u32),
-    UnknownAnchor(u32),
-    ChannelMismatch,
-    SameRole,
-    Unauthorized,
-    Offline,
-    CrossDimLocked,
-    AnchorUnloaded { area: Area, chunk: ChunkPos },
-    FullLoss,
-    NoPower { need: u64, have: u64 },
-    BandwidthExhausted { available: u64 },
-    ZeroAmount,
-}
-
-/// 单次无线中继结算结果。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RelayTransfer {
-    pub sent: u64,
-    pub received: u64,
-    pub loss: u64,
-    pub energy_spent: u64,
-    pub loss_bps: u32,
-    pub window: u64,
-}
 
 /// 无线中继锚点与游戏时间窗口额度登记表（全程 `BTreeMap`，结果完全确定）。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -73,10 +28,12 @@ pub struct RelayRegistry {
 }
 
 impl RelayRegistry {
+    /// 创建空无线中继登记表。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 登记新锚点；编号重复时返回 [`RelayError::DuplicateAnchor`]。
     pub fn add_anchor(&mut self, anchor: RelayAnchor) -> Result<(), RelayError> {
         if self.anchors.contains_key(&anchor.id) {
             return Err(RelayError::DuplicateAnchor(anchor.id));
@@ -85,15 +42,18 @@ impl RelayRegistry {
         Ok(())
     }
 
+    /// 移除指定锚点及其待机付费记录。
     pub fn remove_anchor(&mut self, id: u32) -> Option<RelayAnchor> {
         self.standby_paid.remove(&id);
         self.anchors.remove(&id)
     }
 
+    /// 按编号查询锚点。
     pub fn anchor(&self, id: u32) -> Option<&RelayAnchor> {
         self.anchors.get(&id)
     }
 
+    /// 授予操作者使用指定锚点的权限。
     pub fn authorize(&mut self, id: u32, actor: PlayerId) -> Result<(), RelayError> {
         let a = self
             .anchors
@@ -103,6 +63,7 @@ impl RelayRegistry {
         Ok(())
     }
 
+    /// 设置指定锚点的在线状态。
     pub fn set_online(&mut self, id: u32, online: bool) -> Result<(), RelayError> {
         let a = self
             .anchors

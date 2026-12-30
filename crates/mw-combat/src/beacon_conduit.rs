@@ -3,44 +3,12 @@
 //! 位置坐标统一使用 64 位 [`Coord`]；球形距离判定使用 `i128` 防止极值溢出。
 //! 不读取墙钟、不自建线程；渲染、方块采样与联机同步由宿主负责接线。
 
+mod types;
+
 use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 
-/// 信标金字塔层数上限与覆盖半径参数（世界格）。
-pub const BEACON_MAX_PYRAMID_LAYERS: u8 = 4;
-pub const BEACON_BASE_RANGE: u64 = 20;
-pub const BEACON_RANGE_PER_LAYER: u64 = 10;
-/// 信标常驻增益刷新持续刻数参数（20 TPS）。
-pub const BEACON_BUFF_BASE_DURATION_TICKS: u32 = 180;
-pub const BEACON_BUFF_PER_LAYER_TICKS: u32 = 40;
-
-/// 潮涌核心激活框块数阈值、半径步进与主动电击参数。
-pub const CONDUIT_MIN_FRAME_BLOCKS: u8 = 16;
-pub const CONDUIT_MAX_FRAME_BLOCKS: u8 = 42;
-pub const CONDUIT_RADIUS_STEP_PER_7_BLOCKS: u64 = 16;
-pub const CONDUIT_ATTACK_RANGE: u64 = 8;
-pub const CONDUIT_ATTACK_DAMAGE: u32 = 4;
-pub const CONDUIT_ATTACK_INTERVAL_TICKS: u32 = 40;
-
-/// 纯整数 RGB 颜色（用于信标光柱混色）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RgbColor {
-    pub r: u8,
-    pub g: u8,
-    pub b: u8,
-}
-
-impl RgbColor {
-    pub const WHITE: Self = Self {
-        r: 255,
-        g: 255,
-        b: 255,
-    };
-
-    pub const fn new(r: u8, g: u8, b: u8) -> Self {
-        Self { r, g, b }
-    }
-}
+pub use types::*;
 
 /// 逐层计算光柱穿过染色玻璃后的混色 RGB（纯整数防溢出）。
 /// 无玻璃为纯白；首层直接赋值；后续层取上一结果与新玻璃的整数均值。
@@ -106,57 +74,23 @@ pub const fn beacon_range_for_layers(layers: u8) -> Option<u64> {
     }
 }
 
-/// 信标可选增益类别。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum BeaconPower {
-    Speed,
-    Haste,
-    Resistance,
-    JumpBoost,
-    Strength,
-    Regeneration,
-}
-
-impl BeaconPower {
-    pub const fn required_layers(self) -> u8 {
-        match self {
-            Self::Speed | Self::Haste => 1,
-            Self::Resistance | Self::JumpBoost => 2,
-            Self::Strength => 3,
-            Self::Regeneration => 4,
-        }
-    }
-
-    pub const fn can_be_primary(self) -> bool {
-        !matches!(self, Self::Regeneration)
-    }
-}
-
-/// 玩家在信标面板选择的增益组合与实际发放的单项增益描述。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct BeaconSelection {
-    pub primary: BeaconPower,
-    pub secondary: Option<BeaconPower>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct BeaconActiveBuff {
-    pub power: BeaconPower,
-    pub level: u8,
-    pub duration_ticks: u32,
-}
-
 /// 信标运行时评估状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BeaconState {
+    /// 信标方块世界格坐标。
     pub pos: [Coord; 3],
+    /// 由上至下连续铺满的金字塔层数（`0..=4`）。
     pub valid_layers: u8,
+    /// 信标正上方是否通天无遮挡。
     pub sky_clear: bool,
+    /// 经染色玻璃混色后的光柱 RGB 颜色。
     pub beam_color: RgbColor,
+    /// 当前选择的主/副增益组合。
     pub selection: Option<BeaconSelection>,
 }
 
 impl BeaconState {
+    /// 根据金字塔层完整度、通天条件、染色玻璃与增益选择评估信标状态。
     pub fn evaluate(
         pos: [Coord; 3],
         layer_complete: [bool; 4],
@@ -173,10 +107,12 @@ impl BeaconState {
         }
     }
 
+    /// 信标是否处于激活态（至少 1 层完整且通天）。
     pub const fn is_active(&self) -> bool {
         self.valid_layers >= 1 && self.sky_clear
     }
 
+    /// 返回当前生效的球形覆盖半径；未激活时返回 `None`。
     pub const fn active_range(&self) -> Option<u64> {
         if self.is_active() {
             beacon_range_for_layers(self.valid_layers)
@@ -185,6 +121,7 @@ impl BeaconState {
         }
     }
 
+    /// 判定目标坐标是否位于当前激活信标的覆盖半径内。
     pub fn affects_pos(&self, target: [Coord; 3]) -> bool {
         self.active_range()
             .is_some_and(|range| within_sphere_coord(target, self.pos, range))
@@ -218,20 +155,6 @@ impl BeaconState {
         }
         (mk(sel.primary, 1), None)
     }
-}
-
-/// 潮涌核心激活评估结果。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ConduitStatus {
-    pub active: bool,
-    pub frame_blocks: u8,
-    pub radius: u64,
-    pub grants_water_breathing: bool,
-    pub grants_night_vision: bool,
-    pub grants_haste: bool,
-    pub can_attack_hostiles: bool,
-    pub attack_range: u64,
-    pub attack_damage: u32,
 }
 
 /// 按是否浸水与海晶石激活框有效块数（16..=42）评估潮涌核心分级状态。

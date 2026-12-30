@@ -52,7 +52,14 @@ fn connectors_use_their_core_and_unknown_faces_are_none() {
 #[test]
 fn manifest_rejects_new_formats_and_odd_sizes() {
     let ok = r#"{"format_version":1,"id":"p","name":"P","tile_size":16,"extra":1}"#;
-    assert_eq!(parse_manifest(ok).unwrap().tile_size, 16);
+    let unversioned = parse_manifest(ok).unwrap();
+    assert_eq!(unversioned.tile_size, 16);
+    assert_eq!(unversioned.version, None);
+    for (value, expected) in [(r#""v1.0.0""#, Some("v1.0.0")), ("1", None)] {
+        let manifest = format!("{{\"version\":{value},{}", &ok[1..]);
+        let parsed = parse_manifest(&manifest).unwrap();
+        assert_eq!(parsed.version.as_deref(), expected);
+    }
     assert!(parse_manifest(&ok.replace("\"format_version\":1", "\"format_version\":2")).is_err());
     assert!(parse_manifest(&ok.replace("16", "24")).is_err());
     assert!(parse_manifest("{").is_err());

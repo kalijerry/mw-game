@@ -11,13 +11,16 @@ pub const RECOVER_MS: u64 = 600_000;
 /// 田的编号：田格在世界里的网格坐标。同一种子下一块田的编号永远相同。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FieldId {
+    /// 田格在世界网格中的 X 坐标。
     pub x: i64,
+    /// 田格在世界网格中的 Z 坐标。
     pub z: i64,
 }
 
 /// 一块非空的流体田。数值全是毫升。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Field {
+    /// 田的唯一编号。
     pub id: FieldId,
     /// 流体名称，如 `crude_oil`、`light_gas`。
     pub fluid: String,

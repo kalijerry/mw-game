@@ -1,0 +1,11 @@
+settings.preview.title = Illustrated comparison
+settings.preview.reference = Lowest · extra effects off
+settings.preview.selected = Selected · {tier}
+settings.preview.effect = Preview {name} · {value}
+settings.preview.cost_context = Varies by hardware and scene
+settings.preview.cost = Relative shading cost · {tier}
+settings.preview.work_basic = Basic vertex lighting and fog
+settings.preview.work_low = Fewer samples, sky reflections
+settings.preview.work_medium = More samples, shore reflections
+settings.preview.work_high = Ray tracing, fewer samples
+settings.preview.work_top = Ray tracing, most samples

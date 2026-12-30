@@ -7,6 +7,7 @@ use mw_endgame::catalyst_focus::{Focus, BUILD_MS, GRACE_MS, LONG_GRACE_MS};
 use mw_endgame::catalyst_milestones::{Node, Nodes};
 use mw_power::{LoadReq, Port, Power, PowerClient};
 
+/// 催化熔炉的电网客户端封装，管理汇聚度、里程碑节点与耗电累计。
 #[derive(Clone)]
 pub struct CatalystUnit {
     port: Port,
@@ -21,6 +22,7 @@ pub struct CatalystUnit {
 }
 
 impl CatalystUnit {
+    /// 按端口、熔炉状态与单批常规功率（单位每秒）创建催化熔炉单元。
     pub fn new(port: Port, forge: Forge, recipe_power: Power) -> Self {
         Self {
             port,
@@ -34,6 +36,7 @@ impl CatalystUnit {
         }
     }
 
+    /// 返回内部熔炉状态的只读引用。
     pub fn forge(&self) -> &Forge {
         &self.forge
     }
@@ -54,6 +57,7 @@ impl CatalystUnit {
         self.forge.residue_cap_ml = each * u64::from(self.forge.parallel);
     }
 
+    /// 返回当前里程碑节点状态。
     pub fn nodes(&self) -> Nodes {
         self.nodes
     }
@@ -119,10 +123,12 @@ impl CatalystUnit {
         forge.batch_ml()
     }
 
+    /// 返回当前阻塞原因；未阻塞时返回 `None`。
     pub fn blocked(&self) -> Option<Blocked> {
         self.forge.blocked()
     }
 
+    /// 返回累计已耗电量，毫单位。
     pub fn spent_milli(&self) -> u64 {
         self.spent_milli
     }
@@ -182,6 +188,7 @@ impl CatalystUnit {
         }
     }
 
+    /// 序列化熔炉、汇聚度、节点与耗电状态为小端字节快照。
     pub fn snapshot(&self) -> Vec<u8> {
         let f = self.forge.save();
         let mut w = W::default();
@@ -207,6 +214,7 @@ impl CatalystUnit {
         w.0
     }
 
+    /// 从字节快照恢复状态；格式错误或状态不合法时返回说明。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = R(bytes);
         let mut s = Saved {

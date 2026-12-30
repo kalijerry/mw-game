@@ -23,7 +23,7 @@ impl Default for Choice {
 impl Choice {
     pub fn worn(&self, book: &FigureBook, person: u64) -> (Style, Option<Arc<Outfit>>) {
         if person != 0 && !self.preview {
-            return (Style::default(), None);
+            return book.remote_outfit(None);
         }
         if let Some(item) = book.outfit(&self.id) {
             return (item.style, Some(item.clone()));

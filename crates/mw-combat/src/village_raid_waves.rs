@@ -10,26 +10,37 @@ pub const MAX_OMEN_LEVEL: u8 = 5;
 /// 劫掠波次敌方兵种枚举。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RaiderArchetype {
+    /// 弩手。
     Crossbowman,
+    /// 斧手。
     Axeman,
+    /// 巫术师。
     Hexer,
+    /// 召唤师。
     Caller,
+    /// 冲锋兽。
     Charger,
 }
 
 /// 单波中某类兵种的数量条目。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RaidWaveMember {
+    /// 敌方兵种。
     pub archetype: RaiderArchetype,
+    /// 本波该兵种数量。
     pub count: u16,
 }
 
 /// 单波劫掠编成规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RaidWaveSpec {
+    /// 1-based 波次序号。
     pub wave_index: u8,
+    /// 本波各兵种数量明细。
     pub members: &'static [RaidWaveMember],
+    /// 首领级单位生成权重。
     pub boss_weight: u16,
+    /// 兽类单位生成权重。
     pub beast_weight: u16,
 }
 

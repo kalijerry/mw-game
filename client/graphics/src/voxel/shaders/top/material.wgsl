@@ -7,6 +7,7 @@ struct Skin {
     rough: f32,        // 感知粗糙度，α 是它的平方
     metal: f32,
     thin: f32,         // 透光比例，大于 0 按叶片算
+    brush: vec4<f32>,  // xyz 沿拉丝，w 是两轴微表面粗糙度之比减一；零走普通高光
 }
 
 const PI = 3.14159265;
@@ -69,6 +70,43 @@ fn unblocked(s: Skin) -> f32 { return mix(1., 1. - 0.75 * smoothstep(0.45, 0.95,
 // 视线和表面的夹角。面片是一丛叶子的替身，侧对着看时不会真的整片掠射成镜子。
 fn facing_eye(s: Skin, v: vec3<f32>) -> f32 { return max(abs(dot(s.n, v)), select(0.02, 0.4, s.thin > 0.)); }
 
+// 只在支持金属倒影的高、最高档启用。面编号 0..5 是方块，8 起是斜面，6、7 空闲。
+const BRUSHED_LIGHT = SEEK_STEPS > 0;
+const BRUSH_FACE = 6u;
+const BRUSH_TURNED = 7u;
+
+// 取一个与像素法线垂直的参考轴，仅用于编解码。实际纹路来自 frame_of 的贴图横向。
+fn brush_basis(n: vec3<f32>, pole: bool) -> vec3<f32> {
+    return cross(n, select(vec3(0., 1., 0.), vec3(1., 0., 0.), pole));
+}
+
+// 限纯金属，面编号标明金属度为 1，金属字节仍大于一半（倒影的判据）。
+// 低七位存参考轴和半圈方向。把二维方向投到菱形上，正反同轴，不用三角函数。
+fn pack_brush(layer: Layers, f: Frame, n: vec3<f32>, code: u32) -> Layers {
+    // 贴着方块轴的面之后要用像素法线找回原面号，偏得太多不能借用。
+    if (code >= 6u && code != TURNED) || dot(n, f.n) <= 0.9 || layer.material.y != 1. { return layer; }
+    let u = f.u;
+    let pole = abs(n.y) > 0.8;
+    let x = brush_basis(n, pole);
+    let p = vec2(dot(u, x), dot(u, cross(n, x)));
+    let span = abs(p.x) + abs(p.y);
+    if span < 1e-5 { return layer; }
+    let turn = select(-p.y, p.y, p.x >= 0.) / span;
+    let angle = u32(round(32. * (turn + 1.))) & 63u;
+    var out = layer;
+    out.albedo.a = f32(select(BRUSH_FACE, BRUSH_TURNED, code == TURNED)) / 255.;
+    out.material.y = f32(128u | (u32(pole) << 6u) | angle) / 255.;
+    return out;
+}
+
+fn unpack_brush(packed: f32, n: vec3<f32>, strength: f32) -> vec4<f32> {
+    let bits = u32(packed * 255. + 0.5);
+    let x = brush_basis(n, (bits & 64u) != 0u);
+    let y = f32(bits & 63u) / 32. - 1.;
+    let u = normalize((1. - abs(y)) * x + y * cross(n, x));
+    return vec4(u, 0.8 * strength);
+}
+
 // 一盏光照出来的亮度。`v` 指向眼睛，`l` 指向光，`light` 是光的颜色，已经乘过阴影。
 fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec3<f32> {
     let nl = dot(s.n, l);
@@ -101,13 +139,28 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     let fresnel = f0 + (1. - f0) * (e * e * e * e * e);
     let rough = max(s.rough, LEAST_ROUGH);
     let a2 = rough * rough * rough * rough;
-    let q = nh * nh * (a2 - 1.) + 1.;
+    var q = nh * nh * (a2 - 1.) + 1.;
+    let c2 = vec2(nv, up) * vec2(nv, up);
+    var masked = c2 * (1. - a2) + a2;
+    if BRUSHED_LIGHT && s.brush.w > 0. {
+        // 沿丝更平滑，横跨丝纹更粗。两轴的 α 分别除、乘 √k，乘积不变。
+        // 分布按倒数缩放，视线与光线的遮蔽按正比缩放，仍只用原来的两个平方根。
+        let k = 1. + s.brush.w;
+        let inv = 1. / k;
+        let t = s.brush.xyz;
+        let th = dot(t, h);
+        let tvl = vec2(dot(t, v), dot(t, l));
+        q = max(a2, nh * nh * a2 + max(0., 1. - nh * nh) * inv + (k - inv) * th * th);
+        masked = c2 + a2 * max(vec2(0.), k * (1. - c2) - (k - inv) * tvl * tvl);
+    }
     // 微表面分布乘圆周率。
     let spread = a2 / (q * q);
-    let shape = 0.5 / max(up * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(up * up * (1. - a2) + a2), 1e-4);
+    let shape = 0.5 / max(up * sqrt(masked.x) + nv * sqrt(masked.y), 1e-4);
     let seen = reflectance(rough, nv);
-    let lit = reflectance(rough, max(abs(nl), 1e-3));
     let gloss = fresnel * spread * shape * up * rebounds(f0, seen) * select(unblocked(s), 1., s.thin > 0.);
+    // 纯金属没有体色、绒毛或透光，省去第二次反射率拟合。
+    if BRUSHED_LIGHT && s.metal == 1. && s.thin == 0. { return gloss * light; }
+    let lit = reflectance(rough, max(abs(nl), 1e-3));
     // 一张面片代表许多朝向不同的叶子，不会整片同时反光；太阳低、迎着光看时，叶面都斜斜地反光，连成亮带。
     // 只有薄的草尖露在外面，下半截被别的草挡着；整面都是乱叶子的（粗糙度 1）几乎不反光。
     let bare = smoothstep(0.2, 0.8, s.thin) * (1. - smoothstep(0.8, 0.95, s.rough));

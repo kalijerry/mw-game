@@ -1,3 +1,5 @@
+//! 区域地下流体田分布与气孔准入规则，基于种子与扭曲网格确定性生成。
+
 use crate::{names, Part, RegionTable, TableError};
 use mw_fluidfield::{Field, FieldId, FieldMap};
 use mw_worldgen::{
@@ -16,10 +18,12 @@ pub fn permilles(weights: &[Part], empty: u32) -> Vec<Part> {
         .collect()
 }
 
+/// 判断流体是否允许形成地表气孔或喷口（仅接受轻质气体与水，先经 [`names::canonical`] 归一）。
 pub fn vent_allowed(fluid: &str) -> bool {
     matches!(names::canonical(fluid), names::GAS | names::WATER)
 }
 
+/// 按区域表与世界种子生成的流体田映射，实现 [`FieldMap`]；`home` 区域直接沿用 [`LatticeFields`]。
 #[derive(Clone, Debug)]
 pub struct RegionFields {
     seed: i64,
@@ -29,6 +33,7 @@ pub struct RegionFields {
 }
 
 impl RegionFields {
+    /// 校验区域表并构造对应的流体田映射，将流体名归一为标准名并换算为千分比权重。
     pub fn from_table(t: &RegionTable, seed: i64) -> Result<Self, TableError> {
         t.check()?;
         let mut rates = permilles(&t.fluids.weights, t.fluids.empty);

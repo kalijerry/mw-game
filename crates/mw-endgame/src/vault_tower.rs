@@ -17,12 +17,16 @@ pub fn capacity_units(layers: u8) -> u64 {
     BASE_UNITS * 4u64.pow(layers as u32 - 1)
 }
 
+/// 储能塔加层或拆层失败的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LayerError {
+    /// 已达到最高层数。
     AtMax,
+    /// 已处于最低一层。
     AtMin,
     /// 存量高于拆层后的容量，需先放出这么多单位。
     Drain {
+        /// 需要先放出的能量单位数。
         units: u64,
     },
 }
@@ -30,13 +34,16 @@ pub enum LayerError {
 /// 一次推进的实际流量，毫单位。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Flow {
+    /// 实际吸收的毫单位数。
     pub accepted_in: u64,
+    /// 实际送出的毫单位数。
     pub delivered_out: u64,
 }
 
 /// 面板上的“何时变化”。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Eta {
+    /// 净流入为零，存量保持稳定。
     Steady,
     /// 还要多少毫秒充满。
     FullIn(u64),
@@ -44,6 +51,7 @@ pub enum Eta {
     EmptyIn(u64),
 }
 
+/// 分层储能塔状态与流量结算器。
 #[derive(Clone, Debug)]
 pub struct Tower {
     layers: u8,
@@ -57,6 +65,7 @@ pub struct Tower {
 }
 
 impl Tower {
+    /// 按初始层数与存量（单位）创建储能塔，层数钳位在 `1..=MAX_LAYERS`，存量不超过容量。
     pub fn new(layers: u8, stored_units: u64) -> Self {
         let layers = layers.clamp(1, MAX_LAYERS);
         Self {
@@ -70,22 +79,27 @@ impl Tower {
         }
     }
 
+    /// 返回当前层数。
     pub fn layers(&self) -> u8 {
         self.layers
     }
 
+    /// 返回当前容量（单位）。
     pub fn capacity(&self) -> u64 {
         capacity_units(self.layers)
     }
 
+    /// 返回当前存量（毫单位）。
     pub fn stored_milli(&self) -> u64 {
         self.stored_milli
     }
 
+    /// 返回当前存量（单位，向下取整）。
     pub fn stored_units(&self) -> u64 {
         self.stored_milli / MILLI
     }
 
+    /// 稳定器是否齐全（塔是否处于可充放状态）。
     pub fn active(&self) -> bool {
         self.missing.is_empty()
     }

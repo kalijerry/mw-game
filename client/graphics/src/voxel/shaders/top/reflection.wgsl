@@ -58,20 +58,23 @@ fn reflected_pixel(uv: vec2<f32>, depth: f32, p: vec2<i32>) -> ReflectedPixel {
 }
 
 // 画面里的一点照亮后有多亮，从 `start`（相对相机）看过去。不再算它自己的倒影；发光上限与体素光追一致，灯移出画面时不跳亮。
-fn lit_at(pixel: ReflectedPixel, start: vec3<f32>) -> vec3<f32> {
+fn lit_at(pixel: ReflectedPixel, start: vec3<f32>, uv_depth: vec3<f32>, cached: bool) -> vec3<f32> {
     let p = pixel.p;
-    let lit = pixel.lit;
     let raw = textureLoad(albedo_map, p, 0).rgb;
     if all(raw == vec3(0.)) { return vec3(0.); }
-    var shape = pixel.shape;
+    // 湿地覆盖留下的候选没做过朝向检查，底色非黑时才补读表面。
+    var surface = pixel;
+    if !cached { surface = reflected_pixel(uv_depth.xy, uv_depth.z, p); }
+    let lit = surface.lit;
+    var shape = surface.shape;
     if lit.w > 0. { shape = textureLoad(shape_map, p, 0); }
-    let to = pixel.to;
+    let to = surface.to;
     let world = to + g.eye_time.xyz;
     let c = albedo(raw);
     let n = unfold(shape.xy);
     // 树冠和直接看它时用同一份散光，不然水洼里的树是黑的。
     let mat = textureLoad(material_map, p, 0);
-    if canopied(Skin(c, n, mat.x, mat.y, lit.w)) > 0.5 {
+    if canopied(Skin(c, n, mat.x, mat.y, lit.w, vec4(0.))) > 0.5 {
         let ao = shape.z * clumped(to);
         return c * canopy_room(c) * max(received(world, n, lit, ao), leaked_in(c, lit.x) * ao);
     }
@@ -141,7 +144,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
                 // 挡掉掠角自相交和细柱背面。会动的模型由 mover_ahead 单独判断。
                 let facing = pixel.lit.w > 0. || dot(unfold(pixel.shape.xy), dir) <= 0.2;
                 if facing && (!any_movers() || !on_mover(pixel.to)) {
-                    if is_hit { return vec4(lit_at(pixel, from_here), sure); }
+                    if is_hit { return vec4(lit_at(pixel, from_here, hit.xyw, true), sure); }
                     grazed = vec4(hit.xy, close, hit.w);
                     grazed_pixel = pixel;
                     grazed_cached = true;
@@ -153,6 +156,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
         // 挡着它的东西一下子退远了，就是换成了后面那片，记下来；一直没换，就先算映着挡它的那样东西。
         if soaked_ground > 0. && behind && (tap.s > hiding + 1. || grazed.z <= 0.) {
             grazed = vec4(s.xy, max(grazed.z, 0.9), tap.d);
+            grazed_pixel.p = tap.p;
             grazed_cached = false;
         }
         hiding = tap.s;
@@ -161,8 +165,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
         low = high;
     }
     if grazed.z <= 0. { return vec4(0.); }
-    if !grazed_cached { grazed_pixel = reflected_pixel(grazed.xy, grazed.w, pixel_clamped(grazed.xy, size_f, last)); }
-    return vec4(lit_at(grazed_pixel, from_here), grazed.z);
+    return vec4(lit_at(grazed_pixel, from_here, grazed.xyw, grazed_cached), grazed.z);
 }
 
 // 天空和地面在反射方向上的样子。越粗糙，天空和地平线都越模糊。

@@ -45,6 +45,7 @@ struct Sent {
     got: Vec<u64>,
 }
 
+/// 外部加工批次的送料、收料与回收进度表。
 #[derive(Default)]
 pub struct Dispatch {
     sent: BTreeMap<(JobId, u64), Sent>,
@@ -182,6 +183,7 @@ impl Dispatch {
         self.blocked.remove(&id);
     }
 
+    /// 将已送出批次的待收进度序列化为字节。
     pub fn save(&self) -> Vec<u8> {
         let mut o = Out::default();
         o.len(self.sent.len());
@@ -196,6 +198,7 @@ impl Dispatch {
         o.0
     }
 
+    /// 从字节恢复已送出批次的待收进度。
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut i = In(bytes);
         let mut d = Self::default();

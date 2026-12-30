@@ -3,9 +3,13 @@
 /// 门的一个方位，顺时针。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Side {
+    /// 北。
     North,
+    /// 东。
     East,
+    /// 南。
     South,
+    /// 西。
     West,
 }
 

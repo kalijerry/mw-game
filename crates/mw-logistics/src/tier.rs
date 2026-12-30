@@ -6,42 +6,61 @@
 use crate::belt::{Segment, PACKET};
 use crate::fluid::FluidSegment;
 
+/// Material family determining fluid compatibility and heat tolerance.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
+    /// Metallic material supporting both item and fluid pipes with tiered heat rating.
     Metal,
+    /// Crystalline material; unsuitable for fluid pipes.
     Crystal,
+    /// Mineral material; unsuitable for fluid pipes.
     Mineral,
+    /// Polymer material supporting ambient-heat fluid pipes.
     Polymer,
 }
 
 /// What a pipe is made of. `tier` is the material's process tier, 0 to 7.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Material {
+    /// Broad material family.
     pub class: Class,
+    /// Process tier, expected in `0..=7`.
     pub tier: u32,
 }
 
+/// Heat rating ladder for fluids and fluid pipes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Heat {
+    /// Ambient temperature fluids.
     Ambient,
+    /// Warm fluids.
     Warm,
+    /// Hot fluids.
     Hot,
+    /// Extreme-temperature fluids.
     Extreme,
 }
 
+/// Pipe bore width variant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Size {
+    /// Standard packet size and fluid capacity.
     Standard,
+    /// Expanded packet size and fluid capacity.
     Wide,
 }
 
+/// Strategy mapping pipe material and size to transport parameters.
 pub trait PipeRules {
+    /// Returns the item-line segment parameters for material `m` and bore `size`.
     fn item_segment(&self, m: Material, size: Size) -> Segment;
     /// `None` when the material cannot make a fluid pipe.
     fn fluid_segment(&self, m: Material, size: Size) -> Option<FluidSegment>;
+    /// Returns the maximum fluid heat rating permitted for material `m`.
     fn heat_rating(&self, m: Material) -> Heat;
 }
 
+/// Default [`PipeRules`] derived from the material design tiers.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TierRules;
 

@@ -1,18 +1,21 @@
 //! 供料口后面的机器：订单的料（含流体）整批送进工厂机器，产物及未写明副产物/容器全部收回库网。
 
+mod blocking;
+mod card_recipe;
 mod fluids;
 mod pool;
 mod tick;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(super) use self::card_recipe::card_recipe;
+use self::card_recipe::factory_item;
 use self::fluids::{
-    collect_fluid, machine_has_inputs, plan_fluids, recipe_exact_inputs, recipe_fits_inputs,
-    reclaim_machine, split_machine_id, sum_amounts,
+    collect_fluid, machine_has_inputs, plan_fluids, reclaim_machine, split_machine_id,
 };
-pub(crate) use self::pool::{machine_id, machine_pools, machine_pos, neighbor};
+pub(crate) use self::pool::{machine_id, machine_pools, machine_pos, neighbor, neighbors};
 use mw_factory_host::FactoryState as Factory;
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::ItemRegistry;
 use mw_machine::{Block, MachineView, Status};
 use mw_power::Wait;
 use mw_vault::card::{Amount, Card, MachineId};
@@ -31,6 +34,7 @@ pub(crate) struct Machines<'a> {
     /// 被别的订单占着的机器编号与对应的工厂物理机器编号（挡住多供料口贴同一台机器或多格机器混单）。
     busy: BTreeSet<MachineId>,
     busy_machines: BTreeSet<usize>,
+    blocking_ports: Option<&'a BTreeSet<BlockPos>>,
 }
 
 impl<'a> Machines<'a> {
@@ -52,7 +56,13 @@ impl<'a> Machines<'a> {
             items,
             busy,
             busy_machines,
+            blocking_ports: None,
         }
+    }
+
+    fn with_blocking_ports(mut self, ports: &'a BTreeSet<BlockPos>) -> Self {
+        self.blocking_ports = Some(ports);
+        self
     }
 
     /// 供料口还在且挨着机器时，机器的位置。区块没载入时当作不在。
@@ -65,12 +75,7 @@ impl<'a> Machines<'a> {
 
     /// 库网用的物品编号换成工厂表里的编号。
     fn factory_item(&self, key: u32) -> Option<u32> {
-        let items = self.items;
-        if key as usize >= items.len() {
-            return None;
-        }
-        let name = &items.get(ItemId(key)).key;
-        Some(self.factory.as_ref()?.industry.items().id(name)?.0)
+        factory_item(self.factory.as_deref()?, self.items, key)
     }
 }
 
@@ -101,55 +106,24 @@ impl Endpoints for Machines<'_> {
         {
             return Err(Stall::Busy);
         }
-        let item_in = sum_amounts(
-            card.inputs
-                .iter()
-                .filter(|a| a.medium == Medium::Item)
-                .filter_map(|a| Some((self.factory_item(a.key)?, a.qty))),
-        );
-        let fluid_in = sum_amounts(
-            card.inputs
-                .iter()
-                .filter(|a| a.medium == Medium::Fluid)
-                .map(|a| (a.key, a.qty)),
-        );
-        let primary = card.outputs.first().copied().ok_or(Stall::Isolated)?;
-        let primary_item = (primary.medium == Medium::Item)
-            .then(|| self.factory_item(primary.key))
-            .flatten();
+        if card.outputs.is_empty() {
+            return Err(Stall::Isolated);
+        }
+        self.check_feed_blocking(machine, pos, card.id)?;
         let factory = self.factory.as_deref_mut().ok_or(Stall::Isolated)?;
-        let shop = &mut factory.industry.shop;
-        let fits: Vec<_> = shop
-            .recipes_at(pos)
-            .into_iter()
-            .filter(|r| {
-                let out_ok = match primary.medium {
-                    Medium::Item => r.outputs.first().map(|&(i, _)| i) == primary_item,
-                    Medium::Fluid => r
-                        .fluids
-                        .outputs
-                        .first()
-                        .is_some_and(|&(f, _)| f == primary.key),
-                };
-                out_ok && recipe_fits_inputs(r, &item_in, &fluid_in)
-            })
-            .collect();
-        let wanted = fits
-            .iter()
-            .find(|r| recipe_exact_inputs(r, &item_in, &fluid_in))
-            .or_else(|| fits.first());
-        let Some(recipe) = wanted else {
+        let Some(recipe_id) = card_recipe(factory, self.items, pos, card) else {
             return Ok(());
         };
-        if !shop.needs_choice_at(pos, recipe.id) {
+        let shop = &mut factory.industry.shop;
+        if !shop.needs_choice_at(pos, recipe_id) {
             return Ok(());
         }
         let held = shop.read_machine(pos, |m| (m.recipe_choice(), machine_has_inputs(m)));
         match held {
-            Some((choice, _)) if choice == Some(recipe.id) => Ok(()),
+            Some((choice, _)) if choice == Some(recipe_id) => Ok(()),
             Some((_, true)) => Err(Stall::Busy),
             _ => shop
-                .set_recipe_choice(pos, Some(recipe.id))
+                .set_recipe_choice(pos, Some(recipe_id))
                 .map_err(|_| Stall::Isolated),
         }
     }

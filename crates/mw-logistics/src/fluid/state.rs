@@ -35,10 +35,16 @@ impl FluidLine {
 /// Captured in-transit state and fractional budgets of a [`FluidLine`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FluidLineState {
+    /// Fluid volume in each segment, in millilitres.
     pub volume: Vec<u32>,
+    /// Carried-over fractional flow budget for each segment.
     pub budget: Vec<u32>,
+    /// Carried-over fractional flow budget for the entry segment.
     pub entry_budget: u32,
+    /// Fluid kind occupying the line, if any.
     pub fluid: Option<FluidId>,
+    /// Unsettled milliseconds accumulated toward the next tick.
     pub pending_ms: u64,
+    /// Game clock of the last completed tick, in milliseconds.
     pub now_ms: u64,
 }

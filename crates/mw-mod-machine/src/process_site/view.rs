@@ -1,10 +1,25 @@
 //! 工艺结构控制器的只读快照查询（供窗口展示层数、缺错块清单、停工原因与各口内容）。
 
-use super::{ProcessSite, ProcessStall};
+use super::{ProcessSite, PROCESS_SPECS};
 use mw_machine::MachineView;
 use mw_structure::PortKind;
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::sync::Weak;
+
+/// 工艺结构停工原因（只读快照与窗口共用）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProcessStall {
+    /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
+    None = 0,
+    /// 结构散架或未成形，控制器暂停并保留在制批次、预留和缓冲。
+    Unformed = 1,
+    /// 缺少所需耗材。
+    MissingSupply = 2,
+    /// 蓝图含能量口但尚未接入供电网络。
+    NoPowerPort = 3,
+    /// 萃取塔还没有完整矿床成分。
+    MissingSurvey = 4,
+}
 
 /// 一条缺块或错块报告项。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +56,8 @@ pub struct ProcessView {
     pub slots: u32,
     /// 结构层停工原因。
     pub stall: ProcessStall,
+    /// 分馏塔满口掩码。低五位按层编号，第六位是塔底残油口。
+    pub blocked_fractionation_outlets: u8,
     /// 缺块或错块列表（最多 64 项供窗口展示）。
     pub issues: Vec<ProcessIssue>,
     /// 各口位内容。
@@ -50,6 +67,19 @@ pub struct ProcessView {
 }
 
 impl ProcessSite {
+    /// 这种方块是不是已登记工艺结构的控制器。
+    pub fn is_controller(&self, block: BlockId) -> bool {
+        self.by_block.contains_key(&block)
+    }
+
+    /// [`PROCESS_SPECS`] 里全部已登记的工艺结构控制器方块（供电走蓝图能量口，不直接接控制器）。
+    pub fn controller_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        PROCESS_SPECS
+            .iter()
+            .filter_map(|s| blocks.lookup(s.controller_block))
+            .collect()
+    }
+
     /// 该控制器是否“从未成形且没有任何库存或批次”，用于未首成形前显示 `PlanSheet`。
     pub fn is_unformed_empty(&self, pos: BlockPos) -> bool {
         let state = self.shared.read().unwrap_or_else(|e| e.into_inner());
@@ -73,6 +103,8 @@ impl ProcessSite {
     pub fn view_at(&self, pos: BlockPos) -> Option<ProcessView> {
         let state = self.shared.read().unwrap_or_else(|e| e.into_inner());
         let unit = state.units.get(&pos)?;
+        let tower_outlets = unit.tower_outlets.as_ref().filter(|_| unit.formed);
+        let mut blocked_fractionation_outlets = 0;
         let ports = unit
             .ports
             .iter()
@@ -99,11 +131,17 @@ impl ProcessSite {
                             }
                         }
                         PortKind::FluidOut => {
-                            for t in &m.tanks_out {
-                                if let Some((f, ml)) =
-                                    t.read().unwrap_or_else(|e| e.into_inner()).contents()
-                                {
+                            for (index, t) in m.tanks_out.iter().enumerate() {
+                                let tank = t.read().unwrap_or_else(|e| e.into_inner());
+                                if let Some((f, ml)) = tank.contents() {
                                     contents.push((f, ml, true));
+                                }
+                                if let Some(outlets) = tower_outlets {
+                                    let reserved = m.output_tank_reserved(index);
+                                    if index == 0 && tank.space() <= reserved {
+                                        blocked_fractionation_outlets |=
+                                            outlets.outlet_bit(p.index);
+                                    }
                                 }
                             }
                         }
@@ -127,7 +165,12 @@ impl ProcessSite {
             formed: unit.formed,
             segments: unit.segments,
             slots: unit.cap.slots as u32,
-            stall: unit.stall,
+            stall: if unit.formed && unit.extractor.as_ref().is_some_and(|t| !t.has_survey()) {
+                ProcessStall::MissingSurvey
+            } else {
+                unit.stall
+            },
+            blocked_fractionation_outlets,
             issues: unit.issues.clone(),
             ports,
             supply_buf: unit.supply_buf,

@@ -1,87 +1,11 @@
 //! 废弃矿井、地牢、铜石试炼密室与古道遗址的布局规格、海拔校验与 64 位坐标锚点求值。
 //! 只依赖世界种子与 64 位 [`Coord`]，无区块缓存、墙钟或自建线程。
 
+mod types;
+pub use types::*;
+
 use crate::{scatter, Rolls, SeededRolls, MAX_QUERY_CELLS};
 use mw_world::{BlockPos, Coord};
-
-/// 四类地下/考古遗迹结构谱系（废弃矿井、地牢、铜石试炼密室、古道遗址）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum UndergroundSiteKind {
-    Mineshaft,
-    Dungeon,
-    TrialChamber,
-    AncientRoadRuins,
-}
-
-impl UndergroundSiteKind {
-    pub const ALL: [Self; 4] = [
-        Self::Mineshaft,
-        Self::Dungeon,
-        Self::TrialChamber,
-        Self::AncientRoadRuins,
-    ];
-
-    pub const fn slug(self) -> &'static str {
-        match self {
-            Self::Mineshaft => "mineshaft",
-            Self::Dungeon => "dungeon",
-            Self::TrialChamber => "trial_chamber",
-            Self::AncientRoadRuins => "ancient_road_ruins",
-        }
-    }
-
-    pub fn from_slug(slug: &str) -> Option<Self> {
-        let key = slug.trim().to_ascii_lowercase();
-        Self::ALL.into_iter().find(|k| k.slug() == key)
-    }
-
-    pub const fn salt(self) -> u32 {
-        0x5547_0000 + ((self as u32) << 4)
-    }
-}
-
-/// 单类地下遗迹的确定性网格布局规格。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct UndergroundSiteSpec {
-    pub kind: UndergroundSiteKind,
-    pub cell: Coord,
-    pub margin: Coord,
-    pub present_permille: u16,
-    pub size: [Coord; 3],
-    pub min_y: Coord,
-    pub max_y: Coord,
-    pub loot_tables: &'static [&'static str],
-}
-
-impl UndergroundSiteSpec {
-    /// 水平方向上相对于锚点中心的最大延伸半径（兼容 90° 旋转）。
-    pub const fn reach(self) -> Coord {
-        let (hx, hz) = (self.size[0] / 2 + 1, self.size[2] / 2 + 1);
-        if hx >= hz {
-            hx
-        } else {
-            hz
-        }
-    }
-
-    /// 校验布局参数自洽性，确保 `margin >= reach` 且单元内部存在有效散列空间。
-    pub const fn validate_layout(self) -> Result<(), &'static str> {
-        if self.cell <= 0 || self.size[0] <= 0 || self.size[1] <= 0 || self.size[2] <= 0 {
-            return Err("cell and dimensions must be positive");
-        }
-        if self.min_y > self.max_y {
-            return Err("min_y must not exceed max_y");
-        }
-        let reach = self.reach();
-        if reach <= 0 || self.margin < reach {
-            return Err("margin must be >= reach");
-        }
-        match self.margin.checked_mul(2) {
-            Some(two_margin) if self.cell > two_margin => Ok(()),
-            _ => Err("cell must exceed twice margin"),
-        }
-    }
-}
 
 /// 查询某类地下遗迹的标准底座布局规格。
 pub const fn underground_site_spec(kind: UndergroundSiteKind) -> UndergroundSiteSpec {
@@ -140,17 +64,6 @@ pub const fn underground_site_spec(kind: UndergroundSiteKind) -> UndergroundSite
             &["underground:ancient_road_cache"]
         ),
     }
-}
-
-/// 一个确定性落点的地下遗迹锚点。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct UndergroundSiteAnchor {
-    pub kind: UndergroundSiteKind,
-    pub pos: BlockPos,
-    pub size: [Coord; 3],
-    pub rotation: u8,
-    pub site_key: u64,
-    pub loot_tables: &'static [&'static str],
 }
 
 /// 计算遗迹旋转后的世界坐标闭区间包围盒 `(min, max)`。

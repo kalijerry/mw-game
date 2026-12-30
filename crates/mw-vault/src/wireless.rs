@@ -17,21 +17,28 @@ pub const BPS_SCALE: u32 = 10_000;
 /// 区域编号。接入点与玩家分属不同区域时即使只隔一格也不覆盖。
 pub type Area = u32;
 
+/// 同维度无线接入点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AccessPoint {
+    /// 所属库网编号。
     pub net: NetId,
+    /// 所在区域编号。
     pub area: Area,
+    /// 接入点所在格坐标。
     pub at: Cell,
+    /// 已安装的增程件数量（上限 `MAX_BOOSTERS`）。
     pub boosters: u8,
     /// 占通道设备，通道不足或离线时不提供覆盖。
     pub online: bool,
 }
 
 impl AccessPoint {
+    /// 当前覆盖半径（格）。
     pub fn radius(&self) -> i64 {
         BASE_RADIUS + BOOST_RADIUS * i64::from(self.boosters.min(MAX_BOOSTERS))
     }
 
+    /// 判断目标区域与坐标是否处于该在线接入点的覆盖范围内。
     pub fn covers(&self, area: Area, pos: Cell) -> bool {
         if !self.online || self.area != area {
             return false;
@@ -43,12 +50,15 @@ impl AccessPoint {
 /// 跨维度无线中继单向描述；需与对端反向中继双向匹配且双方授权才生效。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CrossDimRelay {
+    /// 所属库网编号。
     pub net: NetId,
     /// 信号来源区域（应存在在线接入点覆盖 `from_at`）。
     pub from_area: Area,
     /// 信号投射目标区域（玩家所在区域）。
     pub to_area: Area,
+    /// 信号来源锚点坐标。
     pub from_at: Cell,
+    /// 信号投射锚点坐标。
     pub to_at: Cell,
     /// 目标端增程件数，沿用 0..=4 上限（最大 48 格）。
     pub boosters: u8,
@@ -56,6 +66,7 @@ pub struct CrossDimRelay {
     pub loss_bps: u32,
     /// 允许通过该中继访问的操作者编号集合。
     pub authorized: BTreeSet<u64>,
+    /// 中继是否在线。
     pub online: bool,
 }
 

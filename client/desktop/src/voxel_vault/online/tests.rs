@@ -99,6 +99,7 @@ fn online_order_plans_then_starts_by_command() {
     let ask = vui.online_plan_ask().unwrap();
     let view = TerminalView {
         plan: Some(RemotePlan {
+            forming_wait: None,
             ask: ask.clone(),
             rows: Vec::new(),
             ready: true,

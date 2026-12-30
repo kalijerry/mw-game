@@ -1,20 +1,34 @@
+//! 分层遗迹方块语义与单格坐标求值，不包含具体方块 ID 映射。
+
 use crate::{ruin_reach, ArchiveKind, LayerPlan, Rolls, RuinPlan};
 
 const MARKER: u32 = 0x5255_0200;
 const CRACK: u32 = MARKER + 1;
 
+/// 分层遗迹生成的逻辑方块类型。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuinBlock {
+    /// 挖空后的空气格（覆盖先前地形与树木）。
     Air,
+    /// 完好遗迹墙砖。
     Brick,
+    /// 裂纹遗迹墙砖。
     BrickCracked,
+    /// 楼层地板。
     Floor,
+    /// 房间转角承重柱。
     Pillar,
+    /// 到达房内的下行楼梯。
     Stair,
+    /// 战利品箱位。
     Chest,
+    /// 地表入口环形标记方块。
     Marker,
+    /// 按层号开启的能级封门。
     Door(u8),
+    /// 可被探岩杆识别的暗门。
     HiddenDoor,
+    /// 指定种类的档案柜。
     Archive(ArchiveKind),
 }
 

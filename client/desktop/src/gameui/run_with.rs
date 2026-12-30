@@ -96,35 +96,46 @@ impl GameUi {
             None => &FlatIcons,
         };
         self.sounds.extend(self.ui.take_sounds());
-        self.list.clear();
-        crate::agent::ui_tree::prepare_frame(ctx, &mut self.list);
-        let shown = machine.as_deref();
-        self.ui
-            .draw_screen(&data, self.host.inv(), shown, &mut self.list);
-        let dt = ctx.input(|i| i.unstable_dt).clamp(0.0, 0.25);
-        if self.hud && matches!(self.ui.screen, Screen::Hud) {
-            let size = (points.0 / scale, points.1 / scale);
-            let survival = self.host.mode() != Mode::Creative;
-            let inv = self.host.inv();
-            let alpha = self.held_fade.step(
-                inv.selected,
-                inv.held().map(|s| s.item),
-                dt,
-                self.ui.settings.accessibility.reduced_motion,
-            );
+        crate::probe::timed("ui.inventory.layout", || {
+            self.list.clear();
+            crate::agent::ui_tree::prepare_frame(ctx, &mut self.list);
+            let shown = machine.as_deref();
             self.ui
-                .draw_hud_with_state(&data, inv, size, survival, None, alpha, &mut self.list);
-        }
+                .draw_screen(&data, self.host.inv(), shown, &mut self.list);
+            let dt = ctx.input(|i| i.unstable_dt).clamp(0.0, 0.25);
+            if self.hud && matches!(self.ui.screen, Screen::Hud) {
+                let size = (points.0 / scale, points.1 / scale);
+                let survival = self.host.mode() != Mode::Creative;
+                let inv = self.host.inv();
+                let alpha = self.held_fade.step(
+                    inv.selected,
+                    inv.held().map(|s| s.item),
+                    dt,
+                    self.ui.settings.accessibility.reduced_motion,
+                );
+                self.ui.draw_hud_with_state(
+                    &data,
+                    inv,
+                    size,
+                    survival,
+                    None,
+                    alpha,
+                    &mut self.list,
+                );
+            }
+        });
         crate::agent::set_ui_snapshot(&self.list, scale);
         crate::agent::ui_tree::record_draw_list(&self.list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
-        self.painted.paint_with_skin(
-            &ctx.layer_painter(layer),
-            &mut self.list,
-            scale,
-            egui::Vec2::ZERO,
-            icons,
-            self.skin.as_deref(),
-        );
+        crate::probe::timed("ui.inventory.paint", || {
+            self.painted.paint_with_skin(
+                &ctx.layer_painter(layer),
+                &mut self.list,
+                scale,
+                egui::Vec2::ZERO,
+                icons,
+                self.skin.as_deref(),
+            );
+        });
     }
 }

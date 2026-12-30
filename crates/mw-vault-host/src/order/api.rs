@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::fresh::Without;
-use super::{book, machines, processor, Order, JOB, MAX_ORDERS};
+use super::{book, forming_preview, machines, processor, Order, JOB, MAX_ORDERS};
 use crate::VaultNet;
 use mw_factory_host::FactoryState;
 use mw_items::ItemRegistry;
@@ -71,6 +71,10 @@ impl VaultNet {
             hidden: Some((Medium::Item, item)),
         };
         let plan = engine.preview(&visible, &request, &FirstMaker);
+        let ready = plan.confirmable();
+        let forming_wait = factory.filter(|_| ready).and_then(|factory| {
+            forming_preview::forming_wait(&plan, &engine.book, &self.providers, factory, items)
+        });
         let mut rows: BTreeMap<Key, PlanRow> = BTreeMap::new();
         let mut row = |k: Key| {
             let blank = PlanRow {
@@ -107,8 +111,9 @@ impl VaultNet {
         let mut rows: Vec<PlanRow> = rows.into_values().collect();
         rows.sort_by_key(|r| (r.missing == 0, r.made == 0, r.item));
         Some(PlanView {
-            ready: plan.confirmable(),
+            ready,
             rows,
+            forming_wait,
         })
     }
 

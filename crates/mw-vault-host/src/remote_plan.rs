@@ -42,6 +42,8 @@ pub struct RemotePlan {
     pub rows: Vec<RemotePlanRow>,
     /// 能否开工。
     pub ready: bool,
+    /// 单个成型车间按计划顺序的换模次数与等待游戏毫秒。
+    pub forming_wait: Option<(u32, u32)>,
 }
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
@@ -97,9 +99,12 @@ impl RemotePlan {
                 .u64(row.missing)
                 .u64(row.made);
         }
+        if let Some((changes, wait_ms)) = self.forming_wait {
+            w.u32(changes).u32(wait_ms);
+        }
     }
 
-    pub(crate) fn read(r: &mut Reader<'_>) -> Result<Self, String> {
+    pub(crate) fn read(r: &mut Reader<'_>, has_forming_wait: bool) -> Result<Self, String> {
         let ask = PlanAsk::read(r)?;
         let ready = r.u32()? != 0;
         let n = r.u32()? as usize;
@@ -115,7 +120,22 @@ impl RemotePlan {
                 made: r.u64()?,
             });
         }
-        Ok(Self { ask, rows, ready })
+        let forming_wait = if has_forming_wait {
+            let changes = r.u32()?;
+            let wait_ms = r.u32()?;
+            if !ready || changes == 0 {
+                return Err("成型车间换模预览无效".into());
+            }
+            Some((changes, wait_ms))
+        } else {
+            None
+        };
+        Ok(Self {
+            ask,
+            rows,
+            ready,
+            forming_wait,
+        })
     }
 }
 
@@ -149,6 +169,7 @@ impl VaultNet {
             ask,
             rows,
             ready: plan.ready,
+            forming_wait: plan.forming_wait,
         })
     }
 }

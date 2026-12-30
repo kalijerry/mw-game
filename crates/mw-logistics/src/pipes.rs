@@ -18,14 +18,20 @@ use crate::store::{Chest, ItemStore};
 use crate::{Blocked, Cell, ItemId, Stack};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Item packet travelling inside a routed [`Pipes`] network.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Packet {
+    /// Item kind and count carried by this packet.
     pub stack: Stack,
+    /// Endpoint cell where this packet was extracted.
     pub origin: Cell,
     /// A destination is also an exclusive reservation for the whole stack.
     pub destination: Option<Cell>,
+    /// Whether this packet has been recalled back toward `origin`.
     pub returning: bool,
+    /// Elapsed service time in its current cell, in milliseconds.
     pub elapsed_ms: u32,
+    /// Last transfer blocking reason, if waiting.
     pub blocked: Option<Blocked>,
 }
 
@@ -44,6 +50,7 @@ pub struct Removed {
 }
 
 impl Removed {
+    /// Returns the packet stored inside this detached segment, if any.
     pub fn contents(&self) -> Option<Packet> {
         self.packet
     }
@@ -60,6 +67,7 @@ struct Dock {
     priority: Option<u32>,
 }
 
+/// Grid of routed item pipe segments, docked chests, and active reservations.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pipes {
     segments: BTreeMap<Cell, Segment>,
@@ -96,6 +104,7 @@ impl Topology for Pipes {
 }
 
 impl Pipes {
+    /// Installs an empty pipe segment at `at`, returning false if occupied or invalid.
     pub fn install(&mut self, at: Cell, segment: Segment) -> bool {
         self.restore(
             at,
@@ -107,6 +116,7 @@ impl Pipes {
         .is_ok()
     }
 
+    /// Reinstalls a detached segment together with any carried packet.
     pub fn restore(&mut self, at: Cell, removed: Removed) -> Result<(), Removed> {
         let segment = removed.segment;
         if self.segments.contains_key(&at) || segment.packet == 0 || segment.service_ms == 0 {
@@ -129,6 +139,7 @@ impl Pipes {
         Ok(())
     }
 
+    /// Removes the segment at `at`, releasing reservations and returning its contents.
     pub fn remove(&mut self, at: Cell) -> Option<Removed> {
         let segment = self.segments.remove(&at)?;
         self.split.remove(&at);
@@ -154,6 +165,7 @@ impl Pipes {
         Ok(())
     }
 
+    /// Detaches the chest at `at`, releasing any incoming reservations to it.
     pub fn detach(&mut self, at: Cell) -> Option<Chest> {
         self.release(at);
         self.docks.remove(&at).map(|d| d.chest)
@@ -171,10 +183,12 @@ impl Pipes {
         self.reserved.remove(&destination);
     }
 
+    /// Returns a reference to the chest docked at `at`, if any.
     pub fn chest(&self, at: Cell) -> Option<&Chest> {
         self.docks.get(&at).map(|d| &d.chest)
     }
 
+    /// Takes up to `max` items of `item` directly from the chest docked at `at`.
     pub fn take(&mut self, at: Cell, item: ItemId, max: u32) -> Option<Stack> {
         self.docks.get_mut(&at)?.chest.take(max, &|id| id == item)
     }
@@ -185,6 +199,7 @@ impl Pipes {
         self.docks.get_mut(&at).map_or(0, |d| d.chest.give(stack))
     }
 
+    /// Iterates over all active `(cell, packet)` entries in cell order.
     pub fn packets(&self) -> impl Iterator<Item = (Cell, Packet)> + '_ {
         self.cargo.iter().map(|(&at, t)| (at, t.packet))
     }

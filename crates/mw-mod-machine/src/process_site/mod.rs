@@ -1,21 +1,28 @@
 //! 通用工艺结构宿主：输入蓝图编号、伸缩层数到能力的函数与工场工位种类，
 //! 成形后在控制器位置启用工位并跑现有工场配方；散架时暂停并保留在制、预留与缓冲。
-//!
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
 mod compartment_tank;
+mod deposit_extractor;
+pub(crate) mod forming;
+mod fractionation_tower;
+mod particle_array;
+mod refund;
 mod relink;
 mod save;
 mod specs;
 mod transfer;
 mod view;
 
+pub use deposit_extractor::DepositExtractionProgress;
+pub use forming::FormingWait;
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
-pub use view::{ProcessIssue, ProcessPortView, ProcessView};
+pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
 
 use crate::Workshop;
+use fractionation_tower::TowerOutlets;
 use mw_machine::{Dropped, Factory, Machine};
 use mw_structure::{Facing, Formed, PortKind, Report};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
@@ -28,19 +35,6 @@ pub const PROCESS_TERMINAL_GROUP: &str = "process";
 /// 物品入口口默认开给每种配方原料的容量上限（件）。
 pub(super) const PORT_ITEM_CAP: u32 = 64;
 
-/// 工艺结构停工原因（只读快照与窗口共用）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProcessStall {
-    /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
-    None = 0,
-    /// 结构散架或未成形，控制器暂停并保留在制批次、预留和缓冲。
-    Unformed = 1,
-    /// 缺少所需耗材。
-    MissingSupply = 2,
-    /// 蓝图含能量口但尚未接入供电网络。
-    NoPowerPort = 3,
-}
-
 #[derive(Clone)]
 pub(super) struct PortEntry {
     pub(super) pos: BlockPos,
@@ -50,11 +44,14 @@ pub(super) struct PortEntry {
 }
 
 pub(super) struct SpecMeta {
+    pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
+    pub(super) forming: Option<Arc<forming::Catalog>>,
 }
 
 pub(super) struct Unit {
+    pub(super) tower_outlets: Option<TowerOutlets>,
     pub(super) spec_idx: usize,
     compartments: Option<compartment_tank::Compartments>,
     pub(super) ctrl_id: Option<usize>,
@@ -73,8 +70,10 @@ pub(super) struct Unit {
     pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
     pub(super) accepted_inputs: Vec<u32>,
+    pub(super) forming: Option<forming::Forming>,
     pub(super) stall: ProcessStall,
     pub(super) issues: Vec<ProcessIssue>,
+    pub(super) extractor: Option<deposit_extractor::Tower>,
 }
 
 #[derive(Default)]
@@ -83,6 +82,7 @@ pub(super) struct SharedState {
     fluid_keys: Vec<String>,
     pub(super) last_transfer_ms: u64,
     pub(super) dropped: Vec<Dropped>,
+    pub(super) extractor_medium: Option<u32>,
 }
 
 /// 全部工艺结构控制器的运行宿主。
@@ -114,8 +114,11 @@ impl ProcessSite {
             by_block.insert(ctrl_block, idx);
             kept_specs.push(spec);
             meta.push(SpecMeta {
+                tower_outlets: TowerOutlets::for_spec(&spec, shop),
                 supply_item,
                 accepted_inputs,
+                forming: forming::controller(spec.controller_block)
+                    .then(|| shop.forming_catalog.clone()),
             });
         }
         let shared = Arc::new(RwLock::new(SharedState {
@@ -123,6 +126,7 @@ impl ProcessSite {
             fluid_keys: compartment_tank::fluid_keys(shop, &kept_specs),
             last_transfer_ms: u64::MAX,
             dropped: Vec::new(),
+            extractor_medium: shop.fluid_id(deposit_extractor::MEDIUM),
         }));
         shop.factory
             .plant
@@ -133,19 +137,6 @@ impl ProcessSite {
             by_block,
             shared,
         }
-    }
-
-    /// 这种方块是不是已登记工艺结构的控制器。
-    pub fn is_controller(&self, block: BlockId) -> bool {
-        self.by_block.contains_key(&block)
-    }
-
-    /// [`PROCESS_SPECS`] 里全部已登记的工艺结构控制器方块（供电走蓝图能量口，不直接接控制器）。
-    pub fn controller_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
-        PROCESS_SPECS
-            .iter()
-            .filter_map(|s| blocks.lookup(s.controller_block))
-            .collect()
     }
 
     /// 取走拆除控制器时无法放回耗材口的残留耗材。
@@ -176,11 +167,17 @@ impl ProcessSite {
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
                         if old != new
-                            && compartment_tank::replace_unit(self, old, new, state.units.get(&pos))
+                            && (self.replaces_forming(old, new)
+                                || compartment_tank::replace_unit(
+                                    self,
+                                    old,
+                                    new,
+                                    state.units.get(&pos),
+                                ))
                         {
                             if let Some(removed) = state.units.remove(&pos) {
                                 compartment_tank::drop_contents(pos, &removed, &mut state.dropped);
-                                transfer::refund_supply(pos, removed, &mut state.dropped);
+                                refund::refund_supply(pos, removed, &mut state.dropped);
                                 touched = true;
                             }
                         }
@@ -262,6 +259,7 @@ impl ProcessSite {
         let spec = &self.specs[spec_idx];
         let meta = &self.meta[spec_idx];
         state.units.entry(pos).or_insert_with(|| Unit {
+            tower_outlets: meta.tower_outlets.clone(),
             spec_idx,
             compartments: compartment_tank::new(spec),
             ctrl_id: None,
@@ -280,8 +278,11 @@ impl ProcessSite {
             supply_owed: 0,
             last_seq: 0,
             accepted_inputs: meta.accepted_inputs.clone(),
+            forming: meta.forming.clone().map(forming::Forming::new),
             stall: ProcessStall::Unformed,
             issues: Vec::new(),
+            extractor: (spec.blueprint_id == deposit_extractor::SPEC.blueprint_id)
+                .then(deposit_extractor::Tower::default),
         });
     }
 

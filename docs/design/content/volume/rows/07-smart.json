@@ -2,7 +2,7 @@
   "name": "智能",
   "kind": "时代",
   "written": 0,
-  "measured": "未测",
+  "measured": "量不了完整 4 种子（f6c69e87，ci-test）：--mode factory --from 钨板 --until 星际微粒 --know-all --peaceful（种子 2026）start_from 因背包上限漏发 19 件前置，墙钟 600 秒内未完成首步钨板（多次背包丢弃/点选拒单）；单步 --from 星际微粒 墙钟 300 秒超时（漏发 23 件）。另超平坦作弊发料 --works particle_collector 1/1 拿到 1 件，游戏 5:05（与 works.md 一致，不可当游戏时长）；--plan 从零估 plate_tungsten 约 162.6h、stellar_particle 约 95.0h、drive_t5 约 84.1h、actuator_t5 约 55.8h、casing_t5 约 18.3h",
   "gaps": [
     "钨线与总装已接通，连续供料和返工耗时待代玩实测",
     "机器人不造也能整座搭",

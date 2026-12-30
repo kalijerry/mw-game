@@ -11,12 +11,15 @@ use std::time::Instant;
 /// 一帧的记录。`spans` 是该帧内各分段的累计耗时（微秒）。
 #[derive(Clone, Debug, Default)]
 pub struct Frame {
+    /// 帧序号，从 1 开始递增。
     pub index: u64,
     /// 帧起点距启动的毫秒数。
     pub t_ms: u64,
+    /// 帧总时长，微秒。
     pub dt_us: u64,
     /// 其中主动等待的部分：限帧、窗口失焦或看不见。
     pub idle_us: u64,
+    /// 帧内各分段的名称与累计耗时（微秒）。
     pub spans: Vec<(&'static str, u64)>,
 }
 
@@ -27,10 +30,14 @@ impl Frame {
     }
 }
 
+/// 单个分段自启动以来的累计统计。
 #[derive(Clone, Debug, Default)]
 pub struct SpanTotal {
+    /// 累计记录次数。
     pub count: u64,
+    /// 累计耗时，微秒。
     pub total_us: u64,
+    /// 单次最大耗时，微秒。
     pub max_us: u64,
 }
 
@@ -47,6 +54,7 @@ pub(crate) struct Inner {
     pub system: SystemInfo,
 }
 
+/// 进程级遥测中枢句柄，可廉价克隆并在多线程间共享。
 #[derive(Clone)]
 pub struct Telemetry {
     pub(crate) start: Instant,
@@ -101,6 +109,7 @@ impl Telemetry {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// 返回自创建以来的运行毫秒数。
     pub fn uptime_ms(&self) -> u64 {
         self.start.elapsed().as_millis() as u64
     }
@@ -161,6 +170,7 @@ impl Telemetry {
         }
     }
 
+    /// 开始为当前帧的指定分段计时，返回的守卫在离开作用域时入账。
     pub fn span(&self, name: &'static str) -> SpanGuard<'_> {
         SpanGuard {
             hub: self,
@@ -169,6 +179,7 @@ impl Telemetry {
         }
     }
 
+    /// 将一段已知耗时（微秒）累加到当前帧和全局分段统计。
     pub fn add_span(&self, name: &'static str, us: u64) {
         let mut g = self.lock();
         match g.cur.spans.iter_mut().find(|(n, _)| *n == name) {
@@ -181,23 +192,28 @@ impl Telemetry {
         t.max_us = t.max_us.max(us);
     }
 
+    /// 设置指定瞬时指标（gauge）的值。
     pub fn gauge(&self, name: &str, value: f64) {
         self.lock().gauges.insert(name.into(), value);
     }
 
+    /// 将指定计数器按 `delta` 累加。
     pub fn count(&self, name: &str, delta: i64) {
         *self.lock().counters.entry(name.into()).or_default() += delta;
     }
 
+    /// 向日志环追加一条带当前时间戳的日志。
     pub fn log(&self, level: Level, target: &str, message: &str) {
         let t = self.uptime_ms();
         self.lock().logs.push(t, level, target, message);
     }
 
+    /// 写入渲染器报告的显卡信息。
     pub fn set_gpu(&self, gpu: GpuInfo) {
         self.lock().system.gpu = Some(gpu);
     }
 
+    /// 设置或替换系统附加信息中的键值对。
     pub fn set_extra(&self, key: &str, value: &str) {
         let mut g = self.lock();
         g.system.extra.retain(|(k, _)| k != key);
@@ -221,10 +237,12 @@ impl Telemetry {
             .clone()
     }
 
+    /// 读取指定瞬时指标（gauge）的当前值。
     pub fn gauge_value(&self, name: &str) -> Option<f64> {
         self.lock().gauges.get(name).copied()
     }
 
+    /// 返回最近一次线程 CPU 采样的 JSON 视图。
     pub fn threads_json(&self) -> serde_json::Value {
         self.threads
             .lock()
@@ -232,6 +250,7 @@ impl Telemetry {
             .to_json()
     }
 
+    /// 返回当前系统信息快照。
     pub fn system(&self) -> SystemInfo {
         self.lock().system.clone()
     }
@@ -247,12 +266,14 @@ impl Telemetry {
         g.frames.iter().skip(skip).map(|f| f.dt_us).collect()
     }
 
+    /// 返回最近 `last` 帧的副本，按从旧到新排列。
     pub fn recent_frames(&self, last: usize) -> Vec<Frame> {
         let g = self.lock();
         let skip = g.frames.len().saturating_sub(last);
         g.frames.iter().skip(skip).cloned().collect()
     }
 
+    /// 计算最近 `last` 帧（0 表示全部）的帧时间统计。
     pub fn stats(&self, last: usize) -> FrameStats {
         FrameStats::from_micros(&self.recent_dt(last))
     }

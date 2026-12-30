@@ -1,6 +1,7 @@
 //! 从 `surface_array` 拆出：`bind`、`compute`、`textures` 等。
 
 use super::*;
+mod brushed_metal;
 
 impl SurfaceStore {
     /// 算出各级像素并上传，返回颜色和材质合在一起的绑定组。
@@ -14,7 +15,8 @@ impl SurfaceStore {
     ) -> BindGroup {
         for (n, layers) in pages(&self.layers, self.per_page).into_iter().enumerate() {
             for (k, batch) in layers.chunks(BATCH).enumerate() {
-                for (i, made) in self.compute(batch).into_iter().enumerate() {
+                for (i, mut made) in self.compute(batch).into_iter().enumerate() {
+                    brushed_metal::mark(&mut made.detail, &batch[i], self.size as usize);
                     let layer = (k * BATCH + i) as u32;
                     self.upload(queue, &material[n], layer, &made.material);
                     self.upload(queue, &detail[n], layer, &made.detail);

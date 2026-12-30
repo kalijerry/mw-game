@@ -15,7 +15,9 @@ use std::collections::{BTreeSet, VecDeque};
 /// A runnable pipe run, ordered from the source end to the target end.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chain {
+    /// Conduit family shared by every cell in the run.
     pub family: Family,
+    /// Conduit tag shared by every cell in the run.
     pub tag: Tag,
     /// Conduit cells from the source side to the target side.
     pub cells: Vec<BlockPos>,
@@ -86,6 +88,7 @@ impl Direction for ContainerFirst {
 /// those are containers. The caller answers from whatever it knows: block
 /// kinds, or the machines the factory holds.
 pub trait Ends {
+    /// Returns true when `p` is a valid endpoint block for a pipe run.
     fn is_endpoint(&self, p: BlockPos) -> bool;
     /// Containers are the source of a run to a non-container.
     fn is_container(&self, _p: BlockPos) -> bool {
@@ -95,7 +98,9 @@ pub trait Ends {
 
 /// [`Ends`] by block kind: every block of a listed kind is an endpoint.
 pub struct BlockKinds<'a, W: BlockAccess> {
+    /// Read-only block view used to inspect candidate endpoints.
     pub world: &'a W,
+    /// Block ids treated as endpoints.
     pub endpoints: &'a [BlockId],
     /// The subset that counts as a container for direction.
     pub containers: &'a [BlockId],

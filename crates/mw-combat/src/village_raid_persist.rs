@@ -21,7 +21,9 @@ pub const MAX_HERO_RECORDS: usize = 64;
 /// 参战玩家在单次村落劫掠中的累计贡献记录。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RaidParticipant {
+    /// 玩家编号。
     pub player_id: u64,
+    /// 累计击杀的劫掠敌方数量。
     pub kills: u32,
     /// 第 `1..=total_waves` 波对应第 `0..total_waves` 位。
     pub participated_waves_mask: u8,
@@ -30,37 +32,69 @@ pub struct RaidParticipant {
 /// 授予玩家的村落英雄增益持久化记录。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VillageHeroRecord {
+    /// 玩家编号。
     pub player_id: u64,
+    /// 授予的村落英雄奖励参数。
     pub reward: VillageHeroReward,
+    /// 增益剩余有效游戏刻数。
     pub remaining_ticks: u64,
+    /// 是否已领取职业赠礼。
     pub gift_claimed: bool,
 }
 
 /// 可独立持久化的村落劫掠完整快照。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VillageRaidSnapshot {
+    /// 劫掠波次状态机快照。
     pub state: VillageRaidState,
+    /// 参战玩家贡献列表。
     pub participants: Vec<RaidParticipant>,
+    /// 已发放的村落英雄增益记录列表。
     pub hero_records: Vec<VillageHeroRecord>,
 }
 
 /// 编解码与恢复校验错误。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RaidPersistError {
+    /// 快照魔数不匹配。
     InvalidMagic,
+    /// 不支持的二进制格式版本号。
     UnsupportedVersion(u8),
+    /// 输入字节流被截断。
     Truncated,
+    /// 存在未消费的尾随字节。
     TrailingBytes,
+    /// 指定字段的枚举或布尔标签非法。
     InvalidTag(&'static str),
+    /// 不祥征兆等级越界。
     InvalidOmenLevel(u8),
-    InvalidWaveBounds { current: u8, total: u8 },
+    /// 当前波次或总波数不合法。
+    InvalidWaveBounds {
+        /// 当前波次或传入波次。
+        current: u8,
+        /// 期望总波数。
+        total: u8,
+    },
+    /// 劫掠阶段内部字段不满足不变量。
     InvalidPhase,
+    /// 累计击杀数超出上限或低于玩家击杀总和。
     InvalidKillCount,
-    TooManyEntries { field: &'static str, count: usize },
+    /// 指定列表条目数超过上限。
+    TooManyEntries {
+        /// 超限字段名。
+        field: &'static str,
+        /// 实际条目数量。
+        count: usize,
+    },
+    /// 出现重复的玩家编号。
     DuplicatePlayerId(u64),
+    /// 参战波次位掩码包含无效高位。
     InvalidWaveMask(u8),
+    /// 村落英雄奖励等级越界。
     InvalidRewardLevel(u8),
+    /// 村落英雄交易折扣万分比超过上限。
     InvalidDiscountBps(u16),
+    /// 村落英雄剩余刻数超过总持续刻数。
     InvalidHeroRemainingTicks,
 }
 

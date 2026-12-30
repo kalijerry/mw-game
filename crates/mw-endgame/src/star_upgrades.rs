@@ -5,29 +5,47 @@
 
 use crate::star_core::Perks;
 
+/// 星痕升级树的 12 个节点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Node {
+    /// 熔炼舱并行 +k。
     SmeltParallel,
+    /// 熔融舱并行 +k。
     MeltParallel,
+    /// 等离子舱并行 +1。
     PlasmaParallel,
+    /// 批时长减 10%（一阶）。
     CycleCut1,
+    /// 批时长减 10%（二阶）。
     CycleCut2,
+    /// 燃料耗量减 5%（一阶）。
     FuelSaving1,
+    /// 燃料耗量减 5%（二阶）。
     FuelSaving2,
+    /// 重新点火费用减 50 份。
     IgniteSaving,
+    /// 换档过渡期不额外耗燃料。
     HeatRecycle,
+    /// 燃料里程碑阈值降为每 800 份一点。
     MarkBoost,
+    /// 核温加 500 度。
     HeatBoost,
+    /// 开放最终材料配方。
     FinalLicense,
 }
 
+/// 升级树所属分支。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Branch {
+    /// 产出分支。
     Output,
+    /// 节约分支。
     Saving,
+    /// 核心分支。
     Core,
 }
 
+/// 全部 12 个升级节点。
 pub const ALL: [Node; 12] = [
     Node::SmeltParallel,
     Node::MeltParallel,
@@ -44,6 +62,7 @@ pub const ALL: [Node; 12] = [
 ];
 
 impl Node {
+    /// 购买该节点所需的点数。
     pub fn cost(self) -> u64 {
         match self {
             Node::SmeltParallel | Node::MeltParallel | Node::CycleCut2 => 3,
@@ -55,6 +74,7 @@ impl Node {
         }
     }
 
+    /// 该节点所属分支。
     pub fn branch(self) -> Branch {
         match self {
             Node::SmeltParallel
@@ -68,20 +88,25 @@ impl Node {
     }
 }
 
+/// 购买升级节点失败的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuyError {
+    /// 已拥有该节点。
     Owned,
     /// 点数不够，缺几点。
     Points {
+        /// 缺少的点数。
         missing: u64,
     },
     /// 前置节点没买。
     NeedNode(Node),
+    /// 尚未建成等离子舱。
     NeedPlasmaBay,
     /// 本分支至少已分配的点数。
     NeedBranchPoints(u64),
 }
 
+/// 星痕升级树状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Tree {
     owned: Vec<Node>,
@@ -90,14 +115,17 @@ pub struct Tree {
 }
 
 impl Tree {
+    /// 返回已购节点列表，按购买顺序。
     pub fn owned(&self) -> &[Node] {
         &self.owned
     }
 
+    /// 是否已购买指定节点。
     pub fn has(&self, n: Node) -> bool {
         self.owned.contains(&n)
     }
 
+    /// 已花费的总点数。
     pub fn spent(&self) -> u64 {
         self.owned.iter().map(|n| n.cost()).sum()
     }

@@ -20,6 +20,8 @@ pub struct PlanView {
     pub rows: Vec<PlanRow>,
     /// 能否开工。
     pub ready: bool,
+    /// 单个成型车间按计划顺序的换模次数与等待游戏毫秒。
+    pub forming_wait: Option<(u32, u32)>,
 }
 
 /// 订单此刻的状态。

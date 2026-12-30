@@ -35,7 +35,8 @@ impl FactoryState {
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
         // 投的料能做出几种东西时，缺料提示让位给“先选配方”。
-        let unpicked = choice.is_none() && ind.shop.must_pick_at(pos);
+        let must_pick = ind.shop.must_pick_at(pos);
+        let unpicked = choice.is_none() && must_pick;
         let diagnosis = diagnosis.filter(|d| !(unpicked && matches!(d, Diagnosis::Missing(_))));
         let (state, reason, reason_item, missing) = match diagnosis {
             None | Some(Diagnosis::NoRecipe) => {
@@ -153,9 +154,8 @@ impl FactoryState {
                 .map(|&(f, n)| (ind.fluid_key(f).unwrap_or_default().to_owned(), n))
                 .collect()
         };
-        let recipes: Vec<RecipeRow> = ind
-            .shop
-            .recipes_at(pos)
+        let available_recipes = ind.shop.recipes_at(pos);
+        let recipes: Vec<RecipeRow> = available_recipes
             .iter()
             .map(|r| RecipeRow {
                 id: r.id,
@@ -165,9 +165,7 @@ impl FactoryState {
                 fluid_outputs: fluids(&r.fluids.outputs),
             })
             .collect();
-        let needs = ind
-            .shop
-            .recipes_at(pos)
+        let needs = available_recipes
             .iter()
             .any(|r| r.modes.iter().any(|m| m.power > 0));
         let feed = match ind.shop.factory.power_feed(pos) {
@@ -215,8 +213,46 @@ impl FactoryState {
                 Some(ml.to_string()),
             ),
         };
+        let (reason, reason_item) = if (state, reason) == (WindowState::Running, 0) {
+            // 现有批次继续运行，回水诊断只针对下一批。
+            self.process
+                .particle_array_return_block(pos, &available_recipes, must_pick)
+                .and_then(|id| ind.fluid_key(id))
+                .map_or((reason, reason_item), |key| {
+                    (
+                        MachineWindow::PARTICLE_ARRAY_RETURN_BLOCKED,
+                        Some(key.to_owned()),
+                    )
+                })
+        } else {
+            (reason, reason_item)
+        };
+        let (reason, reason_item) = self
+            .forming_reason(pos)
+            .map_or((reason, reason_item), |(code, detail)| (code, Some(detail)));
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         let process = self.process_window(pos);
+        let (progress, state, reason, reason_item, feed) = self
+            .process
+            .deposit_extractor_progress(pos)
+            .map_or((progress, state, reason, reason_item, feed), |extractor| {
+                let (state, reason) = if extractor.powered {
+                    (WindowState::Running, 0)
+                } else if extractor.blocked.is_some() {
+                    (WindowState::Idle, 4)
+                } else if extractor.timing.1 > 0 {
+                    (WindowState::Paused, 3)
+                } else {
+                    (WindowState::Idle, 0)
+                };
+                (
+                    extractor.timing,
+                    state,
+                    reason,
+                    extractor.blocked.and_then(name),
+                    PowerFeed::Loose,
+                )
+            });
         let feed = match (&process, feed) {
             (Some(p), PowerFeed::Loose)
                 if p.formed && p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>
@@ -238,7 +274,7 @@ impl FactoryState {
             generator,
             recipes,
             choice,
-            must_pick: ind.shop.must_pick_at(pos),
+            must_pick,
             feed,
             valve: crate::valve::range(&self.powerplants, &ind.shop.factory, pos),
             meter,

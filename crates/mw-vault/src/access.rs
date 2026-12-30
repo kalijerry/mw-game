@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+/// 操作者编号。
 pub type PlayerId = u64;
 
 /// 权限位。网络对每个操作者各记一组。
@@ -9,6 +10,7 @@ pub type PlayerId = u64;
 pub struct Perm(pub u8);
 
 impl Perm {
+    /// 无任何权限。
     pub const NONE: Perm = Perm(0);
     /// 看库存。
     pub const VIEW: Perm = Perm(1);
@@ -20,16 +22,20 @@ impl Perm {
     pub const CRAFT: Perm = Perm(8);
     /// 改设置：优先级、白名单、接口、隧道、权限。
     pub const MANAGE: Perm = Perm(16);
+    /// 全部权限（查看、存入、取出、制作与管理）。
     pub const ALL: Perm = Perm(31);
 
+    /// 是否包含 `other` 的全部权限位。
     pub fn has(self, other: Perm) -> bool {
         self.0 & other.0 == other.0
     }
 
+    /// 取两组权限位的交集。
     pub fn and(self, other: Perm) -> Perm {
         Perm(self.0 & other.0)
     }
 
+    /// 取两组权限位的并集。
     pub fn or(self, other: Perm) -> Perm {
         Perm(self.0 | other.0)
     }
@@ -42,12 +48,14 @@ pub struct Acl {
 }
 
 impl Acl {
+    /// 创建一个只赋予 `owner` 全部权限的权限表。
     pub fn new(owner: PlayerId) -> Self {
         Self {
             members: BTreeMap::from([(owner, Perm::ALL)]),
         }
     }
 
+    /// 查询指定操作者的权限，未登记则返回 [`Perm::NONE`]。
     pub fn perm(&self, who: PlayerId) -> Perm {
         self.members.get(&who).copied().unwrap_or(Perm::NONE)
     }

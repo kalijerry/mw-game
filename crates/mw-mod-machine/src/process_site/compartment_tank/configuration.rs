@@ -4,9 +4,12 @@ use super::{fluid_key, formed_tank, ProcessSite, TankError, COMPARTMENT_CELLS};
 use mw_machine::FluidId;
 use mw_world::BlockPos;
 
+/// 已登记的流体键，以及各格指定的键和预留毫升。
+type CompartmentChoices = (Vec<String>, Vec<(String, u32)>);
+
 impl ProcessSite {
     /// 已登记的流体，以及各格指定的稳定键和预留毫升。未成形时也可读。
-    pub fn compartment_settings(&self, pos: BlockPos) -> Option<(Vec<String>, Vec<(String, u32)>)> {
+    pub fn compartment_settings(&self, pos: BlockPos) -> Option<CompartmentChoices> {
         let state = self.shared.read().unwrap_or_else(|e| e.into_inner());
         let tank = state.units.get(&pos)?.compartments.as_ref()?;
         let cells = (0..usize::from(COMPARTMENT_CELLS))

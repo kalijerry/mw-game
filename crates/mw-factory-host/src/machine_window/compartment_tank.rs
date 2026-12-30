@@ -6,15 +6,15 @@ use mw_machine::FluidId;
 use mw_world::BlockPos;
 
 /// 分格罐已完整成形，可存取流体。
-pub const COMPARTMENT_TANK_READY: u8 = 64;
+pub const COMPARTMENT_TANK_READY: u8 = 70;
 /// 指定格容积不足；原因参数为从一开始的格号。
-pub const COMPARTMENT_CELL_FULL: u8 = 65;
+pub const COMPARTMENT_CELL_FULL: u8 = 71;
 /// 指定格已绑定另一种流体；原因参数为从一开始的格号。
-pub const COMPARTMENT_CELL_MIXED: u8 = 66;
+pub const COMPARTMENT_CELL_MIXED: u8 = 72;
 /// 自动入口没有能接收这一批液体的格。
-pub const COMPARTMENT_AUTO_FULL: u8 = 67;
+pub const COMPARTMENT_AUTO_FULL: u8 = 73;
 /// 分格罐缺少部件，已暂停搬运。
-pub const COMPARTMENT_TANK_BROKEN: u8 = 68;
+pub const COMPARTMENT_TANK_BROKEN: u8 = 74;
 
 const CELL_CAPACITY: u32 = CELL_T1_ML as u32;
 const FLUID_IN: u8 = 2;

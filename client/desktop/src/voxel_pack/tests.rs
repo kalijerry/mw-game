@@ -8,6 +8,33 @@ use mw_graphics::voxel::{
 use mw_world::{BlockId, BlockRegistry, Shape};
 mod a_stale_pack_does_not_win_over_the_matching_one_ops;
 
+#[test]
+fn installed_wardrobe_keeps_the_resource_manifest_identity() {
+    use mw_scene::voxel::figure::wardrobe::OutfitIdentity;
+    use mw_scene::voxel::figure::{FigureBook, Style};
+
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
+    let mut figures = FigureBook::default();
+    let mut warnings = Vec::new();
+    assert!(super::load_wardrobe(&dir, &mut figures, &mut warnings).is_some());
+    assert!(warnings.is_empty(), "{warnings:?}");
+
+    let look = OutfitIdentity {
+        pack: "default",
+        id: "dawnwing",
+        version: "1.0.0",
+    };
+    assert_eq!(figures.outfit_identity(look.id), Some(look));
+    assert!(figures.remote_outfit(Some(look)).1.is_some());
+    let wrong_pack = OutfitIdentity {
+        pack: "other_pack",
+        ..look
+    };
+    let (style, outfit) = figures.remote_outfit(Some(wrong_pack));
+    assert_eq!(style, Style::Smith);
+    assert!(outfit.is_none());
+}
+
 /// 显卡一个纹理数组给满 [`PAGE`] 层时，几页一共能放的层数。
 const LAYER_LIMIT: usize = PAGE * PAGES;
 /// 槽位号是 u16，0 留给缺失贴图。

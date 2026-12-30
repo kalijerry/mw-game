@@ -167,7 +167,12 @@ pub enum MeterMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignalReading {
     /// Stock, progress or any measure: `value` out of `max`.
-    Scaled { value: u32, max: u32 },
+    Scaled {
+        /// Measured current value.
+        value: u32,
+        /// Full-scale reference value.
+        max: u32,
+    },
     /// A yes/no status: 0 or 15.
     Flag(bool),
 }
