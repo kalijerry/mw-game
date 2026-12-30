@@ -7,6 +7,7 @@ use crate::view::View;
 use crate::Frame;
 use glam::{DVec3, Mat4};
 use mw_scene::voxel::{environment::EnvironmentPack, sky::SkyState};
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 #[cfg(test)]
@@ -18,11 +19,11 @@ fn path_enabled() -> bool {
 }
 
 // 与帧调度共用启动开关，关闭时编译器可直接消去逐像素判断。
-pub(super) fn source(source: &str, tier: Tier) -> String {
+pub(super) fn source(source: &str, tier: Tier) -> Cow<'_, str> {
     if tier == Tier::Top && path_enabled() {
-        source.replacen("const PATH_REUSE = false;", "const PATH_REUSE = true;", 1)
+        Cow::Owned(source.replacen("const PATH_REUSE = false;", "const PATH_REUSE = true;", 1))
     } else {
-        source.into()
+        Cow::Borrowed(source)
     }
 }
 
