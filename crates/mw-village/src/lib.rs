@@ -13,6 +13,7 @@ pub mod pricing;
 mod resident;
 mod state;
 pub mod village_layout;
+pub mod village_life_codec;
 pub mod village_styles;
 pub mod villager_life;
 mod walk;

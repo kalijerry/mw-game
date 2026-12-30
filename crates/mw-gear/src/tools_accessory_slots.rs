@@ -5,6 +5,7 @@
 use mw_coord::Coord;
 use std::collections::BTreeMap;
 mod effective;
+pub mod magnet;
 mod relics;
 pub use relics::drawback;
 

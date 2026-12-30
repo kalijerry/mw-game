@@ -5,7 +5,7 @@ use crate::capture::{cells, Domains};
 use crate::change::Change;
 use crate::snapshot::{Slot, Snapshot};
 use mw_factory_host::{ChestSource, ChestSync, FactoryState, SiteBinding, SourceSlot};
-use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_logistics::site::Containers;
 use mw_runtime::PackPlan;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, Coord, Registry, World, AIR};
@@ -63,21 +63,18 @@ pub struct Rehearsal {
 
 /// 与宿主相同的追加顺序：沙盒、各包物品，再接各包的后置物品。
 pub fn catalog(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry), String> {
-    let fill = || -> Result<Catalog, String> {
-        let mut c = Catalog::default();
-        mw_sandbox::append_items(&mut c).map_err(|e| format!("{e:?}"))?;
-        mw_packs::builtin()
-            .append_items(plan, &mut c)
-            .map_err(|e| format!("{e:?}"))?;
-        Ok(c)
-    };
-    let known = fill()?.build().map_err(|e| format!("{e:?}"))?.0;
-    let mut c = fill()?;
     mw_packs::builtin()
-        .append_late_items(plan, &mut c, &known)
-        .map_err(|e| format!("{e:?}"))?;
-    mw_sandbox::append_tool_tail(&mut c).map_err(|e| format!("{e:?}"))?;
-    c.build().map_err(|e| format!("{e:?}"))
+        .build_catalog(
+            Some(plan),
+            &[],
+            |c| {
+                mw_sandbox::append_items(c)?;
+                mw_packs::builtin().append_items(plan, c)?;
+                Ok(())
+            },
+            mw_sandbox::append_tool_tail,
+        )
+        .map_err(|e| format!("{e:?}"))
 }
 
 /// 按快照的编号顺序重建方块表。

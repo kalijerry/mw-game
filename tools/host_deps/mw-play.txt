@@ -12,7 +12,6 @@ mw-diet
 mw-factory-host
 mw-far-terrain
 mw-fleet
-mw-fluidfield
 mw-forge-ring
 mw-gear
 mw-gun-deck
@@ -30,7 +29,6 @@ mw-passengers
 mw-physics
 mw-player
 mw-player-store
-mw-power
 mw-ring
 mw-ruins
 mw-runtime
@@ -44,7 +42,6 @@ mw-space-mesh
 mw-space-store
 mw-space-walk
 mw-stream
-mw-trace
 mw-transport
 mw-vault
 mw-vault-host

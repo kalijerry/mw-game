@@ -69,7 +69,7 @@ pub(super) struct Polls {
     last_latency: Option<Instant>,
     mainline: mainline::MainlineState,
     nearby: nearby::NearbyState,
-    news: news::NewsState,
+    pub(super) news: news::NewsState,
     pub(super) wildlife_waiters: Vec<std::sync::mpsc::Sender<()>>,
     pub(super) wildlife_refresh_pending: bool,
 }

@@ -25,7 +25,9 @@ pub use mw_network::authority::{
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
+pub use mw_network::authority::{
+    DropFrame, HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS,
+};
 pub use mw_network::authority::{
     MainlineHudSnapshot, MainlineVictorySummary, MapRules, WildlifeView,
 };

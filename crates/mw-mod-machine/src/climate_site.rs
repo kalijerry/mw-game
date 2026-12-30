@@ -47,6 +47,7 @@ impl ClimateSite {
 
     pub(crate) fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
         let mut stale = BTreeSet::new();
+        // 有区块载入就全部重查一遍；逐个事件抄一遍清单，成批载入时是平方级的。
         let mut all = false;
         for event in events {
             match *event {
@@ -62,16 +63,16 @@ impl ClimateSite {
                     let Some(chunk) = world.chunk(at) else {
                         continue;
                     };
-                    if chunk.present().any(|id| factory.machines.is_machine(id)) {
-                        for (p, id) in chunk.iter() {
-                            if factory.machines.is_machine(id) {
-                                let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
-                                if watches(factory, pos) {
-                                    self.rooms.insert(pos);
-                                }
+                    let origin = at.origin();
+                    chunk.for_each_matching(
+                        |b| factory.machines.has_climate_block(b),
+                        |p, _| {
+                            let pos = origin.offset([p.x, p.y, p.z].map(i32::from));
+                            if watches(factory, pos) {
+                                self.rooms.insert(pos);
                             }
-                        }
-                    }
+                        },
+                    );
                     for pos in factory.machines.body_cells_in(at) {
                         if watches(factory, pos) {
                             self.rooms.insert(pos);

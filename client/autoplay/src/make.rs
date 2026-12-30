@@ -1,6 +1,7 @@
 //! 合成、烧炼、浇铸，以及“我要若干件某物”这件事本身：挑最省的做法，把缺的料逐层补齐。
 
 use crate::bot::{Bot, Stuck};
+use crate::endgame::star_smelter::{CATALYST_FORGE_CONTROLLER, STAR_FORGE_CONTROLLER};
 use crate::endgame::PARTICLE_COLLECTOR;
 use crate::fluid::is_fluid_way;
 use crate::hands::inv;
@@ -211,6 +212,12 @@ impl Bot {
             How::Cast(i) => self.cast(*i, depth),
             How::Machine(station, _) if station == PARTICLE_COLLECTOR => {
                 self.gather_particles(lots, depth)
+            }
+            How::Machine(station, _) if station == CATALYST_FORGE_CONTROLLER => {
+                self.run_catalyst_forge(w, lots, depth)
+            }
+            How::Machine(station, _) if station == STAR_FORGE_CONTROLLER => {
+                self.run_star_forge(w, lots, depth)
             }
             How::Machine(..) if is_fluid_way(w) => self.run_fluid(w, lots, depth),
             How::Machine(station, _) => self.process(station, w, lots, depth),

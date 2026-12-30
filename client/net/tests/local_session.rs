@@ -1,4 +1,6 @@
 //! 不开端口也能进世界：客户端直接连本进程里的权威服务，挖一格要能收到确认和新区块。
+
+mod terrain_retry;
 use mw_net::{
     LocalConfig, NetSession, PackRequirements, PlayerId, RemoteChunkSource, SessionCmd,
     SessionEvent, SessionState, Transport, ENGINE_VERSION,
@@ -18,6 +20,7 @@ struct Rig {
     _home: tempfile::TempDir,
     auth: Arc<AuthorityService>,
     blocks: Arc<Registry>,
+    grants: AuthorityGrants,
 }
 
 fn rig() -> Rig {
@@ -49,11 +52,12 @@ fn rig_with(extra: &[ChunkPos]) -> Rig {
     grants
         .grant(hash_ticket(&TICKET), PlayerId(1), 1, HOME)
         .unwrap();
-    let auth = AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap();
+    let auth = AuthorityService::open(AuthorityConfig::new(dir, grants.clone())).unwrap();
     Rig {
         _home: home,
         auth,
         blocks: Arc::new(blocks),
+        grants,
     }
 }
 

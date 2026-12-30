@@ -5,7 +5,6 @@
 
 use crate::entities::BlockEntities;
 use crate::factory::Factory;
-use crate::sea_intake::touches_water_surface;
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeSet;
 
@@ -200,10 +199,9 @@ impl Factory {
         }
         if !events.is_empty() && self.machines.has_water_machines() {
             let liquids = self.power.liquids();
-            for pos in self.machines.water_machines() {
-                if !events.iter().any(|e| touches_water_surface(pos, e)) {
-                    continue;
-                }
+            let touched =
+                crate::sea_intake::touched_water_machines(&self.machines.water_machines(), events);
+            for pos in touched {
                 let Some(id) = self.machines.machine_at(pos) else {
                     continue;
                 };
