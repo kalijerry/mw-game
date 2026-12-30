@@ -264,6 +264,16 @@ fn defaults_fit_the_scene_rules() {
     assert_eq!(k.key(Action::Recipes), "KeyK");
     assert_eq!(k.key(Action::Dash), "AltLeft");
     assert_eq!(k.action_in("AltLeft", false), Some(Action::Dash));
+    for (scene, flying) in [(Scene::Play, false), (Scene::Flight, true)] {
+        assert_eq!(
+            k.action_at("Comma", &scene, flying),
+            Some(Action::QuickZoom)
+        );
+    }
+    assert_eq!(k.rebind(Action::QuickZoom, "Period"), None);
+    assert_eq!(k.action_in("Comma", false), None);
+    assert_eq!(k.action_in("Period", false), Some(Action::QuickZoom));
+    assert_eq!(k.key(Action::ToggleMode), "KeyC");
     // 让出来的键空着，小地图拿到自己的四个键。
     for free in ["KeyB", "KeyU"] {
         assert_eq!(k.action_in(free, false), None, "{free}");

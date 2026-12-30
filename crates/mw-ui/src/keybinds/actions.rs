@@ -90,6 +90,8 @@ pub enum Action {
     Dash,
     /// 按住弹出飞行速度条，默认 X。
     FlySpeed,
+    /// 按住快捷望远，默认逗号。
+    QuickZoom,
     /// 匍匐开关，默认 L。
     Crawl,
     /// 按住临时放大小地图，默认 Z。
@@ -117,7 +119,7 @@ pub enum Action {
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 74] = [
+pub const ACTIONS: [(Action, &str, &str); 75] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -166,6 +168,7 @@ pub const ACTIONS: [(Action, &str, &str); 74] = [
     (Action::ApplyRecipe, "key.action.apply_recipe", "KeyJ"),
     (Action::Dash, "key.action.dash", "AltLeft"),
     (Action::FlySpeed, "key.action.fly_speed", "KeyX"),
+    (Action::QuickZoom, "key.action.quick_zoom", "Comma"),
     (Action::MapEnlarge, "key.action.map_enlarge", "KeyZ"),
     (Action::MapZoomIn, "key.action.map_zoom_in", "KeyI"),
     (Action::MapZoomOut, "key.action.map_zoom_out", "KeyO"),

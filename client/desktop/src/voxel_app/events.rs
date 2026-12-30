@@ -52,7 +52,11 @@ impl Play {
             {
                 self.touch.clear();
             }
-            WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => self.keyboard(event, is_synthetic),
             WindowEvent::Touch(touch) => self.touch_event(touch),
             WindowEvent::Ime(ime) => self.ime_event(ime),
             WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),

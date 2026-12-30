@@ -1,5 +1,9 @@
 //! 加载与探索基准用的本地服务：建世界、开世界，服务端另起线程按固定节拍走。
 
+mod flight;
+
+pub use flight::FlightWorld;
+
 use crate::Headless;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_play::bench::{BenchHost, BenchWorld};
@@ -27,29 +31,33 @@ impl BenchHost for Hosted {
     }
 
     fn open(&self, dir: &Path, view: StreamConfig) -> Result<Box<dyn BenchWorld>, String> {
-        let (net, game) = Headless::open(dir, view, true)?;
-        let items = game.shared_catalog().0;
-        let mut inv = PlayerInv::new();
-        inv.sync(&items);
-        let stop = Arc::new(AtomicBool::new(false));
-        let (auth, stopping) = (net.auth.clone(), stop.clone());
-        let ticker = std::thread::spawn(move || {
-            // 推进失败时不再走；画面这边随后会超时报错。
-            while !stopping.load(Ordering::Relaxed) && auth.tick().is_ok() {
-                std::thread::sleep(TICK);
-            }
-        });
-        Ok(Box::new(World {
-            net,
-            game,
-            items,
-            inv,
-            stop,
-            ticker: Some(ticker),
-            dir: dir.to_path_buf(),
-            creative: false,
-        }))
+        Ok(Box::new(open_world(dir, view)?))
     }
+}
+
+fn open_world(dir: &Path, view: StreamConfig) -> Result<World, String> {
+    let (net, game) = Headless::open(dir, view, true)?;
+    let items = game.shared_catalog().0;
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let stop = Arc::new(AtomicBool::new(false));
+    let (auth, stopping) = (net.auth.clone(), stop.clone());
+    let ticker = std::thread::spawn(move || {
+        // 推进失败时不再走；画面这边随后会超时报错。
+        while !stopping.load(Ordering::Relaxed) && auth.tick().is_ok() {
+            std::thread::sleep(TICK);
+        }
+    });
+    Ok(World {
+        net,
+        game,
+        items,
+        inv,
+        stop,
+        ticker: Some(ticker),
+        dir: dir.to_path_buf(),
+        creative: false,
+    })
 }
 
 struct World {

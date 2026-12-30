@@ -7,6 +7,8 @@
 
 mod field;
 mod mirror;
+/// 高空地表的可见瓦片与细分优先级。
+pub mod orbit;
 mod pipeline;
 mod rings;
 mod textures;
