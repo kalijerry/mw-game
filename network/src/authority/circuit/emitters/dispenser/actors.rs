@@ -103,6 +103,7 @@ pub(super) fn try_dispense_armor(
         .into_iter()
         .filter(|&id| {
             st.route.dims.current(PlayerId(id)).dim == st.route.cur_dim
+                && !st.spectator(PlayerId(id))
                 && !st.life.vitals.rec(id).is_some_and(|r| r.is_dead())
         })
         .filter(|&id| {

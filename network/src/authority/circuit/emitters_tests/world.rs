@@ -9,7 +9,6 @@ use mw_sandbox::brewing_recipes::{
     effect_code, BrewBottle, PotionForm, POTION_PAYLOAD_DOMAIN, POTION_PAYLOAD_VERSION,
 };
 use mw_sandbox::cauldron::CauldronContents;
-use mw_sandbox::copper_golem::CARVED_PUMPKIN_BLOCK;
 use mw_session::PlayerId;
 use mw_transport::{CART_CHEST_KIND, CART_FURNACE_KIND, CART_HOPPER_KIND, CART_TNT_KIND};
 use std::sync::Arc;
@@ -196,7 +195,6 @@ fn dispenser_places_all_carts_portable_box_and_summons_copper_golem() {
     assert_eq!(block_at(&st, [9, 8, 6]), "base:air");
     assert_eq!(block_at(&st, [9, 7, 6]), "base:air");
     assert_eq!(st.copper_golems.golems.len(), 1);
-    let _ = CARVED_PUMPKIN_BLOCK;
 }
 
 #[test]
