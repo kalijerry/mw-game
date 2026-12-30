@@ -4,8 +4,10 @@
 //! 不依赖世界存储、指令解析器、网络或墙钟。世界坐标固定使用 64 位 [`Coord`]。
 
 mod eval;
+pub mod parse;
 
 pub use eval::{ExecChain, ExecHost};
+pub use parse::{parse_execute_chain, parse_execute_chain_with_limit};
 
 use crate::RangeBound;
 use mw_coord::Coord;
