@@ -181,6 +181,8 @@ mod wrench;
 
 pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::{is_process_controller, structure_blueprints};
+mod deposit_extractor;
+pub use deposit_extractor::{is_deposit_extractor_tool, DEPOSIT_SURVEY_PROBE};
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use cart_mark::{CartMark, WorkshopMarks};

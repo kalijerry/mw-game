@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 #[cfg(test)]
 mod home_ores_tests;
+mod deposit_extractor;
 mod names;
 mod presets;
 mod rare;

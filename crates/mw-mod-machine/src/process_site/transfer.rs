@@ -21,13 +21,19 @@ pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
 
 impl PowerClient for ProcessClient {
     fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
-        Vec::new()
+        let state = self.0.read().unwrap_or_else(|e| e.into_inner());
+        state
+            .units
+            .values()
+            .filter_map(|unit| unit.extractor_request(state.extractor_medium))
+            .collect()
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let active = state.units.values().any(|u| u.formed);
-        active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS)
+        let transfer = state.units.values().any(|u| u.formed)
+            .then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        state.units.values().filter_map(|u| u.extractor_event(now_ms)).chain(transfer).min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
@@ -36,7 +42,9 @@ impl PowerClient for ProcessClient {
         if transfer {
             state.last_transfer_ms = now_ms;
         }
+        let medium = state.extractor_medium;
         for unit in state.units.values_mut() {
+            unit.deliver_extractor(now_ms, medium);
             if !unit.formed {
                 set_ctrl_held(unit, true);
                 continue;
@@ -54,7 +62,14 @@ impl PowerClient for ProcessClient {
         }
     }
 
-    fn step(&mut self, _now_ms: u64, _granted: &[Power]) {}
+    fn step(&mut self, now_ms: u64, granted: &[Power]) {
+        let mut state = self.0.write().unwrap_or_else(|e| e.into_inner());
+        let medium = state.extractor_medium;
+        let mut grants = granted.iter().copied();
+        for unit in state.units.values_mut() {
+            unit.extractor_step(now_ms, medium, &mut grants);
+        }
+    }
 }
 
 fn set_ctrl_held(unit: &Unit, held: bool) {

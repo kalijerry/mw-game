@@ -31,7 +31,13 @@ impl VoxelGame {
                 || ((is_lit || is_unlit) && toggle_action(is_lit, key).is_some())
         });
         let plate = held_key == Some(STREAK_PLATE);
-        if !(plate || fire_op) {
+        #[cfg(feature = "factory")]
+        let extractor = block_name.zip(held_key).is_some_and(|(block, item)| {
+            mw_factory_host::is_deposit_extractor_tool(block, item)
+        });
+        #[cfg(not(feature = "factory"))]
+        let extractor = false;
+        if !(plate || fire_op || extractor) {
             return false;
         }
         self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });

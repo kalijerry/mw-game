@@ -148,7 +148,7 @@
 - `mw-actions` 是玩家操作编排层：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。它是玩家操作侧唯一允许聚合多个域包的编排层（位于接线模块之上，不含玩法规则，只聚合协调各域的 `check`/`apply` 与守恒/修订核对；域包与规则库不得直接或间接反向依赖它，由 `tools/foundation_rules.py` 与 `tools/check_structure.py` 强制校验）。按 `crates/mw-actions/Cargo.toml`，当前直接依赖 `glam`、`mw-items`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-world` 以及 8 个域包：`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-factory`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。
-- `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。
+- `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。地壳萃取塔通过 `mw-oredist` 计算已完成勘测的成分轮次，由工艺结构宿主接电和搬运货物。
 - `mw-mod-settle` 是远行离线追帧接线模块，为 `mw-runtime` 提供带预算的世界追帧、稳态周期跳过及等价性回退与觉醒进度持久化。
 - `mw-filter` 是规则卡片筛选：卡片规则的文本编码，以及按调用方给出的物品属性判定放行集合。不依赖其他包。工厂宿主在设置和读档时判定，管线只查集合。设计见[可编程筛选与控制](docs/design/logistics/programmable-filters.md)。
 - `mw-signal` 是信号电路的推进核心：信号线合成网、元件按 50 毫秒一步推进、忙时改为整体推进、改线只重算断开的较小一侧。只认格子和元件参数，不知道方块、世界和时间来源，无依赖。
