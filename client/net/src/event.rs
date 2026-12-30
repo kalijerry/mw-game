@@ -102,6 +102,8 @@ pub enum SessionEvent {
     Vehicles(mw_network::authority::VehicleFrame),
     /// 附近的权威炮塔、在飞炮弹和近期落点。
     Guns(mw_network::authority::GunFrame),
+    /// 轻量掉落物同步帧（`MWD2`），活跃 20 Hz / 静止且通知正常时 0 Hz。
+    Drops(DropFrame),
     /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。
     Helm(mw_network::authority::HelmTell),
     /// 上一份名单里各台机器的主格和状态，见 [`crate::NetSession::ask_motions`]。

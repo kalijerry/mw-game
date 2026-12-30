@@ -152,6 +152,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::Mainline { .. } => "mainline",
         SessionEvent::Fuses(_) => "fuses",
         SessionEvent::Vehicles(_) => "vehicles",
+        SessionEvent::Drops(_) => "drops",
         SessionEvent::Guns(_) => "guns",
         SessionEvent::Helm(_) => "helm",
         SessionEvent::Motions(_) => "motions",

@@ -7,6 +7,7 @@
 #[cfg(feature = "headless")]
 pub mod bench;
 mod command;
+mod drops;
 mod edit;
 #[cfg(feature = "headless")]
 mod headless;

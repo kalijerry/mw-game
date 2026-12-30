@@ -93,6 +93,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::Guns(f) => format!("Guns({})", f.step),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
+                SessionEvent::Drops(f) => format!("Drops({})", f.upserts.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),
                 SessionEvent::PipeCargo(m) => format!("PipeCargo({})", m.cargo.len()),
                 SessionEvent::SceneClearing => "SceneClearing".into(),
@@ -293,7 +294,6 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
         saw_ack && saw_air
     });
     assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
-
     traffic_check::verify(&session);
     session.disconnect();
     handle2.abort();

@@ -14,6 +14,7 @@ impl Worker {
 
     pub(super) fn invalidate_scenes(&mut self, positions: &[ChunkPos]) {
         self.stop_fetching(positions);
+        let mut revoked = false;
         for &pos in positions {
             self.pending_installs.remove(&pos);
             self.wildlife.forget(pos);
@@ -21,12 +22,17 @@ impl Worker {
             let cached = self.source.remove_cached(pos);
             if self.views.remove(&pos).is_some() || cached {
                 self.emit(SessionEvent::ChunkRevoked { pos });
+                revoked = true;
             }
+        }
+        if revoked {
+            self.drops.poke();
         }
     }
 
     pub(super) fn reset_scenes(&mut self) {
         self.polls.restart();
+        self.drops.reset();
         // Clear 已经撤掉整窗，新落点的第一份清单无需再与旧窗逐块求差。
         self.loaded.clear();
         self.refresh_start = 0;
