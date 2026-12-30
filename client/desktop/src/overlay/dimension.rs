@@ -1,15 +1,22 @@
 //! 叠加界面里按坐标索引的状态随活动维度切换：小地图缓存与个人路标各维度一份。
 //!
-//! 活动维度由宿主持有（`VoxelGame::active_dimension_slug`）。切换时先把旧维度的地图写回侧车文件，
-//! 再读入新维度的；新维度没有文件就是空白，不会看到上一个维度的格子。路标全在路标域里，
+//! 活动维度由宿主持有（`VoxelGame::active_dimension_slug`）。切换时提交旧地图的改动，
+//! 取回最近维度的内存缓存，或先显示空白并等后台读入地图。路标仍由路标域管理，
 //! 切维度只换视图的当前维度。文件名规则见 `map_store`。
 
 use super::Overlay;
 
 impl Overlay {
-    /// 每帧一次：宿主的活动维度变了就换地图缓存与路标。
+    /// 每帧跟随宿主的活动维度，接收后台读完的地图。
     pub(super) fn follow_dimension(&mut self, game: &mw_play::VoxelGame) {
         self.enter_dimension(game.active_dimension_slug());
+        let (loaded, errors) = self.map_store.poll(&self.dim, &mut self.cache);
+        if loaded {
+            self.gfx.get_mut().mark_dirty();
+        }
+        for error in errors {
+            self.say_fail(error);
+        }
     }
 
     /// 切到 `slug` 对应维度的地图与路标；已在该维度则什么都不做。
@@ -17,14 +24,13 @@ impl Overlay {
         if slug == self.dim {
             return;
         }
-        for e in self.save(true) {
-            self.say_fail(e);
+        for error in self.map_store.switch(&self.dim, &mut self.cache, &slug) {
+            self.say_fail(error);
         }
-        self.cache = self.map_store.load(&slug);
         self.map_feed = Default::default();
         self.map.bottleneck_pin = None;
         self.cave = Default::default();
-        self.gfx.borrow_mut().mark_dirty();
+        self.gfx.get_mut().mark_dirty();
         self.waypoints.enter(&slug);
         self.dim = slug;
     }
@@ -45,18 +51,17 @@ mod tests {
 
     const NETHER: &str = "base-nether";
 
-    fn tmp(tag: &str) -> std::path::PathBuf {
-        let p = std::env::temp_dir().join(format!("mw-overlay-dim-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&p);
-        std::fs::create_dir_all(&p).unwrap();
-        p
-    }
-
     #[test]
     fn waypoints_and_map_are_per_dimension_and_come_back() {
-        let dir = tmp("swap");
+        let dir = tempfile::tempdir().unwrap();
         let main = mw_play::main_dimension_slug();
-        let mut o = Overlay::new(Some(dir.clone()));
+        let mut o = Overlay::new(Some(dir.path().to_owned()));
+        let explored = mw_map::Column {
+            height: 12,
+            color: [1, 2, 3],
+            water: 0,
+        };
+        o.cache.insert(1, 3, explored);
         o.waypoints.add("main-base", [1, 2, 3]).unwrap();
         o.waypoints.set_home([9, 9, 9]).unwrap();
 
@@ -67,18 +72,18 @@ mod tests {
         assert!(o.cache.is_empty());
         o.waypoints.add("fort", [5, 6, 7]).unwrap();
 
-        o.enter_dimension(main.clone());
+        o.enter_dimension(main);
+        assert_eq!(o.cache.get(1, 3), Some(explored));
         assert_eq!(o.waypoints.home, Some([9, 9, 9]), "回主维度取回主维度的家");
         assert!(o.waypoints.find("main-base").is_some());
         assert!(o.waypoints.find("fort").is_none());
 
         // 存下来的路标域字节在另一个视图里读回，各维度的路标都在。
         let bytes = o.waypoints.take_save().unwrap();
-        let mut fresh = Overlay::new(Some(dir.clone()));
+        let mut fresh = Overlay::new(Some(dir.path().to_owned()));
         fresh.waypoints.load(Some(&bytes)).unwrap();
         fresh.enter_dimension(NETHER.to_string());
         assert!(fresh.waypoints.find("fort").is_some());
         assert!(fresh.waypoints.find("main-base").is_none());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

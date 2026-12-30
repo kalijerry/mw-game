@@ -4,7 +4,7 @@
 //! 世界规则全在 `mw-network` 的权威服务里，和独立服务端是同一套；客户端仍经 `mw-net` 的
 //! 会话收发，不直接碰服务端状态。不认识窗口、画面和玩法界面。
 //!
-//! 退出顺序固定：断开会话并等它的线程结束，停推进，存档，等权威线程结束，备份，放开存档锁。
+//! 退出按顺序断开会话，停推进，收齐手动存档，做最后一次存档，等权威线程结束，备份，放开存档锁。
 //! 正常退出调用 [`LocalHost::close`]；直接丢弃时走同一顺序，只是没有会话和备份，错误写到标准错误。
 #![warn(missing_docs)]
 
@@ -13,6 +13,7 @@ mod create;
 mod discovery;
 pub mod invite;
 mod lan;
+mod manual_save;
 mod ticker;
 mod web;
 mod world;
@@ -40,6 +41,9 @@ use std::sync::Arc;
 use std::time::Duration;
 use ticker::Ticker;
 mod dormant_packs;
+
+/// 本地会话名单中房主的玩家号。局域网访客列表不包含房主。
+pub const OWNER_ID: u64 = OWNER.0;
 
 /// 开一个本地世界要的设置。
 #[derive(Clone, Debug)]
@@ -129,6 +133,7 @@ pub struct LocalHost {
     asked: Option<Range>,
     ticket: [u8; 32],
     ticker: Option<Ticker>,
+    manual_save: manual_save::ManualSave,
     /// 局域网开放用的认证，关着时谁也进不来。
     guests: Arc<mw_accounts::Offline>,
     lan: Option<lan::Lan>,
@@ -195,6 +200,7 @@ impl LocalHost {
             asked: None,
             ticket,
             ticker: Some(ticker),
+            manual_save: manual_save::ManualSave::default(),
             guests,
             lan: None,
             invites: invite::InviteBook::default(),

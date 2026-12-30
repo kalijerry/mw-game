@@ -24,48 +24,34 @@ fn save_friends(book: &FriendBook) -> Result<(), String> {
 }
 
 impl Play {
-    /// 每帧同步好友在线状态、房主邀请码列表并执行面板按钮动作。
+    /// 好友在线状态随会话名单更新。这里只刷新可见面板，关面板时也要取走最后的按钮动作。
     pub(super) fn sync_social(&mut self) {
         let Some(net) = self.overlay.net.as_mut() else {
             return;
         };
-        let mut social = net.social.borrow_mut();
-        if social.friends.entries().is_empty()
-            && !social.open
-            && self.overlay.chat.names.players.is_empty()
-        {
+        let social = net.social.get_mut();
+        if !social.open && social.pending.is_empty() {
             return;
         }
-        let mut online_names: Vec<String> = net
-            .players
-            .iter()
-            .map(|(_, n)| n.clone())
-            .filter(|n| !n.is_empty())
-            .collect();
-        if let Some(host) = &self.host {
-            online_names.extend(host.lan_players());
+        if social.open {
+            social.is_host = self.host.is_some();
+            social.lan_open = self.host.as_ref().is_some_and(|h| h.lan_port().is_some());
+            social.invites = self
+                .host
+                .as_mut()
+                .map(|h| {
+                    h.active_invites()
+                        .into_iter()
+                        .map(|(rec, remaining_secs)| InviteView {
+                            code: rec.code,
+                            remaining_secs,
+                            uses_left: rec.uses_left,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
         }
-        social.friends.sync_online(&online_names);
-        social.is_host = self.host.is_some();
-        social.lan_open = self.host.as_ref().is_some_and(|h| h.lan_port().is_some());
-        social.invites = self
-            .host
-            .as_mut()
-            .map(|h| {
-                h.active_invites()
-                    .into_iter()
-                    .map(|(rec, remaining_secs)| InviteView {
-                        code: rec.code,
-                        remaining_secs,
-                        uses_left: rec.uses_left,
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        drop(social);
-
-        let cmds = self.overlay.take_social_cmds();
-        for cmd in cmds {
+        for cmd in self.overlay.take_social_cmds() {
             self.run_social_cmd(cmd);
         }
     }
