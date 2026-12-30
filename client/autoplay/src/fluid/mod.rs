@@ -17,7 +17,7 @@ mod water;
 use crate::bot::{Bot, Stuck};
 use crate::know::{How, Way};
 pub(crate) use chain::{runs, side_lots, Catalog, Plan, Stage};
-use mw_items::{FluidRecipe, StationBook};
+use mw_items::{FluidRecipe, ItemRegistry, StationBook};
 pub(crate) use rig::Rig;
 use std::collections::BTreeMap;
 use vent::FLARE;
@@ -37,14 +37,19 @@ pub(crate) fn is_fluid_way(w: &Way) -> bool {
     matches!(&w.how, How::Machine(_, id) if id.starts_with("fluid:"))
 }
 
+/// 过滤出做法里要先拿到手的固体料；流体配方及催化熔炉的流体键由管线现送，保留原 `inputs` 供规划展示。
+pub(crate) fn filter_solid_inputs(items: &ItemRegistry, w: &Way) -> Vec<(String, u32)> {
+    let mut inputs = w.inputs.clone();
+    if is_fluid_way(w) || crate::endgame::star_smelter::is_catalyst_forge_way(w) {
+        inputs.retain(|(k, _)| items.id(k).is_some());
+    }
+    inputs
+}
+
 impl Bot {
     /// 做法里要先拿到手的固体料；流体由管线现送。
     pub(crate) fn solid_inputs(&self, w: &Way) -> Vec<(String, u32)> {
-        let mut inputs = w.inputs.clone();
-        if is_fluid_way(w) {
-            inputs.retain(|(k, _)| self.items.id(k).is_some());
-        }
-        inputs
+        filter_solid_inputs(&self.items, w)
     }
 
     /// 照流体配方做 `lots` 次。
