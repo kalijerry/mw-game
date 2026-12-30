@@ -40,18 +40,26 @@ pub const CROSSBOW_FIREWORK_MAX_SPREAD_MRAD: i32 = 500;
 /// 冰球命中结算结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IceBallImpactOutcome {
+    /// 命中造成的伤害。
     pub damage: u32,
+    /// 施加霜冻状态的持续刻数。
     pub freeze_ticks: u32,
+    /// 施加减速状态的持续刻数。
     pub slow_ticks: u32,
+    /// 生成冰面的半径（毫米）。
     pub ice_patch_radius_mm: u64,
+    /// 是否扑灭目标身上的火焰。
     pub extinguish_fire: bool,
 }
 
 /// 冰球水体冻结区域描述。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IceBallWaterFreeze {
+    /// 是否触发水面冻结。
     pub should_freeze: bool,
+    /// 冻结区域中心坐标（毫米）。
     pub center_mm: [Coord; 3],
+    /// 钳制后的冻结半径（毫米）。
     pub radius_mm: u64,
 }
 
@@ -133,11 +141,17 @@ pub enum CrossbowChargeState {
     /// 未装填。
     Unloaded,
     /// 正在蓄力上弦。
-    Charging { ticks: u32 },
+    Charging {
+        /// 已蓄力的游戏刻数。
+        ticks: u32,
+    },
     /// 已装填烟花弹。
     LoadedFirework {
+        /// 烟花星体数量。
         star_count: u8,
+        /// 穿透词条等级。
         pierce_level: u8,
+        /// 是否启用多重射击。
         multishot: bool,
     },
 }
@@ -145,9 +159,13 @@ pub enum CrossbowChargeState {
 /// 烟花弹爆炸与穿透结算结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FireworkBlastOutcome {
+    /// 爆炸半径（毫米）。
     pub radius_mm: u64,
+    /// 目标处经距离衰减后的爆炸伤害。
     pub damage: u32,
+    /// 钳制后的烟花星体数量。
     pub star_count: u8,
+    /// 命中后剩余的穿透次数。
     pub remaining_pierce: u8,
 }
 

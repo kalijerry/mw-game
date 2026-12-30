@@ -3,7 +3,7 @@
 //! Integer combat rules. The host supplies target classifications, positions,
 //! clocks and deterministic rolls and applies damage to its own entities.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod anger;
 pub mod beacon_conduit;
 pub mod boss_beacon_codec;
@@ -64,7 +64,9 @@ pub use village_raid::*;
 pub use village_raid_persist::*;
 pub use wither_boss::*;
 
+/// 判定值上界（不含）：[`judge`] 的返回值落在 `0..JUDGE_RANGE`。
 pub const JUDGE_RANGE: u32 = 10_000;
+/// 按种子与按键列表计算确定性伪随机判定值（`0..JUDGE_RANGE`）。
 pub fn judge(seed: u64, keys: &[u64]) -> u32 {
     const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
     let mut h = seed;

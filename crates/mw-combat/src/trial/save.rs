@@ -76,6 +76,7 @@ fn put_opt_u64(b: &mut Vec<u8>, v: Option<u64>) {
 }
 
 impl Trial {
+    /// 将试炼状态编码为带版本号的二进制存档字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         for c in self.anchor {
@@ -167,6 +168,7 @@ impl Trial {
         b
     }
 
+    /// 从二进制字节流解码并严格校验试炼状态与奖励账本。
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes)?;
         let anchor = r.coords()?;
