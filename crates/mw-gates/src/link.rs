@@ -2,74 +2,11 @@
 //! 两次调用之间账面、接收模式和参数不变。外部发生变化时先结算到变化时刻。
 use crate::{Address, AddressBook};
 mod save;
+mod types;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Accept {
-    pub people: bool,
-    pub cargo: bool,
-}
-impl Default for Accept {
-    fn default() -> Self {
-        Self {
-            people: true,
-            cargo: true,
-        }
-    }
-}
+pub use types::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Rules {
-    pub dial_ms: u64,
-    pub base_cost: u64,
-    pub per_segment: u64,
-    pub upkeep: u64,
-    pub batch: u64,
-}
-impl Default for Rules {
-    fn default() -> Self {
-        Self {
-            dial_ms: 5000,
-            base_cost: 2000,
-            per_segment: 1000,
-            upkeep: 10,
-            batch: 20,
-        }
-    }
-}
-
-/// 在途数专属于这条链路；接收空间是本次可放入的剩余数量。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Ends {
-    pub sender_stock: u64,
-    pub in_transit: u64,
-    pub receiver_stock: u64,
-    pub receiver_free: u64,
-}
-
-impl Ends {
-    fn free(&self) -> u64 {
-        self.receiver_free.min(u64::MAX - self.receiver_stock)
-    }
-    fn receive(&mut self, n: u64) {
-        self.receiver_stock += n;
-        self.receiver_free -= n;
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LinkPhase {
-    Dialing,
-    Open,
-    Closed,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DialError {
-    UnknownAddress,
-    NotEnoughEnergy { need: u64, have: u64 },
-    Busy,
-    Overflow,
-}
-
+/// 单条跃迁门链路的运行状态与结算账目。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Link {
     target: Address,
@@ -82,7 +19,7 @@ pub struct Link {
     delivered: u64,
 }
 
-/// 空闲端首次拨号。已有链路的端点用 Link::redial 检查占用状态。
+/// 空闲端首次拨号。已有链路的端点用 `Link::redial` 检查占用状态。
 pub fn dial(
     rules: &Rules,
     caller_energy: &mut u64,
@@ -122,6 +59,7 @@ pub fn dial(
 }
 
 impl Link {
+    /// 在链路已关闭后重新拨号；未关闭时返回 `DialError::Busy`。
     pub fn redial(
         &mut self,
         rules: &Rules,
@@ -138,21 +76,27 @@ impl Link {
         Ok(())
     }
 
+    /// 返回当前链路阶段。
     pub fn phase(&self) -> LinkPhase {
         self.phase
     }
+    /// 返回对端目标地址。
     pub fn target(&self) -> Address {
         self.target
     }
+    /// 返回已预留维持能耗的累计秒数。
     pub fn reserved_seconds(&self) -> u64 {
         self.reserved
     }
+    /// 返回累计已成功交付到接收侧的货物数量。
     pub fn delivered(&self) -> u64 {
         self.delivered
     }
+    /// 更新接收模式开关。
     pub fn set_accept(&mut self, mode: Accept) {
         self.accept = mode;
     }
+    /// 返回链路是否已开启且允许人员通过。
     pub fn allows_people(&self) -> bool {
         self.phase == LinkPhase::Open && self.accept.people
     }
@@ -205,6 +149,7 @@ impl Link {
         self.delivered = self.delivered.saturating_add(sent);
     }
 
+    /// 推进链路至指定游戏毫秒；忽略时间倒退或账面不一致错误。
     pub fn advance_to(
         &mut self,
         rules: &Rules,
