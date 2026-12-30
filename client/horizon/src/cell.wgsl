@@ -63,60 +63,43 @@ fn slope(cell: vec2<i32>, block: vec2<f32>) -> vec3<f32> {
 // 树冠在离树干 `off`（方块）处从多高到多高，没有时下面高过上面。
 fn crown_span(crown: Crown, foot: f32, off: vec2<f32>) -> vec2<f32> {
     let top = foot + crown.top;
-    let out = length(off);
+    let base = top - crown.thick;
+    let radius2 = dot(off, off);
     if (crown.pointed) {
-        return vec2<f32>(top - crown.thick + floor(out * 0.5), top - floor(out * crown.thick * 0.36));
+        let reach = sqrt(radius2);
+        return vec2<f32>(base + floor(reach * 0.5), top - floor(reach * crown.thick * 0.36));
     }
-    let round = floor(out * out * 0.42);
-    return vec2<f32>(top - crown.thick + min(floor(out * 0.6), 1.0), top - min(round, crown.thick));
+    // 圆冠下缘离树心约 1.67 格处抬一格，直接用半径平方判断。
+    let rim = step(2.777778, radius2);
+    return vec2<f32>(base + rim, top - min(floor(radius2 * 0.42), crown.thick));
 }
 
-// 林下的天光与直射各剩多少。按地表落点取样，让投影在粗细网格之间连续。
-fn forest_light(cell: vec2<i32>, point: vec3<f32>) -> vec2<f32> {
-    let span = u.field.z;
-    let local = point.xz - u.field.xy - vec2<f32>(cell) * span;
-    let sun = u.sun.xyz;
-    let flat_sun = length(sun.xz);
-    let along = sun.xz / max(flat_sun, 1e-4);
-    let stretch = flat_sun / max(sun.y, 0.24);
-    let day = smoothstep(0.04, 0.24, sun.y);
-    // 树干最多偏半格方块。限制阴影的长度和宽度，到邻域之外时影响正好归零。
-    let reach = span * 0.8125 * day;
-    var light = vec2<f32>(1.0);
-    for (var z = -1; z <= 1; z++) {
-        for (var x = -1; x <= 1; x++) {
-            let offset = vec2<i32>(x, z);
-            let at = cell + offset;
-            if (any(at < vec2<i32>(0)) || any(at >= vec2<i32>(i32(SIZE)))) { continue; }
-            let center = (vec2<f32>(offset) + 0.5) * span - local;
-            let nearest = center - along * clamp(dot(center, along), 0.0, reach);
-            // 离天光或直射遮蔽的范围都太远，不读贴图。
-            if (dot(center, center) >= 16.0 && dot(nearest, nearest) >= 9.0) { continue; }
-            let crown = crown_of(at);
-            if (crown.top <= 0.0) { continue; }
-            let off = vec2<f32>(offset) * span + crown.trunk - local;
-            let radius = clamp(1.35 + crown.thick * 0.13, 1.55, 2.25);
-            // 单个地面样本估树脚；高度过渡留出相邻阶梯的落差。
-            let foot = land_at(at + vec2<i32>(step(vec2<f32>(0.5 * span), crown.trunk)));
-            let high = foot + crown.top - point.y;
-            let cover = smoothstep(0.0, 3.0, high);
-            let shift = clamp((high - crown.thick * 0.45) * stretch, 0.0, reach);
-            let projected = off - along * shift;
-            let sky_radius = radius + 0.9;
-            let sky = 1.0 - smoothstep(0.3, sky_radius * sky_radius, dot(off, off));
-            let direct = 1.0 - smoothstep(0.2 * radius * radius, radius * radius, dot(projected, projected));
-            light *= vec2<f32>(1.0) - cover * vec2<f32>(0.28 * sky, 0.52 * direct * day);
+// 树干离格边至少 1.5 格，遮蔽到达格边之前归零，换取样格时不会跳变。
+fn crown_cover(crown: Crown, local: vec2<f32>) -> f32 {
+    let off = local - crown.trunk;
+    return smoothstep(1.0, 5.0, crown.top) * (1.0 - smoothstep(0.18, 2.25, dot(off, off)));
+}
+
+// 只在真正碰到地面时估算林影。取沿太阳方向挪过的树冠样本，影子便落在背阳侧。
+fn forest_shade(cell: vec2<i32>, crown: Crown, local: vec2<f32>, footprint: f32) -> f32 {
+    // 一个像素覆盖的地面大过软影时收起细节，免得远处的林间亮暗随像素抖动。
+    let resolved = 1.0 - smoothstep(0.75, 2.0, footprint);
+    if (resolved <= 0.0) { return 1.0; }
+    let under = crown_cover(crown, local);
+    let day = smoothstep(0.08, 0.30, u.sun.y);
+    var cast = 0.0;
+    if (day > 0.0) {
+        // 用代表性树冠高度估长度，压短低太阳时的长影；每片元最多补读一次树冠。
+        let probe = local + u.sun.xz * (3.2 / max(u.sun.y, 0.68));
+        let offset = floor(probe / u.field.z);
+        let at = cell + vec2<i32>(offset);
+        if (all(offset == vec2<f32>(0.0))) {
+            cast = crown_cover(crown, probe);
+        } else if (all(vec2<u32>(at) < vec2<u32>(u32(SIZE)))) {
+            cast = crown_cover(crown_of(at), probe - offset * u.field.z);
         }
     }
-    return max(light, vec2<f32>(0.68, 0.40));
-}
-
-// 由树干到落点的朝向给整片树冠打光。
-fn crown_normal(cell: vec2<i32>, point: vec2<f32>) -> vec3<f32> {
-    let crown = crown_of(cell);
-    let trunk = u.field.xy + vec2<f32>(cell) * u.field.z + crown.trunk;
-    let off = point - trunk;
-    return normalize(vec3<f32>(off.x, select(1.9, 1.35, crown.pointed), off.y));
+    return 1.0 - max(0.15 * under, 0.27 * day * cast) * resolved;
 }
 
 // 格里碰上的一面。
@@ -178,14 +161,14 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
             // 粗看时整格是一团树冠。
             let span = crown_span(crown, foot, select(off, vec2<f32>(0.5), size >= u.field.z));
             let leaves = crossing(vec2<f32>(max(span.x, top), span.y), y0, y1, climb, t);
-            if (span.x > top) { shade = 0.55; }
             if (leaves.t >= 0.0 && (hit.t < 0.0 || leaves.t <= hit.t)) {
                 hit = leaves;
                 kind = 2u;
-                // 越靠树冠底下越暗。
-                let low = clamp((u.eye.y + climb * leaves.t - span.x) / max(crown.thick, 1.0), 0.0, 1.0);
-                shade = 0.62 + 0.38 * low;
-                smooth_ = normalize(vec3<f32>(off.x, 1.6, off.y));
+                // 用叶面实际命中处的朝向打光，粗档也能显出朝阳的一侧。
+                let at_leaf = from_ + way * leaves.t - crown.trunk;
+                let high = clamp((u.eye.y + climb * leaves.t - span.x) / max(crown.thick, 1.0), 0.0, 1.0);
+                shade = 0.72 + 0.28 * high;
+                smooth_ = normalize(vec3<f32>(at_leaf.x, 1.45, at_leaf.y));
             } else if (hit.t < 0.0 && size <= 1.0 && all(abs(off) < vec2<f32>(0.6))) {
                 hit = crossing(vec2<f32>(top, span.x), y0, y1, climb, t);
                 kind = 3u;
@@ -194,6 +177,7 @@ fn inside(cell: vec2<i32>, o: vec2<f32>, d: vec2<f32>, climb: f32, start: f32, e
             }
         }
         if (hit.t >= 0.0) {
+            if (kind == 0u) { shade = forest_shade(cell, crown, from_ + way * hit.t, hit.t * pixel); }
             var face = vec3<f32>(0.0, select(1.0, -1.0, climb > 0.0 && !hit.from_side), 0.0);
             if (hit.from_side && came == 0) { face = vec3<f32>(-sign(d.x), 0.0, 0.0); }
             if (hit.from_side && came == 1) { face = vec3<f32>(0.0, 0.0, -sign(d.y)); }
