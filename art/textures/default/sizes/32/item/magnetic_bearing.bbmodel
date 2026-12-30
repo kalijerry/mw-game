@@ -1,0 +1,109 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "magnetic_bearing",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "cf70e61c-24d1-5b5a-a2b7-bff610174187",
+			"name": "magnetic_bearing",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"cf70e61c-24d1-5b5a-a2b7-bff610174187"
+	],
+	"textures": [
+		{
+			"uuid": "aae6b6bf-fda7-5bd8-8bf2-0a9065c03a1f",
+			"name": "magnetic_bearing.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB8klEQVR42u2Xv0sCYRjHv3ecp2NONYqTS0GDg4QQOLpcf4JLc+DQUDjl0FJ7S/+AoQ5CiyRIKSkIHsRNIZn5I8EjMVCha7CT8/S9u/dQCvI7vu/dfZ7n+z7v874HrPXfxRhNXt7kFADothq2Pv7efAUAXJ0dM9QBqPBysWwL3pe7AICtTbdhEOwq4QDQavcAAIen54olB6zAvfL9wvHnjb0ZuFYkJ9hVZa4XyYm5JTArOLF4R5yrSSJ10JwduLDvAQDU2/LMfFrqoCaJ8Pi2LQfAWn1Qn7kebtcJ1g48mpjAY8kOYskOACCe6ZkG0W020G02yEtAqnavj5/aHk3IyCWvmcGHoDh5xxReyqYYf0hQTsKTar99eAF6JQDAm9tvrQbMVG/LOAoCuSRQyqbmtrAKpxFLA1+FWPyybAWwEwwrVsao+wCptdYkEWlpUu1O3oFqPsPogdV8honzgjIcjX9GXJb6AUfbWoejMVIXkflsDyKKuiWXsgRaOE1no32HW3SJ6Ms94gdrkjjZ4wvlog6WXXSDsZuZHadYo7N7meK+Ps2XoFIoYDcQmAahnuF6GbVWM7gkVskOlLIpplIoLNUJPfzpMceYXkr9IUEBMHVDf6LRSs1aDyfWgHrQaN1YBdz0v0B1QqtBn/5QIsHX+hP6BkVA+os+JGGqAAAAAElFTkSuQmCC",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "codex"
+}
