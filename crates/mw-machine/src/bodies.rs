@@ -4,12 +4,25 @@
 
 use crate::entities::BlockEntities;
 use crate::factory::Factory;
-use mw_world::{body::Cell, BlockId, BlockPos, BlockRegistry, Body, AIR};
+use mw_world::{body::Cell, chunk_slab, BlockId, BlockPos, BlockRegistry, Body, ChunkPos, AIR};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 主格以外的各格。
 type Cells = Arc<[Cell]>;
+
+fn bump(counts: &mut BTreeMap<ChunkPos, usize>, chunk: ChunkPos) {
+    *counts.entry(chunk).or_default() += 1;
+}
+
+fn drop_count(counts: &mut BTreeMap<ChunkPos, usize>, chunk: ChunkPos) {
+    if let Some(n) = counts.get_mut(&chunk) {
+        *n -= 1;
+        if *n == 0 {
+            counts.remove(&chunk);
+        }
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct Bodies {
@@ -18,8 +31,10 @@ pub(crate) struct Bodies {
     placed: BTreeMap<BlockPos, Cells>,
     /// 其余各格到主格。
     home: BTreeMap<BlockPos, BlockPos>,
+    home_counts: BTreeMap<ChunkPos, usize>,
     /// 几台连成一台用：其余各台的主格到领头那台的主格。
     lead: BTreeMap<BlockPos, BlockPos>,
+    lead_counts: BTreeMap<ChunkPos, usize>,
     /// 领头那台带着哪几台。
     led: BTreeMap<BlockPos, Vec<BlockPos>>,
 }
@@ -31,13 +46,44 @@ impl Bodies {
             let at = pos.offset(cell.at);
             if self.home.get(&at) == Some(&pos) {
                 self.home.remove(&at);
+                drop_count(&mut self.home_counts, at.chunk());
             }
         }
         if let Some(cells) = self.kinds.get(&block) {
-            self.home
-                .extend(cells.iter().map(|c| (pos.offset(c.at), pos)));
+            for c in cells.iter() {
+                let at = pos.offset(c.at);
+                if self.home.insert(at, pos).is_none() {
+                    bump(&mut self.home_counts, at.chunk());
+                }
+            }
             self.placed.insert(pos, cells.clone());
         }
+    }
+
+    pub(crate) fn has_in_chunk(&self, chunk: ChunkPos) -> bool {
+        self.home_counts.contains_key(&chunk) || self.lead_counts.contains_key(&chunk)
+    }
+
+    pub(crate) fn cells_in_chunk(&self, chunk: ChunkPos) -> Vec<BlockPos> {
+        let mut out = Vec::new();
+        let slab = chunk_slab(chunk);
+        if self.home_counts.contains_key(&chunk) {
+            out.extend(
+                self.home
+                    .range(slab.clone())
+                    .map(|(&p, _)| p)
+                    .filter(|p| p.chunk() == chunk),
+            );
+        }
+        if self.lead_counts.contains_key(&chunk) {
+            out.extend(
+                self.lead
+                    .range(slab)
+                    .map(|(&p, _)| p)
+                    .filter(|p| p.chunk() == chunk),
+            );
+        }
+        out
     }
 
     /// `pos` 这一格所属机器的主格，连成一台的给领头那台；自己就是那个主格时为空。
@@ -66,11 +112,14 @@ impl Bodies {
         for old in self.led.remove(&lead).into_iter().flatten() {
             if self.lead.get(&old) == Some(&lead) {
                 self.lead.remove(&old);
+                drop_count(&mut self.lead_counts, old.chunk());
                 self.set(old, AIR);
             }
         }
         for &(home, block) in others {
-            self.lead.insert(home, lead);
+            if self.lead.insert(home, lead).is_none() {
+                bump(&mut self.lead_counts, home.chunk());
+            }
             self.set(home, block);
         }
         if !homes.is_empty() {
@@ -89,6 +138,35 @@ impl BlockEntities {
     /// `pos` 所属机器的主格：占位格给出主格，其余位置原样返回。
     pub fn home(&self, pos: BlockPos) -> BlockPos {
         self.bodies.home(pos).unwrap_or(pos)
+    }
+
+    /// 这种方块是不是有隔离区要求的机器（含外观与朝向变体）。
+    pub fn has_standoff_block(&self, block: BlockId) -> bool {
+        self.standoffs
+            .get(&self.base(block))
+            .is_some_and(|s| !s.crowd.is_empty())
+    }
+
+    /// 这种方块是不是看冷热的机器（含外观与朝向变体）。
+    pub fn has_climate_block(&self, block: BlockId) -> bool {
+        self.standoffs
+            .get(&self.base(block))
+            .is_some_and(|s| !s.steady.is_empty() || !s.drift.is_empty())
+    }
+
+    /// 这种方块是不是能借邻炉热量的机器（含外观与朝向变体）。
+    pub fn has_heat_link_block(&self, block: BlockId) -> bool {
+        self.heat_links
+            .get(&self.base(block))
+            .is_some_and(|r| !r.is_empty())
+    }
+
+    /// 这个区块里有没有多格机器的占位格或并机成员格（不含普通单格主格）。
+    pub fn body_cells_in_chunk(&self, chunk: ChunkPos) -> Vec<BlockPos> {
+        if !self.bodies.has_in_chunk(chunk) {
+            return Vec::new();
+        }
+        self.bodies.cells_in_chunk(chunk)
     }
 }
 

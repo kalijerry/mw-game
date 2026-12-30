@@ -4,13 +4,15 @@ use std::collections::BTreeMap;
 
 use mw_enclosure::{Limits, RoomId, Rooms, Verdict};
 use mw_plant_line::{Stock, TICK_MS};
-use mw_world::{chunk_may_have, BlockAccess, BlockPos, WorldEvent, AIR, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, WorldEvent, AIR};
 
 use crate::catalog::{Catalog, Part};
 use crate::hall::Hall;
 use crate::save::Saved;
 use crate::survey::near;
 use crate::view::{HallIo, HallView, Stall};
+
+mod load;
 
 /// 每刻用于成形重检的格数预算，清点另有同样一份（暂定：每游戏秒 40 万格）。
 pub const CELLS_PER_TICK: u64 = 20_000;
@@ -48,9 +50,13 @@ impl PlantSite {
         }
     }
 
-    fn observe<W: BlockAccess + ?Sized>(&mut self, world: &W, pos: BlockPos) {
-        let part = world.block(pos).and_then(|b| self.catalog.part(b));
-        let Some(Part::Terminal(kind)) = part else {
+    fn observe_part<W: BlockAccess + ?Sized>(
+        &mut self,
+        world: &W,
+        pos: BlockPos,
+        b: mw_world::BlockId,
+    ) {
+        let Some(Part::Terminal(kind)) = self.catalog.part(b) else {
             return;
         };
         if self.halls.contains_key(&pos) {
@@ -83,23 +89,10 @@ impl PlantSite {
                         }
                     }
                     self.changed(pos, old, new);
-                    self.observe(world, pos);
+                    self.observe_part(world, pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    let o = c.origin();
-                    let mut parts = Vec::new();
-                    let ours = |b| self.catalog.part(b).is_some();
-                    let ours = chunk_may_have(world, c, ours);
-                    for x in 0..if ours { CHUNK_SIZE } else { 0 } {
-                        for y in 0..CHUNK_SIZE {
-                            for z in 0..CHUNK_SIZE {
-                                let pos = o.offset([x, y, z]);
-                                self.observe(world, pos);
-                                let part = world.block(pos).and_then(|b| self.catalog.part(b));
-                                parts.extend(part.map(|_| pos));
-                            }
-                        }
-                    }
+                    let parts = self.scan_loaded(world, c);
                     for hall in self.halls.values_mut() {
                         hall.returned(c, &parts);
                     }

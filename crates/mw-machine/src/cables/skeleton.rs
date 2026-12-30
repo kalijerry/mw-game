@@ -71,6 +71,11 @@ pub(super) fn chunk_span(c: ChunkPos) -> RangeInclusive<BlockPos> {
     first..=first.offset([CHUNK_SIZE - 1; 3])
 }
 
+/// 区块原点加上局部坐标。
+pub(super) fn cell_pos(origin: BlockPos, l: mw_world::LocalPos) -> BlockPos {
+    origin.offset([l.x.into(), l.y.into(), l.z.into()])
+}
+
 /// 一次完整接线的中间结果。
 pub(super) struct Build {
     pub(super) net: Network,

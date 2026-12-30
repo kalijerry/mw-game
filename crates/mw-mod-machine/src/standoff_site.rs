@@ -74,8 +74,17 @@ impl StandoffSite {
                     let Some(chunk) = world.chunk(at) else {
                         continue;
                     };
-                    for (p, _) in chunk.iter() {
-                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
+                    let origin = at.origin();
+                    chunk.for_each_matching(
+                        |b| factory.machines.has_standoff_block(b),
+                        |p, _| {
+                            let pos = origin.offset([p.x, p.y, p.z].map(i32::from));
+                            if needs_room(factory, pos) {
+                                self.hazards.insert(pos);
+                            }
+                        },
+                    );
+                    for pos in factory.machines.body_cells_in_chunk(at) {
                         if needs_room(factory, pos) {
                             self.hazards.insert(pos);
                         }
