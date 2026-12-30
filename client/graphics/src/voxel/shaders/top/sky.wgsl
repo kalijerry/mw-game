@@ -34,9 +34,23 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     return mix(open, grey, 0.96 * day.cloud.w);
 }
 
-// 主画面的背景天空。飞到高处往下看，脚下隔着厚厚一层空气，越往下越蓝，不再是一整片地平线的灰白。
+// 高太阳的晴昼。与 mw-scene 的 mist.rs 同一条曲线。
+fn clear_day() -> f32 {
+    return smoothstep(0.55, 0.82, day.sun.y) * (1. - smoothstep(0., 0.35, day.cloud.w));
+}
+
+// 晴日积云抬高，与山脊之间留出一段清楚的天空。
+fn cloud_lift() -> f32 { return 170. * clear_day(); }
+fn cloud_aloft(y: f32) -> f32 { return aloft(y - cloud_lift()); }
+
+// 主画面和远景淡出共用同一片天空。飞到高处往下看，脚下的空气逐渐转蓝。
 fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
-    return sky_toward(vec3(dir.x, max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y)), dir.z));
+    let up = max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y));
+    // 晴天低仰角处平滑绕过全景最灰的一圈，保留地平线附近的亮度梯度。
+    let sunny = clear_day();
+    let radius = 0.065 * sunny * (1. - smoothstep(0.07, 0.24, up));
+    let horizon = 1. + 1.05 * sunny * (1. - smoothstep(0., 0.29, up));
+    return sky_toward(vec3(dir.x, sqrt(up * up + radius * radius), dir.z)) * horizon;
 }
 
 // 天边烧红到几成，阴天没有。
@@ -162,7 +176,7 @@ fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     // 金色的傍晚远山是暗金的剪影，比背后的天暗，到最远处才化进天里。
     let bare = sky_behind(dir);
     let ridge = bare * mix(1., FAR_RIDGE, golden());
-    let cloud = smoothstep(0.88, 1., amount) * (1. - aloft(g.eye_time.y));
+    let cloud = smoothstep(0.88, 1., amount) * (1. - cloud_aloft(g.eye_time.y));
     if cloud == 0. { return vec4(ridge, amount); }
     return vec4(mix(ridge, cloud_over(on_screen(to).xy, bare), cloud), amount);
 }
