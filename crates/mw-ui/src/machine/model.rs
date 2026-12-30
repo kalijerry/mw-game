@@ -11,6 +11,19 @@ use crate::slots::KeyMode;
 /// 只读文字行的行高（像素）。
 pub const ROW_HEIGHT: f32 = 16.0;
 
+/// 机器窗口上某个面的物品通行状态。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FaceIo {
+    /// 可以进料和出料。
+    Both,
+    /// 只可以进料。
+    In,
+    /// 只可以出料。
+    Out,
+    /// 关闭进出。
+    Closed,
+}
+
 /// 设备对界面的全部要求。槽位下标对应 `inv()` 的格下标。
 pub trait MachineModel {
     fn spec(&self) -> &MachineSpec;
@@ -50,6 +63,11 @@ pub trait MachineModel {
     /// 状态条色块的性质。
     fn tone(&self) -> Tone {
         Tone::Quiet
+    }
+    /// 按东、西、上、下、南、北顺序给出只读的物品通行状态。
+    /// 没有面状态可展示的设备返回 `None`。
+    fn face_io(&self) -> Option<[FaceIo; 6]> {
+        None
     }
     /// 机器区下方的一行读数（用时、产出、功率）；返回 `Some` 的机器一直返回，窗口据此留行。
     fn readout(&self) -> Option<String> {

@@ -248,6 +248,27 @@ fn dimension_switch_clears_retry_backoff_and_recovers_step_by_step() {
 }
 
 #[test]
+fn interrupted_promotion_does_not_back_off_after_a_load_change() {
+    for paused in [true, false] {
+        let mut r = Run::new(UHD, Tier::High);
+        r.run_settled(170, "a", 6.);
+        assert_eq!(r.changes, [80]);
+        if paused {
+            r.frame(r.applied, "a", None);
+        } else {
+            r.now += SAMPLE_GAP;
+        }
+
+        r.run_settled(90, "a", 18.);
+        assert_eq!(r.changes, [80, 67]);
+        assert!(r.auto.retry[1].is_none());
+
+        r.run_settled(170, "a", 6.);
+        assert_eq!(r.changes, [80, 67, 80]);
+    }
+}
+
+#[test]
 fn stale_gap_of_250ms_resets_warmup_without_voting() {
     let mut r = Run::hd();
     // 240ms 间隔未满 250ms，保留已有采样进度并正常降档。

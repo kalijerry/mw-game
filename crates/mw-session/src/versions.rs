@@ -1,15 +1,34 @@
+//! 连续世界版本增量日志与断线恢复同步计划计算。
 use std::collections::VecDeque;
 
+/// 断线恢复时服务端向客户端下发的同步方案。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResumePlan {
+    /// 客户端版本已与服务端一致，无需补发。
     UpToDate,
-    Deltas { from: u64, to: u64 },
-    Full { version: u64, reason: FullReason },
+    /// 服务端可按连续增量追平客户端版本。
+    Deltas {
+        /// 增量起点版本号（客户端当前版本）。
+        from: u64,
+        /// 增量终点版本号（服务端当前版本）。
+        to: u64,
+    },
+    /// 无法或不宜使用增量，需下发全量快照。
+    Full {
+        /// 全量快照对应的服务端版本号。
+        version: u64,
+        /// 选择全量快照的原因。
+        reason: FullReason,
+    },
 }
+/// 选择全量快照同步的具体原因。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FullReason {
+    /// 客户端版本过于陈旧，已超出保留的连续增量窗口。
     TooOld,
+    /// 客户端版本高于服务端当前版本。
     FromFuture,
+    /// 累计增量字节数大于快照字节数。
     SnapshotSmaller,
 }
 

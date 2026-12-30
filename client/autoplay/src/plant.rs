@@ -25,13 +25,14 @@ impl Bot {
             "workbench" | "furnace" | "campfire" | "casting_bed" | "bed"
         );
         let most = if cheap { NEARBY } else { WORTH_A_WALK };
-        // 走远了没载入的，按记得的来，到了再看还在不在。
-        let there = |p: &BlockPos| match self.game.block(*p) {
-            Some(b) => b == block,
-            None => self
-                .placed_as
-                .get(&[p.x, p.y, p.z])
-                .is_some_and(|k| k == item),
+        // 兼容带朝向后缀的方块变体（如 base:assembler:south）；未载入区块按摆放记录认。
+        let there = |p: &BlockPos| {
+            let live = self.game.block(*p);
+            let live_name = live
+                .and_then(|b| self.game.registry().def(b))
+                .map(|d| d.name.as_str());
+            let remembered = self.placed_as.get(&[p.x, p.y, p.z]).map(String::as_str);
+            matches_placed(live == Some(block), live_name, remembered, item)
         };
         self.mine
             .iter()
@@ -267,27 +268,24 @@ impl Bot {
     }
 }
 
+/// 判断已摆放候选格是否匹配目标设备（兼容带朝向后缀的变体名与未载入区块记录）。
+fn matches_placed(
+    same_id: bool,
+    live_name: Option<&str>,
+    remembered: Option<&str>,
+    want: &str,
+) -> bool {
+    let want = crate::rigs::strip_ns(want);
+    match live_name {
+        Some(name) => same_id || crate::rigs::strip_ns(name) == want,
+        None => remembered.is_some_and(|k| crate::rigs::strip_ns(k) == want),
+    }
+}
+
 /// 选面排序：优先点不可右键交互的支撑面，避免未蹲下时点开相邻机器窗口。
 fn order_faces(faces: &mut [(bool, f32, BlockPos, Vec3)]) {
     faces.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.total_cmp(&a.1)));
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn order_faces_prefers_non_usable_support_over_usable_machine() {
-        let machine = BlockPos::new(1, 70, 0);
-        let floor = BlockPos::new(0, 69, 0);
-        let side = BlockPos::new(-1, 70, 0);
-        let mut faces = vec![
-            (true, 0.95, machine, Vec3::ZERO),
-            (false, 0.50, floor, Vec3::ZERO),
-            (false, 0.80, side, Vec3::ZERO),
-        ];
-        order_faces(&mut faces);
-        let got: Vec<_> = faces.iter().map(|f| f.2).collect();
-        assert_eq!(got, vec![side, floor, machine]);
-    }
-}
+mod tests;

@@ -18,6 +18,7 @@ mod crowd;
 mod decks;
 #[cfg(feature = "factory")]
 mod gate_tools;
+mod gears;
 mod kinds;
 mod lamps;
 #[cfg(feature = "factory")]
@@ -51,6 +52,7 @@ struct Spot {
     kind: Kind,
     light: [u8; 2],
     clock: Clock,
+    gear_phase: Option<f32>,
 }
 
 /// 一台机器的动作走到哪了，以及什么时候重查它的样子。
@@ -170,6 +172,7 @@ impl RigStands {
         seat: impl Fn(BlockPos, &Kind) -> Option<([f64; 3], Quat)>,
         mut probe: impl FnMut(BlockPos, &[[i32; 3]; 2]) -> (Look, [u8; 2]),
         follow: impl Fn(BlockPos, f32, u64) -> Option<u64>,
+        mut gear: impl FnMut(BlockPos) -> Option<(Look, f64)>,
     ) -> Vec<Stand> {
         let mut out = Vec::new();
         #[cfg(feature = "factory")]
@@ -204,6 +207,8 @@ impl RigStands {
             let Some((at, tilt)) = seat(*pos, &spot.kind) else {
                 continue;
             };
+            let (look, seconds) = spot.pose(|| gear(*pos));
+            let tilt = spot.kind.gear.map_or(tilt, |mount| tilt * mount);
             out.push(Stand {
                 id,
                 rig: spot.kind.rig,
@@ -211,8 +216,8 @@ impl RigStands {
                     at,
                     turns: spot.kind.turns,
                     tilt,
-                    look: spot.clock.look,
-                    seconds: spot.clock.seconds(),
+                    look,
+                    seconds,
                     clock: ((now_ms + id % 4096) % WRAP_MS) as f32 / 1000.,
                     light: spot.light,
                 },
@@ -232,6 +237,7 @@ impl Spot {
             kind,
             light: [0, 255],
             clock: Clock::default(),
+            gear_phase: None,
         }
     }
 }

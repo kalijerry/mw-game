@@ -17,6 +17,7 @@ pub(super) struct Open {
     pub(super) secondary_slot: Option<usize>,
     pub(super) reforge_mode: ReforgeMode,
     pub(super) selected_affix: Option<String>,
+    pub(super) locked_affixes: Vec<String>,
     pub(super) feedback: Option<(bool, String)>,
 }
 
@@ -48,6 +49,7 @@ impl VoxelUi {
             secondary_slot: None,
             reforge_mode: ReforgeMode::Imprint,
             selected_affix: None,
+            locked_affixes: Vec::new(),
             feedback: None,
         };
         let view = build_enchant_view(
@@ -102,6 +104,7 @@ impl VoxelUi {
             EnchantCmd::SelectTarget(slot) => {
                 open.target_slot = slot;
                 open.selected_affix = None;
+                open.locked_affixes.clear();
                 open.feedback = None;
                 None
             }
@@ -122,6 +125,15 @@ impl VoxelUi {
                 open.feedback = None;
                 None
             }
+            EnchantCmd::ToggleReforgeLock(id) => {
+                if let Some(pos) = open.locked_affixes.iter().position(|l| l == &id) {
+                    open.locked_affixes.remove(pos);
+                } else if open.locked_affixes.len() < mw_items::enchant::MAX_LOCKED_ENTRIES {
+                    open.locked_affixes.push(id);
+                }
+                open.feedback = None;
+                None
+            }
             EnchantCmd::Inscribe { slot, route_index } => Some(EnchantOp::Inscribe {
                 table_pos: arr_pos,
                 slot,
@@ -134,25 +146,26 @@ impl VoxelUi {
                 dst_slot,
                 src_slot,
                 entry_id,
-            } => Some(match mode {
-                ReforgeMode::Imprint => EnchantOp::Imprint {
+            } => match mode {
+                ReforgeMode::Imprint => Some(EnchantOp::Imprint {
                     forge_pos: arr_pos,
                     src_slot: dst_slot,
                     entry_id,
-                },
-                ReforgeMode::Upgrade => EnchantOp::Upgrade {
+                }),
+                ReforgeMode::Upgrade => Some(EnchantOp::Upgrade {
                     forge_pos: arr_pos,
                     dst_slot,
                     src_slot,
                     entry_id,
-                },
-                ReforgeMode::Transfer => EnchantOp::Transfer {
+                }),
+                ReforgeMode::Transfer => Some(EnchantOp::Transfer {
                     forge_pos: arr_pos,
                     dst_slot,
                     src_slot,
                     entry_id,
-                },
-            }),
+                }),
+                ReforgeMode::Pool => None,
+            },
             EnchantCmd::Cleanse { slot, entry_id } => Some(EnchantOp::Cleanse {
                 basin_pos: arr_pos,
                 slot,
