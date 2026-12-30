@@ -21,6 +21,7 @@ mod save;
 mod shield;
 mod suffocate;
 pub mod tactical_loadout;
+pub mod tactical_loadout_codec;
 mod tactical_mace;
 mod tactical_polearm;
 mod tactical_proj;
