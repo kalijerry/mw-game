@@ -11,6 +11,8 @@ pub const ASSEMBLY_STAGE_MS: u64 = 4_000;
 pub struct AssemblyStage {
     /// 批次序号。
     pub seq: u64,
+    /// 已开工批次的配方编号，换配方后仍用于本批次的下段领料。
+    pub recipe_id: u32,
     /// 当前段，从零计数。
     pub index: usize,
     /// 完成本段还需要的通电时间。零表示已加工完，正在等待交接。
@@ -34,6 +36,7 @@ impl Machine {
             let end_ms = (index as u64 + 1) * ASSEMBLY_STAGE_MS;
             Some(AssemblyStage {
                 seq: batch.seq,
+                recipe_id: batch.recipe_id,
                 index,
                 remaining_ms: end_ms.saturating_sub(batch.progress_ms),
                 power: batch.mode.power,
@@ -58,13 +61,18 @@ impl Machine {
         }
     }
 
-    /// 新批次只能在首段空闲、批序可分配且最终产物能预留时开工。
-    pub fn assembly_can_start(&self, recipe: &Recipe) -> bool {
+    /// 首段空闲且可接这条配方，尚未核对原料与输出空间。
+    pub fn assembly_can_accept(&self, recipe: &Recipe) -> bool {
         self.assembly_enabled()
             && recipe.min_tier <= self.tier
             && !self.is_withheld(recipe)
             && self.next_seq < u64::MAX
             && self.assembly_stages().all(|stage| stage.index != 0)
+    }
+
+    /// 首段接单前还须确认最终产物的预留空间。
+    pub fn assembly_can_start(&self, recipe: &Recipe) -> bool {
+        self.assembly_can_accept(recipe)
             && recipe.outputs.iter().all(|&(item, n)| self.output.space(item) >= n)
     }
 

@@ -1,7 +1,8 @@
 //! 工艺结构控制器窗口的数据：成形状态、层数、工位数、停工原因、缺错块清单与各口内容。
 
+use super::MissingRow;
 use crate::FactoryState;
-use mw_mod_machine::ProcessStall;
+use mw_mod_machine::{AssemblyWait, ProcessStall};
 use mw_mod_structure::PortKind;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
@@ -48,6 +49,49 @@ pub struct ProcessWindow {
     pub supply_buf: u32,
 }
 
+/// 装配段缺料，`reason_item` 为实际段号，`missing` 记录入口现量和一批用量。
+pub const ASSEMBLY_MISSING: u8 = 64;
+/// 下游装配段被占用，`reason_item` 为该段实际段号。
+pub const ASSEMBLY_OCCUPIED: u8 = 65;
+/// 首段开工前无法为产物预留一批输出空间。
+pub const ASSEMBLY_OUTPUT_SPACE: u8 = 66;
+
+pub(super) struct AssemblyReason {
+    pub(super) code: u8,
+    pub(super) stage: Option<usize>,
+    pub(super) missing: Option<MissingRow>,
+}
+
+fn assembly_reason(
+    wait: AssemblyWait,
+    name: impl Fn(u32) -> Option<String>,
+) -> Option<AssemblyReason> {
+    let (code, stage, missing) = match wait {
+        AssemblyWait::Missing {
+            stage,
+            item,
+            have,
+            need,
+        } => (
+            ASSEMBLY_MISSING,
+            Some(stage),
+            Some(MissingRow {
+                key: name(item)?,
+                fluid: false,
+                have,
+                need,
+            }),
+        ),
+        AssemblyWait::Occupied { stage } => (ASSEMBLY_OCCUPIED, Some(stage), None),
+        AssemblyWait::OutputSpace => (ASSEMBLY_OUTPUT_SPACE, None, None),
+    };
+    Some(AssemblyReason {
+        code,
+        stage,
+        missing,
+    })
+}
+
 fn port_kind_code(kind: PortKind) -> u8 {
     match kind {
         PortKind::ItemIn => 0,
@@ -62,9 +106,18 @@ fn port_kind_code(kind: PortKind) -> u8 {
 
 impl FactoryState {
     /// 生成指定控制器位置的工艺结构窗口数据；不是工艺结构控制器返回 `None`。
-    pub(super) fn process_window(&self, pos: BlockPos) -> Option<ProcessWindow> {
+    pub(super) fn process_window(
+        &self,
+        pos: BlockPos,
+    ) -> Option<(ProcessWindow, Option<AssemblyReason>)> {
         let view = self.process.view_at(pos)?;
         let items = self.industry.items();
+        let name = |id: u32| {
+            ((id as usize) < items.len()).then(|| items.get(mw_items::ItemId(id)).key.clone())
+        };
+        let assembly = view
+            .assembly_wait
+            .and_then(|wait| assembly_reason(wait, name));
         let blocks = &self.process_blocks;
         let block_name = |id| blocks.get(&id).cloned().unwrap_or_default();
         let issues = view
@@ -86,10 +139,8 @@ impl FactoryState {
                     .filter_map(|(id, n, is_fluid)| {
                         let key = if is_fluid {
                             self.industry.fluid_key(id)?.to_owned()
-                        } else if (id as usize) < items.len() {
-                            items.get(mw_items::ItemId(id)).key.clone()
                         } else {
-                            return None;
+                            name(id)?
                         };
                         Some((key, n, is_fluid))
                     })
@@ -108,7 +159,7 @@ impl FactoryState {
             ProcessStall::MissingSupply => 2,
             ProcessStall::NoPowerPort => 3,
         };
-        Some(ProcessWindow {
+        let window = ProcessWindow {
             formed: view.formed,
             segments: view.segments,
             slots: view.slots,
@@ -116,7 +167,8 @@ impl FactoryState {
             issues,
             ports,
             supply_buf: view.supply_buf,
-        })
+        };
+        Some((window, assembly))
     }
 }
 

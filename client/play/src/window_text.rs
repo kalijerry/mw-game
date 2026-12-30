@@ -131,7 +131,15 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
     if (w.state, w.reason) == (WindowState::Idle, 7) {
         return crate::i18n::tr("play.factory.reactor_unsheltered");
     }
-    if (w.state, w.reason) == (WindowState::Idle, NO_RECIPE_IDLE) {
+    if w.state == WindowState::Idle
+        && matches!(
+            w.reason,
+            NO_RECIPE_IDLE
+                | mw_factory_host::ASSEMBLY_MISSING
+                | mw_factory_host::ASSEMBLY_OCCUPIED
+                | mw_factory_host::ASSEMBLY_OUTPUT_SPACE
+        )
+    {
         return crate::i18n::tr("play.factory.idle_plain");
     }
     match w.state {

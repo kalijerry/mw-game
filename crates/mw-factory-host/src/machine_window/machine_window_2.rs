@@ -216,7 +216,17 @@ impl FactoryState {
             ),
         };
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
-        let process = self.process_window(pos);
+        let (process, assembly) = self
+            .process_window(pos)
+            .map_or((None, None), |(window, assembly)| (Some(window), assembly));
+        let (reason, reason_item, missing) = match assembly {
+            Some(wait) if state != WindowState::Paused => (
+                wait.code,
+                wait.stage.map(|stage| stage.to_string()),
+                wait.missing.into_iter().collect(),
+            ),
+            _ => (reason, reason_item, missing),
+        };
         let feed = match (&process, feed) {
             (Some(p), PowerFeed::Loose)
                 if p.formed && p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>

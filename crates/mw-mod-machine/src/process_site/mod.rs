@@ -9,6 +9,7 @@ mod specs;
 mod transfer;
 mod view;
 
+pub use segmented_assembly::AssemblyWait;
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
 pub use view::{ProcessIssue, ProcessPortView, ProcessView};

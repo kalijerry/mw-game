@@ -14,7 +14,10 @@ use mw_world::{BlockPos, Coord};
 mod machine_window_2;
 mod process;
 pub(crate) use process::block_names;
-pub use process::{ProcessIssueRow, ProcessPortRow, ProcessWindow};
+pub use process::{
+    ProcessIssueRow, ProcessPortRow, ProcessWindow, ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED,
+    ASSEMBLY_OUTPUT_SPACE,
+};
 
 /// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

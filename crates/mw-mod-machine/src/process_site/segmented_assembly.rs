@@ -1,5 +1,8 @@
 //! 装配线使用通用工艺结构的成形、口位和存档；每个入口只送自己的装配段。
 
+mod diagnosis;
+pub use diagnosis::AssemblyWait;
+
 use super::{SharedState, Unit, PORT_ITEM_CAP};
 use mw_machine::{Machine, Recipe};
 use mw_power::{LoadReq, Power};
@@ -44,13 +47,15 @@ impl Assembly {
         }
     }
 
-    fn recipe(&self, segments: u32, machine: &Machine) -> Option<&Recipe> {
-        let choice = machine.recipe_choice();
-        self.recipes.iter().find(|recipe| {
-            recipe.inputs.len() == segments as usize
-                && choice.is_none_or(|id| id == recipe.id)
-                && machine.assembly_can_start(recipe)
+    fn recipe_choices(&self, segments: u32, choice: Option<u32>) -> impl Iterator<Item = &Recipe> {
+        self.recipes.iter().filter(move |recipe| {
+            recipe.inputs.len() == segments as usize && choice.is_none_or(|id| id == recipe.id)
         })
+    }
+
+    fn recipe(&self, segments: u32, machine: &Machine) -> Option<&Recipe> {
+        self.recipe_choices(segments, machine.recipe_choice())
+            .find(|recipe| machine.assembly_can_start(recipe))
     }
 
     pub(super) fn set_input_capacity(&self, index: u8, port: &mut Machine) {
