@@ -4,8 +4,16 @@
 
 use serde::{Deserialize, Serialize};
 
+mod station;
 mod upgrade;
 
+pub use station::{
+    apply_armor_trim, execute_smithing, execute_smithing_with_mode, parse_trim_material_item_key,
+    parse_trim_template_item_key, preview_smithing, preview_smithing_with_mode,
+    trim_material_item_key, trim_template_item_key, SmithingInput, SmithingOperation,
+    SmithingReject, SmithingResult, SmithingSlotConsume, TRIM_MATERIAL_PREFIX,
+    TRIM_TEMPLATE_PREFIX,
+};
 pub use upgrade::{apply_smithing_upgrade, upgrade_durability_damage, GearSnapshot, UpgradeRecipe};
 
 /// 附加数据中存放盔甲纹饰编码的键名（UTF-8 `"<pattern>:<material>"`）。
