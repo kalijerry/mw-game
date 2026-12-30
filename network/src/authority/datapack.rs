@@ -1,7 +1,7 @@
 //! 权威宿主可使用的独立数据包检查、目录读取与内存发布。
 //!
 //! 调用方提供数据包根目录，或直接提供完整批次与已分类的条目。
-//! 各类别共用 JSON 对象格式检查，发布后的值由消费端解释。
+//! 各类别共用 JSON 对象格式检查，配方还校验对宿主物品表的引用。
 
 mod directory;
 
@@ -15,6 +15,7 @@ use mw_cheats::datapack::{
     DataPack, DataPackError, PackOrder, PackSnapshot, ReloadReport, ReloadableRegistry,
     CURRENT_PACK_FORMAT,
 };
+use mw_items::{ItemRegistry, RecipeRegistry};
 use serde_json::{Map, Value};
 
 pub use mw_cheats::datapack::{DataPackEntry, ResourceCategory};
@@ -24,14 +25,15 @@ pub struct DataPackInput<'a> {
     /// 由现有数据包格式定义的 key = value 清单。
     pub manifest: &'a str,
     /// 已分配分类和标识的资源，负载为 JSON 对象文本。
+    /// 配方资源沿用 [`RecipeRegistry::from_json`] 的独立配方表格式。
     pub entries: &'a [DataPackEntry],
 }
 
 /// 独立检查完整批次，返回相对于空注册表的重载计划。
 ///
 /// 清单、依赖与内容走和正式发布相同的校验路径。检查结果仅在临时注册表内生成。
-pub fn check_data_packs(batch: &[DataPackInput<'_>]) -> Result<ReloadPlan> {
-    let (plan, _) = DataPackStore::default().reload(batch)?;
+pub fn check_data_packs(batch: &[DataPackInput<'_>], items: &ItemRegistry) -> Result<ReloadPlan> {
+    let (plan, _) = DataPackStore::default().reload(batch, items)?;
     Ok(plan)
 }
 
@@ -46,8 +48,9 @@ pub fn check_data_packs(batch: &[DataPackInput<'_>]) -> Result<ReloadPlan> {
 /// 同级路径按名称排序。读取或格式错误、符号链接、重解析点和特殊文件会拒绝
 /// 该批次。已存在的空根目录表示空批次，缺失的根目录会报错。调用方应在读取
 /// 完成前保持根路径及目录树稳定。
-pub fn check_data_pack_directory(root: &Path) -> Result<ReloadPlan> {
-    directory::with_batch(root, check_data_packs)
+pub fn check_data_pack_directory(root: &Path, items: &ItemRegistry) -> Result<ReloadPlan> {
+    let (plan, _) = DataPackStore::default().reload_directory(root, items)?;
+    Ok(plan)
 }
 
 /// 由同一个权威宿主持有的当前数据包快照及摘要，初始代次为 0。
@@ -82,15 +85,35 @@ impl DataPackStore {
     ///
     /// 目录约定见 [`check_data_pack_directory`]。读取、检查或发布失败保留当前
     /// 快照、摘要及代次。已存在的空根目录会清空快照。
-    pub fn reload_directory(&mut self, root: &Path) -> Result<(ReloadPlan, ReloadReport)> {
-        directory::with_batch(root, |batch| self.reload(batch))
+    pub fn reload_directory(
+        &mut self,
+        root: &Path,
+        items: &ItemRegistry,
+    ) -> Result<(ReloadPlan, ReloadReport)> {
+        directory::with_batch(root, |batch, sources| {
+            self.reload_batch(batch, items, sources)
+        })
     }
 
     /// 以完整批次替换当前数据，返回执行计划和发布报告。
     ///
     /// 依赖先加载，后加载的包可覆盖同分类同名条目。空批次清空快照。
+    /// 批次中的配方以调用方提供的物品表校验，包括禁用和将被覆盖的条目。
     /// 任何错误都会保留旧快照、摘要及代次。
-    pub fn reload(&mut self, batch: &[DataPackInput<'_>]) -> Result<(ReloadPlan, ReloadReport)> {
+    pub fn reload(
+        &mut self,
+        batch: &[DataPackInput<'_>],
+        items: &ItemRegistry,
+    ) -> Result<(ReloadPlan, ReloadReport)> {
+        self.reload_batch(batch, items, &[])
+    }
+
+    fn reload_batch(
+        &mut self,
+        batch: &[DataPackInput<'_>],
+        items: &ItemRegistry,
+        sources: &[&Path],
+    ) -> Result<(ReloadPlan, ReloadReport)> {
         let (packs, order) = prepare_batch(batch)?;
         let mut tx = ReloadTransaction::plan(
             &self.registry,
@@ -99,6 +122,8 @@ impl DataPackStore {
             &packs,
             ConflictPolicy::AllowOverride,
         )?;
+
+        validate_recipes(&packs, items, sources)?;
 
         // 禁用包不进快照，仍需检查其内容，以便检查结果覆盖提交的整批资源。
         for pack in packs.iter().filter(|pack| !pack.manifest.enabled) {
@@ -156,6 +181,35 @@ fn prepare_batch(batch: &[DataPackInput<'_>]) -> Result<(Vec<DataPack>, PackOrde
 
     let order = PackOrder::new(resolve_load_order(&deps, &enabled)?);
     Ok((packs, order))
+}
+
+fn validate_recipes(packs: &[DataPack], items: &ItemRegistry, sources: &[&Path]) -> Result<()> {
+    for (index, pack) in packs.iter().enumerate() {
+        for entry in pack
+            .entries
+            .iter()
+            .filter(|entry| entry.category == ResourceCategory::Recipes)
+        {
+            RecipeRegistry::from_json(items, &entry.payload).map_err(|err| {
+                let reason = match sources.get(index) {
+                    Some(dir) => {
+                        let path = dir
+                            .join(entry.category.word())
+                            .join(format!("{}.json", entry.id));
+                        format!("{}: {err}", path.display())
+                    }
+                    None => err.to_string(),
+                };
+                DataPackError::ParseFailed {
+                    pack_id: pack.manifest.id.clone(),
+                    category: entry.category,
+                    entry_id: entry.id.clone(),
+                    reason,
+                }
+            })?;
+        }
+    }
+    Ok(())
 }
 
 fn parse_resource(payload: &str) -> Result<Map<String, Value>, String> {

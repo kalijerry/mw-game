@@ -4,20 +4,21 @@ use std::fs::{self, Metadata};
 use std::path::{Path, PathBuf};
 
 use anyhow::{ensure, Context, Result};
-use mw_cheats::datapack::validate_entry_id;
+use mw_cheats::datapack::{validate_entry_id, DataPackError};
 
 use super::{DataPackEntry, DataPackInput, ResourceCategory};
 
 const MANIFEST_NAME: &str = "pack.txt";
 
 struct PackFiles {
+    directory: PathBuf,
     manifest: String,
     entries: Vec<DataPackEntry>,
 }
 
 pub(super) fn with_batch<T>(
     root: &Path,
-    apply: impl FnOnce(&[DataPackInput<'_>]) -> Result<T>,
+    apply: impl FnOnce(&[DataPackInput<'_>], &[&Path]) -> Result<T>,
 ) -> Result<T> {
     // 移除尾部分隔符，避免元数据查询把根符号链接当作目录访问。
     let root: PathBuf = root.components().collect();
@@ -38,7 +39,19 @@ pub(super) fn with_batch<T>(
             entries: &pack.entries,
         })
         .collect();
-    apply(&inputs).with_context(|| format!("data pack batch '{}'", root.display()))
+    let sources: Vec<_> = packs.iter().map(|pack| pack.directory.as_path()).collect();
+    apply(&inputs, &sources).map_err(|err| {
+        if matches!(
+            err.downcast_ref::<DataPackError>(),
+            Some(DataPackError::ParseFailed {
+                category: ResourceCategory::Recipes,
+                ..
+            })
+        ) {
+            return err;
+        }
+        err.context(format!("data pack batch '{}'", root.display()))
+    })
 }
 
 fn read_pack(root: &Path, path: &Path) -> Result<PackFiles> {
@@ -73,7 +86,11 @@ fn read_pack(root: &Path, path: &Path) -> Result<PackFiles> {
     }
     let manifest =
         manifest.with_context(|| format!("missing {MANIFEST_NAME} in '{}'", dir.display()))?;
-    Ok(PackFiles { manifest, entries })
+    Ok(PackFiles {
+        directory: dir,
+        manifest,
+        entries,
+    })
 }
 
 fn read_category(
