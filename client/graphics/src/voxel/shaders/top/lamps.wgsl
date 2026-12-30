@@ -49,6 +49,68 @@ fn lamp_place(v: vec3<f32>, face: u32) -> vec3<f32> {
     return vec3(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5, p.z);
 }
 
+const LAMP_TURN = 2.399963f;
+// 搜遮挡和滤波用同一串方位，各自按原有取样数决定半径。
+const LAMP_DIRECTIONS = array(
+    vec2(1.f, 0.f),
+    vec2(cos(1.f * LAMP_TURN), sin(1.f * LAMP_TURN)),
+    vec2(cos(2.f * LAMP_TURN), sin(2.f * LAMP_TURN)),
+    vec2(cos(3.f * LAMP_TURN), sin(3.f * LAMP_TURN)),
+    vec2(cos(4.f * LAMP_TURN), sin(4.f * LAMP_TURN)),
+    vec2(cos(5.f * LAMP_TURN), sin(5.f * LAMP_TURN)),
+    vec2(cos(6.f * LAMP_TURN), sin(6.f * LAMP_TURN)),
+    vec2(cos(7.f * LAMP_TURN), sin(7.f * LAMP_TURN)),
+    vec2(cos(8.f * LAMP_TURN), sin(8.f * LAMP_TURN)),
+    vec2(cos(9.f * LAMP_TURN), sin(9.f * LAMP_TURN)),
+    vec2(cos(10.f * LAMP_TURN), sin(10.f * LAMP_TURN)),
+    vec2(cos(11.f * LAMP_TURN), sin(11.f * LAMP_TURN)),
+    vec2(cos(12.f * LAMP_TURN), sin(12.f * LAMP_TURN)),
+    vec2(cos(13.f * LAMP_TURN), sin(13.f * LAMP_TURN)),
+    vec2(cos(14.f * LAMP_TURN), sin(14.f * LAMP_TURN)),
+    vec2(cos(15.f * LAMP_TURN), sin(15.f * LAMP_TURN)),
+);
+
+fn lamp_offset(j: i32, taps: i32, side: vec3<f32>, over: vec3<f32>) -> vec3<f32> {
+    if taps <= 16 {
+        let phase = LAMP_DIRECTIONS[j];
+        return side * phase.x + over * phase.y;
+    }
+    let t = f32(j) * LAMP_TURN;
+    return side * cos(t) + over * sin(t);
+}
+
+// 每个轴最多移动 radius；主轴至少比次轴多两倍半径时，整片仍在同一面。
+fn lamp_face_margin(a: vec3<f32>, ahead: f32) -> f32 {
+    let next = max(min(a.x, a.y), min(max(a.x, a.y), a.z));
+    return ahead - next - 1e-5;
+}
+
+// 已确认整片在同一面。只在能查完所有双线性过滤 texel 时尝试全暗早退。
+fn lamp_fully_blocked(v: vec3<f32>, ahead: f32, radius: f32, bias: f32, face: u32, layer: i32) -> bool {
+    if radius * LAMP_EDGE >= 3. * (ahead - radius) { return false; }
+    let center = lamp_place(v, face).xy;
+    // 透视除法：任一分子至多变 radius，分母至少为 ahead - radius。
+    // 六面略宽于 90 度，分子缩放小于 1。
+    let ndc = abs(center * 2. - 1.);
+    let extent = 0.5 * (1. + ndc) * radius / (ahead - radius);
+    // 双线性以 texel 中心为基准。额外留出子像素取整余量。
+    let first = floor((center - extent) * LAMP_EDGE - 0.5625);
+    let last = floor((center + extent) * LAMP_EDGE - 0.4375) + 1.;
+    if any(last - first > vec2(3.)) || any(first < vec2(0.)) || any(first + 3. >= vec2(LAMP_EDGE)) {
+        return false;
+    }
+    // 深度随主轴距离增大；按原 bias 计算最浅的可能深度并留出浮点余量。
+    let z = lamp_place(v * ((1. - radius / ahead) * bias), face).z - 1e-5;
+    if z <= 0. || z > 1. { return false; }
+    let uv = (first + 1.) / LAMP_EDGE;
+    let a = textureGatherCompare(lamp_maps, shadow_cmp, uv, layer, z);
+    if any(a != vec4(0.)) { return false; }
+    let b = textureGatherCompare(lamp_maps, shadow_cmp, uv, layer, z, vec2<i32>(2, 0));
+    let c = textureGatherCompare(lamp_maps, shadow_cmp, uv, layer, z, vec2<i32>(0, 2));
+    let d = textureGatherCompare(lamp_maps, shadow_cmp, uv, layer, z, vec2<i32>(2, 2));
+    return all(max(b, max(c, d)) == vec4(0.));
+}
+
 // 相对灯 `v` 处看得见灯的多少，0..1。遮挡物离得越远影子边缘越软。
 fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     let away = length(v);
@@ -57,29 +119,41 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     let over = cross(side, dir);
     let a = abs(v);
     let ahead = max(a.x, max(a.y, a.z));
+    let center_face = lamp_face(v);
+    let layer = k * 6;
+    let margin = lamp_face_margin(a, ahead);
+    let search_same_face = margin > 2.0002 * LAMP_SIZE;
     var blocked = 0.;
     var blockers = 0.;
     for (var j = 0; j < LAMP_SEARCH; j++) {
         let r = sqrt((f32(j) + 0.5) / f32(LAMP_SEARCH)) * LAMP_SIZE;
-        let t = f32(j) * 2.399963;
-        let q = v + (side * cos(t) + over * sin(t)) * r;
-        let face = lamp_face(q);
+        let q = v + lamp_offset(j, LAMP_SEARCH, side, over) * r;
+        var face = center_face;
+        if !search_same_face { face = lamp_face(q); }
         let s = lamp_place(q, face);
-        let z = textureLoad(lamp_maps, vec2<i32>(clamp(s.xy, vec2(0.), vec2(0.999)) * LAMP_EDGE), k * 6 + i32(face), 0);
+        let z = textureLoad(lamp_maps, vec2<i32>(clamp(s.xy, vec2(0.), vec2(0.999)) * LAMP_EDGE), layer + i32(face), 0);
         let d = LAMP_NEAR * LAMP_FAR / (LAMP_FAR - z * (LAMP_FAR - LAMP_NEAR));
         if d < ahead - 0.06 { blocked += d; blockers += 1.; }
     }
     if LAMP_SEARCH > 0 && blockers == 0. { return 1.; }
     let d = select(ahead, blocked / max(blockers, 1.), blockers > 0.);
     let spread = clamp(LAMP_SIZE * (ahead - d) / max(d, 0.2), 1.2 * ahead / LAMP_EDGE, 0.7);
+    let bias = 1. - 0.03 / ahead;
+    let radius = spread * 1.0001;
+    let single_face = bias > 0. && margin > 2. * radius;
+    // 搜到了部分无遮蔽的点时直接滤波。全命中只用来筛选值得查的足迹。
+    if LAMP_SEARCH > 0 && LAMP_TAPS > 4 && blockers == f32(LAMP_SEARCH) && single_face
+        && lamp_fully_blocked(v, ahead, radius, bias, center_face, layer + i32(center_face)) {
+        return 0.;
+    }
     var open = 0.;
     for (var j = 0; j < LAMP_TAPS; j++) {
         let r = sqrt((f32(j) + 0.5) / f32(LAMP_TAPS)) * spread;
-        let t = f32(j) * 2.399963;
-        let q = (v + (side * cos(t) + over * sin(t)) * r) * (1. - 0.03 / ahead);
-        let face = lamp_face(q);
+        let q = (v + lamp_offset(j, LAMP_TAPS, side, over) * r) * bias;
+        var face = center_face;
+        if !single_face { face = lamp_face(q); }
         let s = lamp_place(q, face);
-        open += textureSampleCompareLevel(lamp_maps, shadow_cmp, s.xy, k * 6 + i32(face), s.z);
+        open += textureSampleCompareLevel(lamp_maps, shadow_cmp, s.xy, layer + i32(face), s.z);
     }
     return open / f32(LAMP_TAPS);
 }
