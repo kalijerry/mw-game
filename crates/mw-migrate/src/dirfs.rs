@@ -1,9 +1,12 @@
+//! 基于本地目录的 [`SaveFs`] 实现，负责路径安全校验与原子写入。
+
 use crate::{SaveError, SaveFs};
 use std::{
     fs,
     io::{ErrorKind, Write},
     path::{Path, PathBuf},
 };
+/// 绑定到存档根目录的本地文件系统适配器。
 pub struct DirFs {
     root: PathBuf,
 }

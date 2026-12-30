@@ -1,5 +1,6 @@
 """读取帧阶段基准的报告和截图清单，口径见 client/desktop/src/frame_bench/。"""
 
+import json
 import math
 import re
 from dataclasses import dataclass
@@ -14,6 +15,17 @@ UPLOAD = "区块重传"
 COLUMNS = "| 阶段 | P50 | ± | P99 | ± | 最大 |"
 RULE = "|---|---:|---:|---:|---:|---:|"
 UNITS = "数字是各轮分位数的中位数，± 是各轮极差的一半，单位微秒。"
+METADATA_PREFIX = "- 运行元数据："
+TIERS = ("baseline", "low", "medium", "high", "top")
+GENERATED_WORLD = re.compile(r"generated-(-?[0-9]+)")
+METADATA_FIELDS = (
+    ("tier", "实际画质档位", str),
+    ("fast_raster", "快速光栅", bool),
+    ("view_radius_chunks", "水平视距（区块）", int),
+    ("world_source", "世界来源", str),
+    ("driver", "驱动", str),
+    ("driver_info", "驱动信息", str),
+)
 
 
 @dataclass
@@ -30,6 +42,7 @@ class Report:
     frames: int
     rounds: int
     scenes: dict[str, Scene]
+    metadata: dict[str, str | bool | int | None]
 
 
 def f32(value):
@@ -82,10 +95,37 @@ def read_scene(lines, total):
     return Scene(body[0], times, uploads)
 
 
+def read_metadata(lines):
+    if not lines:
+        return {}
+    if len(lines) != 1 or not lines[0].startswith(METADATA_PREFIX):
+        raise ValueError("帧阶段报告头异常")
+    metadata = json.loads(lines[0][len(METADATA_PREFIX):])
+    if not isinstance(metadata, dict) or type(metadata.get("version")) is not int:
+        raise ValueError("运行元数据缺少版本")
+    if metadata["version"] != 1:
+        raise ValueError(f"不支持运行元数据版本 {metadata['version']}")
+    for key, label, kind in METADATA_FIELDS:
+        if key not in metadata or (
+                metadata[key] is not None and type(metadata[key]) is not kind):
+            raise ValueError(f"运行元数据字段异常：{label}")
+    tier, world = metadata["tier"], metadata["world_source"]
+    if tier is not None and tier not in TIERS:
+        raise ValueError("运行元数据中的画质档位异常")
+    if world is not None and world != "save-copy" and not GENERATED_WORLD.fullmatch(world):
+        raise ValueError("运行元数据中的世界来源异常")
+    for key in ("driver", "driver_info"):
+        value = (metadata[key] or "").strip()
+        if not value or not value.isprintable() or any(marker in value for marker in "/\\@"):
+            value = None
+        metadata[key] = value
+    return metadata
+
+
 def read_report(folder: Path):
     sections = (folder / "frame-bench.md").read_text(encoding="utf-8").split("\n## ")
     head = [line for line in sections[0].splitlines() if line]
-    if len(head) != 3 or head[0] != "# 帧阶段基准":
+    if len(head) < 3 or head[0] != "# 帧阶段基准":
         raise ValueError("帧阶段报告头异常")
     size = resolution(head[1])
     counts = re.fullmatch(r"- 每轮 ([1-9]\d*) 帧，共 ([1-9]\d*) 轮。" + UNITS, head[2])
@@ -100,7 +140,7 @@ def read_report(folder: Path):
         scenes[lines[0]] = read_scene(lines, frames * rounds)
     if missing := set(SCENES) - scenes.keys():
         raise ValueError(f"缺少场景 {sorted(missing)}")
-    return Report(head[1], size, frames, rounds, scenes)
+    return Report(head[1], size, frames, rounds, scenes, read_metadata(head[3:]))
 
 
 def check_pair(before, after):
@@ -111,6 +151,38 @@ def check_pair(before, after):
     counts = [r.scenes["edit-idle"].uploads for r in (before, after)]
     if counts[0] != counts[1]:
         raise ValueError(f"区块重传样本数不符 {counts[0]} → {counts[1]}")
+    return compare_metadata(before.metadata, after.metadata)
+
+
+def metadata_value(key, value):
+    if value is None:
+        return "未知"
+    if isinstance(value, bool):
+        return "开启" if value else "关闭"
+    if key == "world_source":
+        if value == "save-copy":
+            return "存档副本"
+        return f"默认种子新世界（{value.removeprefix('generated-')}）"
+    return str(value)
+
+
+def compare_metadata(before, after):
+    lines = []
+    mismatch = False
+    for key, label, _ in METADATA_FIELDS:
+        old, new = before.get(key), after.get(key)
+        shown = metadata_value(key, old)
+        if old is None or new is None:
+            shown += f" → {metadata_value(key, new)}（未核实）"
+        elif old != new:
+            mismatch = True
+            shown += f" → {metadata_value(key, new)}（不一致）"
+        lines.append(f"  {label} {shown}")
+    if mismatch:
+        raise ValueError("运行元数据不符（旧 → 新）\n" + "\n".join(lines))
+    if any(report.get("world_source") in (None, "save-copy") for report in (before, after)):
+        lines.append("  请另行确认两次运行使用同一世界内容。")
+    return lines
 
 
 def samples(folder, frames, sequences):

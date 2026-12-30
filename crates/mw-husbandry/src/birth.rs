@@ -1,3 +1,5 @@
+//! 蜂王换代时的子代遗传、突变及育雏期液体消耗。
+
 use crate::{BeeRules, Hive, Newborn, Queen};
 use mw_genome::{inherit, mutate_child, Climate, KeyedRoller, SiteView};
 

@@ -3,12 +3,14 @@
 //! 机器按物品计数存料，界面按格子显示。`MachineAdapter` 在打开界面时把库存摆成格子，
 //! 界面操作结束后 `finish` 把差额写回机器。机器库的物品编号与物品注册表的 `ItemId`
 //! 数值一致，两边都来自同一份注册表。
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod byproduct_atlas;
 mod byproduct_examples;
 pub mod chest;
 mod layout;
+pub mod multiblock_codec;
+mod multiblock_codec_io;
 pub mod multiblock_expand;
 pub mod overclock_hint;
 mod readout;
@@ -22,10 +24,20 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
-use mw_machine::{Machine, MachineView, Status};
-use mw_ui::machine::{MachineModel, MachineSpec, Tone};
+use mw_machine::{FaceMode, Machine, MachineView, Status};
+use mw_ui::machine::{FaceIo, MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
+
+/// 把机器的通行设置转换成窗口按东、西、上、下、南、北绘制的状态。
+pub fn face_io(faces: u16) -> [FaceIo; 6] {
+    std::array::from_fn(|face| match FaceMode::of(faces, face) {
+        FaceMode::Both => FaceIo::Both,
+        FaceMode::In => FaceIo::In,
+        FaceMode::Out => FaceIo::Out,
+        FaceMode::Closed => FaceIo::Closed,
+    })
+}
 
 /// 一次界面会话内借用机器。`finish` 之前不要推进机器。
 pub struct MachineAdapter<'a> {
@@ -50,6 +62,7 @@ pub struct MachineAdapter<'a> {
 }
 
 impl<'a> MachineAdapter<'a> {
+    /// 打开一台机器的窗口会话，把输入、输出库存与流体槽快照摆成窗口布局。
     pub fn new(machine: &'a mut Machine, reg: &ItemRegistry, title: &str) -> Self {
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
         let shown_in = fill(reg, &mut slots, 0..IN_SLOTS, machine.input.items());
@@ -196,6 +209,10 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn tone(&self) -> Tone {
         readout::tone(self.machine.status())
+    }
+
+    fn face_io(&self) -> Option<[FaceIo; 6]> {
+        Some(face_io(self.machine.faces()))
     }
 
     fn readout(&self) -> Option<String> {

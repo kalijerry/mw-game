@@ -5,37 +5,57 @@ use crate::{
     bounded, efficiency_permille, Ml, Mu, Rotor, SuperheatSpec, Units, GRAND_ROTOR, ROTORS,
 };
 
+/// 汽轮机单次推进的外部输入约束。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurbineIo {
+    /// 进汽阀设定流量，单位毫升/秒（内部封顶至最佳流量的 1.5 倍）。
     pub valve_ml_s: u64,
+    /// 推进前汽罐中的整数蒸汽存量，单位毫升。
     pub steam_in_tank_ml: u64,
+    /// 上游补汽速率，单位毫升/秒。
     pub upstream_ml_s: u64,
+    /// 下游电网负载需求，单位/秒。
     pub load_units_s: u64,
+    /// 能量输出端口上限，单位/秒。
     pub port_cap: Units,
+    /// 冷凝水出口可接收的剩余空间，单位毫升。
     pub water_room_ml: u64,
 }
 
+/// 汽轮机本步运行命中的主要瓶颈。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TurbineLimit {
+    /// 未触发外部瓶颈。
     None,
+    /// 受电网负载需求限制。
     Load,
+    /// 受能量输出端口上限限制。
     PortCap,
+    /// 受进汽流量或蒸汽存量不足限制。
     Steam,
+    /// 受冷凝水出口空间已满限制。
     CondensateFull,
 }
 
+/// 汽轮机单次推进的输出结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurbineOut {
+    /// 本步产生的电能，单位毫单位。
     pub energy_mu: Mu,
+    /// 本步消耗的整数蒸汽量，单位毫升。
     pub steam_used_ml: Ml,
+    /// 本步排出的整数冷凝水量，单位毫升。
     pub water_out_ml: Ml,
     /// Whole tank stock after upstream delivery and withdrawal. Pass this
     /// back on the next call. Fractions remain inside the device.
     pub steam_left_ml: Ml,
+    /// 本步结束时命中的瓶颈类型。
     pub limit: TurbineLimit,
+    /// 推进结束后叶轮是否已达到额定寿命进入磨损状态。
     pub worn: bool,
 }
 
+/// 可变状态的汽轮机实例，内部按千分之一毫升和两千分之一毫单位记账。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Turbine {
     rotor: Rotor,
@@ -81,6 +101,7 @@ fn first(mut end: u64, test: impl Fn(u64) -> bool) -> u64 {
 }
 
 impl Turbine {
+    /// 按预设叶轮新建汽轮机；未知叶轮会触发 panic。
     pub fn new(rotor: Rotor) -> Self {
         assert!(
             rotor == GRAND_ROTOR || ROTORS.contains(&rotor),
@@ -96,6 +117,7 @@ impl Turbine {
             superheat: None,
         }
     }
+    /// 更换为标准预设叶轮并清零累计运行时间；未知预设会触发 panic。
     pub fn swap_rotor(&mut self, new: Rotor) {
         assert!(ROTORS.contains(&new), "unknown rotor preset");
         self.rotor = new;
@@ -105,16 +127,20 @@ impl Turbine {
     pub fn rotor(&self) -> Rotor {
         self.rotor
     }
+    /// 当前叶轮已累计运行的毫秒数。
     pub fn run_ms(&self) -> u64 {
         self.run_ms
     }
+    /// 当前叶轮是否已达到额定寿命进入磨损状态。
     pub fn worn(&self) -> bool {
         self.run_ms >= self.rotor.life_s * 1000
     }
+    /// 叶轮尚未磨损且剩余寿命不超过 1 小时（3,600,000 毫秒）时返回 `true`。
     pub fn wear_warning(&self) -> bool {
         !self.worn() && self.rotor.life_s * 1000 - self.run_ms <= 3_600_000
     }
 
+    /// 推进 `dt_ms` 毫秒并返回发电量、耗汽、排水、余汽与瓶颈状态。
     pub fn advance(&mut self, mut dt_ms: u64, io: &TurbineIo) -> TurbineOut {
         let mut tank = u128::from(io.steam_in_tank_ml) * 1000 + u128::from(self.inlet);
         let up = u128::from(io.upstream_ml_s);

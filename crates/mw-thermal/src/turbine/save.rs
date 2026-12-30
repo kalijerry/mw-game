@@ -1,6 +1,9 @@
+//! [`Turbine`] 的紧凑二进制编解码实现。
+
 use super::*;
 use crate::codec::{Dec, DecodeError, Enc};
 impl Turbine {
+    /// 将汽轮机状态编码为带版本与类型标签的字节序列。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(5);
         // 整机机组的固定叶轮排在普通叶轮后面。
@@ -22,6 +25,7 @@ impl Turbine {
         }
         e.finish()
     }
+    /// 从字节序列解码并校验汽轮机状态。
     pub fn decode(b: &[u8]) -> Result<Self, DecodeError> {
         let mut d = Dec::new(b, 5)?;
         let kind = usize::from(d.byte()?);

@@ -59,6 +59,7 @@ mod command_village;
 mod copper_golem;
 mod core_sample;
 mod cut_codec;
+pub mod datapack;
 mod death;
 mod death_armor;
 #[cfg(test)]

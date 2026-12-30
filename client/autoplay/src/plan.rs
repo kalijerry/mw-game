@@ -3,10 +3,9 @@
 //! 当来源表 `bot.book` 给出有限耗时时复用 [`tree::plan`]；若遇到缺来源或整条路径无解，
 //! 完整版会进一步读取 `mw_play::source_book` 里的整厂工序（`ui.source.plant`）补齐展示。
 
-mod plant;
-
 use crate::tree;
 use mw_autoplay::bot::Bot;
+use mw_autoplay::plan_plant::format_plan_with_plants;
 use mw_stream::StreamConfig;
 use std::path::Path;
 
@@ -33,7 +32,7 @@ pub(crate) fn run_plan(
         tree::plan(&bot, item, 0);
     } else {
         let sources = mw_play::source_book(&bot.items, bot.game.recipes());
-        print!("{}", plant::format_plan_with_plants(&bot, &sources, item));
+        print!("{}", format_plan_with_plants(&bot, &sources, item));
     }
     Ok(())
 }

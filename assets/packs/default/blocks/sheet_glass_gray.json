@@ -1,0 +1,13 @@
+{
+  "base:sheet_glass_gray": {
+    "faces": {
+      "all": "glass_gray"
+    },
+    "inside": {
+      "tint": "#6c727a"
+    },
+    "joins": "sheet",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

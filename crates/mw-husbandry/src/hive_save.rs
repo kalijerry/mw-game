@@ -1,3 +1,5 @@
+//! 蜂箱状态的自包含二进制存档编解码与基因表重映射。
+
 use crate::{
     codec::{flag, read_accs, version, write_accs},
     BeeRules, Hive, Mods, Queen,
@@ -24,6 +26,7 @@ fn schema_record(s: &Schema) -> String {
 }
 
 impl Hive {
+    /// 将蜂箱状态连同在位蜂王的基因表与基因组编码为二进制记录。
     pub fn encode(&self, e: &mut Enc) {
         let m = self.mods;
         e.u8(1)
@@ -50,10 +53,12 @@ impl Hive {
         }
     }
 
+    /// 按存档自带的基因表解码蜂箱状态，无需预先加载数据包。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         Self::read(d, None, &Fallbacks::default(), &mut RewriteLog::default())
     }
 
+    /// 按给定 [`BeeRules`] 解码蜂箱状态，并按 `fb` 将缺失等位基因回退重映射后记入 `log`。
     pub fn decode_for(
         d: &mut Dec,
         r: &BeeRules,
