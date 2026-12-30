@@ -10,6 +10,7 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
     };
     match key.as_ref() {
         "stalled"
+        | "gh_all_stalled"
         | "placed_bad"
         | "placed_need_pond"
         | "placed_need_large_pond"
@@ -62,8 +63,9 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "works_spare" => Tone::Blocked,
         "launch_roll" | "launch_fuel" | "launch_count" | "launch_climb" | "launch_landing"
         | "warp_checking" | "warp_trial" | "warp_charging" | "busy" | "running" | "placed_ok"
-        | "research_ready" => Tone::Running,
+        | "research_ready" | "gh_growing" => Tone::Running,
         "launch_no_rocket"
+        | "gh_some_stalled"
         | "launch_no_fuel"
         | "launch_held"
         | "zone_none"
