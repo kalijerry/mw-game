@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crop_carrot_s1_m",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 128,
+		"height": 128
+	},
+	"elements": [
+		{
+			"name": "crop_carrot_s1_m",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						128,
+						128
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						128,
+						128
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "5e299f33-8073-4fdb-9eec-0122b516912e"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"5e299f33-8073-4fdb-9eec-0122b516912e"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "crop_carrot_s1_m.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "822e1de4-6239-4d30-8e4a-8b1be8777eff",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACW0lEQVR42u3bQU7jQBBA0QKF5ELc/wRcCFjAypIVBRO3q9qd+P3VjIQ06aoXy3GYl4j4CR22VyMAQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAAMAIABIAAEAACQAAIAAEgAASAABAAAkAACAABoOfqZAT79B7x2ePf+Yi4AHCwpbsCWHgegIxD/HcZsvS+l/3uV4DWoTwanOrlv0Wcpz9/R3xlzOw0+kAfBcGW5c8Xu9RfS9/yhjll6/zvRbYOdmQIrcvPWvyW+bxExE/mQasgjIpg7fIzl54xl1UA7j30rUNmgRgJwZrlVyw+Yx5NANZeDbIxjIBgy/kz5pE1g2YAWYPYgmEvCC1XwMyzZ557M4DMoYwwkNZzVi+96qxpALIviz1vhLacr9fiq86YCmCEm6OKIV2fp+fSq3GXAKj+bFzxQCRr+dkff6uvbGUAMh+Ptt5Ebh3e/LVX3cjufV9TDqDiGXnLMtYOdGn5FQvf65NNFwDVX5ised5wz4Cn13jPly+P/pSzO4CeX5suvXP/Gvh8+dVLH+HB1m4AqjFMQ711KZ8WOx/89c/d+pln/KZzCABZEJYGurTg3ssfqaEA9HiHLF3ij7b8oQH0uNJcI5j+fqRfYTvk/wuYFvwd8fUWcf6IuPS86RupX7UAt+0X8xVwAAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
