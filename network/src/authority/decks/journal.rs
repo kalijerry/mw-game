@@ -1,5 +1,6 @@
 //! 载具的方块变化进交接日志：地形少了的方块和载具多了的方块写在同一条记录里，
 //! 崩溃重开后要么都在地上，要么都在车上。姿态不进日志，重放出来的载具停在出发时的位置。
+use super::enemy_ships::salvage::{Change, Wreck};
 use super::works::Work;
 use super::Decks;
 use crate::authority::handoff::Ledger;
@@ -33,6 +34,8 @@ pub(super) enum Delta {
     Garden(SpaceKey, Vec<u8>),
     /// 机器、电力设备和储罐的内容搬到哪、倒掉哪些。
     Works(Vec<Work>),
+    /// 打捞物料从敌舰转入待生成队列，或从队列转入掉落域。
+    Salvage(Change),
 }
 
 fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
@@ -74,6 +77,13 @@ pub(super) fn encode_deltas(deltas: &[Delta]) -> Vec<u8> {
             Delta::Garden(key, note) => {
                 w.u8(5).u32(key.0).bytes(note);
             }
+            Delta::Salvage(Change::Queue(key, wreck)) => {
+                w.u8(6).u32(key.0);
+                wreck.write(&mut w);
+            }
+            Delta::Salvage(Change::Release((x, z))) => {
+                w.u8(7).u32(0).coords([*x, 0, *z]);
+            }
             Delta::Works(works) => {
                 w.u8(4).u32(works.len() as u32);
                 works.iter().for_each(|work| work.write(&mut w));
@@ -103,6 +113,11 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
                     .collect::<Result<_, _>>()?,
             ),
             5 => Delta::Garden(key, r.bytes()?.to_vec()),
+            6 => Delta::Salvage(Change::Queue(key, Wreck::read(&mut r)?)),
+            7 => {
+                let [x, _, z] = r.coords()?;
+                Delta::Salvage(Change::Release((x, z)))
+            }
             _ => return Err("载具变化的种类不认识".into()),
         });
     }
@@ -166,6 +181,11 @@ impl AuthorityState {
         };
         let logged = self.log_parts(ledger, who, Handoff::None, parts, receipt)?;
         self.decks.rev = pre + 1;
+        for d in deltas {
+            if let Delta::Salvage(change) = d {
+                self.decks.enemies.apply_salvage(change);
+            }
+        }
         if edits.is_empty() {
             return Ok(logged);
         }
@@ -251,6 +271,7 @@ impl Decks {
                 Delta::Ring(key, note) => self.replay_ring(key, note, blocks)?,
                 // 归工厂，`redo` 里已经搬过。
                 Delta::Works(_) => {}
+                Delta::Salvage(change) => self.enemies.apply_salvage(change),
             }
         }
         self.forget_yard();
