@@ -93,7 +93,7 @@ pub fn validate_surface_site_spec(spec: &SurfaceSiteSpec) -> Vec<SpecIssue> {
         .margin
         .checked_mul(2)
         .and_then(|twice| spec.cell.checked_sub(twice));
-    if inner.map_or(true, |w| w <= 0) {
+    if inner.is_none_or(|w| w <= 0) {
         issues.push(SpecIssue::NonPositiveInnerSpan(kind));
     }
     if spec.present_permille > 10_000 {

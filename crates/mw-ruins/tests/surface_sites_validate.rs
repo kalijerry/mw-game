@@ -190,6 +190,21 @@ fn verify_anchor_admission_checks_biome_elevation_and_theme() {
     );
     assert_eq!(
         verify_anchor_admission(&ok_monument, &land, &taiga, seed),
+        Err(AdmissionRejection::TerrainHeightMismatch {
+            anchor_y: SEA_LEVEL - 12,
+            sampled_y: SEA_LEVEL + 5,
+        })
+    );
+    let dry_monument = make_anchor(
+        SurfaceStructureKind::OceanMonument,
+        0,
+        SEA_LEVEL + 5,
+        0,
+        0,
+        None,
+    );
+    assert_eq!(
+        verify_anchor_admission(&dry_monument, &land, &taiga, seed),
         Err(AdmissionRejection::ElevationDisallowed {
             ground: SEA_LEVEL + 5,
             sea_level: SEA_LEVEL,
