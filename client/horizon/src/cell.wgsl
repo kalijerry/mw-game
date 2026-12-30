@@ -74,6 +74,34 @@ fn crown_span(crown: Crown, foot: f32, off: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(base + rim, top - min(floor(radius2 * 0.42), crown.thick));
 }
 
+// 树干离格边至少 1.5 格，遮蔽到达格边之前归零，换取样格时不会跳变。
+fn crown_cover(crown: Crown, local: vec2<f32>) -> f32 {
+    let off = local - crown.trunk;
+    return smoothstep(1.0, 5.0, crown.top) * (1.0 - smoothstep(0.18, 2.25, dot(off, off)));
+}
+
+// 只在真正碰到地面时估算林影。取沿太阳方向挪过的树冠样本，影子便落在背阳侧。
+fn forest_shade(cell: vec2<i32>, crown: Crown, local: vec2<f32>, footprint: f32) -> f32 {
+    // 一个像素覆盖的地面大过软影时收起细节，免得远处的林间亮暗随像素抖动。
+    let resolved = 1.0 - smoothstep(0.75, 2.0, footprint);
+    if (resolved <= 0.0) { return 1.0; }
+    let under = crown_cover(crown, local);
+    let day = smoothstep(0.08, 0.30, u.sun.y);
+    var projected = 0.0;
+    if (day > 0.0) {
+        // 用代表性树冠高度估长度，压短低太阳时的长影；每片元最多补读一次树冠。
+        let probe = local + u.sun.xz * (3.2 / max(u.sun.y, 0.68));
+        let offset = floor(probe / u.field.z);
+        let at = cell + vec2<i32>(offset);
+        if (all(offset == vec2<f32>(0.0))) {
+            projected = crown_cover(crown, probe);
+        } else if (all(vec2<u32>(at) < vec2<u32>(u32(SIZE)))) {
+            projected = crown_cover(crown_of(at), probe - offset * u.field.z);
+        }
+    }
+    return 1.0 - max(0.15 * under, 0.27 * day * projected) * resolved;
+}
+
 // 格里碰上的一面。
 struct Struck {
     found: bool,
@@ -134,7 +162,6 @@ fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>,
             // 粗看时整格是一团树冠。
             let span = crown_span(crown, foot, select(off, vec2<f32>(0.5), size >= u.field.z));
             let leaves = crossing(vec2<f32>(max(span.x, top), span.y), y0, y1, climb, t);
-            if (span.x > top) { shade = 0.69; }
             if (leaves.t >= 0.0 && (hit.t < 0.0 || leaves.t <= hit.t)) {
                 hit = leaves;
                 kind = 2u;
@@ -151,6 +178,7 @@ fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>,
             }
         }
         if (hit.t >= 0.0) {
+            if (kind == 0u) { shade = forest_shade(cell, crown, from_ + way * hit.t, hit.t * pixel); }
             var face = vec3<f32>(0.0, select(1.0, -1.0, climb > 0.0 && !hit.from_side), 0.0);
             if (hit.from_side && came == 0) { face = vec3<f32>(-sign(d.x), 0.0, 0.0); }
             if (hit.from_side && came == 1) { face = vec3<f32>(0.0, 0.0, -sign(d.y)); }
