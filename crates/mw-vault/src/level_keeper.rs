@@ -143,6 +143,20 @@ impl LevelKeeper {
         self.rules.is_empty()
     }
 
+    /// 按 `(Medium, Key)` 升序遍历全部规则及其当前迟滞状态。
+    pub fn iter(&self) -> impl Iterator<Item = (&LevelRule, LevelState)> {
+        self.rules.values().map(|(rule, state)| (rule, *state))
+    }
+
+    /// 读档恢复单条规则及其迟滞状态；规则不合法时返回 `false` 且不修改原状态。
+    pub fn restore(&mut self, rule: LevelRule, state: LevelState) -> bool {
+        if !rule.is_valid() {
+            return false;
+        }
+        self.rules.insert((rule.medium, rule.key), (rule, state));
+        true
+    }
+
     /// 对单条规则执行一次水位评估并更新其内部迟滞状态。
     pub fn tick_one(
         &mut self,
