@@ -111,7 +111,7 @@ pub fn button_state(out: &mut DrawList, rect: Rect, label: &str, state: ButtonSt
         return;
     }
     let active_hover = state.hover && state.enabled;
-    let active_press = state.pressed && state.enabled;
+    let active_press = (state.pressed || out.held(rect)) && state.enabled;
     let highlight = state.enabled && (active_hover || active_press || state.active);
     let elem = if !state.enabled {
         "button_disabled"

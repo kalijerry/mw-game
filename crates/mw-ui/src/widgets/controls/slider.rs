@@ -156,6 +156,10 @@ pub fn slider_with_ticks(
     } else {
         Radius::R4.corners()
     };
+    // 焦点框画在滑钮下面，内圈线不横穿滑钮。
+    if focused && enabled {
+        draw_double_focus_ring(out, rect, Radius::R2.corners(), tokens);
+    }
     out.skin("toggle_knob", thumb, |out| {
         out.fill_rounded(
             thumb,
@@ -193,9 +197,6 @@ pub fn slider_with_ticks(
             },
             Align::Right,
         );
-    }
-    if focused && enabled {
-        draw_double_focus_ring(out, rect, Radius::R2.corners(), tokens);
     }
     crate::draw::hint_slider(out, rect, f, value_text, enabled, hover, focused);
 }
