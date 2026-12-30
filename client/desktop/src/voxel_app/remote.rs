@@ -150,6 +150,10 @@ impl Play {
             quest_link: Default::default(),
             thread_auto: settings.thread_auto,
             command: Default::default(),
+            #[cfg(feature = "factory")]
+            demo: None,
+            #[cfg(feature = "factory")]
+            demo_key_up: None,
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         let _ = preset_note;
