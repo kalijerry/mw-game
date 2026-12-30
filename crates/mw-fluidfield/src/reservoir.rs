@@ -17,7 +17,9 @@ pub struct Reservoir {
 /// 泥浆配方，两种比重。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mud {
+    /// 轻质泥浆，比重为 115。
     Light,
+    /// 重质泥浆，比重为 145。
     Heavy,
 }
 
@@ -40,8 +42,11 @@ pub const METRES_PER_CYCLE: u32 = 200;
 /// 钻头种类，对应由浅到深的三段地层。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Bit {
+    /// 浅层软地层钻头（深度 0 至 1199 米）。
     Soft,
+    /// 中层钻头（深度 1200 至 2199 米）。
     Medium,
+    /// 深层硬地层钻头（深度 2200 米及以上）。
     Hard,
 }
 
@@ -162,8 +167,11 @@ pub const FRACTURE_BOOST_CYCLES: u32 = 60;
 /// 井口一个周期采出的液量，分成油、气、水，毫升。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stream {
+    /// 采出的原油量，毫升。
     pub oil: u32,
+    /// 采出的伴生气量，毫升。
     pub gas: u32,
+    /// 采出的水量，毫升。
     pub water: u32,
 }
 
