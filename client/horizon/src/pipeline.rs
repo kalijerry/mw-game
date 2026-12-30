@@ -19,6 +19,7 @@ pub(crate) struct Uniforms {
     pub(crate) sky_side: [f32; 4],
     pub(crate) main_light: [f32; 4],
     pub(crate) detail: [f32; 4],
+    pub(crate) rings: [f32; 4],
 }
 
 pub(crate) struct Pipeline {
@@ -52,12 +53,16 @@ pub fn source(samples: u32, early: bool) -> String {
     format!(
         "@group(0) @binding(1) var depth: {kind};\n\
          fn depth_at(p: vec2<i32>) -> f32 {{ return textureLoad(depth, p, 0); }}\n\
-         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}\n{}\n{}\n{}",
+         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}\n{}\n{}",
         mw_graphics::effect::WATER_BODY,
         include_str!("cell.wgsl"),
-        shader,
-        include_str!("water.wgsl"),
-    )
+        shader
+    ) + "\n"
+        + include_str!("rings.wgsl")
+        + "\n"
+        + include_str!("aerial.wgsl")
+        + "\n"
+        + include_str!("water.wgsl")
 }
 
 impl Pipeline {
