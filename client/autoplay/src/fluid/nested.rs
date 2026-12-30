@@ -32,14 +32,15 @@ impl Layout {
             let end = if link.west {
                 let first = x + 1;
                 self.pieces.extend(
-                    (first + 1..link.source[0]).rev().map(|x| add_pipe([x, y, z])),
+                    (first + 1..link.source[0])
+                        .rev()
+                        .map(|x| add_pipe([x, y, z])),
                 );
                 self.arrows.push([first, y, z]);
                 [first, y, z]
             } else {
-                self.pieces.extend(
-                    (link.source[2] + 1..z - 1).map(|z| add_pipe([x, y, z])),
-                );
+                self.pieces
+                    .extend((link.source[2] + 1..z - 1).map(|z| add_pipe([x, y, z])));
                 [x, y, z - 1]
             };
             ends.push(add_pipe(end));

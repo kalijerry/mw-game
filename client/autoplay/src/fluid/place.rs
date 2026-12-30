@@ -46,7 +46,8 @@ impl Bot {
             let link = i.checked_sub(first_link).map(|n| plan.links[n]);
             let done = pit.and_then(|()| {
                 if let Some(link) = link {
-                    return self.branch_covers(origin, link)
+                    return self
+                        .branch_covers(origin, link)
                         .and_then(|()| self.place_firmly(item, at));
                 }
                 match big {
@@ -99,9 +100,10 @@ impl Bot {
         let done = if item == super::vent::FLARE {
             // 立管在朝机器这一排的那一侧。
             let filler = self.filler();
-            let pipe = plan.vents.iter().find(|v| {
-                v.0[0] == d[0] && v.0[1] == d[1] && (v.0[2] - d[2]).abs() == 1
-            });
+            let pipe = plan
+                .vents
+                .iter()
+                .find(|v| v.0[0] == d[0] && v.0[1] == d[1] && (v.0[2] - d[2]).abs() == 1);
             filler.and_then(|f| {
                 let z = pipe.ok_or("火炬旁边没有立管")?.0[2] - d[2];
                 let under = at.offset([0, 0, z]);

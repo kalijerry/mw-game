@@ -115,7 +115,10 @@ impl Bot {
             .sides
             .iter()
             .map(|s| {
-                let east = s.nested.as_ref().map_or(0, |s| s.stages.len() as i32 * step);
+                let east = s
+                    .nested
+                    .as_ref()
+                    .map_or(0, |s| s.stages.len() as i32 * step);
                 (s.join, s.stages.len(), east)
             })
             .collect();
@@ -209,10 +212,9 @@ impl Bot {
         let single = |s: &Stage| self.footprint(&s.machine).len() == 1;
         line.sides.len() <= 1
             && drive::fits(&line.main)
-            && line
-                .sides
-                .iter()
-                .all(|s| s.nested.is_none() && drive::fits(&s.stages) && s.stages.iter().all(single))
+            && line.sides.iter().all(|s| {
+                s.nested.is_none() && drive::fits(&s.stages) && s.stages.iter().all(single)
+            })
     }
 
     fn steam_layout(&self, line: &Plan) -> Layout {

@@ -6,21 +6,9 @@ use super::*;
 fn a_secondary_feed_uses_its_parent_run_count_and_avoids_a_cycle() {
     let fluids = vec![
         recipe("air_pump", &[], &[], &[("air", 1000)], &[]),
-        recipe(
-            "separator",
-            &[],
-            &[],
-            &[("fuel", 500), ("gas", 500)],
-            &[],
-        ),
+        recipe("separator", &[], &[], &[("fuel", 500), ("gas", 500)], &[]),
         recipe("water_pump", &[], &[], &[("water", 500)], &[]),
-        recipe(
-            "recycle",
-            &[],
-            &[("component", 1)],
-            &[("wash", 1000)],
-            &[],
-        ),
+        recipe("recycle", &[], &[("component", 1)], &[("wash", 1000)], &[]),
         recipe("washer", &[("water", 500)], &[], &[("wash", 500)], &[]),
         recipe(
             "mixer",

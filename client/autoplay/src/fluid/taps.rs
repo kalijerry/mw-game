@@ -10,7 +10,11 @@ impl Bot {
     /// 版面里主格的顺序是支线在前，和这里一致。返回管的位置和罐号。
     pub(super) fn taps(&self, line: &Plan, plan: &Layout) -> Vec<([i32; 3], u8, bool)> {
         let stages = line.sides.iter().flat_map(|side| {
-            let nested = side.nested.iter().flat_map(|s| &s.stages).map(|s| (s, true));
+            let nested = side
+                .nested
+                .iter()
+                .flat_map(|s| &s.stages)
+                .map(|s| (s, true));
             nested.chain(side.stages.iter().map(|s| (s, false)))
         });
         stages
