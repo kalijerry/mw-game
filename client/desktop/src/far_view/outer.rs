@@ -27,23 +27,7 @@ impl Outer {
                 while let Ok((center, cancel)) = asked.recv() {
                     let expired = || cancel.load(Ordering::Relaxed);
                     let rings = sampler.sample(center, expired, |x, z| {
-                        let (y, block) = terrain.column(x, z);
-                        let water = block.ends_with("water");
-                        if water {
-                            return (y as f32 + 0.7, None);
-                        }
-                        let color = {
-                            let base = colors.of(block);
-                            if let Some((_, leaves)) = terrain.far_tree(x - 2, z - 2, 4) {
-                                let canopy = colors.of(leaves);
-                                std::array::from_fn(|i| {
-                                    ((u16::from(base[i]) + u16::from(canopy[i]) * 2) / 3) as u8
-                                })
-                            } else {
-                                base
-                            }
-                        };
-                        (y as f32 + 1., Some(color))
+                        outer_column(&terrain, &colors, x, z)
                     });
                     if done.send(rings).is_err() {
                         break;
@@ -94,6 +78,41 @@ impl Outer {
     pub fn covers(&self, at: Point) -> bool {
         self.loaded.is_some_and(|c| !moved(at, c, 959))
     }
+}
+
+fn outer_column(
+    terrain: &FarTerrain,
+    colors: &BlockColors,
+    x: Coord,
+    z: Coord,
+) -> (f32, Option<[u8; 3]>) {
+    let (y, block) = terrain.column(x, z);
+    if block.ends_with("water") {
+        return (y as f32 + 0.7, None);
+    }
+    let floor = y as f32 + 1.;
+    let base = colors.of(block);
+    let Some((tree, leaves)) = terrain.far_tree(x - 2, z - 2, 4) else {
+        return (floor, Some(base));
+    };
+
+    // 先命中树冠才复查一处。偏移锁在世界坐标上，三层采样共用。
+    let canopy = colors.of(leaves).map(u16::from);
+    // 单株只给出林缘地色；多点命中才抬高整片林冠，并限制上沿的起伏。
+    let (lift, cover, canopy) = match terrain.far_tree(x + 10, z - 10, 4) {
+        Some((neighbor, leaves)) => {
+            let other = colors.of(leaves);
+            let average = std::array::from_fn(|i| (canopy[i] + u16::from(other[i])) / 2);
+            let lift = ((tree.rise + neighbor.rise) as f32 * 0.5).min(14.) * 0.55;
+            (lift, 15, average)
+        }
+        None => (0., 7, canopy),
+    };
+    let color = std::array::from_fn(|i| {
+        let ground = u16::from(base[i]) * (20 - cover);
+        ((ground + canopy[i] * cover) / 20) as u8
+    });
+    (floor + lift, Some(color))
 }
 
 fn moved(at: Point, center: Point, limit: u64) -> bool {

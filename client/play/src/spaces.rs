@@ -8,6 +8,7 @@
 mod aim;
 mod armor_draw;
 mod bodies;
+mod build_silhouettes;
 mod draw;
 mod edit;
 mod fall;
@@ -116,8 +117,8 @@ pub(crate) struct SpaceHost {
     landmarks: Option<mw_landmark::Landmarks>,
     /// `"frontier"` 预设的高塔与奇观远景轮廓。
     frontier: frontier_landmarks::FrontierLandmarks,
-    /// 默认预设下自然小村的远景轮廓。
-    hamlets: hamlet_landmarks::HamletLandmarks,
+    /// 默认预设下自然小村轮廓与中景石桥。
+    hamlets: hamlet_landmarks::DefaultLandmarks,
     looks: look::Looks,
     /// 方块变过、有造型的机器要重数的区块。
     restaged: BTreeSet<(SpaceKey, ChunkPos)>,
@@ -148,6 +149,8 @@ pub(crate) struct SpaceHost {
     /// 自己的身体怎么站，第三人称、影子和倒影用。
     footing: Footing,
     stance: Option<stance::Stance>,
+    /// 这一局亲自确认过的建造格及其远景。
+    pub(crate) build_silhouettes: build_silhouettes::BuildSilhouettes,
 }
 
 impl SpaceHost {

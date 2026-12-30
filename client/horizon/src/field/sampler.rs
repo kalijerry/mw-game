@@ -1,14 +1,27 @@
-//! 按行复用超远景原始样本，过期请求只留下已完成的行。
+//! 循环复用超远景已打包的样本，过期请求只留下已完成的行。
 
-use super::{sampler_threads, Cell, Coord, Field, CELL, SIZE};
+use super::{sampler_threads, Cell, Coord, Field, PackedCell, CELL, SIZE};
 
-/// 一个世界的原始采样图。按世界行号循环存放，取消后仍可复用已算完的行。
+const STEP: Coord = CELL as Coord;
+
+fn ring_start(at: Coord) -> usize {
+    at.div_euclid(STEP).rem_euclid(SIZE as Coord) as usize
+}
+
+/// 一个世界的采样图。按世界行号和列号循环存放，取消后仍可复用已算完的行。
 pub struct Sampler {
-    pub(super) origins: Vec<Option<[Coord; 2]>>,
-    pub(super) cells: Vec<Cell>,
+    origins: Vec<Option<[Coord; 2]>>,
+    cells: Vec<PackedCell>,
 }
 
 impl Sampler {
+    pub(super) fn new() -> Self {
+        Self {
+            origins: vec![None; SIZE],
+            cells: vec![PackedCell::EMPTY; SIZE * SIZE],
+        }
+    }
+
     /// 按对齐的世界坐标复用交叠格。相同坐标的取样结果必须与窗口位置无关。
     pub fn recenter(
         &mut self,
@@ -18,84 +31,90 @@ impl Sampler {
         self.recenter_until(origin, || false, column).unwrap()
     }
 
-    /// 请求过期时停止取样，不交付半张图。换世界或更改取样规则时须重建采样器。
+    /// 请求过期时停止取样和组图，不交付半张图。换世界或更改取样规则时须重建采样器。
     pub fn recenter_until(
         &mut self,
         origin: [Coord; 2],
         expired: impl Fn() -> bool + Sync,
         column: impl Fn(Coord, Coord) -> Cell + Sync,
     ) -> Option<Field> {
-        let step = Coord::from(CELL);
-        let start = origin[1].div_euclid(step).rem_euclid(SIZE as Coord) as usize;
+        if expired() {
+            return None;
+        }
+        let start = origin.map(ring_start);
         // 轮流分行，沿南北移动时，新露出的窄条也能由所有线程分担。
         let threads = sampler_threads();
         let mut bands: Vec<Vec<_>> = (0..threads).map(|_| Vec::new()).collect();
-        let rows = self.cells.chunks_mut(SIZE).zip(&mut self.origins);
+        let rows = self.cells.chunks_exact_mut(SIZE).zip(&mut self.origins);
         for (i, (row, old)) in rows.enumerate() {
-            let j = (i + SIZE - start) % SIZE;
-            let at = [origin[0], origin[1] + j as Coord * step];
+            let j = (i + SIZE - start[1]) % SIZE;
+            let at = [origin[0], origin[1] + j as Coord * STEP];
             if *old != Some(at) {
                 bands[i % threads].push((row, old, at));
             }
         }
-        let (expired, column) = (&expired, &column);
-        let complete = std::thread::scope(|scope| {
-            let mut jobs = Vec::new();
-            for band in bands.into_iter().filter(|b| !b.is_empty()) {
-                jobs.push(scope.spawn(move || {
-                    let mut pending = [band[0].0[0]; SIZE];
-                    for (row, old, at) in band {
-                        if !update_row(row, *old, at, &mut pending, expired, column) {
-                            return false;
-                        }
-                        *old = Some(at);
-                    }
-                    true
-                }));
+        let update = |band: Vec<Row<'_>>| {
+            let mut pending = [PackedCell::EMPTY; SIZE];
+            for (row, old, at) in band {
+                if !update_row(row, *old, at, &mut pending, &expired, &column) {
+                    return false;
+                }
+                *old = Some(at);
             }
-            jobs.into_iter().all(|job| job.join().unwrap())
-        });
-        if !complete || expired() {
-            return None;
+            true
+        };
+        let mut active = bands.into_iter().filter(|band| !band.is_empty());
+        if let Some(first) = active.next() {
+            let complete = std::thread::scope(|scope| {
+                let workers: Vec<_> = active.map(|band| scope.spawn(|| update(band))).collect();
+                let mut complete = update(first);
+                for worker in workers {
+                    complete &= worker.join().unwrap();
+                }
+                complete
+            });
+            if !complete {
+                return None;
+            }
         }
-        // 恢复从北到南的顺序。水色邻域在窗口边缘截断，仍须整图重算。
-        let (tail, head) = self.cells.split_at(start * SIZE);
-        Some(Field::assemble(origin, head.iter().chain(tail).copied()))
+        // 恢复从北到南、从西到东的顺序。水色邻域仍按当前窗口边缘截断。
+        let (tail, head) = self.cells.split_at(start[1] * SIZE);
+        let rows = head.chunks_exact(SIZE).chain(tail.chunks_exact(SIZE));
+        Field::assemble(origin, rows, start[0], &expired)
     }
 }
 
-// 每个线程只暂存一行的新格。补齐之前不覆盖旧行，折返时原数据仍有效。
+type Row<'a> = (&'a mut [PackedCell], &'a mut Option<[Coord; 2]>, [Coord; 2]);
+
+// 新格全部取样成功才替换旧格。交叠格留在循环缓冲的原位置。
 fn update_row(
-    row: &mut [Cell],
+    row: &mut [PackedCell],
     old: Option<[Coord; 2]>,
     at: [Coord; 2],
-    pending: &mut [Cell; SIZE],
+    pending: &mut [PackedCell; SIZE],
     expired: &impl Fn() -> bool,
     column: &impl Fn(Coord, Coord) -> Cell,
 ) -> bool {
-    let step = Coord::from(CELL);
     let shift = old
         .filter(|p| p[1] == at[1])
         .and_then(|p| at[0].checked_sub(p[0]))
-        .filter(|d| d % step == 0)
-        .map_or(SIZE as Coord, |d| d / step);
+        .filter(|d| d % STEP == 0)
+        .map_or(SIZE as Coord, |d| d / STEP);
     let n = shift.unsigned_abs().min(SIZE as u64) as usize;
-    if n == 0 {
-        return true;
-    }
     let first = if shift > 0 { SIZE - n } else { 0 };
-    for (i, cell) in pending[..n].iter_mut().enumerate() {
-        if i % 32 == 0 && expired() {
+    let z = at[1] + STEP / 2;
+    for (block, pending) in pending[..n].chunks_mut(32).enumerate() {
+        if expired() {
             return false;
         }
-        let x = at[0] + (first + i) as Coord * step + step / 2;
-        *cell = column(x, at[1] + step / 2);
+        let x = at[0] + (first + block * 32) as Coord * STEP;
+        for (i, cell) in pending.iter_mut().enumerate() {
+            *cell = PackedCell::new(column(x + i as Coord * STEP + STEP / 2, z));
+        }
     }
-    if shift > 0 {
-        row.copy_within(n.., 0);
-    } else {
-        row.copy_within(..SIZE - n, n);
-    }
-    row[first..first + n].copy_from_slice(&pending[..n]);
+    let (tail, head) = row.split_at_mut((ring_start(at[0]) + first) % SIZE);
+    let split = n.min(head.len());
+    head[..split].copy_from_slice(&pending[..split]);
+    tail[..n - split].copy_from_slice(&pending[split..n]);
     true
 }

@@ -93,17 +93,23 @@ impl Stage for LateTerrainStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
-        for z in oz..oz + SIZE {
-            for x in ox..ox + SIZE {
-                let h = ctx.height.surface(ctx.seed, x, z);
-                let biome = ctx.climate.biome(ctx.seed, x, z);
-                let lo = h - DEEP_FROM;
-                let hi = h.max(SEA_LEVEL) + 3;
-                if oy + SIZE > lo && oy <= hi {
-                    self.banded(ctx, chunk, (x, z), h);
-                }
-                if oy + SIZE > h - 3 && oy <= hi {
-                    self.surface(ctx, chunk, (x, z), h, biome);
+        let outside = ctx
+            .height
+            .surface_bounds(ctx.seed, ox, oz)
+            .is_some_and(|(low, high)| {
+                oy + SIZE <= low - DEEP_FROM + 1 || oy > high.max(SEA_LEVEL) + 3
+            });
+        if !outside {
+            for z in oz..oz + SIZE {
+                for x in ox..ox + SIZE {
+                    let h = ctx.height.surface(ctx.seed, x, z);
+                    if oy + SIZE > h - DEEP_FROM + 1 && oy <= h - MID_FROM {
+                        self.banded(ctx, chunk, (x, z), h);
+                    }
+                    if oy + SIZE > h - 3 && oy <= h.max(SEA_LEVEL) + 3 {
+                        let biome = ctx.climate.biome(ctx.seed, x, z);
+                        self.surface(ctx, chunk, (x, z), h, biome);
+                    }
                 }
             }
         }
@@ -151,10 +157,11 @@ impl LateTerrainStage {
         };
         // 崖壁与峡谷壁：地表三层换成峭岩外观层。
         let step = |dx: i64, dz: i64| h - ctx.height.surface(ctx.seed, x + dx, z + dz);
-        let drop = [step(1, 0), step(-1, 0), step(0, 1), step(0, -1)]
-            .into_iter()
-            .max()
-            .unwrap_or(0);
+        let drop = if h >= SEA_LEVEL {
+            step(1, 0).max(step(-1, 0)).max(step(0, 1)).max(step(0, -1))
+        } else {
+            0
+        };
         let wall = drop >= CLIFF_STEP - i64::from(biome == Biome::RedSand);
         if crag_allowed(wall && h > SEA_LEVEL) {
             for y in h - 2..=h {
@@ -175,12 +182,9 @@ impl LateTerrainStage {
             swap(chunk, h - 1, b.hardpan);
         }
         let depth = (SEA_LEVEL - h).clamp(0, i64::from(u8::MAX)) as u8;
-        let near_water = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-            .into_iter()
-            .any(|(dx, dz)| ctx.height.surface(ctx.seed, x + dx, z + dz) < SEA_LEVEL);
         let site = Site {
             water_depth: depth,
-            shore: h >= SEA_LEVEL && near_water,
+            shore: h >= SEA_LEVEL && drop > h - SEA_LEVEL,
             mature_forest: is_forest(biome) && h > SEA_LEVEL,
         };
         if water_lily_ok(&site) && roll(0xC21) < LILY {

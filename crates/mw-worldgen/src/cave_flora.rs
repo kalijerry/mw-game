@@ -129,7 +129,7 @@ impl Stage for CaveFloraStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
-        if oy >= TOP {
+        if oy >= TOP || oy + SIZE <= 3 {
             return;
         }
         let (p, d) = (ctx.palette, &ctx.palette.decor);

@@ -5,7 +5,7 @@ use crate::access::SIZE;
 use crate::climate::{Biome, ClimateSource};
 use crate::province::{LandformProvince, ProvinceSource};
 use crate::terrain::HeightSource;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
@@ -17,9 +17,31 @@ const PER_GENERATION: usize = 4096;
 /// 一个区块列的地表，用到哪一项才算哪一项。下标是 `z * 16 + x`。
 #[derive(Default)]
 struct Tile {
-    heights: OnceLock<Box<[i32; AREA]>>,
+    heights: OnceLock<Heights>,
     biomes: OnceLock<Box<[Biome; AREA]>>,
     provinces: OnceLock<Box<[LandformProvince; AREA]>>,
+}
+
+struct Heights {
+    cells: Box<[i32; AREA]>,
+    bounds: (Coord, Coord),
+}
+
+impl Heights {
+    fn new(x: Coord, z: Coord, of: impl Fn(Coord, Coord) -> i32) -> Self {
+        let mut low = Coord::MAX;
+        let mut high = Coord::MIN;
+        let cells = fill(x, z, |x, z| {
+            let height = of(x, z);
+            low = low.min(Coord::from(height));
+            high = high.max(Coord::from(height));
+            height
+        });
+        Self {
+            cells,
+            bounds: (low, high),
+        }
+    }
 }
 
 type Tiles = HashMap<(i64, i64), Arc<Tile>>;
@@ -110,7 +132,7 @@ impl<'a> Columns<'a> {
 }
 
 /// 逐格算出 `(x, z)` 所在区块列的一项数据。
-fn fill<T>(x: i64, z: i64, of: impl Fn(i64, i64) -> T) -> Box<[T; AREA]> {
+fn fill<T>(x: i64, z: i64, mut of: impl FnMut(i64, i64) -> T) -> Box<[T; AREA]> {
     let (ox, oz) = (x.div_euclid(SIZE) * SIZE, z.div_euclid(SIZE) * SIZE);
     Box::new(std::array::from_fn(|i| {
         let i = i as i64;
@@ -119,11 +141,30 @@ fn fill<T>(x: i64, z: i64, of: impl Fn(i64, i64) -> T) -> Box<[T; AREA]> {
 }
 
 impl HeightSource for Columns<'_> {
+    fn surface_bounds(&self, seed: i64, x: Coord, z: Coord) -> Option<(Coord, Coord)> {
+        // 仅在本次生成已取过该瓦片时读精确边界，避免为无效空间主动分配缓存。
+        if x.rem_euclid(SIZE) == 0 && z.rem_euclid(SIZE) == 0 && seed == self.seed {
+            let dx = x.div_euclid(SIZE) - self.corner.0;
+            let dz = z.div_euclid(SIZE) - self.corner.1;
+            if (0..3).contains(&dx) && (0..3).contains(&dz) {
+                if let Some(heights) = self.near[(dz * 3 + dx) as usize]
+                    .get()
+                    .and_then(|tile| tile.heights.get())
+                {
+                    return Some(heights.bounds);
+                }
+            }
+        }
+        self.height.surface_bounds(seed, x, z)
+    }
+
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64 {
         let direct = |x, z| self.height.surface(seed, x, z);
         let small = |x, z| i32::try_from(direct(x, z)).expect("地表高度在世界坐标范围内");
         match self.find(seed, x, z) {
-            Some((tile, at)) => i64::from(tile.heights.get_or_init(|| fill(x, z, small))[at]),
+            Some((tile, at)) => {
+                Coord::from(tile.heights.get_or_init(|| Heights::new(x, z, small)).cells[at])
+            }
             None => direct(x, z),
         }
     }
