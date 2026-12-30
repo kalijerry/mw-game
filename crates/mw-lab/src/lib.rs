@@ -11,11 +11,6 @@ pub use session::{Experiment, Session};
 /// 已登记的实验。新实验在这里加一行，实现放在自己的包里。
 pub const EXPERIMENTS: &[Experiment] = &[
     Experiment {
-        id: "far-horizon",
-        title: "超远视距",
-        summary: "能看到两公里外的地形轮廓。远处的树是估出来的轮廓，不显示建筑。",
-    },
-    Experiment {
         id: "upscale-general",
         title: "通用超分测试",
         summary: "按 50% 比例绘制并显示超分耗时。按 F3+Y 开关测试，关闭后恢复原画质设置。",
