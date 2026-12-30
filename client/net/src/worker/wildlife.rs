@@ -35,7 +35,9 @@ impl Worker {
         self.decks = Default::default();
         self.source.clear_cache();
         self.barriers.clear();
-        if let Some(fetcher) = &mut self.fetcher {
+        // 首次入场前没有旧场景的下载任务，保留已经排队的区块需求。
+        let has_entered = self.presence.spawn_serial != 0;
+        if let Some(fetcher) = self.fetcher.as_mut().filter(|_| has_entered) {
             let _ = fetcher.ask.send(super::fetcher::Ask::Clear);
             // 已经交回、还没装的是旧场景的。装进来的若是“没有变化”，这一块就再也不会报给主线程。
             while fetcher.done.try_recv().is_ok() {}

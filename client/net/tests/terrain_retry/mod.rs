@@ -1,6 +1,9 @@
-//! 进程内直传时一次解码失败，不应丢失静止玩家的区块需求。
+//! 进程内会话应保留静止玩家已经发出的区块需求。
+
+mod unreadable;
 
 use super::*;
+use mw_net::ChunkStats;
 use mw_world::{BlockId, BlockRegistry};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -89,11 +92,9 @@ fn local_neighbor_is_retried_after_a_scene_decode_failure() {
         matches!(event, SessionEvent::Spawn { .. })
     });
 
-    let start = Instant::now();
-    while session.chunk_stats().since_entry.is_none() {
-        assert!(start.elapsed() < Duration::from_secs(10), "下载任务未入场");
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    wait_for_stats(&session, "下载任务入场", |stats| {
+        stats.since_entry.is_some()
+    });
 
     // 只请求这一次。既不移动玩家，也不靠下一帧重新报需求。
     source.try_generate(NEIGHBOR);
@@ -107,4 +108,81 @@ fn local_neighbor_is_retried_after_a_scene_decode_failure() {
     assert!(blocks.failed.load(Ordering::Relaxed));
     let stats = session.chunk_stats();
     assert_eq!((stats.asked, stats.failed, stats.received), (2, 1, 1));
+}
+
+#[test]
+fn local_neighbor_requested_before_connect_is_delivered_after_spawn() {
+    let rig = rig_with(&[NEIGHBOR]);
+    let (source, wanted) = RemoteChunkSource::pair();
+    source.try_generate(NEIGHBOR);
+    let session = NetSession::connect_local(
+        LocalConfig {
+            service: rig.auth.clone(),
+            ticket: TICKET,
+            expected_packs: PackRequirements::empty(ENGINE_VERSION),
+        },
+        rig.blocks.clone(),
+        source,
+        wanted,
+    );
+
+    let mut spawned = false;
+    wait(&session, "入场后交付预先请求的邻块", |event| match event {
+        SessionEvent::Spawn { .. } => {
+            spawned = true;
+            false
+        }
+        SessionEvent::ChunkUpdated { pos, .. } if *pos == NEIGHBOR => {
+            assert!(spawned, "邻块应在落点之后交付");
+            true
+        }
+        _ => false,
+    });
+    let stats = session.chunk_stats();
+    assert_eq!((stats.asked, stats.received), (1, 1));
+}
+
+#[test]
+fn local_neighbor_temporarily_rejected_is_retried_without_movement() {
+    let rig = rig_with(&[NEIGHBOR]);
+    let session = join(&rig, TICKET);
+    wait(&session, "落点", |event| {
+        matches!(event, SessionEvent::Spawn { .. })
+    });
+    wait_for_stats(&session, "下载任务入场", |stats| {
+        stats.since_entry.is_some()
+    });
+
+    let player = PlayerId(1);
+    rig.grants.set_visible(player, NEIGHBOR, false).unwrap();
+    session.chunk_source().try_generate(NEIGHBOR);
+    let denied = wait_for_stats(&session, "邻块被拒绝", |stats| stats.rejected > 0);
+    assert_eq!((denied.received, denied.unreadable), (0, 0));
+
+    rig.grants.set_visible(player, NEIGHBOR, true).unwrap();
+    wait(
+        &session,
+        "恢复授权后交付邻块",
+        |event| matches!(event, SessionEvent::ChunkUpdated { pos, .. } if *pos == NEIGHBOR),
+    );
+    assert_eq!(session.chunk_stats().unreadable, 0);
+}
+
+fn wait_for_stats(
+    session: &NetSession,
+    what: &str,
+    done: impl Fn(&ChunkStats) -> bool,
+) -> ChunkStats {
+    let start = Instant::now();
+    loop {
+        let stats = session.chunk_stats();
+        if done(&stats) {
+            return stats;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "没等到{what}：{stats:?}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }

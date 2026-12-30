@@ -20,6 +20,7 @@ struct Rig {
     _home: tempfile::TempDir,
     auth: Arc<AuthorityService>,
     blocks: Arc<Registry>,
+    grants: AuthorityGrants,
 }
 
 fn rig() -> Rig {
@@ -51,11 +52,12 @@ fn rig_with(extra: &[ChunkPos]) -> Rig {
     grants
         .grant(hash_ticket(&TICKET), PlayerId(1), 1, HOME)
         .unwrap();
-    let auth = AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap();
+    let auth = AuthorityService::open(AuthorityConfig::new(dir, grants.clone())).unwrap();
     Rig {
         _home: home,
         auth,
         blocks: Arc::new(blocks),
+        grants,
     }
 }
 
