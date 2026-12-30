@@ -173,3 +173,38 @@ fn preview_requires_the_current_gear_slot_and_its_snapshot() {
         Err(SmithingPreviewReject::Rule(SmithingReject::MissingGear))
     );
 }
+
+#[test]
+fn rule_preview_rejections_use_the_active_ui_language() {
+    use mw_ui::i18n::{build_localizer, with_override};
+
+    let gear = armor();
+    let mut state = station(
+        &gear,
+        "base:trim_template_spire",
+        "base:trim_material_verdigris",
+    );
+    state.toggle_mode();
+
+    let unavailable = state.preview_with_rules(None, true, &[]).unwrap_err();
+    assert_eq!(unavailable, SmithingPreviewReject::MissingGearSnapshot);
+    let not_trimmable = state
+        .preview_with_rules(Some(&gear), false, &[])
+        .unwrap_err();
+    assert_eq!(
+        not_trimmable,
+        SmithingPreviewReject::Rule(SmithingReject::NotTrimmable)
+    );
+
+    with_override(build_localizer("zh_cn", &[]), || {
+        assert_eq!(unavailable.hint(), "暂时无法读取槽内装备，稍后重试");
+        assert_eq!(not_trimmable.hint(), "这件装备无法添加纹饰");
+    });
+    with_override(build_localizer("en_us", &[]), || {
+        assert_eq!(
+            unavailable.hint(),
+            "Gear details are unavailable. Try again shortly."
+        );
+        assert_eq!(not_trimmable.hint(), "This gear cannot be trimmed.");
+    });
+}
