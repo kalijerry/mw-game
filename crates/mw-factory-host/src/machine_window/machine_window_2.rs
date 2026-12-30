@@ -227,6 +227,9 @@ impl FactoryState {
         } else {
             (reason, reason_item)
         };
+        let (reason, reason_item) = self
+            .forming_reason(pos)
+            .map_or((reason, reason_item), |(code, detail)| (code, Some(detail)));
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         let process = self.process_window(pos);
         let (progress, state, reason, reason_item, feed) = self

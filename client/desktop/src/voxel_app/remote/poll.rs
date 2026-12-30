@@ -39,6 +39,7 @@ impl Play {
             // 叠加层下一帧按新的活动维度换小地图与路标。
             Applied::DimensionChanged => {
                 self.peers.dimension_changed();
+                self.moving.clear_remote_pose_history();
                 return;
             }
             Applied::Players { players, received } => {

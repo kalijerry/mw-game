@@ -67,6 +67,9 @@ impl ProcessSite {
             for p in &u.ports {
                 w.pos(p.pos).u8(kind_to_u8(p.kind)).u8(p.index);
             }
+            if let Some(forming) = &u.forming {
+                forming.save(&mut w);
+            }
             if let Some(tower) = &u.extractor {
                 tower.save(&mut w);
             }
@@ -121,6 +124,12 @@ impl ProcessSite {
                 .map(|p| p.pos);
             let spec = &self.specs[spec_idx];
             let meta = &self.meta[spec_idx];
+            let mut forming = meta.forming.clone().map(super::forming::Forming::new);
+            if version >= 2 {
+                if let Some(forming) = &mut forming {
+                    forming.load(&mut r)?;
+                }
+            }
             let unit = Unit {
                 tower_outlets: meta.tower_outlets.clone(),
                 spec_idx,
@@ -140,6 +149,7 @@ impl ProcessSite {
                 supply_owed,
                 last_seq,
                 accepted_inputs: meta.accepted_inputs.clone(),
+                forming,
                 stall: if formed {
                     ProcessStall::None
                 } else {

@@ -62,7 +62,9 @@ pub enum End {
 /// A straight-through stretch of pipe cells between two nodes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Segment {
+    /// Upstream origin of this segment (root or fork).
     pub from: Start,
+    /// Downstream termination of this segment (target or fork).
     pub to: End,
     /// Cells in flow order, forks excluded. Empty when two forks touch each other.
     pub cells: Vec<BlockPos>,
@@ -75,7 +77,9 @@ pub struct Segment {
 /// A scanned branching run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tree {
+    /// Conduit family shared by every cell in the tree.
     pub family: Family,
+    /// Conduit tag shared by every cell in the tree.
     pub tag: Tag,
     /// The source endpoint block.
     pub source: BlockPos,

@@ -3,10 +3,14 @@
 //! 采用小端序固定布局与 FNV-1a 64 位校验尾，零外部依赖、无世界依赖。
 //! 所有世界坐标均按 64 位 [`Coord`] 读写，避免 32 位截断。
 
+mod types;
+
 use std::collections::BTreeSet;
 
 use crate::bottleneck::{BottleneckBoard, BottleneckEntry, BottleneckKind, Coord, WorldPos};
-use crate::hysteresis::{HysteresisController, HysteresisError};
+use crate::hysteresis::HysteresisController;
+
+pub use types::{CodecError, HysteresisRecord, PowerOverviewSnapshot};
 
 /// 快照魔数（4 字节）。
 pub const SNAPSHOT_MAGIC: [u8; 4] = *b"MWPH";
@@ -26,49 +30,6 @@ const CONTROLLER_ENTRY_BYTES: usize = 8 + HYSTERESIS_RECORD_BYTES;
 const BOTTLENECK_ENTRY_BYTES: usize = 43;
 const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0100_0000_01b3;
-
-/// 二进制编解码错误。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CodecError {
-    BadMagic,
-    UnsupportedVersion(u8),
-    Truncated,
-    ChecksumMismatch,
-    TrailingBytes,
-    InvalidBool(u8),
-    InvalidKind(u8),
-    InvalidHysteresis(HysteresisError),
-    DuplicateDeviceId(u64),
-    TooManyEntries(usize),
-}
-
-/// 绑定设备编号的迟滞启停控制器状态。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct HysteresisRecord {
-    pub device_id: u64,
-    pub controller: HysteresisController,
-}
-
-/// 可持久化的供电迟滞控制与基地瓶颈总览快照。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct PowerOverviewSnapshot {
-    pub controllers: Vec<HysteresisRecord>,
-    pub bottlenecks: BottleneckBoard,
-}
-
-impl PowerOverviewSnapshot {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn encode(&self) -> Result<Vec<u8>, CodecError> {
-        encode_overview(self)
-    }
-
-    pub fn decode(bytes: &[u8]) -> Result<Self, CodecError> {
-        decode_overview(bytes)
-    }
-}
 
 /// 计算字节切片的 64 位 FNV-1a 校验值。
 pub fn checksum_fnv1a64(bytes: &[u8]) -> u64 {

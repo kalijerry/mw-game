@@ -2,78 +2,10 @@
 //!
 //! 全程使用小端序定长整数与显式长度上限校验，不含外部依赖或 `unsafe`。
 
-use std::fmt;
+mod types;
+pub use types::*;
 
 use mw_world::{BlockPos, Coord};
-
-/// 存档魔数（4 字节 ASCII）。
-pub const RUINS_PERSIST_MAGIC: [u8; 4] = *b"MWRP";
-
-/// 当前存档格式版本号。
-pub const RUINS_PERSIST_VERSION: u16 = 1;
-
-/// 单类记录条数上限，防止损坏数据触发大内存分配。
-pub const MAX_PERSIST_ENTRIES: u32 = 65_536;
-
-/// 单个字符串字节长度上限。
-pub const MAX_PERSIST_STRING_BYTES: u32 = 256;
-
-/// 存档编解码与版本校验错误。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum PersistCodecError {
-    InvalidMagic,
-    UnsupportedVersion {
-        found: u16,
-        expected: u16,
-    },
-    Truncated {
-        field: &'static str,
-    },
-    TrailingBytes {
-        count: usize,
-    },
-    InvalidTag {
-        field: &'static str,
-        value: u8,
-    },
-    InvalidUtf8 {
-        field: &'static str,
-    },
-    InvalidValue {
-        field: &'static str,
-    },
-    CountLimitExceeded {
-        field: &'static str,
-        count: u32,
-        max: u32,
-    },
-}
-
-impl fmt::Display for PersistCodecError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidMagic => write!(f, "invalid ruins persist magic header"),
-            Self::UnsupportedVersion { found, expected } => {
-                write!(
-                    f,
-                    "unsupported ruins persist version {found}, expected {expected}"
-                )
-            }
-            Self::Truncated { field } => write!(f, "truncated field: {field}"),
-            Self::TrailingBytes { count } => write!(f, "unexpected {count} trailing bytes"),
-            Self::InvalidTag { field, value } => {
-                write!(f, "invalid tag {value} for field: {field}")
-            }
-            Self::InvalidUtf8 { field } => write!(f, "invalid utf-8 in field: {field}"),
-            Self::InvalidValue { field } => write!(f, "invalid value in field: {field}"),
-            Self::CountLimitExceeded { field, count, max } => {
-                write!(f, "count {count} exceeds limit {max} for field: {field}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for PersistCodecError {}
 
 /// 小端序字节写入器。
 pub(crate) struct WireWriter {

@@ -4,8 +4,10 @@ use crate::card::{Amount, CardId};
 use crate::media::Medium;
 use crate::Key;
 
+/// 单个供料口最多可安装的加工卡数量。
 pub const MAX_CARDS: usize = 8;
 
+/// 供料口的送料模式。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FeedMode {
     /// 上一批原料被机器完全吃进之前，不推下一批，也不推别的卡。
@@ -14,9 +16,12 @@ pub enum FeedMode {
     Continuous,
 }
 
+/// 供料口配置：已装加工卡与送料模式。
 #[derive(Clone, Debug)]
 pub struct FeedPort {
+    /// 当前安装的加工卡编号列表。
     pub cards: Vec<CardId>,
+    /// 送料模式（整批或连续）。
     pub mode: FeedMode,
 }
 
@@ -39,6 +44,7 @@ impl FeedPort {
         true
     }
 
+    /// 移除指定加工卡，存在并移除时返回 `true`。
     pub fn remove(&mut self, card: CardId) -> bool {
         let n = self.cards.len();
         self.cards.retain(|&c| c != card);
@@ -54,25 +60,36 @@ impl FeedPort {
 /// 机器输入罐的状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tank {
+    /// 储罐编号。
     pub id: u32,
+    /// 总容量（毫升）。
     pub capacity: u64,
+    /// 当前装载的流体种类，空罐为 `None`。
     pub fluid: Option<Key>,
+    /// 当前装载量（毫升）。
     pub amount: u64,
 }
 
 impl Tank {
+    /// 剩余可用容量（毫升）。
     pub fn space(&self) -> u64 {
         self.capacity - self.amount
     }
 }
 
+/// 整批送料被阻塞的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PushBlock {
     /// 目标储罐空间不足，缺多少毫升。
-    TankSpace { short: u64 },
+    TankSpace {
+        /// 缺少的容量（物品件数或流体毫升）。
+        short: u64,
+    },
     /// 没有可用储罐。`blocker` 是占着罐的残液。
     NoTank {
+        /// 无法注入的流体种类。
         fluid: Key,
+        /// 占用储罐的其他流体 `(储罐编号, 流体种类)`。
         blocker: Option<(u32, Key)>,
     },
 }

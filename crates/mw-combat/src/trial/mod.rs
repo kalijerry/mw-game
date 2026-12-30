@@ -6,155 +6,13 @@
 mod save;
 mod spawn;
 mod step;
+mod types;
 
-use crate::{within, Affix};
+use crate::within;
 use mw_coord::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// 试炼实体编号保留起始值，避免与宿主分配的低位实体编号冲突。
-pub const TRIAL_ENTITY_BASE_ID: u64 = 1 << 40;
-/// 默认准备倒计时（游戏毫秒）。
-pub const TRIAL_PREP_MS: u64 = 3_000;
-/// 默认单波间隔时长（游戏毫秒）。
-pub const TRIAL_WAVE_MS: u64 = 20_000;
-/// 默认全员离场撤退宽限（游戏毫秒）。
-pub const TRIAL_LEAVE_GRACE_MS: u64 = 10_000;
-/// 默认首领狂暴超时（游戏毫秒）。
-pub const TRIAL_BOSS_ENRAGE_MS: u64 = 90_000;
-/// 默认试炼场半径（格）。
-pub const TRIAL_ARENA_RADIUS: u32 = 32;
-/// 默认首领基础生命。
-pub const TRIAL_BOSS_BASE_HP: u32 = 60;
-/// 默认首领生物种类（须已登记在 `mobs.json`）。
-pub const TRIAL_BOSS_KIND: &str = "base:mob_glider";
-/// 每次通关基础奖励。
-pub const CLEAR_REWARD: &[(&str, u32)] = &[("base:bone", 6), ("base:chitin", 3)];
-/// 首次通关额外奖励（全档仅发放一次）。
-pub const FIRST_CLEAR_BONUS: &[(&str, u32)] = &[("base:membrane", 4), ("base:chitin", 4)];
-
-/// 单波刷怪配置。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct WaveSpec {
-    pub budget: u32,
-    pub duration_ms: u64,
-    pub base_hp: u32,
-    pub mob_pool: &'static [&'static str],
-}
-
-/// 默认三波配置（完成后召唤首领）。
-pub const DEFAULT_WAVES: &[WaveSpec] = &[
-    WaveSpec {
-        budget: 3,
-        duration_ms: TRIAL_WAVE_MS,
-        base_hp: 10,
-        mob_pool: &["base:mob_wanderer", "base:mob_slinger"],
-    },
-    WaveSpec {
-        budget: 5,
-        duration_ms: TRIAL_WAVE_MS,
-        base_hp: 14,
-        mob_pool: &["base:mob_slinger", "base:mob_crawler"],
-    },
-    WaveSpec {
-        budget: 7,
-        duration_ms: TRIAL_WAVE_MS,
-        base_hp: 18,
-        mob_pool: &["base:mob_crawler", "base:mob_lurker", "base:mob_burrower"],
-    },
-];
-
-/// 试炼失败或中止原因。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FailReason {
-    Defeated,
-    Retreated,
-    TimedOut,
-}
-
-/// 试炼当前阶段。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub enum TrialPhase {
-    #[default]
-    Idle,
-    Prep {
-        run_id: u64,
-        next_at_ms: u64,
-    },
-    Wave {
-        run_id: u64,
-        index: u32,
-        total: u32,
-        next_at_ms: u64,
-    },
-    Boss {
-        run_id: u64,
-        boss_id: u64,
-        phase: u8,
-        affixes: Vec<Affix>,
-        enrage_at_ms: u64,
-    },
-    Victory {
-        run_id: u64,
-        at_ms: u64,
-        first_clear: bool,
-    },
-    Failed {
-        run_id: u64,
-        at_ms: u64,
-        reason: FailReason,
-    },
-}
-
-/// 试炼发出的确定性刷怪指令。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SpawnOrder {
-    pub entity_id: u64,
-    pub wave: u32,
-    pub kind: String,
-    pub pos: [Coord; 3],
-    pub base_hp: u32,
-    pub is_boss: bool,
-    pub affixes: Vec<Affix>,
-}
-
-/// 试炼结算奖励账本条目（按 `run_id` 幂等登记与领取）。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TrialReward {
-    pub run_id: u64,
-    pub first_clear: bool,
-    pub items: Vec<(String, u32)>,
-    pub claimed: bool,
-}
-
-/// 推进过程中产生的事件。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TrialEvent {
-    WaveStarted {
-        run_id: u64,
-        wave: u32,
-        total: u32,
-        at_ms: u64,
-    },
-    SpawnRequested(SpawnOrder),
-    BossPhaseChanged {
-        run_id: u64,
-        boss_id: u64,
-        phase: u8,
-        at_ms: u64,
-    },
-    Cleared {
-        run_id: u64,
-        first_clear: bool,
-        at_ms: u64,
-        cleanup_ids: Vec<u64>,
-    },
-    Failed {
-        run_id: u64,
-        reason: FailReason,
-        at_ms: u64,
-        cleanup_ids: Vec<u64>,
-    },
-}
+pub use types::*;
 
 /// 试炼持久状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -189,51 +47,65 @@ impl Default for Trial {
 }
 
 impl Trial {
+    /// 返回当前试炼阶段。
     pub fn phase(&self) -> &TrialPhase {
         &self.phase
     }
+    /// 返回试炼场锚点坐标。
     pub fn anchor(&self) -> [Coord; 3] {
         self.anchor
     }
+    /// 判断试炼当前是否处于准备、波次或首领活跃阶段。
     pub fn is_active(&self) -> bool {
         matches!(
             self.phase,
             TrialPhase::Prep { .. } | TrialPhase::Wave { .. } | TrialPhase::Boss { .. }
         )
     }
+    /// 返回当前存活的试炼实体编号集合。
     pub fn entities(&self) -> &BTreeSet<u64> {
         &self.entities
     }
+    /// 判断给定实体编号是否属于当前试炼。
     pub fn is_trial_entity(&self, id: u64) -> bool {
         self.entities.contains(&id)
     }
+    /// 若当前处于首领战阶段，返回首领实体编号。
     pub fn boss_id(&self) -> Option<u64> {
         match self.phase {
             TrialPhase::Boss { boss_id, .. } => Some(boss_id),
             _ => None,
         }
     }
+    /// 返回当前记录的场内参战人数。
     pub fn participants(&self) -> u32 {
         self.participants
     }
+    /// 返回全员离场开始计时的时刻（毫秒）；有人在场时为 `None`。
     pub fn absent_since_ms(&self) -> Option<u64> {
         self.absent_since_ms
     }
+    /// 是否已完成全档首次通关。
     pub fn first_clear_done(&self) -> bool {
         self.first_clear_done
     }
+    /// 返回达成首次通关的场次编号。
     pub fn first_clear_run_id(&self) -> Option<u64> {
         self.first_clear_run_id
     }
+    /// 返回全部历史试炼奖励账本。
     pub fn rewards(&self) -> &BTreeMap<u64, TrialReward> {
         &self.rewards
     }
+    /// 按场次编号查询奖励记录。
     pub fn reward(&self, run_id: u64) -> Option<&TrialReward> {
         self.rewards.get(&run_id)
     }
+    /// 判定给定坐标是否位于试炼场半径内。
     pub fn in_arena(&self, pos: [Coord; 3]) -> bool {
         within(self.anchor, pos, TRIAL_ARENA_RADIUS).is_some()
     }
+    /// 在指定锚点开启新一轮试炼并进入准备倒计时。
     pub fn start(&mut self, anchor: [Coord; 3], now_ms: u64) -> Result<u64, String> {
         if self.is_active() {
             return Err("试炼已在进行中".into());
@@ -250,6 +122,7 @@ impl Trial {
         };
         Ok(run_id)
     }
+    /// 更新场内参战人数，在活跃期间无人时启动撤离宽限计时。
     pub fn set_presence(&mut self, count: u32, now_ms: u64) {
         self.participants = count;
         if !self.is_active() {
@@ -262,6 +135,7 @@ impl Trial {
             self.absent_since_ms = None;
         }
     }
+    /// 返回下一次需要唤醒状态机推进的游戏时刻（毫秒）。
     pub fn next_wake_ms(&self) -> Option<u64> {
         let phase_wake = match self.phase {
             TrialPhase::Prep { next_at_ms, .. } | TrialPhase::Wave { next_at_ms, .. } => {
@@ -275,6 +149,7 @@ impl Trial {
             None => Some(phase_wake),
         }
     }
+    /// 幂等领取指定场次的通关奖励；已领取或不存在时返回 `None`。
     pub fn claim_reward(&mut self, run_id: u64) -> Option<TrialReward> {
         let entry = self.rewards.get_mut(&run_id)?;
         if entry.claimed {

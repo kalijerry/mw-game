@@ -1,7 +1,7 @@
 //! 从材质包 `models/players.json` 读取人物部件表与骨骼定义。
 
 use super::style::{builtin_bones, Bone, BoneSpec, Style, BONE_NAMES, TILE_NAMES};
-use super::wardrobe::Outfit;
+use super::wardrobe::WardrobeEntry;
 use crate::voxel::model_json::{
     parse_box, parse_faces, parse_header, parse_uv, parse_vec3, topo_order,
 };
@@ -46,7 +46,7 @@ pub struct FigureModel {
 #[derive(Clone, Debug, Default)]
 pub struct FigureBook {
     models: [Option<Arc<FigureModel>>; Style::ALL.len()],
-    pub(super) wardrobe: BTreeMap<String, Arc<Outfit>>,
+    pub(super) wardrobe: BTreeMap<String, WardrobeEntry>,
 }
 
 impl FigureBook {

@@ -81,6 +81,11 @@ fn on(flag: bool) -> f32 {
 }
 
 impl Walkers {
+    /// 清除其他人物的动画历史，保留指定人物的状态。
+    pub fn retain_player(&mut self, id: u64) {
+        self.states.retain(|player, _| *player == id);
+    }
+
     /// 过了 `dt` 秒后各人的姿势，顺序与 `people` 相同。不在名单里的随即忘掉。
     pub fn update(&mut self, dt: f32, people: &[Person]) -> Vec<Pose> {
         self.update_with_gesture(dt, people, None)

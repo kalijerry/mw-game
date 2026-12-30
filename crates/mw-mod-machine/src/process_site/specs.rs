@@ -101,6 +101,11 @@ pub const SAMPLE_SPEC: ProcessSpec = ProcessSpec {
 pub const PROCESS_SPECS: &[ProcessSpec] = &[
     SAMPLE_SPEC,
     super::deposit_extractor::SPEC,
+    super::forming::spec(0),
+    super::forming::spec(1),
+    super::forming::spec(2),
+    super::forming::spec(3),
+    super::forming::spec(4),
     PARTICLE_ARRAY_SPEC,
     super::fractionation_tower::TOWER_2,
     super::fractionation_tower::TOWER_3,

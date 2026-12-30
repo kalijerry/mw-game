@@ -8,8 +8,10 @@ use crate::junction::listed;
 use crate::store::ItemStore;
 use crate::{ItemId, Stack};
 
+/// Default maximum item count carried in one packet.
 pub const PACKET: u32 = 4;
 
+/// Timing and packet-size rules for a single segment of a [`Line`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Segment {
     /// Service time for one packet, milliseconds. Must be positive.
@@ -19,10 +21,12 @@ pub struct Segment {
 }
 
 impl Segment {
+    /// Standard-speed segment (1000 ms per default packet).
     pub const NORMAL: Self = Self {
         service_ms: 1_000,
         packet: PACKET,
     };
+    /// Double-speed segment (500 ms per default packet).
     pub const FAST: Self = Self {
         service_ms: 500,
         packet: PACKET,
@@ -38,13 +42,17 @@ struct Slot {
 /// Where a packet is, for drawing: segment index and progress in 1/1000.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PacketView {
+    /// Index of the segment holding this packet.
     pub segment: usize,
+    /// Item kind and count in the packet.
     pub stack: Stack,
+    /// Traversal progress across the segment, in thousandths (0..=1000).
     pub permille: u32,
     /// Service time of the segment it sits in, milliseconds.
     pub service_ms: u32,
 }
 
+/// Ordered chain of item-transport segments, each holding at most one packet.
 #[derive(Clone, Debug)]
 pub struct Line {
     /// Items the entry may pull. Empty means anything.
@@ -58,6 +66,7 @@ pub struct Line {
 }
 
 impl Line {
+    /// Creates an empty item line; every segment must have positive service time and capacity.
     pub fn new(segs: Vec<Segment>) -> Self {
         assert!(segs.iter().all(|s| s.service_ms > 0 && s.packet > 0));
         let slots = vec![None; segs.len()];
@@ -70,6 +79,7 @@ impl Line {
         }
     }
 
+    /// Current simulation clock of the line, in game milliseconds.
     pub fn now_ms(&self) -> u64 {
         self.now_ms
     }
@@ -122,10 +132,12 @@ impl Line {
             .collect()
     }
 
+    /// Total number of items currently inside the line.
     pub fn in_transit(&self) -> u32 {
         self.slots.iter().flatten().map(|s| s.stack.count).sum()
     }
 
+    /// Iterates over read-only drawing views of all in-transit packets.
     pub fn packets(&self) -> impl Iterator<Item = PacketView> + '_ {
         self.slots.iter().enumerate().filter_map(|(i, s)| {
             s.map(|s| PacketView {

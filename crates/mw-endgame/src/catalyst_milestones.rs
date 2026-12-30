@@ -28,6 +28,7 @@ pub enum Node {
 }
 
 impl Node {
+    /// 全部五个可选节点，顺序与位序一致。
     pub const ALL: [Node; 5] = [
         Node::Build,
         Node::Hold,
@@ -55,15 +56,19 @@ impl Node {
 /// 一座熔炉点了哪些节点、满汇聚开过多久。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Nodes {
+    /// 已点亮节点的位集，位序对应 [`Node`] 枚举值。
     pub picked: u8,
+    /// 满汇聚状态下累计的开工毫秒数。
     pub full_ms: u64,
 }
 
 impl Nodes {
+    /// 是否已点亮指定节点。
     pub fn has(&self, node: Node) -> bool {
         self.picked & node.bit() != 0
     }
 
+    /// 已花费的点数。
     pub fn spent(&self) -> u32 {
         self.picked.count_ones() * NODE_COST
     }

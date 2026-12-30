@@ -41,7 +41,7 @@ pub fn is_high_tier_vault(id: &str) -> bool {
 
 fn base_names(list: &str, key: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    for (theme, data) in mw_sandbox::THEMES {
+    for (theme, data) in mw_sandbox::THEMES.iter().chain(mw_sandbox::EXT_THEMES) {
         let file: serde_json::Value = serde_json::from_str(data).unwrap();
         for entry in file[list].as_array().unwrap() {
             let name = entry[key].as_str().unwrap().to_owned();

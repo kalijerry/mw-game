@@ -6,8 +6,10 @@ use crate::rings::on_ring;
 use crate::tunnel::{EndpointId, Kind, Quota, Slot, Tunnel, TunnelId, MAX_OUTPUTS, STANDBY};
 use crate::Cell;
 
+/// 隧道绑定或操作失败原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TunnelError {
+    /// 指定隧道不存在。
     Unknown,
     /// 出口已满 8 个，或出口位不存在。
     Slot,
@@ -20,6 +22,7 @@ pub enum TunnelError {
 /// 通过量只展示最近这么久，更早的记录在下次转发时丢弃。
 const RECENT_MS: u64 = 10_000;
 
+/// 网络内全部隧道、额度账本、连线关系与近期通过量记录。
 #[derive(Default)]
 pub struct Roster {
     tunnels: BTreeMap<TunnelId, Tunnel>,
@@ -33,14 +36,17 @@ pub struct Roster {
 }
 
 impl Roster {
+    /// 创建空隧道名册。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 按编号查询隧道。
     pub fn get(&self, id: TunnelId) -> Option<&Tunnel> {
         self.tunnels.get(&id)
     }
 
+    /// 登记一条新隧道；编号已存在则返回 `false`。
     pub fn create(
         &mut self,
         id: TunnelId,
@@ -65,6 +71,7 @@ impl Roster {
         true
     }
 
+    /// 修改隧道显示名称，隧道不存在时返回 `false`。
     pub fn rename(&mut self, id: TunnelId, name: &str) -> bool {
         self.tunnels
             .get_mut(&id)
@@ -129,6 +136,7 @@ impl Roster {
         self.paused.clone()
     }
 
+    /// 查询隧道当前是否因成环被暂停。
     pub fn is_paused(&self, id: TunnelId) -> bool {
         self.paused.contains(&id)
     }

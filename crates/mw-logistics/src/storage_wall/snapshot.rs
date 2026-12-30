@@ -16,38 +16,66 @@ pub const MAX_LABEL_BYTES: usize = 64;
 /// Validation or binary decoding error for a bulk storage wall snapshot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WallCodecError {
+    /// Input byte slice was empty.
     Empty,
+    /// Snapshot format version byte is not supported.
     UnsupportedVersion(u8),
+    /// Encoded payload ended before all expected bytes were read.
     Truncated,
+    /// Unconsumed bytes remained after the end of the snapshot.
     TrailingBytes(usize),
+    /// Cell coordinate failed to decode cleanly.
     InvalidCoord,
+    /// Unknown unit tag byte inside a slot entry.
     InvalidUnitTag(u8),
+    /// Reserved or inconsistent flag bits were set.
     InvalidFlags(u8),
+    /// Controller reach range was negative.
     InvalidRange(i32),
+    /// Slot count exceeded [`MAX_WALL_SLOTS`].
     TooManySlots(usize),
+    /// Compression ladder tier count exceeded [`MAX_LADDER_TIERS`].
     TooManyTiers(usize),
+    /// Compression ladder definition violated ladder invariants.
     InvalidLadder,
+    /// Stored item count exceeded slot capacity.
     OverCapacity,
+    /// Expander count exceeded the barrel maximum.
     TooManyExpanders(u8),
+    /// Non-zero item count was recorded without an item kind.
     CountWithoutKind,
+    /// Void filter item was recorded without a stored item kind.
     VoidWithoutKind,
+    /// Void filter item differed from the stored item kind.
     VoidKindMismatch,
+    /// Label byte length exceeded [`MAX_LABEL_BYTES`].
     LabelTooLong(usize),
+    /// Label bytes were not valid UTF-8.
     InvalidUtf8,
+    /// Two snapshot entries referenced the same cell.
     DuplicateCell(Cell),
+    /// Slot entries were not sorted in ascending cell order.
     UnsortedCells,
+    /// Slot cell lay outside the controller reach range.
     OutOfRange(Cell),
 }
 
 /// Plain snapshot of one single-kind bulk barrel inside a storage wall.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BulkSlotRecord {
+    /// Item kind held by the barrel, if assigned.
     pub kind: Option<ItemId>,
+    /// Number of stored items.
     pub count: u32,
+    /// Number of installed capacity expanders.
     pub expanders: u8,
+    /// Whether the item lock is currently left open.
     pub lock_open: bool,
+    /// Item kind confirmed for voiding overflow, if any.
     pub void_confirmed: Option<ItemId>,
+    /// Optional custom UTF-8 barrel label.
     pub label: Option<String>,
+    /// Total items destroyed by overflow voiding.
     pub destroyed: u64,
 }
 
@@ -100,11 +128,17 @@ impl BulkSlotRecord {
 /// Plain snapshot of one compressing barrel inside a storage wall.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CompressSlotRecord {
+    /// Compression ladder converting between base and higher-tier items.
     pub ladder: CompressLadder,
+    /// Total stored quantity measured in base-item units.
     pub total: u64,
+    /// Maximum capacity measured in base-item units.
     pub capacity: u64,
+    /// Whether the barrel refuses to forget its ladder when emptied.
     pub locked: bool,
+    /// Whether excess incoming items are destroyed instead of rejected.
     pub void_overflow: bool,
+    /// Total base-item units destroyed by overflow voiding.
     pub destroyed: u64,
 }
 
@@ -150,7 +184,9 @@ impl CompressSlotRecord {
 /// Plain snapshot of one storage unit connected to a [`StorageWall`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WallSlotRecord {
+    /// Single-kind bulk barrel slot snapshot.
     Bulk(BulkSlotRecord),
+    /// Compressing barrel slot snapshot.
     Compress(CompressSlotRecord),
 }
 
@@ -175,8 +211,11 @@ impl WallSlotRecord {
 /// Complete, order-stable snapshot of a [`StorageWall`] controller and its slots.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WallSnapshot {
+    /// Cell coordinate of the wall controller block.
     pub origin: Cell,
+    /// Maximum Chebyshev distance from `origin` to any connected slot.
     pub range: i32,
+    /// Connected slot records sorted in ascending cell order.
     pub slots: Vec<(Cell, WallSlotRecord)>,
 }
 

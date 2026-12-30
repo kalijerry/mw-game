@@ -7,40 +7,55 @@ use crate::Key;
 /// 配方的一个输入槽，可接受多种资源。
 #[derive(Clone, Debug)]
 pub struct RecipeSlot {
+    /// 可替代的候选资源列表 `(介质, 编号)`。
     pub options: Vec<(Medium, Key)>,
+    /// 该槽位需要的数量。
     pub qty: u64,
 }
 
+/// 配方的一条输出及其概率。
 #[derive(Clone, Copy, Debug)]
 pub struct RecipeOut {
+    /// 输出资源及数量。
     pub amount: Amount,
     /// 出现概率，百分比。
     pub chance: u8,
 }
 
+/// 用于生成工艺卡草稿的配方描述。
 #[derive(Clone, Debug)]
 pub struct Recipe {
+    /// 目标工艺卡的执行方式。
     pub kind: CardKind,
+    /// 输入槽列表。
     pub inputs: Vec<RecipeSlot>,
+    /// 输出项列表。
     pub outputs: Vec<RecipeOut>,
+    /// 单批预计耗时（毫秒，游戏时间）。
     pub duration_ms: u64,
 }
 
+/// 单个输入槽的草稿状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SlotDraft {
+    /// 可替代的候选资源列表。
     pub options: Vec<(Medium, Key)>,
+    /// 该槽位需要的数量。
     pub qty: u64,
     /// 多选时预填库存最多的一种，仍须玩家确认。
     pub suggested: (Medium, Key),
+    /// 玩家已选定的资源；单选槽默认已选定。
     pub chosen: Option<(Medium, Key)>,
 }
 
 impl SlotDraft {
+    /// 是否仍需玩家在多个候选原料中选定一项。
     pub fn needs_choice(&self) -> bool {
         self.options.len() > 1 && self.chosen.is_none()
     }
 }
 
+/// 工艺卡草稿编辑或确认失败原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DraftError {
     /// 配方没有保证产出的主产物。
@@ -51,18 +66,26 @@ pub enum DraftError {
     UnchosenSlot(usize),
     /// 没有空白工艺卡。
     NoBlank,
+    /// 槽位、输出索引或候选原料不合法。
     BadChoice,
 }
 
+/// 编写台里的工艺卡草稿。
 #[derive(Clone, Debug)]
 pub struct Draft {
+    /// 工艺卡执行方式。
     pub kind: CardKind,
+    /// 各输入槽的草稿选择。
     pub slots: Vec<SlotDraft>,
+    /// 配方全部输出项。
     pub outputs: Vec<RecipeOut>,
+    /// 当前选定的主产物在 `outputs` 中的下标。
     pub primary: usize,
+    /// 单批预计耗时（毫秒，游戏时间）。
     pub duration_ms: u64,
     /// 网络里能执行该配方的供料口所连机器。
     pub executors: Vec<MachineId>,
+    /// 当前选定的执行机器（加工卡使用）。
     pub executor: Option<MachineId>,
 }
 
@@ -111,6 +134,7 @@ impl Draft {
         })
     }
 
+    /// 为指定输入槽选定一种候选资源。
     pub fn choose(&mut self, slot: usize, option: (Medium, Key)) -> Result<(), DraftError> {
         let s = self.slots.get_mut(slot).ok_or(DraftError::BadChoice)?;
         if !s.options.contains(&option) {
@@ -132,6 +156,7 @@ impl Draft {
         }
     }
 
+    /// 指定加工卡的执行机器；不在候选列表内时返回 `false`。
     pub fn set_executor(&mut self, machine: MachineId) -> bool {
         let ok = self.executors.contains(&machine);
         if ok {

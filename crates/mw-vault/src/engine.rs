@@ -34,17 +34,22 @@ pub const ENDED_KEPT: usize = 4_096;
 /// 机器没按时回流时的等待原因，来自机器自己的状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stall {
+    /// 机器缺电。
     NoPower,
+    /// 机器输出口已满。
     OutputFull,
+    /// 机器与网络隔离或已不存在。
     Isolated,
     /// 机器正在做另一张订单。
     Busy,
 }
 
+/// 提交合成订单失败原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SubmitError {
     /// 预览有缺口或循环。
     NotConfirmable,
+    /// 制作处理器并发或暂存容量不足。
     Capacity(Shortage),
     /// 确认时库存已经变少。
     StockChanged,
@@ -53,10 +58,13 @@ pub enum SubmitError {
 /// 任务当前在等什么。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wait {
+    /// 当前无超时等待。
     Nothing,
     /// 回流超过卡上时长的 3 倍，附机器的等待原因。任务继续等待，不自动重发。
     Timeout {
+        /// 被等待的机器编号。
         machine: MachineId,
+        /// 机器上报的停滞原因（若已知）。
         reason: Option<Stall>,
     },
 }
@@ -71,8 +79,10 @@ struct Execution {
     blocked: Vec<MachineId>,
 }
 
+/// 自动合成与外部加工任务引擎。
 #[derive(Default)]
 pub struct Engine {
+    /// 引擎持有的工艺卡簿。
     pub book: CardBook,
     jobs: BTreeMap<JobId, Job>,
     ops: BTreeMap<u64, (JobId, Vec<Request>, Processor)>,
@@ -95,6 +105,7 @@ pub struct Engine {
 }
 
 impl Engine {
+    /// 用指定工艺卡簿创建制作引擎。
     pub fn new(book: CardBook) -> Self {
         Self {
             book,
@@ -102,15 +113,18 @@ impl Engine {
         }
     }
 
+    /// 按任务编号查询任务状态。
     pub fn job(&self, id: JobId) -> Option<&Job> {
         self.jobs.get(&id)
     }
 
+    /// 标记指定机器当前停滞及原因。
     pub fn stall(&mut self, machine: MachineId, why: Stall) {
         self.stalls.insert(machine, why);
         self.schedule.stall(machine);
     }
 
+    /// 解除指定机器的停滞状态并唤醒等待它的任务。
     pub fn unstall(&mut self, machine: MachineId) {
         if self.stalls.remove(&machine).is_some() {
             self.schedule.unstall(machine);

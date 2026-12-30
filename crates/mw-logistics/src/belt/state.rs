@@ -50,15 +50,21 @@ impl Line {
 /// Captured state of one active slot inside a [`Line`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SlotState {
+    /// Item kind held in this slot.
     pub item: ItemId,
+    /// Item count held in this slot.
     pub count: u32,
+    /// Elapsed service time in this segment, in milliseconds.
     pub elapsed: u32,
 }
 
 /// Captured in-transit state and clock of a [`Line`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LineState {
+    /// Configured entry whitelist.
     pub whitelist: Vec<ItemId>,
+    /// Per-segment slot snapshots in line order.
     pub slots: Vec<Option<SlotState>>,
+    /// Simulation clock at capture time, in game milliseconds.
     pub now_ms: u64,
 }

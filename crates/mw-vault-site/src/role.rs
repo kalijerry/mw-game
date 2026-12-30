@@ -11,6 +11,7 @@ use mw_world::{BlockId, BlockRegistry};
 pub enum Role {
     /// 线缆和它的颜色编号，0 表示没染色。
     Line(LineKind, u8),
+    /// 控制核。导电，为所在分区提供核心算力。
     Core,
     /// 处理核和它的路数。不导电，贴着控制核时增加同时能做的订单数。
     Processor(u8),

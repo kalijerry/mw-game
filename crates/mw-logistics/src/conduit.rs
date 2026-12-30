@@ -8,14 +8,19 @@ mod from_registry;
 /// Highest tier suffix. Matches the material and grid tier range.
 pub const MAX_TIER: u8 = 7;
 
+/// Transport family of a conduit block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Family {
+    /// Item transport pipe.
     ItemPipe,
+    /// Fluid transport pipe.
     FluidPipe,
+    /// Power cable.
     Cable,
 }
 
 impl Family {
+    /// All conduit families in canonical order.
     pub const ALL: [Family; 3] = [Family::ItemPipe, Family::FluidPipe, Family::Cable];
 
     fn stem(self) -> &'static str {

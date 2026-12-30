@@ -41,7 +41,7 @@
 //!   its own coordinates and colours.
 //! - **World tick**: the driver advances every line to the time given by its
 //!   `next_event_ms`; stepping by events or all at once gives the same result.
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 use mw_coord::Coord;
 
@@ -104,16 +104,22 @@ pub type Cell = [Coord; 3];
 /// A counted pile of one item kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stack {
+    /// Item kind id.
     pub item: ItemId,
+    /// Number of items in this pile.
     pub count: u32,
 }
 
 /// Why a transfer moved less than asked. Shown to the player as is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blocked {
+    /// Destination cannot accept more cargo right now.
     ReceiverFull,
+    /// Source has no matching cargo to send.
     SourceEmpty,
+    /// Source or line fluid does not match the destination fluid.
     FluidMismatch,
+    /// No connected, valid path to a destination exists.
     NoRoute,
     /// Fluid is hotter than the pipe can take.
     TooHot,

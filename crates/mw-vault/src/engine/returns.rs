@@ -1,3 +1,5 @@
+//! 合成引擎的批次结算、外部回流接收与撤单收尾。
+
 use super::{Engine, JobId, Medium, Receipt, State};
 use crate::card::CardKind;
 use crate::vault::Stock;

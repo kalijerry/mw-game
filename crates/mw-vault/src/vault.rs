@@ -15,6 +15,7 @@ pub type PortId = u32;
 /// 一个接口对容器的权限。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PortAccess {
+    /// 是否为只读接入。
     pub read_only: bool,
 }
 
@@ -48,8 +49,11 @@ impl Slot {
 /// 一次存入的汇总结果。`rest` 留在来源，不会销毁。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Deposit {
+    /// 实际存入的数量。
     pub stored: u64,
+    /// 未能存入而留在来源的数量。
     pub rest: u64,
+    /// 未能全部存入时的原因。
     pub reason: Option<Refusal>,
 }
 
@@ -68,6 +72,7 @@ pub trait Stock {
     fn available(&self) -> BTreeMap<(Medium, Key), u64>;
 }
 
+/// 单张库网的存储集合与存取索引。
 #[derive(Clone, Debug, Default)]
 pub struct Vault {
     slots: BTreeMap<StoreId, Slot>,
@@ -109,6 +114,7 @@ impl Drop for StoreMut<'_> {
 }
 
 impl Vault {
+    /// 创建一张空库网。
     pub fn new() -> Self {
         Self::default()
     }
@@ -177,10 +183,12 @@ impl Vault {
         Some(StoreMut::new(self, id))
     }
 
+    /// 按编号只读访问存储盘或外部容器内容。
     pub fn store(&self, id: StoreId) -> Option<&Store> {
         self.slots.get(&id).map(|s| &s.store)
     }
 
+    /// 按编号获取存储盘的可变凭据（外部容器返回 `None`）。
     pub fn store_mut(&mut self, id: StoreId) -> Option<StoreMut<'_>> {
         self.slots.get(&id).filter(|s| s.ports.is_none())?;
         Some(StoreMut::new(self, id))
