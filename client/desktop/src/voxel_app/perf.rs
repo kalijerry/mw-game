@@ -222,10 +222,8 @@ impl PerfScene {
         crate::agent::poll_shot_timeout();
         draw_res?;
         let running = matches!(self.screen.view, PerfView::Running { .. });
-        self.shell
-            .pacer
-            .wait(if running { RUNNING_FPS } else { IDLE_FPS });
-        self.shell.window.request_redraw();
+        let cap = if running { RUNNING_FPS } else { IDLE_FPS };
+        self.shell.pacer.finish_frame(now, Instant::now(), cap);
         Ok(false)
     }
 }

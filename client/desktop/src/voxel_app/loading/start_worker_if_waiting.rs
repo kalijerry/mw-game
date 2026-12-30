@@ -92,10 +92,12 @@ impl LoadingScene {
         self.draw_with_shot(&ctx, full)?;
         if first_frame {
             self.start_worker_if_waiting();
+            self.shell.pacer.reset_frame();
         } else {
-            self.shell.pacer.wait(LOADING_FPS);
+            self.shell
+                .pacer
+                .finish_frame(now, Instant::now(), LOADING_FPS);
         }
-        self.shell.window.request_redraw();
         Ok(None)
     }
 }

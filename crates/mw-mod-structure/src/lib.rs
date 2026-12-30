@@ -10,6 +10,7 @@
 mod shard_adapter;
 mod site;
 mod system;
+pub use mw_structure::chem_reactor_blueprint::chem_reactor_blueprints;
 pub use mw_structure::compartment_tank_blueprint::compartment_tank_blueprint;
 /// 识别结构用的蓝图。
 pub use mw_structure::forming_blueprint::blueprints as forming_blueprints;

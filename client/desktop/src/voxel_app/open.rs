@@ -36,6 +36,7 @@ impl Play {
             window,
             gui,
             gpu,
+            render_completion: Default::default(),
             world,
             game,
             vui,

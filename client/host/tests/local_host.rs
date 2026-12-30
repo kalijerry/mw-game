@@ -1,6 +1,6 @@
 //! 本地宿主的验收：退出后马上重开内容一致，暂停不走也不掉线，连挖不断线，
 //! 强行结束后最多丢一个自动存档间隔。
-use mw_local_host::{is_hosted, load_cheats, Backup, HostConfig, LocalHost};
+use mw_local_host::{is_hosted, load_cheats, save_cheats, Backup, HostConfig, LocalHost};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -62,8 +62,13 @@ fn turning_cheats_off_blocks_commands_and_is_remembered() {
     let mut yard = Yard::open(HostConfig::new(&dir));
     yard.put("base:stone");
     yard.see("base:stone");
+    // 运行中的开关独立于磁盘上的值。
+    save_cheats(&dir, false).unwrap();
+    assert!(yard.host.world_cheats_enabled());
+    save_cheats(&dir, true).unwrap();
     yard.session.send_server_command("/cheats off");
     yard.until("关掉作弊", |_, _| !load_cheats(&dir));
+    assert!(!yard.host.world_cheats_enabled());
     // 退出会把操作发完，重开后要是还能放，看到的就是泥土。
     yard.put("base:dirt");
     assert_eq!(yard.close(), []);
@@ -74,6 +79,7 @@ fn turning_cheats_off_blocks_commands_and_is_remembered() {
     again.put("base:dirt");
     again.session.send_server_command("/cheats on");
     again.until("打开作弊", |_, _| load_cheats(&dir));
+    assert!(again.host.world_cheats_enabled());
     assert_eq!(again.block(), "base:stone", "关着作弊还能放方块");
     again.put("base:dirt");
     again.see("base:dirt");

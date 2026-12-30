@@ -1,0 +1,3 @@
+play.process.stall.reactor_coil = 停工原因：线圈上限低于配方所需温度
+play.process.stall.reactor_heating = 等待炉温达到配方要求
+play.process.stall.reactor_catalyst = 无法开新批：缺催化剂

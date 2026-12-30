@@ -2,6 +2,7 @@
 //!
 //! 旧单机和本地宿主用同一个文件，存档副本会带上它。
 
+use crate::LocalHost;
 use mw_network::authority::AuthorityGrants;
 use std::path::{Path, PathBuf};
 
@@ -15,6 +16,13 @@ pub fn load_cheats(dir: &Path) -> bool {
 /// 写作弊开关。
 pub fn save_cheats(dir: &Path, on: bool) -> std::io::Result<()> {
     std::fs::write(dir.join(FILE), if on { "on" } else { "off" })
+}
+
+impl LocalHost {
+    /// 读取运行时授权表中的世界作弊开关。
+    pub fn world_cheats_enabled(&self) -> bool {
+        self.grants.host().is_some_and(|(_, enabled)| enabled)
+    }
 }
 
 /// 盯着服务端的开关：`/cheats` 只改服务端内存，变了由这里写回世界目录。
