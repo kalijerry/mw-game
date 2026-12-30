@@ -44,8 +44,9 @@ pub use toggle::{draw_toggle, toggle_hit_rect, ToggleState, TOGGLE_HEIGHT, TOGGL
 
 use mw_items::{ItemRegistry, ItemStack};
 
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
 use crate::pixel::{raised, sunken, RAISED, SUNKEN};
+use crate::skin::Look;
 use crate::theme::*;
 mod text_width_ops;
 pub use text_width_ops::draw_focus_ring;
@@ -94,16 +95,30 @@ pub fn count_label(out: &mut DrawList, rect: Rect, count: u32) {
 
 /// 右对齐的格子数量：白字带阴影，深浅两种底上都看得清。
 pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: f32) {
-    if out.look == crate::skin::Look::Light {
+    if out.look == Look::Light {
         out.text(at.0, at.1, label, size, TEXT, Align::Right);
         return;
     }
+    let style = if out.look == Look::Glass {
+        FontStyle::MonoNumeric
+    } else {
+        FontStyle::Regular
+    };
     // 四周描深色边，浅灰格子上也看得清。
     let shade = Color::rgb(0x23252b);
     for (dx, dy) in [(1.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 0.0), (0.0, 1.0)] {
-        out.plain_text(at.0 + dx, at.1 + dy, label, size, shade, Align::Right);
+        out.styled_text(
+            at.0 + dx,
+            at.1 + dy,
+            label,
+            size,
+            style,
+            None,
+            shade,
+            Align::Right,
+        );
     }
-    out.plain_text(at.0, at.1, label, size, TEXT, Align::Right);
+    out.styled_text(at.0, at.1, label, size, style, None, TEXT, Align::Right);
 }
 
 /// 工具与护甲耐久条：仅在已损耗且未完全损坏时于格子底部绘制。

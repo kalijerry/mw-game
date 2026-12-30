@@ -100,7 +100,7 @@ pub fn extend(
         .filter(|h| !creative && (guarded || reg.get(h.item).tool.is_some()))
         .and_then(|h| reg.tool_durability(h))
         .map(|(left, _)| left.saturating_sub(origin_wear));
-    if guarded && !durability.is_some_and(|left| left >= reserve) {
+    if guarded && durability.is_none_or(|left| left < reserve) {
         return Vec::new();
     }
 

@@ -101,11 +101,7 @@ pub(super) fn pick(
             (limit, fed),
             (tool.tier, durability),
             |c| (at(c) == Some(block)).then_some((spec.name.as_str(), spec.min_tier)),
-            |c| {
-                can_mine(c)
-                    && !st.life.xp.is_placed_ore(c)
-                    && check_reach(eye, c, reach).is_ok()
-            },
+            |c| can_mine(c) && !st.life.xp.is_placed_ore(c) && check_reach(eye, c, reach).is_ok(),
         )
     } else {
         // 天然石土沿用原来的连锁规则与范围。
@@ -118,7 +114,9 @@ pub(super) fn pick(
             }
             _ => usize::MAX,
         };
-        select(origin, limit.min(fed), |c| at(c) == Some(block) && can_mine(c))
+        select(origin, limit.min(fed), |c| {
+            at(c) == Some(block) && can_mine(c)
+        })
     };
     Some(Picked {
         cells,

@@ -127,17 +127,20 @@ impl Craft {
 
     /// 格子变了之后重算缓存。舱室的进水程度按边沿对上号的保留。
     pub fn refresh(&mut self, tune: &Tune) {
+        self.refresh_edit(tune, None);
+    }
+
+    pub fn refresh_edit(&mut self, tune: &Tune, single: Option<Cell3>) {
         let Some(m) = self.grid.mass() else { return };
         self.mass = m.mass;
         self.center = point(m.center);
         self.works = Works::read(&self.grid, self.center);
         self.wheels = wheel::read(&self.grid, &self.wheels, tune.travel);
-        let Some(dense) = Dense::new(&self.grid) else {
+        let Some((dense, changed)) = Dense::refresh(&mut self.dense, &self.grid, single) else {
             return;
         };
         let rooms = rooms_in(&dense);
         self.faces = Skin::new(faces(&self.grid, &dense, &rooms));
-        let changed = self.dense.as_ref().map(|old| dense.changed(old));
         let old = std::mem::take(&mut self.holds);
         self.holds = build_holds(rooms, &dense, old, changed.as_deref());
         self.reshaped.extend(changed.into_iter().flatten());
