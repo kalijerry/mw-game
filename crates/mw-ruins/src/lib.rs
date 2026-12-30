@@ -26,6 +26,7 @@ mod trial_spawner;
 pub mod underground_blueprint;
 pub mod underground_loot;
 pub mod underground_sites;
+pub mod void_blueprint;
 pub mod void_loot;
 pub mod void_sites;
 pub mod world_deep_ruins;
