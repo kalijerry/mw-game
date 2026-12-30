@@ -1,6 +1,6 @@
 //! 动态网格里的一个面：平行四边形、贴图和受光。
 use super::super::layers::LayerTable;
-use glam::{Mat4, Vec3};
+use glam::{BVec3, Mat4, Vec3, Vec3Swizzles};
 use mw_scene::voxel::vertex::{flags, ChunkVertex, RING_FIRST};
 use mw_scene::voxel::ChunkMesh;
 
@@ -49,6 +49,30 @@ impl Quad {
             .fold([self.at; 2], |[lo, hi], p| [lo.min(p), hi.max(p)])
     }
 
+    /// 射线在这些方向象限中时，这个面一定背对射线。
+    pub fn back_octants(&self) -> u8 {
+        let [a, b] = self.sides;
+        if !a.is_finite() || !b.is_finite() {
+            return 0;
+        }
+        // 法线的每个分量是两个积之差。只在两项不会抵消时确定符号，
+        // 因此着色器乘加是否融合或极小分量是否舍入到零都不影响裁剪。
+        let (add_pos, add_neg) = product_signs(a.yzx(), b.zxy());
+        let (sub_pos, sub_neg) = product_signs(a.zxy(), b.yzx());
+        let nonnegative = <[bool; 3]>::from(!(add_neg | sub_pos));
+        let nonpositive = <[bool; 3]>::from(!(add_pos | sub_neg));
+        let mut octants = 0xff;
+        for (axis, positive_ray) in [0xaa, 0xcc, 0xf0].into_iter().enumerate() {
+            if !nonnegative[axis] {
+                octants &= !positive_ray;
+            }
+            if !nonpositive[axis] {
+                octants &= positive_ray;
+            }
+        }
+        octants
+    }
+
     /// 显卡上的三项，着色器按同样的顺序拆。
     pub fn packed(&self) -> [[u32; 4]; 3] {
         let row = |v: Vec3, last: [u8; 4]| {
@@ -64,6 +88,15 @@ impl Quad {
             row(self.sides[1], [ub, vb, block, sky]),
         ]
     }
+}
+
+/// 两个向量逐分量相乘所得正、负号。只比较输入，避免积下溢改变符号。
+fn product_signs(a: Vec3, b: Vec3) -> (BVec3, BVec3) {
+    let ap = a.cmpgt(Vec3::ZERO);
+    let an = a.cmplt(Vec3::ZERO);
+    let bp = b.cmpgt(Vec3::ZERO);
+    let bn = b.cmplt(Vec3::ZERO);
+    ((ap & bp) | (an & bn), (ap & bn) | (an & bp))
 }
 
 /// 网格里的面。每六个索引是一个四边形的才收，动态网格都是这么拼的。

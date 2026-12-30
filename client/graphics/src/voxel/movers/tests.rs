@@ -85,8 +85,21 @@ fn the_tree_holds_every_quad_once_and_never_jumps_back() {
         let mut seen = vec![0; count];
         for i in 0..nodes {
             let [lo, hi] = [0, 1].map(|k| words[(1 + 2 * i + k) as usize]);
-            assert!(lo[3] > i && lo[3] <= nodes);
-            let (first, held) = (hi[3] & 0xff_ffff, hi[3] >> 24);
+            let skip = lo[3] & 0xffff;
+            assert!(skip > i && skip <= nodes);
+            let (first, held) = (hi[3] & 0xfff, (hi[3] >> 12) & 15);
+            // 这棵树的面都朝 +Y，未用的叶子槽始终能跳过。
+            let back = (lo[3] >> 16) | (hi[3] & 0xffff_0000);
+            for octant in 0..8 {
+                let expected = if octant & 2 != 0 {
+                    15
+                } else if held == 0 {
+                    0
+                } else {
+                    15 & (15 << held)
+                };
+                assert_eq!((back >> (4 * octant)) & 15, expected);
+            }
             let corner = |w: [u32; 4]| Vec3::from([w[0], w[1], w[2]].map(f32::from_bits));
             for q in first..first + held {
                 seen[q as usize] += 1;
@@ -125,4 +138,26 @@ fn a_crowd_keeps_the_nearest() {
     let kept = nearest(found(&all, eye), 10);
     assert_eq!(kept.len(), 10);
     assert!(kept.iter().all(|q| q.away(eye) <= far[9]));
+}
+
+#[test]
+fn a_leaf_keeps_the_winding_of_overlapping_and_rotated_faces() {
+    let [plain] = quads(1).try_into().expect("一个面");
+    let mut reverse = plain;
+    reverse.sides.swap(0, 1);
+    let rotated = plain.moved(&Mat4::from_rotation_z(std::f32::consts::FRAC_PI_4));
+    // 两个非零积相消时不能用来断定法线分量的符号。
+    let mut uncertain = plain;
+    uncertain.sides = [Vec3::new(1., 1., 0.), Vec3::new(1., 1., 1.)];
+    let faces = [plain, reverse, rotated, uncertain];
+    assert_eq!(faces.map(|q| q.back_octants()), [0xcc, 0x33, 0x44, 0]);
+
+    let words = tree::pack(&faces);
+    let back = (words[1][3] >> 16) | (words[2][3] & 0xffff_0000);
+    assert_eq!(back, 0x1522_1522);
+
+    // 两个相反的面进入同一棵更大的树时，根节点不能整枝跳过。
+    let words = tree::pack(&[plain, plain, reverse, reverse, rotated]);
+    assert_eq!(words[1][3] >> 16, 0);
+    assert_eq!(words[2][3] >> 16, 0);
 }
