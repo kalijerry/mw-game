@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"button_disabled_light","resolution":{"width":24,"height":24},"elements":[{"uuid":"1c273109-5421-598f-b751-2c3a5cb987e9","name":"button_disabled_light","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,24,24],"texture":0},"south":{"uv":[0,0,24,24],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["1c273109-5421-598f-b751-2c3a5cb987e9"],"groups":[],"textures":[{"uuid":"d905b31d-fe2b-5dcf-ac93-979422fb1200","id":"0","name":"button_disabled_light.png","width":24,"height":24,"uv_width":24,"uv_height":24,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACRSURBVEhL7ZbBCYAwDEUzvhdxAUGcQAS3UJyjojtUfiBgqhBpya2HdwhN/qMKbYmIqB+H6AGyOXzbV2ZaZkbqHJ4ZLBHBcQVeaLo2hjNkgVlkIEsJxIoGLKaDf8GsSIASlIZ/SdQnShtLef2DtKGUKjCpApMqMKkCEyVwP67dLxxsx/XKRAHELHUOzwwWeD9bbgx/097cdx6mAAAAAElFTkSuQmCC"}],"ai_used":true,"ai_agents":"headless-editor"}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "button_disabled_light",
+	"resolution": {
+		"width": 24,
+		"height": 24
+	},
+	"elements": [
+		{
+			"uuid": "1c273109-5421-598f-b751-2c3a5cb987e9",
+			"name": "button_disabled_light",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						24,
+						24
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						24,
+						24
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"1c273109-5421-598f-b751-2c3a5cb987e9"
+	],
+	"textures": [
+		{
+			"uuid": "d905b31d-fe2b-5dcf-ac93-979422fb1200",
+			"name": "button_disabled_light.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAy0lEQVR42u3WMQ5EQBTG8Y9ohQKXmMQVKCRUdqs9xm6/B9BzFBWJgitI5hIoiAPYaoZNtpIn2WJeNZni/yumeKMBQFbkGy6Y9/OlGVmRb4/7DQAwTCN6zhEF4alg07XwGYPnuOJqM8RJxNMkhm1ap4A0iVFW9ReiU8UBwDYtpEmMnnMM07gDFPFfiASiICSJHxHxjjouHgUoQAEK+Bug6VrM60IWndcFTdfugM8YyqomQeZ1kVtNAp7jkiDHuFiZcicfEcKlD+3qb8sHEJxcg31x2b0AAAAASUVORK5CYII=",
+			"width": 24,
+			"height": 24,
+			"uv_width": 24,
+			"uv_height": 24,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
