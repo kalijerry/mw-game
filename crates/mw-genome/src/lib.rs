@@ -6,10 +6,12 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod accum;
+mod atlas_progress;
 mod bank;
 pub mod bio_breeding_genome;
 pub mod bio_gene_industry;
 pub mod bio_genetics_lab;
+mod breeding_hint;
 mod codec;
 mod conditions;
 mod env;
@@ -22,7 +24,9 @@ mod schema;
 mod space;
 
 pub use accum::*;
+pub use atlas_progress::*;
 pub use bank::*;
+pub use breeding_hint::*;
 pub use codec::*;
 pub use conditions::*;
 pub use env::*;
