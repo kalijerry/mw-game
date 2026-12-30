@@ -16,16 +16,8 @@ pub fn build_physics_with(
     plan: &mw_runtime::PackPlan,
     packs: &[Box<dyn GameplayPack>],
 ) -> Result<mw_physics::PhysicsRegistry, String> {
-    let mut builder = mw_physics::PhysicsRegistryBuilder::with_defaults();
     let builtin = mw_packs::builtin();
-    for manifest in &plan.ordered {
-        let deps = manifest.deps.iter().map(|d| d.id.to_owned());
-        builder.with_pack_deps(manifest.id, deps);
-        if let Some(entry) = builtin.get(manifest.id) {
-            mw_packs::apply_pack_physics(&mut builder, manifest.id, entry.content.physics())
-                .map_err(|e| e.to_string())?;
-        }
-    }
+    let mut builder = builtin.physics_builder(plan).map_err(|e| e.to_string())?;
     for pack in packs {
         let source_pack = if let Some(manifest) = pack.manifest() {
             let deps = manifest.deps.iter().map(|d| d.id.to_owned());
