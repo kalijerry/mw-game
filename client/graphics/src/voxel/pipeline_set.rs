@@ -83,7 +83,7 @@ pub(crate) struct Layouts {
     pub(super) shadow: BindGroupLayout,
     lighting: PipelineLayout,
     /// 打光通道的，比 `lighting` 多一组灯影。
-    lit: PipelineLayout,
+    pub(super) lit: PipelineLayout,
     pub(super) lamps: super::lamp_maps::Layout,
     pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
