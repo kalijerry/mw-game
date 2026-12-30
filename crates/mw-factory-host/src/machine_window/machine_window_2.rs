@@ -219,7 +219,10 @@ impl FactoryState {
                 .particle_array_return_block(pos, &available_recipes, must_pick)
                 .and_then(|id| ind.fluid_key(id))
                 .map_or((reason, reason_item), |key| {
-                    (MachineWindow::PARTICLE_ARRAY_RETURN_BLOCKED, Some(key.to_owned()))
+                    (
+                        MachineWindow::PARTICLE_ARRAY_RETURN_BLOCKED,
+                        Some(key.to_owned()),
+                    )
                 })
         } else {
             (reason, reason_item)
