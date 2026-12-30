@@ -201,11 +201,9 @@ fn solid_layers(i: Solid) -> Layers {
     let glow = select(skin.b, told, skin.a == 0.);
     o.light = vec4(i.light.x, lamp.block, glow, thin);
     o.material = vec4(rough, select(skin.g, 0., kind > 0u), sqrt(lamp.shine / LAMP_SHINE), wet);
-    if BRUSHED_LIGHT && brushed_tile(u32(fine.z * 255. + 0.5)) && on(FX_RELIEF) && away < RELIEF_FAR && wet < 0.5
-        && !slant && !sways && skin.a > 0.99 && steep == 0. && dot(n, to) < -0.2 { return pack_brush(o, f, n, code); }
+    if BRUSHED_LIGHT && brushed_tile(u32(fine.z * 255. + 0.5)) && on(FX_RELIEF) && away < RELIEF_FAR && wet < 0.5 && !slant && !sways && skin.a > 0.99 && steep == 0. && dot(n, to) < -0.2 { return pack_brush(o, f, n, code); }
     return o;
 }
-
 // 雨后有多湿：0 干，0.5 湿透，再往上是积水，1 时完全是水面。露天才湿，屋檐下和洞里是干的。
 // 水先积在缝里（`deep` 是贴图上凹下去多少格，远处凹凸画平了也不变），再漫上来。
 fn dampness(p: Spot, sky: f32, top: f32, deep: f32, soaks: bool) -> f32 {
