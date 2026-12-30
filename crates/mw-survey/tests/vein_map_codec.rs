@@ -113,16 +113,20 @@ fn overlay_filter_roundtrip_and_strict_decode() {
     bad_flags[5] |= 0b1000_0000;
     assert!(decode_overlay_filter(&bad_flags).is_err());
 
-    let mut too_many = OverlayFilter::default();
-    too_many.species = Some(
-        (0..=MAX_FILTER_SPECIES)
-            .map(|i| format!("sp_{i}"))
-            .collect(),
-    );
+    let too_many = OverlayFilter {
+        species: Some(
+            (0..=MAX_FILTER_SPECIES)
+                .map(|i| format!("sp_{i}"))
+                .collect(),
+        ),
+        ..Default::default()
+    };
     assert!(validate_overlay_filter(&too_many).is_err());
 
-    let mut bad_query = OverlayFilter::default();
-    bad_query.query = Some("q".repeat(MAX_QUERY_LEN + 1));
+    let bad_query = OverlayFilter {
+        query: Some("q".repeat(MAX_QUERY_LEN + 1)),
+        ..Default::default()
+    };
     assert!(validate_overlay_filter(&bad_query).is_err());
 }
 
