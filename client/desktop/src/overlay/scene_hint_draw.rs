@@ -27,6 +27,8 @@ pub(crate) struct HintView {
     gui_scale: f32,
     /// 开着窗口：贴着屏幕底边、画在界面之上，免得被面板压住。
     over_window: bool,
+    /// 窗口两侧收藏栏的右边沿和查询栏的左边沿（点）；提示条只放在两者之间。
+    sides: (Option<f32>, Option<f32>),
     /// 上一帧的时刻，秒。
     at: f64,
     /// 按着连锁键时这一下会挖的格数。
@@ -78,6 +80,11 @@ impl Overlay {
         };
     }
 
+    /// 记下两侧栏占到哪里，没有的那一侧给 `None`。
+    pub(crate) fn set_hint_sides(&mut self, left: Option<f32>, right: Option<f32>) {
+        self.hint.sides = (left, right);
+    }
+
     /// 连锁挖掘的格数，准星旁只写一行字，不画虚影。
     pub(crate) fn set_chain_count(&mut self, count: Option<u32>) {
         self.hint.chain = count;
@@ -116,8 +123,18 @@ impl Overlay {
         // 窗口两侧有查询栏和收藏栏，只占中间。
         let share = if h.over_window { 0.6 } else { 1. };
         let glass = pal.look == mw_ui::skin::Look::Glass;
-        let span = screen.width() * share - 24.;
-        let room = if glass { span } else { span.max(160.) } - PAD.x * 2.;
+        let mut span = screen.width() * share - 24.;
+        if h.over_window {
+            let mid = screen.center().x;
+            let left = h.sides.0.unwrap_or(screen.left());
+            let right = h.sides.1.unwrap_or(screen.right());
+            span = span.min(2. * (mid - left).min(right - mid) - 12.);
+        }
+        let room = if glass || h.over_window {
+            span
+        } else {
+            span.max(160.)
+        } - PAD.x * 2.;
         let mut items: Vec<Item> = Vec::new();
         let mut width = 0.;
         for k in &h.keys {
