@@ -4,6 +4,8 @@ use super::farm::{act, text};
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_farm::{zone_choices, GreenhouseView, GREENHOUSE_STATION_ID};
 
+mod environment;
+
 /// 种子库里这种作物性状总和最高的两粒，拼成杂交命令的参数及预览摘要。
 fn parents(view: &GreenhouseView) -> Option<(String, String)> {
     let mut picked = Vec::new();
@@ -62,7 +64,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
     let choice = view.choice.strip_prefix("base:").unwrap_or(&view.choice);
     let pair = parents(view);
     let milestone = farm.milestone();
-    let rows = vec![
+    let mut rows = vec![
         (
             "farm_choice".into(),
             SiteValue::Key(choice.to_owned().into()),
@@ -109,6 +111,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
     let idx = names.iter().position(|n| *n == view.choice).unwrap_or(0);
     let next = (idx + 1) % names.len().max(1);
     let prev = (idx + names.len().saturating_sub(1)) % names.len().max(1);
+    environment::add_rows(&mut rows, &view.diagnostics);
     let mut actions = Vec::new();
     if !names.is_empty() {
         actions.push(at("next_crop", "choose", names[next].clone()));

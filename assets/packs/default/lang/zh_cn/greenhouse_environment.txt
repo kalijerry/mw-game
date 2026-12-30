@@ -1,0 +1,16 @@
+ui.site.row.gh_env_state = 作物状态：{v}
+ui.site.row.gh_env_stalled = 当前停长的槽位：{v}
+ui.site.row.gh_env_water = 下一阶段缺水的槽位：{v}
+ui.site.row.gh_env_temp_low = 下一阶段温度过低的槽位：{v}
+ui.site.row.gh_env_temp_high = 下一阶段温度过高的槽位：{v}
+ui.site.row.gh_env_humid_low = 下一阶段湿度过低的槽位：{v}
+ui.site.row.gh_env_humid_high = 下一阶段湿度过高的槽位：{v}
+ui.site.row.gh_env_nutrient = 下一阶段缺养分的槽位：{v}
+ui.site.row.gh_env_substrate = 下一阶段缺基质的槽位：{v}
+ui.site.row.gh_env_output = 收获空间不足的槽位：{v}
+ui.site.row.gh_env_yield = 产量倍率（性状与模块）：{v}
+ui.site.row.gh_env_cap = 预计触及产量上限并有损耗的槽位：{v}
+ui.site.value.gh_empty = 未种植
+ui.site.value.gh_growing = 生长中
+ui.site.value.gh_some_stalled = 部分槽位停长
+ui.site.value.gh_all_stalled = 全部槽位停长
