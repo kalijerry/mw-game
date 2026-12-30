@@ -23,7 +23,8 @@ const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
 const GRID_SHAPED = 3u << 24u;    // 盒子拼成的方块，材质里放的是盒子从哪一项开始、有几个
 const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，材质里放的是两个盒子和亮处的颜色
 fn grid_slot(chunk: vec3<i32>) -> i32 {
-    let w = ((chunk % GRID_SPAN) + GRID_SPAN) % GRID_SPAN;
+    // GRID_SPAN 各分量须为 2 的幂，掩码对负区块坐标也等价于欧几里得取余。
+    let w = chunk & (GRID_SPAN - vec3<i32>(1));
     return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
 }
 // 这一格的区块已经加载，内容还没写进来。
@@ -75,17 +76,6 @@ fn quad_mean(light: vec3<f32>, shape: vec4<f32>, ahead: f32, pixel: vec2<f32>) -
     sum += (sum + side.x * dpdxFine(sum)) * same.x;
     sum += (sum + side.y * dpdyFine(sum)) * same.y;
     return sum.rgb / sum.a;
-}
-
-// 面上一点的贴图坐标，朝向和区块网格一致：侧面 u 向右、v 向下，顶底面沿 +X、+Z。
-fn grid_uv(p: vec3<f32>, face: u32) -> vec2<f32> {
-    switch face {
-        case 0u: { return vec2(-p.z, -p.y); }
-        case 1u: { return vec2(p.z, -p.y); }
-        case 4u: { return vec2(p.x, -p.y); }
-        case 5u: { return vec2(-p.x, -p.y); }
-        default: { return p.xz; }
-    }
 }
 
 struct Traced {
@@ -182,10 +172,11 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
     let ahead = vec3<f32>(d > vec3(0.));
+    let limit = i32(tracing.steps);
     var t = 0.;
     var side = vec3(0.);
-    for (var i = 0; i < i32(tracing.steps); i++) {
-        let p = o + d * (t + 0.0015);
+    for (var i = 0; i < limit; i++) {
+        let p = o + d * (t + GRID_STEP_EPS);
         let v = base + vec3<i32>(floor(p));
         let chunk = v >> vec3<u32>(4u);
         let slot = grid_slot(chunk);
@@ -202,7 +193,8 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
             if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
                 size = 4;
             } else {
-                let cell = grid_cell(v);
+                let l = v & vec3(15);
+                let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, grid_slots[slot].mask.z != 0u);
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
                     let part = shape_hit(cell, o - vec3<f32>(v - base), inv);
                     if part.t >= 0. {
@@ -254,10 +246,8 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
         let low = vec3<f32>((v & vec3<i32>(-size)) - base);
         let each = (low + ahead * f32(size) - o) * inv;
         t = max(min(each.x, min(each.y, each.z)), t);
-        side = -sign(d) * vec3<f32>(each <= vec3(t));
-        // 正好穿过棱时只认一个面。
-        if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
-        if require_ready && t + 0.0015 >= reach { return met; } // 下一步别越过灯心去查背后的区块。
+        side = grid_step_side(each, d, t);
+        if require_ready && t + GRID_STEP_EPS >= reach { return met; } // 下一步别越过灯心去查背后的区块。
         if t > reach { break; }
     }
     if t <= reach { met.end = MET_LIMIT; }

@@ -4,6 +4,10 @@ use crate::pipeline::{Output, DEPTH};
 use crate::voxel::{deferred, pack::ShaderPack, pipeline_set::VERTICES, spaces::PLACE_BINDING};
 use wgpu::*;
 
+mod sparse;
+
+pub(in crate::voxel) use sparse::expand as sparse_source;
+
 pub(super) use crate::voxel::water::pipelines::LIGHT;
 
 /// 着色器里写死同样的编号，让开水面在同一组里用的那些。
@@ -31,10 +35,15 @@ pub(crate) struct ClearPipelines {
 pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
     use deferred::reflection_depth;
     let source = reflection_depth::shader_source(source, reflection_depth::enabled(device));
-    prepare(
+    let source = prepare(
         device.features().contains(Features::DUAL_SOURCE_BLENDING),
         &source,
-    )
+    );
+    if crate::grid::sparse_bricks_enabled(device) {
+        sparse_source(source)
+    } else {
+        source
+    }
 }
 
 /// `dual` 是显卡支不支持双源混合。
