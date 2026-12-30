@@ -64,7 +64,10 @@ impl SceneEffect for Radiance {
         geometry: &GeometryInputs<'_>,
     ) {
         self.given = false;
-        let Some(grid) = geometry.grid else { return };
+        let Some(grid) = geometry.grid else {
+            self.previous = None;
+            return;
+        };
         let (frame, detail) = (&geometry.frame, self.detail);
         let fits = |s: &Screen| s.fits(frame.size, detail.shrink);
         if !self.screen.as_ref().is_some_and(fits) {
@@ -76,15 +79,15 @@ impl SceneEffect for Radiance {
         screen.flip();
         self.frame = self.frame.wrapping_add(1);
         let now = Camera::of(frame);
-        let before = self.previous.replace(now).unwrap_or(now);
-        let before = before.seen_from(frame.origin);
+        let before = self
+            .previous
+            .replace(now)
+            .and_then(|last| now.history(last));
         let (b, p) = (&mut self.buffers, &self.pipelines);
         b.begin(queue, encoder, geometry, (self.frame, before), detail);
         let groups = p.groups(device, b, grid, geometry.depth, screen);
         // 登记按 2×2 一个点，射线按预算取更大的块。
         let pixels = frame.size.map(|v| v.div_ceil(2).div_ceil(8));
-        let stride = buffers::stride(frame.size, detail.rays);
-        let rays = frame.size.map(|v| v.div_ceil(stride).div_ceil(8));
         let small = screen.size().map(|v| v.div_ceil(8));
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("radiance"),
@@ -98,7 +101,7 @@ impl SceneEffect for Radiance {
         pass.dispatch_workgroups(1, 1, 1);
         pass.set_pipeline(&p.trace);
         pass.set_bind_group(0, &groups.trace, &[]);
-        pass.dispatch_workgroups(rays[0], rays[1], 1);
+        pass.dispatch_workgroups_indirect(&b.args, 6 * 12);
         for level in 0..p.neighbors.len() {
             pass.set_pipeline(&p.neighbors[level]);
             pass.set_bind_group(0, &groups.neighbors[level], &[]);
