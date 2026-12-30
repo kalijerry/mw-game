@@ -35,7 +35,8 @@ impl Bot {
         }
         for (i, (item, d)) in plan.pieces.iter().enumerate() {
             let at = origin.offset(*d);
-            let big = plan.homes.contains(d) && self.footprint(item).len() > 1;
+            let turned = super::reactor::is_reactor(item);
+            let big = plan.homes.contains(d) && (turned || self.footprint(item).len() > 1);
             let pit = match item == SHORE_PUMP {
                 true => self.water_pit(at.offset([0, -1, 0])),
                 false => Ok(()),
@@ -53,6 +54,7 @@ impl Bot {
                 match big {
                     _ if is_big(item) => self.place_link(item, at, [0, 0, d[2].signum()]),
                     true => self.place_facing_north(item, at),
+                    false if d[1] < 0 => self.place_firmly(item, at),
                     false if d[1] > 0 => self.vent_piece(plan, item, at, *d),
                     false if item == SHORE_PUMP => self.place_on_water(item, at),
                     false if plan.taps.iter().any(|t| t.0 == *d) => self
