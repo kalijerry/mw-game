@@ -94,6 +94,7 @@ impl SpaceHost {
         gone.extend(self.frontier.withdraw());
         gone.extend(self.hamlets.withdraw());
         gone.extend(self.fall.withdraw());
+        gone.extend(self.build_silhouettes.withdraw());
         gone
     }
 

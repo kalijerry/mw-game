@@ -29,8 +29,10 @@ impl VoxelGame {
     /// 连接中断后冻结，旧场景不能证明下次入场的碰撞就绪。
     pub fn suspend_remote(&mut self) {
         self.fx.reset_remote_hurt();
+        self.dim.spaces.build_silhouettes.clear();
         if let Some(edits) = &mut self.remote_edits {
             edits.collision = None;
+            edits.forget_build_placements();
         }
     }
 
