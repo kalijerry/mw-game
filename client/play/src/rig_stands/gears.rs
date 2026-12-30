@@ -60,10 +60,20 @@ pub(super) fn frame(
                 return Look::Fault;
             }
             let grid = drive.plant.grid();
-            let powered = train
-                .sources
-                .iter()
-                .any(|&[x, y, z]| drive.power.is_turning(grid, BlockPos::new(x, y, z)));
+            // 带负载的多源串已在电网中按剩余容量同步出力。
+            // 空载串没有这种接线，仍按动力源自身是否转动判断。
+            let coupled = train.sources.len() > 1 && !train.loads.is_empty();
+            let powered = train.sources.iter().any(|&[x, y, z]| {
+                let source = BlockPos::new(x, y, z);
+                if coupled {
+                    drive
+                        .power
+                        .source_at(source)
+                        .is_some_and(|id| grid.free_output(id) > 0)
+                } else {
+                    drive.power.is_turning(grid, source)
+                }
+            });
             if powered {
                 Look::Run
             } else {
