@@ -9,7 +9,7 @@ use mw_lab_reconstruction::{
 use std::{env, path::Path};
 
 const USAGE: &str =
-    "用法：mw-lab-reconstruction 输出目录 train|validation 场景|all 基础种子 宽x高 帧数 4|16 [--motion|--stress] [--paired] [--extra]";
+    "用法：mw-lab-reconstruction 输出目录 train|validation 场景|all 基础种子 宽x高 帧数 4|16 [--motion|--stress] [--paired] [--extra] [--motion-gt]";
 
 fn run(args: &[String]) -> Result<(), String> {
     let [root, split, scene, seed, size, frames, spp, flags @ ..] = args else {
@@ -23,6 +23,7 @@ fn run(args: &[String]) -> Result<(), String> {
             "--stress" if route == Route::Original => route = Route::Stress,
             "--paired" if !options.paired => options.paired = true,
             "--extra" if !options.extra => options.extra = true,
+            "--motion-gt" if !options.motion_gt => options.motion_gt = true,
             _ => return Err(USAGE.into()),
         }
     }

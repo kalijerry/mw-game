@@ -2,11 +2,12 @@
 #![warn(missing_docs)]
 
 mod export;
+mod motion_gt;
 mod reference;
 pub mod scenes;
 mod worlds;
 
-use export::Clip;
+use export::{Clip, MotionGtSource};
 use mw_graphics::{voxel::pack::ShaderPack, Renderer};
 use mw_scene::scene::Frame;
 use scenes::{Route, Scene, Sequence, Split};
@@ -47,6 +48,8 @@ pub struct Options {
     pub paired: bool,
     /// 使用另一组四处布景和机位。
     pub extra: bool,
+    /// 额外导出输出分辨率无抖动双通道半精度运动真值（`motion_gt.rg16f`）。
+    pub motion_gt: bool,
 }
 
 /// 独立小场景。场景只能从训练和验证的枚举中选，不能传入验收存档。
@@ -107,13 +110,25 @@ pub fn export_with(
     let mut gpu = Renderer::offscreen(settings.display, false)?;
     gpu.set_glow(true)?;
     gpu.set_multisample(false)?;
-    gpu.enable_voxels(&scenes::tiles()?, &ShaderPack::builtin_high())?;
+    let tiles = scenes::tiles()?;
+    gpu.enable_voxels(&tiles, &ShaderPack::builtin_high())?;
     sequence.upload(&mut gpu)?;
+    let dynamic_at = |i: u32| sequence.actor_meshes_at(i);
+    let motion_source = if options.motion_gt {
+        Some(MotionGtSource {
+            static_meshes: sequence.cached_meshes()?,
+            tiles: &tiles,
+            dynamic_at: &dynamic_at,
+        })
+    } else {
+        None
+    };
     clip.write(
         out,
         &mut gpu,
         |i| sequence.frame(i),
         |gpu, i| sequence.animate(gpu, i),
+        motion_source,
     )
 }
 
@@ -146,7 +161,7 @@ pub fn export_vista<'a>(
             settings,
             compare: true,
         };
-        clip.write(out, gpu, |i| camera(i, walking), |_, _| Ok(()))?;
+        clip.write(out, gpu, |i| camera(i, walking), |_, _| Ok(()), None)?;
     }
     Ok(())
 }

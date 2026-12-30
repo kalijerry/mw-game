@@ -91,6 +91,35 @@ cd ..
 
 清单的 `jitter` 以绘制像素为单位，右下为正。取样位置为绘制像素中心减去抖动。`reprojection` 为列主序，输入第三分量为深度减一。`exposure` 在本帧后处理更新之前读回，首帧为 1。离线网络只接触可用输入，普通模式只在验证或验收时写入对照。曝光由自研路径测光得到，所有评分共用同一个曝光标量。
 
+## 可选的高清无抖动运动真值（`--motion-gt`）
+
+跟踪 #4542（关联 #2301）。在训练与验证小场景导出命令末尾追加 `--motion-gt`，额外在输出分辨率单独光栅化无抖动双通道半精度运动真值 `motion_gt.rg16f`（不经过低分向量插值或颜色光流估计，不改动游戏帧渲染路径；不加该开关时文件与 `manifest.json` 保持原样）。
+
+```sh
+cd client
+cargo run --locked -p mw-lab-reconstruction -- /tmp/gt train meadow 1041 256x256 8 4 --motion --paired --motion-gt
+cargo run --locked -p mw-lab-reconstruction -- /tmp/gt validation meadow 2041 256x256 8 4 --motion --motion-gt
+python3 -B lab/reconstruction/offline/motion_gt.py /tmp/gt
+```
+
+| 约定项 | 取值与语义 |
+| --- | --- |
+| 文件与布局 | `motion_gt.rg16f`，输出尺寸 `display`（紧排小端 `Rg16Float`，每像素 4 字节，左上为原点） |
+| 抖动与来源 | `jittered = false`；由同帧与上一帧视图、动态物体网格、风动时刻与镂空透明度在目标尺寸直接投影计算 |
+| 方向、符号与单位 | 当前指向上一帧；按输出宽高归一化；`+x` 表示上一帧在右侧，`+y` 表示上一帧在下方 |
+| 深度方向 | `[0, 1]`（近 0 远 1），近裁剪面与远裁剪面沿用时域通道回报值 |
+| 首帧与跳切失效 | 首帧或 `reset = true` 记 `motion_gt_valid = false`、`motion_gt_invalid_reason = "first_frame"`；单帧相机位移超过 `8.0` 格记 `"camera_cut"`；失效帧统一写入有限 `[0.0, 0.0]`。动态物体单帧位移超过 `4.0` 格时放弃物体速度 |
+
+开启后 `manifest.json` 额外写入 `motion_gt: true`、`motion_gt_spec` 和逐帧的 `motion_gt_valid`、`motion_gt_cut`、`motion_gt_invalid_reason`。
+
+与公开时域超采样训练格式的剩余差异（权重、外部数据与外部工程均不入库）：
+
+- **颜色空间**：`color.rgba16f` 与 `reference.rgb32f` 为线性 HDR；若目标模型要求 sRGB/LDR、PQ 或 HLG 须在外部读取端转换。
+- **深度与运动约定**：当前深度为 `[0, 1]`（近 0 远 1）、运动为当前指向上一帧且按输出宽高归一化；若目标模型要求反向深度、线性深度、反向运动、像素单位或 NDC 须显式换算。
+- **天空云层与半透明**：天空仅做纯旋转重投影（不含体积云飘动）；水面与玻璃内芯跳过写入并保留背景运动，仅玻璃实心边框（透明度 `>= 0.9`）参与写入。
+- **接入范围**：当前仅内置小场景 `train` / `validation` 支持 `--motion-gt`；真实世界与八景导出（`export_world` / `export_vista`）暂未接入。
+- **外部读取器与许可**：仓库未内置公开预训练权重、外部官方数据读取器或训练脚本，相关模型许可与再分发条件须在仓库外单独核对。
+
 ## 设计依据与边界
 
 - 参考 2022 年分类引导时域超采样研究的权重混合思路。这里用深度、运动和反应遮罩约束历史，再由小网络给实测样本分配权重。训练只使用本项目的高采样图。
