@@ -14719,7 +14719,6 @@
       "faces": {
         "all": "empty_frame"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [

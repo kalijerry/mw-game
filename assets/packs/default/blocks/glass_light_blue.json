@@ -1,0 +1,13 @@
+{
+  "base:glass_light_blue": {
+    "faces": {
+      "all": "glass_light_blue"
+    },
+    "inside": {
+      "tint": "#74c8e8"
+    },
+    "joins": "line",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "base:glass_cyan": {
+    "faces": {
+      "all": "glass_cyan"
+    },
+    "inside": {
+      "tint": "#58c4c4"
+    },
+    "joins": "line",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

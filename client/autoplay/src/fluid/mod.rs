@@ -6,6 +6,7 @@
 mod chain;
 mod drive;
 mod layout;
+mod nested;
 mod place;
 mod rig;
 mod run;
@@ -16,7 +17,7 @@ mod water;
 
 use crate::bot::{Bot, Stuck};
 use crate::know::{How, Way};
-pub(crate) use chain::{runs, side_lots, Catalog, Plan, Stage};
+pub(crate) use chain::{runs, Catalog, Plan, Stage};
 use mw_items::{FluidRecipe, ItemRegistry, StationBook};
 pub(crate) use rig::Rig;
 use std::collections::BTreeMap;
@@ -76,15 +77,18 @@ impl Bot {
         // 前面几级要投的料先备齐；最后一级的料由调用方备好了。
         let counts = runs(&plan.main, lots);
         // 各条支线的次数接在一起，顺序同 `plan.sides`。
-        let side: Vec<u32> = plan
-            .sides
-            .iter()
-            .flat_map(|s| runs(&s.stages, side_lots(&s.stages, s.ml, counts[s.join])))
-            .collect();
+        let mut side = Vec::new();
+        for branch in &plan.sides {
+            let parent = branch.runs(counts[branch.join]);
+            if let Some(child) = &branch.nested {
+                side.extend(child.runs(parent[child.join]));
+            }
+            side.extend(parent);
+        }
         vent::open(&mut plan, &counts, &side);
         let mut upstream: BTreeMap<String, u32> = BTreeMap::new();
         let above = plan.main.iter().zip(&counts).take(plan.main.len() - 1);
-        let beside = plan.sides.iter().flat_map(|s| &s.stages).zip(&side);
+        let beside = plan.side_stages().zip(&side);
         for (stage, n) in above.chain(beside) {
             for (k, c) in &stage.items {
                 *upstream.entry(k.clone()).or_default() += c * n;

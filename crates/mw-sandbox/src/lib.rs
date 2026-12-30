@@ -30,6 +30,7 @@ pub mod crafter;
 pub mod decor_book;
 pub mod decor_display;
 pub mod decor_painting;
+pub mod decor_persist;
 pub mod decor_props;
 pub mod decor_sign;
 pub mod decor_storage;

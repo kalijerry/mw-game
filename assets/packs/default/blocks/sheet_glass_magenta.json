@@ -1,0 +1,13 @@
+{
+  "base:sheet_glass_magenta": {
+    "faces": {
+      "all": "glass_magenta"
+    },
+    "inside": {
+      "tint": "#d880ce"
+    },
+    "joins": "sheet",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

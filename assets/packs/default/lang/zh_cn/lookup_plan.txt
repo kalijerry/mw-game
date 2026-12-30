@@ -1,0 +1,3 @@
+ui.plan.open = 算料
+ui.plan.note = 按首选或默认配方 · 仅扣原料库存
+ui.plan.partial = 配方有循环或达到深度上限，清单不完整

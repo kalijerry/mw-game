@@ -1,14 +1,45 @@
+//! 基地观测事件与用于条件求值的最新状态快照。
+
 use crate::Cond;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 外部提交给引擎的单条基地状态观测事件。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Observation {
-    Stock { item: String, amount: u64 },
-    Power { lost: bool },
-    StoreFull { item: String, full: bool },
-    OrderLate { order: u64, late: bool },
-    Starved { machine: u64, starved: bool },
+    /// 更新指定物品的当前库存数量。
+    Stock {
+        /// 物品 ID。
+        item: String,
+        /// 当前库存数量。
+        amount: u64,
+    },
+    /// 更新基地供电状态。
+    Power {
+        /// 是否处于断电状态。
+        lost: bool,
+    },
+    /// 更新指定物品仓储的满仓标记。
+    StoreFull {
+        /// 物品 ID。
+        item: String,
+        /// 是否已满仓。
+        full: bool,
+    },
+    /// 更新指定订单的逾期标记。
+    OrderLate {
+        /// 订单 ID。
+        order: u64,
+        /// 是否已逾期。
+        late: bool,
+    },
+    /// 更新指定设备的缺料标记。
+    Starved {
+        /// 设备 ID。
+        machine: u64,
+        /// 是否处于缺料状态。
+        starved: bool,
+    },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
