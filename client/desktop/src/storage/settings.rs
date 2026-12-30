@@ -2,6 +2,8 @@
 //! 把这份设置记在内存里，本次游戏内重新读设置仍用它。
 #![forbid(unsafe_code)]
 
+mod writer;
+
 use super::{directory, fallback, first_run, reason};
 use mw_ui::i18n::tr_args;
 use std::{
@@ -14,27 +16,43 @@ use std::{
     thread,
     time::Duration,
 };
+use writer::with_settings_io;
+pub use writer::{enqueue_settings, flush_settings, take_settings_notice};
 
 const FILE: &str = "settings.json";
 
-/// 没能写盘的设置：(首选目录, 内容)。写成功后清掉。
-static UNSAVED: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
+#[derive(Clone)]
+enum Latest {
+    File(PathBuf),
+    Memory(String),
+}
+
+/// 记录本进程最后写入的位置，或没能写盘的内容。
+static LATEST: Mutex<Option<(PathBuf, Latest)>> = Mutex::new(None);
 /// “改存到别处”每次运行只提示一次。
 static MOVED_TOLD: AtomicBool = AtomicBool::new(false);
 
-fn unsaved() -> std::sync::MutexGuard<'static, Option<(PathBuf, String)>> {
-    UNSAVED.lock().unwrap_or_else(|e| e.into_inner())
+fn latest() -> std::sync::MutexGuard<'static, Option<(PathBuf, Latest)>> {
+    LATEST.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// 读原样设置；缺失时给默认值，损坏时给默认值和原因。
 pub(super) fn read_settings() -> (mw_ui::Settings, Option<String>) {
+    with_settings_io(read_now)
+}
+
+fn read_now() -> (mw_ui::Settings, Option<String>) {
     let Ok(dir) = directory() else {
         return (Default::default(), None);
     };
-    let pending = unsaved().as_ref().filter(|(d, _)| *d == dir).cloned();
-    let text = match pending {
-        Some((_, text)) => Some(text),
-        None => newest(&[Some(dir), fallback()]),
+    let recent = latest()
+        .as_ref()
+        .filter(|(d, _)| *d == dir)
+        .map(|(_, value)| value.clone());
+    let text = match recent {
+        Some(Latest::File(path)) => newest(&[Some(dir), fallback()], Some(&path)),
+        Some(Latest::Memory(text)) => Some(text),
+        None => newest(&[Some(dir), fallback()], None),
     };
     match text.map(|t| mw_ui::Settings::from_json(&t)) {
         None => (first_run::settings(cfg!(target_os = "android")), None),
@@ -50,16 +68,16 @@ pub(super) fn read_settings() -> (mw_ui::Settings, Option<String>) {
 }
 
 /// 几个目录里最近写过、且读得出来的那份设置。
-fn newest(dirs: &[Option<PathBuf>]) -> Option<String> {
+fn newest(dirs: &[Option<PathBuf>], preferred: Option<&Path>) -> Option<String> {
     dirs.iter()
         .flatten()
         .filter_map(|dir| {
             let path = dir.join(FILE);
             let text = fs::read_to_string(&path).ok()?;
             let time = fs::metadata(&path).and_then(|m| m.modified()).ok();
-            Some((time, text))
+            Some(((time, preferred == Some(dir.as_path())), text))
         })
-        // 时间相同时取靠前的首选目录。
+        // 时间相同时先看本进程最后写入的位置，再按目录顺序取。
         .reduce(|a, b| if b.0 > a.0 { b } else { a })
         .map(|(_, text)| text)
 }
@@ -67,20 +85,21 @@ fn newest(dirs: &[Option<PathBuf>]) -> Option<String> {
 /// 写设置。`Ok(Some(_))` 是要告诉玩家的话（已改存到别处）；
 /// `Err` 带着路径和系统给出的原因。
 pub fn save_settings(settings: &mw_ui::Settings) -> Result<Option<String>, String> {
+    with_settings_io(|| save_now(settings))
+}
+
+fn save_now(settings: &mw_ui::Settings) -> Result<Option<String>, String> {
     let dir = directory()?;
+    let other = fallback();
     let json = settings.to_json();
-    let moved = save_to(&dir, fallback().as_deref(), &json);
-    let mut pending = unsaved();
-    match moved {
-        Ok(moved) => {
-            *pending = None;
-            Ok(moved.filter(|_| !MOVED_TOLD.swap(true, Ordering::Relaxed)))
-        }
-        Err(message) => {
-            *pending = Some((dir, json));
-            Err(message)
-        }
-    }
+    let result = save_to(&dir, other.as_deref(), &json);
+    let value = match &result {
+        Ok(None) => Latest::File(dir.clone()),
+        Ok(Some(_)) => Latest::File(other.unwrap_or_else(|| dir.clone())),
+        Err(_) => Latest::Memory(json),
+    };
+    *latest() = Some((dir, value));
+    result.map(|moved| moved.filter(|_| !MOVED_TOLD.swap(true, Ordering::Relaxed)))
 }
 
 fn save_to(dir: &Path, other: Option<&Path>, json: &str) -> Result<Option<String>, String> {
@@ -151,7 +170,10 @@ mod tests {
             note.contains(&other.join(FILE).display().to_string()),
             "{note}"
         );
-        assert_eq!(newest(&[Some(blocked), Some(other)]), Some("new".into()));
+        assert_eq!(
+            newest(&[Some(blocked), Some(other)], None),
+            Some("new".into())
+        );
         let _ = fs::remove_dir_all(&root);
     }
 

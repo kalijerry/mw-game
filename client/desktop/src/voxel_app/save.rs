@@ -7,14 +7,9 @@ use mw_telemetry::Level;
 use mw_ui::i18n::tr_args;
 
 impl Play {
-    /// 设置立刻落盘，失败写入诊断日志并推入 HUD 通知队列。
-    pub(super) fn save_settings_now(&mut self) {
-        let saved = crate::storage::save_settings(&self.vui.ui.ui.settings);
-        if let Some(e) = saved.unwrap_or_else(Some) {
-            crate::diag::log(Level::Warn, "voxel_app", &e);
-            eprintln!("{e}");
-            self.push_notice(e);
-        }
+    /// 将当前设置交给后台写盘。
+    pub(super) fn save_settings_now(&self) {
+        crate::storage::enqueue_settings(&self.vui.ui.ui.settings);
     }
 
     /// 同步保存本地宿主世界及本机地图，供系统切后台和自动化使用。

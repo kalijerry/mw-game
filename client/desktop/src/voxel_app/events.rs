@@ -18,6 +18,11 @@ impl Play {
             return Ok(());
         }
         let _ = self.gui.on_window_event(&self.window, &event);
+        if matches!(&event, WindowEvent::RedrawRequested) {
+            if let Some(notice) = crate::storage::take_settings_notice() {
+                self.push_notice(notice);
+            }
+        }
         // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
         match event {
             WindowEvent::CloseRequested => {
