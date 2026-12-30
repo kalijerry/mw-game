@@ -13,13 +13,21 @@ pub const MAX_LEVEL: u8 = 5;
 /// 升级节点折算出的加成，由 [`crate::star_upgrades`] 给出。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Perks {
+    /// 熔炼舱并行是否额外加 k。
     pub smelt_parallel_k: bool,
+    /// 熔融舱并行是否额外加 k。
     pub melt_parallel_k: bool,
+    /// 等离子舱额外并行数。
     pub plasma_parallel: u32,
+    /// 批时长缩减百分比。
     pub cycle_cut_pct: u32,
+    /// 燃料消耗节约百分比。
     pub fuel_saving_pct: u32,
+    /// 重新点火费用减免份数。
     pub ignite_discount: u64,
+    /// 核温额外加成（度）。
     pub heat_bonus: u32,
+    /// 是否将燃料里程碑阈值降为 800 份一点。
     pub fast_marks: bool,
 }
 
@@ -38,7 +46,10 @@ impl Perks {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IgniteError {
     /// 库存的燃料不够点火费，缺几份。
-    NeedFuel { missing: u64 },
+    NeedFuel {
+        /// 缺少的燃料份数。
+        missing: u64,
+    },
     /// 燃烧档不在 1 到 5。
     BadLevel,
 }
@@ -46,36 +57,48 @@ pub enum IgniteError {
 /// 可存档的核心状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct CoreSaved {
+    /// 是否处于点燃状态。
     pub lit: bool,
+    /// 当前燃烧档（1 到 5）。
     pub level: u8,
+    /// 现有燃料库存份数。
     pub stock: u64,
+    /// 尚未凑满一份燃料的累加器余数。
     pub acc: u64,
+    /// 累计已烧燃料份数。
     pub burned: u64,
+    /// 累计完工批数。
     pub batches: u64,
 }
 
+/// 恒星核心的燃烧与燃料账本。
 #[derive(Clone, Debug, Default)]
 pub struct Core {
     s: CoreSaved,
 }
 
 impl Core {
+    /// 创建未点燃的恒星核心。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 核心是否点着。
     pub fn lit(&self) -> bool {
         self.s.lit
     }
 
+    /// 当前燃烧档。
     pub fn level(&self) -> u8 {
         self.s.level
     }
 
+    /// 当前燃料库存份数。
     pub fn stock(&self) -> u64 {
         self.s.stock
     }
 
+    /// 累计已烧燃料份数。
     pub fn burned(&self) -> u64 {
         self.s.burned
     }
@@ -85,6 +108,7 @@ impl Core {
         self.s.batches
     }
 
+    /// 当前累加器余数（小于 [`DIVISOR`]）。
     pub fn acc(&self) -> u64 {
         self.s.acc
     }
@@ -166,6 +190,7 @@ impl Core {
         used.min(ms)
     }
 
+    /// 累加已完成批数。
     pub fn count_batches(&mut self, n: u64) {
         self.s.batches += n;
     }
@@ -181,10 +206,12 @@ impl Core {
         (per - self.s.burned % per, 5_000 - self.s.batches % 5_000)
     }
 
+    /// 导出可存档状态。
     pub fn save(&self) -> CoreSaved {
         self.s
     }
 
+    /// 从存档恢复状态，并将越界字段收回合法范围。
     pub fn load(&mut self, mut s: CoreSaved) {
         // 存档里的越界值收回合法范围，免得推进时溢出。
         s.level = s.level.min(MAX_LEVEL);

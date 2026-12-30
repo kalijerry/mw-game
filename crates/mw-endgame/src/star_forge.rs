@@ -17,6 +17,7 @@ pub enum Bay {
 }
 
 impl Bay {
+    /// 在燃烧档 `k` 与节点加成下的并行上限。
     pub fn parallel(self, k: u8, perks: &Perks) -> u32 {
         let k = k as u32;
         match self {
@@ -44,33 +45,46 @@ pub enum Blocked {
     /// 等离子舱需要的最低燃烧档。
     NeedLevel(u8),
     /// 核温低于配方温度，差几度。
-    Cold { short_deg: u32 },
+    Cold {
+        /// 低于配方要求的度数。
+        short_deg: u32,
+    },
 }
 
+/// 某个舱当前的生产订单。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Order {
+    /// 订单配方参数。
     pub recipe: Recipe,
     /// 还没开工的批数。
     pub waiting: u32,
     /// 在制批次的剩余毫秒。
     pub running: Vec<u32>,
+    /// 累计完工批数。
     pub done: u32,
 }
 
+/// 熔炉的一个生产舱及其当前订单。
 #[derive(Clone, Debug)]
 pub struct Chamber {
+    /// 舱类型。
     pub bay: Bay,
+    /// 当前订单，空闲时为 `None`。
     pub order: Option<Order>,
 }
 
 /// 核心加若干舱。
 pub struct Forge {
+    /// 驱动各舱的恒星核心。
     pub core: Core,
+    /// 当前生效的节点加成。
     pub perks: Perks,
+    /// 熔炉配备的各舱。
     pub chambers: Vec<Chamber>,
 }
 
 impl Forge {
+    /// 按给定舱类型列表创建恒星熔炉。
     pub fn new(bays: &[Bay]) -> Self {
         Self {
             core: Core::new(),
