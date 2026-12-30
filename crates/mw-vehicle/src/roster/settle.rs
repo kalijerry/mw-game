@@ -7,6 +7,16 @@ impl World {
     ///
     /// `joined` 表示已经确认还连成一整块，不用再整辆查。
     pub(crate) fn settle(&mut self, id: CraftId, joined: bool, events: &mut Vec<Event>) {
+        self.settle_edit(id, joined, None, events);
+    }
+
+    pub(super) fn settle_edit(
+        &mut self,
+        id: CraftId,
+        joined: bool,
+        single: Option<Cell3>,
+        events: &mut Vec<Event>,
+    ) {
         let Some(craft) = self.crafts.get(&id) else {
             return;
         };
@@ -15,7 +25,7 @@ impl World {
         let (at, turn) = (b.translation(), *b.rotation());
         if (joined || craft.grid.is_whole()) && craft.grid.is_body() {
             if let Some(craft) = self.crafts.get_mut(&id) {
-                craft.refresh(&self.tune);
+                craft.refresh_edit(&self.tune, single);
             }
             self.attach(id);
             self.place(id, &pose);

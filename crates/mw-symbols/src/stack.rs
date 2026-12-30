@@ -50,7 +50,7 @@ pub struct Header {
 }
 
 impl Header {
-    fn parse(report: &str) -> Self {
+    pub(crate) fn parse(report: &str) -> Self {
         let field = |key: &str| {
             report
                 .lines()

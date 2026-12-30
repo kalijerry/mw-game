@@ -86,6 +86,7 @@ impl Reader<'_> {
 }
 
 impl Chronicle {
+    /// 将整份年表编码为带版本字节与 64 位校验尾的小端字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut bytes = vec![VERSION];
         bytes.extend((self.max_changes_per_base as u64).to_le_bytes());
@@ -114,6 +115,7 @@ impl Chronicle {
         bytes.extend(fnv64(&bytes));
         bytes
     }
+    /// 解码并校验年表字节流，恢复各基地的变更序列、分钟索引与快照。
     pub fn decode(bytes: &[u8]) -> Result<Self, ChronError> {
         let (payload, check) = bytes.split_at(bytes.len().saturating_sub(8));
         let (&version, body) = payload.split_first().ok_or(Corrupt)?;

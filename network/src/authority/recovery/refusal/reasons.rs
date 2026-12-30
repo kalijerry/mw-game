@@ -16,6 +16,7 @@ fn invalid(why: &str) -> RefuseRule {
         }
         "只能放在水里" => R::NeedsWater,
         "放置朝向无效" | "床只能从床尾放置" | "这里叠不上" => R::BadFacing,
+        "冒险模式无法在此方块上放置" => R::NoAccess,
         "拾取冷却中" => R::Cooldown,
         NO_ROOM | BED_NO_ROOM => R::NoRoom,
         _ if why.starts_with("需要先") => R::Locked,

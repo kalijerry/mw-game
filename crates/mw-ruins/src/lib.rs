@@ -25,6 +25,7 @@ pub mod surface_blueprint;
 mod surface_sites;
 mod surface_sites_query;
 mod surface_sites_themes;
+pub mod surface_sites_validate;
 mod trial_spawner;
 pub mod underground_blueprint;
 pub mod underground_loot;

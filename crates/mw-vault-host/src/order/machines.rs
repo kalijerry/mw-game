@@ -1,5 +1,6 @@
 //! 供料口后面的机器：订单的料（含流体）整批送进工厂机器，产物及未写明副产物/容器全部收回库网。
 
+mod blocking;
 mod fluids;
 mod pool;
 mod tick;
@@ -31,6 +32,7 @@ pub(crate) struct Machines<'a> {
     /// 被别的订单占着的机器编号与对应的工厂物理机器编号（挡住多供料口贴同一台机器或多格机器混单）。
     busy: BTreeSet<MachineId>,
     busy_machines: BTreeSet<usize>,
+    blocking_ports: Option<&'a BTreeSet<BlockPos>>,
 }
 
 impl<'a> Machines<'a> {
@@ -52,7 +54,13 @@ impl<'a> Machines<'a> {
             items,
             busy,
             busy_machines,
+            blocking_ports: None,
         }
+    }
+
+    fn with_blocking_ports(mut self, ports: &'a BTreeSet<BlockPos>) -> Self {
+        self.blocking_ports = Some(ports);
+        self
     }
 
     /// 供料口还在且挨着机器时，机器的位置。区块没载入时当作不在。
@@ -101,6 +109,7 @@ impl Endpoints for Machines<'_> {
         {
             return Err(Stall::Busy);
         }
+        self.check_feed_blocking(machine, pos, card.id)?;
         let item_in = sum_amounts(
             card.inputs
                 .iter()

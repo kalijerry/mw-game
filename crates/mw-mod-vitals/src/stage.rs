@@ -6,6 +6,8 @@ use mw_runtime::action::Stage;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
+mod totem;
+
 /// 差量条目数上限，防止损坏数据撑爆内存。
 const MAX_ENTRIES: u32 = 1 << 16;
 

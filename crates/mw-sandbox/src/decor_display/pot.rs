@@ -127,6 +127,10 @@ impl DecoratedPot {
     pub fn shard(&self, face: PotFace) -> Option<&str> {
         self.shards[face as usize].as_deref()
     }
+    /// 读取当前陶罐的单组容量上限。
+    pub fn max_stack(&self) -> u16 {
+        self.max_stack
+    }
     /// 读取当前罐内储物。
     pub fn stored(&self) -> Option<(&str, u16)> {
         self.stored.as_ref().map(|(k, c)| (k.as_str(), *c))

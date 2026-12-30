@@ -7,7 +7,7 @@ impl Renderer {
         &mut self,
         frame: &Frame<'_>,
         ctx: &egui::Context,
-        out: egui::FullOutput,
+        mut out: egui::FullOutput,
         file: Option<&Path>,
     ) -> Result<(), String> {
         self.follow(frame.eye);
@@ -39,7 +39,9 @@ impl Renderer {
             }
             let cubes = origin::Cubes::new(self.origin, frame);
             let local = cubes.frame(self.origin, frame);
-            let mut earlier = self.scene(&mut encoder, &local, clean.as_ref().unwrap_or(&target));
+            let world = clean.as_ref().unwrap_or(&target);
+            let mut earlier = self.scene(&mut encoder, &local, world);
+            self.draw_glass_backdrop(&mut encoder, ctx, world, &mut out.shapes);
             let made = self.generate(&mut encoder, &mut earlier, &local, &target);
             if let Some(t) = self.screen.timer.as_ref().filter(|_| clean.is_some()) {
                 t.mark(&mut encoder, "framegen");
