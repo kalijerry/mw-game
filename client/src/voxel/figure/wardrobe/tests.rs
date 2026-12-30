@@ -131,3 +131,92 @@ fn a_full_wardrobe_still_accepts_overrides() {
     assert_eq!(book.add_wardrobe(&layer.to_string()).len(), 1);
     assert_eq!(book.outfit("item_0").unwrap().name, "新装");
 }
+
+#[test]
+fn shared_outfits_match_only_the_active_pack_and_version() {
+    let mut book = FigureBook::default();
+    let layer = json!({"models":{"trail":scarf()}}).to_string();
+    let base = OutfitIdentity {
+        pack: "field_kit",
+        id: "trail",
+        version: "1.0.0",
+    };
+    assert!(book
+        .add_pack_wardrobe(&layer, base.pack, Some(base.version))
+        .is_empty());
+    assert_eq!(book.outfit_identity("trail"), Some(base));
+    assert!(Arc::ptr_eq(
+        &book.remote_outfit(Some(base)).1.unwrap(),
+        book.outfit("trail").unwrap(),
+    ));
+    for look in [
+        None,
+        Some(OutfitIdentity {
+            pack: "camp",
+            ..base
+        }),
+        Some(OutfitIdentity {
+            version: "1.0.1",
+            ..base
+        }),
+        Some(OutfitIdentity {
+            id: "other",
+            ..base
+        }),
+    ] {
+        let (style, outfit) = book.remote_outfit(look);
+        assert_eq!(style, Style::Smith);
+        assert!(outfit.is_none());
+    }
+
+    let broken = json!({"models":{"trail":{}}}).to_string();
+    assert_eq!(book.add_pack_wardrobe(&broken, "camp", Some("2")).len(), 1);
+    assert_eq!(book.outfit_identity("trail"), Some(base));
+
+    assert!(book.add_pack_wardrobe(&layer, "camp", Some("2")).is_empty());
+    assert!(book.remote_outfit(Some(base)).1.is_none());
+    assert_eq!(
+        book.outfit_identity("trail"),
+        Some(OutfitIdentity {
+            pack: "camp",
+            version: "2",
+            ..base
+        }),
+    );
+}
+
+#[test]
+fn private_and_unversioned_overrides_still_work_locally() {
+    let mut book = FigureBook::default();
+    let layer = json!({"models":{"trail":scarf()}}).to_string();
+    for (pack, version) in [
+        ("camp", None),
+        ("camp", Some(".1")),
+        ("camp", Some("1/2")),
+        ("builtin", Some("1")),
+        ("../camp", Some("1")),
+    ] {
+        assert!(book.add_pack_wardrobe(&layer, "camp", Some("1")).is_empty());
+        let old = book.outfit("trail").unwrap().clone();
+        assert!(book.add_pack_wardrobe(&layer, pack, version).is_empty());
+        assert!(!Arc::ptr_eq(book.outfit("trail").unwrap(), &old));
+        assert!(book.outfit_identity("trail").is_none());
+    }
+    assert!(book.add_pack_wardrobe(&layer, "camp", Some("1")).is_empty());
+    assert!(book.add_wardrobe(&layer).is_empty());
+    assert!(book.outfit("trail").is_some());
+    assert!(book.outfit_identity("trail").is_none());
+
+    let ranger = OutfitIdentity {
+        pack: "builtin",
+        id: "ranger",
+        version: "1",
+    };
+    assert_eq!(book.outfit_identity("ranger"), Some(ranger));
+    assert_eq!(book.remote_outfit(Some(ranger)).0, Style::Ranger);
+    let wrong_version = OutfitIdentity {
+        version: "2",
+        ..ranger
+    };
+    assert_eq!(book.remote_outfit(Some(wrong_version)).0, Style::Smith);
+}

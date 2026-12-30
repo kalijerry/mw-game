@@ -19,7 +19,7 @@ use mw_actions::Outcome;
 use mw_coord::coord;
 use mw_journal::Handoff;
 use mw_mod_factory::{FactoryOp, Kind, FACTORY_ID};
-use mw_runtime::action::{Pin, Scope};
+use mw_runtime::action::{Pin, Reject, Scope};
 use mw_session::{Digest, OpId, PlayerId};
 
 /// 触达与视线核对用的地形范围：机器坐标四周各这么多格，覆盖玩家触达距离。
@@ -36,7 +36,10 @@ pub(super) fn run_factory_cmd(
     let (player, op, digest) = who;
     let outcome = match plan(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
-        Err(e) => return reject(st, who, now, &e),
+        Err(e) => {
+            let e = compartment_refusal(st, player, cmd, e);
+            return reject(st, who, now, &e);
+        }
     };
     // 换档还要改世界里的方块，提交顺序不同。
     let commit = match super::exec_upgrade::is_upgrade(cmd) {
@@ -167,7 +170,49 @@ fn plan(
         expect,
     };
     let run = if hand { run_factory_hand } else { run_factory };
-    run(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))
+    run(&views, &req).map_err(|r| {
+        if kind == Kind::Configure
+            && item
+                .trim_start_matches("base:")
+                .starts_with(mw_mod_factory::compartment_spec::PREFIX)
+        {
+            r.into()
+        } else {
+            anyhow!("rejected: {r:?}")
+        }
+    })
+}
+
+fn compartment_refusal(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    cmd: &AuthorityCommand,
+    error: anyhow::Error,
+) -> anyhow::Error {
+    use mw_mod_factory::compartment_spec::{
+        parse, OCCUPIED, UNAVAILABLE, UNKNOWN_CELL, UNKNOWN_FLUID,
+    };
+    let Some(Reject::Invalid(reason @ (OCCUPIED | UNAVAILABLE | UNKNOWN_CELL | UNKNOWN_FLUID))) =
+        error.downcast_ref::<Reject>().cloned()
+    else {
+        return error;
+    };
+    let AuthorityCommand::Factory { item, .. } = cmd else {
+        return error;
+    };
+    let Some((cell, _)) = parse(item.trim_start_matches("base:")) else {
+        return error;
+    };
+    if st
+        .online
+        .chat
+        .tell(player, format!("第 {} 格：{reason}", cell + 1))
+        .is_ok()
+    {
+        Refusal::of(crate::authority::RefuseRule::Told).into()
+    } else {
+        error
+    }
 }
 
 /// 先日志，再工厂域，最后玩家域。

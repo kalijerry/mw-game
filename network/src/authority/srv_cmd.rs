@@ -17,10 +17,13 @@ pub(super) mod extra;
 pub(super) mod gamerule;
 #[cfg(test)]
 mod gamerule_tests;
+pub(super) mod give_tags;
 pub(super) mod hold;
 pub(super) mod msg;
 pub(super) mod quests;
 mod receipt;
+#[cfg(test)]
+mod spectate_tests;
 pub(super) mod summon;
 pub(super) mod target;
 #[cfg(test)]
@@ -63,6 +66,13 @@ pub enum ServerCommand {
         count: u32,
         /// 铭刻。
         ench: Option<Vec<u8>>,
+        /// 附加白名单标签（`can_destroy` / `can_place_on`）。
+        access: Vec<(String, Vec<u8>)>,
+    },
+    /// 旁观者一键传送至指定在线玩家（仅限 `Mode::Spectator` 传自己）。
+    SpectateTp {
+        /// 目标玩家名或 `#编号`。
+        target: String,
     },
     /// 传送至绝对世界坐标（更新服务端权威位置状态）。
     Tp {
@@ -230,6 +240,7 @@ impl ServerCommand {
             "shell" => extra::parse_shell(&parts[1..]),
             "locate" => parse_locate(&parts[1..]),
             "difficulty" => parse_difficulty(&parts[1..]),
+            "spectatetp" => give_tags::parse_spectatetp(&parts[1..]),
             "gamerule" => gamerule::parse(&parts[1..]),
             "msg" | "tell" | "whisper" | "w" => msg::parse_msg(&parts[1..]),
             "teammsg" | "tm" => msg::parse_teammsg(&parts[1..]),
@@ -250,7 +261,8 @@ impl ServerCommand {
             | Self::Difficulty(None)
             | Self::Gamerule { value: None, .. }
             | Self::Msg { .. }
-            | Self::TeamMsg { .. } => CommandPerm::Player,
+            | Self::TeamMsg { .. }
+            | Self::SpectateTp { .. } => CommandPerm::Player,
             Self::Summon(_) | Self::Difficulty(Some(_)) | Self::Gamerule { value: Some(_), .. } => {
                 CommandPerm::Creative
             }

@@ -128,3 +128,24 @@ fn replace_one_stage_swaps_in_place_or_spills_when_full() {
     crate::commit(&mut containers, stage, 200);
     assert_eq!(containers.get(pos).unwrap().slots()[0].unwrap().count, 1);
 }
+
+#[test]
+fn replace_one_res_stage_preserves_payload_metadata() {
+    let reg = items();
+    let empty = reg.id("bucket").unwrap();
+    let mut containers = Containers::new(reg.clone());
+    let pos = [1_i64, 10, 0];
+    let mut c = Chest::new(EMITTER_SLOTS, reg.clone());
+    c.slots[0] = Some(ItemStack::new(empty, 1));
+    containers.insert(pos, c);
+
+    let tagged = ResKey::new(
+        "bucket_water".to_owned(),
+        vec![("payload.base:test".to_owned(), vec![1, 2, 3])],
+    );
+    let (stage, spill) = replace_one_res_stage(&containers, pos, 0, &tagged).unwrap();
+    assert!(spill.is_none());
+    crate::commit(&mut containers, stage, 300);
+    let out = containers.get(pos).unwrap().slots()[0].unwrap();
+    assert_eq!(containers.get(pos).unwrap().key_of(&out), tagged);
+}

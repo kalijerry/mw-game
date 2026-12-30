@@ -7,7 +7,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_session::{Admit, OpId, Phase, PlayerId};
 
 mod setblock;
-mod target;
+pub(super) mod target;
 use setblock::run_setblock;
 
 pub(super) fn execute_server_command(
@@ -103,7 +103,12 @@ fn run_inner(
     let who = (player, ctx.0, ctx.2, ctx.1);
     match cmd {
         ServerCommand::SetBlock { pos, block } => run_setblock(st, who, *pos, block),
-        ServerCommand::Give { item, count, ench } => {
+        ServerCommand::Give {
+            item,
+            count,
+            ench,
+            access,
+        } => {
             let now = st.world.now_ms();
             st.ensure_player(
                 player,
@@ -112,7 +117,7 @@ fn run_inner(
             )?;
             let stage = st
                 .players
-                .plan_give_with(player, item, *count, ench.as_deref())?;
+                .plan_give_with(player, item, *count, ench.as_deref(), access)?;
             // 先落日志再提交：玩家域提交不可失败，修订加一即回执里的新修订。
             let bump = u64::from(!mw_runtime::action::Stage::is_empty(&stage));
             let receipt = ServerCommandReceipt {
@@ -138,6 +143,7 @@ fn run_inner(
             target::run(st, player, ticket, who, to_whom, cmd)
         }
         ServerCommand::TpTo { who: to_whom, to } => target::teleport(st, who, to_whom, to),
+        ServerCommand::SpectateTp { target: dest } => target::spectate_teleport(st, who, dest),
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),

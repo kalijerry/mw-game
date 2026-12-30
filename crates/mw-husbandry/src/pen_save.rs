@@ -1,3 +1,5 @@
+//! 饲养栏状态的二进制存档编解码。
+
 use crate::{
     codec::{read_accs, version, write_accs},
     pen::{Phase, Resident},
@@ -6,6 +8,7 @@ use crate::{
 use mw_genome::{Dec, Enc};
 
 impl Pen {
+    /// 将饲养栏容量、居民列表与累积器余量编码为二进制记录。
     pub fn encode(&self, e: &mut Enc) {
         e.u8(1).u32(self.cells).u32(self.occupied());
         for a in &self.animals {
@@ -21,6 +24,7 @@ impl Pen {
             write_accs(e, &a.accs);
         }
     }
+    /// 从二进制记录解码饲养栏状态并校验个体数未超容量。
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
         version(d)?;
         let mut p = Self::new(d.u32()?);

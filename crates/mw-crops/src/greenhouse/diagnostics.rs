@@ -1,7 +1,8 @@
 //! 温室槽的只读环境诊断。
 
-use super::{Climate, EnvMiss, GhStock, Greenhouse, Phase, Space};
+use super::{Climate, GhStock, Greenhouse, Phase, Space};
 use crate::{check_crop_env, CropEnvInput, CropEnvIssue, CropTable};
+use mw_genome::EnvMiss;
 
 /// 继续生长或收获所缺的环境条件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

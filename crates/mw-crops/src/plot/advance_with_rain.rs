@@ -67,6 +67,8 @@ impl Plot {
         events
     }
 
+    /// 收获已成熟且到期时间不晚于 `now_ms` 的地块，并立即按当前环境尝试开启下一轮生长。
+    /// 未成熟或尚未到期时返回 `None`。
     pub fn harvest(
         &mut self,
         now_ms: u64,

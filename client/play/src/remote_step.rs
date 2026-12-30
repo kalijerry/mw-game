@@ -13,26 +13,15 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
-        let mut input = self.ride(self.gate_input(*input), dt); // 死着时只保留视角转动
+        let mut input = self.ride(self.gate_input(*input), dt);
         let mut notes = std::mem::take(&mut self.life.pending_notices);
         self.gun_input(&mut input, dt, &mut notes);
         input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
         self.times.finish_part("vehicles");
-        let mut hand = Hand::Main;
-        let held = match survival.as_deref_mut() {
-            Some(s) => {
-                if let Some(slot) = input.slot_key.take() {
-                    self.player.hotbar.select(slot);
-                }
-                self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
-                s.inv.select(self.player.hotbar.selected());
-                s.placing(&self.bindings).map(|(b, h)| {
-                    hand = h;
-                    b
-                })
-            }
-            None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
-        };
+        let spectating = survival
+            .as_deref()
+            .is_some_and(|s| s.mode == crate::survival::Mode::Spectator);
+        let (held, hand) = self.select_remote_held(&mut input, survival.as_deref_mut(), spectating);
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         #[cfg(feature = "farm")]
@@ -69,12 +58,13 @@ impl VoxelGame {
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.times.finish_part("player");
         self.step_remote_drops(dt);
+        if spectating {
+            return self.finish_spectator_frame(&input, &mut out, notes, dt);
+        }
         self.aim_at_home(&mut out);
         // 选区权杖和扳手点掉的这一下，不再挖、放、开窗。
         if self.step_hand_tools(&input, &mut out, survival.as_deref(), &mut notes) {
-            out.action = None;
-            input.use_pressed = false;
-            input.use_held = false;
+            (out.action, input.use_pressed, input.use_held) = (None, false, false);
         }
         let held_by = survival.as_deref();
         let pre_break = self.remote_mine(&mut out.mining, out.target, &input, held_by, &mut notes);
@@ -215,7 +205,9 @@ impl VoxelGame {
             let (pos, block) = click
                 .and_then(|_| self.stack_slab(out.target, block))
                 .unwrap_or((pos, block));
-            if self.predict_remote_place(pos, block, click) {
+            if self.adventure_allows_place(out.target, hand, survival.as_deref())
+                && self.predict_remote_place(pos, block, click)
+            {
                 placed = Some(pos);
             }
         }

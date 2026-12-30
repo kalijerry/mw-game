@@ -21,6 +21,11 @@ impl Play {
         self.cursor_state.note_focus(focused);
         self.sync_cursor();
         if !focused {
+            #[cfg(feature = "factory")]
+            {
+                self.demo = None;
+                self.demo_key_up = None;
+            }
             #[cfg(target_os = "android")]
             self.reset_mobile_scale_observation();
             self.pad.reset();
@@ -58,6 +63,9 @@ impl Play {
         out: &mw_play::FrameOutput,
     ) -> (glam::DVec3, glam::Vec3, glam::Vec3) {
         if let Some((eye, forward)) = self.command.camera() {
+            return (eye, forward, glam::Vec3::Y);
+        }
+        if let Some((eye, forward, _)) = self.game.spectate_view() {
             return (eye, forward, glam::Vec3::Y);
         }
         let level = (self.game.player().look.direction(), glam::Vec3::Y);
@@ -126,7 +134,8 @@ impl Play {
         if let Some(key) = self.game.off_holding() {
             people.off_holding.insert(0, key.to_owned());
         }
-        match (out.vitals.dead, self.shows_self()) {
+        let spectating = self.vui.ui.mode() == crate::survival::Mode::Spectator;
+        match (out.vitals.dead || spectating, self.shows_self()) {
             (true, _) => {}
             (false, true) => people.seen.push(me),
             (false, false) => people.unseen = Some(me),

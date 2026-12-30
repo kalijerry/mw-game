@@ -65,36 +65,6 @@ pub(crate) fn roman_level(level: u8) -> &'static str {
     }
 }
 
-/// 词条稳定 ID 的可读名称（优先本地化键 `ui.enchant.affix.<id>`，否则回退静态目录名或 ID）。
-pub(crate) fn enchant_display_name(id: &str) -> String {
-    let key = format!("ui.enchant.affix.{id}");
-    let tr = crate::i18n::tr(&key);
-    if tr != key {
-        return tr;
-    }
-    mw_items::enchant::find_enchant(id).map_or_else(|| id.to_owned(), |d| d.name.to_owned())
-}
-
-/// 单件物品上由词条触发的单件共鸣名称列表。
-pub(crate) fn item_synergy_labels(entries: &[mw_items::enchant::EnchantEntry]) -> Vec<String> {
-    let has = |id: &str| entries.iter().any(|e| e.id == id);
-    let pairs = [
-        ("auto_smelt", "magnet_pull", "ui.enchant.syn.molten_magnet"),
-        ("vein_chain", "silk_shape", "ui.enchant.syn.vein_silk"),
-        ("frost_stride", "magma_walk", "ui.enchant.syn.frost_magma"),
-        ("gale_step", "feather_drop", "ui.enchant.syn.wind_glide"),
-        ("echo_strike", "kinetic_dash", "ui.enchant.syn.echo_dash"),
-        ("thorn_shell", "shock_ward", "ui.enchant.syn.thorn_shock"),
-        ("dig_mend", "soul_anchor", "ui.enchant.syn.earth_mend"),
-        ("area_work", "quick_hand", "ui.enchant.syn.artisan_beat"),
-    ];
-    pairs
-        .into_iter()
-        .filter(|(a, b, _)| has(a) && has(b))
-        .map(|(_, _, key)| crate::i18n::tr(key))
-        .collect()
-}
-
 /// 一个物品的提示行：名字、标准名；护甲/食物再附属性；高级提示开着时再有类别、堆叠上限。
 pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     let def = reg.get(item);
@@ -220,22 +190,10 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             ));
         }
     }
-    if let Ok(Some(ench)) = reg.enchant_data(stack) {
-        for e in &ench.entries {
-            let name = enchant_display_name(&e.id);
-            let lv = roman_level(e.level);
-            let tag = if e.id.starts_with("curse_") {
-                format!("! {name}")
-            } else if lv.is_empty() {
-                name
-            } else {
-                format!("{name} {lv}")
-            };
-            lines.push(tag);
-        }
-        for syn in item_synergy_labels(&ench.entries) {
-            lines.push(crate::i18n::tr_args("ui.tips.synergy", &[("name", &syn)]));
-        }
+    if let Some(tip) = crate::tips_enchant::build(reg, stack) {
+        lines.extend(tip.affixes.into_iter().map(|affix| affix.text));
+        lines.extend(tip.synergies);
+        lines.extend(tip.summary);
     }
     crate::tips_storage::append_storage_lines(&mut lines, reg, stack);
     lines

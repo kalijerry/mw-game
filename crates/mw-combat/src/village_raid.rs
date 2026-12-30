@@ -3,6 +3,8 @@
 //! 位置坐标统一使用 64 位 [`Coord`]；不读取墙钟、不自建线程。
 //! 宿主负责将状态与实体生成、钟楼高亮、音效及联机同步接线。
 
+mod types;
+
 use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 
@@ -11,75 +13,30 @@ pub use crate::village_raid_waves::{
     total_waves_for_omen, wave_spec_for, RaidWaveMember, RaidWaveSpec, RaiderArchetype,
     MAX_OMEN_LEVEL, MIN_OMEN_LEVEL,
 };
-
-/// 活跃村落默认触发半径（世界格）。
-pub const DEFAULT_RAID_TRIGGER_RADIUS: u64 = 64;
-/// 每波战间默认备战刻数（15 秒 @ 20 TPS）。
-pub const DEFAULT_RAID_PREPARE_TICKS: u32 = 300;
-/// 劫掠默认总超时刻数（40 分钟 @ 20 TPS）。
-pub const DEFAULT_RAID_TIMEOUT_TICKS: u64 = 48_000;
-/// 村落英雄默认持续刻数（40 分钟 @ 20 TPS）。
-pub const VILLAGE_HERO_BASE_DURATION_TICKS: u64 = 48_000;
-/// 折扣万分比分母（100%）。
-pub const DISCOUNT_BPS_SCALE: u32 = 10_000;
-/// 村落英雄最高交易折扣万分比（55%）。
-pub const MAX_DISCOUNT_BPS: u16 = 5_500;
-
-/// 村落触发区域描述。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RaidTriggerArea {
-    pub center: [Coord; 3],
-    pub radius: u64,
-    pub active_village: bool,
-}
-
-/// 劫掠攻防阶段状态。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RaidPhase {
-    Preparing {
-        prepare_remaining_ticks: u32,
-    },
-    Active {
-        wave_total_enemies: u32,
-        enemies_remaining: u32,
-    },
-    Victory,
-    Defeat,
-    Expired,
-}
-
-/// 守城胜利后授予参战玩家的村落英雄奖励。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct VillageHeroReward {
-    pub level: u8,
-    pub duration_ticks: u64,
-    pub discount_bps: u16,
-    pub grant_occupation_gift: bool,
-}
-
-/// 推进状态机后向宿主报告的事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RaidStepEvent {
-    None,
-    WaveStarted { wave: u8, total_enemies: u32 },
-    WaveCleared { cleared_wave: u8, next_wave: u8 },
-    Victory(VillageHeroReward),
-    Defeat,
-    Expired,
-}
+pub use types::*;
 
 /// 村落劫掠攻防波次状态机。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VillageRaidState {
+    /// 触发本场劫掠的不祥征兆等级（`1..=5`）。
     pub omen_level: u8,
+    /// 村落中心世界格坐标。
     pub village_center: [Coord; 3],
+    /// 村落边界半径（世界格）。
     pub village_radius: u64,
+    /// 当前 1-based 波次序号。
     pub current_wave: u8,
+    /// 本场劫掠总波数。
     pub total_waves: u8,
+    /// 当前攻防阶段状态。
     pub phase: RaidPhase,
+    /// 本场劫掠已推进的累计游戏刻数。
     pub elapsed_ticks: u64,
+    /// 总超时上限刻数。
     pub timeout_ticks: u64,
+    /// 每波之间默认备战游戏刻数。
     pub prepare_ticks_per_wave: u32,
+    /// 本场累计击杀的劫掠敌方数量。
     pub total_kills: u32,
 }
 

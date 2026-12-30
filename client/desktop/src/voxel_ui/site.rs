@@ -4,7 +4,7 @@
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE, KIND_WITHDRAW};
-use super::site_gaps::{self, gaps};
+use super::site_gaps::{self, InspectionTargets};
 use super::site_rig::{self, cell_face};
 use super::site_tone::tone;
 use super::{site_research, site_station, MachineCmd, VoxelUi};
@@ -46,9 +46,9 @@ pub(super) struct OpenSite {
     pub(super) actions: Vec<mw_play::SiteAction>,
     /// 内容来自服务端时，按钮也要发给服务端。
     remote: bool,
-    /// 页面列出的厂房缺口，关窗后仍在世界里高亮，补好或换看别的站点时更新。
-    pub(super) gaps: Vec<BlockPos>,
-    /// 玩家收起了缺口描边。
+    /// 页面列出的厂房自检目标，关窗后仍高亮，下一次收到页面时更新。
+    pub(super) targets: InspectionTargets,
+    /// 玩家收起了自检描边。
     pub(super) hidden: bool,
     /// 注谐台上的物品，主材在前；别的页面为空。
     on_table: Vec<String>,
@@ -71,7 +71,7 @@ impl OpenSite {
             pos,
             actions: keys.into_iter().map(act).collect(),
             remote: false,
-            gaps: Vec::new(),
+            targets: InspectionTargets::default(),
             hidden: false,
             on_table: Vec::new(),
         }
@@ -90,18 +90,18 @@ impl VoxelUi {
         if open || (self.ui.ui.site_open() && self.open_site_pos() == Some(pos)) {
             self.show_site(game, pos, page, true);
         } else if let Some(site) = self.site_at.as_mut().filter(|s| s.pos == pos) {
-            // 窗口已关，只更新还在高亮的缺口。
-            site.gaps = gaps(page);
+            // 窗口已关，只更新还在高亮的自检目标。
+            site.targets = InspectionTargets::from_page(page);
         }
         if open {
             self.ui.notify(UiAction::Opened);
         }
     }
 
-    /// 正开着、或缺口还在高亮的联机站点页位置，供定时刷新。
+    /// 正开着、或自检目标还在高亮的联机站点页位置，供定时刷新。
     pub(super) fn open_site_pos(&self) -> Option<BlockPos> {
         let site = self.site_at.as_ref().filter(|s| s.remote)?;
-        (self.ui.ui.site_open() || !site.gaps.is_empty()).then_some(site.pos)
+        (self.ui.ui.site_open() || !site.targets.cells.is_empty()).then_some(site.pos)
     }
 
     pub(crate) fn show_site(
@@ -125,8 +125,8 @@ impl VoxelUi {
         // 同一座厂房刷新页面时，描边收着的还收着。
         let before = self.site_at.as_ref().filter(|s| s.pos == pos);
         let hidden = before.is_some_and(|s| s.hidden);
-        let gaps = gaps(page);
-        let local = site_gaps::buttons(&gaps, hidden);
+        let targets = InspectionTargets::from_page(page);
+        let local = site_gaps::buttons(&targets.cells, hidden);
         let mut actions = [page.actions.clone(), local].concat();
         self.held_puts(&page.kind, &mut actions);
         let items = self.ui.items();
@@ -144,7 +144,7 @@ impl VoxelUi {
                 None => {
                     let own = site_station::label(&a.key)
                         .or_else(|| site_rig::label(&a.key, items))
-                        .or_else(|| site_gaps::label(&a.key));
+                        .or_else(|| site_gaps::label(&a.key, targets.open_doors));
                     own.unwrap_or_else(|| site_research::button(&a.key))
                 }
             })
@@ -153,7 +153,7 @@ impl VoxelUi {
             pos,
             actions,
             remote,
-            gaps,
+            targets,
             hidden,
             on_table: press_infusion::on_table(page),
         });
@@ -179,6 +179,15 @@ impl VoxelUi {
         let puts = bag_puts(self.ui.items(), &self.site_at.as_ref().unwrap().actions);
         let capacity = self.ui.player().inv.len();
         self.ui.ui.set_site_bag(capacity, puts);
+    }
+
+    /// 告警定位是本地地图操作，不向服务端发送机器设置。
+    pub(crate) fn site_bottleneck(&self, index: usize) -> Option<[mw_world::Coord; 3]> {
+        if !self.ui.ui.site_open() {
+            return None;
+        }
+        let key = &self.site_at.as_ref()?.actions.get(index)?.key;
+        site_station::bottleneck_pos(key)
     }
 
     /// 开着的页面上键为 `key` 的按钮是第几个。

@@ -1,54 +1,16 @@
+//! 多槽温室的确定性模拟规则。
+//!
+//! 温室按档位提供 8 或 32 个种植槽，支持气候平移、共享水肥与养分池、暖房温水加速，
+//! 并按最早截止时刻（同刻按槽位下标）顺序结算事件。
+
 use crate::growth::{Growth, Phase};
 use crate::{nutrient_per_stage, CropDef, CropTable, Traits};
-use mw_genome::{Climate, EnvMiss, Space};
+use mw_genome::{Climate, Space};
 
 mod diagnostics;
+mod types;
 pub use diagnostics::{GhCondition, GhSlotDiagnostic};
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct GhStock {
-    pub fertilizer: u32,
-    pub water_micro: u32,
-    /// 暖房用的温水（毫升）。没有也能种，只是长得慢。
-    pub warm_ml: u32,
-}
-/// 一株作物每个阶段暖房要用的温水（毫升）。待平衡。
-pub const WARM_ML_PER_STAGE: u32 = 250;
-/// 暖着的阶段时长是平时的百分之几。待平衡。
-pub const WARM_PACING_PERCENT: u32 = 80;
-
-impl GhStock {
-    /// 一个 `count` 株的槽要开始新阶段：温水够整槽用就用掉，返回这一阶段的时长百分数。
-    fn warm(&mut self, count: u8, pacing_percent: u32) -> u32 {
-        let need = u32::from(count) * WARM_ML_PER_STAGE;
-        if self.warm_ml < need {
-            return pacing_percent;
-        }
-        self.warm_ml -= need;
-        pacing_percent * WARM_PACING_PERCENT / 100
-    }
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GhBlock {
-    Substrate(String),
-    Climate(Vec<EnvMiss>),
-    Water { missing: u32 },
-    Nutrient { need: u32, have: u32 },
-    Output(Vec<(String, u32)>),
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GhEvent {
-    Harvest {
-        slot: usize,
-        at_ms: u64,
-        items: u32,
-    },
-    Blocked {
-        slot: usize,
-        at_ms: u64,
-        why: GhBlock,
-    },
-}
+pub use types::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Slot {
@@ -57,6 +19,7 @@ pub(crate) struct Slot {
     pub substrate: Option<String>,
     pub blocked: Option<GhBlock>,
 }
+/// 多槽温室状态，包含档位、槽位列表、气候平移与共享养分池。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Greenhouse {
     pub(crate) tier: u8,
@@ -117,6 +80,7 @@ impl Slot {
 }
 
 impl Greenhouse {
+    /// 按档位创建空温室；仅接受 3 档（8 槽）或 4 档（32 槽），其他值会 panic。
     pub fn new(tier: u8) -> Self {
         let n = match tier {
             3 => 8,
@@ -130,6 +94,7 @@ impl Greenhouse {
             pool: 0,
         }
     }
+    /// 在指定槽位种植作物；若原槽已有同种作物则保留余数积累，原基质保持不变。待收获或参数非法时报错。
     pub fn set_slot(
         &mut self,
         i: usize,
@@ -161,6 +126,7 @@ impl Greenhouse {
         });
         Ok(())
     }
+    /// 设置或清除指定已种植槽位的基质方块标识；空槽返回错误。
     pub fn set_substrate(&mut self, i: usize, block: Option<&str>) -> Result<(), String> {
         let slot = self
             .slots
@@ -170,6 +136,7 @@ impl Greenhouse {
         slot.substrate = block.map(str::to_owned);
         Ok(())
     }
+    /// 设置温湿度平移档位；各自绝对值不得超过 `tier - 2`。
     pub fn set_shift(&mut self, dt: i8, dh: i8) -> Result<(), String> {
         if dt.unsigned_abs().max(dh.unsigned_abs()) > self.tier - 2 {
             return Err("shift outside tier".into());
@@ -177,6 +144,7 @@ impl Greenhouse {
         self.shift = (dt, dh);
         Ok(())
     }
+    /// 返回当前功率（每秒点数）：基础 32，每已种槽加 2，温湿度每平移一档加 8。
     pub fn power_w(&self) -> u32 {
         let steps = self.shift.0.unsigned_abs() + self.shift.1.unsigned_abs();
         32 + 2 * self.slots.iter().flatten().count() as u32 + 8 * u32::from(steps)
@@ -189,9 +157,11 @@ impl Greenhouse {
     pub fn tier(&self) -> u8 {
         self.tier
     }
+    /// 返回共享养分池中尚未消耗的余量。
     pub fn pool(&self) -> u32 {
         self.pool
     }
+    /// 返回指定槽位当前作物的产率余数；槽位为空或越界时返回 `None`。
     pub fn remainder(&self, i: usize) -> Option<u32> {
         Some(self.slots.get(i)?.as_ref()?.growth.acc.rem)
     }
@@ -220,6 +190,7 @@ impl Greenhouse {
             })
             .min()
     }
+    /// 无额外收获加成地推进温室至 `now_ms`，等价于调用 [`Self::advance_with_bonus`] 并传 `yield_bonus_points = 0`。
     pub fn advance_to(
         &mut self,
         now_ms: u64,

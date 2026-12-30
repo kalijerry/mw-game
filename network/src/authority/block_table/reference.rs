@@ -4,7 +4,11 @@ use anyhow::{anyhow, Result};
 use mw_world::Registry;
 use std::sync::LazyLock;
 
-static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(build_reference);
+static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
+    let mut reg = build_reference()?;
+    mw_sandbox::concrete::register_blocks(&mut reg)?;
+    Ok(reg)
+});
 
 /// 参考注册表的一份可改副本：新建世界时在它上面补齐各玩法包的方块。
 pub(in crate::authority) fn build_reference() -> Result<Registry, String> {

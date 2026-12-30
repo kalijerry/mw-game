@@ -179,6 +179,7 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("power-conversion"),
     group!("industry-steam-machining"),
     group!("industry-electric-driveworks"),
+    group!("industry-forming-workshop"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。

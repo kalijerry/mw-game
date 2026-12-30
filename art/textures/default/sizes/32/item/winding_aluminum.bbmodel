@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "winding_aluminum",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"name": "winding_aluminum",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "a1c42e01-301a-4682-b9e5-03ff2f3f2dbc"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a1c42e01-301a-4682-b9e5-03ff2f3f2dbc"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "winding_aluminum.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "293e551c-5ff8-4683-86a0-a06e990bdf86",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABdklEQVR4nGNgGAUjHTASq/D+yUn/Yex7164wzFl/lWH5pqOMxMrjAkwMAwyYBtoBLMQqBAUrJfKDNgQYiVWoZmYLT2TEglunDhM0n5EYi3XMTRnk5MVItZ/h0cNXDFdOnsbrECZSDDt28DSDgbETmAbx0TG6/NBPA5pOPv//fvlIsSXMPPwM1/dtwWoXIy6LQbSLnz/DzmWLqOIAGEB3CBM+y4319Sm2HGYWCCObj9MByJafvXiRgRoAn0dYcEnALJfRpiwUtJE8AvLYnk0biXMAHzMkG1kaScLFPv0VY5hckEqw7MidMPs/TD8DwysU/RRlw8lEWE6KOpIdQAvANNAOYMElcfPuS6xxS2wauHn3Mob4u4/PiXPAnk0bGf78+YIh7uMfw7Bg/ymiasXWdUsxxGSVdTDEGNEFYAWFpLwCA7XB84cPMEpDJnRFuMpsWlgOAjgtQy4yKQ0NXJbjdQA2h5AL8IUqI7GGkOMQWkXnKGCgJgAAXiir71NMCuoAAAAASUVORK5CYII="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

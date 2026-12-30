@@ -3,6 +3,7 @@
 use super::put_str;
 use super::reader::Reader;
 use crate::machine_window::{ProcessIssueRow, ProcessPortRow, ProcessWindow};
+use mw_mod_structure::MAX_PARTICLE_ARRAY_CELLS;
 use mw_world::{put_pos, take_pos, BlockPos};
 
 const MAX_ISSUES: usize = 64;
@@ -10,10 +11,15 @@ const MAX_PORTS: usize = 64;
 const MAX_CONTENTS: usize = 64;
 
 pub(super) fn put_process(out: &mut Vec<u8>, process: Option<&ProcessWindow>) {
-    out.push(u8::from(process.is_some()));
     let Some(p) = process else {
+        out.push(0);
         return;
     };
+    // 标记 2 在原有工艺窗口内容末尾附带微粒阵列的当前读数。
+    let running_cells = p
+        .particle_array_running_cells
+        .filter(|&cells| cells <= MAX_PARTICLE_ARRAY_CELLS && u32::from(cells) <= p.slots);
+    out.push(if running_cells.is_some() { 2 } else { 1 });
     out.push(u8::from(p.formed));
     out.extend(p.segments.to_le_bytes());
     out.extend(p.slots.to_le_bytes());
@@ -42,15 +48,19 @@ pub(super) fn put_process(out: &mut Vec<u8>, process: Option<&ProcessWindow>) {
             out.push(u8::from(*is_fluid));
         }
     }
+    if let Some(cells) = running_cells {
+        out.push(cells);
+    }
 }
 
 impl Reader<'_> {
     pub(super) fn process(&mut self) -> Result<Option<ProcessWindow>, String> {
-        match self.u8()? {
+        let has_running_cells = match self.u8()? {
             0 => return Ok(None),
-            1 => {}
+            1 => false,
+            2 => true,
             _ => return Err("工艺结构标记不对".into()),
-        }
+        };
         let formed = match self.u8()? {
             0 => false,
             1 => true,
@@ -59,7 +69,7 @@ impl Reader<'_> {
         let segments = self.u32()?;
         let slots = self.u32()?;
         let stall = self.u8()?;
-        if stall > 4 {
+        if !ProcessWindow::valid_stall(stall, formed, segments) {
             return Err("工艺结构停工原因无效".into());
         }
         let supply_buf = self.u32()?;
@@ -112,10 +122,20 @@ impl Reader<'_> {
                 contents,
             });
         }
+        let particle_array_running_cells = if has_running_cells {
+            let cells = self.u8()?;
+            if cells > MAX_PARTICLE_ARRAY_CELLS || u32::from(cells) > slots {
+                return Err("微粒阵列运行单元数超出上限".into());
+            }
+            Some(cells)
+        } else {
+            None
+        };
         Ok(Some(ProcessWindow {
             formed,
             segments,
             slots,
+            particle_array_running_cells,
             stall,
             issues,
             ports,

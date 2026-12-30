@@ -1,3 +1,5 @@
+//! 饮食与厨房存档记录的二进制编解码内部辅助函数。
+
 pub(crate) fn put(buf: &mut Vec<u8>, n: u32) {
     buf.extend(n.to_le_bytes());
 }

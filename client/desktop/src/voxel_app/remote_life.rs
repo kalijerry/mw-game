@@ -22,6 +22,7 @@ impl Play {
             }
             self.game.reset_remote_life();
             self.game.suspend_remote();
+            self.moving.clear_remote_pose_history();
             self.hurt.reset();
         }
         self.peers.connection(&state);

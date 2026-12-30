@@ -1,3 +1,5 @@
+//! 盾牌、工作犬、怒气表、基础炮台、战斗单位与精英词缀的二进制存档编解码。
+
 use crate::{elite::AFFIXES, AngerBoard, Elite, Fighter, Hound, Shield, Turret, TurretStatus};
 
 struct Reader<'a>(&'a [u8]);
@@ -42,6 +44,7 @@ impl<'a> Reader<'a> {
     }
 }
 impl Shield {
+    /// 将盾牌状态编码为版本号开头的二进制字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         b.extend(self.max.to_le_bytes());
@@ -51,6 +54,7 @@ impl Shield {
         b.push(self.needs_release.into());
         b
     }
+    /// 从二进制字节流解码并校验盾牌状态。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(b)?;
         let s = Self {
@@ -67,11 +71,13 @@ impl Shield {
     }
 }
 impl Hound {
+    /// 将工作犬状态编码为二进制字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1, self.feeds];
         b.extend(self.down_until.to_le_bytes());
         b
     }
+    /// 从二进制字节流解码并校验工作犬状态。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(b)?;
         let h = Self {
@@ -85,6 +91,7 @@ impl Hound {
     }
 }
 impl AngerBoard {
+    /// 将怒气记录表编码为二进制字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         b.extend((self.until.len() as u32).to_le_bytes());
@@ -94,6 +101,7 @@ impl AngerBoard {
         }
         b
     }
+    /// 从二进制字节流解码怒气记录表，拒绝重复生物编号。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(b)?;
         let mut board = Self::default();
@@ -106,6 +114,7 @@ impl AngerBoard {
     }
 }
 impl Turret {
+    /// 将基础炮台状态编码为二进制字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1, self.tier];
         b.extend(self.energy.to_le_bytes());
@@ -118,6 +127,7 @@ impl Turret {
         });
         b
     }
+    /// 从二进制字节流解码并校验基础炮台状态。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(b)?;
         let tier = r.byte()?;
@@ -143,6 +153,7 @@ impl Turret {
     }
 }
 impl Fighter {
+    /// 将战斗单位生命与再生状态编码为二进制字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1];
         for n in [self.hp, self.max_hp, self.regen_per_s] {
@@ -150,6 +161,7 @@ impl Fighter {
         }
         b
     }
+    /// 从二进制字节流解码并校验战斗单位状态。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(b)?;
         let v = Self {
@@ -164,6 +176,7 @@ impl Fighter {
     }
 }
 impl Elite {
+    /// 将精英词缀列表编码为二进制字节流。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1, self.affixes.len() as u8];
         for a in &self.affixes {
@@ -171,6 +184,7 @@ impl Elite {
         }
         b
     }
+    /// 从二进制字节流解码并校验精英词缀列表。
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(b)?;
         let n = r.byte()?;

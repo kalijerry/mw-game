@@ -28,6 +28,13 @@ impl Overlay {
     /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
     pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
         self.now = now;
+        if self
+            .map
+            .bottleneck_pin
+            .is_some_and(|(_, until)| now >= until)
+        {
+            self.map.bottleneck_pin = None;
+        }
         self.follow_dimension(game);
         self.clock.sync_from_environment(&game.environment_view());
         self.clock.freeze(game.time_frozen());

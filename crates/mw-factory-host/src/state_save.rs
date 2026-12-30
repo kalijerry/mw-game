@@ -112,10 +112,9 @@ impl FactoryState {
         load_domain(store, SMELTER_IO, "冶炼物料状态", |b| {
             self.thermal.load_io(b)
         });
-        load_domain(store, PROCESS_SITES, "工艺结构状态", |b| {
-            self.process.load(b)
-        });
+        self.restore_process_sites(store);
         self.resume_structures();
+        self.adopt_legacy_t1_tanks();
         self.process.relink(&mut self.industry.shop.factory);
         self.vacuum.restore(store)
     }

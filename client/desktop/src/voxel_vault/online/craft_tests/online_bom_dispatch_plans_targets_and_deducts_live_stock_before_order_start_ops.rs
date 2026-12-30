@@ -46,6 +46,7 @@ fn online_bom_dispatch_plans_targets_and_deducts_live_stock_before_order_start()
         pos,
         Some(TerminalView {
             plan: Some(RemotePlan {
+                forming_wait: None,
                 ask: ask1,
                 rows: Vec::new(),
                 ready: true,
@@ -62,6 +63,7 @@ fn online_bom_dispatch_plans_targets_and_deducts_live_stock_before_order_start()
         pos,
         Some(TerminalView {
             plan: Some(RemotePlan {
+                forming_wait: None,
                 ask: ask2,
                 rows: Vec::new(),
                 ready: true,

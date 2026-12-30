@@ -1,3 +1,5 @@
+//! 合成计划的显式栈展开器，支持按步预算推进并检测循环依赖。
+
 use super::{Card, CardBook, CardId, Chooser, Claims, Plan, PlanError, Request, Res, Step};
 use crate::media::Medium;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,6 +32,7 @@ pub struct Expansion<'a> {
 }
 
 impl<'a> Expansion<'a> {
+    /// 创建用于展开指定需求的显式栈展开器。
     pub fn new(
         book: &'a CardBook,
         stock: &'a Counts,
@@ -74,6 +77,7 @@ impl<'a> Expansion<'a> {
         self.done
     }
 
+    /// 持续推进直到完成并返回最终制作计划。
     pub fn finish(self) -> Plan {
         self.compile().0
     }

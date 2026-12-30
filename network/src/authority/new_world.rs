@@ -5,7 +5,7 @@ mod pick_spawn;
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
 pub use mw_cheats::{Gamerules, WorldOptions};
-use mw_pack_host::{profile_packs, ACTIVE_KEY};
+use mw_pack_host::{profile_packs, validate_pack_groups, ACTIVE_KEY};
 use mw_packs::{expedition::EXPEDITION_PRESET, BlockStage, Edition};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
@@ -107,7 +107,7 @@ pub(super) fn pack_plan(wanted: Option<&[String]>, edition: Edition) -> Result<P
     let plan =
         resolve_packs(ENGINE_VERSION, &manifests).map_err(|e| anyhow!("pack plan: {e:?}"))?;
     // 和开服同一条规矩：开不起来的组合这里就拒绝。
-    super::packs::validate_groups(&plan)?;
+    validate_pack_groups(|id| plan.contains(id))?;
     Ok(plan)
 }
 
@@ -148,6 +148,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
         }
     }
     mw_sandbox::deposit::register_placed_ores(&mut blocks)?;
+    mw_sandbox::concrete::register_blocks(&mut blocks)?;
     Ok(blocks)
 }
 

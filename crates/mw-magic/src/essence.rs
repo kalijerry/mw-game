@@ -1,5 +1,8 @@
+//! Essence types and per-item essence spectra.
+
 use std::ops::{Index, IndexMut};
 
+/// Total number of essences (four base and six compound).
 pub const ESSENCE_COUNT: usize = 10;
 
 /// The four base essences and the six compounds made from two of them.
@@ -28,6 +31,7 @@ pub enum Essence {
 }
 
 impl Essence {
+    /// All ten essences in canonical index order.
     pub const ALL: [Essence; ESSENCE_COUNT] = [
         Essence::Rigid,
         Essence::Flow,
@@ -57,6 +61,7 @@ impl Essence {
         }
     }
 
+    /// Look up an essence by its stable data-file key.
     pub fn from_key(key: &str) -> Option<Essence> {
         Self::ALL.into_iter().find(|e| e.key() == key)
     }
@@ -66,6 +71,7 @@ impl Essence {
         ["刚", "流", "炽", "蚀", "韧", "铸", "锈", "汽", "淤", "烬"][self as usize]
     }
 
+    /// Returns `true` for the four base essences (刚, 流, 炽, 蚀).
     pub fn is_base(self) -> bool {
         (self as usize) < 4
     }
@@ -87,9 +93,13 @@ impl Essence {
 
 /// Amounts of every essence, in whole units.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Spectrum(pub [u32; ESSENCE_COUNT]);
+pub struct Spectrum(
+    /// Amounts indexed by `Essence as usize`.
+    pub [u32; ESSENCE_COUNT],
+);
 
 impl Spectrum {
+    /// Build a spectrum by summing `(essence, amount)` pairs.
     pub fn new(parts: &[(Essence, u32)]) -> Spectrum {
         let mut s = Spectrum::default();
         for &(e, n) in parts {
@@ -98,6 +108,7 @@ impl Spectrum {
         s
     }
 
+    /// Sum of all essence amounts in the spectrum.
     pub fn total(&self) -> u32 {
         self.0.iter().sum()
     }
@@ -107,10 +118,12 @@ impl Spectrum {
         self.0.iter().filter(|&&n| n > 0).count()
     }
 
+    /// Returns `true` when every essence amount is zero.
     pub fn is_empty(&self) -> bool {
         self.total() == 0
     }
 
+    /// Add `other` scaled by `times` into this spectrum.
     pub fn add(&mut self, other: &Spectrum, times: u32) {
         for (a, b) in self.0.iter_mut().zip(other.0) {
             *a += b * times;
@@ -124,6 +137,7 @@ impl Spectrum {
         }
     }
 
+    /// Iterate over nonzero `(essence, amount)` entries in canonical order.
     pub fn iter(&self) -> impl Iterator<Item = (Essence, u32)> + '_ {
         Essence::ALL
             .into_iter()

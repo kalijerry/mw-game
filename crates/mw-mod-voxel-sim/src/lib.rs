@@ -40,6 +40,7 @@ mod state;
 mod state_farming;
 mod system;
 mod waiting;
+mod water_contact;
 mod weather_sim;
 
 #[cfg(test)]

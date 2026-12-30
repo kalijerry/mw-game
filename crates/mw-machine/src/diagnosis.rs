@@ -64,6 +64,23 @@ impl Machine {
         (self.port.node, min, self.tier)
     }
 
+    /// 还有空工位时，检查给定配方的新批次会被哪个流体出口拦住。
+    /// 只读当前罐体和在制批次的预留，可与缺料等其他限制同时成立。
+    pub fn next_batch_fluid_output_block(&self, recipe: &Recipe) -> Option<FluidId> {
+        if self.is_blocked() || self.batches.len() >= self.slots {
+            return None;
+        }
+        recipe
+            .fluids
+            .outputs
+            .iter()
+            .enumerate()
+            .find_map(|(index, &(fluid, amount))| {
+                let room = self.fluid_output_room(index, fluid)?;
+                (room < amount.max(1)).then_some(fluid)
+            })
+    }
+
     /// 诊断当前状态。`candidates` 是没有订单时可考虑的配方，按优先顺序排列。
     pub fn diagnose<'a>(&self, candidates: impl IntoIterator<Item = &'a Recipe>) -> Diagnosis {
         let powered = |wait| match wait {

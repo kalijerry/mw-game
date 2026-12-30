@@ -1,0 +1,9 @@
+play.compartment_tank.ready = Fluid storage ready
+play.compartment_tank.broken = Storage paused: structure incomplete
+play.compartment_tank.auto_full = Automatic inlet: no compatible compartment has enough room
+play.compartment_tank.cell_full = Compartment {cell}: insufficient space after reservations
+play.compartment_tank.cell_mixed = Compartment {cell}: assigned to a different fluid
+play.compartment_tank.settings = Cell fluids
+play.compartment_tank.automatic = Automatic / clear selection
+play.compartment_tank.cell_balance = Cell {cell}: {fluid}, {held} mL stored, {reserved} mL reserved
+play.compartment_tank.cell_occupied = Cell {cell} has stored or reserved fluid. Keep its current fluid or clear the selection.

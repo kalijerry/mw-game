@@ -7,7 +7,9 @@ use crate::Key;
 
 /// 编号与稳定名称之间的互查，由装配方提供。
 pub trait Names {
+    /// 由介质与编号查稳定名称。
     fn name(&self, medium: Medium, key: Key) -> Option<String>;
+    /// 由介质与稳定名称查编号。
     fn key(&self, medium: Medium, name: &str) -> Option<Key>;
 }
 
@@ -158,6 +160,7 @@ pub fn encode_card(card: &Card, names: &dyn Names) -> Result<Vec<u8>, String> {
     Ok(o.0)
 }
 
+/// 从字节解码一张工艺卡，校验版本、名称映射和多余尾字节。
 pub fn decode_card(bytes: &[u8], names: &dyn Names) -> Result<Card, String> {
     let mut i = In(bytes);
     if i.u8()? != VERSION {

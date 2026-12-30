@@ -7,6 +7,7 @@ use crate::FactoryState;
 use mw_mod_factory::{parse_switch, parse_valve, FactoryRead, FactoryStage, Kind};
 use mw_world::{BlockPos, Coord};
 mod apply_stage;
+mod compartment_setting;
 
 fn at(pos: [Coord; 3]) -> BlockPos {
     BlockPos::new(pos[0], pos[1], pos[2])
@@ -104,6 +105,20 @@ impl FactoryRead for FactoryView<'_> {
             return self.state.camera_configurable(at(pos), spec);
         }
         self.state.industry.configurable(at(pos), spec)
+    }
+
+    fn check_configuration(
+        &self,
+        pos: [Coord; 3],
+        spec: &str,
+    ) -> Result<(), mw_runtime::action::Reject> {
+        use mw_runtime::action::Reject;
+        if spec.starts_with(mw_mod_factory::compartment_spec::PREFIX) {
+            return self.state.check_compartment_config(at(pos), spec);
+        }
+        self.configurable(pos, spec)
+            .then_some(())
+            .ok_or(Reject::Missing)
     }
 
     fn module_change(

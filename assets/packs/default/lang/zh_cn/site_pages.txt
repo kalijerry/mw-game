@@ -1,2 +1,10 @@
 ui.site.value.pump_no_power = 没有电，先让路灯亮起来
 desk.vui.infusion_needs = {name}的料不对：主材要{main}，底座要{sides}。先放主材，多出来的撤下
+ui.site.row.infusion_risk = 阵型风险：{v}
+ui.site.row.infusion_unpaired = 落单底座：{v}
+ui.site.row.infusion_pairing = {v}
+ui.site.value.infusion_stable = 稳定
+ui.site.value.infusion_mild = 轻度失稳 · 无法开工
+ui.site.value.infusion_high = 高度失稳 · 无法开工
+ui.site.value.infusion_critical = 危急失稳 · 无法开工
+ui.site.value.infusion_load_in_pairs = 同种副材连续放两件，错位时重排

@@ -67,6 +67,7 @@ impl Forge {
 }
 
 impl Forge {
+    /// 导出可存档状态。
     pub fn save(&self) -> Saved {
         Saved {
             mode: self.mode,
@@ -81,6 +82,7 @@ impl Forge {
         }
     }
 
+    /// 从存档恢复状态。
     pub fn load(&mut self, s: &Saved) {
         self.mode = s.mode;
         self.catalyst_ml = s.catalyst_ml;

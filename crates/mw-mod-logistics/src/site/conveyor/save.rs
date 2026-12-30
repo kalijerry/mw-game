@@ -59,6 +59,7 @@ impl Conveyor {
         let mut set = self.write();
         set.cells = cells.into_iter().collect();
         set.turned_from = None;
+        set.plan = None;
         drop(set);
         self.dirty = true;
         Ok(())

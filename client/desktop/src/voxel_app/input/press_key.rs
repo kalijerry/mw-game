@@ -117,6 +117,10 @@ impl Play {
         let now = (pos.x as f32 / k, pos.y as f32 / k);
         let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
         self.cursor = now;
+        #[cfg(feature = "factory")]
+        if !self.locked && self.demo_orbit(glam::Vec2::new(dx, dy)) {
+            return;
+        }
         self.map_pointer(now, dx, dy);
     }
 
@@ -187,9 +191,37 @@ impl Play {
             k => {
                 self.keys.insert(k);
                 if !self.vui.ui.open() {
-                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
+                    if let Some(idx) = DIGITS.iter().position(|d| *d == k) {
+                        if self.vui.ui.mode() == crate::survival::Mode::Spectator {
+                            self.spectator_teleport_slot(idx);
+                        } else {
+                            self.slot = Some(idx);
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    /// 旁观快捷栏数字键 `1-9` 一键传送到第 `idx` 名其他在线玩家。
+    fn spectator_teleport_slot(&mut self, idx: usize) {
+        let Some(net) = &self.net else {
+            return;
+        };
+        let self_id = self.game.self_player_id();
+        let target = self
+            .overlay
+            .net
+            .as_ref()
+            .and_then(|n| {
+                n.players
+                    .iter()
+                    .filter(|(id, _)| Some(*id) != self_id)
+                    .nth(idx)
+            })
+            .map(|(id, _)| *id);
+        if let Some(id) = target {
+            net.send_server_command(format!("/spectatetp #{id}"));
         }
     }
 }

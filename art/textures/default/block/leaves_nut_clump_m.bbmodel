@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"leaves_nut_clump_m","resolution":{"width":32,"height":32},"elements":[{"uuid":"8c34aa31-ac75-5274-8c87-4192f1049a7e","name":"leaves_nut_clump_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["8c34aa31-ac75-5274-8c87-4192f1049a7e"],"groups":[],"textures":[{"uuid":"e44f4551-7738-535d-bfff-b0f11b6a04ae","id":"0","name":"leaves_nut_clump_m.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB+ElEQVR4nN2XsZGDQAxFn28uhQBCx/TgQtwAFbiBC90AFdCAC3ENR0wIARRwl6AbIWtZwJ7xzP0Zj4FdVl9fWmk5AD+8ER/vNP6/CFygu0C39b0DT+TABboKcm04gRxgnMZia3zuNSzXJTRApsfHDUosEpgWp4YitlBivF3jPSyEQLwcoNckbJy15B6ZNuJEMAnFgxSyFLISGlEkZNzzOjXhsYgm4Rnu2pgsOEB/hGJNvFtojpMClmR0GyaQ2/hKWNaggvyo5LchnBGwEsNj7CrI5dlVPfNIC/FK3du5sxBYAjUUNhnt2AC9jbNVTONq7h8IhBZrzVgC+Qid/FtDOkHl2hoHFQLxfoBevNWepJDJ81AOyHy7O0boPOMwFSItvVXAeifGRRFPGf2eIuuGZVYJvYVC42bxGVmdgAP0S5X0Lwfsfq+h+FITW5OgOiShYrOmMc2S8Az3RG2zWHuNEbDwSAQLkd2Skpxa9rWGl+CWYq8gaWjDVoUWmhucdP2QMU+BaC8IkfFIaNRQSEiXCOw+ktmaUEMhnVPPG6GzCfwSAkuQ5nODk/yHdkH0SGYLkW3LAu9opkmEEFVAexGbK7tkSfLNBELGve645uxoselUrImU0ISa0pb6sDsJtbdyHasfHnZ9F3gknsHPK38lfG+Z/9Sn2SvwC/rI3D7bfFCPAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "leaves_nut_clump_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "8c34aa31-ac75-5274-8c87-4192f1049a7e",
+			"name": "leaves_nut_clump_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"8c34aa31-ac75-5274-8c87-4192f1049a7e"
+	],
+	"textures": [
+		{
+			"uuid": "e44f4551-7738-535d-bfff-b0f11b6a04ae",
+			"name": "leaves_nut_clump_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOklEQVR4nO2XsQoCMRBE5z8UsbSz8P9/SNFCFBtBGXBgWDaa5CKCXDGQu4vZl83sBgHg8WPNADPA2AU3wP5nAAy+A27UVwDi7jwgxectcP8qQFzcIRwggg0FcIgYNI4rPNEG4CnW7jKIyuBlgJg6BYrpdQiBaDzZA3HxEgTfrYErpd+5JgH4WcadegABZBn6APJ+5/Fcl8Apg1gBF5/nPmiuAl8oS7cvrDkEyDI1yYSefgVSBtyY/NZSTc1lmBlP37hzqsN8dQCl0lPaS8GHVEHm/GC8c8l8mtdtQg8YzeXvCZH1imEmdC2AY2xImfOHdsJ4joRgJXDn8cJpvITqq8BFACoDoDp6QXvtvsx3XgIH+YVjyvtGZTecBuBBlQE9d98FNcEp94q64fBGVILIDNuz1v/9L5gBWvUER50hPhjHq3AAAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "codex"
+}

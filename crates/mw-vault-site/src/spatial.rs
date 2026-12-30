@@ -20,6 +20,7 @@ pub fn edge_of(tier: u8) -> Option<u32> {
 /// 封存失败或放回失败的原因，带第一处出问题的位置。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SpatialError {
+    /// 封存盘级别不存在。
     NoSuchTier,
     /// 区域里有还没加载的区块。
     NotLoaded(BlockPos),
@@ -34,8 +35,11 @@ pub enum SpatialError {
 /// 封存下来的一块区域。格子按 x、y、z 顺序排，0 是空气，其余是 `names` 的序号加一。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Capsule {
+    /// 封存立方区域的边长（格）。
     pub edge: u32,
+    /// 区域内用到的方块名称表，序号从 1 开始被 `cells` 引用。
     pub names: Vec<String>,
+    /// 按 x、y、z 顺序排列的格子编号，`0` 表示空气。
     pub cells: Vec<u16>,
 }
 

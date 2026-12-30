@@ -1,3 +1,5 @@
+//! Packet dispatch, rerouting, receiver selection, and fork splitting for [`Pipes`].
+
 use super::paths::SharedWays;
 use super::{faces, Packet, Pipes, Transit};
 use crate::route::{Arbiter, FastestPath, Routes};

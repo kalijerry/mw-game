@@ -3,7 +3,7 @@
 //! 机器按物品计数存料，界面按格子显示。`MachineAdapter` 在打开界面时把库存摆成格子，
 //! 界面操作结束后 `finish` 把差额写回机器。机器库的物品编号与物品注册表的 `ItemId`
 //! 数值一致，两边都来自同一份注册表。
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod byproduct_atlas;
 mod byproduct_examples;
@@ -62,6 +62,7 @@ pub struct MachineAdapter<'a> {
 }
 
 impl<'a> MachineAdapter<'a> {
+    /// 打开一台机器的窗口会话，把输入、输出库存与流体槽快照摆成窗口布局。
     pub fn new(machine: &'a mut Machine, reg: &ItemRegistry, title: &str) -> Self {
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
         let shown_in = fill(reg, &mut slots, 0..IN_SLOTS, machine.input.items());

@@ -36,6 +36,7 @@ APPS = {
         "mw-command",
         "mw-console-gateway",
         "mw-crashdump",
+        "mw-demo-scene",
         "mw-stack",
         "mw-sampler",
         "mw-crew",
@@ -204,7 +205,10 @@ TEST_ONLY = {
     "mw-factory-host": {"mw-content", "mw-fluidfield", "serde_json"},
     "mw-gunnery": {"mw-physics"},
     "mw-research": {"serde_json"},
-    "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
+    "mw-headless": {
+        "mw-circuit", "mw-factory-host", "mw-items", "mw-logistics", "mw-player-db", "mw-player-store",
+        "mw-session", "mw-signal", "mw-zone",
+    },
     "mw-local-host": {"mw-journal", "tempfile"},
     "mw-machine": {"glam", "mw-industry", "mw-player"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
@@ -264,11 +268,5 @@ CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。
 DOC_DEBT = {
-    "mw-bench", "mw-chronicle", "mw-claims", "mw-combat", "mw-content", "mw-crops", "mw-culture",
-    "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid", "mw-expedition", "mw-fluidfield",
-    "mw-gates", "mw-gear", "mw-genome", "mw-gridstore", "mw-husbandry", "mw-industry",
-    "mw-logistics", "mw-machine", "mw-machine-ui", "mw-magic", "mw-migrate", "mw-oredist",
-    "mw-pathfind", "mw-power", "mw-power-opt", "mw-reactor", "mw-rites", "mw-ruins", "mw-session",
-    "mw-steward", "mw-structure", "mw-survey", "mw-telemetry", "mw-thermal", "mw-ui", "mw-vault",
-    "mw-vault-site", "mw-wear", "mw-wire", "mw-worldgen",
+    "mw-content", "mw-machine", "mw-structure", "mw-ui", "mw-worldgen",
 }

@@ -20,6 +20,10 @@ impl VoxelGame {
             return None;
         };
         let p = BlockPos::new(cell.x, cell.y, cell.z);
+        if !self.adventure_allows_break(p, survival) {
+            *mining = MiningEvent::Idle;
+            return None;
+        }
         let pre_break = self.block(p).map(|b| (p, b));
         // 连锁：只预测点中的格子，带出哪些等服务端的区块更新。
         if self.chaining(survival) {

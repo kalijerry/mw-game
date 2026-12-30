@@ -162,7 +162,11 @@ pub(super) fn draw(
         pal.danger
     };
     let bar = Bar {
-        icon: &vitals_icons::HEART,
+        icon: if v.hardcore {
+            &vitals_icons::HARDCORE_HEART
+        } else {
+            &vitals_icons::HEART
+        },
         tones: tones(color),
         color,
         now: v.health,

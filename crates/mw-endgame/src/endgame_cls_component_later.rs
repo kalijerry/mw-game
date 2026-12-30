@@ -99,7 +99,10 @@ pub enum ExchangeError {
     /// 兑换不可逆，需要先二次确认。
     NeedConfirm,
     /// 可用星痕点不足，缺几点。
-    NeedPoints { missing: u64 },
+    NeedPoints {
+        /// 缺少的星痕点数。
+        missing: u64,
+    },
 }
 
 /// 星痕结晶的持有数。只有兑换和消耗，没有换回星痕点的途径。
@@ -215,7 +218,10 @@ pub type Region = u32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CaseError {
     /// 该区域的格子里已是另一个等级的样本。
-    TierMismatch { held: u8 },
+    TierMismatch {
+        /// 格子里已有样本的等级。
+        held: u8,
+    },
 }
 
 /// 样本盒：每个区域一格，不同区域的样本不混放。

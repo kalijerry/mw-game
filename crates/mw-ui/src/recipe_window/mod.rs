@@ -9,6 +9,9 @@ pub mod history;
 mod layout;
 mod model;
 mod names;
+mod recovery;
+#[cfg(test)]
+mod recovery_tests;
 pub(crate) mod sources;
 mod tip;
 
@@ -45,6 +48,7 @@ struct View {
     target: Target,
     category: usize,
     page: usize,
+    recovery: bool,
 }
 
 /// 配方窗口的状态；没有查任何东西时不显示。
@@ -86,7 +90,11 @@ impl RecipeWindow {
 
     /// 查一个新目标；原来的记进历史并截断前进分支。
     pub fn open(&mut self, target: Target) {
-        if self.target() == Some(&target) {
+        if self
+            .history
+            .current()
+            .is_some_and(|v| v.target == target && !v.recovery)
+        {
             return;
         }
         self.plus_menu = None;
@@ -94,6 +102,17 @@ impl RecipeWindow {
             target,
             category: 0,
             page: 0,
+            recovery: false,
+        });
+    }
+
+    fn open_recovery(&mut self, item: ItemId) {
+        self.plus_menu = None;
+        self.history.push(View {
+            target: Target::Item { item, uses: true },
+            category: 0,
+            page: 0,
+            recovery: true,
         });
     }
 

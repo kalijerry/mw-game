@@ -1,3 +1,5 @@
+//! 实体增量批次（生成、移动、载荷更新、销毁）的载荷编解码。
+
 use crate::{
     codec::{bytes, coords, put, Input},
     WireError,
@@ -5,33 +7,52 @@ use crate::{
 };
 use mw_world::Coord;
 
+/// 单条实体增量操作。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntityOp {
+    /// 生成实体。
     Spawn {
+        /// 实体唯一编号。
         id: u64,
+        /// 实体类型编号。
         kind: u16,
+        /// 实体坐标（`[x, y, z]`）。
         pos: [Coord; 3],
+        /// 实体初始自定义载荷。
         data: Vec<u8>,
     },
+    /// 更新实体坐标。
     Move {
+        /// 实体唯一编号。
         id: u64,
+        /// 新坐标（`[x, y, z]`）。
         pos: [Coord; 3],
     },
+    /// 更新实体自定义载荷。
     Data {
+        /// 实体唯一编号。
         id: u64,
+        /// 新的自定义载荷。
         data: Vec<u8>,
     },
+    /// 移除实体。
     Despawn {
+        /// 实体唯一编号。
         id: u64,
     },
 }
+/// 一批带基准与目标修订号的实体增量。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EntityDelta {
+    /// 增量适用的基准修订号。
     pub base_rev: u64,
+    /// 应用增量后的新修订号（须大于 `base_rev`）。
     pub new_rev: u64,
+    /// 按应用顺序排列的实体操作列表。
     pub ops: Vec<EntityOp>,
 }
 
+/// 将 [`EntityDelta`] 编码为规范变长整数载荷。
 pub fn encode_entities(d: &EntityDelta) -> Vec<u8> {
     let mut out = Vec::new();
     for n in [d.base_rev, d.new_rev, d.ops.len() as u64] {
@@ -69,6 +90,7 @@ pub fn encode_entities(d: &EntityDelta) -> Vec<u8> {
     }
     out
 }
+/// 解码实体增量载荷，校验修订号递增、操作标签与尾部无多余字节。
 pub fn decode_entities(payload: &[u8]) -> Result<EntityDelta, WireError> {
     let mut input = Input::new(payload)?;
     let base_rev = input.num()?;

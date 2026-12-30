@@ -195,6 +195,9 @@ pub(crate) fn draw(
     tabs(out, reg, &l, page, pointer);
     window_surface(out, l.body);
     nav_buttons(out, &l, can_forward, pointer);
+    if let Some(route) = page.recovery {
+        super::recovery::draw(out, l.recovery, route, page.category, pointer);
+    }
     if page.categories.is_empty() {
         let at = l.body;
         out.text(
@@ -211,11 +214,13 @@ pub(crate) fn draw(
         );
         return;
     }
-    let flow_state = ButtonState {
-        hover: l.flow.contains(pointer.0, pointer.1),
-        ..ButtonState::default()
-    };
-    button_state(out, l.flow, &crate::i18n::tr("ui.flow.open"), flow_state);
+    if !page.recovery.is_some_and(|route| route.active) {
+        let flow_state = ButtonState {
+            hover: l.flow.contains(pointer.0, pointer.1),
+            ..ButtonState::default()
+        };
+        button_state(out, l.flow, &crate::i18n::tr("ui.flow.open"), flow_state);
+    }
     let mut title = station_name(reg, page.station());
     if let Some(t) = tier {
         title = crate::i18n::tr_args(

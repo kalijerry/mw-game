@@ -8,11 +8,14 @@ impl Overlay {
         creative || self.cheats
     }
 
-    /// 每帧一次：按当前权限同步飞行许可和聊天补全范围。
+    /// 每帧一次：按当前权限同步飞行许可、旁观穿墙和聊天补全范围。
     pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
         let ok = self.may_cheat(creative);
-        game.allow_flight(ok || self.remote_fly || game.omni_flight());
-        game.set_sculpt_allowed(ok);
+        let spectator = game.remote_mode() == Some(crate::survival::Mode::Spectator)
+            || self.death_ui.mode.get() == crate::survival::Mode::Spectator;
+        game.set_noclip(spectator);
+        game.allow_flight(ok || self.remote_fly || game.omni_flight() || spectator);
+        game.set_sculpt_allowed(ok && !spectator);
         // 联机时能不能用由服务端判，补全不藏。
         self.chat.restrict_privileged = !ok && self.net.is_none();
     }

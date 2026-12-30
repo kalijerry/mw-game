@@ -1,0 +1,15 @@
+{
+  "machines": [
+    {
+      "block": "base:port_fluid_multi_t1",
+      "station": "compartment_tank_auto_in",
+      "tier": 1,
+      "slots": 1,
+      "width": 1,
+      "input_cap": 0,
+      "output_cap": 0,
+      "tanks_in": [4000],
+      "tanks_out": []
+    }
+  ]
+}

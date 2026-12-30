@@ -1,20 +1,27 @@
+//! Pedestal layout stability scoring and ordered essence infusion progress.
+
 use crate::essence::Spectrum;
 
+/// Base stability score before pedestal pair bonuses and lone penalties.
 pub const BASE_STABILITY: i32 = 40;
 /// Side pedestals around the centre.
 pub const MAX_SIDE: usize = 8;
 const PAIR_BONUS: i32 = 10;
 const LONE_PENALTY: i32 = 15;
 
+/// Stability evaluation result for an eight-pedestal layout.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stability {
+    /// Computed stability score.
     pub value: i32,
+    /// Stability score required to start.
     pub required: i32,
     /// 1-based numbers of filled pedestals without a matching opposite one.
     pub unpaired: Vec<usize>,
 }
 
 impl Stability {
+    /// Returns `true` when stability meets or exceeds `required`.
     pub fn ok(&self) -> bool {
         self.value >= self.required
     }
@@ -61,6 +68,7 @@ pub struct Infusion {
 }
 
 impl Infusion {
+    /// Create a new infusion requiring `need`.
     pub fn new(need: Spectrum) -> Infusion {
         Infusion {
             need,
@@ -78,6 +86,7 @@ impl Infusion {
         self.done()
     }
 
+    /// Returns `true` once every required essence has been taken.
     pub fn done(&self) -> bool {
         self.taken == self.need
     }

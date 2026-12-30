@@ -13,6 +13,10 @@ impl Play {
         events: &ActiveEventLoop,
         event: WindowEvent,
     ) -> Result<(), String> {
+        #[cfg(feature = "factory")]
+        if self.demo_window_event(&event) {
+            return Ok(());
+        }
         let _ = self.gui.on_window_event(&self.window, &event);
         // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
         match event {
@@ -38,7 +42,7 @@ impl Play {
             WindowEvent::Ime(ime) => self.ime_event(ime),
             WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
             WindowEvent::MouseInput { button, state, .. } => {
-                self.mouse_button(button, state == ElementState::Pressed)
+                self.mouse_button_game(button, state == ElementState::Pressed)
             }
             WindowEvent::MouseWheel { delta, .. } => self.mouse_wheel(delta),
             _ => {}

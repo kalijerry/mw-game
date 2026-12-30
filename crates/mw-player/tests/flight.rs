@@ -248,3 +248,26 @@ fn flying_glides_a_little_then_stops() {
         assert!(dist < 4.5, "飞行（疾跑 {sprint}）松键后滑了 {dist} 格");
     }
 }
+
+#[test]
+fn noclip_flight_passes_through_walls_and_stays_airborne_on_sneak() {
+    let (mut w, c) = (GridView::flat(), PlayerConfig::default());
+    w.block(0, 1, -1);
+    w.block(0, 2, -1);
+    let mut b = Body::new(Vec3::new(0.5, 1.0, 0.5), &c);
+    b.can_fly = true;
+    b.flying = true;
+    b.noclip = true;
+    let go = MoveInput {
+        forward: 1.0,
+        sneak: true,
+        ..Default::default()
+    };
+    for _ in 0..60 {
+        b.step(&w, &c, 0.0, &go, 1.0 / 60.0);
+    }
+    assert!(b.pos.z < -2.0, "穿墙飞行应直接穿过实心墙：{}", b.pos.z);
+    assert!(b.pos.y < 0.0, "穿墙飞行按住下降应穿过地面：{}", b.pos.y);
+    assert!(b.flying, "穿墙飞行不应在触地后退出飞行");
+    assert!(!b.on_ground);
+}

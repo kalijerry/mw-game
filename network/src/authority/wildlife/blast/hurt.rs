@@ -7,7 +7,6 @@ use crate::authority::wildlife::Wildlife;
 use anyhow::Result;
 use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{Hit, Pos};
-use mw_mod_player::Mode;
 use mw_mod_vitals::DamageSource;
 use mw_world::{coord, Coord};
 
@@ -101,12 +100,12 @@ impl AuthorityState {
                 ]
             });
             if hit.damage == 0 {
-                let creative = self
+                let exempt = self
                     .players
                     .state
                     .core(player.0)
-                    .is_some_and(|core| core.mode == Mode::Creative);
-                if !creative && knockback_mm_s != [0; 3] {
+                    .is_some_and(|core| core.mode.has_flight());
+                if !exempt && knockback_mm_s != [0; 3] {
                     self.life.vitals.record_hurt(
                         player.0,
                         DamageSource::Explosion,

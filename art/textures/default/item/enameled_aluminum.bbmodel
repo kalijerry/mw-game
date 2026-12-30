@@ -1,1 +1,109 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"enameled_aluminum","resolution":{"width":16,"height":16},"elements":[{"uuid":"dd3c0da0-1468-5880-a417-8ef35772cc2a","name":"enameled_aluminum","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["dd3c0da0-1468-5880-a417-8ef35772cc2a"],"groups":[],"textures":[{"uuid":"ec8d4a5b-4d56-58d5-821b-f87ced2bf4d3","id":"0","name":"enameled_aluminum.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR4nGNgGGjAiMzZ2RX2nxhN7mWr4PqYqOoCBgYGhmdvf/wX4mNnePfpJ1YNUsIcKHpY0BWcv/qMwdlSkeH81WejLhiaLqgKsiQqJbatO069lDjwAABagzrfCbVUAAAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "enameled_aluminum",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "dd3c0da0-1468-5880-a417-8ef35772cc2a",
+			"name": "enameled_aluminum",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"dd3c0da0-1468-5880-a417-8ef35772cc2a"
+	],
+	"textures": [
+		{
+			"uuid": "ec8d4a5b-4d56-58d5-821b-f87ced2bf4d3",
+			"name": "enameled_aluminum.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABB0lEQVR4nGNgGJLgwYM7/5et2vgfxGZBlzywbS1YAgYcvIIZYexjPU3/z5++jqKeEZvmZbMWgPmPX39hKK/OARsC05y9cjmKHkYYo68iH6z5xo17YI0gICvKA6YTbEwZsGlGMSAtwBdsgIaGElzSyM6OYeuUpQwKvOxYNYMAE4wBstVNWpbBQkSYgf3+Kwa5z7/Bmq98fI9TM9ZAlFaQA9PogYULMCFzTt5/wbBl9U4wW1xEEEw/e/uReAPMFSUYDE01ibYdxQBXWz2GuReuM6zfdwHumjvffzFICfMTZ4CRnR3YkI9svxku/vwCpkX5GcFi+ABK6IKiEjkaYWli+9H9OGNh4AEADU5uUCdsz9IAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0"
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

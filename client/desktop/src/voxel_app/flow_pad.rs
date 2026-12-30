@@ -16,6 +16,10 @@ impl Play {
         let scene = PadScene::from_scene(&self.key_scene().0);
         let access = self.vui.ui.ui.settings.accessibility.clone();
         let pad = self.pad.poll_in(scene, &access, dt);
+        #[cfg(feature = "factory")]
+        if self.demo.is_some() {
+            return (pad, scene, false);
+        }
         let listening_pad = self.vui.ui.ui.listening_pad();
         let flow_or_modal = self.vui.ui.ui.flow_open() || self.vui.ui.ui.preset_dialog_open();
         let ui_open = self.vui.ui.open() || flow_or_modal;
@@ -153,9 +157,8 @@ impl Play {
                 || touch.jump
                 || pad.action_held_in(pad_binds, scene, Action::Jump));
         let mut raw_scroll = std::mem::take(&mut self.scroll);
-        // 联机时只有服务端认的创造身份才能按高速飞，否则会被拉回。
-        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
-        let fast = creative || self.game.omni_flight();
+        // 联机时只有服务端认的创造或旁观身份才能按高速飞，否则会被拉回。
+        let fast = self.vui.ui.mode().has_flight() || self.game.omni_flight();
         self.game.set_cruise(self.net.is_none() || fast);
         let alive = !self.game.vitals_view().dead;
         let pad_dash = scene == PadScene::Flight

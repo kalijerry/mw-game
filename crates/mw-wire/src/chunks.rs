@@ -1,3 +1,5 @@
+//! 区块全量快照、游程增量编解码及帧体选择逻辑。
+
 use crate::{
     codec::{header, put, Input},
     seal, Kind, WireError,
@@ -7,23 +9,36 @@ use crate::{
 use mw_world::{BlockId, Chunk, ChunkPos, IdRemap, LocalPos, CHUNK_VOLUME};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 解码后的完整区块快照。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChunkFull {
+    /// 区块坐标。
     pub pos: ChunkPos,
+    /// 快照对应的修订号。
     pub rev: u64,
+    /// 已重映射为本机方块编号的区块数据。
     pub chunk: Chunk,
 }
+/// 区块线性下标上的连续同方块游程。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Run {
+    /// 起始体素线性下标。
     pub start: u16,
+    /// 连续体素数量（须大于 `0`）。
     pub len: u16,
+    /// 线上方块编号。
     pub block: u32,
 }
+/// 两个修订号之间的区块游程增量。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChunkDelta {
+    /// 区块坐标。
     pub pos: ChunkPos,
+    /// 增量适用的基准修订号。
     pub base_rev: u64,
+    /// 应用增量后的新修订号（须大于 `base_rev`）。
     pub new_rev: u64,
+    /// 按起始下标严格递增且不重叠的游程列表。
     pub runs: Vec<Run>,
 }
 
@@ -37,6 +52,7 @@ fn width(n: usize) -> usize {
         _ => 16,
     }
 }
+/// 将完整区块按调色板与位压缩编码为载荷字节；`to_wire` 映射本机方块编号为线上编号。
 pub fn encode_full(
     pos: ChunkPos,
     rev: u64,
@@ -77,6 +93,7 @@ pub fn encode_full(
     }
     out
 }
+/// 解码完整区块载荷并校验调色板、位宽与槽位边界；`remap` 将线上编号转换为本机编号。
 pub fn decode_full(
     payload: &[u8],
     table_len: u32,
@@ -131,6 +148,7 @@ pub fn decode_full(
     input.end()?;
     Ok(ChunkFull { pos, rev, chunk })
 }
+/// 对比新旧区块在 `to_wire` 映射下的差异，合并为连续游程列表。
 pub fn diff(old: &Chunk, new: &Chunk, to_wire: &dyn Fn(BlockId) -> u32) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
     for ((_, a), (at, b)) in old.iter().zip(new.iter()) {
@@ -156,6 +174,7 @@ pub fn diff(old: &Chunk, new: &Chunk, to_wire: &dyn Fn(BlockId) -> u32) -> Vec<R
     }
     runs
 }
+/// 将 [`ChunkDelta`] 编码为规范载荷字节；游程乱序、零长或越界时返回空字节数组。
 pub fn encode_delta(d: &ChunkDelta) -> Vec<u8> {
     let mut out = header(d.pos, d.base_rev);
     put(&mut out, d.new_rev);
@@ -173,6 +192,7 @@ pub fn encode_delta(d: &ChunkDelta) -> Vec<u8> {
     }
     out
 }
+/// 解码区块增量载荷，校验修订号递增、游程顺序与 `table_len` 上界。
 pub fn decode_delta(payload: &[u8], table_len: u32) -> Result<ChunkDelta, WireError> {
     let mut input = Input::new(payload)?;
     let (pos, base_rev) = input.header()?;
@@ -204,6 +224,7 @@ pub fn decode_delta(payload: &[u8], table_len: u32) -> Result<ChunkDelta, WireEr
         runs,
     })
 }
+/// 校验全部游程合法性后，经 `remap` 映射并写入目标区块；若任意游程非法则整体不修改。
 pub fn apply_delta(chunk: &mut Chunk, d: &ChunkDelta, remap: &IdRemap) {
     let mut end = 0;
     for r in &d.runs {
@@ -223,6 +244,7 @@ pub fn apply_delta(chunk: &mut Chunk, d: &ChunkDelta, remap: &IdRemap) {
         }
     }
 }
+/// 分别封装全量与增量线框并返回较短者；当 `new_rev <= base_rev` 时直接返回全量线框。
 pub fn choose(
     old: &Chunk,
     new: &Chunk,

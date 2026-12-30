@@ -153,9 +153,15 @@ pub struct Output {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stall {
     /// 该序号的出口放不下。
-    Full { output: usize },
+    Full {
+        /// 放不下的出口序号。
+        output: usize,
+    },
     /// 没有出口接收这种产物。
-    Unrouted { item: Key },
+    Unrouted {
+        /// 无人接收的产物键。
+        item: Key,
+    },
 }
 
 /// 按过滤列表把一批产物分到各出口（每种产物走第一个收它的出口）。任何一件放不下则整批不动。
@@ -183,7 +189,10 @@ pub fn sort_batch(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TankError {
     /// 罐里已有别的流体，附现存种类。
-    Mixed { held: Key },
+    Mixed {
+        /// 罐内现存的流体键。
+        held: Key,
+    },
 }
 
 /// 防混装的储罐：空罐才能换流体种类。工质罐、高温工质罐、催化液罐、等离子罐共用。

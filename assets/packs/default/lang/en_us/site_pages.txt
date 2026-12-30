@@ -1,2 +1,10 @@
 ui.site.value.pump_no_power = No power; light the street first
 desk.vui.infusion_needs = {name}: wrong items. Centre {main}, pedestals {sides}. Put the centre item first and remove extras
+ui.site.row.infusion_risk = Layout risk: {v}
+ui.site.row.infusion_unpaired = Unpaired pedestals: {v}
+ui.site.row.infusion_pairing = {v}
+ui.site.value.infusion_stable = Stable
+ui.site.value.infusion_mild = Mild · blocked
+ui.site.value.infusion_high = High · blocked
+ui.site.value.infusion_critical = Critical · blocked
+ui.site.value.infusion_load_in_pairs = Load matching pairs, reorder if needed

@@ -15,9 +15,17 @@ pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
     out.extend(mw_mod_structure::smelter_blueprint(registry));
     // 工艺结构宿主契约的最小样例蓝图（#6051）。
     out.extend(mw_mod_structure::process_sample_blueprint(registry));
+    out.extend(mw_mod_structure::forming_blueprints(registry));
+    out.extend(mw_mod_structure::particle_array_blueprint(registry));
     out.extend(mw_mod_structure::deposit_extractor_blueprint::blueprint(
         registry,
     ));
+    out.extend(
+        mw_mod_structure::FRACTIONATION_TOWERS
+            .into_iter()
+            .filter_map(|tower| tower.blueprint(registry)),
+    );
+    out.extend(mw_mod_structure::compartment_tank_blueprint(registry));
     // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
     out.extend(PowerPlantSite::blueprints(registry));
     out.extend(StorageSite::blueprint(registry));
