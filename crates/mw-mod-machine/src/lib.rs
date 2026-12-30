@@ -38,9 +38,9 @@ pub use heat_link_site::HeatLinkSite;
 pub use optics_site::{BeamState, OpticsSite};
 pub use press_line_site::PressLineSite;
 pub use process_site::{
-    sample_cap, DepositExtractionProgress, ProcessCap, ProcessIssue, ProcessKind, ProcessPortView,
-    ProcessSite, ProcessSpec, ProcessStall, ProcessView, PROCESS_PERIOD_MS, PROCESS_SPECS,
-    PROCESS_TERMINAL_GROUP, SAMPLE_SPEC,
+    sample_cap, DepositExtractionProgress, FormingWait, ProcessCap, ProcessIssue, ProcessKind,
+    ProcessPortView, ProcessSite, ProcessSpec, ProcessStall, ProcessView, PROCESS_PERIOD_MS,
+    PROCESS_SPECS, PROCESS_TERMINAL_GROUP, SAMPLE_SPEC,
 };
 pub use radio_site::{AntennaState, RadioSite, Remote, RADIO_CONSOLE, RADIO_REACH, RADIO_TERMINAL};
 pub use rig_site::{RigKind, RigSite};

@@ -3,6 +3,9 @@
 //! 本模块为纯底座只读校验器，仅依赖 64 位 [`Coord`]、`i128` 防溢出距离计算与现有选址查询，
 //! 不引入任何新依赖或外部状态。
 
+mod types;
+pub use types::*;
+
 use crate::surface_sites::{surface_site_spec, SurfaceSiteSpec, SurfaceStructureKind};
 use crate::surface_sites_query::{surface_anchors_in, surface_site_bbox, SurfaceSiteAnchor};
 use crate::surface_sites_themes::{biome_allowed_for_structure, CampTheme};
@@ -10,74 +13,6 @@ use mw_world::Coord;
 use mw_worldgen::climate::{Biome, ClimateSource};
 use mw_worldgen::terrain::{HeightSource, SEA_LEVEL};
 use std::collections::{BTreeMap, BTreeSet};
-
-/// 单个结构规格在静态不变量检查中发现的问题。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SpecIssue {
-    NonPositiveCell(SurfaceStructureKind),
-    MarginSmallerThanReach(SurfaceStructureKind),
-    NonPositiveInnerSpan(SurfaceStructureKind),
-    PermilleOutOfRange(SurfaceStructureKind),
-    NonPositiveSize(SurfaceStructureKind),
-    NegativeDepth(SurfaceStructureKind),
-    NegativeMaxSlope(SurfaceStructureKind),
-    EmptyLootTables(SurfaceStructureKind),
-    InvalidLootTablePrefix(SurfaceStructureKind),
-    DuplicateLootTable(SurfaceStructureKind),
-    NoAllowedBiome(SurfaceStructureKind),
-    InvalidSlug(SurfaceStructureKind),
-    DuplicateSlug(SurfaceStructureKind),
-    DuplicateSalt(SurfaceStructureKind),
-}
-
-/// 单个落点锚点在准入核验中的拒绝原因。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AdmissionRejection {
-    ElevationDisallowed {
-        ground: Coord,
-        sea_level: Coord,
-    },
-    BiomeDisallowed(Biome),
-    CampThemeMismatch {
-        expected: Option<CampTheme>,
-        actual: Option<CampTheme>,
-    },
-    InvalidRotation(u8),
-    SizeMismatch,
-    DepthMismatch,
-    LootTablesMismatch,
-    TerrainHeightMismatch {
-        anchor_y: Coord,
-        sampled_y: Coord,
-    },
-}
-
-/// 两个结构锚点之间的 3D 包围盒重叠或水平间距不足记录。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SpacingViolation {
-    pub first_index: usize,
-    pub second_index: usize,
-    pub first_kind: SurfaceStructureKind,
-    pub second_kind: SurfaceStructureKind,
-    pub bbox_overlaps: bool,
-    /// 两结构包围盒在 XZ 平面上的切比雪夫间隙（重叠或贴边时为 0）。
-    pub xz_gap: Coord,
-}
-
-/// 区域确定性选址审计汇总报告。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PlacementAuditReport {
-    pub total_anchors: usize,
-    pub counts_by_kind: BTreeMap<SurfaceStructureKind, usize>,
-    pub rejected_anchors: Vec<(usize, SurfaceStructureKind, AdmissionRejection)>,
-    pub spacing_violations: Vec<SpacingViolation>,
-}
-
-impl PlacementAuditReport {
-    pub fn is_clean(&self) -> bool {
-        self.rejected_anchors.is_empty() && self.spacing_violations.is_empty()
-    }
-}
 
 /// 校验单个 [`SurfaceSiteSpec`] 的全部静态几何与元数据不变量。
 pub fn validate_surface_site_spec(spec: &SurfaceSiteSpec) -> Vec<SpecIssue> {

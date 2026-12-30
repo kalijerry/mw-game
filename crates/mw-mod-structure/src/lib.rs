@@ -10,6 +10,8 @@
 mod shard_adapter;
 mod site;
 mod system;
+/// 识别结构用的蓝图。
+pub use mw_structure::forming_blueprint::blueprints as forming_blueprints;
 pub use mw_structure::gyro_forge_blueprint::{
     gyro_forge_blueprint, GYRO_FORGE_CORE, GYRO_FORGE_ID,
 };
@@ -22,7 +24,6 @@ pub use mw_structure::power_plants::{
     aux_hall_bounds, aux_hall_cells, hall_cells, AUX_HALLS, COOLING_TOWER_HALL_ID,
     PUMP_HOUSE_HALL_ID, SWITCHYARD_HALL_ID,
 };
-/// 识别结构用的蓝图。
 pub use mw_structure::process_sample_blueprint::{
     process_sample_blueprint_json, PROCESS_SAMPLE_CTRL, PROCESS_SAMPLE_ID,
 };

@@ -40,19 +40,28 @@ pub fn within_activation_radius(spawner: BlockPos, player: BlockPos, radius: Coo
 /// 通用刷怪笼配置。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpawnerConfig {
+    /// 目标生成实体标识。
     pub entity_kind: String,
+    /// 玩家触发刷怪笼工作的球形激活半径（格）。
     pub activation_radius: Coord,
+    /// 两次生成之间的最小冷却刻数。
     pub min_delay_ticks: u64,
+    /// 两次生成之间的最大冷却刻数。
     pub max_delay_ticks: u64,
+    /// 单次最多尝试生成的实体数。
     pub spawn_count: u32,
+    /// 周围允许存在的同类实体上限。
     pub max_nearby_entities: u32,
+    /// 允许触发生成的最高光照等级。
     pub max_light_level: u8,
+    /// 生成位置的水平范围（格）。
     pub spawn_range: Coord,
     /// 默认不可精准采集。
     pub silk_touch_harvestable: bool,
 }
 
 impl SpawnerConfig {
+    /// 使用默认参数创建指定实体类型的刷怪笼配置。
     pub fn new(entity_kind: impl Into<String>) -> Self {
         Self {
             entity_kind: entity_kind.into(),
@@ -71,21 +80,34 @@ impl SpawnerConfig {
 /// 通用刷怪笼单次推进结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SpawnerTickOutcome {
+    /// 激活半径内无玩家，刷怪笼休眠。
     Inactive,
+    /// 局部光照超过上限，本刻抑制生成。
     SuppressedByLight {
+        /// 当前局部光照等级。
         light_level: u8,
+        /// 配置允许的最高光照等级。
         max_light_level: u8,
     },
+    /// 周围实体数已达上限，本刻抑制生成。
     SuppressedByCap {
+        /// 当前周围实体数量。
         nearby_entities: u32,
+        /// 配置允许的最大数量。
         max_nearby_entities: u32,
     },
+    /// 正在冷却倒计时。
     Waiting {
+        /// 距下次生成的剩余刻数。
         remaining_ticks: u64,
     },
+    /// 本刻完成一次生成。
     Spawned {
+        /// 生成的实体标识。
         entity_kind: String,
+        /// 实际生成数量（已按剩余容量截断）。
         count: u32,
+        /// 下一轮生成的冷却刻数。
         next_delay_ticks: u64,
     },
 }
@@ -93,14 +115,20 @@ pub enum SpawnerTickOutcome {
 /// 通用刷怪笼运行时确定性状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpawnerState {
+    /// 刷怪笼世界坐标。
     pub pos: BlockPos,
+    /// 刷怪笼行为配置。
     pub config: SpawnerConfig,
+    /// 距下次生成的剩余刻数。
     pub delay_ticks: u64,
+    /// 累计生成轮次序号（用于确定性冷却散列）。
     pub spawn_index: u64,
+    /// 冷却散列使用的种子。
     pub seed: i64,
 }
 
 impl SpawnerState {
+    /// 创建刷怪笼初始状态，初始冷却取 `config.min_delay_ticks`。
     pub fn new(pos: BlockPos, config: SpawnerConfig, seed: i64) -> Self {
         let initial_delay = config.min_delay_ticks;
         Self {

@@ -1,3 +1,5 @@
+//! Incremental route search equivalence tests against fresh searches.
+
 use super::{Cut, Method, Routes};
 use crate::{build_topology, GridSpec, Link, LinkKind, Port, Source, SourceKind};
 

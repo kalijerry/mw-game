@@ -10,7 +10,9 @@ use mw_power::{Allocation, LoadReq, Port};
 /// Where a motor plugs into the grid.
 #[derive(Clone, Copy, Debug)]
 pub struct MotorPort {
+    /// Grid connection point supplying this motor.
     pub port: Port,
+    /// Minimum grid tier required to drive the motor.
     pub min_tier: u8,
 }
 
@@ -33,6 +35,7 @@ pub struct Granted {
 }
 
 impl Granted {
+    /// Extracts the energy granted to load `id` from a grid allocation.
     pub fn from_allocation(alloc: &Allocation, id: usize) -> Self {
         let units = alloc
             .loads

@@ -1,6 +1,6 @@
 //! 区域资源表、空间分布与采掘产量。只描述新世界预设，旧世界仍由原生成器恢复。
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod bulk_drill;
 mod clumps;

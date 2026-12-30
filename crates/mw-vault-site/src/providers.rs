@@ -18,10 +18,13 @@ const VERSION: u8 = 1;
 /// 一台装着工艺卡的方块。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Provider {
+    /// 方块在存在期间保持不变的编号。
     pub id: u32,
+    /// 各槽位中已编码的工艺卡字节。
     pub cards: [Option<Vec<u8>>; CARD_SLOTS],
 }
 
+/// 全部装有工艺卡的方块及其编号表。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Providers {
     by_pos: BTreeMap<BlockPos, Provider>,
@@ -29,6 +32,7 @@ pub struct Providers {
 }
 
 impl Providers {
+    /// 查询 `pos` 处的工艺卡方块。
     pub fn get(&self, pos: BlockPos) -> Option<&Provider> {
         self.by_pos.get(&pos)
     }
@@ -66,6 +70,7 @@ impl Providers {
         Ok(())
     }
 
+    /// 取出 `pos` 第 `slot` 槽的工艺卡字节。
     pub fn take(&mut self, pos: BlockPos, slot: usize) -> Option<Vec<u8>> {
         self.by_pos.get_mut(&pos)?.cards.get_mut(slot)?.take()
     }
@@ -76,6 +81,7 @@ impl Providers {
         removed.map_or_else(Vec::new, |p| p.cards.into_iter().flatten().collect())
     }
 
+    /// 将全部工艺卡方块编码为字节。
     pub fn save(&self) -> Vec<u8> {
         let mut out = vec![VERSION];
         out.extend(self.issued.to_le_bytes());
@@ -92,6 +98,7 @@ impl Providers {
         out
     }
 
+    /// 从字节读回工艺卡方块表。
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut rest = bytes;
         let mut take = |n: usize| -> Result<&[u8], String> {

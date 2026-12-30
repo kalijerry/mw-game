@@ -16,6 +16,16 @@ pub struct Manifest {
     pub id: String,
     pub name: String,
     pub tile_size: u32,
+    /// 作者声明的资源版本；无版本的包仍可在本机使用。
+    #[serde(default, deserialize_with = "read_resource_version")]
+    pub version: Option<String>,
+}
+
+fn read_resource_version<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_str().map(str::to_owned))
 }
 
 pub fn parse_manifest(json: &str) -> Result<Manifest, String> {

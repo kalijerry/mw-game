@@ -32,11 +32,14 @@ const GEMS: [&str; 4] = ["amber_gem", "cobalt_gem", "jade_gem", "quartz_gem"];
 /// 可疑考古方块材质。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SuspiciousMaterial {
+    /// 可疑沙块。
     SuspiciousSand,
+    /// 可疑砂砾。
     SuspiciousGravel,
 }
 
 impl SuspiciousMaterial {
+    /// 返回材质对应的稳定英文短名。
     pub const fn slug(self) -> &'static str {
         match self {
             Self::SuspiciousSand => "suspicious_sand",
@@ -53,14 +56,20 @@ impl SuspiciousMaterial {
 /// 考古出土物分类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ExcavationDrop {
+    /// 陶片碎片及对应物品短名。
     PotterySherd(&'static str),
+    /// 护甲纹饰模板及对应物品短名。
     ArmorTrimTemplate(&'static str),
+    /// 古老蛋及对应物品短名。
     AncientEgg(&'static str),
+    /// 唱片及对应物品短名。
     MusicDisc(&'static str),
+    /// 宝石及对应物品短名。
     Gem(&'static str),
 }
 
 impl ExcavationDrop {
+    /// 返回出土物所属大类的稳定英文短名。
     pub const fn category_slug(self) -> &'static str {
         match self {
             Self::PotterySherd(_) => "pottery_sherd",
@@ -71,6 +80,7 @@ impl ExcavationDrop {
         }
     }
 
+    /// 返回具体出土物品的稳定英文短名。
     pub const fn item_slug(self) -> &'static str {
         match self {
             Self::PotterySherd(id)
@@ -85,45 +95,66 @@ impl ExcavationDrop {
 /// 考古方块损毁原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum BreakCause {
+    /// 使用错误工具强行挖掘。
     WrongTool,
+    /// 方块跌落撞击。
     FallImpact,
+    /// 流体冲刷破坏。
     FluidWash,
 }
 
 /// 考古方块生命周期状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SiteStatus {
+    /// 完好未出土。
     Intact,
+    /// 已刷掘完成并出土。
     Unearthed,
+    /// 已损毁且内藏宝物作废。
     Shattered,
 }
 
 /// 刷掘推进结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BrushOutcome {
+    /// 仍在清灰中。
     InProgress {
+        /// 当前累计清灰刻数。
         progress_ticks: u32,
+        /// 完成出土所需的总刻数。
         required_ticks: u32,
+        /// 当前量化清灰阶段（`0..=3`）。
         stage: u8,
     },
+    /// 本次刷掘完成并产出宝物。
     Unearthed(ExcavationDrop),
+    /// 该方块先前已出土为空。
     AlreadyEmpty,
+    /// 该方块已损毁。
     Shattered,
 }
 
 /// 单个可疑方块的刷掘状态机。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArchaeologySiteState {
+    /// 方块世界坐标。
     pub pos: BlockPos,
+    /// 可疑材质类型。
     pub material: SuspiciousMaterial,
+    /// 决定出土结果的种子。
     pub seed: i64,
+    /// 完成刷掘所需的总刻数。
     pub required_ticks: u32,
+    /// 当前累计清灰刻数。
     pub progress_ticks: u32,
+    /// 松手后每空转游戏刻回退的进度刻数。
     pub idle_decay_per_tick: u32,
+    /// 当前生命周期状态。
     pub status: SiteStatus,
 }
 
 impl ArchaeologySiteState {
+    /// 创建处于完好状态且使用默认刷掘刻数与回退速率的状态机。
     pub const fn new(pos: BlockPos, material: SuspiciousMaterial, seed: i64) -> Self {
         Self {
             pos,
@@ -136,6 +167,7 @@ impl ArchaeologySiteState {
         }
     }
 
+    /// 覆盖完成刷掘所需的刻数（为 0 时钳制为 1）。
     pub const fn with_required_ticks(mut self, required_ticks: u32) -> Self {
         self.required_ticks = if required_ticks == 0 {
             1

@@ -35,7 +35,12 @@ pub enum BuildError {
     /// 控制器不止一个。
     ManyControllers,
     /// 外壳等级与控制器不一致。
-    ShellTier { want: u8, have: u8 },
+    ShellTier {
+        /// 控制器要求的外壳等级。
+        want: u8,
+        /// 实际找到的外壳等级。
+        have: u8,
+    },
     /// 没有压缩环（至少 1 级）。
     NoCompressRing,
     /// 同类环重复，附环种类。
@@ -162,9 +167,15 @@ pub enum SlotError {
     /// 环块不连续或超过 3 环。
     BadRings,
     /// 底座比模块位多，附模块位数。
-    TooManySockets { slots: u32 },
+    TooManySockets {
+        /// 当前环数提供的模块位数。
+        slots: u32,
+    },
     /// 舱比底座多，附底座数。
-    TooManyBays { sockets: u32 },
+    TooManyBays {
+        /// 已摆放的底座数。
+        sockets: u32,
+    },
 }
 
 /// 热锭出口的去向。

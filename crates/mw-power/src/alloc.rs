@@ -8,7 +8,9 @@ use crate::types::*;
 /// Why a load received nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wait {
+    /// Load was granted and is not waiting.
     None,
+    /// Terminal or segment status blocked this load.
     Status(TermStatus),
     /// The load's own port is smaller than its demand.
     PortLimit,
@@ -16,18 +18,26 @@ pub enum Wait {
     SourceShort,
     /// This link (cable or transformer, by index) is the saturated bottleneck.
     Link(usize),
+    /// No usable residual path reaches this load from any available supply.
     NoPath,
 }
 
+/// Allocation outcome for a single load request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoadResult {
+    /// Request identifier copied from [`LoadReq::id`].
     pub id: usize,
+    /// Power granted to this load (`demand` when satisfied, `0` when waiting).
     pub granted: Power,
+    /// Blocking reason when ungranted, or [`Wait::None`] when satisfied.
     pub wait: Wait,
 }
 
+/// Inputs passed to an [`Allocator`] for one allocation pass.
 pub struct AllocInput<'a> {
+    /// Grid specification describing nodes, links, sources, and stores.
     pub spec: &'a GridSpec,
+    /// Precomputed topology and terminal statuses for `spec`.
     pub topo: &'a Topology,
     /// Output each source could give now, before its own caps.
     pub source_avail: Vec<Power>,
@@ -39,16 +49,24 @@ pub struct AllocInput<'a> {
     pub loads: &'a [LoadReq],
 }
 
+/// Output of one allocation pass: load grants, terminal rates, and link flows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Allocation {
+    /// Per-load results matching the order of [`AllocInput::loads`].
     pub loads: Vec<LoadResult>,
+    /// Power drawn from each source, indexed like [`GridSpec::sources`].
     pub source_out: Vec<Power>,
+    /// Discharge power drawn from each store, indexed like [`GridSpec::stores`].
     pub store_out: Vec<Power>,
+    /// Charging power sent into each store, indexed like [`GridSpec::stores`].
     pub store_in: Vec<Power>,
+    /// Power carried across each link, indexed like [`GridSpec::links`].
     pub link_used: Vec<Power>,
 }
 
+/// Strategy trait for dividing available power among prioritized load requests.
 pub trait Allocator: Send + Sync {
+    /// Computes an [`Allocation`] for `input` without mutating external state.
     fn allocate(&self, input: &AllocInput) -> Allocation;
 
     /// Opt in only if all decisions are local to the supplied network and

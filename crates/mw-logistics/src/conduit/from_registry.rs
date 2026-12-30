@@ -74,6 +74,7 @@ impl ConduitBlocks {
         self.parts.get(&id).copied()
     }
 
+    /// Returns the conduit family and tier of `id`, if registered as one.
     pub fn get(&self, id: BlockId) -> Option<(Family, u8)> {
         self.by_id.get(&id).copied()
     }

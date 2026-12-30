@@ -1,0 +1,113 @@
+{
+  "group": "industry-forming-workshop",
+  "entries": [
+    {
+      "id": "base:forming_mold_press",
+      "kind": "item",
+      "tier": 2,
+      "fields": {
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:iron_plate",
+                4
+              ],
+              [
+                "base:iron_rod",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:forming_mold_press",
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:forming_mold_turn",
+      "kind": "item",
+      "tier": 2,
+      "fields": {
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:iron_plate",
+                2
+              ],
+              [
+                "base:iron_rod",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:forming_mold_turn",
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:forming_mold_draw",
+      "kind": "item",
+      "tier": 2,
+      "fields": {
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:iron_plate",
+                2
+              ],
+              [
+                "base:copper_plate",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:forming_mold_draw",
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:forming_mold_shape",
+      "kind": "item",
+      "tier": 2,
+      "fields": {
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:iron_plate",
+                3
+              ],
+              [
+                "base:gear",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:forming_mold_shape",
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

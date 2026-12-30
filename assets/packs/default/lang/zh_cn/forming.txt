@@ -1,0 +1,8 @@
+item.forming_mold_press = 压板模具
+item.forming_mold_turn = 车削夹具
+item.forming_mold_draw = 拉丝模具
+item.forming_mold_shape = 成型模具
+play.forming.missing = 请在控制器上方的耗材口装入{name}
+play.forming.draining = 在制批次结束后换模 1 次，等待 {ms} 毫秒
+play.forming.changing = 正在执行 1 次换模，还需 {ms} 毫秒
+ui.order.plan.forming_wait = 按计划顺序预计换模 {n} 次，等待 {ms} 毫秒

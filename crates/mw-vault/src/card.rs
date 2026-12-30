@@ -5,10 +5,12 @@ use crate::Key;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 工艺卡编号。
 pub type CardId = u32;
 /// 执行加工卡的机器（供料口所贴的那台）。
 pub type MachineId = u32;
 
+/// 工艺卡的执行方式。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardKind {
     /// 自动装配台执行，没有外部机器。
@@ -20,12 +22,16 @@ pub enum CardKind {
 /// 一种资源及数量。流体按毫升，物品按件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Amount {
+    /// 资源介质（物品或流体）。
     pub medium: Medium,
+    /// 资源种类编号。
     pub key: Key,
+    /// 资源数量（物品按件，流体按毫升）。
     pub qty: u64,
 }
 
 impl Amount {
+    /// 构造物品数量。
     pub fn item(key: Key, qty: u64) -> Self {
         Self {
             medium: Medium::Item,
@@ -34,6 +40,7 @@ impl Amount {
         }
     }
 
+    /// 构造流体数量（单位：毫升）。
     pub fn fluid(key: Key, ml: u64) -> Self {
         Self {
             medium: Medium::Fluid,
@@ -46,13 +53,17 @@ impl Amount {
 /// 一张工艺卡描述一整批：输入什么、产出什么、预计多久。
 #[derive(Clone, Debug)]
 pub struct Card {
+    /// 工艺卡编号。
     pub id: CardId,
+    /// 执行方式（自动装配或外部加工）。
     pub kind: CardKind,
     /// 同一产物有多张卡时，优先级高的先选，再按卡编号。
     pub priority: i32,
+    /// 单批消耗的原料列表。
     pub inputs: Vec<Amount>,
     /// 第一项是主产物，其余是预计副产物。
     pub outputs: Vec<Amount>,
+    /// 单批预计耗时（毫秒，游戏时间）。
     pub duration_ms: u64,
     /// 加工卡的执行机器。装配卡为 `None`；加工卡为 `None` 表示“当前没有执行位置”。
     pub machine: Option<MachineId>,
@@ -61,6 +72,7 @@ pub struct Card {
 }
 
 impl Card {
+    /// 返回主产物（`outputs[0]`）。
     pub fn primary(&self) -> Amount {
         self.outputs[0]
     }
@@ -90,6 +102,7 @@ pub struct CardBook {
 }
 
 impl CardBook {
+    /// 创建空工艺卡簿。
     pub fn new() -> Self {
         Self::default()
     }
@@ -127,6 +140,7 @@ impl CardBook {
         true
     }
 
+    /// 按编号查询工艺卡。
     pub fn get(&self, id: CardId) -> Option<&Card> {
         self.cards.get(&id)
     }

@@ -1,6 +1,9 @@
 //! 终境浮空外岛折跃果林、终境城高塔与浮空帆舰的确定性布局规格与 64 位坐标锚点求值。
 //! 所有外岛结构严格生成在距原点 >= 1000 格的环外区域，无区块缓存、墙钟或自建线程。
 
+mod types;
+pub use types::*;
+
 use crate::{scatter, Rolls, SeededRolls, MAX_QUERY_CELLS};
 use mw_world::{BlockPos, Coord};
 
@@ -13,74 +16,6 @@ pub const VOID_OUTER_GATEWAY_LIMIT: usize = 20;
 pub const fn is_outer_island_coord(x: Coord, z: Coord) -> bool {
     let (dx, dz, r) = (x as i128, z as i128, VOID_OUTER_ISLAND_MIN_RADIUS as i128);
     dx * dx + dz * dz >= r * r
-}
-
-/// 终境浮空外岛三类结构锚点类型。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum VoidSiteKind {
-    WarpGrove,
-    VoidCity,
-    SkyShip,
-}
-
-const WARP_GROVE_LOOT: &[&str] = &["void:warp_grove_cache"];
-const VOID_CITY_LOOT: &[&str] = &["void:void_city_tower", "void:sky_ship_chest"];
-const SKY_SHIP_LOOT: &[&str] = &["void:sky_ship_chest"];
-
-impl VoidSiteKind {
-    pub const ALL: [Self; 3] = [Self::WarpGrove, Self::VoidCity, Self::SkyShip];
-    pub const fn slug(self) -> &'static str {
-        ["warp_grove", "void_city", "sky_ship"][self as usize]
-    }
-    pub fn from_slug(slug: &str) -> Option<Self> {
-        let key = slug.trim().to_ascii_lowercase();
-        Self::ALL.into_iter().find(|k| k.slug() == key)
-    }
-    pub const fn salt(self) -> u32 {
-        0x564F_0000 + ((self as u32) << 4)
-    }
-}
-
-/// 单类终境浮空结构的确定性网格布局规格。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct VoidSiteSpec {
-    pub kind: VoidSiteKind,
-    pub cell: Coord,
-    pub margin: Coord,
-    pub present_permille: u16,
-    pub size: [Coord; 3],
-    pub min_y: Coord,
-    pub max_y: Coord,
-    pub loot_tables: &'static [&'static str],
-}
-
-impl VoidSiteSpec {
-    /// 水平方向相对于锚点中心的最大延伸半径（兼容 90° 旋转）。
-    pub const fn reach(self) -> Coord {
-        let (hx, hz) = (self.size[0] / 2 + 1, self.size[2] / 2 + 1);
-        if hx >= hz {
-            hx
-        } else {
-            hz
-        }
-    }
-
-    /// 校验布局参数自洽性，确保 `margin >= reach` 且单元内部存在有效散列空间。
-    pub const fn validate_layout(self) -> Result<(), &'static str> {
-        if self.cell <= 0 || self.size[0] <= 0 || self.size[1] <= 0 || self.size[2] <= 0 {
-            return Err("cell and dimensions must be positive");
-        }
-        if self.min_y > self.max_y {
-            return Err("min_y must not exceed max_y");
-        }
-        if self.reach() <= 0 || self.margin < self.reach() {
-            return Err("margin must be >= reach");
-        }
-        match self.margin.checked_mul(2) {
-            Some(two_margin) if self.cell > two_margin => Ok(()),
-            _ => Err("cell must exceed twice margin"),
-        }
-    }
 }
 
 /// 查询终境浮空结构的标准底座布局规格。
@@ -100,21 +35,6 @@ pub const fn void_site_spec(kind: VoidSiteKind) -> VoidSiteSpec {
         max_y,
         loot_tables,
     }
-}
-
-/// 一个确定性落点的终境浮空外岛结构锚点。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct VoidSiteAnchor {
-    pub kind: VoidSiteKind,
-    pub pos: BlockPos,
-    pub size: [Coord; 3],
-    pub rotation: u8,
-    pub site_key: u64,
-    /// 终境城高塔层数（1..=4）；其余类型为 0。
-    pub tower_floors: u8,
-    /// 终境城是否伴生悬空帆舰；`SkyShip` 恒为 true，`WarpGrove` 恒为 false。
-    pub has_sky_ship: bool,
-    pub loot_tables: &'static [&'static str],
 }
 
 /// 计算结构旋转后的世界坐标闭区间包围盒 `(min, max)`。

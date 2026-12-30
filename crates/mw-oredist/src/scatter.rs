@@ -1,3 +1,5 @@
+//! 区域零散矿点生成阶段，按深度带在岩石中确定性散布微量矿石方块。
+
 use crate::{RegionTable, TableError};
 use mw_worldgen::{
     access::SIZE,
@@ -42,21 +44,30 @@ pub fn scatter_points(
     out
 }
 
+/// 深度带分层标识，用于为各层派生独立的散点盐值。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Band {
+    /// 浅层深度带。
     Shallow,
+    /// 中层深度带。
     Mid,
+    /// 深层深度带。
     Deep,
 }
 
+/// 按区域表的零散矿配置向区块写入矿石方块的生成阶段。
 #[derive(Clone, Debug)]
 pub struct ScatterStage {
+    /// 各深度带的 `(层标识, 每区块柱点数, 高度闭区间)` 配置。
     pub tables: Vec<(Band, u32, (i64, i64))>,
+    /// 放置的矿石方块编号。
     pub block: BlockId,
+    /// 区域级散点盐值基数。
     pub salt: u32,
 }
 
 impl ScatterStage {
+    /// 校验区域表并构建对应的零散矿生成阶段；表无 `scatter` 配置时阶段表为空。
     pub fn from_table(t: &RegionTable, block: BlockId) -> Result<Self, TableError> {
         t.check()?;
         let mut tables = vec![];

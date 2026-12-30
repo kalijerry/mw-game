@@ -1,3 +1,5 @@
+//! Essence burner power source and single-item energy arbitrage check.
+
 use crate::essence::{Essence, Spectrum};
 use crate::furnace::{dissolve_ms, FURNACE_POWER};
 use std::collections::BTreeMap;
@@ -20,10 +22,12 @@ pub struct Burner {
 }
 
 impl Burner {
+    /// Create a burner loaded with `heat` units of 炽.
     pub fn with_heat(heat: u64) -> Burner {
         Burner { heat, reserve: 0 }
     }
 
+    /// Maximum energy output per second.
     pub fn max_output() -> u64 {
         BURNER_MAX_PER_S * ENERGY_PER_HEAT
     }
@@ -56,6 +60,7 @@ impl Burner {
 /// A recipe item that makes more energy burned than the furnace spends.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Arbitrage {
+    /// Item key whose burned 炽 yields at least as much energy as dissolving spends.
     pub item: String,
     /// Milliunits spent dissolving.
     pub spent: u64,

@@ -1,6 +1,9 @@
 //! 炽隙要塞、堡垒遗迹（4 构型）战利品表与远古残骸深层分布权重确定性抽取。
 //! 所有抽取仅依赖 [`Rolls`] 与显式键，无墙钟、无共享随机流。
 
+mod types;
+pub use types::*;
+
 use crate::cinder_sites::{BastionLayout, CinderSiteAnchor, CinderSiteKind};
 use crate::loot::LootStack;
 use crate::underground_loot::{roll_weighted_table, LootEntry, WeightedLootTable};
@@ -77,6 +80,7 @@ const BASTION_TREASURY_ENTRIES: [LootEntry; 6] = [
     entry(UPGRADE_TEMPLATE_ITEM, 200, 1, 2),
 ];
 
+/// 炽隙要塞酿造室宝箱战利品表。
 pub const CITADEL_BREW_CHEST_LOOT: WeightedLootTable = WeightedLootTable {
     id: "cinder:citadel_brew_chest",
     rolls_min: 3,
@@ -84,6 +88,7 @@ pub const CITADEL_BREW_CHEST_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &CITADEL_BREW_ENTRIES,
 };
 
+/// 炽隙要塞金库宝箱战利品表。
 pub const CITADEL_GOLD_CHEST_LOOT: WeightedLootTable = WeightedLootTable {
     id: "cinder:citadel_gold_chest",
     rolls_min: 3,
@@ -91,6 +96,7 @@ pub const CITADEL_GOLD_CHEST_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &CITADEL_GOLD_ENTRIES,
 };
 
+/// 堡垒桥梁构型宝箱战利品表。
 pub const BASTION_BRIDGE_LOOT: WeightedLootTable = WeightedLootTable {
     id: "cinder:bastion_bridge",
     rolls_min: 3,
@@ -98,6 +104,7 @@ pub const BASTION_BRIDGE_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &BASTION_BRIDGE_ENTRIES,
 };
 
+/// 堡垒厩舍构型宝箱战利品表。
 pub const BASTION_STABLES_LOOT: WeightedLootTable = WeightedLootTable {
     id: "cinder:bastion_stables",
     rolls_min: 3,
@@ -105,6 +112,7 @@ pub const BASTION_STABLES_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &BASTION_STABLES_ENTRIES,
 };
 
+/// 堡垒居所构型宝箱战利品表。
 pub const BASTION_HOUSING_LOOT: WeightedLootTable = WeightedLootTable {
     id: "cinder:bastion_housing",
     rolls_min: 3,
@@ -112,6 +120,7 @@ pub const BASTION_HOUSING_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &BASTION_HOUSING_ENTRIES,
 };
 
+/// 堡垒金库构型宝箱战利品表。
 pub const BASTION_TREASURY_LOOT: WeightedLootTable = WeightedLootTable {
     id: "cinder:bastion_treasury",
     rolls_min: 4,
@@ -119,6 +128,7 @@ pub const BASTION_TREASURY_LOOT: WeightedLootTable = WeightedLootTable {
     entries: &BASTION_TREASURY_ENTRIES,
 };
 
+/// 全部 6 张炽隙战利品表集合。
 pub const ALL_CINDER_LOOT_TABLES: [&WeightedLootTable; 6] = [
     &CITADEL_BREW_CHEST_LOOT,
     &CITADEL_GOLD_CHEST_LOOT,
@@ -128,6 +138,7 @@ pub const ALL_CINDER_LOOT_TABLES: [&WeightedLootTable; 6] = [
     &BASTION_TREASURY_LOOT,
 ];
 
+/// 按是否为金库箱返回炽隙要塞战利品表。
 pub fn citadel_loot_table(gold_chest: bool) -> &'static WeightedLootTable {
     if gold_chest {
         &CITADEL_GOLD_CHEST_LOOT
@@ -136,6 +147,7 @@ pub fn citadel_loot_table(gold_chest: bool) -> &'static WeightedLootTable {
     }
 }
 
+/// 按堡垒构型返回对应的战利品表。
 pub fn bastion_loot_table(layout: BastionLayout) -> &'static WeightedLootTable {
     match layout {
         BastionLayout::Bridge => &BASTION_BRIDGE_LOOT,
@@ -145,6 +157,7 @@ pub fn bastion_loot_table(layout: BastionLayout) -> &'static WeightedLootTable {
     }
 }
 
+/// 按遗迹类型、堡垒构型与箱子类型选择对应炽隙战利品表。
 pub fn cinder_loot_table(
     kind: CinderSiteKind,
     layout: Option<BastionLayout>,
@@ -156,10 +169,12 @@ pub fn cinder_loot_table(
     }
 }
 
+/// 返回指定战利品表单次抽取产出炽隙升阶模板的概率万分比（整数 bps）。
 pub fn upgrade_template_chance_bps(table: &WeightedLootTable) -> u32 {
     table.item_chance_bps(UPGRADE_TEMPLATE_ITEM)
 }
 
+/// 对炽隙遗迹容器确定性抽取战利品。
 pub fn roll_cinder_site_loot(
     anchor: &CinderSiteAnchor,
     r: &dyn Rolls,
@@ -184,41 +199,7 @@ pub fn roll_cinder_site_loot(
     )
 }
 
-/// 远古残骸深层分布高度带。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DebrisBand {
-    pub min_y: Coord,
-    pub max_y: Coord,
-    pub weight: u32,
-    pub vein_min: u32,
-    pub vein_max: u32,
-}
-
-/// 深层峰值集中于 Y=8..=22，中层与高层呈递减分布。
-pub const ANCIENT_DEBRIS_BANDS: [DebrisBand; 3] = [
-    DebrisBand {
-        min_y: 8,
-        max_y: 22,
-        weight: 600,
-        vein_min: 1,
-        vein_max: 3,
-    },
-    DebrisBand {
-        min_y: 23,
-        max_y: 64,
-        weight: 280,
-        vein_min: 1,
-        vein_max: 2,
-    },
-    DebrisBand {
-        min_y: 65,
-        max_y: 119,
-        weight: 120,
-        vein_min: 1,
-        vein_max: 1,
-    },
-];
-
+/// 返回高度 `y` 对应的远古残骸分布权重；超出分布带时返回 0。
 pub fn debris_weight_at_y(y: Coord) -> u32 {
     ANCIENT_DEBRIS_BANDS
         .into_iter()

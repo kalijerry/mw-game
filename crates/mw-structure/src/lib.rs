@@ -23,6 +23,7 @@ mod check;
 mod data;
 pub mod deposit_extractor_blueprint;
 mod event;
+pub mod forming_blueprint;
 pub mod gyro_forge_blueprint;
 mod incremental;
 mod index;

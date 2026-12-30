@@ -14,6 +14,7 @@ use std::sync::Arc;
 /// Something that can give and take items. `give` returns how many items
 /// were accepted; the caller keeps the rest.
 pub trait ItemStore: Send + Sync {
+    /// Inserts as much of `stack` as fits and returns the accepted count.
     fn give(&mut self, stack: Stack) -> u32;
     /// Removes up to `max` items from the first slot passing `filter`. A `take`
     /// that returns nothing must leave the store as it was: how often an idle line
@@ -88,6 +89,7 @@ pub struct Chest {
 }
 
 impl Chest {
+    /// Creates an empty chest with `slots` slots holding up to `stack_limit` items each.
     pub fn new(slots: usize, stack_limit: u32) -> Self {
         Self {
             slots: vec![None; slots],
@@ -136,10 +138,12 @@ impl Chest {
         self.stack_limit
     }
 
+    /// Total number of items across all slots.
     pub fn total(&self) -> u32 {
         self.slots.iter().flatten().map(|s| s.count).sum()
     }
 
+    /// Total count of `item` across all slots.
     pub fn count_of(&self, item: ItemId) -> u32 {
         self.slots
             .iter()
@@ -149,6 +153,7 @@ impl Chest {
             .sum()
     }
 
+    /// Read-only view of every slot in slot order.
     pub fn slots(&self) -> &[Option<Stack>] {
         &self.slots
     }

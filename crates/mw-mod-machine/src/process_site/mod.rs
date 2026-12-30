@@ -5,7 +5,9 @@
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
 mod deposit_extractor;
+pub(crate) mod forming;
 mod particle_array;
+mod refund;
 mod relink;
 mod save;
 mod specs;
@@ -13,6 +15,7 @@ mod transfer;
 mod view;
 
 pub use deposit_extractor::DepositExtractionProgress;
+pub use forming::FormingWait;
 pub use specs::{sample_cap, ProcessCap, ProcessKind, ProcessSpec, PROCESS_SPECS, SAMPLE_SPEC};
 pub use transfer::PROCESS_PERIOD_MS;
 pub use view::{ProcessIssue, ProcessPortView, ProcessStall, ProcessView};
@@ -41,6 +44,7 @@ pub(super) struct PortEntry {
 pub(super) struct SpecMeta {
     pub(super) supply_item: Option<u32>,
     pub(super) accepted_inputs: Vec<u32>,
+    pub(super) forming: Option<Arc<forming::Catalog>>,
 }
 
 pub(super) struct Unit {
@@ -61,6 +65,7 @@ pub(super) struct Unit {
     pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
     pub(super) accepted_inputs: Vec<u32>,
+    pub(super) forming: Option<forming::Forming>,
     pub(super) stall: ProcessStall,
     pub(super) issues: Vec<ProcessIssue>,
     pub(super) extractor: Option<deposit_extractor::Tower>,
@@ -105,6 +110,8 @@ impl ProcessSite {
             meta.push(SpecMeta {
                 supply_item,
                 accepted_inputs,
+                forming: forming::controller(spec.controller_block)
+                    .then(|| shop.forming_catalog.clone()),
             });
         }
         let shared = Arc::new(RwLock::new(SharedState {
@@ -164,9 +171,11 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
-                        if old != new && !self.is_controller(new) {
+                        if old != new
+                            && (!self.is_controller(new) || self.replaces_forming(old, new))
+                        {
                             if let Some(removed) = state.units.remove(&pos) {
-                                transfer::refund_supply(pos, removed, &mut state.dropped);
+                                refund::refund_supply(pos, removed, &mut state.dropped);
                                 touched = true;
                             }
                         }
@@ -265,6 +274,7 @@ impl ProcessSite {
             supply_owed: 0,
             last_seq: 0,
             accepted_inputs: meta.accepted_inputs.clone(),
+            forming: meta.forming.clone().map(forming::Forming::new),
             stall: ProcessStall::Unformed,
             issues: Vec::new(),
             extractor: (spec.blueprint_id == deposit_extractor::SPEC.blueprint_id)

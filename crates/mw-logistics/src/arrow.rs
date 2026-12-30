@@ -9,6 +9,7 @@ use crate::net::{ContainerFirst, Direction};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
+/// Map of player-placed flow arrows from conduit cells to neighbouring cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arrows {
     to: BTreeMap<BlockPos, BlockPos>,
@@ -30,18 +31,22 @@ impl Arrows {
         self.to.remove(&cell).is_some()
     }
 
+    /// Returns the neighbour cell `cell` points toward, if set.
     pub fn get(&self, cell: BlockPos) -> Option<BlockPos> {
         self.to.get(&cell).copied()
     }
 
+    /// Number of stored flow arrows.
     pub fn len(&self) -> usize {
         self.to.len()
     }
 
+    /// Returns true when no flow arrows are stored.
     pub fn is_empty(&self) -> bool {
         self.to.is_empty()
     }
 
+    /// Iterates over all `(from, to)` arrow pairs in position order.
     pub fn iter(&self) -> impl Iterator<Item = (BlockPos, BlockPos)> + '_ {
         self.to.iter().map(|(&a, &b)| (a, b))
     }
@@ -58,6 +63,7 @@ impl Arrows {
         out
     }
 
+    /// Decodes arrows written by [`Self::encode`], rejecting unknown versions or bad edges.
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         if bytes.first() != Some(&1) {
             return Err("箭头存档版本不认识".into());

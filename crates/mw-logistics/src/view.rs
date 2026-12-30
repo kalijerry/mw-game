@@ -7,6 +7,7 @@ use crate::{Cell, Stack};
 /// A packet drawn inside one cell of the route.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
+    /// Voxel cell currently occupied by the packet.
     pub cell: Cell,
     /// Neighbour cell it came from. `None` at the entry.
     pub from: Option<Cell>,
@@ -16,6 +17,7 @@ pub struct Placement {
     pub permille: u32,
     /// Milliseconds the packet needs to cross this cell.
     pub service_ms: u32,
+    /// Item kind and count carried by the packet.
     pub stack: Stack,
 }
 

@@ -41,14 +41,17 @@ impl WirelessTerminal {
         }
     }
 
+    /// 返回当前终端档位。
     pub fn tier(&self) -> TerminalTier {
         self.tier
     }
 
+    /// 返回当前剩余电量。
     pub fn battery(&self) -> u32 {
         self.pocket.battery
     }
 
+    /// 若已绑定主库网核心，返回 `(网络编号, 绑定者, 核心区域, 核心坐标)`。
     pub fn bound_info(&self) -> Option<(NetId, PlayerId, Area, Cell)> {
         let (net, by) = self.pocket.bound()?;
         let (area, at) = self.core_anchor?;
@@ -83,6 +86,7 @@ impl WirelessTerminal {
         }
     }
 
+    /// 按当前规则将终端电池充满。
     pub fn recharge(&mut self, rules: WirelessRules) {
         self.pocket.battery = rules.terminal_battery_full;
     }

@@ -1,3 +1,5 @@
+//! 分层遗迹宝箱战利品抽取与配方来源校验。
+
 use crate::{Rolls, RuinPlan};
 use std::collections::BTreeSet;
 
@@ -16,14 +18,19 @@ const ARCHIVE: [&str; 4] = [
     "base:ruin_archive_deep",
 ];
 
+/// 单堆战利品条目。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LootStack {
+    /// 物品 ID。
     pub item: &'static str,
+    /// 物品数量。
     pub count: u32,
 }
 
+/// 分层遗迹战利品表配置。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LootCfg {
+    /// 第四层宝箱保底抽取的外域原矿物品 ID 列表。
     pub outer_ore: &'static [&'static str],
 }
 

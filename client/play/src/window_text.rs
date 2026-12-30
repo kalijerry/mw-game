@@ -1,5 +1,6 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
+mod forming;
 mod paused;
 mod process;
 pub use process::process_lines;
@@ -110,6 +111,9 @@ fn missing_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
 
 /// 机器状态的一行字：运行中、暂停（原因）、空闲（原因）。
 pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
+    if let Some(status) = forming::status(w, item) {
+        return status;
+    }
     if let Some(rows) = &w.outages {
         let n = rows.len().to_string();
         return crate::i18n::tr_args("play.factory.outage.title", &[("count", &n)]);

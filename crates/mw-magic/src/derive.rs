@@ -1,3 +1,5 @@
+//! Deterministic derivation of crafted item essence spectra from recipes.
+
 use crate::essence::{Essence, Spectrum};
 use std::collections::BTreeMap;
 
@@ -5,9 +7,13 @@ use std::collections::BTreeMap;
 /// containers, tools and catalysts that come back are left out by the data.
 #[derive(Clone, Debug)]
 pub struct DeriveRecipe {
+    /// Unique recipe identifier.
     pub id: u32,
+    /// Produced item key.
     pub output: String,
+    /// Number of items produced per craft.
     pub out_count: u32,
+    /// Consumed input items as `(item_key, count)` pairs.
     pub inputs: Vec<(String, u32)>,
     /// The essence the recipe's craft adds.
     pub tag: Essence,
@@ -15,12 +21,23 @@ pub struct DeriveRecipe {
     pub production: bool,
 }
 
+/// Error returned when deriving item spectra fails.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DeriveError {
     /// An item is neither a base material nor produced by any production recipe.
-    MissingSource { item: String, needed_by: u32 },
+    MissingSource {
+        /// Missing item key.
+        item: String,
+        /// Recipe ID requiring the item.
+        needed_by: u32,
+    },
     /// Several production recipes and none chosen (or the chosen one is not one).
-    Ambiguous { item: String, recipes: Vec<u32> },
+    Ambiguous {
+        /// Item key with multiple or unmatched production recipes.
+        item: String,
+        /// Candidate production recipe IDs, sorted ascending.
+        recipes: Vec<u32>,
+    },
     /// Items that depend on each other, smallest key first.
     Cycle(Vec<String>),
 }

@@ -19,6 +19,7 @@ pub const CHECK_MS: u64 = 20_000;
 /// 一个正在装的扇区。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Berth {
+    /// 所在的环位，`0..SECTOR_COUNT`。
     pub pos: u8,
     /// 吊完了，在单独试。
     pub testing: bool,
@@ -28,7 +29,9 @@ pub struct Berth {
     pub tool: Option<Side>,
     /// 这一步的工装从几个四分之一圈外开来。
     pub away: u8,
+    /// 这一步已走的毫秒数。
     pub at_ms: u64,
+    /// 这一步累积的断供毫秒数。
     pub lapse_ms: u64,
 }
 
