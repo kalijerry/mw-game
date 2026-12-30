@@ -256,7 +256,9 @@ pub(crate) fn run_with_backend(
         agent: Default::default(),
         next_job_id: 1,
     };
-    windows.run_app(&mut app).map_err(|e| e.to_string())?;
+    let result = windows.run_app(&mut app);
+    crate::storage::flush_settings();
+    result.map_err(|e| e.to_string())?;
     if let Some(path) = crate::probe::finish() {
         eprintln!("诊断报告：{}", path.display());
     }

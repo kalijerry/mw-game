@@ -30,7 +30,12 @@ impl Play {
                 self.recheck_room();
                 self.apply_quality();
             }
-            WindowEvent::RedrawRequested => self.draw(events)?,
+            WindowEvent::RedrawRequested => {
+                if let Some(notice) = crate::storage::take_settings_notice() {
+                    self.push_notice(notice);
+                }
+                self.draw(events)?;
+            }
             // 安卓的返回键没有物理键码，由界面当 Esc 处理；这里只放开按着的手指。
             WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key == Key::Named(NamedKey::BrowserBack) =>
