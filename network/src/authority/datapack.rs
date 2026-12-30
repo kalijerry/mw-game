@@ -1,9 +1,12 @@
-//! 权威宿主可使用的独立数据包检查与内存发布。
+//! 权威宿主可使用的独立数据包检查、目录读取与内存发布。
 //!
-//! 调用方提供完整批次与已分类的条目。各类别目前共用 JSON 对象格式检查，
-//! 已发布的值是惰性数据，具体玩法字段与引用由未来的消费端校验。
+//! 调用方提供数据包根目录，或直接提供完整批次与已分类的条目。
+//! 各类别共用 JSON 对象格式检查，发布后的值由消费端解释。
+
+mod directory;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use anyhow::{ensure, Context, Result};
 use mw_cheats::datapack::deps::{parse_manifest_text, resolve_load_order, PackDeps};
@@ -32,6 +35,21 @@ pub fn check_data_packs(batch: &[DataPackInput<'_>]) -> Result<ReloadPlan> {
     Ok(plan)
 }
 
+/// 从宿主选定的根目录读取并检查完整的数据包批次。
+///
+/// 根目录必须已存在，每个直接子目录是一份包，包含 UTF-8 的 `pack.txt` 清单
+/// 和零个或多个按 [`ResourceCategory::word`] 命名的分类目录。包 ID 取自清单，
+/// 根目录及包目录仅接受上述结构。
+/// 分类目录可嵌套，UTF-8 的 `.json` 文件以分类相对路径去掉后缀并用 `/`
+/// 分隔作为条目 ID，例如 `recipes/parts/gear.json` 的 ID 为 `parts/gear`。
+///
+/// 同级路径按名称排序。读取或格式错误、符号链接、重解析点和特殊文件会拒绝
+/// 该批次。已存在的空根目录表示空批次，缺失的根目录会报错。调用方应在读取
+/// 完成前保持根路径及目录树稳定。
+pub fn check_data_pack_directory(root: &Path) -> Result<ReloadPlan> {
+    directory::with_batch(root, check_data_packs)
+}
+
 /// 由同一个权威宿主持有的当前数据包快照及摘要，初始代次为 0。
 pub struct DataPackStore {
     registry: ReloadableRegistry<Map<String, Value>>,
@@ -58,6 +76,14 @@ impl DataPackStore {
     #[must_use]
     pub fn summaries(&self) -> &BTreeMap<String, PackSummary> {
         &self.summaries
+    }
+
+    /// 读取目录中的完整批次并原子替换当前数据。
+    ///
+    /// 目录约定见 [`check_data_pack_directory`]。读取、检查或发布失败保留当前
+    /// 快照、摘要及代次。已存在的空根目录会清空快照。
+    pub fn reload_directory(&mut self, root: &Path) -> Result<(ReloadPlan, ReloadReport)> {
+        directory::with_batch(root, |batch| self.reload(batch))
     }
 
     /// 以完整批次替换当前数据，返回执行计划和发布报告。
