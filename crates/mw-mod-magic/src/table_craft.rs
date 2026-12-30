@@ -22,6 +22,24 @@ pub struct InfusionRecipe {
     pub need: &'static [(Essence, u32)],
 }
 
+impl InfusionRecipe {
+    /// 主材与副材是否正好符合这条配方。摆放顺序另由稳定度核对。
+    pub fn matches_materials(&self, items: &[String]) -> bool {
+        if items.first().map(String::as_str) != Some(self.main) {
+            return false;
+        }
+        let mut have: Vec<&str> = items.iter().skip(1).map(String::as_str).collect();
+        let mut want: Vec<&str> = self
+            .sides
+            .iter()
+            .flat_map(|&(item, n)| std::iter::repeat_n(item, n))
+            .collect();
+        have.sort_unstable();
+        want.sort_unstable();
+        have == want
+    }
+}
+
 /// 全部注谐配方。
 pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     InfusionRecipe {
@@ -161,15 +179,7 @@ impl Bench {
             .iter()
             .find(|r| r.id == id)
             .ok_or("未知配方")?;
-        let mut sides: Vec<&str> = self.items.iter().skip(1).map(String::as_str).collect();
-        sides.sort_unstable();
-        let mut want: Vec<&str> = r
-            .sides
-            .iter()
-            .flat_map(|&(i, n)| std::iter::repeat_n(i, n))
-            .collect();
-        want.sort_unstable();
-        if self.items.first().map(String::as_str) != Some(r.main) || sides != want {
+        if !r.matches_materials(&self.items) {
             return Err("台上的物品与配方不符".into());
         }
         let st = stability_of(&self.items, r.stability);
