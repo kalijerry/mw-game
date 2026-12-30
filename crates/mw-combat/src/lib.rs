@@ -6,8 +6,10 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod anger;
 pub mod beacon_conduit;
+pub mod boss_beacon_codec;
 mod damage;
 pub mod deep_warden;
+pub mod deep_warden_codec;
 mod deep_warden_sonic;
 mod deep_warden_step;
 mod drops;
@@ -34,6 +36,7 @@ mod turret;
 pub mod village_raid;
 mod village_raid_waves;
 pub mod wither_boss;
+pub mod wither_boss_codec;
 mod wither_boss_summon;
 
 pub use anger::*;
