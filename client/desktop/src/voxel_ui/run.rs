@@ -12,11 +12,13 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
-        self.sync_diet_view(game);
-        self.refresh_casting(game);
-        self.refresh_enchant(game);
-        self.refresh_trade(game);
-        self.snapshot_window(game);
+        crate::probe::timed("ui.sync", || {
+            self.sync_diet_view(game);
+            self.refresh_casting(game);
+            self.refresh_enchant(game);
+            self.refresh_trade(game);
+            self.snapshot_window(game);
+        });
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
             return full;
         }

@@ -12,6 +12,7 @@ mod draw_times;
 pub mod effect;
 pub mod framegen;
 mod geometry;
+mod glass_backdrop;
 mod gpu_timer;
 pub mod grid;
 mod guard;
@@ -79,6 +80,7 @@ pub struct Renderer {
     avatars: Vec<(mw_scene::scene::Cube, glam::Quat)>,
     hud: egui_wgpu::Renderer,
     hud_cache: hud_cache::HudCache,
+    glass_backdrop: glass_backdrop::GlassBackdrop,
     voxel: Option<voxel::VoxelRenderer>,
     /// 装着的区块渲染器是用什么建的，见 `reuse_voxels`。
     voxel_source: Option<u64>,
@@ -196,6 +198,7 @@ impl Renderer {
             mesh,
             hud,
             hud_cache: Default::default(),
+            glass_backdrop: glass_backdrop::GlassBackdrop::new(),
             voxel: None,
             voxel_source: None,
             glow: false,

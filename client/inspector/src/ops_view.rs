@@ -3,16 +3,16 @@
 use crate::ops::Ops;
 use crate::theme;
 use egui::{pos2, vec2, Color32, ComboBox, Grid, Rect, RichText, ScrollArea, Sense, Ui};
-use mw_optrace::{action_name, Action};
+use mw_optrace::{action_name, Action, Outcome};
 use mw_trace_model::ops::Row;
 
 /// 与 [`mw_optrace::STEPS`] 一一对应。
 const NAMES: [&str; 7] = [
     "本机排队",
-    "上行",
+    "上行（估算）",
     "服务端排队",
     "服务端判定",
-    "下行",
+    "下行（估算）",
     "交主线程",
     "画面生效",
 ];
@@ -38,7 +38,7 @@ fn filters(ui: &mut Ui, ops: &mut Ops) {
             .selected_text(word(ops.filter.action))
             .show_ui(ui, |ui| {
                 use Action::*;
-                let all = [Attack, Shoot, Break, Place, Use, Inventory, Other];
+                let all = [Attack, Shoot, Break, Place, Use, Inventory, Move, Other];
                 for v in std::iter::once(None).chain(all.map(Some)) {
                     ui.selectable_value(&mut ops.filter.action, v, word(v));
                 }
@@ -58,13 +58,28 @@ fn filters(ui: &mut Ui, ops: &mut Ops) {
 }
 
 fn list(ui: &mut Ui, ops: &mut Ops) {
+    let filter = ops.filter;
+    let visible = ops
+        .rows
+        .iter()
+        .enumerate()
+        .rev()
+        .filter(|(_, row)| filter.keeps(row))
+        .take(ROWS);
+    if !visible.clone().any(|(i, _)| ops.picked == Some(i)) {
+        ops.picked = visible.clone().next().map(|(i, _)| i);
+    }
+    if ops.picked.is_none() {
+        ui.weak("没有符合筛选条件的操作。");
+        return;
+    }
+
     Grid::new("ops").striped(true).show(ui, |ui| {
         for head in ["#", "种类", "总耗时", "结论"] {
             ui.label(RichText::new(head).color(theme::TEXT_SECONDARY));
         }
         ui.end_row();
-        let kept = ops.rows.iter().enumerate().rev();
-        for (i, row) in kept.filter(|(_, r)| ops.filter.keeps(r)).take(ROWS) {
+        for (i, row) in visible {
             let picked = ops.picked == Some(i);
             if ui
                 .selectable_label(picked, row.client.trace.to_string())
@@ -73,7 +88,11 @@ fn list(ui: &mut Ui, ops: &mut Ops) {
                 ops.picked = Some(i);
             }
             ui.label(action_name(row.client.action));
-            ui.label(format!("{:.1} 毫秒", row.total_us() as f64 / 1000.));
+            let total = row.measured_total_us().map_or_else(
+                || "没有数据".to_owned(),
+                |us| format!("{:.1} 毫秒", us as f64 / 1000.),
+            );
+            ui.label(total);
             let verdict = RichText::new(row.verdict());
             ui.label(if row.failed() {
                 verdict.color(theme::DANGER)
@@ -124,9 +143,33 @@ fn distance(a: Option<[f64; 3]>, b: Option<[f64; 3]>) -> String {
     })
 }
 
+fn server_note(row: &Row, has_server_records: bool) -> Option<&'static str> {
+    let c = &row.client;
+    match row.server {
+        Some(s) if s.started_us == 0 => Some("服务端已收到，记录里没有判定开始时刻。"),
+        Some(s) if s.ended_us == 0 => Some("服务端已开始判定，记录里没有判定结束时刻。"),
+        Some(_) => None,
+        None if matches!(c.outcome, Outcome::NotSent | Outcome::Superseded) => {
+            Some("这次操作未发出，因此没有服务端记录。")
+        }
+        None if c.action == Action::Move => Some("移动回拉没有单独的服务端操作记录。"),
+        None if c.op == 0 => Some("本次记录缺少线上操作号，无法关联服务端记录。"),
+        None if c.reply.is_none() => Some("本次记录缺少客户端回执，无法确认是否已查询服务端。"),
+        None if has_server_records => Some("这份录制有服务端数据，但缺少本次操作对应的记录。"),
+        None => Some(
+            "这份录制没有服务端记录。可能尚未取回、取回失败、服主未授权（--op-trace shared），\
+             或服务端版本不支持操作追踪。录制未保存具体原因。",
+        ),
+    }
+}
+
 fn positions(ui: &mut Ui, row: &Row) {
     let c = &row.client;
     let s = row.server;
+    if c.action == Action::Move {
+        ui.label(format!("客户端记录的回拉落点：{}", place(c.own)));
+        return;
+    }
     let (own, target) = (s.and_then(|s| s.own), s.and_then(|s| s.target));
     Grid::new("positions").striped(true).show(ui, |ui| {
         for head in ["", "客户端按键时", "服务端判定时"] {
@@ -147,32 +190,35 @@ fn positions(ui: &mut Ui, row: &Row) {
     if let Some(left) = s.and_then(|s| s.cooldown_left_ms) {
         ui.label(format!("判定前冷却还差 {left} 毫秒"));
     }
-    if s.is_none() {
-        ui.colored_label(
-            theme::POWER,
-            "没有服务端记录：服务端没授权（启动时加 --op-trace shared）、版本太旧，\
-             或这次没有发出去。",
-        );
-    }
 }
 
 pub fn show(ui: &mut Ui, ops: &mut Ops) {
     filters(ui, ops);
     ui.separator();
+    if ops.rows.is_empty() {
+        ui.label("这份记录里没有操作。");
+        return;
+    }
     let height = ui.available_height() * 0.55;
     ScrollArea::both()
         .id_salt("list")
         .max_height(height)
         .auto_shrink([false, false])
         .show(ui, |ui| list(ui, ops));
-    ui.separator();
     let Some(row) = ops.picked.and_then(|i| ops.rows.get(i)) else {
-        ui.label("这份记录里没有操作。");
         return;
     };
+    ui.separator();
     let kind = action_name(row.client.action);
     ui.strong(format!("#{} {kind}：{}", row.client.trace, row.verdict()));
-    timeline(ui, row);
-    ui.add_space(6.);
+    if let Some(note) = server_note(row, !ops.capture.server.is_empty()) {
+        ui.colored_label(theme::POWER, note);
+    }
+    if row.steps.iter().any(Option::is_some) {
+        timeline(ui, row);
+        ui.add_space(6.);
+    } else {
+        ui.weak("这次操作没有可用的分段耗时。");
+    }
     positions(ui, row);
 }
