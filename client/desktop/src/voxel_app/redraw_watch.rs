@@ -64,7 +64,7 @@ impl App {
             self.redraw.reset();
             return None;
         }
-        if let Some(deadline) = pacer.frame_wait(now) {
+        if let Some(deadline) = pacer.redraw_wait(now) {
             self.redraw.defer();
             return Some(deadline);
         }

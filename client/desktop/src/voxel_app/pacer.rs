@@ -8,6 +8,14 @@ pub(crate) const BACKGROUND_FPS: u32 = 30;
 
 /// 后台节拍落后时两拍之间的最短间隔。
 const BREATHER: Duration = Duration::from_millis(5);
+/// 帧没有画完时，只推迟自动申请重画，仍接收系统或工作线程发来的重画。
+const RETRY: Duration = Duration::from_millis(16);
+
+enum Attempt {
+    None,
+    Started,
+    RetryAt(Instant),
+}
 
 struct VisibleFrame {
     started: Instant,
@@ -18,6 +26,7 @@ struct VisibleFrame {
 
 pub(crate) struct Pacer {
     frame: Option<VisibleFrame>,
+    attempt: Attempt,
     /// 本帧沿用的上一截止时刻和上限，避免小幅唤醒延迟累积。
     phase: Option<(Instant, u32)>,
     next_tick: Instant,
@@ -35,6 +44,7 @@ impl Pacer {
     pub(crate) fn new() -> Self {
         Self {
             frame: None,
+            attempt: Attempt::None,
             phase: None,
             next_tick: Instant::now(),
             waiting: None,
@@ -101,6 +111,7 @@ impl Pacer {
 
     pub(super) fn reset_frame(&mut self) {
         self.frame = None;
+        self.attempt = Attempt::None;
         self.phase = None;
         self.waiting = None;
         self.waited = Duration::ZERO;
@@ -133,15 +144,33 @@ impl Pacer {
         if self.hidden || self.frame_wait(now).is_some() {
             return false;
         }
-        self.phase = self.frame_deadline();
-        self.frame = None;
+        if self.frame.is_some() {
+            self.phase = self.frame_deadline();
+            self.frame = None;
+        }
+        // 系统提前送来重画时，保留原本的自动重试时刻。
+        if !matches!(self.attempt, Attempt::RetryAt(at) if at > now) {
+            self.attempt = Attempt::Started;
+        }
         true
+    }
+
+    /// 返回下次自动申请重画的时刻。未完成帧的重试间隔不计入限帧等待。
+    pub(super) fn redraw_wait(&mut self, now: Instant) -> Option<Instant> {
+        if matches!(self.attempt, Attempt::Started) {
+            self.attempt = Attempt::RetryAt(now + RETRY);
+        }
+        match self.attempt {
+            Attempt::RetryAt(at) if at > now => Some(at),
+            _ => self.frame_wait(now),
+        }
     }
 
     /// 画完真实帧后记录下一帧时刻，交给事件循环等。`user_cap` 为零表示不限。
     pub(super) fn finish_frame(&mut self, started: Instant, finished: Instant, user_cap: u32) {
         let cap = effective_cap(user_cap, self.foreground());
         let phase = self.phase.take();
+        self.attempt = Attempt::None;
         let next = if cap == 0 {
             finished
         } else {

@@ -96,6 +96,38 @@ fn only_event_loop_wait_before_the_deadline_counts_towards_pacing() {
 }
 
 #[test]
+fn an_incomplete_frame_delays_only_automatic_redraws() {
+    let mut pacer = Pacer::new();
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    pacer.finish_frame(start, start, 50);
+    assert!(pacer.begin_frame(at(20)));
+
+    let retry = at(21) + RETRY;
+    assert_eq!(pacer.redraw_wait(at(21)), Some(retry));
+    assert_eq!(pacer.redraw_wait(at(22)), Some(retry));
+    assert_eq!(pacer.frame_wait(at(22)), None);
+    assert!(pacer.begin_frame(at(23)));
+    assert_eq!(pacer.redraw_wait(at(24)), Some(retry));
+
+    pacer.finish_frame(at(23), at(25), 50);
+    assert_eq!(pacer.redraw_wait(at(25)), Some(at(40)));
+}
+
+#[test]
+fn resetting_the_pacer_clears_the_automatic_retry() {
+    let mut pacer = Pacer::new();
+    let start = Instant::now();
+    assert!(pacer.begin_frame(start));
+    assert_eq!(pacer.redraw_wait(start), Some(start + RETRY));
+    assert_eq!(pacer.redraw_wait(start + RETRY), None);
+    assert!(pacer.begin_frame(start + RETRY));
+    assert_eq!(pacer.redraw_wait(start + RETRY), Some(start + 2 * RETRY));
+    pacer.reset_frame();
+    assert_eq!(pacer.redraw_wait(start + RETRY), None);
+}
+
+#[test]
 fn a_window_that_becomes_visible_can_draw_immediately() {
     let mut pacer = Pacer::new();
     let start = Instant::now();
