@@ -20,6 +20,7 @@ pub(crate) struct Uniforms {
     pub(crate) main_light: [f32; 4],
     pub(crate) detail: [f32; 4],
     pub(crate) rings: [f32; 4],
+    pub(crate) aerial: [f32; 4],
 }
 
 pub(crate) struct Pipeline {
@@ -47,7 +48,11 @@ pub fn source(samples: u32, early: bool) -> String {
     } else {
         "texture_depth_2d"
     };
-    let shader = include_str!("shader.wgsl");
+    let shader = concat!(
+        include_str!("shader.wgsl"),
+        "\n",
+        include_str!("altitude.wgsl")
+    );
     let shader = if early {
         early_depth(shader)
     } else {
@@ -62,6 +67,8 @@ pub fn source(samples: u32, early: bool) -> String {
         shader
     ) + "\n"
         + include_str!("rings.wgsl")
+        + "\n"
+        + include_str!("aerial.wgsl")
 }
 
 impl Pipeline {
