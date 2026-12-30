@@ -12,7 +12,6 @@ use mw_sandbox::brewing_recipes::is_milk_bucket;
 use mw_session::PlayerId;
 
 /// 喷溅药水默认作用半径（格）。
-#[cfg_attr(not(test), allow(dead_code))]
 pub(in crate::authority) const SPLASH_EFFECT_RADIUS: f64 = 4.0;
 /// 滞留云雾初始持续时长（毫秒）。
 #[cfg_attr(not(test), allow(dead_code))]
@@ -82,7 +81,6 @@ impl AuthorityState {
     }
 
     /// 在当前维度指定位置生成滞留药水云雾（达到 [`MAX_LINGERING_CLOUDS`] 时淘汰最早云雾）。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn spawn_lingering_cloud(
         &mut self,
         center: [f64; 3],
