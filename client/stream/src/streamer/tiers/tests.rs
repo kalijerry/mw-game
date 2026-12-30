@@ -133,30 +133,50 @@ fn distant_watch_and_hold_keep_the_outermost_corner_seam() {
 
 #[test]
 fn changing_rings_cancels_old_seams_except_for_jobs_sent_as_a_group() {
-    let center = ChunkPos::new(0, 0, 0);
-    let mut s = stream(center);
-    let grouped = center.offset([4, 0, 0]);
-    let normal = center.offset([-4, 0, 0]);
-    let seam = normal.offset([1, 1, 1]);
-    let solid = || Chunk::filled(BlockId(1));
-    s.world.insert_chunk(grouped, solid());
-    let _ = s.world.take_light_dirty();
-    s.swap_together();
-    // 只派发，不收结果，当前批次的序号不受工作线程快慢影响。
-    s.step_group(&mut StreamUpdate::default());
-    let serial = s.latest[&grouped];
-    assert_eq!(s.groups.requested(&grouped), Some(&serial));
-    s.world.insert_chunk(normal, solid());
-    s.world.insert_chunk(seam, solid());
-    s.world.insert_chunk(center, solid());
-    let (_, _normal_job) = s.prepare_mesh_job(normal, false);
-    let (_, _seam_job) = s.prepare_mesh_job(seam, false);
-    let (untouched, _center_job) = s.prepare_mesh_job(center, false);
-    s.swap_together();
-    assert!(s.groups.holds(&normal) && s.groups.requested(&normal).is_none());
-    s.set_player_view(12, 12);
-    assert_eq!(compare(&mut s), BTreeSet::from([grouped, normal, seam]));
-    assert_eq!(s.latest[&grouped], serial);
-    assert_eq!(s.latest[&center], untouched);
-    assert!(!s.latest.contains_key(&normal) && !s.latest.contains_key(&seam));
+    for grouped_ready in [false, true] {
+        let center = ChunkPos::new(0, 0, 0);
+        let mut s = stream(center);
+        let grouped = center.offset([4, 0, 0]);
+        let normal = center.offset([-4, 0, 0]);
+        let seam = normal.offset([1, 1, 1]);
+        let solid = || Chunk::filled(BlockId(1));
+        s.world.insert_chunk(grouped, solid());
+        let _ = s.world.take_light_dirty();
+        s.swap_together();
+        // 只派发，不收结果，当前批次的序号不受工作线程快慢影响。
+        s.step_group(&mut StreamUpdate::default());
+        let serial = s.latest[&grouped];
+        if grouped_ready {
+            assert!(s.groups.answers(grouped, serial));
+            s.groups.keep(
+                grouped,
+                serial,
+                Some(mw_scene::voxel::ChunkMesh {
+                    key: [grouped.x, grouped.y, grouped.z],
+                    revision: serial,
+                    ..Default::default()
+                }),
+            );
+        }
+        assert_eq!(s.groups.requested(&grouped), Some(&serial));
+        s.world.insert_chunk(normal, solid());
+        s.world.insert_chunk(seam, solid());
+        s.world.insert_chunk(center, solid());
+        let (_, _normal_job) = s.prepare_mesh_job(normal, false);
+        let (_, _seam_job) = s.prepare_mesh_job(seam, false);
+        let (untouched, _center_job) = s.prepare_mesh_job(center, false);
+        s.swap_together();
+        assert!(s.groups.holds(&normal) && s.groups.requested(&normal).is_none());
+        s.set_player_view(12, 12);
+        assert_eq!(compare(&mut s), BTreeSet::from([grouped, normal, seam]));
+        assert_eq!(s.latest[&grouped], serial);
+        assert_eq!(s.latest[&center], untouched);
+        assert!(!s.latest.contains_key(&normal) && !s.latest.contains_key(&seam));
+        if grouped_ready {
+            let mut out = StreamUpdate::default();
+            assert!(s.step_group(&mut out));
+            assert_eq!(out.meshes.len(), 1);
+            assert_eq!(out.meshes[0].revision, serial);
+        }
+    }
 }

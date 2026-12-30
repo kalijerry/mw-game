@@ -14,7 +14,7 @@ pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 mod update;
 
@@ -28,6 +28,8 @@ enum Msg {
     Meshed {
         pos: ChunkPos,
         serial: u64,
+        interactive: bool,
+        source: Weak<Chunk>,
         opaque: MeshPart,
         translucent: MeshPart,
         lamps: Vec<Lamp>,
@@ -66,6 +68,7 @@ pub struct ChunkStreamer {
     light_busy: light_busy::LightBusy,
     /// 最近派发的网格用过估光，精确光写回时不能只按新旧边界判断。
     estimated_mesh: HashSet<ChunkPos>,
+    uploads: uploads::UploadQueue,
     live: HashSet<ChunkPos>,
     revoked: Vec<[Coord; 3]>,
     serial: u64,
@@ -145,6 +148,7 @@ impl ChunkStreamer {
             lighting: HashMap::new(),
             light_busy: light_busy::LightBusy::default(),
             estimated_mesh: HashSet::new(),
+            uploads: uploads::UploadQueue::default(),
             live: HashSet::new(),
             revoked: Vec::new(),
             serial: 0,
@@ -230,4 +234,5 @@ mod report;
 mod tickets;
 mod tiers;
 mod unload;
+mod uploads;
 mod watch;

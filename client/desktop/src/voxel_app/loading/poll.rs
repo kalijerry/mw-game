@@ -4,7 +4,7 @@ use super::state::{remove_incomplete_dir, LoadStep};
 use super::worker::{PreparedWorld, WorkerJob, WorkerMsg};
 use super::{LoadingOutcome, LoadingRequest, LoadingScene};
 use crate::storage;
-use crate::voxel_app::draw::{begin_chunk_diag, sync_chunk_diag};
+use crate::voxel_app::chunk_diag::{begin_chunk_diag, sync_chunk_diag};
 use crate::voxel_app::shaders;
 use crate::voxel_app::shell::{App, Launch, Scene, Shell};
 use mw_graphics::voxel::pack::Tier;
@@ -199,7 +199,12 @@ impl LoadingScene {
                         self.shell.gpu.upload_chunks(&removed, &update.meshes)
                     });
                     let session = p.hosted.as_ref().map(|h| &h.session);
-                    sync_chunk_diag(&mut p.game, session, &update.meshes);
+                    sync_chunk_diag(
+                        &mut p.game,
+                        session,
+                        self.shell.gpu.as_mut(),
+                        &update.meshes,
+                    );
                     self.coord.on_chunk_progress(r.done, r.total);
                     if enter && p.rigs.done() {
                         if let (Some(prepared), Some(gpu)) =

@@ -153,6 +153,8 @@ impl ChunkStreamer {
         // 撤销请求还可能只有在途任务，未加载的位置也要清理。
         for &pos in list {
             self.latest.remove(&pos);
+            self.uploads.remove(pos);
+            self.groups.forget(pos);
             self.mesh_step.remove(&pos);
             self.estimated_mesh.remove(&pos);
             self.finishes.forget(pos);

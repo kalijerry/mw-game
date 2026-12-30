@@ -30,6 +30,7 @@ impl StreamMetrics {
         self.peaks.generating = self.peaks.generating.max(s.generating);
         self.peaks.waiting_to_insert = self.peaks.waiting_to_insert.max(s.waiting_to_insert);
         self.peaks.waiting_to_mesh = self.peaks.waiting_to_mesh.max(s.waiting_to_mesh);
+        self.peaks.waiting_to_upload = self.peaks.waiting_to_upload.max(s.waiting_to_upload);
         self.peaks.lighting = self.peaks.lighting.max(s.lighting);
         self.peaks.meshing = self.peaks.meshing.max(s.meshing);
     }
@@ -110,6 +111,7 @@ impl ChunkStreamer {
             waiting_to_insert: self.arrived.len(),
             waiting_to_mesh: self.wanting_mesh.len(),
             meshing: self.meshing,
+            waiting_to_upload: self.uploads.len(),
             lighting: self.lighting.len(),
             live_meshes: self.live.len(),
         }
@@ -123,6 +125,7 @@ impl ChunkStreamer {
             && self.arrived.is_empty()
             && self.wanting_mesh.is_empty()
             && self.meshing == 0
+            && self.uploads.is_empty()
             && self.lighting.is_empty()
             && self.waiting_light.is_empty()
             && self
@@ -137,7 +140,7 @@ impl ChunkStreamer {
         self.world.is_loaded(pos)
     }
 
-    /// 该区块是否已完成至少一次当前代次的网格化（含全空区块）。
+    /// 该区块是否已交出至少一次当前代次的网格（含全空区块）。
     pub fn is_chunk_meshed(&self, pos: ChunkPos) -> bool {
         self.metrics.is_meshed(pos)
     }

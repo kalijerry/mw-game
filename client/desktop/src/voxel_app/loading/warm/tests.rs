@@ -1,6 +1,7 @@
 use super::*;
-use crate::voxel_app::remote_life::suspends_world;
+use crate::voxel_app::{chunk_diag::sync_chunk_diag_with, remote_life::suspends_world};
 use mw_local_host::{LocalHost, NewWorldSpec};
+use mw_net::optrace::chunks::ChunkStage;
 use mw_net::RemoteChunkSource;
 
 #[test]
@@ -26,9 +27,28 @@ fn a_hosted_world_has_ground_before_the_loading_screen_leaves() {
     game.set_chunk_diag_enabled(true);
     // 调试构建很慢，这里不看超时放行，只看脚下区块确实会到。
     let deadline = std::time::Instant::now() + Duration::from_secs(120);
+    let mut checked_upload = false;
     loop {
         let step = warm.step(&mut game, &session);
-        crate::voxel_app::draw::sync_chunk_diag(&mut game, Some(&session), &step.update.meshes);
+        if !checked_upload {
+            if let Some(mesh) = step.update.meshes.first() {
+                sync_chunk_diag_with(&mut game, Some(&session), &step.update.meshes, |_| {
+                    Vec::new()
+                });
+                let [x, y, z] = mesh.key;
+                let cap = session
+                    .chunk_diag()
+                    .snapshot(mw_world::ChunkPos::new(x, y, z), 0, 0);
+                assert!(cap
+                    .chunks
+                    .iter()
+                    .any(|row| row.pos == mesh.key && row.stage == ChunkStage::WaitUpload));
+                checked_upload = true;
+            }
+        }
+        sync_chunk_diag_with(&mut game, Some(&session), &step.update.meshes, |meshes| {
+            meshes.iter().map(|m| m.key).collect()
+        });
         if game.remote_ready() && step.progress.ready {
             assert!(step.enter);
             break;
@@ -39,6 +59,7 @@ fn a_hosted_world_has_ground_before_the_loading_screen_leaves() {
     let feet = game.player().body.pos.floor();
     let under = mw_world::BlockPos::new(feet.x as _, feet.y as _, feet.z as _).chunk();
     assert!(game.is_chunk_meshed(under));
+    assert!(checked_upload);
     let cap = session.chunk_diag().snapshot_current();
     assert_eq!(cap.radius_h, game.view_distance() as u32);
     assert_eq!(cap.radius_v, game.vertical_view() as u32);

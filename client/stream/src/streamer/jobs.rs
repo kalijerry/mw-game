@@ -62,6 +62,8 @@ impl ChunkStreamer {
         }
         // 没有已加载的区块，就没有要算光、要建网格的，在途结果回来也不再认。
         self.latest.clear();
+        self.uploads = uploads::UploadQueue::default();
+        self.groups = group::Groups::default();
         self.lighting.clear();
         self.mesh_step.clear();
         self.estimated_mesh.clear();
@@ -84,8 +86,12 @@ impl ChunkStreamer {
     }
 
     /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
-    /// 渲染器移除。区块与在途结果保留，换回后用 [`Self::remesh_all`] 重新出网格。
+    /// 渲染器移除。区块保留，换回后用 [`Self::remesh_all`] 重新出网格。
     pub fn withdraw_meshes(&mut self) -> Vec<[Coord; 3]> {
+        self.latest.clear();
+        self.uploads = uploads::UploadQueue::default();
+        self.groups = group::Groups::default();
+        self.wanting_mesh.release();
         self.live.drain().map(|p| [p.x, p.y, p.z]).collect()
     }
 
