@@ -6,6 +6,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod anger;
 pub mod beacon_conduit;
+pub mod boss_event_ledger;
 mod damage;
 pub mod deep_warden;
 mod deep_warden_sonic;
