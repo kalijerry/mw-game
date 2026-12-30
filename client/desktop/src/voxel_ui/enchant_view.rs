@@ -13,7 +13,9 @@ use mw_ui::i18n::{item_def_name, tr, tr_args};
 use mw_world::BlockPos;
 
 use super::enchant::Open;
-use super::enchant_preview::{build_cleanse_entries, build_reforge_preview};
+use super::enchant_preview::{
+    build_cleanse_entries, build_reforge_pool_preview, build_reforge_preview,
+};
 
 pub(super) fn station_tab(station: EnchantStation) -> EnchantTab {
     match station {
@@ -200,6 +202,14 @@ pub(super) fn build_enchant_view(
         &target_ench,
         &secondary_ench,
     );
+    let reforge_pool_preview = build_reforge_pool_preview(
+        open,
+        reg,
+        progress.xp,
+        target_stack,
+        &target_ench,
+        &res_summary,
+    );
     let cleanse_entries =
         build_cleanse_entries(open, reg, player, progress.xp, target_stack, &target_ench);
 
@@ -221,7 +231,9 @@ pub(super) fn build_enchant_view(
         offers,
         reforge_mode: open.reforge_mode,
         selected_affix: open.selected_affix.clone(),
+        locked_affixes: open.locked_affixes.clone(),
         reforge_preview,
+        reforge_pool_preview,
         cleanse_entries,
         feedback: open.feedback.clone(),
     }

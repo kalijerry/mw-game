@@ -23,12 +23,13 @@ pub use crate::machine_status::Tone;
 mod blocks;
 mod deposit;
 mod draw;
+mod faces;
 mod gauges;
 mod model;
 mod place;
 mod side;
 use deposit::Deposit;
-pub use model::{MachineModel, ROW_HEIGHT};
+pub use model::{FaceIo, MachineModel, ROW_HEIGHT};
 use place::Placement;
 
 pub struct MachineScreen {

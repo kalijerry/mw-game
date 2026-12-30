@@ -1,11 +1,18 @@
+//! 生质祭坛档位、符文槽位、生质账户与反应釜换算。
+
 use crate::{millis, RiteData, RiteError, RiteState, Runes};
 use serde::{Deserialize, Serialize};
+/// 生质祭坛核心档位。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AltarTier {
+    /// 一级核心。
     T1,
+    /// 二级核心。
     T2,
+    /// 三级核心。
     T3,
 }
+/// 返回指定祭坛核心档位对应的符文槽位总数。
 pub fn rune_slots(t: AltarTier) -> u32 {
     match t {
         AltarTier::T1 => 0,
@@ -14,6 +21,7 @@ pub fn rune_slots(t: AltarTier) -> u32 {
     }
 }
 
+/// 生质祭坛状态，记录档位、符文规则及容量/速度符文数量。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Altar {
@@ -28,9 +36,11 @@ impl RiteState for Altar {
     }
 }
 impl Altar {
+    /// 使用内置默认符文规则构造祭坛；符文总数超过槽位上限时返回 [`RiteError::Full`]。
     pub fn new(tier: AltarTier, cap_runes: u32, speed_runes: u32) -> Result<Self, RiteError> {
         Self::with_runes(tier, cap_runes, speed_runes, RiteData::builtin().runes)
     }
+    /// 使用指定符文规则构造祭坛；校验失败时返回 [`RiteError::Full`]。
     pub fn with_runes(
         tier: AltarTier,
         cap_runes: u32,
@@ -48,9 +58,11 @@ impl Altar {
         }
         Ok(a)
     }
+    /// 祭坛当前储量上限（毫升）。
     pub fn cap_ml(&self) -> u32 {
         10_000 + self.cap * self.rules.capacity_ml
     }
+    /// 祭坛当前灌注速度（毫升每秒）。
     pub fn speed_per_s(&self) -> u32 {
         20 + self.speed * self.rules.speed_per_s
     }
@@ -64,6 +76,7 @@ impl Altar {
         millis(fast, rate).saturating_add(millis(cost_ml - fast, inflow_per_s))
     }
 }
+/// 返回 1 至 3 级储质宝珠对应的生质账户上限（毫升）；其余等级返回 0。
 pub fn account_cap(orb: u8) -> u32 {
     match orb {
         1 => 5_000,
@@ -72,10 +85,12 @@ pub fn account_cap(orb: u8) -> u32 {
         _ => 0,
     }
 }
+/// 将反应釜投入的原料份数换算为生质毫升数（每份 20 毫升）。
 pub fn reactor_ml(units: u32) -> u32 {
     20u32.saturating_mul(units)
 }
 
+/// 绑定储质宝珠的生质账户状态与区域装置维持计数。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Account {
@@ -89,6 +104,7 @@ impl RiteState for Account {
     }
 }
 impl Account {
+    /// 创建指定宝珠等级与初始储量（毫升）的账户；等级无效或超上限时返回 [`RiteError::NoCapacity`]。
     pub fn new(orb: u8, stored_ml: u32) -> Result<Self, RiteError> {
         let a = Self {
             orb,
@@ -100,9 +116,11 @@ impl Account {
         }
         Ok(a)
     }
+    /// 当前可用生质余额（毫升，内部毫毫升向下取整）。
     pub fn balance_ml(&self) -> u32 {
         (self.milli_ml / 1000) as u32
     }
+    /// 向账户存入 `ml` 毫升；超出宝珠上限时不改变余额并返回 [`RiteError::NoCapacity`]。
     pub fn deposit(&mut self, ml: u32) -> Result<(), RiteError> {
         let total = self.milli_ml + u64::from(ml) * 1000;
         if total > u64::from(account_cap(self.orb)) * 1000 {
@@ -111,6 +129,7 @@ impl Account {
         self.milli_ml = total;
         Ok(())
     }
+    /// 启动区域装置，一次性扣除 5,000 毫升并开始维持计费；已启动或余额不足时拒绝。
     pub fn start_zone(&mut self) -> Result<(), RiteError> {
         if self.started {
             return Err(RiteError::Refused("区域装置已经启动".into()));

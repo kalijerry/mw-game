@@ -2,7 +2,7 @@
 //!
 //! Integer generation, fluid budgets and daylight integrals for the game.
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 pub mod boiler;
 mod codec;
 pub mod fuel;
@@ -34,9 +34,13 @@ pub use water::*;
 pub use weather::*;
 pub use wind::*;
 
+/// 流体或蒸汽体积，单位毫升（ml）。
 pub type Ml = u64;
+/// 电能总量，单位毫单位（mu，1 单位·秒 = 1000 毫单位）。
 pub type Mu = u64;
+/// 功率或出力，单位为“单位/秒”。
 pub type Units = u64;
+/// 功率或出力，单位厘单位/秒（1 单位/秒 = 100 厘单位/秒）。
 pub type Cu = u64;
 
 fn bounded(n: u128) -> u64 {

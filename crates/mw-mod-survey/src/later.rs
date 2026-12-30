@@ -31,7 +31,8 @@ fn probe_code(p: Probe) -> u8 {
 }
 
 pub use mw_survey::{
-    merge_entry, merge_vein_meta, Entry, Layer, Reading, SiteKey, SiteKind, VeinMeta,
+    deposit_view, merge_entry, merge_vein_meta, DepositInfo, Entry, FieldInfo, Layer, Reading,
+    SiteKey, SiteKind, SurveyWorld as DepositSurveyWorld, VeinMeta, DETECTOR_RANGE,
 };
 
 /// 导出勘测图层增量卷（`to_scroll`），保留矿脉元数据与原始读数时间戳。

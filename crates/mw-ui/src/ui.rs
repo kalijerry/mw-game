@@ -92,6 +92,7 @@ pub struct Ui {
     pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
+    pub(crate) plan_panel: Option<Box<crate::ui_lookup_win::PlanPanel>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
     pub(crate) lab: Vec<crate::menu::LabRow>,
     pub(crate) lan: Option<crate::menu::LanStatus>,
@@ -178,6 +179,7 @@ impl Ui {
             col_nav: Default::default(),
             overlay_hidden: false,
             flow: None,
+            plan_panel: None,
             lab: Vec::new(),
             lan: None,
             touch: false,
@@ -196,6 +198,7 @@ impl Ui {
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         self.flow = None;
+        self.plan_panel = None;
         match &mut self.screen {
             Screen::Menu(m) => m.set_size(size),
             // 宿主画的窗口自己排版；缩放窗口不能丢掉正在写的内容。
@@ -222,6 +225,7 @@ impl Ui {
         self.rail.preset = None;
         self.col_nav.action_menu = None;
         self.flow = None;
+        self.plan_panel = None;
         self.screen = Screen::Hud;
     }
 
