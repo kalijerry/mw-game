@@ -1,0 +1,7 @@
+power.bottleneck.undervoltage = Voltage too low
+power.bottleneck.no_supply = No power connection
+power.bottleneck.starved = Missing inputs
+power.bottleneck.output_full = Output slot full
+power.bottleneck.fluid_full = Output tank full
+power.bottleneck.locate = Locate
+power.bottleneck.more = More affected machines

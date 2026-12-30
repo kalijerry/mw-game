@@ -240,7 +240,10 @@ impl Overlay {
             .home
             .filter(|_| self.map.show_waypoints && self.map.group_filter.is_none())
             .map(|h| (h, pal.fluid, false, true));
-        for (at, color, death, global) in marks.chain(home) {
+        let bottleneck = self
+            .bottleneck_pin()
+            .map(|(at, _)| (at, pal.danger, false, true));
+        for (at, color, death, global) in marks.chain(home).chain(bottleneck) {
             let c = view.place(at[0] as f64 + 0.5, at[2] as f64 + 0.5);
             if view.visible(c, 0.) {
                 draw_mark_icon(p, c, color, death, global);

@@ -181,6 +181,15 @@ impl VoxelUi {
         self.ui.ui.set_site_bag(capacity, puts);
     }
 
+    /// 告警定位是本地地图操作，不向服务端发送机器设置。
+    pub(crate) fn site_bottleneck(&self, index: usize) -> Option<[mw_world::Coord; 3]> {
+        if !self.ui.ui.site_open() {
+            return None;
+        }
+        let key = &self.site_at.as_ref()?.actions.get(index)?.key;
+        site_station::bottleneck_pos(key)
+    }
+
     /// 开着的页面上键为 `key` 的按钮是第几个。
     pub(crate) fn site_button(&self, key: &str) -> Option<usize> {
         let mut actions = self.site_at.as_ref()?.actions.iter();
