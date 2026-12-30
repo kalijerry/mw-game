@@ -1,6 +1,11 @@
+//! 基于 `u128` 的精确最简分数运算，用于概率与期望次数计算。
+
+/// 分子与分母互质的非负有理数（保证 `den > 0`）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ratio {
+    /// 约分后的分子。
     pub num: u128,
+    /// 约分后的分母（恒大于 0）。
     pub den: u128,
 }
 fn gcd(mut a: u128, mut b: u128) -> u128 {
@@ -13,6 +18,7 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 // implement the corresponding operator below.
 #[allow(clippy::should_implement_trait)]
 impl Ratio {
+    /// 创建并约分分数 `n / d`；分母为 0 时触发断言。
     pub fn new(n: u128, d: u128) -> Self {
         assert_ne!(d, 0, "zero ratio denominator");
         let g = gcd(n, d);
@@ -21,18 +27,22 @@ impl Ratio {
             den: d / g,
         }
     }
+    /// 返回两分数相乘并约分后的结果（与 `*` 运算符一致）。
     pub fn mul(self, o: Self) -> Self {
         self * o
     }
+    /// 返回两分数相加并约分后的结果（与 `+` 运算符一致）。
     pub fn add(self, o: Self) -> Self {
         self + o
     }
+    /// 返回期望尝试次数（`ceil(den / num)`，上限 `u64::MAX`）；分子为 0 时返回 `None`。
     pub fn tries(self) -> Option<u64> {
         if self.num == 0 {
             return None;
         }
         Some(self.den.div_ceil(self.num).min(u128::from(u64::MAX)) as u64)
     }
+    /// 返回向下取整的万分比值（`0..=10000`），避免中间乘法溢出。
     pub fn basis_points(self) -> u16 {
         // q/10000 <= n/d iff ceil(q*d/10000) <= n. Split d before
         // multiplying so even a denominator near u128::MAX remains exact.
