@@ -1,1 +1,1 @@
-{"base:extractor_drill_head":{"model":"faces","faces":{"front":"tech_hull_port_switch_amber","side":"tech_hull_port_switch_amber","up":"tech_hull_top","down":"tech_hull_top"}}}
+{"base:extractor_drill_head":{"faces":{"down":"extractor_drill_head","front":"extractor_drill_head","side":"extractor_drill_head","up":"extractor_drill_head"},"model":"faces"}}
