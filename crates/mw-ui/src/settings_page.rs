@@ -34,6 +34,11 @@ enum Entry {
     Device(Option<String>),
 }
 
+/// 独占一整行的条目：输出设备名和界面风格的五个长选项在半宽里放不下。
+fn spans_row(entry: &Entry) -> bool {
+    matches!(entry, Entry::Device(_)) || *entry == Entry::Cell(Cell::Field(Field::UiStyle))
+}
+
 /// 一次输入的结果，由菜单转成动作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -159,7 +164,7 @@ impl SettingsPage {
             if y + h <= g.viewport.y || y >= g.viewport.bottom() {
                 return None;
             }
-            let w = if items.len() == 1 && matches!(entries.get(i), Some(Entry::Device(_))) {
+            let w = if items.len() == 1 && entries.get(i).is_some_and(spans_row) {
                 g.viewport.w
             } else {
                 g.cell_w
@@ -179,7 +184,7 @@ impl SettingsPage {
     }
 
     fn segmented_rect(cell: Rect) -> Rect {
-        Rect::new(cell.x + 4.0, cell.y + 18.0, (cell.w - 8.0).max(40.0), 18.0)
+        Rect::new(cell.x + 4.0, cell.y + 17.0, (cell.w - 8.0).max(40.0), 22.0)
     }
 
     fn toggle_rect(cell: Rect) -> Rect {

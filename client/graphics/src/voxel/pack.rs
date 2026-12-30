@@ -1,6 +1,4 @@
-//! Shader packs: a directory holding `voxel.wgsl` (baseline tier) and
-//! optionally `voxel_low.wgsl` (for entry GPUs)
-//! and `voxel_high.wgsl` (shadows, volumetric light, reflections).
+//! 着色器包可提供 voxel.wgsl、入门档 voxel_low.wgsl 和高档 voxel_high.wgsl。
 //! Anything missing or failing validation falls back to the built-in baseline.
 //!
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
@@ -78,6 +76,8 @@ macro_rules! layered_with {
             "shaders/top/voxel_trace.wgsl",
             "shaders/top/voxel_grid.wgsl",
             "shaders/top/movers.wgsl",
+            "shaders/top/reflection_hiz.wgsl",
+            "shaders/top/reflection_projection.wgsl",
             "shaders/top/reflection.wgsl",
             "shaders/top/indirect.wgsl",
             "shaders/top/contact.wgsl",

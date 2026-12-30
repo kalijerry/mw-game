@@ -1,6 +1,6 @@
 //! 每个区块的 2×2×2 占用掩码，接在原格数据的尾部供倒影步进使用。
-use super::{occupied, slot, VoxelGrid, CELLS, CELL_BYTES, LAMP_ONLY, SLOTS};
-use wgpu::{Device, Queue};
+use super::{occupied, CELLS, CELL_BYTES, LAMP_ONLY, SLOTS};
+use wgpu::Device;
 
 const WORDS: usize = 8 * 8 * 8 / u32::BITS as usize;
 const FIRST_WORD: usize = SLOTS as usize * CELLS;
@@ -39,20 +39,6 @@ impl BrickMasks {
         if self.sent[at] != next {
             send(FIRST_WORD + at * WORDS, &next);
             self.sent[at] = next;
-        }
-    }
-}
-
-impl VoxelGrid {
-    pub(super) fn upload_bricks(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        if let Some(bricks) = &mut self.bricks {
-            bricks.update(slot(chunk) as usize, cells, |first, words| {
-                queue.write_buffer(
-                    &self.cells,
-                    (first * size_of::<u32>()) as u64,
-                    bytemuck::cast_slice(words),
-                );
-            });
         }
     }
 }

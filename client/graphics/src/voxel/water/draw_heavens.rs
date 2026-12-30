@@ -3,6 +3,14 @@
 use super::*;
 
 impl VoxelRenderer {
+    /// 一次推进水面和透明介质的遮挡读回，保持场景编码不等待 GPU。
+    pub(crate) fn poll_visibility(&self, device: &Device) {
+        let water = self.water.live.as_ref().is_some_and(|w| w.probe.pending());
+        if water || self.clear_visibility_pending() {
+            let _ = device.poll(PollType::Poll);
+        }
+    }
+
     /// 天空，画在水面之前。
     pub(crate) fn draw_heavens(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
@@ -101,7 +109,6 @@ impl VoxelRenderer {
                     self.draw_far_sea(pass, &p.far, water);
                 });
             }
-            water.probe.resolve(encoder);
             if let Some(t) = timer {
                 t.mark(encoder, "water");
             }
@@ -114,6 +121,12 @@ impl VoxelRenderer {
         self.settle_clear(encoder, depth);
         if let Some(t) = timer {
             t.mark(encoder, "translucent");
+        }
+        // 当前帧只写查询，结果给后续帧使用。在透明绘制结束后一起解析。
+        let glass = self.resolve_clear_visibility(encoder);
+        let water = wet.is_some_and(|(water, _)| water.probe.resolve(encoder));
+        if let Some(t) = timer.filter(|_| (glass || water) && mw_trace::recording()) {
+            t.mark(encoder, "visibility_readback");
         }
     }
 }

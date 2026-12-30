@@ -2,7 +2,7 @@
 
 use super::interface_rows::INTERFACE;
 use super::sections::section_header_before;
-use super::Entry;
+use super::{spans_row, Entry};
 use crate::draw::Rect;
 use crate::settings::{Field, FIELDS};
 use crate::theme::PAD;
@@ -170,8 +170,7 @@ pub(super) fn build_rows(
             }
             rows.push(FormRow::Header(hdr));
         }
-        let full_width = matches!(entry, Entry::Device(_));
-        if full_width {
+        if spans_row(entry) {
             if !current.is_empty() {
                 rows.push(FormRow::Items(std::mem::take(&mut current)));
             }

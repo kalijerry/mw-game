@@ -33,6 +33,8 @@ pub(super) fn map_upscale(method: UpscaleMethod) -> HostUpscaleMethod {
 
 pub(super) fn map_draw_times(t: DrawTimes) -> HostDrawTimes {
     HostDrawTimes {
+        slot_wait: t.slot_wait,
+        turn_wait: t.turn_wait,
         acquire: t.acquire,
         scene: t.scene,
         hud: t.hud,
