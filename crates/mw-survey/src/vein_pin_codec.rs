@@ -6,18 +6,26 @@ use mw_save::{Reader, Writer};
 
 const PIN_MAGIC: [u8; 4] = *b"MVPN";
 
+/// 路标自定义标签允许的最大字节长度。
 pub const MAX_PIN_LABEL_LEN: usize = 64;
 
 /// 一键标点或取消标点指令（供本地持久化回放与联机同步复用）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VeinPinAction {
+    /// 为目标矿脉场地添加或更新路标。
     Pin {
+        /// 目标场地键。
         site: SiteKey,
+        /// 可选自定义短标签；为 `None` 时使用节点默认标签。
         label: Option<String>,
+        /// 操作发生的游戏毫秒时间戳。
         at_ms: u64,
     },
+    /// 取消指定矿脉场地的路标。
     Unpin {
+        /// 目标场地键。
         site: SiteKey,
+        /// 操作发生的游戏毫秒时间戳。
         at_ms: u64,
     },
 }
