@@ -2,6 +2,7 @@
 
 use super::layout::{build_rows, FormRow, Geometry, HEADER_H, ROW_H};
 use super::sections::{describe_entry, tab_icon};
+use super::spans_row;
 use super::*;
 use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::skin::Look;
@@ -141,8 +142,7 @@ impl SettingsPage {
                             continue;
                         }
                         for (col, &idx) in indices.iter().enumerate() {
-                            let w = if indices.len() == 1
-                                && matches!(entries.get(idx), Some(Entry::Device(_)))
+                            let w = if indices.len() == 1 && entries.get(idx).is_some_and(spans_row)
                             {
                                 g.viewport.w
                             } else {

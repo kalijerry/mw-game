@@ -96,7 +96,7 @@
 		{
 			"uuid": "09b119a8-e168-5c35-baff-190290d0a4b0",
 			"name": "icon_logistics.png",
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjklEQVR42mNgoDXgFhD5zy0g8h+XPBMxhky9u5BhwdutWA1ihNky9e5CvIbsunqYgYGBgWGj3xyGrx/eMMLEWdAVEOOabOX4/8iGEAyDBW+3/sflBYoDcZACUpzNhC3ACEUp1nTgvymFwU3blihN2crx8LTAwsDAwPD1wxvGjX5z/rvdtSUpTVA/zgck7gHdzEuAAqblIwAAAABJRU5ErkJggg==",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkUlEQVR42mNgoBAwElLALSDyH8b++uENI04DkBWig6l3FzIwMDAwZCvHYxjCCNMMU4QL7Lp6mIGBgYFho98cFENY0BUQAlPvLmTIVo7/DzOEZC+ghwXFgTjwgJFSJ2MEInqAYQMYgcgtIPLff1MKg5u2LVHORk5QLDATN/rN+e9215akNIERBsgpkiQvDGi8AwCbp09UziQJ4wAAAABJRU5ErkJggg==",
 			"width": 16,
 			"height": 16,
 			"uv_width": 16,

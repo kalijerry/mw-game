@@ -2,13 +2,16 @@
 //!
 //! 图形库只有一条命令队列，先提交的先画。推算的画面必须在主线程提交下一帧之前就铺到窗口贴图上，
 //! 否则显卡占满时它要等下一帧画完才能送出。主线程可以同时录制，提交时等最后一张铺好
-//! （[`Presenter::wait_turn`]）。如果它提前录完，多帧模式放弃还没铺的生成帧。
+//! （[`Presenter::request_turn`]）。如果它提前录完，多帧模式放弃还没铺的生成帧。
 //! 送出的时刻从显卡真正画完那一刻算起，不从提交算起。
 mod batch;
+mod turn;
+
+pub(crate) use turn::PendingTurn;
 
 use super::Presented;
 use crate::blit::Blit;
-use batch::Batch;
+use batch::{Batch, FrameKind};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
@@ -116,21 +119,31 @@ impl Presenter {
     }
 
     /// 等一份空闲的画面。呈现线程停下时返回原因。
-    pub fn free_slot(&self) -> Result<usize, String> {
-        self.free.recv().map_err(|_| {
+    pub fn free_slot(&self, wait: &mut Duration) -> Result<usize, String> {
+        let slot = match self.free.try_recv() {
+            Ok(slot) => return Ok(slot),
+            Err(TryRecvError::Empty) => {
+                let start = Instant::now();
+                let slot = self.free.recv().ok();
+                *wait = start.elapsed();
+                mw_trace::past("draw.slot_wait", start, start + *wait);
+                slot
+            }
+            Err(TryRecvError::Disconnected) => None,
+        };
+        slot.ok_or_else(|| {
             let mut error = self.shared.error.lock().unwrap_or_else(|e| e.into_inner());
             error.take().unwrap_or_else(|| "呈现线程意外停止".into())
         })
     }
 
-    /// 等上一帧要铺的画面都排进命令队列，每帧提交前调用一次。
-    pub fn wait_turn(&self) {
-        // 线程停了的话，下一次 `free_slot` 会报告原因。
-        if self.turn.try_recv().is_err() {
-            self.shared.waiting.store(true, Ordering::Relaxed);
-            let _ = self.turn.recv();
-            self.shared.waiting.store(false, Ordering::Relaxed);
-        }
+    /// 立刻请求提交机会，调用方收尾后再等尚未放行的许可。
+    pub fn request_turn(&self) -> Option<PendingTurn<'_>> {
+        PendingTurn::request(
+            &self.turn,
+            &self.shared.waiting,
+            self.thread.as_ref()?.thread(),
+        )
     }
 
     pub fn show(&self, pair: Pair) {
@@ -177,6 +190,11 @@ impl Drop for Presenter {
     }
 }
 
+fn present_guard() -> std::sync::MutexGuard<'static, ()> {
+    mw_trace::zone!("framegen.guard_wait");
+    crate::upscale::present_guard()
+}
+
 struct Window {
     device: Device,
     queue: Queue,
@@ -202,8 +220,7 @@ impl Window {
                     last = None;
                     shared.reset_gaps();
                     self.config = config;
-                    let _guard = crate::upscale::present_guard();
-                    self.surface.configure(&self.device, &self.config);
+                    self.configure();
                 }
                 Order::Show(pair) => {
                     let mut batch = Batch::new(pair.slot, shared, turn, done);
@@ -214,14 +231,23 @@ impl Window {
         Ok(())
     }
 
+    fn configure(&self) {
+        let _guard = present_guard();
+        mw_trace::zone!("framegen.configure");
+        self.surface.configure(&self.device, &self.config);
+    }
+
     /// 把画面铺到下一张窗口贴图上，还不送出。窗口暂时画不了时返回 `None`。
-    fn lay(&self, image: &TextureView) -> Result<Option<SurfaceTexture>, String> {
+    fn lay(&self, image: &TextureView, kind: FrameKind) -> Result<Option<SurfaceTexture>, String> {
         use CurrentSurfaceTexture as Frame;
-        let frame = match self.surface.get_current_texture() {
+        let current = {
+            let _span = mw_trace::Span::named(kind.acquire);
+            self.surface.get_current_texture()
+        };
+        let frame = match current {
             Frame::Success(t) | Frame::Suboptimal(t) => t,
             Frame::Lost | Frame::Outdated => {
-                let _guard = crate::upscale::present_guard();
-                self.surface.configure(&self.device, &self.config);
+                self.configure();
                 return Ok(None);
             }
             Frame::Timeout | Frame::Occluded => return Ok(None),
@@ -232,7 +258,8 @@ impl Window {
         self.blit
             .draw(&self.device, &mut encoder, image, &view, false);
         let commands = encoder.finish();
-        let _guard = crate::upscale::present_guard();
+        let _guard = present_guard();
+        let _span = mw_trace::Span::named(kind.submit);
         self.queue.submit([commands]);
         Ok(Some(frame))
     }
@@ -248,6 +275,7 @@ impl Window {
 
     /// 等显卡画完。不用图形库的阻塞等待：它等的时候占着锁，主线程提交不了下一帧。
     fn wait_drawn(&self, drawn: &Receiver<Instant>, batch: &mut Batch<'_>) -> Instant {
+        mw_trace::zone!("framegen.drawn_wait");
         let start = Instant::now();
         while start.elapsed() < LOST {
             batch.release_if_waiting();

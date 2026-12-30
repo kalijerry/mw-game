@@ -1,4 +1,4 @@
-//! 从 `framegen` 拆出：`generate`、`wait_turn`、`finish_generation`。
+//! 录制帧生成命令并把结果交给呈现线程。
 
 use super::*;
 
@@ -91,19 +91,16 @@ impl Renderer {
         Some(views)
     }
 
-    /// 提交这一帧的命令之前调用：等呈现线程把上一帧要铺的画面都排进命令队列，返回等了多久。
-    pub(crate) fn wait_turn(&self) -> Duration {
-        let start = Instant::now();
-        if let Some(p) = self.generation.as_ref().and_then(|g| g.presenter.as_ref()) {
-            p.wait_turn();
-        }
-        start.elapsed()
+    /// 录完绘制后通知呈现线程。还有待铺画面时，返回真正提交前要等的许可。
+    pub(crate) fn request_turn(&self) -> Option<PendingTurn<'_>> {
+        self.generation.as_ref()?.presenter.as_ref()?.request_turn()
     }
 
     /// 命令提交之后把这一份交给呈现线程。生成器这一帧出过错时，送完就撤掉。
     pub(crate) fn finish_generation(&mut self) {
         let Some(g) = &self.generation else { return };
         if let (Some(p), Some(images)) = (&g.presenter, &g.images) {
+            mw_trace::zone!("framegen.handoff");
             let slot = &images.slots[g.slot];
             let mut extra = Vec::with_capacity(g.generated);
             if let Some(half) = g.pace.half() {
