@@ -5,7 +5,7 @@
 //! 与区块修订全部由远端服务端经地形域提交。
 
 use crate::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, LocalPos, AIR};
 use std::{
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU64,
@@ -31,6 +31,7 @@ struct Predicted {
     pos: BlockPos,
     block: BlockId,
     awaiting_snapshot: bool,
+    silhouette_previous: Option<BlockId>,
 }
 
 #[derive(Default)]
@@ -57,6 +58,22 @@ fn note(ended: &mut Vec<(NonZeroU64, bool)>, key: NonZeroU64, rolled_back: bool)
 }
 
 impl Edits {
+    pub(super) fn confirmed_placements(
+        &self,
+        pos: ChunkPos,
+    ) -> impl Iterator<Item = (LocalPos, BlockId, BlockId)> + '_ {
+        self.pending
+            .iter()
+            .filter(move |p| p.awaiting_snapshot && p.block != AIR && p.pos.chunk() == pos)
+            .filter_map(|p| Some((p.pos.local(), p.block, p.silhouette_previous?)))
+    }
+
+    pub(super) fn forget_build_placements(&mut self) {
+        for pending in &mut self.pending {
+            pending.silhouette_previous = None;
+        }
+    }
+
     pub(super) fn install(&mut self, pos: ChunkPos, chunk: &mut Chunk) {
         if let Some(waiting) = &mut self.collision {
             waiting.remove(&pos);
@@ -152,6 +169,7 @@ impl VoxelGame {
             pos,
             block,
             awaiting_snapshot: false,
+            silhouette_previous: Some(previous),
         });
         self.set_block(pos, block);
         self.dim.streamer.mark_interactive(pos);

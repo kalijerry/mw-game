@@ -8,6 +8,7 @@
 mod aim;
 mod armor_draw;
 mod bodies;
+mod build_silhouettes;
 mod draw;
 mod edit;
 mod fall;
@@ -148,6 +149,8 @@ pub(crate) struct SpaceHost {
     /// 自己的身体怎么站，第三人称、影子和倒影用。
     footing: Footing,
     stance: Option<stance::Stance>,
+    /// 这一局亲自确认过的建造格及其远景。
+    pub(crate) build_silhouettes: build_silhouettes::BuildSilhouettes,
 }
 
 impl SpaceHost {
