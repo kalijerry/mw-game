@@ -62,7 +62,7 @@ fn forging_recipes_produce_existing_plates_and_rods_at_hand_tool_ratios() {
         ("zinc", "ingot_zinc", "plate_zinc", "rod_zinc"),
         ("bronze", "ingot_bronze", "plate_bronze", "rod_bronze"),
         ("brass", "ingot_brass", "plate_brass", "rod_brass"),
-        ("gold", "ingot_gold", "plate_gold", "rod_gold"),
+        ("gold", "gold_ingot", "plate_gold", "rod_gold"),
         ("silver", "ingot_silver", "plate_silver", "rod_silver"),
         ("nickel", "ingot_nickel", "plate_nickel", "rod_nickel"),
         ("steel", "ingot_steel", "plate_steel", "rod_steel"),

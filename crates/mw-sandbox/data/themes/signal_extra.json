@@ -132,7 +132,7 @@
   {
    "id": "pressure_plate_stone",
    "station": "hand",
-   "shape": ["SS"],
+   "shape": ["S", "S"],
    "key": {"S": "stone"},
    "output": {"item": "pressure_plate_stone", "count": 1}
   },

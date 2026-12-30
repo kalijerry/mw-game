@@ -6,7 +6,7 @@ use mw_sandbox::builtin;
 
 fn sources() -> Vec<String> {
     let mut out = Vec::new();
-    for (_, data) in mw_sandbox::THEMES {
+    for (_, data) in mw_sandbox::THEMES.iter().chain(mw_sandbox::EXT_THEMES) {
         let file: serde_json::Value = serde_json::from_str(data).unwrap();
         out.extend(file["sources"].as_object().unwrap().keys().cloned());
     }
