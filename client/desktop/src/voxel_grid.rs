@@ -5,7 +5,7 @@ mod lamps;
 mod shapes;
 mod table;
 
-use mw_graphics::grid::{cell, links, GridWriter, CELLS, SPAN};
+use mw_graphics::grid::{cell, links, GridWriter, UploadStats, CELLS, SPAN};
 use mw_graphics::Renderer;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_world::{delta, BlockPos, ChunkPos, Coord};
@@ -44,6 +44,8 @@ struct State {
     center: [Coord; 3],
     /// 已经送进网格的区块。
     resident: BTreeSet<[Coord; 3]>,
+    /// 读取成功时覆盖全部 4096 格，每帧反复使用这一块。
+    cells: Box<[u32; CELLS]>,
 }
 
 impl State {
@@ -109,9 +111,11 @@ fn chunk_of(game: &VoxelGame) -> [Coord; 3] {
 
 /// 加载页最后一次跟随出生点后再装表。渲染器若已降档，不为用不到的网格分配显存。
 pub(crate) fn warm(gpu: &mut Renderer, game: &VoxelGame, prepared: Prepared) {
-    let state = gpu
-        .grid_writer()
-        .map(|mut grid| start(&mut grid, game, prepared));
+    let state = gpu.grid_writer().map(|mut grid| {
+        let (state, stats) = grid.batch(|grid| start(grid, game, prepared));
+        report_upload(stats);
+        state
+    });
     STATE.set(state);
 }
 
@@ -130,14 +134,14 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame, prepared: Prepared) -> Sta
         queue: Queue::default(),
         center: chunk_of(game),
         resident: BTreeSet::new(),
+        cells: Box::new([0; CELLS]),
     };
     crate::probe::timed("grid.queue", || new.queue_loaded(grid, game));
     new
 }
 
-fn read(game: &VoxelGame, table: &Table, [x, y, z]: [Coord; 3]) -> Option<Box<[u32; CELLS]>> {
-    let mut cells = Box::new([0; CELLS]);
-    let loaded = game.each_cell(ChunkPos { x, y, z }, |i, block, light| {
+fn read(game: &VoxelGame, table: &Table, [x, y, z]: [Coord; 3], cells: &mut [u32; CELLS]) -> bool {
+    game.each_cell(ChunkPos { x, y, z }, |i, block, light| {
         cells[i] = table.cell(block) | cell(0, light >> 4, light & 15);
         if table.has_arms(block) {
             let (a, b, c) = (
@@ -148,8 +152,14 @@ fn read(game: &VoxelGame, table: &Table, [x, y, z]: [Coord; 3]) -> Option<Box<[u
             let at = BlockPos::new(x * 16 + a, y * 16 + b, z * 16 + c);
             cells[i] |= links(game.links(at));
         }
-    });
-    loaded.then_some(cells)
+    })
+}
+
+fn report_upload(stats: UploadStats) {
+    if let Some(hub) = crate::probe::telemetry_hub() {
+        hub.gauge("grid.upload.bytes", stats.bytes as f64);
+        hub.gauge("grid.upload.writes", stats.writes as f64);
+    }
 }
 
 /// 每帧在区块网格上传之前调用：重建过网格的区块重读，卸载的清掉。
@@ -157,38 +167,44 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
     STATE.with_borrow_mut(|slot| {
         let Some(mut grid) = gpu.grid_writer() else {
             *slot = None;
+            report_upload(UploadStats::default());
             return;
         };
-        if slot.as_ref().is_some_and(|s| s.serial != grid.serial()) {
-            *slot = None;
-        }
-        // 远程连接、运行中换档或重建网格没有加载页的交接，仍按当前世界即时重建。
-        let state = slot.get_or_insert_with(|| {
-            let prepared = crate::probe::timed("upload.table", || table::build(game));
-            start(&mut grid, game, prepared)
-        });
-        for &key in &out.removed {
-            state.drop_chunk(&mut grid, key);
-        }
-        state.recenter(&mut grid, game);
-        for mesh in &out.meshes {
-            state.queue(&mut grid, game, mesh.key.map(|v| v as Coord));
-        }
-        crate::probe::timed("grid.backlog", || {
-            let start = Instant::now();
-            while let Some(key) = state.queue.pop() {
-                if let Some(cells) = read(game, &state.table, key) {
-                    grid.set(key.map(|v| v), &cells);
-                    state.resident.insert(key);
-                } else {
-                    state.resident.remove(&key);
-                    grid.remove(key.map(|v| v));
+        let (_, stats) = crate::probe::timed("grid.upload.batch", || {
+            grid.batch(|grid| {
+                if slot.as_ref().is_some_and(|s| s.serial != grid.serial()) {
+                    *slot = None;
                 }
-                if start.elapsed() >= PER_FRAME {
-                    break;
+                // 远程连接、运行中换档或重建网格没有加载页的交接，仍按当前世界即时重建。
+                let state = slot.get_or_insert_with(|| {
+                    let prepared = crate::probe::timed("upload.table", || table::build(game));
+                    start(grid, game, prepared)
+                });
+                for &key in &out.removed {
+                    state.drop_chunk(grid, key);
                 }
-            }
+                state.recenter(grid, game);
+                for mesh in &out.meshes {
+                    state.queue(grid, game, mesh.key.map(|v| v as Coord));
+                }
+                crate::probe::timed("grid.backlog", || {
+                    let start = Instant::now();
+                    while let Some(key) = state.queue.pop() {
+                        if read(game, &state.table, key, &mut state.cells) {
+                            grid.set(key.map(|v| v), &state.cells);
+                            state.resident.insert(key);
+                        } else {
+                            state.resident.remove(&key);
+                            grid.remove(key.map(|v| v));
+                        }
+                        if start.elapsed() >= PER_FRAME {
+                            break;
+                        }
+                    }
+                });
+            })
         });
+        report_upload(stats);
     });
 }
 

@@ -27,3 +27,16 @@ fn the_mask_marks_the_block_a_cell_sits_in() {
     cells[5 + 9 * 16 + 14 * 256] = cell(1, 0, 0);
     assert_eq!(summary(&cells), (1, 1 << (1 + 2 * 4 + 3 * 16)));
 }
+
+#[test]
+fn tracing_only_changes_the_direction_word_until_settings_change() {
+    let tracing = Tracing::default();
+    let packed = |turn| tracing.packed(turn).map(f32::to_bits);
+    let fixed = packed(None);
+    assert_eq!(upload::changed_span(&fixed, &packed(None)), None);
+    for (from, to) in [(None, Some(1)), (Some(TURNS), Some(1)), (Some(1), None)] {
+        assert_eq!(upload::changed_span(&packed(from), &packed(to)), Some(3..4));
+    }
+    let off = Tracing::OFF.packed(None).map(f32::to_bits);
+    assert_eq!(upload::changed_span(&fixed, &off), Some(0..6));
+}
