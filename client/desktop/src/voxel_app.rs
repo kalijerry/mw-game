@@ -16,6 +16,7 @@ mod background;
 pub(crate) mod binds;
 mod build_qol;
 mod build_qol_draw;
+mod chunk_diag;
 mod clipboard;
 mod command;
 mod cursor;

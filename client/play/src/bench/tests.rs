@@ -35,7 +35,10 @@ fn failures_are_reported_separately_without_dropping_samples() {
         target_chunks: 10,
         loaded_chunks: 10,
         meshed_chunks: 10,
-        queue_peaks: mw_stream::QueuePeaks::default(),
+        queue_peaks: mw_stream::QueuePeaks {
+            waiting_to_upload: 37,
+            ..Default::default()
+        },
         peak_rss_kib: Some(4096),
         cache_method: "empty_dir".to_string(),
         edit_persisted: None,
@@ -53,6 +56,7 @@ fn failures_are_reported_separately_without_dropping_samples() {
     assert_eq!(rep.requested_runs, 2);
     assert_eq!(rep.playable_us.count, 1);
     assert_eq!(rep.failures.len(), 1);
+    assert_eq!(rep.queue_peaks.waiting_to_upload, 37);
     let full = BenchReport {
         host: HostInfo::collect(),
         mode: "headless".to_string(),
@@ -73,8 +77,11 @@ fn failures_are_reported_separately_without_dropping_samples() {
     let json = to_json(&full);
     assert!(json.contains("\"failures\":[{\"run\":2,\"reason\":\"timeout \\\"probe\\\"\"}]"));
     assert!(json.contains("\"raw_playable_ms\":[2.000]"));
+    assert!(json.contains("\"waiting_to_upload\":37"));
     let md = to_markdown(&full);
     assert!(md.contains("| new | 4 | 1/2 | 1 |"));
+    assert!(md.contains("| 待上传峰值 | 峰值 RSS MiB |"));
+    assert!(md.contains("| 0/0/0/0/0 | 37 | 4.0 |"));
 }
 
 #[test]

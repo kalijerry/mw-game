@@ -1,6 +1,7 @@
 //! 窗口看不见时不画，只让工厂、生物、存档和联机照常走。
 
 use super::{
+    chunk_diag::{begin_chunk_diag, sync_chunk_diag},
     pacer::Pacer,
     shell::{App, Scene},
     Instant, Play,
@@ -184,6 +185,7 @@ impl Play {
 
     /// 与 `draw` 里推进世界的部分相同，去掉取景、界面和绘制。
     fn advance_unseen(&mut self, dt: f32, now: Instant) -> Result<(), String> {
+        begin_chunk_diag(&mut self.game, self.net.as_ref(), self.host.is_some());
         self.poll_remote();
         let input = self.sample(dt);
         self.pad_ui.clear();
@@ -194,6 +196,12 @@ impl Play {
         self.forward_remote_edit();
         self.forward_remote_claims();
         self.gpu.upload_world_frame(&mut self.game, &mut out);
+        sync_chunk_diag(
+            &mut self.game,
+            self.net.as_ref(),
+            self.gpu.as_mut(),
+            &out.meshes,
+        );
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);

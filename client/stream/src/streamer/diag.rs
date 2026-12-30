@@ -100,6 +100,8 @@ impl ChunkStreamer {
     /// 插入远端权威区块，空区块或已上屏时标 `Shown`，其余推进至 `WaitLight`。
     pub fn insert_remote(&mut self, pos: ChunkPos, chunk: Chunk) {
         let empty = chunk.is_empty();
+        self.latest.remove(&pos);
+        self.uploads.remove(pos);
         self.world.insert_chunk(pos, chunk);
         if empty || self.draws(pos) {
             self.diag.mark(pos, StreamChunkStage::Shown);
@@ -114,7 +116,9 @@ impl ChunkStreamer {
             return;
         }
         // 计时记录被淘汰或中途开启诊断。全遮挡的区块也可能已经建完，但没有可画的面。
-        let stage = if self.draws(pos) || self.is_chunk_meshed(pos) {
+        let stage = if self.waiting_to_upload(pos) {
+            StreamChunkStage::WaitUpload
+        } else if self.draws(pos) || self.is_chunk_meshed(pos) {
             StreamChunkStage::Shown
         } else if self.waiting_light.contains(&pos) || self.lighting.contains_key(&pos) {
             StreamChunkStage::WaitLight
@@ -126,7 +130,9 @@ impl ChunkStreamer {
 
     /// 明确标记一个已上屏或无需重绘的区块为 `Shown`。
     pub fn mark_diag_shown(&mut self, pos: ChunkPos) {
-        self.diag.mark(pos, StreamChunkStage::Shown);
+        if !self.waiting_to_upload(pos) {
+            self.diag.mark(pos, StreamChunkStage::Shown);
+        }
     }
 
     /// 渲染器完成网格上传后调用，把对应区块从 `WaitUpload` 推进到 `Shown`。
@@ -135,36 +141,40 @@ impl ChunkStreamer {
             return;
         }
         for key in keys {
-            self.diag.mark(
-                ChunkPos::new(key[0], key[1], key[2]),
-                StreamChunkStage::Shown,
-            );
+            let pos = ChunkPos::new(key[0], key[1], key[2]);
+            if self.live.contains(&pos) && !self.waiting_to_upload(pos) {
+                self.diag.mark(pos, StreamChunkStage::Shown);
+            }
         }
     }
 
     /// 查询单个区块此刻在流式加载里的阶段；若追踪未开，按现有集合即时推导（无计时）。
     pub fn chunk_stage_at(&self, pos: ChunkPos) -> ChunkStageInfo {
         if self.diag.enabled() {
-            return self.diag.info(pos, Instant::now());
+            let info = self.diag.info(pos, Instant::now());
+            if info.stage != StreamChunkStage::Unrequested {
+                return info;
+            }
         }
-        let stage =
-            if self.live.contains(&pos) || self.world.chunk(pos).is_some_and(|c| c.is_empty()) {
-                StreamChunkStage::Shown
-            } else if self.wanting_mesh.contains(&pos) {
-                StreamChunkStage::WaitMesh
-            } else if self.waiting_light.contains(&pos) || self.lighting.contains_key(&pos) {
-                StreamChunkStage::WaitLight
-            } else if self.world.is_loaded(pos) {
-                StreamChunkStage::Received
-            } else if self.generating.contains(&pos) {
-                if self.source.deferred() {
-                    StreamChunkStage::Requested
-                } else {
-                    StreamChunkStage::Generating
-                }
+        let stage = if self.waiting_to_upload(pos) {
+            StreamChunkStage::WaitUpload
+        } else if self.live.contains(&pos) || self.world.chunk(pos).is_some_and(|c| c.is_empty()) {
+            StreamChunkStage::Shown
+        } else if self.wanting_mesh.contains(&pos) {
+            StreamChunkStage::WaitMesh
+        } else if self.waiting_light.contains(&pos) || self.lighting.contains_key(&pos) {
+            StreamChunkStage::WaitLight
+        } else if self.world.is_loaded(pos) {
+            StreamChunkStage::Received
+        } else if self.generating.contains(&pos) {
+            if self.source.deferred() {
+                StreamChunkStage::Requested
             } else {
-                StreamChunkStage::Unrequested
-            };
+                StreamChunkStage::Generating
+            }
+        } else {
+            StreamChunkStage::Unrequested
+        };
         ChunkStageInfo {
             pos,
             stage,
@@ -181,17 +191,12 @@ impl ChunkStreamer {
         radius_h: i32,
         radius_v: i32,
     ) -> Vec<ChunkStageInfo> {
-        let now = Instant::now();
         let mut out = Vec::new();
         for dy in -radius_v..=radius_v {
             for dz in -radius_h..=radius_h {
                 for dx in -radius_h..=radius_h {
                     let pos = center.offset([dx, dy, dz]);
-                    let info = if self.diag.enabled() {
-                        self.diag.info(pos, now)
-                    } else {
-                        self.chunk_stage_at(pos)
-                    };
+                    let info = self.chunk_stage_at(pos);
                     if info.stage != StreamChunkStage::Unrequested {
                         out.push(info);
                     }
