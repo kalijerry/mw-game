@@ -15,6 +15,7 @@ mod light_real;
 mod outside;
 mod particle;
 mod power_station;
+mod reactor;
 mod report;
 mod rubber;
 mod steam;

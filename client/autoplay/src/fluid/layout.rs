@@ -86,6 +86,9 @@ impl Bot {
     }
 
     pub(super) fn layout(&self, line: &Plan) -> Layout {
+        if self.reactor_fits(line) {
+            return self.reactor_layout(line);
+        }
         if self.free(FREE_SOURCE) == 0 && self.steam_fits(line) {
             return self.steam_layout(line);
         }
@@ -237,7 +240,7 @@ impl Bot {
 
     /// 要接火炬的机器：顶上立一节管，火炬贴在管子侧面。
     /// 支线的火炬朝北、主线的朝南，两排挨着时互不相贴。
-    fn flares(
+    pub(super) fn flares(
         &self,
         line: &[Stage],
         xs: &[i32],
@@ -263,7 +266,7 @@ impl Bot {
 
 impl Layout {
     /// 取水机脚下是水，得靠旁边已经摆好的东西点上去，所以放到最后。
-    fn pumps_last(&mut self) {
+    pub(super) fn pumps_last(&mut self) {
         self.pieces.sort_by_key(|p| p.0 == SHORE_PUMP);
     }
 
