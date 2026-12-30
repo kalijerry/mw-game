@@ -26,7 +26,8 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
                 assert!(sparse.contains("return walk_grid_sparse_visibility("));
                 all.push((format!("{} 灯光细砖，双源 {dual}", pack.origin), sparse));
                 let reflected = super::clear::pipelines::sparse_source(compiled.clone(), true);
-                assert!(reflected.contains("let met = walk_grid_reflection_bricks("));
+                assert!(reflected.contains("met = walk_grid_reflection_bricks("));
+                assert!(!reflected.contains("// REFLECTION_BRICK_HIT"));
                 all.push((
                     format!("{} 灯光及倒影细砖，双源 {dual}", pack.origin),
                     reflected,
