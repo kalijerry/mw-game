@@ -77,9 +77,11 @@ class PackageTests(unittest.TestCase):
 
     def test_docs_lint_allowance(self):
         allow = "#![allow(missing_docs)]\n"
-        self.assertEqual(checks.docs_lint_errors("mw-genome", allow), [])
-        self.assertEqual(checks.docs_lint_errors("mw-genome", "#![warn(missing_docs)]\n"), [])
-        self.assertTrue(checks.docs_lint_errors("mw-genome", "//! x\n"))
+        debt = sorted(checks.DOC_DEBT)[0]
+        self.assertEqual(checks.docs_lint_errors(debt, allow), [])
+        self.assertEqual(checks.docs_lint_errors(debt, "#![warn(missing_docs)]\n"), [])
+        self.assertTrue(checks.docs_lint_errors(debt, "//! x\n"))
+        self.assertTrue(checks.docs_lint_errors("mw-genome", allow))
         self.assertTrue(checks.docs_lint_errors("mw-new-crate", allow))
         self.assertEqual(checks.docs_lint_errors("mw-new-crate", "#![warn(missing_docs)]\n"), [])
         self.assertEqual(checks.docs_lint_errors("mw-new-crate", "//! x\n"), [])
