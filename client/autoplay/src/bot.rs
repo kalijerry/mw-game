@@ -7,7 +7,7 @@ use crate::sense::Sense;
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use mw_play::{Bindings, FrameOutput, Mode, Survival, VoxelGame};
-use mw_player::FrameInput;
+use mw_player::{FrameInput, Hit};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -183,6 +183,10 @@ impl Bot {
 
     /// 推进一帧。先等脚边的地形载入，那段时间不算进游戏时间。
     pub fn tick(&mut self, input: FrameInput) {
+        self.tick_observed(input);
+    }
+
+    pub(crate) fn tick_observed(&mut self, input: FrameInput) -> (Option<Hit>, Option<BlockPos>) {
         self.await_ground();
         let input = self.guard(input);
         if input.use_pressed || (input.attack_held && !self.held_attack) {
@@ -192,6 +196,7 @@ impl Bot {
         let before = self.feet();
         let pulled = self.link.net.corrections;
         let out = self.raw_frame(&input, DT);
+        let observed = (out.target, out.opened);
         self.diary.pass(f64::from(DT));
         self.diary.all.pulled += self.link.net.corrections - pulled;
         self.diary.all.steps += f64::from((self.feet() - before).with_y(0.0).length());
@@ -235,6 +240,7 @@ impl Bot {
         {
             self.fight();
         }
+        observed
     }
 
     pub(crate) fn raw_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
