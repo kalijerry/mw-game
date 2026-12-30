@@ -5,8 +5,7 @@ use crate::construction::solid;
 use mw_items::{Catalog, DataError};
 use mw_world::{BlockRegistry, HarvestReq, Registry, ToolKind};
 
-pub(crate) const THEME: (&str, &str) =
-    ("concrete", include_str!("../data/themes/concrete.json"));
+pub(crate) const THEME: (&str, &str) = ("concrete", include_str!("../data/themes/concrete.json"));
 
 /// 在已有方块之后幂等追加十六色混凝土粉末与混凝土。
 pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {

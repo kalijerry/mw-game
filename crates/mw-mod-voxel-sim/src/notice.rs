@@ -200,9 +200,8 @@ impl PhysicsState {
                 .iter()
                 .map(|&f| (p.neighbor(f), up.is_none_or(|u| f == u)));
             for (q, may_fall) in around.chain([(p, true)]) {
-                let Some((block, def)) = cells
-                    .block(q)
-                    .and_then(|b| reg.def(b).map(|def| (b, def)))
+                let Some((block, def)) =
+                    cells.block(q).and_then(|b| reg.def(b).map(|def| (b, def)))
                 else {
                     continue;
                 };

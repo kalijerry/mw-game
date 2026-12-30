@@ -1,0 +1,60 @@
+{
+  "base:glass_pane_magenta": {
+    "faces": {
+      "all": "glass_magenta"
+    },
+    "inside": {
+      "tint": "#d880ce"
+    },
+    "joins": "line",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_magenta",
+            "east": "glass_magenta",
+            "north": "glass_magenta",
+            "south": "glass_magenta",
+            "up": "glass_edge_magenta",
+            "west": "glass_magenta"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_magenta",
+            "east": "glass_magenta",
+            "north": "glass_magenta",
+            "south": "glass_magenta",
+            "up": "glass_edge_magenta",
+            "west": "glass_magenta"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}
