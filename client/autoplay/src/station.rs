@@ -6,7 +6,7 @@ use mw_player::FrameInput;
 use mw_world::BlockPos;
 
 /// 工厂命令编码：选配方、从输入口取回。
-const INSERT: u8 = 0;
+pub(crate) const INSERT: u8 = 0;
 const TAKE: u8 = 2;
 const USE: u8 = 5;
 const CONFIGURE: u8 = 6;

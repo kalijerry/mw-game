@@ -26,18 +26,49 @@ pub struct HullCell {
     pub moving: Vec<Aabb>,
 }
 
+/// 一台整机的紧凑外形存储：坐标排好序，三类盒子连续存放在同一片切片里，省去树节点和逐格向量开销。
+#[derive(Debug, PartialEq, Eq)]
+struct HullData {
+    keys: Box<[[i32; 3]]>,
+    /// 各格在 `boxes` 里的分段边界：`[solid_start, climb_start, moving_start, end]`。
+    spans: Box<[[u32; 4]]>,
+    boxes: Box<[Aabb]>,
+}
+
 /// 一台整机的外形，格子按朝北时相对主格的偏移记。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Hull {
-    cells: Arc<BTreeMap<[i32; 3], HullCell>>,
+    data: Arc<HullData>,
     turn: u8,
 }
 
 impl Hull {
     /// 朝北的外形。没列出的格子是空的。
     pub fn new(cells: BTreeMap<[i32; 3], HullCell>) -> Self {
+        let total: usize = cells
+            .values()
+            .map(|c| c.solid.len() + c.climb.len() + c.moving.len())
+            .sum();
+        let mut keys = Vec::with_capacity(cells.len());
+        let mut spans = Vec::with_capacity(cells.len());
+        let mut boxes = Vec::with_capacity(total);
+        for (at, cell) in cells {
+            let s0 = boxes.len() as u32;
+            boxes.extend(cell.solid);
+            let s1 = boxes.len() as u32;
+            boxes.extend(cell.climb);
+            let s2 = boxes.len() as u32;
+            boxes.extend(cell.moving);
+            let s3 = boxes.len() as u32;
+            keys.push(at);
+            spans.push([s0, s1, s2, s3]);
+        }
         Self {
-            cells: Arc::new(cells),
+            data: Arc::new(HullData {
+                keys: keys.into_boxed_slice(),
+                spans: spans.into_boxed_slice(),
+                boxes: boxes.into_boxed_slice(),
+            }),
             turn: 0,
         }
     }
@@ -45,31 +76,34 @@ impl Hull {
     /// 同一外形转到第 `turn` 个朝向（0 北、1 东、2 南、3 西）。
     pub fn facing(&self, turn: u8) -> Self {
         Self {
-            cells: self.cells.clone(),
+            data: self.data.clone(),
             turn: turn % 4,
         }
     }
 
     /// 偏移 `at`（世界方向）那一格挡身体的盒子。
     pub fn solid(&self, at: [i32; 3]) -> Vec<Aabb> {
-        self.read(at, |c| &c.solid)
+        self.read(at, 0)
     }
 
     /// 偏移 `at`（世界方向）那一格能爬的盒子。
     pub fn climb(&self, at: [i32; 3]) -> Vec<Aabb> {
-        self.read(at, |c| &c.climb)
+        self.read(at, 1)
     }
 
     /// 偏移 `at`（世界方向）那一格准星点得中的盒子：挡身体的加上会动的。
     pub fn seen(&self, at: [i32; 3]) -> Vec<Aabb> {
         let mut boxes = self.solid(at);
-        boxes.extend(self.read(at, |c| &c.moving));
+        boxes.extend(self.read(at, 2));
         boxes
     }
 
-    fn read(&self, at: [i32; 3], pick: impl Fn(&HullCell) -> &Vec<Aabb>) -> Vec<Aabb> {
-        let cell = self.cells.get(&turned(at, 4 - self.turn));
-        let boxes = cell.map_or(&[][..], |c| pick(c));
+    fn read(&self, at: [i32; 3], slot: usize) -> Vec<Aabb> {
+        let Ok(idx) = self.data.keys.binary_search(&turned(at, 4 - self.turn)) else {
+            return Vec::new();
+        };
+        let span = self.data.spans[idx];
+        let boxes = &self.data.boxes[span[slot] as usize..span[slot + 1] as usize];
         boxes.iter().map(|b| turned_box(*b, self.turn)).collect()
     }
 }

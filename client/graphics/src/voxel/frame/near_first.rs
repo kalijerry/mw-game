@@ -22,6 +22,7 @@ pub(super) fn near_first(plan: &mut BatchPlan, distance_sq: impl Fn(u32) -> f32)
     let pages = &mut pages[..n];
     let (mut prev_hi, mut prev_page) = (0usize, None);
     let (mut needs_reorder, mut has_empty, mut active) = (false, false, 0u8);
+    let mut nonempty_segments = 0;
     for (dest, &page) in pages.iter_mut().zip(&plan.runs) {
         let start = page.first_cmd as usize;
         let cmds = &plan.cmds[start..start + page.cmd_count as usize];
@@ -33,6 +34,7 @@ pub(super) fn near_first(plan: &mut BatchPlan, distance_sq: impl Fn(u32) -> f32)
                 lo.get_or_insert(band);
                 hi = band;
                 active |= 1 << band;
+                nonempty_segments += 1;
             }
         }
         if let Some(lo) = lo {
@@ -46,9 +48,11 @@ pub(super) fn near_first(plan: &mut BatchPlan, distance_sq: impl Fn(u32) -> f32)
     if !needs_reorder && !has_empty {
         return;
     }
-    let merged = merged_run_count(pages, active);
     plan.runs.clear();
-    plan.runs.reserve(merged);
+    // 合并只会减少页段数，现有容量可能不足时才精确计数。
+    if plan.runs.capacity() < nonempty_segments {
+        plan.runs.reserve(merged_run_count(pages, active));
+    }
     for band in 0..=BOUNDS.len() {
         if active & (1 << band) == 0 {
             continue;
