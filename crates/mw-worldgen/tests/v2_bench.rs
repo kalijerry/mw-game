@@ -1,50 +1,28 @@
-//! 生成器 `v1` vs `v2` 性能回归基准（置于 `tests/` 以满足 `foundation_rules.py` 计时豁免）。
+//! 生成器版本回归与 v2 列缓存、地貌掩码的性能对照基准。
 //!
-//! 运行命令：
-//! `cargo test -p mw-worldgen --release --test v2_bench -- --ignored --nocapture`
+//! 运行全部基准时串行计时：
+//! `cargo test -p mw-worldgen --release --locked --test v2_bench -- --ignored --nocapture --test-threads=1`
+//!
+//! 只运行列缓存与掩码对照：
+//! `cargo test -p mw-worldgen --release --locked --test v2_bench bench_v2_column_cache_and_landform_mask -- --ignored --nocapture`
 
 use std::hint::black_box;
-use std::sync::Arc;
 use std::time::Instant;
 
 use mw_world::{ChunkPos, Coord, Registry, AIR};
 use mw_worldgen::access::Slab;
-use mw_worldgen::cave_aquifer::AquiferPass;
-use mw_worldgen::cave_basalt::BasaltLavaPass;
-use mw_worldgen::cave_karst::KarstPass;
-use mw_worldgen::cave_micro::CaveMicroPass;
-use mw_worldgen::cave_pipeline::{CavePassSlot, CavePipelineSlots, CaveStageV2};
-use mw_worldgen::cave_tectonic::{FaultOreBoostStage, TectonicFungalPass};
-use mw_worldgen::cave_thermal::DeepChamberPass;
 use mw_worldgen::caves::CaveStage;
 use mw_worldgen::envelope::column_envelope;
 use mw_worldgen::generator::{Stage, WorldGen};
-use mw_worldgen::landforms::{
-    alluvial, bridge3d, glacial, karst, mesa_slot, shelter, travertine_surface, volcano_coast,
-    yardang,
-};
-use mw_worldgen::portals::{DefaultPortals, PortalSource};
-use mw_worldgen::province::LayeredProvinces;
 use mw_worldgen::stages::TerrainStage;
-use mw_worldgen::surface_ctx::{NoExclusion, SurfaceCtx};
-use mw_worldgen::v2_dispatch::CaveBlocksV2;
 use mw_worldgen::Palette;
 
-fn build_cave_v2() -> CaveStageV2 {
-    let portals: Arc<dyn PortalSource> = Arc::new(DefaultPortals);
-    let pipe = CavePipelineSlots::standard(CaveBlocksV2::default(), Arc::clone(&portals))
-        .with_slot(
-            CavePassSlot::Hall4b,
-            Box::new(KarstPass::with_portals(Arc::clone(&portals))),
-        )
-        .with_slot(CavePassSlot::Hall4c, Box::new(TectonicFungalPass::new()))
-        .with_slot(CavePassSlot::Deep5a, Box::new(BasaltLavaPass::new()))
-        .with_slot(CavePassSlot::Deep5b, Box::new(AquiferPass::new()))
-        .with_slot(CavePassSlot::Deep5c, Box::new(DeepChamberPass::new()))
-        .with_slot(CavePassSlot::Decor6a, Box::new(CaveMicroPass::new()))
-        .build();
-    CaveStageV2::new(pipe, portals)
-}
+#[path = "v2_bench/cache.rs"]
+mod cache;
+#[path = "v2_bench/layers.rs"]
+mod layers;
+
+use layers::{CaveLayers, SurfaceLayers};
 
 fn grid(ox: Coord, oz: Coord, nx: Coord, nz: Coord, ny: Coord) -> Vec<ChunkPos> {
     let mut out = Vec::with_capacity((nx * nz * ny) as usize);
@@ -77,16 +55,9 @@ fn bench_worldgen_v1_vs_v2() {
     let v1 = WorldGen::standard(42, palette.clone());
     let v2 = WorldGen::standard_v2(42, palette.clone());
     let ctx = v1.ctx();
-    let provs = LayeredProvinces::default();
-    let sctx = SurfaceCtx {
-        gen: &ctx,
-        provinces: &provs,
-        portals: &DefaultPortals,
-        exclusions: &NoExclusion,
-    };
     let cave_v1 = CaveStage::default();
-    let cave_v2 = build_cave_v2();
-    let fault_stage = FaultOreBoostStage::new();
+    let cave_v2 = CaveLayers::new();
+    let surface = SurfaceLayers::default();
 
     // 1. 固定 8×8×16 区块网格（1024 区块）：v1 vs v2 骨架。
     let outer = grid(40, 40, 8, 8, 16);
@@ -117,8 +88,7 @@ fn bench_worldgen_v1_vs_v2() {
         for &pos in &sub {
             let mut s = Slab::new(pos, AIR);
             TerrainStage.apply(&ctx, &mut s);
-            let m = cave_v2.run_with_mask(&ctx, &mut s);
-            fault_stage.apply_with_mask(&ctx, Some(&m), &mut s);
+            cave_v2.apply(&ctx, &mut s);
             black_box(s.chunk);
         }
     });
@@ -136,15 +106,7 @@ fn bench_worldgen_v1_vs_v2() {
         for &pos in &surf {
             let mut s = Slab::new(pos, AIR);
             TerrainStage.apply(&ctx, &mut s);
-            karst::apply(&sctx, &mut s);
-            bridge3d::apply(&sctx, &mut s);
-            mesa_slot::apply(&sctx, &mut s);
-            yardang::apply(&sctx, &mut s);
-            glacial::apply(&sctx, &mut s);
-            travertine_surface::apply(&sctx, &mut s);
-            volcano_coast::apply(&sctx, &mut s);
-            alluvial::apply(&sctx, &mut s);
-            shelter::apply(&sctx, &mut s);
+            surface.apply(&ctx, &mut s);
             black_box(s.chunk);
         }
     });
