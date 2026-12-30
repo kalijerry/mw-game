@@ -17,6 +17,8 @@ use std::sync::Arc;
 const MAX_SLOTS: usize = 1024;
 const MAX_PLAYERS: usize = 1 << 20;
 const PROGRESS_TAIL_TAG: &str = "MWPG";
+/// 绑定储物箱里有东西的玩家单独记在尾段。
+const BOUND_TAIL_TAG: &str = "MWBD";
 
 fn write_inv(w: &mut Writer, reg: &ItemRegistry, inv: &Inventory) {
     w.u32(inv.len() as u32);
@@ -94,6 +96,7 @@ fn read_player_inv(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         off: read_inv(r, reg)?,
         trinkets: read_inv(r, reg)?,
         armor: read_inv(r, reg)?,
+        bound: mw_items::BoundChest::default().0,
         grid: Inventory::new(mw_items::player::GRID_SLOTS),
     })
 }
@@ -135,7 +138,82 @@ pub(crate) fn save_state(st: &PlayersState) -> Vec<u8> {
                 .u64(p.ench_nonce);
         }
     }
+    let with_bound: Vec<_> = st
+        .entries
+        .iter()
+        .filter(|(_, e)| e.core.inv.bound.slots().iter().any(Option::is_some))
+        .collect();
+    if !with_bound.is_empty() {
+        w.str(BOUND_TAIL_TAG).u32(with_bound.len() as u32);
+        for (id, e) in with_bound {
+            w.u64(*id);
+            write_inv(&mut w, reg, &e.core.inv.bound);
+        }
+    }
     w.finish()
+}
+
+/// 尾段按进度、绑定箱的顺序出现，没有内容的整段省略。
+fn read_tails(
+    r: &mut Reader<'_>,
+    reg: &ItemRegistry,
+    entries: &mut BTreeMap<u64, Entry>,
+) -> Result<(), String> {
+    let extra = || "玩家存档存在多余字节".to_owned();
+    if r.is_empty() {
+        return Ok(());
+    }
+    let mut tag = r.str()?.to_owned();
+    if tag == PROGRESS_TAIL_TAG {
+        for_each_tail_player(r, entries, |r, entry| {
+            entry.core.progress = PlayerProgress {
+                xp: r.u64()?,
+                total_xp_earned: r.u64()?,
+                ench_nonce: r.u64()?,
+            };
+            Ok(())
+        })?;
+        if r.is_empty() {
+            return Ok(());
+        }
+        tag = r.str()?.to_owned();
+    }
+    if tag != BOUND_TAIL_TAG {
+        return Err(extra());
+    }
+    for_each_tail_player(r, entries, |r, entry| {
+        entry.core.inv.bound = read_inv(r, reg)?;
+        Ok(())
+    })?;
+    if r.is_empty() {
+        Ok(())
+    } else {
+        Err(extra())
+    }
+}
+
+fn for_each_tail_player(
+    r: &mut Reader<'_>,
+    entries: &mut BTreeMap<u64, Entry>,
+    mut read: impl FnMut(&mut Reader<'_>, &mut Entry) -> Result<(), String>,
+) -> Result<(), String> {
+    let count = r.u32()? as usize;
+    if count > entries.len() {
+        return Err("尾段玩家数超限".into());
+    }
+    let mut prev_id: Option<u64> = None;
+    for _ in 0..count {
+        let id = r.u64()?;
+        if prev_id.is_some_and(|p| p >= id) {
+            return Err("尾段玩家号未升序或重复".into());
+        }
+        prev_id = Some(id);
+        let entry = entries
+            .get_mut(&id)
+            .ok_or_else(|| "尾段含未知玩家号".to_owned())?;
+        read(r, entry)?;
+    }
+    Ok(())
 }
 
 /// 解码并全体校验，任何错误都不产生部分状态。`legacy_dual` 为真时按旧版 v1 读取两份背包并合并。
@@ -184,35 +262,7 @@ pub(crate) fn restore_state(
             return Err("玩家号重复".into());
         }
     }
-    if !r.is_empty() {
-        if r.str()? != PROGRESS_TAIL_TAG {
-            return Err("玩家存档存在多余字节".into());
-        }
-        let count = r.u32()? as usize;
-        if count > entries.len() {
-            return Err("进度尾段玩家数超限".into());
-        }
-        let mut prev_id: Option<u64> = None;
-        for _ in 0..count {
-            let id = r.u64()?;
-            if prev_id.is_some_and(|p| p >= id) {
-                return Err("进度尾段玩家号未升序或重复".into());
-            }
-            prev_id = Some(id);
-            let progress = PlayerProgress {
-                xp: r.u64()?,
-                total_xp_earned: r.u64()?,
-                ench_nonce: r.u64()?,
-            };
-            let entry = entries
-                .get_mut(&id)
-                .ok_or_else(|| "进度尾段含未知玩家号".to_owned())?;
-            entry.core.progress = progress;
-        }
-    }
-    if !r.is_empty() {
-        return Err("玩家存档存在多余字节".into());
-    }
+    read_tails(&mut r, &reg, &mut entries)?;
     Ok(PlayersState {
         reg,
         entries,
