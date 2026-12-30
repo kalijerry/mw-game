@@ -1,6 +1,8 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
-use super::{bricks, shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SHAPED, SLOTS};
+use super::{
+    bricks, reflection_bricks, shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SHAPED, SLOTS,
+};
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
 
@@ -177,6 +179,15 @@ impl VoxelGrid {
                 .filter(|_| material_changed || cell_bits_changed(old, new, SHAPED))
             {
                 bricks.update(at, cells, &self.table, |first, words| {
+                    stats.write(queue, buffer, first, words);
+                });
+            }
+            if let Some(bricks) = self
+                .reflection_bricks
+                .as_mut()
+                .filter(|_| reflection_bricks::occupancy_changed(old, new))
+            {
+                bricks.update(at, cells, |first, words| {
                     stats.write(queue, buffer, first, words);
                 });
             }

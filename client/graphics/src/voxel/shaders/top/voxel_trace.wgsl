@@ -195,6 +195,7 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
             } else {
                 let l = v & vec3(15);
                 let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, grid_slots[slot].mask.z != 0u);
+                // GRID_REFLECTION_HIT_BEGIN
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
                     let part = shape_hit(cell, o - vec3<f32>(v - base), inv);
                     if part.t >= 0. {
@@ -240,6 +241,7 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
                         }
                     }
                 }
+                // GRID_REFLECTION_HIT_END
             }
         }
         // 走到这一块的边界。整数算边界，远处也不会卡在边上。

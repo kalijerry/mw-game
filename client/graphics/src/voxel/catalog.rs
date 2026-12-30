@@ -21,10 +21,17 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             all.push((format!("{} 计数，双源 {dual}", pack.origin), counted));
             let compiled = pack.compiled(dual);
             if pack.caps().deferred {
-                let sparse = super::clear::pipelines::sparse_source(compiled.clone());
+                let sparse = super::clear::pipelines::sparse_source(compiled.clone(), false);
                 assert!(sparse.contains("fn walk_grid_sparse_visibility("));
                 assert!(sparse.contains("return walk_grid_sparse_visibility("));
                 all.push((format!("{} 灯光细砖，双源 {dual}", pack.origin), sparse));
+                let reflected = super::clear::pipelines::sparse_source(compiled.clone(), true);
+                assert!(reflected.contains("met = walk_grid_reflection_bricks("));
+                assert!(!reflected.contains("// REFLECTION_BRICK_HIT"));
+                all.push((
+                    format!("{} 灯光及倒影细砖，双源 {dual}", pack.origin),
+                    reflected,
+                ));
             }
             all.push((format!("{}，双源 {dual}", pack.origin), compiled));
         }
