@@ -2,6 +2,7 @@
 
 use super::Workshop;
 use mw_machine::Diagnosis;
+use mw_power::{bottleneck::BottleneckKind, TermStatus, Wait};
 use mw_world::{delta, BlockPos};
 use std::collections::BTreeMap;
 
@@ -56,6 +57,10 @@ pub struct MachineOverview {
     pub running: u32,
     /// 停着的，按原因排序：原因、台数、其中一台的位置。
     pub idle: Vec<(MachineStall, u32, BlockPos)>,
+    /// 可定位的现场告警，按瓶颈优先级和坐标排序。每类最多八台。
+    pub bottlenecks: Vec<(BlockPos, &'static str)>,
+    /// 还有多少台同类设备因显示上限未列出。
+    pub bottlenecks_hidden: usize,
 }
 
 impl MachineOverview {
@@ -73,6 +78,17 @@ impl Workshop {
         radius: i32,
         allowed: impl Fn(BlockPos) -> bool,
     ) -> MachineOverview {
+        self.overview_with_bottlenecks(center, radius, allowed, None)
+    }
+
+    /// 可选地列出符合 `report` 的逐台瓶颈，继续使用同一份范围和权限筛选。
+    pub fn overview_with_bottlenecks(
+        &self,
+        center: BlockPos,
+        radius: i32,
+        allowed: impl Fn(BlockPos) -> bool,
+        report: Option<&dyn Fn(BlockPos) -> bool>,
+    ) -> MachineOverview {
         let near = |a, b| delta(a, b).unsigned_abs() <= radius.unsigned_abs();
         let mut positions: Vec<BlockPos> = self
             .factory
@@ -85,10 +101,21 @@ impl Workshop {
         positions.sort_unstable();
         let mut view = MachineOverview::default();
         let mut groups: BTreeMap<MachineStall, (u32, BlockPos)> = BTreeMap::new();
+        let mut bottlenecks: [_; 4] = std::array::from_fn(|_| Vec::new());
         for pos in positions {
             let Some(d) = self.diagnose(pos) else {
                 continue;
             };
+            if let Some(report) = report {
+                if let Some((kind, key)) = bottleneck(&d).filter(|_| report(pos)) {
+                    let category = &mut bottlenecks[usize::from(kind.priority())];
+                    if category.len() < 8 {
+                        category.push((pos, key));
+                    } else {
+                        view.bottlenecks_hidden += 1;
+                    }
+                }
+            }
             view.total += 1;
             match MachineStall::of(&d) {
                 None => view.running += 1,
@@ -96,6 +123,24 @@ impl Workshop {
             }
         }
         view.idle = groups.into_iter().map(|(w, (n, p))| (w, n, p)).collect();
+        view.bottlenecks.extend(bottlenecks.into_iter().flatten());
         view
     }
+}
+
+fn bottleneck(diagnosis: &Diagnosis) -> Option<(BottleneckKind, &'static str)> {
+    use BottleneckKind::{OutputFull, Starved, Undervoltage};
+    Some(match diagnosis {
+        Diagnosis::NoPower(Wait::Status(TermStatus::TierTooLow)) => {
+            (Undervoltage, Undervoltage.label_key())
+        }
+        Diagnosis::NoPower(Wait::SourceShort) => (Undervoltage, "ui.site.value.machine_no_power"),
+        Diagnosis::NoPower(Wait::Status(TermStatus::NoSupply) | Wait::NoPath) => {
+            (Undervoltage, "power.bottleneck.no_supply")
+        }
+        Diagnosis::Missing(_) => (Starved, Starved.label_key()),
+        Diagnosis::OutputBlocked(_) => (OutputFull, OutputFull.label_key()),
+        Diagnosis::FluidBlocked(_) => (OutputFull, "power.bottleneck.fluid_full"),
+        _ => return None,
+    })
 }

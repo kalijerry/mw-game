@@ -11,6 +11,20 @@ use mw_ui::i18n::{tr, tr_args};
 use mw_world::Coord;
 
 impl Overlay {
+    /// 地图对准告警设备。允许路标时，在这次会话的地图上短暂标出该格。
+    pub(crate) fn locate_bottleneck(&mut self, player: (f64, f64), at: [Coord; 3]) {
+        self.map.open = true;
+        self.map
+            .focus_world(player, (at[0] as f64 + 0.5, at[2] as f64 + 0.5));
+        self.map.bottleneck_pin = (!self.limits.no_waypoints).then_some((at, self.now + 120.0));
+    }
+
+    pub(super) fn bottleneck_pin(&self) -> Option<([Coord; 3], f64)> {
+        self.map
+            .bottleneck_pin
+            .filter(|_| !self.limits.no_waypoints && self.map.show_waypoints)
+    }
+
     /// 全屏地图，盖住画面（含顶部栏与可折叠右侧图例/路标工具条）。
     pub(super) fn draw_full_map(
         &self,
@@ -83,6 +97,12 @@ impl Overlay {
             self.draw_claims_layer(&clip, &view, rect, pal);
         }
         self.draw_full_waypoints(&clip, &view, rect, (info.pos.x, info.pos.z), pal);
+        if let Some(([x, _, z], _)) = self.bottleneck_pin() {
+            let pin = pos(x as f64 + 0.5, z as f64 + 0.5, &view, rect.min, PIXEL);
+            if rect.contains(pin) {
+                super::map_draw::marker(&clip, pin, pal.danger);
+            }
+        }
         if self.map.show_docks {
             self.draw_docks(&clip, &view, rect, info, pal);
         }
