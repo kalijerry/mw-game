@@ -2,6 +2,7 @@
 //!
 //! 只看接管图和要跑的次数，决定哪台机器的哪个输出罐要接；摆法见 [`super::layout`]。
 
+use super::chain::Side;
 use super::{Plan, Stage};
 
 /// 烧气的设备，也是它的工位名。
@@ -14,14 +15,21 @@ pub(super) fn open(plan: &mut Plan, main: &[u32], side: &[u32]) {
     let last = plan.main.len().saturating_sub(1);
     let mut side = side.iter();
     for branch in &mut plan.sides {
-        let end = branch.stages.len().saturating_sub(1);
-        for (i, (stage, &runs)) in branch.stages.iter_mut().zip(&mut side).enumerate() {
-            let used = if i == end { branch.outlet } else { 1 };
-            stage.vent = surplus(stage, used, runs);
+        if let Some(child) = &mut branch.nested {
+            open_side(child, &mut side);
         }
+        open_side(branch, &mut side);
     }
     for (stage, &runs) in plan.main.iter_mut().zip(main).take(last) {
         stage.vent = surplus(stage, 1, runs);
+    }
+}
+
+fn open_side<'a>(branch: &mut Side, runs: &mut impl Iterator<Item = &'a u32>) {
+    let end = branch.stages.len() - 1;
+    for (i, (stage, &runs)) in branch.stages.iter_mut().zip(runs).enumerate() {
+        let used = if i == end { branch.outlet } else { stage.feed };
+        stage.vent = surplus(stage, used, runs);
     }
 }
 

@@ -89,7 +89,12 @@ impl EnchantScreen {
 
     fn pick_inv_slot(&mut self, slot_idx: usize, shift: bool) -> Vec<UiAction> {
         self.sounds.push(UiSound::Click);
-        if self.view.tab == EnchantTab::Reforge && self.view.reforge_mode != ReforgeMode::Imprint {
+        if self.view.tab == EnchantTab::Reforge
+            && matches!(
+                self.view.reforge_mode,
+                ReforgeMode::Upgrade | ReforgeMode::Transfer
+            )
+        {
             if self.view.target_slot == Some(slot_idx) {
                 self.view.target_slot = None;
                 return vec![UiAction::Enchant(EnchantCmd::SelectTarget(None))];
@@ -156,7 +161,10 @@ impl EnchantScreen {
 
     fn click_reforge(&mut self, work: Rect, px: f32, py: f32) -> Vec<UiAction> {
         let r = self.reforge_rects(work);
-        for (i, sr) in segment_rects(r.mode_bar, 3).into_iter().enumerate() {
+        for (i, sr) in segment_rects(r.mode_bar, ReforgeMode::ALL.len())
+            .into_iter()
+            .enumerate()
+        {
             if sr.contains(px, py) {
                 let mode = ReforgeMode::ALL[i];
                 if self.view.reforge_mode != mode {
@@ -171,6 +179,30 @@ impl EnchantScreen {
             self.view.target_slot = None;
             self.sounds.push(UiSound::Click);
             return vec![UiAction::Enchant(EnchantCmd::SelectTarget(None))];
+        }
+        if self.view.reforge_mode == ReforgeMode::Pool {
+            let max_locks = self
+                .view
+                .reforge_pool_preview
+                .as_ref()
+                .map_or(3, |p| p.max_locks);
+            for (pill, id) in r.affix_pills {
+                if pill.contains(px, py) {
+                    if let Some(pos) = self.view.locked_affixes.iter().position(|l| l == &id) {
+                        self.view.locked_affixes.remove(pos);
+                        self.sounds.push(UiSound::Tick);
+                        return vec![UiAction::Enchant(EnchantCmd::ToggleReforgeLock(id))];
+                    }
+                    if self.view.locked_affixes.len() < max_locks {
+                        self.view.locked_affixes.push(id.clone());
+                        self.sounds.push(UiSound::Tick);
+                        return vec![UiAction::Enchant(EnchantCmd::ToggleReforgeLock(id))];
+                    }
+                    self.sounds.push(UiSound::Denied);
+                    return vec![];
+                }
+            }
+            return vec![];
         }
         if r.secondary_slot.contains(px, py) && self.view.secondary_slot.is_some() {
             self.view.secondary_slot = None;
@@ -194,7 +226,7 @@ impl EnchantScreen {
                 let mode = self.view.reforge_mode;
                 let dst = self.view.target_slot.unwrap_or(0) as u16;
                 let src = match mode {
-                    ReforgeMode::Imprint => dst,
+                    ReforgeMode::Imprint | ReforgeMode::Pool => dst,
                     ReforgeMode::Upgrade | ReforgeMode::Transfer => {
                         self.view.secondary_slot.unwrap_or(0) as u16
                     }

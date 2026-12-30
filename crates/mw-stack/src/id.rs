@@ -12,6 +12,11 @@ use std::path::Path;
 pub fn build_id(path: &Path) -> Option<String> {
     let cache = ReadCache::new(File::open(path).ok()?);
     let file = object::read::File::parse(&cache).ok()?;
+    object_build_id(&file)
+}
+
+/// 读取已打开的 ELF、PE 或 Mach-O 对象的构建编号，格式同 [`build_id`]。
+pub fn object_build_id<'data>(file: &impl Object<'data>) -> Option<String> {
     if let Ok(Some(info)) = file.pdb_info() {
         return Some(format!("pdb:{}", guid_hex(info.guid())));
     }

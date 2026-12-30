@@ -1,23 +1,32 @@
 //! 基地变更年表。调用方提供已按领地过滤的变更和快照索引。
 //! 查询只返回保留的分钟末次写入，不保留同一分钟内的位置中间态。
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod codec;
 use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// 单个基地默认保留的最大变更条数。
 pub const DEFAULT_MAX_CHANGES: usize = 200_000;
+/// 默认保留时长（毫秒），折合 30 天。
 pub const DEFAULT_RETENTION_MS: u64 = 2_592_000_000;
 const MINUTE: u64 = 60_000;
 
+/// 单条方块变更记录。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
+    /// 变更发生时间（毫秒）。
     pub at_ms: u64,
+    /// 所属基地编号。
     pub base: u32,
+    /// 方块 X 世界坐标。
     pub x: Coord,
+    /// 方块 Y 世界坐标。
     pub y: Coord,
+    /// 方块 Z 世界坐标。
     pub z: Coord,
+    /// 变更后的方块标识。
     pub block: u32,
 }
 impl Change {
@@ -26,16 +35,25 @@ impl Change {
     }
 }
 
+/// 基地快照索引条目。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
+    /// 快照对应时间（毫秒）。
     pub at_ms: u64,
+    /// 所属基地编号。
     pub base: u32,
+    /// 快照标识。
     pub id: u64,
 }
+
+/// 年表记录与编解码错误。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChronError {
+    /// 新条目的时间早于已记录的最新时间。
     TimeWentBack,
+    /// 编码数据损坏、校验失败或同刻序号溢出。
     Corrupt,
+    /// 编码格式版本号不支持。
     Version,
 }
 
@@ -96,6 +114,7 @@ impl History {
     }
 }
 
+/// 按基地维护变更年表与快照索引。
 #[derive(Clone, Debug)]
 pub struct Chronicle {
     max_changes_per_base: usize,
@@ -108,12 +127,14 @@ impl Default for Chronicle {
 }
 
 impl Chronicle {
+    /// 创建年表，并限制每个基地最多保留的变更条数。
     pub fn new(max_changes_per_base: usize) -> Self {
         Self {
             max_changes_per_base,
             bases: BTreeMap::new(),
         }
     }
+    /// 返回指定基地当前保留的变更条数。
     pub fn len(&self, base: u32) -> usize {
         self.bases.get(&base).map_or(0, |h| h.changes.len())
     }
@@ -123,6 +144,7 @@ impl Chronicle {
             h.changes.values().rev().take(limit).copied().collect()
         })
     }
+    /// 记录一条变更；同分钟同位置仅保留末次写入，超限时淘汰最旧记录并推进快照锚点。
     pub fn record(&mut self, c: Change) -> Result<(), ChronError> {
         let h = self.bases.entry(c.base).or_default();
         h.insert(c)?;
@@ -153,6 +175,7 @@ impl Chronicle {
         Ok(())
     }
 
+    /// 按时间顺序返回指定基地在闭区间 `[from_ms, to_ms]` 内保留的变更。
     pub fn query(&self, base: u32, from_ms: u64, to_ms: u64) -> Vec<Change> {
         let Some(h) = self.bases.get(&base).filter(|_| from_ms <= to_ms) else {
             return vec![];
@@ -175,6 +198,7 @@ impl Chronicle {
         Some((*s, changes))
     }
 
+    /// 清理早于 `now_ms.saturating_sub(retention_ms)` 的变更，并推进快照锚点。
     pub fn prune(&mut self, now_ms: u64, retention_ms: u64) {
         let cutoff = now_ms.saturating_sub(retention_ms);
         for h in self.bases.values_mut() {

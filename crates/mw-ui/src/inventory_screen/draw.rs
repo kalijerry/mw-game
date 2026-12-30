@@ -1,5 +1,7 @@
 //! 背包界面的绘制：主窗、整合装备侧翼、动态人物框与饮食营养平衡面板。
 
+use mw_items::ItemStack;
+
 use super::figure;
 use super::*;
 use crate::diet_panel::{draw_diet_panel, DietView};
@@ -44,6 +46,17 @@ fn draw_wing_surface(out: &mut DrawList, r: Rect, title: &str) {
 impl InventoryScreen {
     /// 绘制背包界面（零发声）。
     pub fn draw(&self, data: &Data, player: &PlayerInv, out: &mut DrawList) {
+        let _ = self.draw_with_item_tip(data, player, out, false);
+    }
+
+    /// 工作台叠画侧栏时，可把当前格子的物品提示留给外层绘制。
+    pub(crate) fn draw_with_item_tip(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        out: &mut DrawList,
+        defer_item_tip: bool,
+    ) -> Option<ItemStack> {
         let reg = data.items;
         let l = self.current_layout(reg, player);
         self.rect.set(l.rect);
@@ -186,9 +199,13 @@ impl InventoryScreen {
             };
             draw_button(out, btn, &label, &opts);
         }
+        if defer_item_tip && player.cursor.0.is_none() {
+            return view.hit().and_then(stack_at);
+        }
         draw_pointer(out, reg, &view, player.cursor, &stack_at, self.size);
         if player.cursor.0.is_none() {
             figure::draw_hint(out, &view, &stack_at, self.size);
         }
+        None
     }
 }

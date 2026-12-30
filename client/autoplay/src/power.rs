@@ -128,6 +128,7 @@ impl Bot {
 
     /// 摆第一台机器：挑一处旁边还放得下电缆和发电机的平地，没有就平整出一条三格的来。
     fn set_with_room(&mut self, station: &str) -> Result<BlockPos, Stuck> {
+        self.step_onto_deck();
         let windy = self.windy(station);
         for tidy_up in [false, true] {
             let me = self.cell();
@@ -141,7 +142,12 @@ impl Bot {
                     let floor = row.iter().all(|p| self.is_solid(p.offset([0, -1, 0])));
                     let ours = |p: &BlockPos| self.mine.contains(&[p.x, p.y, p.z]);
                     let wet = row.iter().any(|p| self.wet(*p));
-                    if !floor || wet || row.iter().any(ours) || row.contains(&me) || self.shades(at)
+                    if !floor
+                        || wet
+                        || row.iter().any(ours)
+                        || row.iter().any(|p| self.kept_for_trees(*p))
+                        || row.contains(&me)
+                        || self.shades(at)
                     {
                         continue;
                     }
@@ -241,7 +247,7 @@ impl Bot {
             let free: Vec<BlockPos> = near
                 .iter()
                 .flat_map(|c| FLAT.iter().map(move |d| c.offset(*d)))
-                .filter(|p| self.stands(*p))
+                .filter(|p| self.stands(*p) && !self.kept_for_trees(*p))
                 .collect();
             // 留一格给下一节电缆。
             if free.len() > 1 {

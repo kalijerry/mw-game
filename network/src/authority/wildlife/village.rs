@@ -13,6 +13,8 @@ use mw_world::{ChunkPos, Coord};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod raid_reward;
+
 /// 存档域，也是日志里的域名。
 pub(in crate::authority) const DOMAIN: &str = "authority-village";
 
@@ -33,6 +35,9 @@ pub(in crate::authority) struct Village {
     /// 各玩家的村落英雄限时折扣。`state.hero` 平时为 `None`，同步和询价时临时换入。
     #[serde(default)]
     pub(in crate::authority) heroes: BTreeMap<u64, mw_village::HeroBuff>,
+    /// 主维度已结算的最后一个胜利序号，从 1 开始连续递增。
+    #[serde(default)]
+    settled_hero_victory: u64,
     /// 下一次查附近小村的游戏时刻。
     #[serde(skip)]
     pub(in crate::authority) checked_ms: u64,

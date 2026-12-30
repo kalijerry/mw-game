@@ -49,7 +49,9 @@ fn server(seed: i64, loaded: &[ChunkPos]) -> (CombatServer, Wildlife) {
         last_ms: 0,
         hits: VecDeque::new(),
         flags: ground::flag_table(&names()).unwrap(),
-        hulls: crate::authority::block_table::WalkDefs::hulls(&names()).unwrap(),
+        hulls: crate::authority::block_table::WalkDefs::hulls(&names())
+            .unwrap()
+            .into(),
         weather: WeatherRegistry::new(),
         passive: Default::default(),
         sites: super::sites::SiteScan::new(&names()),
