@@ -104,7 +104,8 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     // 这里和真方块比深度，不能画进它们管的范围，否则会和脚下的地面叠在一起。
     var hit = trace(at.xy, size, false);
     let reach = u.detail.x * u.field.z;
-    if (!hit.found || hit.flat_distance > reach) {
+    let outside = !hit.found || hit.flat_distance > reach;
+    if (outside) {
         if (u.rings.w > 0.) {
             hit = beyond(view_ray(at.xy, size), reach, true);
         } else {
@@ -120,7 +121,7 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     if (kept <= 0.0) { discard; }
     // 水面四周没有比它低的，擦着格边也算顶面。
     if (hit.wet) {
-        let water = under_sea(hit.cell, normalize(hit.at - u.eye.xyz));
+        let water = under_sea(hit, outside);
         let sea = vec4(through_air(water.rgb, hit), water.a);
         // 倒影里碰得到的是更高处的湖，不用给水面通道做记号。
         return Lit(select(sea, vec4<f32>(sea.rgb * kept, kept), u.eye.y < u.main_light.w), depth);
@@ -142,28 +143,6 @@ fn open_sea(at: vec2<f32>, size: vec2<f32>, reach: f32) -> Ground {
     let t = (metres(textureLoad(ground, cell, 0).rg).y - u.eye.y) / dir.y;
     if (t * flat_len < reach * 0.9) { return miss; }
     return on_water(cell, dir, flat_len, t);
-}
-
-// 透过海面看见的颜色，水面的反光和波纹由渲染器的水面通道补。a 是 -1 减去有几成像海。
-fn under_sea(cell: vec2<i32>, dir: vec3<f32>) -> vec4<f32> {
-    // 外围没有水底贴图，沿用海面的反光、波纹和深水散射。
-    if (cell.x < 0) {
-        let light = u.sky_up.rgb + u.main_light.rgb * max(u.sun.y, 0.0);
-        return vec4(deep_glow(1., vec3(1.), light), -2.);
-    }
-    let bed = textureLoad(beds, cell, 0);
-    let water = textureLoad(waters, cell, 0);
-    let tone = tone_of(water.rgb);
-    // 水面比整格低一点，见 `Inbox::sea`。
-    let deep = max(bed.a * 255.0 - 0.225, 0.0);
-    // 四周水面占到这么多开始像海，与 seas.rs 的 `SHARE` 相同。
-    let sea = smoothstep(0.55, 0.75, water.a);
-    let bent = length(dir.xz) * INTO_WATER;
-    let path = deep / sqrt(1.0 - bent * bent);
-    let extinct = extinct_in(sea, tone);
-    let lit = u.sky_up.rgb + u.main_light.rgb * max(u.sun.y, 0.0);
-    let seen = pow(bed.rgb, vec3<f32>(2.2)) * lit * exp(-extinct * (path + 0.8 * deep));
-    return vec4<f32>(seen + deep_glow(sea, tone, lit) * filled_in(extinct, path), -1.0 - sea);
 }
 
 fn view_ray(at: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
