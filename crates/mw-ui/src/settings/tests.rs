@@ -143,3 +143,11 @@ fn keep_death_history_defaults_false_toggles_and_round_trips() {
     let back = Settings::from_json(&s.to_json()).unwrap();
     assert!(back.keep_death_history);
 }
+
+#[test]
+fn occlusion_is_on_even_for_files_saved_while_it_defaulted_off() {
+    let old = Settings::from_json(r#"{"occlusion_culling": false}"#).unwrap();
+    assert!(old.occlusion_culling);
+    let off = Settings::from_json(r#"{"cull_hidden": false}"#).unwrap();
+    assert!(!off.occlusion_culling);
+}
