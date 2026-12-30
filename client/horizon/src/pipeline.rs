@@ -59,6 +59,8 @@ pub fn source(samples: u32, early: bool) -> String {
         shader
     ) + "\n"
         + include_str!("rings.wgsl")
+        + "\n"
+        + include_str!("aerial.wgsl")
 }
 
 impl Pipeline {
