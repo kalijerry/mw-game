@@ -3411,6 +3411,7 @@ dependencies = [
  "mw-casting",
  "mw-cheats",
  "mw-circuit",
+ "mw-combat",
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
