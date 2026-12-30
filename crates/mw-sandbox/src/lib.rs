@@ -23,6 +23,7 @@ pub mod cauldron;
 pub mod cave_biomes;
 mod cave_biomes_rules;
 pub mod charge;
+pub mod concrete;
 pub mod construction;
 pub mod copper_golem;
 mod copper_oxidation_rules;
@@ -83,7 +84,13 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
 /// 末尾补齐未由内置玩法包提供的工具、主题与 [`EXT_THEMES`]，已有整套工具沿用原顺序，
 /// 存在部分重名时通过 [`Catalog::append_missing`] 仅补齐缺失条目。
 pub fn append_tool_tail(catalog: &mut Catalog) -> Result<(), DataError> {
-    themes_tail::append_tool_tail(catalog)
+    append_legacy_tool_tail(catalog)?;
+    concrete::append_items(catalog)
+}
+
+/// 装配有历史编号的工具与扩展。宿主登记完旧版末尾物品后，再追加混凝土主题。
+pub fn append_legacy_tool_tail(catalog: &mut Catalog) -> Result<(), DataError> {
+    themes_tail::append_legacy_tool_tail(catalog)
 }
 
 /// 地区包在装配分片前需要遗迹材料，纯底座则在工具之后追加，保留旧编号。

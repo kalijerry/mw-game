@@ -200,13 +200,16 @@ impl PhysicsState {
                 .iter()
                 .map(|&f| (p.neighbor(f), up.is_none_or(|u| f == u)));
             for (q, may_fall) in around.chain([(p, true)]) {
-                let Some(def) = cells.block(q).and_then(|b| reg.def(b)) else {
+                let Some((block, def)) = cells
+                    .block(q)
+                    .and_then(|b| reg.def(b).map(|def| (b, def)))
+                else {
                     continue;
                 };
                 if may_fall && def.falling {
                     self.fall.gravity.insert(key_of(arr(q)));
                 }
-                if def.needs_support {
+                if def.needs_support || cells.water_contact_product(block).is_some() {
                     self.fall.support.insert(key_of(arr(q)));
                 }
             }

@@ -71,7 +71,7 @@ impl PhysicsState {
                 if def.falling {
                     self.fall.gravity.insert(key);
                 }
-                if def.needs_support {
+                if def.needs_support || cells.water_contact_product(b).is_some() {
                     self.fall.support.insert(key);
                 }
             });

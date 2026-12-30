@@ -1,0 +1,8 @@
+{
+  "base:concrete_pink": {
+    "faces": {
+      "all": "concrete_pink"
+    },
+    "model": "faces"
+  }
+}
