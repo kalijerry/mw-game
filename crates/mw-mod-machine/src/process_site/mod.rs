@@ -4,6 +4,7 @@
 //! 依赖方向：`mw-world` / `mw-structure` / `mw-machine` / `mw-power` ← `mw-mod-machine`
 //! ← `mw-factory-host`；口位与控制器之间按游戏时间每 100 毫秒搬运一次，每批货只归属一处。
 
+mod particle_array;
 mod relink;
 mod save;
 mod specs;

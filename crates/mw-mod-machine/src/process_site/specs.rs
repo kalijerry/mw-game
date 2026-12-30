@@ -3,6 +3,7 @@
 //! 新接入一座工艺结构只需：新增蓝图文件、新增规则模块定义 [`ProcessSpec`]、
 //! 在 [`PROCESS_SPECS`] 末尾加一行登记。
 
+use super::particle_array::PARTICLE_ARRAY_SPEC;
 use mw_machine::MachineKind;
 use mw_structure::process_sample_blueprint::{PROCESS_SAMPLE_CTRL, PROCESS_SAMPLE_ID};
 
@@ -97,4 +98,4 @@ pub const SAMPLE_SPEC: ProcessSpec = ProcessSpec {
 };
 
 /// 宿主自动安装的工艺结构清单；新结构在此追加一行。
-pub const PROCESS_SPECS: &[ProcessSpec] = &[SAMPLE_SPEC];
+pub const PROCESS_SPECS: &[ProcessSpec] = &[SAMPLE_SPEC, PARTICLE_ARRAY_SPEC];
