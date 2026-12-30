@@ -27,31 +27,16 @@ fn walk_grid_reflection_bricks(start: vec3<f32>, dir: vec3<f32>, wide: f32, reac
         } else {
             let coarse = (v & vec3(15)) >> vec3<u32>(2u);
             let bit = u32(coarse.x + coarse.z * 4 + coarse.y * 16);
-            size = 4;
-            if (entry.mask[bit >> 5u] & (1u << (bit & 31u))) != 0u {
-                let word = grid_cells[GRID_REFLECTION_BRICK_START + slot * 16 + i32(bit >> 2u)];
-                let bricks = word >> ((bit & 3u) * 8u);
-                let coarse_world = v & vec3(-4);
-                loop {
-                    let fine = (v >> vec3<u32>(1u)) & vec3(1);
-                    let index = u32(fine.x + fine.z * 2 + fine.y * 4);
-                    if (bricks & (1u << index)) != 0u {
-                        let l = v & vec3(15);
-                        let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, entry.mask.z != 0u);
-                        let side = grid_step_side(each, d, t);
-                        // REFLECTION_BRICK_HIT
-                    }
-                    // 沿用逐格边界，包括近棱时的 epsilon 取样、停滞和步数耗尽。
-                    each = (vec3<f32>(v - base) + ahead - o) * inv;
-                    t = max(min(each.x, min(each.y, each.z)), t);
-                    i += 1;
-                    if t > reach || i >= limit { break; }
-                    v = base + vec3<i32>(floor(o + d * (t + GRID_STEP_EPS)));
-                    if any((v & vec3(-4)) != coarse_world) { break; }
-                    if all(v == lamp) { return met; }
-                }
-                if t > reach { break; }
-                continue;
+            let word = grid_cells[GRID_REFLECTION_BRICK_START + slot * 16 + i32(bit >> 2u)];
+            let bricks = (word >> ((bit & 3u) * 8u)) & 255u;
+            // 字节是否为空等价于原 4³ 摘要。非空小块仍按逐格边界和预算推进。
+            size = select(1, 4, bricks == 0u);
+            let index = u32((v.x >> 1) & 1) | u32(v.z & 2) | u32((v.y & 2) << 1);
+            if (bricks & (1u << index)) != 0u {
+                let l = v & vec3(15);
+                let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, entry.mask.z != 0u);
+                let side = grid_step_side(each, d, t);
+                // REFLECTION_BRICK_HIT
             }
         }
         let low = vec3<f32>((v & vec3(-size)) - base);

@@ -1,5 +1,5 @@
 //! 保守标记倒影射线可能碰到的 2×2×2 细砖。每槽位只占 64 字节。
-use super::{bricks, upload::changed_span, CELLS, CELL_BYTES, SHAPED, SLOTS};
+use super::{bricks, occupied, upload::changed_span, CELLS, CELL_BYTES, SHAPED, SLOTS};
 use std::{ffi::OsStr, sync::OnceLock};
 use wgpu::{Device, Limits};
 
@@ -61,16 +61,32 @@ fn can_hit(cell: u32) -> bool {
 }
 
 pub(super) fn occupancy_changed(old: &[u32], new: &[u32]) -> bool {
-    old.iter().zip(new).any(|(&a, &b)| can_hit(a) != can_hit(b))
+    old.iter()
+        .zip(new)
+        .any(|(&a, &b)| occupied(a) != occupied(b) || can_hit(a) != can_hit(b))
 }
 
 fn mask(cells: &[u32; CELLS]) -> Mask {
     let mut mask = [0; WORDS];
-    for (i, _) in cells.iter().enumerate().filter(|(_, &cell)| can_hit(cell)) {
+    let mut material_coarse = 0u64;
+    let mut shape_coarse = 0u64;
+    for (i, &cell) in cells.iter().enumerate().filter(|(_, &cell)| can_hit(cell)) {
         let (x, z, y) = (i & 15, (i >> 4) & 15, i >> 8);
         let coarse = x / 4 + z / 4 * 4 + y / 4 * 16;
         let fine = (x >> 1 & 1) + (z >> 1 & 1) * 2 + (y >> 1 & 1) * 4;
         mask[coarse / 4] |= 1 << (coarse % 4 * 8 + fine);
+        if occupied(cell) {
+            material_coarse |= 1 << coarse;
+        } else {
+            shape_coarse |= 1 << coarse;
+        }
+    }
+    // 粗块判空沿用 summary：只有材质能让整个 4³ 小块进入逐格查询。
+    let mut shape_only = shape_coarse & !material_coarse;
+    while shape_only != 0 {
+        let coarse = shape_only.trailing_zeros() as usize;
+        mask[coarse / 4] &= !(255 << (coarse % 4 * 8));
+        shape_only &= shape_only - 1;
     }
     mask
 }
@@ -78,7 +94,7 @@ fn mask(cells: &[u32; CELLS]) -> Mask {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grid::{cell, links, LAMP_ONLY, LEAFY, SPRIG, WATER};
+    use crate::grid::{cell, links, summary, LAMP_ONLY, LEAFY, SPRIG, WATER};
 
     #[test]
     fn requires_opt_in_and_capacity_after_lighting_bricks() {
@@ -109,12 +125,49 @@ mod tests {
         ] {
             cells[offset] = value;
         }
+        cells[4] = SHAPED;
         cells[CELLS - 1] = cell(2, 0, 0) | SHAPED | links(63);
         cells[3 + 12 * 16 + 9 * 256] = cell(0, 15, 15) | WATER | SPRIG;
         let mut expected = [0; WORDS];
         expected[0] = 0b0001_0111;
         expected[WORDS - 1] = 1 << 31;
         assert_eq!(mask(&cells), expected);
+    }
+
+    #[test]
+    fn packed_coarse_bytes_match_the_existing_material_summary() {
+        let mut cells = [0; CELLS];
+        for coarse in 0..64 {
+            let (x, z, y) = (coarse % 4 * 4, coarse / 4 % 4 * 4, coarse / 16 * 4);
+            let first = x + z * 16 + y * 256;
+            cells[first] = SHAPED;
+            if coarse % 3 == 1 || coarse == 63 {
+                cells[first + 2] = cell(1, 0, 0);
+            }
+        }
+        let bytes = mask(&cells).map(u32::to_le_bytes);
+        let active = bytes
+            .as_flattened()
+            .iter()
+            .enumerate()
+            .fold(0u64, |bits, (i, &byte)| bits | (u64::from(byte != 0) << i));
+        assert_eq!(active, summary(&cells).1);
+    }
+
+    #[test]
+    fn changing_last_material_updates_the_coarse_byte_even_if_shape_remains() {
+        let mut masks = ReflectionBricks {
+            sent: vec![[0; WORDS]],
+        };
+        let mut cells = [0; CELLS];
+        cells[0] = SHAPED;
+        let solid = cell(1, 0, 0);
+        assert!(occupancy_changed(&[SHAPED], &[solid]));
+        assert!(occupancy_changed(&[solid], &[SHAPED]));
+        cells[2] = solid;
+        masks.update(0, &cells, |_, words| assert_eq!(words, [3]));
+        cells[2] = SHAPED;
+        masks.update(0, &cells, |_, words| assert_eq!(words, [0]));
     }
 
     #[test]
