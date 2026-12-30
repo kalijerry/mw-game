@@ -99,3 +99,27 @@ fn scene_only_actions_are_seen_only_in_their_scene() {
     // 按着 F3 时别的键照常。
     assert_eq!(hit("KeyW", &debug), Some(Action::Forward));
 }
+
+#[test]
+fn quick_zoom_tracks_the_pressed_binding_until_release() {
+    let mut binds = KeyBinds::default();
+    let raw = KeyCode::Comma;
+    let fly = (Scene::Flight, true);
+    assert_eq!(go(&binds, raw), Some(QUICK_ZOOM_KEY));
+    assert_eq!(translate(&binds, raw, "Comma", &fly), Some(QUICK_ZOOM_KEY));
+    assert_eq!(
+        pointer_action(&binds, "MouseRight", &fly),
+        Some(Action::Use)
+    );
+
+    let mut input = InputState::default();
+    input.press(raw, QUICK_ZOOM_KEY);
+    binds.rebind(Action::QuickZoom, "Period");
+    assert_eq!(go(&binds, raw), Some(raw));
+    assert_eq!(go(&binds, KeyCode::Period), Some(QUICK_ZOOM_KEY));
+    assert_eq!(input.held_event(raw, false, false), Some(QUICK_ZOOM_KEY));
+
+    input.press(KeyCode::Period, QUICK_ZOOM_KEY);
+    input.clear();
+    assert_eq!(input.held_event(KeyCode::Period, true, true), None);
+}

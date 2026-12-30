@@ -8,6 +8,9 @@ use winit::keyboard::KeyCode;
 mod state;
 pub use state::InputState;
 
+/// 快捷望远翻译后的内部键，和玩家绑定的实体键分开。
+pub(super) const QUICK_ZOOM_KEY: KeyCode = KeyCode::F14;
+
 /// 动作原本认的键。攻击和使用没有键盘原键，由鼠标路径处理。
 pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
     const DIGITS: [KeyCode; 9] = [
@@ -64,6 +67,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::MapZoomOut => KeyCode::KeyO,
         Action::MapInfo => KeyCode::KeyY,
         Action::FlySpeed => KeyCode::KeyX,
+        Action::QuickZoom => QUICK_ZOOM_KEY,
         // 下面这些没有原键，按动作直接执行。
         Action::SelectClear
         | Action::BlueprintRotate
