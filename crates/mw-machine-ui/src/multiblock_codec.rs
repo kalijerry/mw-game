@@ -48,7 +48,12 @@ pub enum CodecError {
     /// 字符串不是合法 UTF-8。
     InvalidUtf8(&'static str),
     /// 校验和不匹配。
-    ChecksumMismatch { expected: u32, actual: u32 },
+    ChecksumMismatch {
+        /// 载荷尾部记录的期望校验和。
+        expected: u32,
+        /// 按载荷主体重新计算的实际校验和。
+        actual: u32,
+    },
 }
 
 /// 多方块平行扩容的紧凑配置载荷。

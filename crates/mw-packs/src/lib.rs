@@ -230,6 +230,7 @@ pub use site_page::{
     haul_page,
     launch_page,
     lone_page,
+    open_door_cell,
     park_page,
     piece_page,
     plant_page,

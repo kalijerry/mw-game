@@ -2,7 +2,7 @@
 
 use super::service::AuthorityConfig;
 use anyhow::{anyhow, ensure, Context, Result};
-use mw_pack_host::{profile_packs, ACTIVE_KEY};
+use mw_pack_host::{profile_packs, validate_pack_groups, ACTIVE_KEY};
 use mw_packs::Edition;
 use mw_runtime::{
     resolve_packs, MissingPackPolicy, PackError, PackPlan, PackRequirements, SavedPacks, World,
@@ -82,7 +82,7 @@ impl Resolved {
                         e => anyhow!("authority pack compatibility error: {e:?}"),
                     })?;
             }
-            validate_groups(&plan)?;
+            validate_pack_groups(|id| plan.contains(id))?;
         }
         cfg.server_packs.arrange(&plan);
         let mut history = SavedPacks::default();
@@ -123,21 +123,6 @@ impl Resolved {
         }
         Ok(self.has_runtime)
     }
-}
-
-// 桌面工厂是一组固定的玩法包，库网配方必须有该组合。不能发布客户端无法装配的半组。
-pub(super) fn validate_groups(plan: &PackPlan) -> Result<()> {
-    let factory = mw_pack_host::FACTORY_PACKS;
-    let count = factory.iter().filter(|id| plan.contains(id)).count();
-    ensure!(
-        count == 0 || count == factory.len(),
-        "服务端工厂玩法包清单不完整"
-    );
-    ensure!(
-        !plan.contains("vault") || count == factory.len(),
-        "库网玩法包 vault 需要工厂"
-    );
-    Ok(())
 }
 
 /// 由原有存档批次一起提交，禁止先单独切换元数据。
