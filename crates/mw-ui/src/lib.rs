@@ -16,6 +16,7 @@ mod casting_screen;
 pub mod combat_hud;
 pub(crate) mod console_frame;
 pub(crate) mod console_picker;
+pub mod craft_station_view;
 pub mod creative_screen;
 pub mod diet_panel;
 mod disposal_screen;
