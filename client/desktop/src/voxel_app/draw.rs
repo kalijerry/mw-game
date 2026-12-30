@@ -45,6 +45,9 @@ impl Play {
         self.on_life(&out, dt);
         #[cfg(feature = "trials")]
         self.step_tour(std::time::Duration::from_secs_f32(dt));
+        let (g, peers, p) = (&mut self.game, &self.peers, &mut self.particles);
+        self.moving
+            .step_drops(g, p, dt, |game, id| peers.chest_of(game, id));
         timed("fx", || self.show_fx(&out, dt));
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
