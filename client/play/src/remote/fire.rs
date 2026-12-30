@@ -32,9 +32,9 @@ impl VoxelGame {
         });
         let plate = held_key == Some(STREAK_PLATE);
         #[cfg(feature = "factory")]
-        let extractor = block_name.zip(held_key).is_some_and(|(block, item)| {
-            mw_factory_host::is_deposit_extractor_tool(block, item)
-        });
+        let extractor = block_name
+            .zip(held_key)
+            .is_some_and(|(block, item)| mw_factory_host::is_deposit_extractor_tool(block, item));
         #[cfg(not(feature = "factory"))]
         let extractor = false;
         if !(plate || fire_op || extractor) {

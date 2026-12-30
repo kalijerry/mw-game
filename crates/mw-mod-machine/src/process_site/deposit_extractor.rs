@@ -103,7 +103,10 @@ impl Tower {
     }
 
     fn next_item(&self, machine: &Machine, medium: Option<u32>) -> Option<(ItemId, bool)> {
-        let focused = self.focused.next_item().filter(|_| has_medium(machine, medium));
+        let focused = self
+            .focused
+            .next_item()
+            .filter(|_| has_medium(machine, medium));
         let item = focused.or_else(|| self.ordinary.next_item())?;
         Some((item, focused.is_some()))
     }
@@ -153,7 +156,8 @@ impl Tower {
                 return;
             };
             let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
-            if !matches!(tank.contents(), Some((id, ml)) if Some(id) == medium && ml >= MEDIUM_PER_BLOCK_ML) {
+            if !matches!(tank.contents(), Some((id, ml)) if Some(id) == medium && ml >= MEDIUM_PER_BLOCK_ML)
+            {
                 return;
             }
             tank.drain(MEDIUM_PER_BLOCK_ML);
@@ -173,7 +177,9 @@ fn boosted(cycle: &Cycle, focus: Option<ItemId>) -> Result<Cycle, &'static str> 
     };
     let mut weights = cycle.components().to_vec();
     if let Some((_, weight)) = weights.iter_mut().find(|(id, _)| *id == focus) {
-        *weight = weight.checked_add(MEDIUM_WEIGHT).ok_or("矿床成分权重无效")?;
+        *weight = weight
+            .checked_add(MEDIUM_WEIGHT)
+            .ok_or("矿床成分权重无效")?;
     }
     Cycle::new(weights).ok_or("矿床成分权重无效")
 }
@@ -210,11 +216,7 @@ impl ProcessSite {
         let parts = round(&kinds, &vec![true; kinds.len()], None);
         let parts = parts
             .into_iter()
-            .map(|(name, weight)| {
-                resolve(&name)
-                    .map(|id| (id, weight))
-                    .ok_or("矿石未登记")
-            })
+            .map(|(name, weight)| resolve(&name).map(|id| (id, weight)).ok_or("矿石未登记"))
             .collect::<Result<Vec<_>, _>>()?;
         let mut state = self.shared.write().unwrap_or_else(|e| e.into_inner());
         let tower = state
@@ -248,7 +250,10 @@ impl Unit {
         medium: Option<u32>,
         grants: &mut impl Iterator<Item = Power>,
     ) {
-        let plan = self.extractor.as_ref().and_then(|tower| tower.plan(self, medium));
+        let plan = self
+            .extractor
+            .as_ref()
+            .and_then(|tower| tower.plan(self, medium));
         let Some(tower) = &mut self.extractor else {
             return;
         };

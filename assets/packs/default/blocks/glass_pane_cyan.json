@@ -1,0 +1,60 @@
+{
+  "base:glass_pane_cyan": {
+    "faces": {
+      "all": "glass_cyan"
+    },
+    "inside": {
+      "tint": "#58c4c4"
+    },
+    "joins": "line",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_cyan",
+            "east": "glass_cyan",
+            "north": "glass_cyan",
+            "south": "glass_cyan",
+            "up": "glass_edge_cyan",
+            "west": "glass_cyan"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_cyan",
+            "east": "glass_cyan",
+            "north": "glass_cyan",
+            "south": "glass_cyan",
+            "up": "glass_edge_cyan",
+            "west": "glass_cyan"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}

@@ -44,9 +44,9 @@ impl AuthorityState {
 }
 
 mod beams;
-mod deposit_extractor;
 mod build;
 mod build_post;
+mod deposit_extractor;
 mod dim_build;
 mod dim_new;
 mod dim_slot;

@@ -10,7 +10,9 @@ impl Tower {
         for &(item, weight) in self.ordinary.components() {
             writer.u32(item).u32(weight);
         }
-        writer.u32(self.ordinary.cursor()).u32(self.focused.cursor());
+        writer
+            .u32(self.ordinary.cursor())
+            .u32(self.focused.cursor());
         match self.focus {
             None => writer.u8(0),
             Some(item) => writer.u8(1).u32(item),

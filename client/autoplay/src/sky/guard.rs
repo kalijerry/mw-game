@@ -1,12 +1,10 @@
 //! 守住岛：崖边蹲着走，打架不跳不冲，岛身不挖。
 
+use super::plan::is_protected_floor_block;
 use crate::bot::Bot;
 use crate::diary::Doing;
 use mw_player::FrameInput;
 use mw_world::BlockPos;
-
-/// 岛面那一层，这一层和往下是立脚地。
-const FLOOR: i64 = 64;
 
 impl Bot {
     /// 蹲着走不出边；打架时的起跳和冲刺带着惯性，崖边收不住。
@@ -26,8 +24,8 @@ impl Bot {
         input
     }
 
-    /// 挖了就在脚下开洞的岛身。
+    /// 挖了就在脚下开洞的岛身或扩建台面底板。
     pub(crate) fn holds_island(&self, at: BlockPos) -> bool {
-        self.sky && at.y <= FLOOR && matches!(self.name(at), "base:grass" | "base:dirt")
+        is_protected_floor_block(self.sky, at.y, self.name(at))
     }
 }

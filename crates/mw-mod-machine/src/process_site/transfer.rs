@@ -22,18 +22,19 @@ pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
 impl PowerClient for ProcessClient {
     fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        state
-            .units
-            .values()
-            .filter_map(|unit| unit.extractor_request(state.extractor_medium))
-            .collect()
+        let request = |unit: &Unit| unit.extractor_request(state.extractor_medium);
+        state.units.values().filter_map(request).collect()
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
-        let transfer = state.units.values().any(|u| u.formed)
-            .then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
-        state.units.values().filter_map(|u| u.extractor_event(now_ms)).chain(transfer).min()
+        let active = state.units.values().any(|u| u.formed);
+        let transfer = active.then(|| (now_ms / PROCESS_PERIOD_MS + 1) * PROCESS_PERIOD_MS);
+        let events = state
+            .units
+            .values()
+            .filter_map(|u| u.extractor_event(now_ms));
+        events.chain(transfer).min()
     }
 
     fn deliver(&mut self, now_ms: u64) {

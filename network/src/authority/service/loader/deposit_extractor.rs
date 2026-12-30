@@ -4,7 +4,8 @@ use super::Loader;
 use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_packs::survey::{
-    deposit_view, DepositInfo, DepositSurveyWorld, FieldInfo, Layer, SiteKey, SiteKind, DETECTOR_RANGE,
+    deposit_view, DepositInfo, DepositSurveyWorld, FieldInfo, Layer, SiteKey, SiteKind,
+    DETECTOR_RANGE,
 };
 use mw_sandbox::mapping::drop_for_block;
 use mw_world::BlockRegistry;
@@ -57,8 +58,9 @@ impl Loader {
             drop_for_block(items, &self.registry.def(*mapped)?.name)
         };
         let kinds = gen.deposits.kinds();
-        let deposits =
-            anchors.into_iter().filter_map(|d| {
+        let deposits = anchors
+            .into_iter()
+            .filter_map(|d| {
                 let k = kinds.get(d.kind)?;
                 let center = [d.x, d.y, d.z];
                 let components = std::iter::once(k.main)
@@ -78,7 +80,8 @@ impl Loader {
                     root: center,
                 };
                 Some((center, (d.kind, info)))
-            }).collect();
+            })
+            .collect();
         let sample = Sample(deposits);
         let mut survey = Layer::default();
         survey.scan_into(&sample, 2, at, now_ms);
@@ -95,7 +98,8 @@ impl Loader {
             }
         }
         Some(
-            known.into_iter()
+            known
+                .into_iter()
                 .map(|(kind, parts)| (kind.to_string(), parts))
                 .collect(),
         )

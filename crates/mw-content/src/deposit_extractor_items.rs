@@ -2,7 +2,7 @@
 
 use crate::whole_machines::{Entry, Topic};
 
-const PARTS: &[Entry] = &[
+const PARTS: [Entry; 3] = [
     (
         "extractor_controller",
         "地壳萃取塔控制器",
@@ -15,7 +15,12 @@ const PARTS: &[Entry] = &[
     (
         "extractor_casing_t6",
         "萃取塔塔架节",
-        &[("plate_platinum", 4), ("gear_platinum", 2), ("shell_t7", 1)],
+        &[
+            ("plate_platinum", 3),
+            ("plate_tungsten", 1),
+            ("gear_platinum", 2),
+            ("shell_t7", 1),
+        ],
     ),
     (
         "extractor_drill_head",
@@ -29,7 +34,7 @@ const PARTS: &[Entry] = &[
 ];
 
 pub(crate) const TOPIC: Topic = Topic {
-    machines: PARTS,
+    machines: &PARTS,
     goods: &[],
     uses: &[],
 };

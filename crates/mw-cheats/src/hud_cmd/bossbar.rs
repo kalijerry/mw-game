@@ -261,6 +261,10 @@ impl BossBarRegistry {
             .filter(|bar| bar.visible_to(target))
             .collect()
     }
+
+    pub(crate) fn bars(&self) -> &BTreeMap<String, BossBar> {
+        &self.bars
+    }
 }
 
 fn validate_id(raw: &str, kind: &str) -> Result<(), HudCmdError> {

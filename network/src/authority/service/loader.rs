@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+mod deposit_extractor;
 #[cfg(test)]
 mod home_ores_tests;
-mod deposit_extractor;
 mod names;
 mod presets;
 mod rare;
