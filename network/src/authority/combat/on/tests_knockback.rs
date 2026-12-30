@@ -92,7 +92,9 @@ pub(super) fn make_authority() -> (
         last_ms: 0,
         hits: VecDeque::new(),
         flags: flag_table(&names).unwrap(),
-        hulls: crate::authority::block_table::WalkDefs::hulls(&names).unwrap(),
+        hulls: crate::authority::block_table::WalkDefs::hulls(&names)
+            .unwrap()
+            .into(),
         weather: WeatherRegistry::new(),
         passive: BTreeSet::new(),
         sites: super::sites::SiteScan::new(&names),

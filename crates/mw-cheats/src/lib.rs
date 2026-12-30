@@ -18,7 +18,7 @@ pub mod func_sched;
 mod gamerule;
 mod hud_cmd;
 mod parse;
-mod scoreboard;
+pub mod scoreboard;
 mod selector;
 pub mod server_ops;
 mod teams;

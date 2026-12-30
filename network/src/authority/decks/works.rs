@@ -24,13 +24,16 @@ impl Decks {
 }
 
 impl AuthorityState {
-    /// 载具和大环上的方块定义：在物理用的那份之外，还认得玩法包的方块。
+    /// 载具和大环上的方块定义：在物理用的那份之外，还认得玩法包的方块，跨维度共用。
     pub(in crate::authority) fn deck_blocks(&mut self) -> Result<Arc<PhysicsBlocks>> {
-        if let Some(blocks) = &self.decks.blocks {
-            return Ok(blocks.clone());
+        if let Some(blocks) = &self.catalog.deck_blocks {
+            return Ok(Arc::clone(blocks));
         }
-        let built = PhysicsBlocks::build_with(&self.catalog.block_names, Some(packs()?))?;
-        Ok(self.decks.blocks.insert(Arc::new(built)).clone())
+        let built = Arc::new(PhysicsBlocks::build_with(
+            &self.catalog.block_names,
+            Some(packs()?),
+        )?);
+        Ok(Arc::clone(self.catalog.deck_blocks.insert(built)))
     }
 
     /// 车上全部设备的口袋，运转的和停工的都算。

@@ -3,12 +3,13 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use mw_sandbox::{builtin, THEMES};
+use mw_sandbox::{builtin, EXT_THEMES, THEMES};
 use serde_json::Value;
 
 fn parsed() -> Vec<(&'static str, Value)> {
     THEMES
         .iter()
+        .chain(EXT_THEMES)
         .map(|(name, data)| (*name, serde_json::from_str(data).unwrap()))
         .collect()
 }
@@ -38,7 +39,11 @@ fn every_theme_file_is_listed() {
         .unwrap()
         .map(|f| f.unwrap().file_name().into_string().unwrap())
         .collect();
-    let listed: BTreeSet<_> = THEMES.iter().map(|(n, _)| format!("{n}.json")).collect();
+    let listed: BTreeSet<_> = THEMES
+        .iter()
+        .chain(EXT_THEMES)
+        .map(|(n, _)| format!("{n}.json"))
+        .collect();
     assert_eq!(on_disk, listed, "新主题文件要在 src/themes.rs 里登记");
 }
 
