@@ -6,6 +6,7 @@
 @group(0) @binding(10) var<storage, read> was: array<vec4<f32>>;
 @group(0) @binding(11) var<storage, read> merged: array<vec4<f32>>;
 @group(0) @binding(12) var<storage, read_write> lit: array<vec4<f32>>;
+@group(0) @binding(19) var<storage, read> terms: FrameTerms;
 
 // 平时每帧留多少旧值。
 const STEADY = 0.9;
@@ -21,17 +22,8 @@ fn mark_of(v: vec3<i32>) -> f32 {
     return f32(mark % 251u);
 }
 
-// 一个方向格里的平均天光。
-fn flat_sky(d: u32) -> vec3<f32> {
-    let cell = vec2<u32>(d % 8u, d / 8u) * 2u;
-    var sum = vec3<f32>(0.0);
-    for (var k = 0u; k < 4u; k++) {
-        sum += sky_from(direction(1u, cell + vec2<u32>(k & 1u, k >> 1u)));
-    }
-    return sum * 0.25;
-}
-
 fn before(v: vec3<i32>) -> u32 {
+    if (u.limits.z == 0u) { return NONE; }
     let key = probe_key(v);
     var slot = home(key);
     for (var i = 0u; i < 24u; i++) {
@@ -46,22 +38,8 @@ fn before(v: vec3<i32>) -> u32 {
     return NONE;
 }
 
-fn axis(f: u32) -> vec3<f32> {
-    let toward = select(-1.0, 1.0, (f & 1u) == 0u);
-    return toward * vec3<f32>(vec3<u32>(f / 2u) == vec3<u32>(0u, 1u, 2u));
-}
-
-// 一组探针共用 32 个方向的天光。只让前 32 个线程算，尾组也全员过栅栏。
-var<workgroup> skies: array<vec3<f32>, 32>;
-var<workgroup> directions: array<vec3<f32>, 32>;
-
 @compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
-    if (lane < 32u) {
-        skies[lane] = flat_sky(lane);
-        directions[lane] = direction(0u, vec2<u32>(lane % 8u, lane / 8u));
-    }
-    workgroupBarrier();
+fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let probe = id.x;
     let info = probes[probe];
     if (info.w == 0) {
@@ -71,8 +49,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_
     var sum: array<vec4<f32>, 6>;
     for (var d = 0u; d < 32u; d++) {
         let v = merged[probe * 32u + d];
-        let extra = v.rgb - skies[d] * level * level;
-        let dir = directions[d];
+        let extra = v.rgb - terms.skies[d].rgb * level * level;
+        let dir = terms.directions[d].xyz;
         for (var f = 0u; f < 6u; f++) {
             let toward = select(-1.0, 1.0, (f & 1u) == 0u);
             let w = max(0.0, dir[f / 2u] * toward) * v.a;
@@ -90,7 +68,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_
     for (var f = 0u; f < 6u; f++) {
         var light = vec3<f32>(0.0);
         if (sum[f].a > 0.0) {
-            light = max(sum[f].rgb / sum[f].a + sky_on(axis(f)) * level * level, vec3<f32>(0.0));
+            light = max(sum[f].rgb / sum[f].a + terms.axes[f].rgb * level * level, vec3<f32>(0.0));
         }
         if (old != NONE) {
             // 这一帧没有射线落到这个朝向时沿用旧值。

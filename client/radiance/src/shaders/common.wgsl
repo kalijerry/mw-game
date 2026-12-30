@@ -11,7 +11,7 @@ struct Frame {
     prev_eye: vec4<f32>,
     sun_color: vec4<f32>,
     sky: array<vec4<f32>, 9>, // 天光球谐系数
-    limits: vec4<u32>,        // x 受光贴图缩小几倍，y 一条射线最多走几步，zw 不用
+    limits: vec4<u32>,        // x 受光贴图缩小几倍，y 一条射线最多走几步，z 历史可用，w 更新天光表
 }
 @group(0) @binding(0) var<uniform> u: Frame;
 
@@ -25,6 +25,17 @@ fn reach(c: u32) -> f32 { return 1.6 * f32(1u << (2u * c)); }
 const NONE = 0xffffffffu;
 // 超过这个距离不再算间接光。
 const RANGE = 48.0;
+
+struct FrameTerms {
+    skies: array<vec4<f32>, 32>,
+    directions: array<vec4<f32>, 32>,
+    axes: array<vec4<f32>, 6>,
+}
+
+fn axis(f: u32) -> vec3<f32> {
+    let toward = select(-1.0, 1.0, (f & 1u) == 0u);
+    return toward * vec3<f32>(vec3<u32>(f / 2u) == vec3<u32>(0u, 1u, 2u));
+}
 
 fn spacing(c: u32) -> f32 { return f32(1u << c); }
 fn dirs(c: u32) -> u32 { return 32u << (2u * c); }

@@ -15,6 +15,16 @@ pub const PROBES_0: u32 = 16384;
 /// 三级探针上限之和。
 const PROBES: u64 = 16384 + 4096 + 1024;
 
+type Sky = [[f32; 4]; 9];
+
+fn refresh_sky(last: &mut Option<Sky>, sky: &Sky) -> bool {
+    if last.as_ref() == Some(sky) {
+        return false;
+    }
+    *last = Some(*sky);
+    true
+}
+
 /// 全局量，布局与 `common.wgsl` 的 `Frame` 一致。
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -30,8 +40,8 @@ struct Uniforms {
     prev_eye: [f32; 4],
     sun_color: [f32; 4],
     /// 天光球谐系数。
-    sky: [[f32; 4]; 9],
-    /// 受光贴图缩小几倍，一条射线最多走几步，后两个不用。
+    sky: Sky,
+    /// 受光贴图缩小几倍，一条射线最多走几步，能否复用历史，是否更新天光表。
     limits: [u32; 4],
 }
 
@@ -62,6 +72,15 @@ impl Camera {
         }
     }
 
+    /// 键按 1024 格循环，远距离传送不能把同键的旧探针当作本地受光。
+    /// 两端各 48 格可见范围，加上 25.6 格反弹和取整，单轴相隔超过 128 格必不相交。
+    pub fn history(self, last: Self) -> Option<Self> {
+        let last = last.seen_from(self.origin);
+        (0..3)
+            .all(|i| (self.eye[i] - last.eye[i]).abs() <= 128.)
+            .then_some(last)
+    }
+
     /// 换成减去 `origin` 的坐标，渲染原点挪动的那一帧才对得上。
     /// 探针的键按 1024 格循环，能整除原点的步长，不用跟着换。
     pub fn seen_from(mut self, origin: [i64; 2]) -> Self {
@@ -90,6 +109,10 @@ pub struct Buffers {
     pub near: Buffer,
     /// 按探针数写出的派发大小。
     pub args: Buffer,
+    /// 各方向的天光和积分方向，供本帧所有探针共用。
+    pub frame_terms: Buffer,
+    /// 方向表只依赖这九个系数，和相机、探针、灯光无关。
+    last_sky: Option<Sky>,
 }
 
 impl Buffers {
@@ -124,24 +147,29 @@ impl Buffers {
             near: store("radiance near", PROBES * 8 * 4),
             args: make(
                 "radiance args",
-                6 * 12,
+                7 * 12,
                 BufferUsages::STORAGE | BufferUsages::INDIRECT,
             ),
+            frame_terms: store("radiance frame terms", (32 * 2 + 6) * 16),
+            last_sky: None,
         }
     }
 
     /// 写全局量并清掉每帧重建的缓冲。
     pub fn begin(
-        &self,
+        &mut self,
         queue: &Queue,
         encoder: &mut CommandEncoder,
         geometry: &GeometryInputs<'_>,
-        (frame, previous): (u32, Camera),
+        (frame, history): (u32, Option<Camera>),
         detail: Detail,
     ) {
         let (scene, day) = (&geometry.frame, geometry.daylight);
         // 命中点大多在画面外，查不到云影图，阳光按平均云量算。
         let sun = day.main_on_average();
+        let previous = history.unwrap_or_else(|| Camera::of(scene));
+        let sky = day.sky.map(|c| c.extend(0.).to_array());
+        let refresh = refresh_sky(&mut self.last_sky, &sky);
         let uniforms = Uniforms {
             eye_proj: scene.eye_proj.to_cols_array(),
             inv_eye_proj: scene.eye_proj.inverse().to_cols_array(),
@@ -153,8 +181,13 @@ impl Buffers {
             prev_eye_proj: previous.eye_proj,
             prev_eye: previous.eye,
             sun_color: sun.extend(0.).to_array(),
-            sky: day.sky.map(|c| c.extend(0.).to_array()),
-            limits: [detail.shrink, detail.steps, 0, 0],
+            sky,
+            limits: [
+                detail.shrink,
+                detail.steps,
+                u32::from(history.is_some()),
+                u32::from(refresh),
+            ],
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
         // 新缓冲初值为零，以后合并时顺手清掉收到过射线的方向格。
@@ -186,6 +219,42 @@ mod tests {
         };
         assert_eq!(last.seen_from([0, 4096]).eye, last.eye);
         assert_eq!(last.seen_from([4096, 0]).eye, [2104., 70., 4086., 0.]);
+    }
+
+    #[test]
+    fn history_checks_world_displacement_before_using_periodic_keys() {
+        let last = Camera {
+            eye_proj: [0.; 16],
+            eye: [4095., 64., 0., 0.],
+            origin: [0, 0],
+        };
+        let mut now = Camera {
+            eye: [0., 64., 0., 0.],
+            origin: [4096, 0],
+            ..last
+        };
+        assert_eq!(now.history(last).unwrap().eye[0], -1.);
+        now.eye[0] = 1023.;
+        assert!(now.history(last).is_none());
+        now.eye[0] = -1.;
+        now.eye[1] += 1024.;
+        assert!(now.history(last).is_none());
+    }
+
+    #[test]
+    fn sky_reuse_requires_all_bands_to_match() {
+        let mut last = None;
+        let mut sky = [[0.; 4]; 9];
+        assert!(refresh_sky(&mut last, &sky));
+        assert!(!refresh_sky(&mut last, &sky));
+        for band in 0..9 {
+            for channel in 0..3 {
+                sky[band][channel] = f32::EPSILON;
+                assert!(refresh_sky(&mut last, &sky));
+                assert!(!refresh_sky(&mut last, &sky));
+            }
+        }
+        assert!(refresh_sky(&mut last, &[[0.; 4]; 9]));
     }
 
     #[test]

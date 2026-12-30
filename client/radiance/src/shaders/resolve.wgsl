@@ -43,6 +43,7 @@ fn gather(s: Surface) -> Gathered {
 
 // 上一帧同一个表面点的值；距离对不上的邻居不用。a 是用上的权重。
 fn before(at: vec3<f32>) -> vec4<f32> {
+    if (u.limits.z == 0u) { return vec4<f32>(0.0); }
     let clip = u.prev_eye_proj * vec4<f32>(at - u.prev_eye.xyz, 1.0);
     if (clip.w <= 0.0) {
         return vec4<f32>(0.0);
