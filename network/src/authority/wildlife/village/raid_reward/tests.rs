@@ -42,7 +42,9 @@ fn won_raid() -> VillageRaidSnapshot {
         else {
             panic!("expected an active wave");
         };
-        snapshot.upsert_participant(17, total_enemies, wave).unwrap();
+        snapshot
+            .upsert_participant(17, total_enemies, wave)
+            .unwrap();
         snapshot.upsert_participant(21, 0, wave).unwrap();
         snapshot.state.record_kills(total_enemies, true);
     }

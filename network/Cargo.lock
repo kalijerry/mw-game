@@ -973,6 +973,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-physics",
+ "mw-vitals",
  "serde",
  "serde_json",
 ]

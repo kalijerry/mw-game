@@ -3,6 +3,10 @@
 //! 本模块仅维护纯内存确定性状态（使用 `BTreeMap`/`BTreeSet` 保证遍历顺序固定），
 //! 不依赖世界存储、网络或墙钟。权限校验由宿主负责。
 
+pub mod codec;
+mod codec_entities;
+mod codec_tags;
+mod codec_wire;
 mod types;
 
 pub use types::{

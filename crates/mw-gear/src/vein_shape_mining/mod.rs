@@ -4,9 +4,14 @@
 //! 规划结果可直接供单机与联机服务端挖掘命令复用；默认跳过容器、机器本体与玩家标记方块，
 //! 并在工具剩余耐久低于保留阈值时自动停手，避免误爆镐。
 
+pub mod config_codec;
 pub mod planner;
 pub mod shapes;
 
+pub use config_codec::{
+    ConfigError, VeinMiningSettings, CONFIG_MAGIC, CONFIG_VERSION, MAX_BLOCKS_CAP,
+    MAX_BLOCK_ID_LEN, MAX_PROTECTED_ALLOWLIST, MAX_RESERVE_CAP, MAX_STAIR_STEPS_CAP,
+};
 pub use planner::{apply_mine_plan, plan_shape_mine, plan_vein_mine};
 pub use shapes::{shape_cells, stair_down_cells, Cell, Facing, ShapeMode, DEFAULT_STAIR_STEPS};
 

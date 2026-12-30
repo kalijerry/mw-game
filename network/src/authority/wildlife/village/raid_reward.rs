@@ -97,14 +97,22 @@ impl AuthorityState {
             }
         }
         next.settled_hero_victory = victory_seq;
-        next.rev = village.rev.checked_add(1).context("village rev exhausted")?;
+        next.rev = village
+            .rev
+            .checked_add(1)
+            .context("village rev exhausted")?;
         let part = Part {
             name: DOMAIN.to_owned(),
             pre: village.rev,
             post: next.rev,
             stage: next.encode(),
         };
-        let who = (PlayerId(0), OpId(victory_seq), self.world.now_ms(), Digest(0));
+        let who = (
+            PlayerId(0),
+            OpId(victory_seq),
+            self.world.now_ms(),
+            Digest(0),
+        );
         self.log_parts(Ledger::Server, who, Handoff::None, vec![part], &[])?;
         self.wildlife.village = next;
         Ok(true)
