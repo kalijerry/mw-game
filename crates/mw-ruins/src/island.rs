@@ -1,24 +1,40 @@
+//! 浮礁布局规划、主题定义与单格方块求值，所有结果仅由单元坐标与种子决定。
+
 use crate::{scatter, Rolls};
 
 const SITE: u32 = 0x5246_0000;
 
+/// 浮礁视觉与矿藏主题。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Theme {
+    /// 晶石主题。
     Crystal,
+    /// 熔渣主题。
     Slag,
+    /// 冻土主题。
     Tundra,
 }
 
+/// 浮礁单元散列与几何尺寸参数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IslandConfig {
+    /// 散列网格单元边长（格）。
     pub cell: i64,
+    /// 单元边缘留白（须不小于 `r_max` 以避免跨单元扫描）。
     pub margin: i64,
+    /// 单元出现浮礁的万分比阈值（`0..=10000`）。
     pub present: u16,
+    /// 浮礁顶面中心最小高度。
     pub y_min: i64,
+    /// 浮礁顶面中心最大高度。
     pub y_max: i64,
+    /// 浮礁最小水平半径。
     pub r_min: i64,
+    /// 浮礁最大水平半径。
     pub r_max: i64,
+    /// 最小中心厚度。
     pub t_min: i64,
+    /// 最大中心厚度。
     pub t_max: i64,
 }
 
@@ -38,13 +54,20 @@ impl Default for IslandConfig {
     }
 }
 
+/// 单座浮礁的确定性几何与资源锚点计划。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IslandPlan {
+    /// 岛顶面中心坐标 `[x, y, z]`。
     pub center: [i64; 3],
+    /// 水平半径（格）。
     pub radius: i64,
+    /// 岛心正下方最大厚度（格）。
     pub thickness: i64,
+    /// 浮礁主题。
     pub theme: Theme,
+    /// 能量簇坐标 `[x, y, z]`。
     pub cluster: [i64; 3],
+    /// 三处特产资源点坐标 `[x, y, z]`。
     pub specialty: [[i64; 3]; 3],
 }
 
@@ -64,6 +87,7 @@ impl IslandPlan {
     }
 }
 
+/// 计算单元 `(cx, cz)` 内生成的浮礁计划；不满足配置约束或未命中出现阈值时返回 `None`。
 pub fn island_in_cell(cfg: &IslandConfig, r: &dyn Rolls, cx: i64, cz: i64) -> Option<IslandPlan> {
     let roll = |slot| r.roll(SITE + slot, cx, 0, cz);
     if roll(0) >= cfg.present
@@ -101,13 +125,20 @@ pub fn island_in_cell(cfg: &IslandConfig, r: &dyn Rolls, cx: i64, cz: i64) -> Op
     })
 }
 
+/// 浮礁生成的逻辑方块类型。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IslandBlock {
+    /// 基底岩体。
     Rock,
+    /// 冻土岛顶层表土。
     Soil,
+    /// 岛心核心格。
     Core,
+    /// 顶面能量簇。
     Cluster,
+    /// 顶面特产资源格。
     Specialty,
+    /// 岛体内部稀疏矿格。
     Ore,
     /// 能量簇下方的露头，只出现在晶石与熔渣岛。
     Outcrop,
@@ -161,6 +192,7 @@ pub fn island_block_at(
     })
 }
 
+/// 判断坐标 `(x, y, z)` 是否位于岛心切比雪夫半径 4 格的保护区内。
 pub fn core_keepout(p: &IslandPlan, x: i64, y: i64, z: i64) -> bool {
     [x, y, z]
         .into_iter()

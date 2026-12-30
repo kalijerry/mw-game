@@ -1,15 +1,23 @@
+//! 分层遗迹选址锚点、档案柜种类与四层房间连通规划。
+
 use crate::{scatter, Rolls};
 use mw_worldgen::terrain::HeightSource;
 
 const SITE: u32 = 0x5255_0000;
 const ROOMS: u32 = SITE + 0x100;
 
+/// 分层遗迹的单元散列与地形准入配置。
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct RuinConfig {
+    /// 网格单元边长（格）。
     pub cell: i64,
+    /// 单元边缘留白（须不小于 [`ruin_reach`]）。
     pub margin: i64,
+    /// 单元出现遗迹的万分比阈值（`0..=10000`）。
     pub present: u16,
+    /// 入口允许的最低地表高度。
     pub min_surface: i64,
+    /// 足迹九点采样的最大高差。
     pub max_slope: i64,
 }
 
@@ -25,17 +33,23 @@ impl Default for RuinConfig {
     }
 }
 
+/// 分层遗迹地表入口锚点。
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct Anchor {
+    /// 入口中心世界 X 坐标。
     pub x: i64,
+    /// 入口中心世界 Z 坐标。
     pub z: i64,
+    /// 入口中心地表高度。
     pub surface: i64,
 }
 
+/// 分层遗迹水平足迹相对锚点中心的延伸半径（格）。
 pub const fn ruin_reach() -> i64 {
     9
 }
 
+/// 计算单元 `(cx, cz)` 内满足高度与坡度约束的遗迹锚点。
 pub fn anchor_in_cell(
     cfg: &RuinConfig,
     r: &dyn Rolls,
@@ -73,8 +87,11 @@ pub fn anchor_in_cell(
 /// 档案柜的种类：第 1 层近域矿床、第 3 层远域、第 4 层深层。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchiveKind {
+    /// 第 1 层近域档案柜。
     Near,
+    /// 第 3 层远域档案柜。
     Far,
+    /// 第 4 层深层档案柜。
     Deep,
 }
 
@@ -90,26 +107,39 @@ impl ArchiveKind {
     }
 }
 
+/// 单层 3×3 房间的楼梯、封门、宝箱、档案与连通规划。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayerPlan {
+    /// 层号（`1..=4`）。
     pub k: u8,
+    /// 本层到达房间编号（`0..9`）。
     pub arrival: u8,
+    /// 通往下一层的楼梯房编号；第 4 层为 `None`。
     pub stair: Option<u8>,
+    /// 本层入口能级封门编号；第 1 层为 `None`。
     pub door: Option<u8>,
+    /// 本层两个宝箱所在房间编号。
     pub chests: [u8; 2],
     /// 档案柜所在房间。第 1、3、4 层各 1 间，第 2 层没有（层图随各层档案附带）。
     pub archive: Option<u8>,
+    /// 已打通的纵向相邻房间对。
     pub opened: Vec<(u8, u8)>,
+    /// 暗门所在房间对（仅第 2..=4 层可能存在）。
     pub hidden: Option<(u8, u8)>,
 }
 
+/// 一座四层遗迹的完整确定性规划。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuinPlan {
+    /// 供战利品判定使用的稳定键。
     pub id: u64,
+    /// 地表入口锚点。
     pub anchor: Anchor,
+    /// 第 1 至第 4 层房间规划。
     pub layers: [LayerPlan; 4],
 }
 
+/// 基于锚点与单元坐标 `(cx, cz)` 生成四层遗迹规划。
 pub fn plan_ruin(a: Anchor, r: &dyn Rolls, cx: i64, cz: i64) -> RuinPlan {
     // 五次独立判定合成箱子的稳定键。箱子本身不依赖整个单元的生成顺序。
     let id = (0..5).fold(0u64, |acc, i| {

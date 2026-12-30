@@ -1,3 +1,5 @@
+//! 遗迹与浮礁的世界生成阶段实现，负责将逻辑方块映射为具体 [`BlockId`] 并写入区块。
+
 use crate::{
     anchor_in_cell, island_block_at, island_in_cell, plan_ruin, ruin_block_at, ruin_reach,
     IslandBlock, IslandConfig, RuinBlock, RuinConfig, SeededRolls, Theme,
@@ -5,16 +7,26 @@ use crate::{
 use mw_world::BlockId;
 use mw_worldgen::{access::SIZE, ChunkAccess, GenCtx, Palette, Stage, WorldGen};
 
+/// 分层遗迹各类逻辑方块对应的实际方块 ID 表。
 #[derive(Clone, Copy, Debug)]
 pub struct RuinBlocks {
+    /// 空气方块 ID。
     pub air: BlockId,
+    /// 完好墙砖方块 ID。
     pub brick: BlockId,
+    /// 裂纹墙砖方块 ID。
     pub brick_cracked: BlockId,
+    /// 地板方块 ID。
     pub floor: BlockId,
+    /// 柱子方块 ID。
     pub pillar: BlockId,
+    /// 楼梯方块 ID。
     pub stair: BlockId,
+    /// 宝箱方块 ID。
     pub chest: BlockId,
+    /// 地表标记方块 ID。
     pub marker: BlockId,
+    /// 1..=3 级封门方块 ID。
     pub doors: [BlockId; 3],
     /// 与能级封门分开，供探岩杆发现这条捷径。
     pub hidden_door: BlockId,
@@ -23,6 +35,7 @@ pub struct RuinBlocks {
 }
 
 impl RuinBlocks {
+    /// 将遗迹逻辑方块映射为对应的 [`BlockId`]。
     pub fn id(&self, block: RuinBlock) -> BlockId {
         use RuinBlock::*;
         match block {
@@ -45,17 +58,24 @@ impl RuinBlocks {
 /// 各数组依次为晶石、熔渣、冻土三个主题。
 #[derive(Debug, Clone, Copy)]
 pub struct IslandBlocks {
+    /// 基底岩体方块 ID。
     pub rock: [BlockId; 3],
+    /// 表土方块 ID。
     pub soil: [BlockId; 3],
+    /// 岛心核心方块 ID。
     pub core: [BlockId; 3],
+    /// 能量簇方块 ID。
     pub cluster: [BlockId; 3],
+    /// 特产资源方块 ID。
     pub specialty: [BlockId; 3],
+    /// 岛体矿格方块 ID。
     pub ore: [BlockId; 3],
     /// 簇下露头：晶石、熔渣、冻土。冻土没有露头方块，为 `None`。
     pub outcrop: [Option<BlockId>; 3],
 }
 
 impl IslandBlocks {
+    /// 将指定主题下的浮礁逻辑方块映射为对应的 [`BlockId`]。
     pub fn id(&self, theme: Theme, block: IslandBlock) -> BlockId {
         use IslandBlock::*;
         let ids = match block {
@@ -110,9 +130,12 @@ fn fill(
     }
 }
 
+/// 将分层遗迹写入区块的生成阶段。
 #[derive(Clone, Copy, Debug)]
 pub struct RuinStage {
+    /// 遗迹布局与准入配置。
     pub cfg: RuinConfig,
+    /// 逻辑方块到 [`BlockId`] 的映射表。
     pub blocks: RuinBlocks,
 }
 
@@ -147,9 +170,12 @@ impl Stage for RuinStage {
     }
 }
 
+/// 将浮礁写入区块的生成阶段。
 #[derive(Clone, Copy, Debug)]
 pub struct IslandStage {
+    /// 浮礁布局与几何配置。
     pub cfg: IslandConfig,
+    /// 逻辑方块到 [`BlockId`] 的映射表。
     pub blocks: IslandBlocks,
 }
 

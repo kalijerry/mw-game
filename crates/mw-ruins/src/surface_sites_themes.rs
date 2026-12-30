@@ -6,23 +6,33 @@ use mw_worldgen::climate::Biome;
 /// 废弃露营地随群系匹配的材质主题。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CampTheme {
+    /// 草原、花原、灌丛、林地与砾滩主题。
     Steppe,
+    /// 高地、白桦林、熏衣草丘陵与河岸主题。
     Forest,
+    /// 针叶林、红杉与冻原主题。
     Boreal,
+    /// 金黄林主题。
     Autumn,
 }
 
 /// 露营地核心构件的基础材质标识（均为纯底座通用 ID）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CampPalette {
+    /// 所属露营地主题。
     pub theme: CampTheme,
+    /// 营火方块 ID。
     pub hearth: &'static str,
+    /// 座椅原木方块 ID。
     pub seat: &'static str,
+    /// 铺席方块 ID。
     pub bedding: &'static str,
+    /// 地表铺垫方块 ID。
     pub ground_patch: &'static str,
 }
 
 impl CampTheme {
+    /// 根据群系返回匹配的露营地主题；不适宜生成营地的群系返回 `None`。
     pub const fn for_biome(biome: Biome) -> Option<Self> {
         use Biome::*;
         match biome {
@@ -34,6 +44,7 @@ impl CampTheme {
         }
     }
 
+    /// 返回本主题对应的核心构件基础材质组合。
     pub const fn palette(self) -> CampPalette {
         match self {
             Self::Steppe => CampPalette {
