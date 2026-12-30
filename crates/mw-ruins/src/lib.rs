@@ -5,6 +5,7 @@
 
 mod archaeology;
 mod blocks;
+pub mod cinder_blueprint;
 pub mod cinder_loot;
 pub mod cinder_sites;
 mod home;
