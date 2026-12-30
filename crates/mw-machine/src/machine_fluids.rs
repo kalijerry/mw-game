@@ -227,14 +227,7 @@ impl Machine {
             n = n.min(fit);
         }
         for (i, &(f, k)) in recipe.fluids.outputs.iter().enumerate() {
-            let Some(tank) = self.tanks_out.get(i) else {
-                return Err(Block::FluidFull(f));
-            };
-            let tank = tank.read().unwrap_or_else(|e| e.into_inner());
-            if tank.contents().is_some_and(|(tf, _)| tf != f) {
-                return Err(Block::FluidFull(f));
-            }
-            let room = tank.space().saturating_sub(self.reserved_out[i]);
+            let room = self.fluid_output_room(i, f).ok_or(Block::FluidFull(f))?;
             let fit = u64::from(room / k.max(1));
             if fit == 0 {
                 return Err(Block::FluidFull(f));
@@ -242,6 +235,18 @@ impl Machine {
             n = n.min(fit);
         }
         Ok(n)
+    }
+
+    pub(crate) fn fluid_output_room(&self, index: usize, fluid: FluidId) -> Option<u32> {
+        let tank = self
+            .tanks_out
+            .get(index)?
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
+        if tank.contents().is_some_and(|(held, _)| held != fluid) {
+            return Some(0);
+        }
+        Some(tank.space().saturating_sub(self.reserved_out[index]))
     }
 
     /// Tell the gate, if any, what time the coming batches start at.

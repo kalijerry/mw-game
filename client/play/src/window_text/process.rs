@@ -31,14 +31,22 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
         head_key,
         &[("layers", &layers), ("slots", &slots)],
     )];
+    let show_next_batch = p.formed && p.stall == 0;
+    let return_blocked = show_next_batch
+        && w.state == WindowState::Running
+        && w.reason == MachineWindow::PARTICLE_ARRAY_RETURN_BLOCKED
+        && !w.reason_item.is_empty();
     if let Some(running) = p.particle_array_running_cells {
         lines.push(crate::i18n::tr_args(
             "play.particle_array.running_cells",
             &[("running", &running.to_string()), ("max", &slots)],
         ));
-        if p.formed && p.stall == 0 && u32::from(running) < p.slots {
-            particle_array_fluid_lines(w, &mut lines);
+        if show_next_batch && u32::from(running) < p.slots {
+            particle_array_fluid_lines(w, return_blocked, &mut lines);
         }
+    }
+    if return_blocked {
+        lines.push(particle_array_return_line(&w.reason_item));
     }
     let stall_key = match p.stall {
         1 => Some("play.process.stall.unformed"),
@@ -119,7 +127,14 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
     lines
 }
 
-fn particle_array_fluid_lines(w: &MachineWindow, lines: &mut Vec<String>) {
+fn particle_array_return_line(fluid: &str) -> String {
+    crate::i18n::tr_args(
+        "play.particle_array.return_blocked",
+        &[("name", &fluid_text(fluid))],
+    )
+}
+
+fn particle_array_fluid_lines(w: &MachineWindow, return_blocked: bool, lines: &mut Vec<String>) {
     let recipe = match (w.choice, w.recipes.as_slice()) {
         (Some(id), recipes) => recipes.iter().find(|r| r.id == id),
         (None, [recipe]) if !w.must_pick => Some(recipe),
@@ -159,16 +174,16 @@ fn particle_array_fluid_lines(w: &MachineWindow, lines: &mut Vec<String>) {
         }
     }
 
-    // 窗口未同步在制批次的预留量，所以罐体剩余容积只能作为可用空间的上限。
+    if return_blocked {
+        return;
+    }
+    // 罐体剩余容积是可用空间的上限，可用来确认没有预留读数时的物理堵塞。
     let incompatible =
         outlet.amount > 0 && !outlet.fluid.is_empty() && outlet.fluid != return_fluid.as_str();
     let blocked =
         w.state == WindowState::Idle && w.reason == 5 && w.reason_item == return_fluid.as_str();
     if incompatible || blocked || outlet.capacity.saturating_sub(outlet.amount) < *return_ml {
-        lines.push(crate::i18n::tr_args(
-            "play.particle_array.return_blocked",
-            &[("name", &fluid_text(return_fluid))],
-        ));
+        lines.push(particle_array_return_line(return_fluid));
     }
 }
 
