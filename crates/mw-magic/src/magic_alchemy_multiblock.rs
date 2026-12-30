@@ -24,14 +24,18 @@ struct ActiveJob {
 }
 
 impl ActiveJob {
-    fn all_ready(&self) -> bool {
+    fn items_loaded(&self) -> bool {
         let sides = self
             .recipe
             .side
             .iter()
             .zip(self.side_loaded.iter())
             .all(|(want, loaded)| want.is_none() || *loaded);
-        self.main_loaded && sides && self.infusion.done()
+        self.main_loaded && sides
+    }
+
+    fn all_ready(&self) -> bool {
+        self.items_loaded() && self.infusion.done()
     }
 
     fn stability(&self, stabilizer_bonus: i32) -> MultiblockStability {
@@ -160,6 +164,28 @@ impl AlchemyMultiblock {
             }
             _ => Err(MultiblockError::NotActive),
         }
+    }
+
+    /// 将摆料完成、到齐即出货的注谐交给现有供料站点。返回需求和唯一的注谐进度。
+    ///
+    /// 仅在尚未吸谐、已达稳定度要求且无稳定器、副产或后续加工时可交接。
+    /// 失败保留原作业，仍可使用状态机的投料或回滚路径。
+    pub fn handoff_instant_infusion(&mut self) -> Option<(Spectrum, Infusion)> {
+        if self.phase != MultiblockPhase::Loading || self.stabilizer_bonus != 0 {
+            return None;
+        }
+        let job = self.active.as_ref()?;
+        if !job.items_loaded()
+            || job.recipe.process_ms != 0
+            || job.recipe.byproduct.is_some()
+            || job.infusion.missing() != job.recipe.essence_need
+            || !job.stability(self.stabilizer_bonus).ok()
+        {
+            return None;
+        }
+        let job = self.active.take()?;
+        self.phase = MultiblockPhase::Idle;
+        Some((job.recipe.essence_need, job.infusion))
     }
 
     /// 按游戏毫秒推进状态机；单次长步进与多次短步进结果一致。

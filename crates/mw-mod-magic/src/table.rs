@@ -181,11 +181,8 @@ impl Site for InfusionTable {
                 if self.run.is_some() {
                     return Err("注谐台忙".into());
                 }
-                let need = self.bench.begin(id)?;
-                self.run = Some(Run {
-                    need,
-                    inf: Infusion::new(need),
-                });
+                let (need, inf) = self.bench.begin(id)?;
+                self.run = Some(Run { need, inf });
                 Ok(Vec::new())
             }
             ("collect", []) => match &self.run {

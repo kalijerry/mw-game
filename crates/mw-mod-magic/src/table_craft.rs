@@ -4,7 +4,10 @@
 //! 所以连着放两件相同的就成一对。稳定度按 `mw-magic::stability` 计算。配方是暂定值，待平衡。
 
 use crate::{infusion_gear, infusion_industry};
-use mw_magic::{stability, Essence, Spectrum, MAX_SIDE};
+use mw_magic::magic_alchemy_multiblock::{
+    AlchemyMultiblock, AlchemyRecipe, FeedResult, MultiblockError, MultiblockStability,
+};
+use mw_magic::{stability, Essence, Infusion, Spectrum, MAX_SIDE};
 
 /// 一条注谐配方。
 pub struct InfusionRecipe {
@@ -127,13 +130,17 @@ pub(crate) fn room(items: &[String], item: &str) -> u64 {
     }
 }
 
-/// 这组物品按放入顺序摆开后的稳定度与不成对底座号。
-pub fn stability_of(items: &[String], required: i32) -> mw_magic::Stability {
+fn layout(items: &[String]) -> [Option<&str>; MAX_SIDE] {
     let mut side: [Option<&str>; MAX_SIDE] = [None; MAX_SIDE];
     for (item, seat) in items.iter().skip(1).zip(SEATS) {
         side[seat] = Some(item.as_str());
     }
-    stability(&side, required)
+    side
+}
+
+/// 这组物品按放入顺序摆开后的稳定度与不成对底座号。
+pub fn stability_of(items: &[String], required: i32) -> mw_magic::Stability {
+    stability(&layout(items), required)
 }
 
 /// 台面状态。
@@ -147,6 +154,10 @@ pub(crate) struct Bench {
 
 fn product(id: &str) -> Option<&'static str> {
     INFUSION_RECIPES.iter().find(|r| r.id == id).map(|r| r.id)
+}
+
+fn unstable(st: &MultiblockStability) -> String {
+    format!("稳定度差 {}，不成对的底座：{:?}", st.deficit, st.unpaired)
 }
 
 impl Bench {
@@ -173,8 +184,8 @@ impl Bench {
         Ok(())
     }
 
-    /// 核对台上物品与稳定度，扣下材料并返回谐质清单；不合要求时什么都不动。
-    pub(crate) fn begin(&mut self, id: &str) -> Result<Spectrum, String> {
+    /// 核对台上物品与稳定度，扣下材料并交接注谐进度；不合要求时什么都不动。
+    pub(crate) fn begin(&mut self, id: &str) -> Result<(Spectrum, Infusion), String> {
         let r = INFUSION_RECIPES
             .iter()
             .find(|r| r.id == id)
@@ -182,17 +193,36 @@ impl Bench {
         if !r.matches_materials(&self.items) {
             return Err("台上的物品与配方不符".into());
         }
-        let st = stability_of(&self.items, r.stability);
+        // 现役注谐台没有接入稳定器，谐质到齐后直接出货。
+        let mut multiblock = AlchemyMultiblock::new(0);
+        let recipe = AlchemyRecipe {
+            id: r.id.to_owned(),
+            main_item: r.main.to_owned(),
+            side: layout(&self.items).map(|item| item.map(str::to_owned)),
+            essence_need: Spectrum::new(r.need),
+            required_stability: r.stability,
+            process_ms: 0,
+            output_item: r.id.to_owned(),
+            output_count: r.count,
+            byproduct: None,
+        };
+        let st = match multiblock.start(recipe) {
+            Ok(st) => st,
+            Err(MultiblockError::CriticalInstability(st)) => return Err(unstable(&st)),
+            Err(_) => return Err("无法启动注谐".into()),
+        };
         if !st.ok() {
-            return Err(format!(
-                "稳定度差 {}，不成对的底座：{:?}",
-                st.deficit(),
-                st.unpaired
-            ));
+            return Err(unstable(&st));
         }
+        for item in &self.items {
+            if multiblock.feed_item(item) == FeedResult::Rejected {
+                return Err("台上的物品与配方不符".into());
+            }
+        }
+        let run = multiblock.handoff_instant_infusion().ok_or("无法开始供谐")?;
         self.items.clear();
-        self.product = product(r.id);
-        Ok(Spectrum::new(r.need))
+        self.product = Some(r.id);
+        Ok(run)
     }
 
     /// 到齐后把产物放进出口；手动 `start` 的注谐没有产物，返回 `false` 等 `collect`。
