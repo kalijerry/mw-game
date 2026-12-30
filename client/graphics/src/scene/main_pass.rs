@@ -23,6 +23,7 @@ impl Renderer {
         target: &TextureView,
     ) {
         let tracing = self.tracing();
+        let method = self.stage.method();
         let s = &self.screen;
         let fixed = Fixed {
             passes: &self.pipelines,
@@ -37,8 +38,14 @@ impl Renderer {
         let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let eye = frame.eye.as_vec3();
-        let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
+        let stable_reflection = self.voxel.as_mut().is_some_and(|v| {
             v.use_wide_pipelines(wide);
+            let history = method.filter(|_| !self.stage.history.cut());
+            let sizes = [images.render, images.display];
+            let grid = (self.grid.as_ref(), tracing);
+            v.prepare_reflection_history(history, frame, view, sizes, &sky, grid)
+        });
+        let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.set_far_sea(far_sea);
             v.prepare(
                 (&s.device, &s.queue),
@@ -115,8 +122,8 @@ impl Renderer {
             daylight: sky.daylight,
         };
         if let Some(grid) = &mut self.grid {
-            let history = self.stage.method().is_some();
-            grid.write_tracing(&s.queue, tracing, history);
+            grid.stable_reflection = stable_reflection;
+            grid.write_tracing(&s.queue, tracing, method.is_some());
         }
         for (name, effect) in &mut self.effects {
             effect.prepare(&s.device, &s.queue, encoder, &inputs);

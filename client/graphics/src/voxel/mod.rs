@@ -63,6 +63,7 @@ mod quads;
 mod rain;
 mod range_alloc;
 mod rebase;
+mod reflection_history;
 mod select;
 #[cfg(test)]
 mod select_tests;
@@ -162,6 +163,7 @@ pub struct VoxelRenderer {
     unseen: DynamicRing,
     /// 上面两份模型在金属、积水、玻璃这些反光面里的样子。
     movers: movers::Movers,
+    reflection_history: reflection_history::History,
     parts: parts::Parts,
     creatures: creatures::Creatures,
     groups: [BindGroup; 3],

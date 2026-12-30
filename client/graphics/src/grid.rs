@@ -125,6 +125,7 @@ pub struct VoxelGrid {
     uploads: upload::Uploads,
     lights: LightList,
     serial: u64,
+    revision: u64,
     /// 倒影步进的参数，着色器读。
     tracing: Buffer,
     // 与新缓冲的全零内容一致。按位比较保留浮点数的精确表示。
@@ -162,6 +163,7 @@ impl VoxelGrid {
             tracing_words: [0; 8],
             stable_reflection: false,
             serial,
+            revision: 0,
             tracing: device.create_buffer(&BufferDescriptor {
                 label: Some("reflection tracing"),
                 size: Tracing::BYTES,

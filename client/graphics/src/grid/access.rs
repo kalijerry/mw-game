@@ -65,12 +65,14 @@ impl GridWriter<'_> {
             }
         }
         self.grid.set_materials(self.queue, materials, &shapes);
+        self.grid.mark_reflection_changed();
     }
 
     /// 区块加载或改动。格编码见 [`super::cell`]。
     pub fn set(&mut self, chunk: [i64; 3], cells: &[u32; CELLS]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
             self.grid.set(self.queue, local, cells);
+            self.grid.mark_reflection_changed();
         }
     }
 
@@ -78,13 +80,18 @@ impl GridWriter<'_> {
     pub fn expect(&mut self, chunk: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
             self.grid.expect(self.queue, local);
+            self.grid.mark_reflection_changed();
         }
     }
 
     /// 区块卸载。
     pub fn remove(&mut self, chunk: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(chunk) {
+            let loaded = self.grid.held[super::slot(local) as usize] == Some(local);
             self.grid.remove(self.queue, local);
+            if loaded {
+                self.grid.mark_reflection_changed();
+            }
         }
     }
 }
@@ -126,5 +133,16 @@ impl Renderer {
     pub(crate) fn tracing(&self) -> Tracing {
         let tier = || self.voxel.as_ref().map(|v| v.tier().detail().tracing);
         self.tracing.or_else(tier).unwrap_or(Tracing::OFF)
+    }
+}
+
+impl VoxelGrid {
+    fn mark_reflection_changed(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    /// 体素反射历史用两项区分重建与内容变化。
+    pub(crate) fn reflection_revision(&self) -> [u64; 2] {
+        [self.serial, self.revision]
     }
 }

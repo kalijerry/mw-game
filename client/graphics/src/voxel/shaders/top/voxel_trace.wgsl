@@ -7,6 +7,7 @@ struct Tracing {
     turn: f32,  // 第几组方向，0 不散开
     rays: f32,
     lamps: f32, // 没有阴影图的灯，每个像素最多给几盏查遮挡
+    stable_reflection: f32, // 静止场景的实验性反射采样调度
 }
 @group(1) @binding(6) var<uniform> tracing: Tracing;
 @group(1) @binding(7) var<storage, read> grid_slots: array<GridSlot>;
