@@ -51,27 +51,31 @@ fn stirred(p: Spot) -> vec3<f32> {
 fn lie_of(to: vec3<f32>) -> vec2<f32> {
     let base = vec3<i32>(floor(g.eye_time.xyz));
     let at = to + fract(g.eye_time.xyz) - vec3(0., 0.5, 0.);
-    let own = vec3<i32>(floor(at));
+    let own = base + vec3<i32>(floor(at));
     let within = at.xz - floor(at.xz);
     // 网格还没读到，不知道地势，当作留不住。
-    if !holds(base + own) { return vec2(0.); }
-    for (var up = 1; up <= 2; up++) {
-        if (grid_cell(base + own + vec3(0, up, 0)) & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
-    }
+    if !holds(own) { return vec2(0.); }
+    let own_above = grid_cell(own + vec3(0, 1, 0));
+    if (own_above & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
+    if (grid_cell(own + vec3(0, 2, 0)) & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
     var drop2 = 9.;
     var stems2 = 1.;
     var reeds = 0.;
     for (var z = -2; z <= 2; z++) {
         for (var x = -2; x <= 2; x++) {
-            let cell = own + vec3(x, 0, z);
             let gap = max(max(vec2<f32>(vec2(x, z)) - within, within - vec2<f32>(vec2(x, z)) - 1.), vec2(0.));
             let d2 = dot(gap, gap);
-            if !holds(base + cell) {
-                // 离坡边不到 1.3 格，后面无论有多少草都不会积水。
-                if d2 <= 1.3 * 1.3 { return vec2(0.); }
-                drop2 = min(drop2, d2);
+            // 中心的承托和正上方已查过，草茎仍计入深度与密度。
+            var above = own_above;
+            if x != 0 || z != 0 {
+                let cell = own + vec3(x, 0, z);
+                if !holds(cell) {
+                    // 离坡边不到 1.3 格，后面无论有多少草都不会积水。
+                    if d2 <= 1.3 * 1.3 { return vec2(0.); }
+                    drop2 = min(drop2, d2);
+                }
+                above = grid_cell(cell + vec3(0, 1, 0));
             }
-            let above = grid_cell(base + cell + vec3(0, 1, 0));
             if (above & 0xffffu) == 0u && (above & (1u << 27u)) != 0u {
                 stems2 = min(stems2, d2);
                 reeds += 1. / 25.;

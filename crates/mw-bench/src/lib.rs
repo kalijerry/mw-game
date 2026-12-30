@@ -1,8 +1,8 @@
 //! 无图形模拟部件的回放与基准约定。
 //!
-//! Replay and benchmark contracts for headless simulation components.
+//! 定义命令日志、确定性回放、检查点对比、基准注册运行与结果统计序列化接口。
 #![forbid(unsafe_code)]
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 mod cases;
 mod checkpoint;
 mod commands;

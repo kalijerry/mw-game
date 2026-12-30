@@ -38,7 +38,7 @@ pub struct ProcessWindow {
     pub segments: u32,
     /// 当前同时在制工位数。
     pub slots: u32,
-    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口。
+    /// 停工原因编码：0 无、1 散架/未成形、2 缺耗材、3 未接能量口、4 缺勘测成分。
     pub stall: u8,
     /// 缺块或错块清单。
     pub issues: Vec<ProcessIssueRow>,
@@ -107,6 +107,7 @@ impl FactoryState {
             ProcessStall::Unformed => 1,
             ProcessStall::MissingSupply => 2,
             ProcessStall::NoPowerPort => 3,
+            ProcessStall::MissingSurvey => 4,
         };
         Some(ProcessWindow {
             formed: view.formed,
