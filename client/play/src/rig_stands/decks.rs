@@ -36,6 +36,7 @@ impl VoxelGame {
                 },
                 // 甲板上的机器照墙钟动。
                 |_, _, _| None,
+                |_| None,
             );
         }
         self.dim.deck_rigs = rigs;

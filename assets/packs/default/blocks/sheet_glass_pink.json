@@ -1,0 +1,13 @@
+{
+  "base:sheet_glass_pink": {
+    "faces": {
+      "all": "glass_pink"
+    },
+    "inside": {
+      "tint": "#f4a8c0"
+    },
+    "joins": "sheet",
+    "model": "faces",
+    "render": "translucent"
+  }
+}

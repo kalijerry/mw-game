@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! mw-symbolize [--symbols 目录] [--source 仓库目录] [--all] 崩溃报告.txt
+//! mw-symbolize [--symbols 目录] --frame-asm 帧号 --binary 程序文件 崩溃报告.txt
 //! mw-symbolize [--symbols 目录] [--source 仓库目录] [--all] 采样.mwprof
 //! mw-symbolize [--symbols 目录] --disasm 函数名或名次 --binary 程序文件或目录 采样.mwprof
 //! mw-symbolize [--symbols 目录] --module mw-game.exe 0x1a2b0 0x1a2f4
@@ -9,12 +10,13 @@
 //!
 //! 不给 `--symbols` 时用本程序所在目录，符号包解压后直接运行即可。
 
-use mw_symbols::{symbolize, Hotspots, Profile, SymbolDir};
+use mw_symbols::{disassemble_crash_frame, symbolize, Hotspots, Profile, SymbolDir};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str =
     "用法：mw-symbolize [--symbols 目录] [--source 仓库目录] [--all] 崩溃报告.txt\n\
+     或：mw-symbolize [--symbols 目录] --frame-asm 帧号 --binary 程序文件 崩溃报告.txt\n\
      或：mw-symbolize [--symbols 目录] [--disasm 函数 --binary 程序] 采样.mwprof\n\
      或：mw-symbolize [--symbols 目录] --module 模块名 0x偏移…";
 
@@ -22,6 +24,7 @@ fn run(args: Vec<String>) -> Result<bool, String> {
     let (mut dir, mut module, mut rest) = (None, None, Vec::new());
     let (mut source, mut all) = (None, false);
     let (mut disasm, mut binary) = (None, None);
+    let mut frame_asm = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -29,12 +32,23 @@ fn run(args: Vec<String>) -> Result<bool, String> {
             "--source" => source = Some(PathBuf::from(args.next().ok_or(USAGE)?)),
             "--all" => all = true,
             "--disasm" => disasm = Some(args.next().ok_or(USAGE)?),
+            "--frame-asm" => {
+                frame_asm = Some(
+                    args.next()
+                        .ok_or(USAGE)?
+                        .parse::<usize>()
+                        .map_err(|_| "--frame-asm 需要从 0 起算的帧号")?,
+                );
+            }
             "--binary" => binary = Some(PathBuf::from(args.next().ok_or(USAGE)?)),
             // 默认输出就是文本，接受这个开关是为了和其他调试工具写法一致。
             "--text" => {}
             "--module" => module = Some(args.next().ok_or(USAGE)?),
             _ => rest.push(arg),
         }
+    }
+    if frame_asm.is_some() && (module.is_some() || disasm.is_some() || source.is_some() || all) {
+        return Err("--frame-asm 只与 --binary、--symbols 或 --text 一起使用".into());
     }
     let dir = dir
         .or_else(|| {
@@ -68,6 +82,12 @@ fn run(args: Vec<String>) -> Result<bool, String> {
         return Err(USAGE.into());
     };
     let report = std::fs::read_to_string(path).map_err(|e| format!("读不了报告：{e}"))?;
+    if let Some(frame_index) = frame_asm {
+        let binary = binary.ok_or("--frame-asm 要用 --binary 给出生成报告时的程序文件")?;
+        let text = disassemble_crash_frame(&report, frame_index, &dir, &binary)?;
+        print!("{text}");
+        return Ok(true);
+    }
     if let Some(profile) = Profile::parse(&report) {
         let hot = Hotspots::new(profile, &dir);
         if let Some(wanted) = disasm {

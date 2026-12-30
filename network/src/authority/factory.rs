@@ -61,6 +61,11 @@ impl FactoryHost {
         &mut self.state
     }
 
+    /// 这里是否登记了工厂机器。
+    pub(super) fn is_machine(&self, at: BlockPos) -> bool {
+        self.state.industry.is_machine(at)
+    }
+
     /// 产量读数，见 [`FactoryState::machine_outputs`]。
     pub(super) fn machine_outputs(
         &self,

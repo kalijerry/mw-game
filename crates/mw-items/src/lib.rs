@@ -14,6 +14,9 @@ pub mod access_tags;
 pub mod armor;
 pub mod armor_cosmetics;
 pub mod armor_dye;
+pub mod banner_crest;
+mod banner_crest_codec;
+mod banner_crest_patterns;
 pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
@@ -101,6 +104,11 @@ pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMO
 pub use armor_dye::{
     mix_armor_dye, mix_standard_dyes, wash_armor_dye, RgbColor, StandardDye, ARMOR_DYE_KEY,
 };
+pub use banner_crest::{
+    BannerCrest, CrestError, CrestLayer, CrestPattern, CrestPatternTier, ShieldCrestPayload,
+    BANNER_CREST_DOMAIN, BANNER_CREST_VERSION, MAX_CREST_LABEL_BYTES, MAX_CREST_LAYERS,
+    SHIELD_CREST_DOMAIN,
+};
 pub use bom::{
     BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,
     Craftability, CycleGuard, IngredientPool, Leftover, ProcessKind, RawMaterial, StockSource,
@@ -137,8 +145,12 @@ pub use search::{
     SearchQuery,
 };
 pub use smithing_trim::{
-    apply_smithing_upgrade, upgrade_durability_damage, ArmorTrim, GearSnapshot, SmithingError,
-    TrimMaterial, TrimPattern, UpgradeRecipe, ARMOR_TRIM_KEY,
+    apply_armor_trim, apply_smithing_upgrade, execute_smithing, execute_smithing_with_mode,
+    parse_trim_material_item_key, parse_trim_template_item_key, preview_smithing,
+    preview_smithing_with_mode, trim_material_item_key, trim_template_item_key,
+    upgrade_durability_damage, ArmorTrim, GearSnapshot, SmithingError, SmithingInput,
+    SmithingOperation, SmithingReject, SmithingResult, SmithingSlotConsume, TrimMaterial,
+    TrimPattern, UpgradeRecipe, ARMOR_TRIM_KEY, TRIM_MATERIAL_PREFIX, TRIM_TEMPLATE_PREFIX,
 };
 pub use stations::{FluidRecipe, StationBook};
 pub use storage::{

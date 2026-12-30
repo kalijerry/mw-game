@@ -154,6 +154,11 @@ impl XpTracker {
         }
     }
 
+    /// 这格矿石是否有玩家放置标记。
+    pub fn is_placed_ore(&self, pos: [Coord; 3]) -> bool {
+        self.placed_ores.contains(&pos)
+    }
+
     /// 方块被挖掉时查询并清除玩家放置标记，返回本次应发放的采掘历练。
     pub fn settle_break(&mut self, pos: [Coord; 3], hardness_ms: u32, raw_block_name: &str) -> u64 {
         let was_placed = self.placed_ores.remove(&pos);

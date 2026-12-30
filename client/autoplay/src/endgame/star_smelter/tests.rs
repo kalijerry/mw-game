@@ -1,17 +1,16 @@
 use super::*;
 use std::collections::BTreeSet;
 
-fn star_forge_part_offsets(key: &str) -> Vec<[i32; 3]> {
+fn expand_star_forge_rows(mut on_cell: impl FnMut(&str, [i32; 3])) {
     let raw = include_str!("../../../../../crates/mw-structure/data/star_forge.txt");
     let mut cur = "";
-    let mut out = Vec::new();
     for line in raw.lines() {
         let line = line.trim();
         if let Some(name) = line.strip_prefix("= ") {
             cur = name;
             continue;
         }
-        if cur != key || line.is_empty() || line.starts_with('#') {
+        if line.is_empty() || line.starts_with('#') {
             continue;
         }
         let cols: Vec<&str> = line.split_whitespace().collect();
@@ -21,18 +20,29 @@ fn star_forge_part_offsets(key: &str) -> Vec<[i32; 3]> {
         let x2: i32 = cols[3].parse().unwrap();
         let y2: i32 = cols[4].parse().unwrap();
         let z2: i32 = cols[5].parse().unwrap();
+        let (lo_x, hi_x) = (x1.min(x2), x1.max(x2));
         let mirrored = cols.get(6) == Some(&"m");
-        for x in x1.min(x2)..=x1.max(x2) {
+        for x in lo_x..=hi_x {
             for y in y1.min(y2)..=y1.max(y2) {
                 for z in z1.min(z2)..=z1.max(z2) {
-                    out.push([x, y, z]);
-                    if mirrored && x != 0 {
-                        out.push([-x, y, z]);
+                    on_cell(cur, [x, y, z]);
+                    // 与 crates/mw-world/src/boxlist.rs 一致：镜像跳过原长方体已占格。
+                    if mirrored && !(lo_x..=hi_x).contains(&(-x)) {
+                        on_cell(cur, [-x, y, z]);
                     }
                 }
             }
         }
     }
+}
+
+fn star_forge_part_offsets(key: &str) -> Vec<[i32; 3]> {
+    let mut out = Vec::new();
+    expand_star_forge_rows(|cur, at| {
+        if cur == key {
+            out.push(at);
+        }
+    });
     out.sort_unstable();
     out
 }
@@ -61,6 +71,17 @@ fn catalyst_layout_matches_blueprint_and_supports_every_cell_in_order() {
         assert!(layout.contains(&(CATALYST_FORGE_ITEM_OUT, origin.offset([1, 0, 0]))));
         assert!(layout.contains(&(CATALYST_FORGE_FLUID_IN, origin.offset([0, -1, 1]))));
         assert!(layout.contains(&(CATALYST_FORGE_RESIDUE_OUT, origin.offset([0, -1, -1]))));
+        let shells: BTreeSet<_> = layout
+            .iter()
+            .filter(|(k, _)| *k == CATALYST_FORGE_SHELL)
+            .map(|(_, p)| *p)
+            .collect();
+        let expected_shells: BTreeSet<_> =
+            [[1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 0, -1]]
+                .into_iter()
+                .map(|off| origin.offset(off))
+                .collect();
+        assert_eq!(shells, expected_shells);
 
         // 逐格校验支撑面：底面三格贴地（y == origin.y - 1），其余必须邻接已摆放格。
         let mut placed = BTreeSet::new();
@@ -165,4 +186,61 @@ fn star_forge_fuel_needed_matches_level_one_burn_math() {
     // 5 锭需 2 波（20 秒）：20_000 * 1_000 / 6_000_000 = 3.33 -> 向上取整 4 份。
     assert_eq!(star_forge_fuel_needed(5, true), 4);
     assert_eq!(star_forge_fuel_needed(5, false), 104);
+}
+
+#[test]
+fn star_forge_blueprint_blocks_matches_boxlist_expansion() {
+    let mut all = BTreeSet::new();
+    let mut controllers = 0_u64;
+    expand_star_forge_rows(|key, at| {
+        assert!(all.insert(at), "duplicate expanded cell {at:?} in {key}");
+        if key == "@controller" {
+            controllers += 1;
+        }
+    });
+    assert_eq!(controllers, 1);
+    assert_eq!(all.len() as u64, STAR_FORGE_BLUEPRINT_BLOCKS);
+    assert_eq!(all.len() as u64 - controllers, 104_596);
+}
+
+#[test]
+fn filter_solid_inputs_skips_catalyst_fluids_but_keeps_plan_inputs() {
+    let keys = [
+        CATALYST_ALLOY_INGOT,
+        "ingot_tungsten",
+        "ingot_titanium",
+        "ingot_nickel",
+        "dense_core_nickel",
+        "ingot_chromium",
+        "ingot_steel",
+        "ingot_platinum",
+        "dense_core_iron",
+        "dense_core_copper",
+    ];
+    let rows: Vec<String> = keys
+        .iter()
+        .map(|k| format!(r#"{{"key":"{k}","name":"{k}","category":"material","max_stack":64}}"#))
+        .collect();
+    let json = format!(r#"{{"items":[{}]}}"#, rows.join(","));
+    let items = mw_items::ItemRegistry::from_json(&json).expect("valid test items json");
+
+    for (_, way) in catalyst_smelt_ways() {
+        assert!(is_catalyst_forge_way(&way));
+        let solid = crate::fluid::filter_solid_inputs(&items, &way);
+        assert!(solid.iter().all(|(k, _)| !k.starts_with("catalyst_fluid_")));
+        assert_eq!(solid.len() + 1, way.inputs.len());
+        assert!(way
+            .inputs
+            .iter()
+            .any(|(k, _)| k.starts_with("catalyst_fluid_")));
+    }
+}
+
+#[test]
+fn collector_ways_registers_particle_and_both_forge_routes() {
+    let mut table = BTreeMap::new();
+    crate::collector::ways(&mut table);
+    assert_eq!(table[super::super::STELLAR_PARTICLE].len(), 1);
+    assert_eq!(table[CATALYST_ALLOY_INGOT].len(), 2);
+    assert_eq!(table[STELLAR_ALLOY_INGOT].len(), 2);
 }

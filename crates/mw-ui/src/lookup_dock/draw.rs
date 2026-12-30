@@ -80,23 +80,13 @@ impl LookupDock {
             key_button(out, b, over(b), false, label_key);
             arrow(out, b, right, fg);
         }
-        let page = format!("{}/{pages}", self.page.min(pages - 1) + 1);
-        out.styled_text(
-            rect.x + rect.w / 2.0,
-            rect.y + 6.0,
-            page,
-            TITLE_SIZE,
-            FontStyle::MonoNumeric,
-            Some((rect.w - 60.0).max(32.0)),
-            tokens.text_primary,
-            Align::Center,
-        );
+        let cells = self.cells(rect, view, marks);
+        self.draw_page_number(rect, pages, cells.is_empty(), out);
 
         let (hover_bg, hover_edge) = match out.look.palette() {
             Some(p) => (p.well_hover.with_alpha(150), p.accent),
             None => (SLOT_HOVER.with_alpha(150), ACCENT),
         };
-        let cells = self.cells(rect, view, marks);
         if cells.is_empty() && !self.query.is_empty() {
             out.styled_text(
                 rect.x + rect.w / 2.0,

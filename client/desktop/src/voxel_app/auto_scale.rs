@@ -10,6 +10,7 @@ const BUDGET_MS: f32 = 12.;
 const LAST: usize = SCALES.len() - 1;
 const DOWN: u16 = 32;
 const UP: u16 = 120;
+const SAMPLE_GAP: Duration = Duration::from_millis(250);
 
 /// 同一实际绘制尺寸下的观测。窗口停顿或时域管线切换后重新预热。
 struct Samples {
@@ -29,6 +30,7 @@ pub(super) struct AutoScale {
     expected: [u32; 2],
     dimension: String,
     samples: Option<Samples>,
+    last_observed: Option<Instant>,
     /// 升一档后很快又被迫降回时，等原场景真的变轻再试这一档。
     raised: Option<(Instant, f32)>,
     retry: [Option<(Instant, f32)>; LAST],
@@ -76,6 +78,15 @@ impl AutoScale {
             self.raised = None;
             self.retry.fill(None);
         }
+        let interrupted = self
+            .last_observed
+            .replace(now)
+            .is_some_and(|at| now.saturating_duration_since(at) >= SAMPLE_GAP);
+        // 暂停和停顿会中断对刚升档的评估。正常等待换贴图时仍会逐帧观测。
+        if interrupted || gpu_ms.is_none() {
+            self.samples = None;
+            self.raised = None;
+        }
         let Some(ms) = gpu_ms.filter(|&ms| ms > 0. && ms < 100. && render == self.expected) else {
             self.samples = None;
             return false;
@@ -85,7 +96,7 @@ impl AutoScale {
         if ms == s.last_ms {
             return false;
         }
-        if now.saturating_duration_since(s.fresh) >= Duration::from_millis(250) {
+        if now.saturating_duration_since(s.fresh) >= SAMPLE_GAP {
             *s = Samples::new(now, ms);
             return false;
         }

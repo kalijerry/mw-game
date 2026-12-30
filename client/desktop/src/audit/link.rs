@@ -131,8 +131,7 @@ impl Link {
         let session = &self.session;
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
-            let cmd = mw_net_glue::edit_cmd(pos, block, click);
-            session.send(cmd).map(|key| key.0)
+            mw_net_glue::send_edit(session, pos, block, click).map(|key| key.0)
         });
         Wire {
             vui,

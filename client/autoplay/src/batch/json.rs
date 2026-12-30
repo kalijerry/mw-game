@@ -94,8 +94,8 @@ fn write_seed(out: &mut String, sr: &SeedResult) {
     push_str(out, &sr.target);
     let _ = write!(
         out,
-        ",\"passed\":{},\"first_try_passed\":{},\"attempts\":[",
-        sr.passed, sr.first_try_passed
+        ",\"know_all\":{},\"passed\":{},\"first_try_passed\":{},\"attempts\":[",
+        sr.know_all, sr.passed, sr.first_try_passed
     );
     for (i, att) in sr.attempts.iter().enumerate() {
         if i > 0 {

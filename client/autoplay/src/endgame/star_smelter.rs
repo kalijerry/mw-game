@@ -62,8 +62,9 @@ pub const STAR_FORGE_SMELT_SECS: f64 = 10.0;
 pub const STAR_FORGE_IGNITE_FUEL: u32 = 100;
 /// 熔星炉 1 档燃烧下单个熔炼舱并行批数（`Bay::Smelt.parallel(1, default)`）。
 pub const STAR_FORGE_SMELT_PARALLEL: u32 = 4;
-/// 熔星炉整机蓝图格数（不含成形后的旋转斜环，与 `star_forge.txt` 一致）。
-pub const STAR_FORGE_BLUEPRINT_BLOCKS: u64 = 105_357;
+/// 熔星炉整机蓝图格数（按 `boxlist.rs` 镜像去重展开 `star_forge.txt`，含控制器，不含旋转斜环；
+/// 跳过 `@controller` 后为 104,596）。
+pub const STAR_FORGE_BLUEPRINT_BLOCKS: u64 = 104_597;
 /// 熔星炉 1 档下每 1 毫秒向累加器增加的量（`10 * 1^2 * 100`）。
 const STAR_FORGE_RATE_L1: u64 = 1_000;
 /// 熔星炉燃料累加器除数（与 `mw_endgame::star_core::DIVISOR` 一致）。
@@ -150,6 +151,14 @@ pub fn star_forge_smelt_way() -> Way {
         out: 1,
         secs: STAR_FORGE_SMELT_SECS,
     }
+}
+
+/// 判断做法是否属于催化熔炉（输入含催化液流体，供 `fluid::filter_solid_inputs` 跳过流体键）。
+pub(crate) fn is_catalyst_forge_way(w: &Way) -> bool {
+    matches!(
+        &w.how,
+        How::Machine(station, _) if station == CATALYST_FORGE_CONTROLLER
+    )
 }
 
 /// 将催化熔炉与熔星炉路线登记进物品来源表。

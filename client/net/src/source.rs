@@ -97,6 +97,13 @@ impl RemoteChunkSource {
             .is_ok_and(|mut guard| guard.remove(&pos).is_some())
     }
 
+    /// 缓存锁异常时无法证实区块不存在，按可能已有缓存处理。
+    pub(crate) fn may_have_cached(&self, pos: ChunkPos) -> bool {
+        self.cache
+            .read()
+            .map_or(true, |cache| cache.contains_key(&pos))
+    }
+
     /// 清空已缓存的区块数据。
     pub(crate) fn clear_cache(&self) {
         if let Ok(mut guard) = self.cache.write() {

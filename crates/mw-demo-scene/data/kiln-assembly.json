@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "id": "kiln-assembly",
+  "title": "窑体搭建",
+  "subject": "base:kiln_ctrl",
+  "bounds": { "min": [2, 2, 3], "max": [10, 8, 9] },
+  "initial_blocks": [
+    { "pos": [5, 4, 6], "block": "base:kiln_ctrl" }
+  ],
+  "steps": [
+    {
+      "id": "line-the-chamber",
+      "caption": "从控制器一侧铺三格耐火砖，最外一格封住炉膛末端。",
+      "camera": {
+        "focus": [6, 4, 6],
+        "yaw_deg": 35,
+        "pitch_deg": 30,
+        "distance": 7,
+        "highlight": [[6, 4, 6], [7, 4, 6], [8, 4, 6]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [6, 4, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [7, 4, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [8, 4, 6], "block": "base:kiln_brick" }
+      ]
+    },
+    {
+      "id": "build-the-shell",
+      "caption": "从控制器这一格起，给前三格各砌四块耐火砖，上、下、两侧各一块。",
+      "camera": {
+        "focus": [6, 4, 6],
+        "yaw_deg": 35,
+        "pitch_deg": 30,
+        "distance": 8,
+        "highlight": [[5, 5, 6], [6, 5, 6], [7, 5, 6], [5, 4, 7], [6, 4, 7], [7, 4, 7]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [5, 5, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [5, 3, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [5, 4, 7], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [5, 4, 5], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [6, 5, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [6, 3, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [6, 4, 7], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [6, 4, 5], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [7, 5, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [7, 3, 6], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [7, 4, 7], "block": "base:kiln_brick" },
+        { "kind": "place_block", "pos": [7, 4, 5], "block": "base:kiln_brick" }
+      ]
+    },
+    {
+      "id": "fit-the-power-port",
+      "caption": "把能量口贴在控制器的炉膛反侧，留给电缆接入。",
+      "camera": {
+        "focus": [5, 4, 6],
+        "yaw_deg": -45,
+        "pitch_deg": 22,
+        "distance": 7,
+        "highlight": [[4, 4, 6], [5, 4, 6]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [4, 4, 6], "block": "base:kiln_port" }
+      ]
+    },
+    {
+      "id": "open-the-shell",
+      "caption": "这格侧壁不能留空，拆掉耐火砖后也可以用观察窗补上。",
+      "camera": {
+        "focus": [6, 4, 7],
+        "yaw_deg": -20,
+        "pitch_deg": 15,
+        "distance": 6,
+        "highlight": [[6, 4, 7]]
+      },
+      "actions": [
+        { "kind": "remove_block", "pos": [6, 4, 7] }
+      ]
+    },
+    {
+      "id": "restore-the-shell",
+      "caption": "补回侧壁砖，窑体恢复完整。",
+      "camera": {
+        "focus": [6, 4, 7],
+        "yaw_deg": -20,
+        "pitch_deg": 15,
+        "distance": 6,
+        "highlight": [[6, 4, 7]]
+      },
+      "actions": [
+        { "kind": "place_block", "pos": [6, 4, 7], "block": "base:kiln_brick" }
+      ]
+    }
+  ]
+}

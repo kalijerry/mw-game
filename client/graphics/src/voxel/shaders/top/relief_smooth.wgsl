@@ -28,12 +28,14 @@ fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -
     let travel = lean * most;
     // 步数不够时看粗一级。整条视线用同一连续层级，步距和退量都随层级平滑变化。
     let level = level_for(max(wide, travel / SMOOTH_STEPS), drawn_level(tile));
+    var gap = hollow_smooth(uv, tile, level) * shrink; // 视线还高出表面多少
+    // 正视时整条射线都在同一坐标，入口采样已给出落点深度。
+    if all(go == vec2(0.)) { return Relief(uv, vec2(0.), gap, 0.); }
     let texel = exp2(level) / f32(textureDimensions(surfaces).x);
     // 只在末尾截短最后一步，视角稍变时前面的采样点就不会跟着取整而移动。
     let steps = clamp(travel / texel, 6., SMOOTH_STEPS);
     let pace = most / steps;
     var z = 0.;
-    var gap = hollow_smooth(uv, tile, level) * shrink; // 视线还高出表面多少
     var previous = 0.;
     for (var k = 0.; k < steps && gap > 0.; k += 1.) {
         let next = min(z + pace, most);
@@ -41,7 +43,8 @@ fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -
         let drop = gap - left - (next - z); // 扣掉视线下降的距离，平底不算陡壁
         if left <= 0. {
             // 两步之间按直线估落点。落在陡壁上时往坑里退一点再取颜色，斜着看细缝才不会只剩对面的边。
-            let t = gap / max(gap - left, 1e-6);
+            // 两端已夹住交点，gap > 0 且 left <= 0，分母必为正。
+            let t = gap / (gap - left);
             z = mix(z, next, t);
             // 估计落点往前一步内的高差，让落点跨过采样点时退量连续。
             let rise = mix(previous, drop, t);

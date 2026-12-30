@@ -151,6 +151,9 @@ impl AuthorityState {
                 items,
                 drops_enabled: true,
                 explicit_items: true,
+                combat_hulls: None,
+                physics_blocks: None,
+                deck_blocks: None,
             },
             motion: super::shared::Motion {
                 physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),

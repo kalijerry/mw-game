@@ -1,0 +1,60 @@
+{
+  "base:glass_pane_brown": {
+    "faces": {
+      "all": "glass_brown"
+    },
+    "inside": {
+      "tint": "#9c7458"
+    },
+    "joins": "line",
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "down": "glass_edge_brown",
+            "east": "glass_brown",
+            "north": "glass_brown",
+            "south": "glass_brown",
+            "up": "glass_edge_brown",
+            "west": "glass_brown"
+          },
+          "from": [
+            9,
+            0,
+            7
+          ],
+          "to": [
+            16,
+            16,
+            9
+          ]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "down": "glass_edge_brown",
+            "east": "glass_brown",
+            "north": "glass_brown",
+            "south": "glass_brown",
+            "up": "glass_edge_brown",
+            "west": "glass_brown"
+          },
+          "from": [
+            7,
+            0,
+            7
+          ],
+          "to": [
+            9,
+            16,
+            9
+          ]
+        }
+      ],
+      "fence": true
+    },
+    "render": "translucent"
+  }
+}

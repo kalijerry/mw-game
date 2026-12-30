@@ -4,6 +4,7 @@
       "all": "shaft_rod"
     },
     "feature": "factory",
-    "model": "faces"
+    "model": "faces",
+    "rig": "gear_shaft"
   }
 }
