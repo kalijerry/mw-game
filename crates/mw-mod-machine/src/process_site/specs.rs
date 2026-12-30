@@ -117,4 +117,9 @@ pub const PROCESS_SPECS: &[ProcessSpec] = &[
     super::assembly_specs::spec(2),
     super::assembly_specs::spec(3),
     super::assembly_specs::spec(4),
+    super::reactor_specs::spec(0),
+    super::reactor_specs::spec(1),
+    super::reactor_specs::spec(2),
+    super::reactor_specs::spec(3),
+    super::reactor_specs::spec(4),
 ];

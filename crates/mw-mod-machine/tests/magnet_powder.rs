@@ -4,7 +4,7 @@
 mod bench;
 mod kit;
 use bench::powered;
-use kit::place;
+use kit::{pick, place};
 use mw_machine::ItemIo;
 use mw_mod_machine::Workshop;
 use mw_world::BlockPos;
@@ -32,6 +32,9 @@ fn step(machine: &str, put: &[(&str, u32)], gas: Option<(&str, u32)>, want: (&st
         let id = item(&shop, key);
         shop.with_machine(spot, |m| ItemIo::insert(m, id, *n))
             .unwrap();
+    }
+    if shop.must_pick_at(spot) {
+        pick(&mut shop, spot, put[0].0, want.0);
     }
     shop.advance(9_000).unwrap();
     let id = item(&shop, want.0);

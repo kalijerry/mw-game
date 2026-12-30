@@ -2,7 +2,7 @@
 //! 期望件数按工序表推导（数值暂定）。
 
 mod kit;
-use kit::place;
+use kit::{pick, place};
 use mw_machine::ItemIo;
 use mw_mod_machine::Workshop;
 use mw_world::BlockPos;
@@ -22,6 +22,7 @@ fn step(put: (&str, u32), fluid: (&str, u32), want: &[(&str, u32)]) {
     let id = item(&shop, put.0);
     shop.with_machine(spot, |m| ItemIo::insert(m, id, put.1))
         .unwrap();
+    pick(&mut shop, spot, put.0, want[0].0);
     shop.advance(13_000).unwrap();
     for (key, n) in want {
         let id = item(&shop, key);

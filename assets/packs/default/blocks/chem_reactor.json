@@ -1,0 +1,14 @@
+{
+  "base:reaction_coil_t2": {
+    "faces": {"all": "tech_hull_port_switch_amber"},
+    "model": "faces"
+  },
+  "base:reaction_coil_t4": {
+    "faces": {"all": "tech_hull_port_switch_amber"},
+    "model": "faces"
+  },
+  "base:reaction_coil_t6": {
+    "faces": {"all": "tech_hull_port_switch_amber"},
+    "model": "faces"
+  }
+}

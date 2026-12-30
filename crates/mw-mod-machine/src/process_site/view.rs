@@ -8,6 +8,7 @@ use std::sync::Weak;
 
 /// 工艺结构停工原因（只读快照与窗口共用）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
 pub enum ProcessStall {
     /// 未因结构层停工（实际运行或等待料/电由机器自身诊断给出）。
     None = 0,
@@ -19,6 +20,12 @@ pub enum ProcessStall {
     NoPowerPort = 3,
     /// 萃取塔还没有完整矿床成分。
     MissingSurvey = 4,
+    /// 线圈上限达不到配方温度。
+    CoilTooCold = 5,
+    /// 炉温尚未达到配方温度。
+    Heating = 6,
+    /// 催化床用完，等待补充催化剂。
+    MissingCatalyst = 7,
 }
 
 /// 一条缺块或错块报告项。

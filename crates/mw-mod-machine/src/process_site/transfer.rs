@@ -17,11 +17,12 @@ pub const PROCESS_PERIOD_MS: u64 = 100;
 pub(super) struct ProcessClient(pub(super) Arc<RwLock<SharedState>>);
 
 impl PowerClient for ProcessClient {
-    fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
+    fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
         let state = self.0.read().unwrap_or_else(|e| e.into_inner());
         let mut requests = state.assembly_requests();
         let request = |unit: &Unit| unit.extractor_request(state.extractor_medium);
         requests.extend(state.units.values().filter_map(request));
+        requests.extend(state.units.values().filter_map(|u| u.heating_load(now_ms)));
         requests
     }
 
@@ -45,6 +46,12 @@ impl PowerClient for ProcessClient {
                     .values()
                     .filter_map(|unit| unit.assembly_deadline(now_ms)),
             )
+            .chain(
+                state
+                    .units
+                    .values()
+                    .filter_map(|u| u.reactor.as_ref()?.next_event(now_ms)),
+            )
             .chain(transfer)
             .min()
     }
@@ -60,6 +67,9 @@ impl PowerClient for ProcessClient {
             units, fluid_keys, ..
         } = &mut *state;
         for unit in units.values_mut() {
+            if let Some(reactor) = &mut unit.reactor {
+                reactor.advance(now_ms);
+            }
             unit.deliver_extractor(now_ms, medium);
             if unit.assembly.is_some() {
                 unit.assembly_deliver(now_ms);
@@ -92,15 +102,19 @@ impl PowerClient for ProcessClient {
         for unit in state.units.values_mut() {
             unit.extractor_step(now_ms, medium, &mut grants);
         }
+        for unit in state.units.values_mut().filter(|u| u.reactor.is_some()) {
+            unit.apply_heating_grant(now_ms, &mut grants);
+        }
     }
 }
 
-fn set_ctrl_held(unit: &Unit, held: bool) {
+pub(super) fn set_ctrl_held(unit: &Unit, held: bool) {
     let Some(ctrl) = unit.ctrl_machine.as_ref().and_then(Weak::upgrade) else {
         return;
     };
     let mut ctrl = ctrl.write().unwrap_or_else(|e| e.into_inner());
-    ctrl.set_held(held);
+    let hold_for_heat = unit.reactor.as_ref().is_some_and(|r| r.hold_running(&ctrl));
+    ctrl.set_held(held || hold_for_heat);
 }
 
 fn move_items(from: &mut mw_machine::Inventory, to: &mut mw_machine::Inventory, filter: &[u32]) {

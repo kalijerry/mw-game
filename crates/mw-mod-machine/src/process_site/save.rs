@@ -74,6 +74,9 @@ impl ProcessSite {
             if let Some(tower) = &u.extractor {
                 tower.save(&mut w);
             }
+            if let Some(reactor) = &u.reactor {
+                w.u32(reactor.ceiling).u64(reactor.millidegrees());
+            }
         }
         w.finish()
     }
@@ -172,6 +175,13 @@ impl ProcessSite {
                     })
                 } else {
                     None
+                },
+                reactor: {
+                    let mut reactor = super::reactor::Reactor::for_blueprint(spec.blueprint_id);
+                    if let Some(reactor) = reactor.as_mut().filter(|_| version >= 2) {
+                        reactor.restore_temperature(r.u32()?, r.u64()?)?;
+                    }
+                    reactor
                 },
             };
             if loaded.insert(pos, unit).is_some() {
