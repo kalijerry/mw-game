@@ -76,6 +76,19 @@ pub(in super::super) fn bed_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool
             || mw_sandbox::opening::rest_spots().any(|name| terrain.block_id(name) == block))
 }
 
+/// 判定床、篝火或一次性草席床是否仍在原地（用于睡眠维持检测，不影响重生点校验）。
+pub(in super::super) fn bed_or_straw_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool {
+    if bed_stands(st, bed) {
+        return true;
+    }
+    let Ok(snapshot) = st.terrain_snapshot() else {
+        return false;
+    };
+    let terrain = LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, bed, bed);
+    let block = terrain.block(bed);
+    block.is_some() && terrain.block_id(mw_sandbox::bed::STRAW_BED) == block
+}
+
 pub(super) fn commit(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),

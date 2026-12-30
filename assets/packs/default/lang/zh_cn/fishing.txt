@@ -1,0 +1,9 @@
+item.raw_salmon = 生鲑鱼
+item.cooked_salmon = 烤鲑鱼
+item.tropical_fish = 热带鱼
+item.pufferfish = 毒河豚
+item.name_tag = 命名牌
+item.nautilus_shell = 鹦鹉螺壳
+item.leather = 皮革
+item.bowl = 木碗
+item.ink_sac = 墨囊

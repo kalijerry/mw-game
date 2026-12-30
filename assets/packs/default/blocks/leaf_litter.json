@@ -1,0 +1,7 @@
+{
+  "base:leaf_litter": {
+    "model": "cross",
+    "render": "cutout",
+    "texture": "dry_bush"
+  }
+}

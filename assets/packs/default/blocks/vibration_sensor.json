@@ -1,0 +1,11 @@
+{
+  "base:vibration_sensor": {
+    "faces": {
+      "down": "tech_stone_top",
+      "front": "tech_stone_side",
+      "side": "tech_stone_side",
+      "up": "tech_stone_carved_wave_crystal"
+    },
+    "model": "faces"
+  }
+}

@@ -156,13 +156,8 @@ impl VoxelGame {
                 survival.as_deref(),
                 &mut notes,
             );
-        // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
-        #[cfg(feature = "farm")]
         let used = used
-            || self.pick_remote_farm(&input, &mut out, survival.as_deref()) && {
-                self.warn_remote_wear(survival.as_deref(), &mut notes);
-                true
-            };
+            || self.pick_remote_base_farming(&input, &mut out, survival.as_deref(), &mut notes);
         // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
         #[cfg(feature = "factory")]
         let cover = (!used)
@@ -170,7 +165,7 @@ impl VoxelGame {
             .flatten();
         #[cfg(feature = "factory")]
         let used = used || cover.is_some();
-        let used = used || self.pick_remote_omni(&input, &out, survival.as_deref());
+        let used = used || self.pick_remote_props(&input, &out, survival.as_deref());
         let used = used || self.pick_custom_use(&input, &out);
         if !used {
             ask = self.pick_window(&input, &out, survival.as_deref());

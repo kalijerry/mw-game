@@ -35,7 +35,7 @@ fn actor_bytes(host: &Wildlife) -> Vec<(&'static str, Vec<u8>)> {
 fn legacy_registry() -> Registry {
     let mut builder = mw_runtime::RegistryBuilder::default();
     builder.kind(ACTOR_KIND);
-    let kinds = [
+    let mut kinds: Vec<String> = [
         WANDERER,
         mw_transport::BOAT_KIND,
         mw_transport::CART_KIND,
@@ -52,7 +52,11 @@ fn legacy_registry() -> Registry {
         mw_village::VILLAGER_KIND,
         mw_village::WANDERING_TRADER_KIND,
     ]
-    .map(Into::into);
+    .into_iter()
+    .chain(ecology::BASE_ECOLOGY_SPECS.iter().map(|(k, _)| *k))
+    .map(Into::into)
+    .collect();
+    kinds.sort();
     builder.ids(ACTOR_KIND, kinds).unwrap();
     builder.freeze().unwrap()
 }
@@ -164,8 +168,8 @@ fn ticks_match_the_raw_engines_for_any_step_size() {
     assert_eq!(fine.env.env().to_bytes(), legacy_env(&[1000], false));
     assert_eq!(fine.actors.clock_ms(), 1000);
     // 旧实现：直接在台账上整数推进。
-    // 种类号按名称次序：载具（含 4 种功能矿车）、工程单位、坐骑、饰毯驮兽、底座主线双实体和村民都在游走者之前。
-    let kind = mw_runtime::Handle(13);
+    // 种类号按名称次序：载具（含 4 种功能矿车）、工程单位、坐骑、饰毯驮兽、底座主线双实体、纯底座生态六种和村民都在游走者之前。
+    let kind = mw_runtime::Handle(19);
     let specs = std::collections::BTreeMap::from([(kind, WANDERER_SPEC)]);
     let mut book = mw_runtime::ActorBook::new();
     for i in 0..3 {

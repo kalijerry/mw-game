@@ -92,6 +92,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.wildlife.save(&mut store)?;
     st.load_tickets.save(&mut store)?;
     st.circuit.save(&mut store)?;
+    st.copper_golems.save(&mut store)?;
     st.tools.area.save(&mut store)?;
     st.decks.save(&mut store, &reg)?;
     st.story.voyage.save(&mut store)?;
@@ -99,9 +100,12 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.story.mainline.save(&mut store)?;
     st.story.quest.save(&mut store)?;
     st.tools.casting.save(&mut store)?;
+    st.tools.campfires.save(&mut store)?;
     st.tools.omni.save(&mut store)?;
     st.tools.angling.save(&mut store)?;
     st.tools.relink.save(&mut store)?;
+    st.tools.brewing.save(&mut store)?;
+    st.tools.cauldrons.save(&mut store)?;
     st.tools.cartography.save(&mut store)?;
     if let Some(farm) = &st.farm {
         farm.save(&mut store)?;

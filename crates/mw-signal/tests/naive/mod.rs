@@ -27,6 +27,7 @@ pub struct Model {
     pub port_out: BTreeMap<(Cell, u8), u8>,
     pub port_in: BTreeMap<(Cell, u8), Option<u8>>,
     pub port_changes: Vec<PortChange>,
+    locked: BTreeSet<Cell>,
     queue: Vec<(u64, Cell, u8)>,
     now: u64,
 }
@@ -40,6 +41,7 @@ impl Model {
         let keep = gate(self.parts.get(&c)) && matches!(part, Some(Part::Gate { .. }));
         let level = if keep { self.out[&c] } else { 0 };
         self.queue.retain(|q| q.1 != c);
+        self.locked.remove(&c);
         for m in [&mut self.out, &mut self.goal, &mut self.sink] {
             m.remove(&c);
         }
@@ -121,18 +123,43 @@ impl Model {
         }
     }
 
+    fn is_lock_src(&self, at: Cell, to: Cell) -> bool {
+        matches!(
+            self.parts.get(&at),
+            Some(Part::Gate {
+                op: mw_signal::Op::Pass | mw_signal::Op::Compare | mw_signal::Op::Subtract,
+                dir,
+                ..
+            }) if dir.from(at) == to
+        ) && self.out.get(&at).copied().unwrap_or(0) > 0
+    }
+
     pub fn step(&mut self) -> Vec<Change> {
         for (t, c, v) in std::mem::take(&mut self.queue) {
             if t == self.now {
-                self.out.insert(c, v);
+                if !self.locked.contains(&c) {
+                    self.out.insert(c, v);
+                }
             } else {
                 self.queue.push((t, c, v));
             }
         }
         let mut changes = Vec::new();
+        let mut next_locked = BTreeSet::new();
         for (&c, &part) in &self.parts {
             match part {
                 Part::Gate { op, dir, delay } => {
+                    if op == mw_signal::Op::Pass {
+                        let left = dir.turned(3).from(c);
+                        let right = dir.turned(1).from(c);
+                        if self.is_lock_src(left, c) || self.is_lock_src(right, c) {
+                            next_locked.insert(c);
+                            let cur = self.out[&c];
+                            self.goal.insert(c, cur);
+                            self.queue.retain(|q| q.1 != c);
+                            continue;
+                        }
+                    }
                     let [a, l, r] = [2, 3, 1].map(|q| self.seen_from(dir.turned(q).from(c), c));
                     let held = self.goal[&c];
                     let v = op.eval(a, l, r, held);
@@ -151,6 +178,7 @@ impl Model {
                 _ => {}
             }
         }
+        self.locked = next_locked;
         self.port_changes.clear();
         for (&(cell, face), &old) in &self.port_in {
             let at = add(cell, FACES[usize::from(face)]);

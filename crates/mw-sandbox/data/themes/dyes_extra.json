@@ -1,0 +1,84 @@
+{
+ "items": [
+  {
+   "key": "dye_light_gray",
+   "name": "浅灰色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10329495
+  },
+  {
+   "key": "dye_gray",
+   "name": "灰色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4673362
+  },
+  {
+   "key": "dye_brown",
+   "name": "棕色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8606770
+  },
+  {
+   "key": "dye_light_blue",
+   "name": "淡蓝色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 3847130
+  },
+  {
+   "key": "dye_pink",
+   "name": "粉色染料",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15961002
+  }
+ ],
+ "recipes": [
+  {
+   "id": "dye_gray",
+   "station": "hand",
+   "shapeless": ["dye_black", "dye_white"],
+   "output": { "item": "dye_gray", "count": 2 }
+  },
+  {
+   "id": "dye_light_gray",
+   "station": "hand",
+   "shapeless": ["dye_gray", "dye_white"],
+   "output": { "item": "dye_light_gray", "count": 2 }
+  },
+  {
+   "id": "dye_light_gray_from_mix",
+   "station": "hand",
+   "shapeless": ["dye_black", "dye_white", "dye_white"],
+   "output": { "item": "dye_light_gray", "count": 3 }
+  },
+  {
+   "id": "dye_brown",
+   "station": "hand",
+   "shapeless": ["dye_red", "dye_green"],
+   "output": { "item": "dye_brown", "count": 2 }
+  },
+  {
+   "id": "dye_brown_from_orange",
+   "station": "hand",
+   "shapeless": ["dye_orange", "dye_black"],
+   "output": { "item": "dye_brown", "count": 2 }
+  },
+  {
+   "id": "dye_light_blue",
+   "station": "hand",
+   "shapeless": ["dye_blue", "dye_white"],
+   "output": { "item": "dye_light_blue", "count": 2 }
+  },
+  {
+   "id": "dye_pink",
+   "station": "hand",
+   "shapeless": ["dye_red", "dye_white"],
+   "output": { "item": "dye_pink", "count": 2 }
+  }
+ ],
+ "sources": {}
+}

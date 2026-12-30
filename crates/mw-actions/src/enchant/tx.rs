@@ -11,7 +11,10 @@ use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::{Domain, Reject, ResKey};
 use mw_world::Coord;
 
-pub use super::tx_inscribe::{preview_at, scan_table_resonance};
+pub use super::tx_inscribe::{
+    preview_at, resonance_bounds, resonance_cube_cells, scan_table_resonance, SCAN_CELL_COUNT,
+    SCAN_DY_MAX, SCAN_DY_MIN, SCAN_RADIUS_XZ,
+};
 
 /// 铭刻附魔原子事务操作。
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,4 +1,4 @@
-//! 存档字节：全部件、当前输出与延时中的变化。读回后逐步推进的结果与不存档时相同。
+//! 存档字节：全部件、当前输出、延时中的变化，以及比较器外部模拟强度与延时锁定态。
 //!
 //! 小端。顺序只由坐标决定，与摆放先后和内部编号无关，所以同一状态的字节唯一。
 
@@ -6,7 +6,8 @@ use crate::cells::Slot;
 use crate::port::OPEN;
 use crate::{Cell, Circuit, Dir, Edit, Op, Part, Pending, MAX_DELAY, MAX_LEVEL};
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
+const MAX_SAVE_ENTRIES: u32 = 1_000_000;
 
 struct Input<'a>(&'a [u8]);
 
@@ -69,7 +70,7 @@ impl Circuit {
         out.push(VERSION);
         out.extend(self.now.to_le_bytes());
         out.extend((parts.len() as u32).to_le_bytes());
-        for (cell, part) in parts {
+        for &(cell, part) in &parts {
             put_cell(&mut out, cell);
             match part {
                 Part::Wire { color } => out.extend([0, color]),
@@ -106,14 +107,31 @@ impl Circuit {
             put_cell(&mut out, cell);
             out.push(level);
         }
+        let mut extras: Vec<(Cell, u8, bool)> = Vec::new();
+        for (cell, part) in parts {
+            if matches!(part, Part::Gate { .. }) {
+                if let Some(d) = self.driver_at(cell) {
+                    let i = d as usize;
+                    let analog = self.drivers.back_analog[i];
+                    let locked = self.drivers.locked[i];
+                    if analog > 0 || locked {
+                        extras.push((cell, analog, locked));
+                    }
+                }
+            }
+        }
+        out.extend((extras.len() as u32).to_le_bytes());
+        for (cell, analog, locked) in extras {
+            put_cell(&mut out, cell);
+            out.push((analog & 0x0f) | (u8::from(locked) << 4));
+        }
         out
     }
 
-    /// 从 [`Circuit::save`] 的字节还原。
+    /// 从 [`Circuit::save`] 的字节还原。兼容第 1 至第 3 版存档。
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Input(bytes);
         let version = r.u8()?;
-        // 第 1 版没有端口，其余相同。
         if !(1..=VERSION).contains(&version) {
             return Err(format!("不支持的信号电路存档版本 {version}"));
         }
@@ -126,7 +144,11 @@ impl Circuit {
         }
         let mut levels: Vec<(Cell, u8, u8)> = Vec::new();
         let mut ports: Vec<(Cell, [[u8; 6]; 2])> = Vec::new();
-        for _ in 0..r.u32()? {
+        let part_count = r.u32()?;
+        if part_count > MAX_SAVE_ENTRIES {
+            return Err("信号电路的件数超出上限".into());
+        }
+        for _ in 0..part_count {
             let cell = r.cell()?;
             let part = match r.u8()? {
                 0 => Part::Wire { color: r.u8()? },
@@ -183,7 +205,11 @@ impl Circuit {
             }
         }
         me.wheel = vec![Vec::new(); MAX_DELAY as usize + 1];
-        for _ in 0..r.u32()? {
+        let wait_count = r.u32()?;
+        if wait_count > MAX_SAVE_ENTRIES {
+            return Err("信号电路延时记录超出上限".into());
+        }
+        for _ in 0..wait_count {
             let ahead = r.u8()?;
             let cell = r.cell()?;
             let level = r.level()?;
@@ -194,6 +220,23 @@ impl Circuit {
             let slot = (me.now + u64::from(ahead)) % me.wheel.len() as u64;
             let gen = me.drivers.gen[driver as usize];
             me.wheel[slot as usize].push(Pending { driver, gen, level });
+        }
+        if version >= 3 {
+            let extra_count = r.u32()?;
+            if extra_count > MAX_SAVE_ENTRIES {
+                return Err("信号电路附加状态超出上限".into());
+            }
+            for _ in 0..extra_count {
+                let cell = r.cell()?;
+                let packed = r.u8()?;
+                if packed & !0x1f != 0 {
+                    return Err("信号电路附加状态标志越界".into());
+                }
+                let driver = me.driver_at(cell).ok_or("附加状态没有对应元件")?;
+                let i = driver as usize;
+                me.drivers.back_analog[i] = packed & 0x0f;
+                me.drivers.locked[i] = (packed & 0x10) != 0;
+            }
         }
         if !r.0.is_empty() {
             return Err("信号电路存档有多余字节".into());

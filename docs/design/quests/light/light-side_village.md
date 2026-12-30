@@ -12,12 +12,12 @@
 | light:d_walk | 高处走道 | light:g_storehouse、light:iron | 放置 catwalk_titanium 或 catwalk_wood 或 catwalk_glass 或 catwalk_cable ×24；放置 catwalk_rail_steel 或 catwalk_rail_titanium 或 fence_steel ×12 | iron_plate ×16 |
 | light:d_control | 村务开关 | light:d_street、light:iron | 放置 wireless_lever ×1；放置 定时器 ×1 | 信号线 ×16 |
 | light:s_settled | 村里住下四户 | light:g_homes | village:settled ×4 | 木板 ×32；经验 20 |
-| light:s_first_trade | 第一笔成交 | light:g_neighbour | village:traded ×1 | bread ×8 |
+| light:s_first_trade | 第一笔成交 | light:g_neighbour | village:traded ×1 | 面包 ×8 |
 | light:gap_dye_vat | 染色缸（可选） | light:g_palette | 放置 dye_vat ×1 | 植物纤维 ×16 |
 | light:g_window | 开窗 | light:g_door、light:furnace | 放置 玻璃 或 玻璃板 ×12 | 细沙 ×16 |
 | light:g_stairs | 屋顶与台阶 | light:g_door | 放置 木楼梯 或 碎石楼梯 或 木台阶 或 碎石台阶 或 石台阶 ×24 | 木板 ×32 |
 | light:g_fence | 围院子 | light:g_door | 放置 木栅栏 ×24；放置 木栅栏门 ×2 | 木棒 ×32 |
-| light:x_fargrove | 异域树林 | light:x_resin | 放置 sapling_frost 或 sapling_giant 或 sapling_palm 或 蒸汽树苗 ×12 | 桦木原木 ×32 |
+| light:x_fargrove | 异域树林 | light:x_resin | 放置 寒杉树苗 或 巨杉树苗 或 暖榈树苗 或 蒸汽树苗 ×12 | 桦木原木 ×32 |
 | light:d_pantry | 备餐间 | light:d_hall | 放置 cabinet ×4 | salt ×8 |
 | light:d_indoor | 室内照明 | light:d_street | 放置 ceiling_lamp ×8 | 铜锭 ×8 |
 | light:d_glass | 彩窗立面 | light:g_window、light:g_palette | 放置 无缝玻璃 或 白色无缝玻璃 或 黑色无缝玻璃 或 红色无缝玻璃 或 橙色无缝玻璃 或 黄色无缝玻璃 或 绿色无缝玻璃 或 蓝色无缝玻璃 或 紫色无缝玻璃 或 无缝玻璃板 或 白色无缝玻璃板 或 黑色无缝玻璃板 或 红色无缝玻璃板 或 橙色无缝玻璃板 或 黄色无缝玻璃板 或 绿色无缝玻璃板 或 蓝色无缝玻璃板 或 紫色无缝玻璃板 ×24 | 细沙 ×32 |
@@ -57,9 +57,9 @@
 | light:g_mason | 石匠的货 | light:g_neighbour | 持有 碎石 ×128；持有 细沙 ×64；持有 黏土 ×32 | 火把 ×32 |
 | light:g_smith | 铁匠的货 | light:g_neighbour | 持有 煤块 ×32；持有 铜矿 ×16 | 木棒 ×32 |
 | light:g_peddler | 行商的货 | light:g_neighbour | 持有 树脂藤 或 红晶 ×8；持有 浆果 ×32 | 储物箱 ×2 |
-| light:gb_bread | 供货：面包（可选） | light:g_farmer | 交付 bread ×32 | 小麦种子 ×16；经验 10 |
+| light:gb_bread | 供货：面包（可选） | light:g_farmer | 交付 面包 ×32 | 小麦种子 ×16；经验 10 |
 | light:gb_stone | 供货：建材（可选） | light:g_mason | 交付 碎石 或 岩石 或 细沙 ×128 | brick ×16；经验 10 |
-| light:g_market | 集市 | light:g_homes、light:g_farmer、light:g_mason、light:g_smith、light:g_peddler | 持有 bread ×32；持有 灯笼 ×4 | 齿轮 ×16；经验 40 |
+| light:g_market | 集市 | light:g_homes、light:g_farmer、light:g_mason、light:g_smith、light:g_peddler | 持有 面包 ×32；持有 灯笼 ×4 | 齿轮 ×16；经验 40 |
 | light:g_watch | 瞭望与守备（可选） | light:g_homes | 放置 木栅栏 ×48；放置 turret_wall 或 guard_turret_t1 ×2；放置 灯笼 ×8 | cable ×16 |
 | light:gb_fuel | 供货：燃料（可选） | light:g_smith | 交付 煤块 或 木炭 ×32 | 铁矿 ×8；经验 10 |
 | light:gb_wares | 供货：手工货（可选） | light:g_peddler | 交付 灯笼 或 木楼梯 或 碎石楼梯 或 木栅栏 ×16 | 铜锭 ×12；经验 10 |

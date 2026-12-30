@@ -1,0 +1,15 @@
+{
+  "base:vibration_sensor_on": {
+    "faces": {
+      "down": "tech_stone_top",
+      "front": "tech_stone_shell_crystal",
+      "side": "tech_stone_shell_crystal",
+      "up": "tech_stone_carved_gauge_crystal"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#4cc8d8",
+      "level": 4
+    }
+  }
+}

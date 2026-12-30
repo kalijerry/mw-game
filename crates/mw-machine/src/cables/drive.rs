@@ -9,7 +9,6 @@
 //! its shafts reach shares its output.
 
 use super::skeleton::chunk_span;
-use super::CableMap;
 use crate::bodies::Bodies;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,19 +25,27 @@ pub(super) enum Part {
     /// Along one axis only: 0 is y, 1 is x, 2 is z.
     Shaft(u8),
     Gearbox,
+    /// A `mw-geartrain` shaft, gear, or corner bevel part.
+    Gear(super::gears::GearBlock),
 }
 
 #[derive(Default)]
 pub(super) struct Drives {
-    kinds: BTreeMap<BlockId, Part>,
+    pub(super) kinds: BTreeMap<BlockId, Part>,
     pub(super) at: BTreeMap<BlockPos, Part>,
     /// Terminals that only give power out (generators): rotation passes them by.
     pub(super) feeds: BTreeSet<BlockPos>,
+    /// Storage terminals (batteries): never boosted by mechanical drive.
+    pub(super) stores: BTreeSet<BlockPos>,
+    /// `(rpm, capacity)` per source position supplied by `PowerBlocks`.
+    pub(super) source_specs: BTreeMap<BlockPos, (f64, f64)>,
+    /// `impact` per machine home position supplied by `BlockEntities`.
+    pub(super) load_impacts: BTreeMap<BlockPos, f64>,
+    pub(super) gears: Mutex<Option<super::gears::GearSolve>>,
     /// The last answer of [`Self::turned`] and the sources it was for.
-    last: Mutex<Option<Turned>>,
+    pub(super) last: Mutex<Option<Turned>>,
 }
 
-/// Turning sources, and every drive cell they reach.
 type Turned = (Vec<BlockPos>, BTreeSet<BlockPos>);
 
 impl Drives {
@@ -61,6 +68,7 @@ impl Drives {
 
     fn forget(&mut self) {
         *self.last.get_mut().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.gears.get_mut().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     /// Make the parts recorded in one loaded chunk match its blocks.
@@ -104,26 +112,29 @@ impl Drives {
         self.at.get(&pos) == Some(&Part::Engine)
     }
 
-    /// Join each source that found no cable to the nearest terminal it can turn
-    /// that found none either. `loose` are the terminals without a cable. A source
-    /// left without a machine helps turn one that already has a drive, so a
-    /// stopped wheel never keeps a turning one off the machine between them.
+    /// Join each source not claimed by a gear train that found no cable to the
+    /// nearest terminal it can turn that found none either. `loose` are the
+    /// terminals without a cable; `claimed` belongs to `mw-geartrain`.
     pub(super) fn couple(
         &self,
         loose: &BTreeSet<BlockPos>,
         bodies: &Bodies,
+        claimed: &BTreeSet<BlockPos>,
         attach: &mut BTreeMap<BlockPos, usize>,
     ) -> BTreeSet<BlockPos> {
         let mut driven = BTreeSet::new();
         let mut taken = BTreeSet::new();
         let mut spare = Vec::new();
         let sources = self.at.iter().filter(|(_, &p)| p == Part::Source);
-        for drive in sources.map(|(p, _)| p).filter(|p| loose.contains(p)) {
+        for drive in sources
+            .map(|(p, _)| p)
+            .filter(|p| loose.contains(p) && !claimed.contains(p))
+        {
             // Any cell of a machine that takes several leads to its main cell; a tall
             // wind hub touches cells of its own.
             let next = self.reach(*drive, |n| {
                 let n = bodies.home(n).unwrap_or(n);
-                let open = loose.contains(&n) && !self.feeds.contains(&n);
+                let open = loose.contains(&n) && !self.feeds.contains(&n) && !claimed.contains(&n);
                 (n != *drive && open && !taken.contains(&n)).then_some(n)
             });
             if let (Some(machine), Some(&node)) = (next, attach.get(drive)) {
@@ -144,7 +155,7 @@ impl Drives {
                 driven.insert(drive);
             }
         }
-        self.couple_engines(loose, bodies, attach);
+        self.couple_engines(loose, bodies, claimed, attach);
         driven
     }
 
@@ -154,6 +165,7 @@ impl Drives {
         &self,
         loose: &BTreeSet<BlockPos>,
         bodies: &Bodies,
+        claimed: &BTreeSet<BlockPos>,
         attach: &mut BTreeMap<BlockPos, usize>,
     ) {
         let engines = self.at.iter().filter(|(_, &p)| p == Part::Engine);
@@ -165,7 +177,7 @@ impl Drives {
             // Returning `None` keeps the search going past every machine.
             self.reach(engine, |n| {
                 let n = bodies.home(n).unwrap_or(n);
-                if loose.contains(&n) && !self.feeds.contains(&n) {
+                if loose.contains(&n) && !self.feeds.contains(&n) && !claimed.contains(&n) {
                     joined.borrow_mut().extend(attach.get(&n).copied());
                 }
                 None
@@ -190,6 +202,9 @@ impl Drives {
         }
         let mut out = BTreeSet::new();
         for &source in &on {
+            if self.is_gear_claimed(source) {
+                continue;
+            }
             // Returning `None` keeps the search going past every cell it finds.
             let cells = std::cell::RefCell::new(&mut out);
             self.reach(source, |n| {
@@ -197,6 +212,7 @@ impl Drives {
                 None
             });
         }
+        self.append_gear_turned(&on, &mut out);
         *last = Some((on, out.clone()));
         out
     }
@@ -243,57 +259,4 @@ impl Drives {
 fn axis_of(face: Face) -> u8 {
     let (n, _, _) = face.axes();
     u8::from(n[0] != 0) + 2 * u8::from(n[2] != 0)
-}
-
-impl CableMap {
-    /// Cells that rotation reaches from the sources `turning` accepts: the ones
-    /// a gearbox or source touches, and the ones a shaft points at.
-    pub fn turned_cells(&self, turning: impl Fn(BlockPos) -> bool) -> BTreeSet<BlockPos> {
-        self.drives.turned(turning)
-    }
-
-    /// Whether a water wheel or wind hub touches `pos`.
-    pub fn touches_source(&self, pos: BlockPos) -> bool {
-        let part = |f: Face| self.drives.at.get(&pos.neighbor(f));
-        Face::ALL
-            .into_iter()
-            .any(|f| part(f) == Some(&Part::Source))
-    }
-
-    /// Whether `block` turns, passes on or turns rotation.
-    pub fn is_drive_part(&self, block: BlockId) -> bool {
-        self.drives.kinds.contains_key(&block) || self.motors.is_part(block)
-    }
-
-    /// Register a source that drives one touching machine without a cable.
-    pub fn register_direct_drive(&mut self, block: BlockId) {
-        self.layout = None;
-        self.drives.kinds.insert(block, Part::Source);
-    }
-
-    /// Register an engine that drives machines through shafts and feeds no cable.
-    pub fn register_shaft_engine(&mut self, block: BlockId) {
-        self.layout = None;
-        self.drives.kinds.insert(block, Part::Engine);
-    }
-
-    /// Let `variant` (another look or facing of `base`) be the same drive part.
-    pub(crate) fn alias_drive(&mut self, base: BlockId, variant: BlockId) {
-        if let Some(&part) = self.drives.kinds.get(&base) {
-            self.layout = None;
-            self.drives.kinds.insert(variant, part);
-        }
-    }
-
-    /// Register a drive shaft lying along `axis` (0 y, 1 x, 2 z).
-    pub fn register_drive_shaft(&mut self, block: BlockId, axis: u8) {
-        self.layout = None;
-        self.drives.kinds.insert(block, Part::Shaft(axis));
-    }
-
-    /// Register a gearbox, which carries rotation any way.
-    pub fn register_gearbox(&mut self, block: BlockId) {
-        self.layout = None;
-        self.drives.kinds.insert(block, Part::Gearbox);
-    }
 }

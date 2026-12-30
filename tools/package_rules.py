@@ -26,6 +26,7 @@ APPS = {
         "mw-pack-index",
         "egui",
         "egui-winit",
+        "flate2",
         "gilrs",
         "glam",
         "mw-audio",

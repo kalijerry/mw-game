@@ -133,6 +133,10 @@ pub use machine_blocks::{
 };
 pub use machine_fluids::transfer_tank;
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
+pub use mw_geartrain::{
+    Axis as GearAxis, Fault as GearFault, Part as GearPart, Side as GearSide, Train as GearTrain,
+    Turning as GearTurning,
+};
 pub use mw_millrace::Drought;
 pub use mw_plating::{Fault, Part, Rack};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};

@@ -69,6 +69,8 @@ pub struct VoxelGame {
     pub(crate) hive_bees: crate::hive_bees::HiveBees,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
+    #[cfg(feature = "factory")]
+    pub(crate) copied_crafter: Option<(String, bool)>, // 扳手复制的合成器配方标识与按信号做法
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,

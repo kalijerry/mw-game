@@ -44,7 +44,7 @@ async fn crafting_completes_a_quest_and_the_reward_survives_a_crash() -> Result<
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(9, Some(stack(reg, "log", 1)));
+        s.inv.inv.set(9, Some(stack(reg, "log", 1)));
     })?;
     let u = up(&dir, &id).await?;
 
@@ -110,7 +110,7 @@ async fn coin_rewards_land_in_the_purse_once_and_survive_a_crash() -> Result<()>
     let blocks = make_save(&dir)?;
     std::fs::write(dir.join("quests.json"), PAID)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(9, Some(stack(reg, "log", 1)));
+        s.inv.inv.set(9, Some(stack(reg, "log", 1)));
     })?;
     let u = up(&dir, &id).await?;
     let first = ask(&u, 0, None).await?;

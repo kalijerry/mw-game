@@ -65,6 +65,24 @@ pub fn apply_world(
                 return Applied::BoxStale;
             }
         }
+        SessionEvent::Bobbers { pos, bobbers } => {
+            let views = bobbers
+                .into_iter()
+                .filter_map(|b| {
+                    mw_play::BobberView::from_raw(
+                        b.id,
+                        b.owner,
+                        b.pos_mm,
+                        b.vel_mm_s,
+                        b.state,
+                        b.bite_at_ms,
+                        b.trail_seed,
+                        b.open_water,
+                    )
+                })
+                .collect();
+            game.set_remote_bobbers(pos, views);
+        }
         SessionEvent::ActorDeaths(deaths) => game.note_remote_deaths(&deaths),
         SessionEvent::Wildlife(view) => {
             game.set_remote_time_frozen(view.frozen);

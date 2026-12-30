@@ -27,9 +27,14 @@ fn utility_blocks_append_without_shifting_existing_ids() {
         assert_eq!(def.harvest.unwrap().kind, ToolKind::Pickaxe, "{name}");
     }
     assert_eq!(reg.lookup("base:furnace"), Some(basic[9]));
-    assert!(reg.emission(added[0]) > 0 && reg.emission(added[1]) > 0);
+    // 熄灭态炉具默认不发光，燃烧态变体由 register_furnace_lit_blocks 单独登记发光。
+    assert_eq!(reg.emission(added[0]), 0);
+    assert_eq!(reg.emission(added[1]), 0);
     assert_eq!(reg.emission(added[2]), 0);
     assert!(!reg.def(added[2]).unwrap().opaque);
+    let lit = mw_sandbox::utility_blocks::register_furnace_lit_blocks(&mut reg).unwrap();
+    assert_eq!(lit.len(), 3);
+    assert!(lit.iter().all(|&id| reg.emission(id) > 0));
 }
 
 #[test]
@@ -47,10 +52,10 @@ fn utility_blocks_skip_already_registered_anvil() {
 #[test]
 fn utility_items_follow_shield_and_dedup_anvil() {
     let (items, recipes) = mw_sandbox::builtin().unwrap();
-    assert_eq!(items.id("shield_wood"), Some(ItemId(321)));
-    assert_eq!(items.id("blast_furnace"), Some(ItemId(322)));
-    assert_eq!(items.id("smoker"), Some(ItemId(323)));
-    assert_eq!(items.id("anvil"), Some(ItemId(324)));
+    assert_eq!(items.id("shield_wood"), Some(ItemId(322)));
+    assert_eq!(items.id("blast_furnace"), Some(ItemId(323)));
+    assert_eq!(items.id("smoker"), Some(ItemId(324)));
+    assert_eq!(items.id("anvil"), Some(ItemId(325)));
 
     for key in ["blast_furnace", "smoker", "anvil"] {
         let id = items.id(key).unwrap();

@@ -62,8 +62,8 @@
    "id": "wing_membrane",
    "station": "workbench",
    "shape": [
-    "FF",
-    "FS"
+    "FFF",
+    " S "
    ],
    "key": {
     "F": "fiber",

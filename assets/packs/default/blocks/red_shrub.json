@@ -1,0 +1,8 @@
+{
+  "base:red_shrub": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "wild_berry_bush"
+  }
+}

@@ -15,9 +15,9 @@ const SEGMENT: f64 = 8.;
 /// 站立时的身体碰撞高度（格）。
 pub(super) const STAND_HEIGHT: f64 = 1.7999;
 /// 潜行时的身体碰撞高度（格）。
-pub(super) const CROUCH_HEIGHT: f64 = 1.4999;
+pub(in crate::authority) const CROUCH_HEIGHT: f64 = 1.4999;
 /// 匍匐和放平游泳时的身体碰撞高度（格）。
-pub(super) const PRONE_HEIGHT: f64 = 0.5999;
+pub(in crate::authority) const PRONE_HEIGHT: f64 = 0.5999;
 /// 身体水平半宽：客户端 `f64::from(0.3_f32) - EPS`（0.29990001）再留出协议 `1/65536` 格量化半格误差（7.63e-6）。
 const HALF_WIDTH: f64 = 0.29988;
 

@@ -42,6 +42,13 @@ pub enum QuickReply {
         /// 给玩家的提示。
         notes: Vec<String>,
     },
+    /// 容器快速操作（如合成器粘贴配方），不开窗。
+    Container {
+        /// 要发出的容器命令。
+        op: crate::ContainerOp,
+        /// 给玩家的提示。
+        notes: Vec<String>,
+    },
 }
 
 /// 右键时手里拿的东西。
@@ -240,7 +247,9 @@ fn turn(w: &MachineWindow, face: usize, cmds: &mut Vec<QuickCmd>, notes: &mut Ve
     notes.push(face_text(face, mode));
 }
 
+mod crafter;
 mod pick;
+pub(crate) use crafter::{crafter_item, is_crafter_lines};
 
 #[cfg(all(test, feature = "farm"))]
 mod pick_tests;

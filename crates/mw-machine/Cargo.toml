@@ -15,6 +15,7 @@ mw-power.workspace = true
 mw-world.workspace = true
 mw-logistics.workspace = true
 mw-millrace.workspace = true
+mw-geartrain.workspace = true
 mw-save.workspace = true
 mw-payload.workspace = true
 mw-core.workspace = true

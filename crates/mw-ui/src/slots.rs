@@ -236,6 +236,14 @@ impl SlotPanel {
                     out.push(SlotEvent::Dropped(s));
                 }
             }
+            UiEvent::Scroll(delta) | UiEvent::ScrollMod { delta, .. } => {
+                if let Some(t) = self.hit() {
+                    if crate::slot_click::scroll_bundle(reg, ctx, t, delta) {
+                        self.sounds.push(UiSound::Tick);
+                        out.push(SlotEvent::Changed);
+                    }
+                }
+            }
             _ => {}
         }
         out

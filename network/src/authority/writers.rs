@@ -46,6 +46,16 @@ pub(super) const CARTOGRAPHY: u64 = u64::MAX - 18;
 pub(super) const CARTS: u64 = u64::MAX - 19;
 /// 掉落物穿过维度门。
 pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
+/// 门网络命令。
+pub(super) const GATES: u64 = u64::MAX - 21;
+/// 纯底座生物生态战利品掉落。
+pub(super) const ECOLOGY: u64 = u64::MAX - 22;
+/// 唱片机播放与箱体联动轮播。
+pub(super) const JUKEBOX: u64 = u64::MAX - 23;
+/// 钓鱼空挥提竿钩拉掉落物。
+pub(super) const FISHING: u64 = u64::MAX - 24;
+/// 铜质自动分拣傀儡取放物品、氧化凝固与互动。
+pub(super) const COPPER_GOLEM: u64 = u64::MAX - 25;
 
 #[cfg(test)]
 mod tests {
@@ -73,6 +83,11 @@ mod tests {
             super::CARTOGRAPHY,
             super::CARTS,
             super::PORTAL_DROPS,
+            super::JUKEBOX,
+            super::FISHING,
+            super::GATES,
+            super::ECOLOGY,
+            super::COPPER_GOLEM,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

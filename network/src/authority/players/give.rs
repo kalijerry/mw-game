@@ -19,8 +19,10 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
             pos: r.position,
             bed: r.bed,
         }),
-        survival: s.survival,
-        creative: s.creative,
+        inv: mw_items::PlayerInv {
+            bound: s.bound_chest.0,
+            ..s.inv
+        },
         progress: s.progress,
     };
     let base_rev = s.revision.max(1);
@@ -82,8 +84,7 @@ pub(super) fn to_store(
             Mode::Adventure => StoreMode::Adventure,
             Mode::Spectator => StoreMode::Spectator,
         },
-        survival: core.survival.clone(),
-        creative: core.creative.clone(),
+        inv: core.inv.clone(),
         health: carry.health,
         air_ms: carry.air_ms,
         diet: carry.diet.clone(),
@@ -94,6 +95,7 @@ pub(super) fn to_store(
         },
         at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
         progress: core.progress,
+        bound_chest: mw_items::BoundChest(core.inv.bound.clone()),
         stats,
         advancements,
         journal_rev: (journal_rev != shard_rev).then_some(journal_rev),

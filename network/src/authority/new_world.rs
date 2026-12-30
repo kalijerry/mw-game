@@ -1,4 +1,4 @@
-//! 建新世界，独立服务端首次开服和单机新建世界共用：只写一份含方块表、出生点和生成器钉选的空存档，地形在有人走到时现生成。[`NewWorldSpec`] 是新建时能选的全部内容。
+//! 建新世界（单机/独服共用）：写方块表、出生点与生成器钉选的空存档，[`NewWorldSpec`] 含全部建档选项。
 
 mod pick_spawn;
 
@@ -132,20 +132,13 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::campfire::register_campfire_blocks(&mut blocks)?;
     mw_sandbox::casting_bed::register_casting_blocks(&mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Structures, &mut blocks)?;
-    packs.ensure_blocks(plan, &mut blocks)?;
+    packs.register_blocks(plan, &mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Tail, &mut blocks)?;
     if plan.contains("machine") {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
         mw_packs::realm_trophy::register_blocks(&mut blocks)?;
     }
-    mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
-    mw_sandbox::omni::register_omni_block(&mut blocks)?;
-    mw_circuit::register_actuator_blocks(&mut blocks)?;
-    mw_sandbox::emitter::register_emitter_blocks(&mut blocks)?;
-    mw_circuit::register_observer_blocks(&mut blocks)?;
-    mw_sandbox::cartography::register_cartography_blocks(&mut blocks)?;
+    block_table::register_tail_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {

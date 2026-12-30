@@ -182,7 +182,10 @@ fn v2_bytes_load_losslessly_and_rewrite_identically() {
     assert_eq!(f.slots()[2].unwrap().count, 9);
     assert_eq!(c.encode_furnaces().unwrap(), bytes);
     // 箱子的编码里没有熔炉。
-    assert_eq!(c.encode().unwrap(), vec![4, 0, 0, 0, 0]);
+    assert_eq!(
+        c.encode().unwrap(),
+        vec![mw_mod_containers::VERSION, 0, 0, 0, 0]
+    );
 }
 
 #[test]

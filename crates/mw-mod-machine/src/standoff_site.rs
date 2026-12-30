@@ -84,7 +84,7 @@ impl StandoffSite {
                             }
                         },
                     );
-                    for pos in factory.machines.body_cells_in_chunk(at) {
+                    for pos in factory.machines.body_cells_in(at) {
                         if needs_room(factory, pos) {
                             self.hazards.insert(pos);
                         }
@@ -148,3 +148,6 @@ fn needs_room(factory: &Factory, pos: BlockPos) -> bool {
         .machine_at(pos)
         .is_some_and(|id| factory.plant.machine(id).has_standoff())
 }
+
+#[cfg(test)]
+mod tests;

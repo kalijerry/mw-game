@@ -53,6 +53,10 @@ impl AuthorityState {
                 blocks.names(),
             )
             .unwrap(),
+            copper_golems: super::super::copper_golem::CopperGolemHost {
+                next_id: 1,
+                ..Default::default()
+            },
             decks: Default::default(),
             drop_field: Default::default(),
             space_drops: Default::default(),
@@ -64,6 +68,7 @@ impl AuthorityState {
             farm: None,
             husbandry: None,
             combat: None,
+            warp_pearls: Default::default(),
             factory_lazy: None,
         };
         Self {
@@ -113,6 +118,7 @@ impl AuthorityState {
             },
             server: super::shared::ServerWorld {
                 spawn: None,
+                void_y: crate::save_read::DEFAULT_VOID_Y,
                 world_seed: 0,
                 world_info: (0, 1, "standard".into()),
                 srv_world: ServerWorldState::default(),
@@ -127,6 +133,9 @@ impl AuthorityState {
                 sculpt: Default::default(),
                 angling: super::super::fishing::Angling::new(0, true),
                 relink: Default::default(),
+                brewing: Default::default(),
+                cauldrons: Default::default(),
+                potion_clouds: Default::default(),
                 cartography: Default::default(),
             },
             catalog: super::shared::Catalog {
@@ -164,6 +173,15 @@ impl AuthorityState {
                 quest: Default::default(),
             },
         }
+    }
+
+    pub(in crate::authority) fn set_loader_for_test(
+        &mut self,
+        loader: Arc<crate::authority::service::loader::Loader>,
+    ) {
+        self.route
+            .loaders
+            .insert(self.route.cur_dim.clone(), loader);
     }
 
     pub(in crate::authority) fn add_extra_dim_for_test(

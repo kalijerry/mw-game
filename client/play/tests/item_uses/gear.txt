@@ -4,7 +4,6 @@ armor_mod_featherfall crates/mw-gear/src/magic_fiber_weaving_equipment.rs
 armor_mod_fireproof crates/mw-gear/src/magic_fiber_weaving_equipment.rs
 armor_mod_step crates/mw-gear/src/tools_modular_armor_later/mod.rs
 arrow_bronze crates/mw-mod-combat/src/host/arrows.rs
-arrow_flint crates/mw-mod-combat/src/host/arrows.rs
 arrow_steel crates/mw-mod-combat/src/host/arrows.rs
 blade_cleaver_bone crates/mw-gear/src/tools_modular_tools_2.rs
 blade_cleaver_bronze crates/mw-gear/src/tools_modular_tools_2.rs

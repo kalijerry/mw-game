@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "key": "bone",
+   "name": "骨",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15262416
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "bone": "击败夜间骸骨或探索遗迹获得"
+ }
+}

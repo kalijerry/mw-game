@@ -1,0 +1,13 @@
+{
+  "given": [
+    ["raw_salmon", "Interact", "fishing"],
+    ["tropical_fish", "Interact", "fishing"],
+    ["pufferfish", "Interact", "fishing"],
+    ["name_tag", "Interact", "fishing"],
+    ["nautilus_shell", "Interact", "fishing"],
+    ["bowl", "Interact", "fishing"],
+    ["ink_sac", "Interact", "fishing"],
+    ["tripwire_hook", "Interact", "fishing"],
+    ["water_bottle", "Interact", "fishing"]
+  ]
+}

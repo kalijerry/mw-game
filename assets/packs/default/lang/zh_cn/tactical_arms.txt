@@ -1,0 +1,6 @@
+item.heavy_mace = 重锤
+item.wind_charge = 风弹
+item.undying_totem = 不死图腾
+ui.source.arms_mace = 遗迹战利品，或之后加的配方
+ui.source.arms_wind = 风灵核心掉落，或之后加的配方
+ui.source.arms_totem = 高阶守卫掉落或遗迹战利品

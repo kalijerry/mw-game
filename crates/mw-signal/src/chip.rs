@@ -24,6 +24,8 @@ pub struct Design {
     delay: Vec<u8>,
     /// 各元件的后、左、右输入。
     wiring: Vec<[u32; 3]>,
+    /// 各元件左右侧是否为延时锁定源（第 0 位左侧，第 1 位右侧）。
+    lock_mask: Vec<u8>,
     /// 多驱动的网：各自在 `drivers` 里的一段。
     joins: Vec<Range<usize>>,
     drivers: Vec<u32>,
@@ -109,6 +111,10 @@ impl Design {
                 .iter()
                 .map(|&d| c.drivers.input[d].map(|r| index[r as usize]))
                 .collect(),
+            lock_mask: order[inputs..]
+                .iter()
+                .map(|&d| c.drivers.side_lock_mask[d])
+                .collect(),
             joins,
             drivers,
             outputs: outputs.collect(),
@@ -145,6 +151,8 @@ pub struct Chip {
     goal: Vec<u8>,
     /// 延时队列，每四位是一步后的输出，低位在前。
     pipe: Vec<u32>,
+    /// 各元件上一拍结束时是否被侧面强信号锁定。
+    locked: Vec<bool>,
     /// 已经连续多少步没有元件改主意。
     still: u8,
 }
@@ -179,6 +187,7 @@ impl Chip {
             value: vec![0; 1 + design.inputs + gates + design.joins.len()],
             goal: vec![0; gates],
             pipe: vec![0; gates],
+            locked: vec![false; gates],
             still: 0,
             design,
         }

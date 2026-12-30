@@ -25,7 +25,7 @@ pub struct Outcome {
 }
 
 impl Outcome {
-    fn grant(&mut self, rewards: Vec<Reward>) {
+    pub(crate) fn grant(&mut self, rewards: Vec<Reward>) {
         for reward in rewards {
             match reward {
                 Reward::Item { item, count } => self.give.push((item, count)),

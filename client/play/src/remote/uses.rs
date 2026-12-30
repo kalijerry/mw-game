@@ -53,6 +53,7 @@ impl VoxelGame {
             self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });
             return true;
         }
+        let pos = [at.x, at.y, at.z];
         let door = DoorIds::lookup(&*self.registry).and_then(|d| d.pair(at, id));
         let tool_use = self.registry.lookup(mw_ruins::CHEST_BLOCK) == Some(id)
             || self.registry.lookup(mw_ruins::ARCHIVE_BLOCK) == Some(id)
@@ -76,9 +77,9 @@ impl VoxelGame {
                 pos: [at.x, at.y, at.z],
             }
         } else if crate::beds::is_bed(&*self.registry, id) {
-            RemoteCmd::Sleep {
-                bed: [at.x, at.y, at.z],
-            }
+            RemoteCmd::Sleep { bed: pos }
+        } else if let Some(cmd) = self.camping_use_cmd(at, id) {
+            cmd
         } else if self.environment_view().is_night
             && self
                 .registry
@@ -86,9 +87,7 @@ impl VoxelGame {
                 .is_some_and(|d| rest_spots().any(|name| name == d.name))
         {
             // 夜里右键篝火：没有床也能靠着它睡到天亮。
-            RemoteCmd::Sleep {
-                bed: [at.x, at.y, at.z],
-            }
+            RemoteCmd::Sleep { bed: pos }
         } else if self.registry.def(id).is_some_and(|d| {
             mw_mod_blocks::interactive(&d.name)
                 || mw_sandbox::signal_names::is_note_block(&d.name)
@@ -96,9 +95,7 @@ impl VoxelGame {
                     .and_then(mw_circuit::activate)
                     .is_some()
         }) {
-            RemoteCmd::Interact {
-                pos: [at.x, at.y, at.z],
-            }
+            RemoteCmd::Interact { pos }
         } else {
             return false;
         };
@@ -106,7 +103,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针、便携存储盘、六厅引路图或门路重连器右键、点着的不是可交互方块：交给服务端。
+    /// 手持遗迹指南针、便携存储盘、六厅引路图、地址簿或门路重连器右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
@@ -118,7 +115,7 @@ impl VoxelGame {
             return false;
         }
         match key {
-            Some("ruin_compass" | "vault_pocket_disk" | "realm_map") => {
+            Some("ruin_compass" | "vault_pocket_disk" | "realm_map" | "gate_address_book") => {
                 let feet = cell_at(self.player.body.pos).to_array();
                 self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
                 true

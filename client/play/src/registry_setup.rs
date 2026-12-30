@@ -6,6 +6,13 @@ use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
+mod physics;
+mod tail;
+pub use physics::{build_physics_with, physics_registry};
+mod plan;
+#[cfg(feature = "factory")]
+pub(crate) use plan::factory_plan;
+
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let (cfg, _, _) =
@@ -75,7 +82,7 @@ fn catalog_in_order(
                 mw_voyage::blocks::append_items(catalog)?;
             }
             mw_sandbox::append_tool_tail(catalog)?;
-            // 版本的配方差异打在全部内置内容之上，和服务端同一个位置。
+            mw_packs::spawn_eggs::append_for_ids(catalog, &enabled)?;
             cfg.edition.apply(catalog, |p| enabled.contains(&p))?;
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))
@@ -145,12 +152,7 @@ pub(crate) fn build_noting(
     let mut registry = Registry::new();
     let palette = Palette::register(&mut registry)?;
     let terrain_end = registry.len() as u32;
-    #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
-    let mut registered_factory = false;
-    #[cfg(feature = "factory")]
-    if enable_factory {
-        registered_factory = true;
-    }
+    let registered_factory = cfg!(feature = "factory") && enable_factory;
     #[cfg(feature = "factory")]
     let plan = factory_plan(enable_factory, enable_vault);
     #[cfg(feature = "factory")]
@@ -162,19 +164,10 @@ pub(crate) fn build_noting(
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Foundation, &mut registry)?;
     #[cfg(feature = "factory")]
     let foundation_end = registry.len() as u32;
-    #[cfg(not(feature = "factory"))]
-    let _ = enable_factory;
     if !registered_factory {
         mw_sandbox::blocks::register_basic_blocks(&mut registry)?;
     }
-    #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
-    let mut registered_vault = false;
-    #[cfg(feature = "vault")]
-    if enable_vault {
-        registered_vault = true;
-    }
-    #[cfg(not(feature = "vault"))]
-    let _ = enable_vault;
+    let registered_vault = cfg!(feature = "vault") && enable_vault;
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
     mw_sandbox::bed::register_bed_block(&mut registry)?;
     mw_sandbox::charge::register_charge_blocks(&mut registry)?;
@@ -208,12 +201,7 @@ pub(crate) fn build_noting(
         mw_voyage::blocks::register_blocks(&mut registry)?;
         mw_packs::realm_trophy::register_blocks(&mut registry)?;
     }
-    mw_sandbox::enchant::register_enchant_blocks(&mut registry)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
-    crate::chests_kinds::register_tail_blocks(&mut registry)?;
-    mw_sandbox::cartography::register_cartography_blocks(&mut registry)?;
-    mw_sandbox::deposit::register_placed_ores(&mut registry)?;
+    tail::register_tail(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
@@ -231,70 +219,4 @@ pub(crate) fn build_noting(
         palette
     };
     Ok((registry, palette, terrain_end, custom_blocks))
-}
-
-/// 按装配计划生成单机与独服共用的冻结物理注册表（底座默认材质 + 计划内包声明）。
-pub fn physics_registry(
-    plan: &mw_runtime::PackPlan,
-) -> Result<mw_physics::PhysicsRegistry, String> {
-    mw_packs::builtin()
-        .build_physics_registry(plan)
-        .map_err(|e| e.to_string())
-}
-
-/// 按装配计划与额外挂载的 [`GameplayPack`] 生成冻结物理注册表。
-pub fn build_physics_with(
-    plan: &mw_runtime::PackPlan,
-    packs: &[Box<dyn GameplayPack>],
-) -> Result<mw_physics::PhysicsRegistry, String> {
-    let mut builder = mw_physics::PhysicsRegistryBuilder::with_defaults();
-    let builtin = mw_packs::builtin();
-    for manifest in &plan.ordered {
-        let deps = manifest.deps.iter().map(|d| d.id.to_owned());
-        builder.with_pack_deps(manifest.id, deps);
-        if let Some(entry) = builtin.get(manifest.id) {
-            mw_packs::apply_pack_physics(&mut builder, manifest.id, entry.content.physics())
-                .map_err(|e| e.to_string())?;
-        }
-    }
-    for pack in packs {
-        let source_pack = if let Some(manifest) = pack.manifest() {
-            let deps = manifest.deps.iter().map(|d| d.id.to_owned());
-            builder.with_pack_deps(manifest.id, deps);
-            if builtin.get(manifest.id).is_some() && plan.contains(manifest.id) {
-                continue;
-            }
-            manifest.id
-        } else {
-            pack.id()
-        };
-        mw_packs::apply_pack_physics(&mut builder, source_pack, pack.physics())
-            .map_err(|e| e.to_string())?;
-    }
-    builder.freeze().map_err(|e| e.to_string())
-}
-
-/// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。
-#[cfg(feature = "factory")]
-pub(crate) fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
-    // 终局与魔法随工厂开关一起装配：它们的分片物品与占位方块接在工业分片之后。
-    const FACTORY: [&str; 8] = [
-        "machine",
-        "logistics",
-        "structure",
-        "power",
-        "fluidfield",
-        "endgame",
-        "magic",
-        "blocks",
-    ];
-    let ordered = mw_packs::builtin()
-        .manifests()
-        .into_iter()
-        .filter(|m| match m.id {
-            "vault" => enable_vault,
-            id => enable_factory && FACTORY.contains(&id),
-        })
-        .collect();
-    mw_runtime::PackPlan { ordered }
 }

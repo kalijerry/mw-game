@@ -1,0 +1,27 @@
+{
+  "base:waxed_copper_golem_statue_exposed": {
+    "faces": {
+      "all": "rig_bronze"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "rig_bronze"
+          },
+          "from": [
+            3,
+            0,
+            3
+          ],
+          "to": [
+            13,
+            14,
+            13
+          ]
+        }
+      ]
+    }
+  }
+}

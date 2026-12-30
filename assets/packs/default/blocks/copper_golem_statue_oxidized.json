@@ -1,0 +1,27 @@
+{
+  "base:copper_golem_statue_oxidized": {
+    "faces": {
+      "all": "tech_hull_shell_teal"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "tech_hull_shell_teal"
+          },
+          "from": [
+            3,
+            0,
+            3
+          ],
+          "to": [
+            13,
+            14,
+            13
+          ]
+        }
+      ]
+    }
+  }
+}

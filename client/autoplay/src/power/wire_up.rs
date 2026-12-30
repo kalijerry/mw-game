@@ -36,6 +36,7 @@ impl Bot {
             self.keep(item, 1);
         }
         self.face(at)?;
+        let mut last_err = None;
         for d in FLAT {
             let links = self.wire_plan(station, d);
             let spot = |step: i32| at.offset([d[0] * step, 0, d[2] * step]);
@@ -62,31 +63,77 @@ impl Bot {
                 // 机器挡着视线：先挪开，接线摆完再放回来。
                 self.uproot(at, station)?;
             }
+            let mut placed: Vec<(&str, BlockPos)> = Vec::new();
+            let mut err = None;
             for &(item, p) in &parts {
                 self.release(item, 1);
-                if self.link_cells(item, d).len() == 1 {
-                    self.reach_to_place(p)?;
+                let step = if self.link_cells(item, d).len() == 1 {
+                    self.reach_to_place(p)
+                        .and_then(|()| self.place_link(item, p, d))
+                } else {
+                    self.place_link(item, p, d)
+                };
+                match step {
+                    Ok(()) => {
+                        placed.push((item, p));
+                        // 整机别的格也算自己的：走路清理时不许挖，挖掉一格整件就没了。
+                        for c in self.link_cells(item, d).into_iter().skip(1) {
+                            let q = p.offset(c);
+                            self.mine.insert([q.x, q.y, q.z]);
+                        }
+                    }
+                    Err(e) => {
+                        self.keep(item, 1);
+                        err = Some(e);
+                        break;
+                    }
                 }
-                self.place_link(item, p, d)?;
-                // 整机别的格也算自己的：走路清理时不许挖，挖掉一格整件就没了。
-                for c in self.link_cells(item, d).into_iter().skip(1) {
-                    let q = p.offset(c);
-                    self.mine.insert([q.x, q.y, q.z]);
+            }
+            if err.is_none() && big {
+                if let Err(e) = self.place_firmly(station, at) {
+                    err = Some(e);
+                }
+            }
+            if err.is_none() {
+                let (item, p) = near;
+                self.release(item, 1);
+                match self
+                    .reach_to_place(p)
+                    .and_then(|()| self.place_firmly(item, p))
+                {
+                    Ok(()) => return Ok(()),
+                    Err(e) => {
+                        self.keep(item, 1);
+                        err = Some(e);
+                    }
                 }
             }
             if big {
-                self.place_firmly(station, at)?;
+                for item in &need {
+                    self.release(item, 1);
+                }
+                return Err(err.unwrap_or_else(|| format!("{} {NO_ROOM}", self.name(at))));
             }
-            let (item, p) = near;
-            self.release(item, 1);
-            self.reach_to_place(p)?;
-            self.place_firmly(item, p)?;
-            return Ok(());
+            let mut rolled_back = true;
+            for (item, p) in placed.into_iter().rev() {
+                if self.uproot(p, item).is_ok() {
+                    self.keep(item, 1);
+                } else {
+                    rolled_back = false;
+                }
+            }
+            if !rolled_back {
+                for item in &need {
+                    self.release(item, 1);
+                }
+                return Err(err.unwrap_or_else(|| format!("{} {NO_ROOM}", self.name(at))));
+            }
+            last_err = err;
         }
         for item in &need {
             self.release(item, 1);
         }
-        Err(format!("{} {NO_ROOM}", self.name(at)))
+        Err(format_wire_failure(self.name(at), last_err.as_deref()))
     }
 
     /// 走到摆得下 `at` 的地方：离得合适，而且看得见要贴的地面。
@@ -162,5 +209,28 @@ impl Bot {
             Err(_) if tank.fuel.0 > 0 => Ok(()),
             Err(e) => Err(format!("{e}；油箱 {:?}，能烧 {burns:?}", tank.fuel)),
         }
+    }
+}
+
+/// 四个方向都接不上电时保留最后一次摆放原因，并以 `NO_ROOM` 结尾以便上层挪机重试。
+fn format_wire_failure(station_name: &str, last_place_err: Option<&str>) -> String {
+    match last_place_err {
+        Some(err) => format!("{err}；{station_name} {NO_ROOM}"),
+        None => format!("{station_name} {NO_ROOM}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_failure_preserves_reason_and_ends_with_no_room() {
+        let with_err = format_wire_failure("base:assembler", Some("cable 摆不到 -153,70,169"));
+        assert!(with_err.contains("cable 摆不到 -153,70,169"), "{with_err}");
+        assert!(with_err.ends_with(NO_ROOM), "{with_err}");
+
+        let without_err = format_wire_failure("base:assembler", None);
+        assert_eq!(without_err, format!("base:assembler {NO_ROOM}"));
     }
 }

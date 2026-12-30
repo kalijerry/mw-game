@@ -14,14 +14,14 @@ fn player(id: u64, revision: u64) -> PlayerState {
         pitch: 0.0,
         respawn: None,
         mode: Mode::Survival,
-        survival: PlayerInv::new(),
-        creative: PlayerInv::new(),
+        inv: PlayerInv::new(),
         health: 10,
         air_ms: 30,
         diet: vec![],
         dimension: crate::MAIN_DIMENSION.into(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::default(),
         stats: Vec::new(),
         advancements: Vec::new(),
         journal_rev: None,
@@ -137,7 +137,7 @@ fn reject_swaps_wrong_generation_and_invalid_player_encodings() {
     bytes.push(1);
     assert!(codec::decode(&reg, 3, &bytes).is_err());
     bytes.pop();
-    bytes[8] = 9;
+    bytes[8] = codec::CURRENT_VERSION as u8 + 1;
     assert!(codec::decode(&reg, 3, &bytes).is_err());
 }
 

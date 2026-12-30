@@ -2,17 +2,19 @@
 //!
 //! 只负责表现数据，不依赖窗口、显卡或游戏规则，不写回世界状态与存档。
 
+mod drops;
 mod firework;
 mod presets;
 mod spec;
 #[cfg(test)]
 mod tests;
 
+pub use drops::{drop_contact_shadow, drop_landing_dust, drop_merge_pop, drop_pickup_sparkle};
 pub use firework::{firework_burst, firework_trail, FireworkBurstShape};
 use mw_world::Coord;
 pub use presets::{
     block_break, block_dig, block_place, death_smoke, eating_crumb, explosion_debris,
-    explosion_smoke, hit_spark, underwater_bubble, water_splash,
+    explosion_smoke, fishing_trail, hit_spark, music_note, underwater_bubble, water_splash,
 };
 pub use spec::{EmitterShape, EmitterSpec, ParticleRng, ParticleSprite};
 

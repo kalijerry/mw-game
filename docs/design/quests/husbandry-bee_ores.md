@@ -7,7 +7,7 @@
 | husbandry:bee_cultured | 驯养蜂 | husbandry:bee_field、husbandry:bee_seed | 交付 beeswax ×16 | 木炭 ×8 |
 | husbandry:bee_stone | 岩心蜂 | husbandry:bee_cultured、husbandry:bee_deep | 交付 砾石 ×16 | hive_frame_yield ×1 |
 | husbandry:bee_arid | 旱地蜂 | husbandry:bee_cultured、husbandry:bee_bone | 交付 细沙 ×24 | hive_frame_stable ×1 |
-| husbandry:bee_humus | 沃土蜂 | husbandry:bee_cultured、husbandry:bee_compost | 交付 bone_meal ×16 | hive_frame_mutate ×1 |
+| husbandry:bee_humus | 沃土蜂 | husbandry:bee_cultured、husbandry:bee_compost | 交付 骨粉 ×16 | hive_frame_mutate ×1 |
 | husbandry:bee_mineral | 矿脉蜂 | husbandry:bee_stone、husbandry:bee_bone | 交付 slag ×16 | beeswax ×4 |
 | husbandry:bee_brine | 盐霜蜂 | husbandry:bee_stone、husbandry:bee_frost | 交付 salt ×16 | beeswax ×4 |
 | husbandry:bee_kaolin | 陶土蜂 | husbandry:bee_stone、husbandry:bee_marsh | 交付 黏土 ×16 | hive_frame_mutate ×1 |

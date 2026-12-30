@@ -160,3 +160,79 @@ fn a_dropped_recipe_id_can_be_used_again() {
     let (_, recipes) = catalog.build().unwrap();
     assert_eq!(recipes.all().len(), 1);
 }
+
+#[test]
+fn append_missing_skips_existing_item_and_recipe_keys() {
+    let mut catalog = Catalog::default();
+    catalog.append(PAIR, SAMPLE).unwrap();
+    catalog.append(EXTRA, NO_RECIPES).unwrap();
+    catalog.append_missing(PAIR, SAMPLE).unwrap();
+    catalog.append_missing(PAIR, SAMPLE).unwrap();
+    let (items, recipes) = catalog.build().unwrap();
+    let keys: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
+    assert_eq!(keys, ["a", "b", "c"]);
+    assert_eq!(recipes.all().len(), 1);
+}
+
+#[test]
+fn append_missing_appends_only_missing_entries_at_tail() {
+    let mixed_items = r#"{"items":[
+        {"key":"a","name":"甲","category":"material"},
+        {"key":"c","name":"丙","category":"other"},
+        {"key":"b","name":"乙","category":"tool"},
+        {"key":"d","name":"丁","category":"material"}
+    ]}"#;
+    let mixed_recipes = r#"{"recipes":[
+        {"id":"first","output":{"item":"b"},"shapeless":["a","c"]},
+        {"id":"second","output":{"item":"d"},"shapeless":["c"]}
+    ]}"#;
+    let mut catalog = Catalog::default();
+    catalog.append(PAIR, SAMPLE).unwrap();
+    catalog.append_missing(mixed_items, mixed_recipes).unwrap();
+    let (items, recipes) = catalog.build().unwrap();
+    let keys: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
+    assert_eq!(keys, ["a", "b", "c", "d"]);
+    assert_eq!(items.id("a"), Some(ItemId(0)));
+    assert_eq!(items.id("b"), Some(ItemId(1)));
+    assert_eq!(items.id("c"), Some(ItemId(2)));
+    assert_eq!(items.id("d"), Some(ItemId(3)));
+    let recipe_ids: Vec<_> = recipes.all().iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(recipe_ids, ["first", "second"]);
+}
+
+#[test]
+fn append_missing_rejects_duplicate_keys_within_same_file() {
+    let dup_items = r#"{"items":[
+        {"key":"a","name":"甲","category":"material"},
+        {"key":"a","name":"甲二","category":"material"}
+    ]}"#;
+    let dup_recipes = r#"{"recipes":[
+        {"id":"r1","output":{"item":"a"},"shapeless":["b"]},
+        {"id":"r1","output":{"item":"b"},"shapeless":["a"]}
+    ]}"#;
+    let mut catalog = Catalog::default();
+    catalog.append(PAIR, NO_RECIPES).unwrap();
+    assert!(catalog.append_missing(dup_items, NO_RECIPES).is_err());
+    assert!(catalog.append_missing(EXTRA, dup_recipes).is_err());
+    let (items, recipes) = catalog.build().unwrap();
+    assert_eq!((items.len(), recipes.all().len()), (2, 0));
+}
+
+#[test]
+fn append_missing_rejects_insert_before_without_mutating() {
+    let extra_d = r#"{"items":[{"key":"d","name":"丁","category":"other"}]}"#;
+    let item_insert = r#"{"items":[
+        {"key":"d","name":"丁","category":"other"}
+    ],"insert_before":[{"through":"d","before":"a"}]}"#;
+    let recipe_insert = r#"{"recipes":[
+        {"id":"r1","output":{"item":"a"},"shapeless":["b"]}
+    ],"insert_before":[{"through":"r1","before":"first"}]}"#;
+    let mut catalog = Catalog::default();
+    catalog.append(PAIR, SAMPLE).unwrap();
+    catalog.append(EXTRA, NO_RECIPES).unwrap();
+    assert!(catalog.append_missing(item_insert, NO_RECIPES).is_err());
+    assert!(catalog.append_missing(extra_d, recipe_insert).is_err());
+    let (items, recipes) = catalog.build().unwrap();
+    assert_eq!((items.len(), recipes.all().len()), (3, 1));
+    assert_eq!(items.id("d"), None);
+}

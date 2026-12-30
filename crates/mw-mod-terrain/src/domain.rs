@@ -3,14 +3,14 @@
 use crate::{bed, body, chunk_of, BlockPos, TerrainRead, TerrainStage, TERRAIN_ID};
 use mw_runtime::{Checked, Domain, Ledger, Pin, Reject, Scope, ScopeKey};
 use mw_sandbox::doors::{
-    WOODEN_DOOR_LOWER_CLOSED as LC, WOODEN_DOOR_LOWER_OPEN as LO, WOODEN_DOOR_UPPER_CLOSED as UC,
-    WOODEN_DOOR_UPPER_OPEN as UO,
+    IRON_DOOR, WOODEN_DOOR_LOWER_CLOSED as LC, WOODEN_DOOR_LOWER_OPEN as LO,
+    WOODEN_DOOR_UPPER_CLOSED as UC, WOODEN_DOOR_UPPER_OPEN as UO,
 };
 use mw_world::Coord;
 use mw_world::{BlockId, AIR};
 mod door_clears_ops;
-use door_clears_ops::door_clears;
 pub use door_clears_ops::partner_clears;
+use door_clears_ops::{all_doors, door_clears};
 
 /// 地形意图。`expect` 是请求里带的区块预期修订，`None` 表示不核对。
 /// 床占两格，放床尾即占好床头，仍走 [`Intent::Place`]。
@@ -167,7 +167,7 @@ fn check_place(
     if cur == block {
         return Err(Reject::Invalid("目标格已是相同方块"));
     }
-    let door = doors(view).is_some_and(|d| [d.lc, d.uc, d.lo, d.uo].contains(&cur));
+    let door = all_doors(view).any(|d| [d.lc, d.uc, d.lo, d.uo].contains(&cur));
     let occupied = view.solid(pos) || (cur != AIR && !view.liquid(pos));
     if occupied && (door || !view.replaceable(pos)) {
         return Err(Reject::Invalid("目标格已被占用"));
@@ -178,7 +178,7 @@ fn check_place(
     let mut sets = vec![(pos, block)];
     sets.extend(body::fills(view, pos, block)?);
     sets.extend(bed::fills(view, pos, block)?);
-    if let Some(d) = doors(view) {
+    for d in all_doors(view) {
         if block == d.lc {
             let up = above(pos)?;
             loaded(view, up)?;

@@ -43,6 +43,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) wildlife: crate::authority::wildlife::Wildlife,
     /// 该维度的信号电路。
     pub(in crate::authority) circuit: crate::authority::circuit::CircuitHost,
+    /// 该维度的铜箱氧化、铜傀儡与雕像姿势。
+    pub(in crate::authority) copper_golems: crate::authority::copper_golem::CopperGolemHost,
     /// 该维度的附着空间。
     pub(in crate::authority) decks: crate::authority::decks::Decks,
     /// 该维度的普通世界掉落碰撞场。
@@ -63,6 +65,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) husbandry: Option<crate::authority::husbandry::HusbandryServer>,
     /// 该维度的敌怪与工作犬：刷怪、命中各维度分开。
     pub(in crate::authority) combat: Option<crate::authority::combat::CombatServer>,
+    /// 该维度的跃迁珍珠飞行与静滞舱状态。
+    pub(in crate::authority) warp_pearls: super::warp_pearl::WarpPearlHost,
     /// 空维度延迟装配工厂线的参数，首次挂载区块或重放日志时才真正开厂。
     pub(super) factory_lazy: Option<super::dim_build::LazyFactory>,
 }
@@ -107,6 +111,10 @@ impl DimensionState {
             chests,
             wildlife,
             circuit,
+            copper_golems: crate::authority::copper_golem::CopperGolemHost {
+                next_id: 1,
+                ..Default::default()
+            },
             decks,
             drop_field,
             space_drops,
@@ -119,6 +127,7 @@ impl DimensionState {
             farm: None,
             husbandry: None,
             combat: None,
+            warp_pearls: Default::default(),
         }
     }
 }
@@ -182,6 +191,18 @@ impl AuthorityState {
         std::iter::once(&mut self.dim.combat)
             .chain(parked)
             .filter_map(Option::as_mut)
+    }
+
+    /// 各维度的野生生物宿主：当前换入的这一份和停放着的。
+    pub(in crate::authority) fn wildlifes_mut(
+        &mut self,
+    ) -> impl Iterator<Item = &mut crate::authority::wildlife::Wildlife> {
+        let parked = self
+            .route
+            .parked
+            .values_mut()
+            .map(|slot| &mut slot.wildlife);
+        std::iter::once(&mut self.dim.wildlife).chain(parked)
     }
 
     /// 在维度 `dim` 的模拟实例上运行 `f`。该维度没有实例时返回错误，`f` 不运行。

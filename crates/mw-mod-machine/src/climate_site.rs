@@ -73,7 +73,7 @@ impl ClimateSite {
                             }
                         },
                     );
-                    for pos in factory.machines.body_cells_in_chunk(at) {
+                    for pos in factory.machines.body_cells_in(at) {
                         if watches(factory, pos) {
                             self.rooms.insert(pos);
                         }

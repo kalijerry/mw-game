@@ -13,7 +13,7 @@ pub(crate) struct Sole {
 }
 
 /// 身体压着的那格地面：先看正中，悬在边上时看四角。
-fn under<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> Option<MaterialId> {
+pub(crate) fn under<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> Option<MaterialId> {
     let y = body.min.y - 0.05;
     let mid = (body.min + body.max) * 0.5;
     let spots = [

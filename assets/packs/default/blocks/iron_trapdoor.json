@@ -1,0 +1,28 @@
+{
+  "base:iron_trapdoor": {
+    "faces": {
+      "all": "hull_iron_riveted"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "hull_iron_riveted"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            3,
+            16
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}
