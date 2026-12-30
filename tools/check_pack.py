@@ -219,7 +219,8 @@ def check_pack(pack):
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
             clump = bool(TWO_WIDE.search(sub.stem.removesuffix("_m"))) if layer else sub.stem.removesuffix("_m") in clumps
-            full = 2 * tile if clump else tile
+            atlas = sub.stem.startswith("rig_art_")  # 手画机器的整块贴图，进单独图集，4×4 层大小
+            full = 4 * tile if atlas else 2 * tile if clump else tile
             fits = im.size[0] == full or layer and 0 < im.size[0] < full and full % im.size[0] == 0  # a layer is scaled
             if not fits and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")

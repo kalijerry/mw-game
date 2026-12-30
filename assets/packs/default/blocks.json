@@ -8,7 +8,8 @@
         "side": "tech_pearl_machine_thermo_crystal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pearl_acclimator_t3"
     },
     "base:acid_converter": {
       "emission": 0.35,
@@ -9115,9 +9116,11 @@
         "boxes": [
           {
             "faces": {
-              "all": "tech_hull_side_t1",
-              "down": "tech_hull_top_t1",
-              "up": "tech_hull_pad_bolt_amber_t1"
+              "all": "tech_hull_pad_bolt_amber_t1",
+              "east": "rig_charge_pad_tier_one_fins",
+              "south": "rig_charge_pad_tier_one_deck",
+              "up": "rig_charge_pad_tier_one_deck",
+              "west": "rig_charge_pad_tier_one_fins"
             },
             "from": [
               0,
@@ -24765,8 +24768,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t2",
-        "front": "tech_pearl_machine_pot_amber_t2",
-        "side": "tech_pearl_machine_pot_amber_t2",
+        "front": "plant_liquefier_front",
+        "side": "plant_liquefier_front",
         "up": "tech_pearl_top_t2"
       },
       "model": "faces"
@@ -24990,7 +24993,7 @@
       "faces": {
         "down": "tech_pearl_top",
         "front": "tech_pearl_machine_branch_water",
-        "side": "tech_pearl_machine_branch_water",
+        "side": "plant_magnetic_separator_side",
         "up": "tech_pearl_top"
       },
       "model": "faces"
@@ -26129,8 +26132,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t4",
-        "front": "tech_pearl_machine_dna_violet_t4",
-        "side": "tech_pearl_machine_dna_violet_t4",
+        "front": "plant_mutagen_chamber_front",
+        "side": "plant_mutagen_chamber_front",
         "up": "tech_pearl_top_t4"
       },
       "model": "faces"
