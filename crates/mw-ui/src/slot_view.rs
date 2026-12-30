@@ -122,7 +122,8 @@ pub fn draw_pointer(
                     index,
                 })
             });
-            let tip = crate::tips_enchant::build_with_armor(reg, stack, Some((target.index, &worn)));
+            let tip =
+                crate::tips_enchant::build_with_armor(reg, stack, Some((target.index, &worn)));
             crate::tips_build::draw_item_tooltip_with_enchant(out, reg, stack, x, y, screen, tip);
         } else {
             crate::tips::draw_item_tooltip(out, reg, stack, x, y, screen);
