@@ -18,6 +18,9 @@ const LOSS_ROWS: usize = 3;
 /// 缺的料最多列几样。页面能滚动；总装厂一类要十几样外购料，列少了末道缺什么就看不到。
 const SHORT_ROWS: usize = 24;
 const GAP: &str = "plant_gap";
+const OPEN_DOOR: &str = "plant_open_door";
+/// 最多列出这么多扇敞开的门；门数仍报总数。
+const DOOR_ROWS: usize = 8;
 
 pub(super) fn is_block(block: &str) -> bool {
     block.starts_with(TERMINAL)
@@ -119,7 +122,22 @@ pub fn plant_page(
     neck_res: Option<(String, bool)>,
     prints: &[&str],
 ) -> SitePage {
+    let inspect_air = view.formed
+        && !view.checking
+        && view.required > 0
+        && !matches!(view.stall, Some(Stall::Checking | Stall::Shared(_)));
+    let filter_short = view
+        .filter_ceiling
+        .filter(|&ceiling| inspect_air && ceiling < view.required);
     let mut rows = vec![("plant_state".into(), stall(view.stall))];
+    if inspect_air {
+        let status = air_status(view, filter_short);
+        rows.push(("plant_air_check".into(), SiteValue::Key(status.into())));
+        for p in view.open_door_coords.iter().take(DOOR_ROWS) {
+            let value = SiteValue::Text(format!("{} {} {}", p.x, p.y, p.z));
+            rows.push((OPEN_DOOR.into(), value));
+        }
+    }
     let mut text = |key: &'static str, v: String| rows.push((key.into(), SiteValue::Text(v)));
     if !view.gaps.is_empty() {
         text("plant_gaps", view.gaps.len().to_string());
@@ -134,11 +152,15 @@ pub fn plant_page(
                 have,
                 need,
             } => text(capability(c), format!("{have} / {need}")),
+            Missing::Grade { .. } if filter_short.is_some() => {}
             Missing::Grade { ceiling, need } => {
                 text("plant_need_grade", format!("{ceiling}% / {need}%"));
             }
             Missing::TooDeep(depth) => text("plant_too_deep", depth.to_string()),
         }
+    }
+    if let Some(ceiling) = filter_short {
+        text("plant_need_grade", format!("{ceiling}% / {}%", view.required));
     }
     if view.formed {
         if view.required > 0 {
@@ -209,14 +231,41 @@ pub fn plant_page(
     }
 }
 
+/// 用实测洁净度和已有停工原因解释当前洁净状态。
+fn air_status(view: &HallView, filter_short: Option<u8>) -> &'static str {
+    if view.cleanliness >= view.required {
+        "plant_air_ready"
+    } else if view.open_doors > 0 {
+        "plant_air_close_doors"
+    } else if filter_short == Some(0) {
+        "plant_air_install_filter"
+    } else if filter_short.is_some() {
+        "plant_air_improve_filter"
+    } else if view.stall == Some(Stall::Power) {
+        "plant_air_check_power"
+    } else {
+        "plant_air_recover"
+    }
+}
+
 /// 页面上一行若是缺口坐标，解出那一格，客户端据此在世界里高亮。
 pub fn gap_cell(key: &str, value: &SiteValue) -> Option<BlockPos> {
+    (key == GAP).then_some(())?;
+    cell(value)
+}
+
+/// 页面上一行若是影响洁净度的敞开门坐标，解出那一格。
+pub fn open_door_cell(key: &str, value: &SiteValue) -> Option<BlockPos> {
+    (key == OPEN_DOOR).then_some(())?;
+    cell(value)
+}
+
+fn cell(value: &SiteValue) -> Option<BlockPos> {
     let SiteValue::Text(text) = value else {
         return None;
     };
     let mut parts = text.split(' ').map(|v| v.parse().ok());
     let mut next = || parts.next()?;
-    (key == GAP).then_some(())?;
     Some(BlockPos::new(next()?, next()?, next()?))
 }
 

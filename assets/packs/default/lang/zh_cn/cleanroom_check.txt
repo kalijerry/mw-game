@@ -1,0 +1,12 @@
+ui.site.row.plant_air_check = 洁净度自检：{v}
+ui.site.row.plant_open_door = 请关闭此处的门：{v}
+ui.site.value.plant_air_ready = 已达到开工洁净度
+ui.site.value.plant_air_close_doors = 关上敞开的门，让洁净度恢复
+ui.site.value.plant_air_install_filter = 安装过滤单元
+ui.site.value.plant_air_improve_filter = 补足过滤风量或升级过滤单元
+ui.site.value.plant_air_check_power = 检查过滤单元的供电
+ui.site.value.plant_air_recover = 保持过滤单元供电，等待洁净度回升
+ui.site.act.open_door_look = 定位敞开的门
+ui.site.act.open_door_hide = 收起开门描边
+ui.site.act.open_door_show = 给敞开的门描边
+ui.site.open_door_seen = 敞开的门在 {at}，离你 {n} 格

@@ -35,9 +35,12 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     world.set(&mut site, p(5, 0, 2), DOOR_OPEN);
     let view = site.view(TERM).unwrap();
     assert_eq!((view.cleanliness, view.open_doors), (70, 1));
+    assert_eq!(view.open_door_coords, [p(5, 0, 2)]);
     assert_eq!(view.stall, Some(Stall::DoorOpen));
     world.set(&mut site, p(5, 0, 2), DOOR_SHUT);
-    assert!(!site.view(TERM).unwrap().checking);
+    let closed = site.view(TERM).unwrap();
+    assert!(!closed.checking);
+    assert!(closed.open_door_coords.is_empty());
 
     world.set(&mut site, p(5, 1, 1), AIR);
     run(&world, &mut site, &mut io, 50);

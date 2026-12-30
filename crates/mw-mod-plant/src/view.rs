@@ -94,10 +94,14 @@ pub struct HallView {
     pub waiting: Vec<Res>,
     /// 开着的门数。
     pub open_doors: usize,
+    /// 开着且影响洁净度的门坐标，按位置排序；未成形或重检时为空。
+    pub open_door_coords: Vec<BlockPos>,
     /// 缺项。
     pub missing: Vec<Missing>,
     /// 洁净度百分比。
     pub cleanliness: u8,
+    /// 最近一次评估得到的过滤洁净度上限。
+    pub filter_ceiling: Option<u8>,
     /// 开工要求的洁净度。
     pub required: u8,
     /// 嵌套层数。
