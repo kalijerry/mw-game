@@ -46,7 +46,7 @@ impl App {
             event,
             WindowEvent::Occluded(_) | WindowEvent::Focused(_) | WindowEvent::Resized(_)
         );
-        if changes && pacer.refresh(window) {
+        if changes && timing::timed("window.event.refresh", || pacer.refresh(window)) {
             self.redraw.reset();
         }
     }

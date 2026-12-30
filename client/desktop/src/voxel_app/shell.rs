@@ -142,7 +142,7 @@ impl App {
 
     /// 把窗口事件交给当前场景。
     pub(super) fn handle_window_event(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
-        timing::timed("window.event.state", || self.track_window(&event));
+        self.track_window(&event);
         if matches!(event, WindowEvent::RedrawRequested) {
             mw_telemetry::trace::zone!("window.redraw.dispatch");
             if self.asleep
