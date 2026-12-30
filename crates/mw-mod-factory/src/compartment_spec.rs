@@ -13,7 +13,11 @@ pub const UNKNOWN_CELL: &str = "储液格不存在";
 
 /// 生成设置正文。传入从零开始的下标；`None` 恢复自动分配。
 pub fn setting(cell: u8, fluid: Option<&str>) -> String {
-    format!("{PREFIX}{}:{}", u16::from(cell) + 1, fluid.unwrap_or_default())
+    format!(
+        "{PREFIX}{}:{}",
+        u16::from(cell) + 1,
+        fluid.unwrap_or_default()
+    )
 }
 
 /// 读出从零开始的下标与可选的流体键。

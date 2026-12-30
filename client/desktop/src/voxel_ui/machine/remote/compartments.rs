@@ -61,7 +61,9 @@ pub(super) fn draw(
                     egui::ComboBox::from_id_salt(index)
                         .selected_text(selected)
                         .show_ui(ui, |ui| {
-                            if ui.selectable_label(designated.is_empty(), auto.as_str()).clicked()
+                            if ui
+                                .selectable_label(designated.is_empty(), auto.as_str())
+                                .clicked()
                                 && !designated.is_empty()
                             {
                                 choice = Some((index, None));

@@ -189,7 +189,9 @@ fn compartment_refusal(
     cmd: &AuthorityCommand,
     error: anyhow::Error,
 ) -> anyhow::Error {
-    use mw_mod_factory::compartment_spec::{parse, OCCUPIED, UNAVAILABLE, UNKNOWN_CELL, UNKNOWN_FLUID};
+    use mw_mod_factory::compartment_spec::{
+        parse, OCCUPIED, UNAVAILABLE, UNKNOWN_CELL, UNKNOWN_FLUID,
+    };
     let Some(Reject::Invalid(reason @ (OCCUPIED | UNAVAILABLE | UNKNOWN_CELL | UNKNOWN_FLUID))) =
         error.downcast_ref::<Reject>().cloned()
     else {

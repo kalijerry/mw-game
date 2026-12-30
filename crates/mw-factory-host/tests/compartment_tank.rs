@@ -61,15 +61,21 @@ fn numbered_and_automatic_ports_use_distinct_cells() {
     let automatic = CTRL.offset([-1, 0, 0]);
 
     assert_eq!(
-        rig.state.process.reserve_compartment(CTRL, Some(0), water, 99_500),
+        rig.state
+            .process
+            .reserve_compartment(CTRL, Some(0), water, 99_500),
         Ok(0)
     );
     assert_eq!(
-        rig.state.process.reserve_compartment(CTRL, Some(0), steam, 1),
+        rig.state
+            .process
+            .reserve_compartment(CTRL, Some(0), steam, 1),
         Err(TankError::WrongFluid(0))
     );
     assert_eq!(
-        rig.state.process.reserve_compartment(CTRL, Some(0), water, 501),
+        rig.state
+            .process
+            .reserve_compartment(CTRL, Some(0), water, 501),
         Err(TankError::CellFull(0))
     );
     feed(&mut rig, numbered, water, 600);
@@ -214,7 +220,9 @@ fn broken_partition_preserves_volume_and_reservations_after_reload() {
 
     rig.set(CTRL, "base:air");
     let events = rig.world.drain_events();
-    let drops = rig.state.on_events(&rig.world, &events, &mut rig.containers);
+    let drops = rig
+        .state
+        .on_events(&rig.world, &events, &mut rig.containers);
     assert_eq!(
         drops
             .iter()

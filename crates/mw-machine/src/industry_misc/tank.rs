@@ -92,7 +92,10 @@ impl<F: Clone + Eq> CompartmentTank<F> {
 
     /// Reserves the entire volume in exactly the selected cell or reports its index.
     pub fn reserve_at(&mut self, cell: usize, fluid: F, ml: u64) -> Result<(), TankError> {
-        let c = self.cells.get_mut(cell).ok_or(TankError::UnknownCell(cell))?;
+        let c = self
+            .cells
+            .get_mut(cell)
+            .ok_or(TankError::UnknownCell(cell))?;
         if c.fluid.as_ref().is_some_and(|f| f != &fluid) {
             return Err(TankError::WrongFluid(cell));
         }
@@ -156,7 +159,11 @@ impl<F: Clone + Eq> CompartmentTank<F> {
 
     /// Explicitly designated fluid, if any.
     pub fn designation(&self, cell: usize) -> Option<&F> {
-        self.cells.get(cell).filter(|c| c.designated)?.fluid.as_ref()
+        self.cells
+            .get(cell)
+            .filter(|c| c.designated)?
+            .fluid
+            .as_ref()
     }
 
     /// Fluid bound to a cell, if any.

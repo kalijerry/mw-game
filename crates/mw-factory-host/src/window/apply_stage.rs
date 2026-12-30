@@ -31,7 +31,10 @@ impl FactoryState {
                 continue;
             }
             if op.kind == Kind::Configure {
-                if op.item.starts_with(mw_mod_factory::compartment_spec::PREFIX) {
+                if op
+                    .item
+                    .starts_with(mw_mod_factory::compartment_spec::PREFIX)
+                {
                     self.apply_compartment_config(at(op.pos), &op.item)?;
                     done.push(1);
                     continue;

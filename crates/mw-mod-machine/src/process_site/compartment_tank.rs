@@ -46,8 +46,7 @@ pub(super) fn replace_unit(
     current: Option<&Unit>,
 ) -> bool {
     // The host replays remembered controllers as AIR -> controller after loading their state.
-    if old == mw_world::AIR
-        && current.is_some_and(|u| site.by_block.get(&new) == Some(&u.spec_idx))
+    if old == mw_world::AIR && current.is_some_and(|u| site.by_block.get(&new) == Some(&u.spec_idx))
     {
         return false;
     }

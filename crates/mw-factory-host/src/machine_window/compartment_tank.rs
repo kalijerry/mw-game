@@ -61,7 +61,10 @@ fn reason(
         .iter()
         .filter(|port| port.kind == FLUID_IN)
         .filter_map(|port| {
-            let (key, needed, _) = port.contents.iter().find(|(_, ml, fluid)| *fluid && *ml > 0)?;
+            let (key, needed, _) = port
+                .contents
+                .iter()
+                .find(|(_, ml, fluid)| *fluid && *ml > 0)?;
             let fluid = fluid_id(key)?;
             let index = usize::from(port.index);
             let code = match cells.get(index) {

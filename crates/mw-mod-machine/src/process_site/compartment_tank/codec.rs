@@ -15,7 +15,11 @@ pub(in crate::process_site) fn save(w: &mut Writer, unit: &Unit, fluids: &[Strin
         if let Some(&fluid) = tank.kind(index) {
             let (held, reserved) = tank.volumes(index).expect("known cell");
             let key = fluid_key(fluids, fluid).expect("admitted fluid");
-            let tag = if tank.designation(index).is_some() { 2 } else { 1 };
+            let tag = if tank.designation(index).is_some() {
+                2
+            } else {
+                1
+            };
             w.u8(tag).str(key).u32(held as u32).u32(reserved as u32);
         } else {
             w.u8(0);

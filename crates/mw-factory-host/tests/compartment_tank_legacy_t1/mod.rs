@@ -97,7 +97,12 @@ fn full_destination_preserves_legacy_amount_and_existing_reservation_until_retry
     assert!(state.tanks.holds(CTRL));
     assert_eq!(
         state.process.compartment_volumes(CTRL).unwrap(),
-        vec![(Some(water), 0, 2_000), (None, 0, 0), (None, 0, 0), (None, 0, 0)]
+        vec![
+            (Some(water), 0, 2_000),
+            (None, 0, 0),
+            (None, 0, 0),
+            (None, 0, 0)
+        ]
     );
 
     assert!(state.save_domains(&mut store).is_empty());

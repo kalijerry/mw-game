@@ -27,7 +27,9 @@ fn configure(state: &mut FactoryState, cell: u8, fluid: Option<&str>) -> Result<
 fn read_settings(state: &FactoryState) -> CompartmentTankSettings {
     let win = state.machine_window(CTRL, 0).unwrap();
     let wire = MachineWindow::decode(&win.encode()).unwrap();
-    CompartmentTankSettings::decode(&wire.page).unwrap().unwrap()
+    CompartmentTankSettings::decode(&wire.page)
+        .unwrap()
+        .unwrap()
 }
 
 #[test]
@@ -55,7 +57,10 @@ fn setting_and_clearing_a_cell_never_retypes_its_balance() {
         configure(&mut rig.state, 0, Some("steam")),
         Err(Reject::Invalid(mw_mod_factory::compartment_spec::OCCUPIED)),
     );
-    assert_eq!(read_settings(&rig.state).cells[0], ("water".to_owned(), 750));
+    assert_eq!(
+        read_settings(&rig.state).cells[0],
+        ("water".to_owned(), 750)
+    );
     configure(&mut rig.state, 0, None).unwrap();
     assert_eq!(read_settings(&rig.state).cells[0], (String::new(), 750));
     assert_eq!(
