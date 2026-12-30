@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crop_carrot_s4",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"name": "crop_carrot_s4",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "29b2ee3d-d3b5-4464-a51d-d7f2bdadb3dd"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"29b2ee3d-d3b5-4464-a51d-d7f2bdadb3dd"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "crop_carrot_s4.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "d532c4e6-30e6-40f4-80a8-02f77b20b024",
+			"relative_path": "",
+			"source": "data:image/png;base64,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"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}

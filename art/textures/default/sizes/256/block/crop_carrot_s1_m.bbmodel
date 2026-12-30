@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crop_carrot_s1_m",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 256,
+		"height": 256
+	},
+	"elements": [
+		{
+			"name": "crop_carrot_s1_m",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						256,
+						256
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						256,
+						256
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "e35a34d9-aeca-4400-93be-6c0a52a2eece"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"e35a34d9-aeca-4400-93be-6c0a52a2eece"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "crop_carrot_s1_m.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 256,
+			"height": 256,
+			"uv_width": 256,
+			"uv_height": 256,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "3fe5d4ad-97a2-4d41-ae38-d6ce0581ed5c",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAFF0lEQVR42u3du1IbQRBA0cZl4IdI+P+UHwICnJgqSgXosfPonjkndGAozfTdXaFd3UXERwBb+uMlAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAPr76yWA9p4iXkf8nJeIRwGAYoPbwn3EgzMA2Gjov3qPeAtnALDP0Kd7D+Ap4vXodQgY/DHX/F3OAM69qKe/dK9FECJWPtr32N93EfFx5D94jvj4fy2y7YuIoa+6bw8HYNVrKaEw9DvsRW8CHthMImHwqx+IBMAboIY+xv7d/tJL5hF7yyWAywVDP+DDOde+TzZqTx0OQOvFuraSQmD4M3/67pZ9PHIfdQvAriEQgdrD3+Ljtbfu2Rl7p3sAWkSgxYsrAoY/6+DP3DNDAtAjBNljIAL5h3/20GfYK0MDcHRRzy1YtiCIgMHPvj+GB6DX2UDmGAjB/OHPMvTZ9sS0APQ+G8gWBBGYM/zZBj/bXpgagBkhmBkDERgz/BmHPuv6pwhAiw1w66KPjoEI9Bv+rIOfed3TBGDW2cCMIIhA2+E/uu691zzzeqcLwMyzARtD7Hdb35QByHJk2PW6cIW/As2+5KuyrmkDkDUCO7wznG1Nq1zaVVzH1AGoEILWG2zlEFy7jlWO9pXXrkQAevyNuGcQjm68FSNw6fpVOtqvsF5lApD9U2Kr3Bwya92qHe1XWadSAaj0WfHKt4iOWquKR/vVAl0yABXvEd8xBD+tUdWj/YpnZ2UDMPMpMTM/Z1Bh8/UY/Aw3d6343kzpAGR4VNSs09ism7HV8Lu1WwC2eGZclYdHjhj8jA94Wf3zGcsEIOtTY0fdpDRzox4Zfk91EoCtHiHd6vbl+4iH038fvWFvHfzsz3Xc6ePZywZgxRhkCsG1w1/l6c673ZuxRQCqfLnErdfL30Wg12Y+ff0+f/bp7+5x7gIgBgPC8DloP32PQsuNfW74K36Zy+63ZW8dgBW+Z+40Bt8NY4sN/vU1+u1oX2WYfK+jACz3XYfnTsNv3fA/DX/FwUcAysfgdNi++z1bDarhFwAmxODIoJ4b2Ev/f8MvABS7fmx1NmD4BYCFzliuGWLDLwAsGIJLLgkMvwCwSQR++9u94RcANrwkMPx7+eMl2MPp8J5+lNjwOwNg00uC94i3l4jH5y97wfDv4R8szI0E71PWnwAAAABJRU5ErkJggg=="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}

@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "crop_carrot_s2",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 128,
+		"height": 128
+	},
+	"elements": [
+		{
+			"name": "crop_carrot_s2",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						128,
+						128
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						128,
+						128
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "ee5343fa-3c46-4042-aa62-3d39a113fa7a"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ee5343fa-3c46-4042-aa62-3d39a113fa7a"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "crop_carrot_s2.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 128,
+			"height": 128,
+			"uv_width": 128,
+			"uv_height": 128,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "0520a2ce-d666-48b0-8027-a093511a83b8",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAFmklEQVR42u2cvWtbVxiH3xsKqrLE9JKhtBCJICLURd68CDqYbFq7BTxm7BDyR5gMHj0GvHn1FloIaNFS4iXGRRg5UMhQBOqSoKHcDubcHh2f+/2pe59njG1Fvr/feT+PLAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJo6IyNHxvhf0DW9ff3B4TA03wHDa90REDiZ7Mu65IiJyebtKZYaj430P0+wGw2nfc2wCioiMe67VBFFm0KMJRqiv8INRR9b/fiuhIqpoEBQRgoQ+Ot73lIF2xQTDad87mOzJfLaW64ul00TRRUQeP3vk/9vff/4jD8IEvbxd+cKPe+6WIeIw7rmh9UUdOZjsNUr4yauxN3k19h4/e7Ql/uzNpXN9sXScqHxuCqqjRwX9pNvSSN0jwXDa916+eLoz7zdK9LCvz95cOltFYBzCzGB7aCoNBH29jgXjyfmhp7/XXSloowTPxQBxjTCfrcXsKMJMUpfTZjNsneuYpKLbxBcR+SaL+GYaUHXC73/85Rshqm5QdQIdQzGCh4kfOwLowkcJqgyxWn0V1+1u/YwZBcxTV5UJzN/v8nZVm9OfRvifnjwUEZGPn76Eih87Atgegi6eNSX0tk2hooPZTqqvVV0T6O8tabdTF/FtwoeJn6oGCEsJpniq9xyMOuK63Xunypw3VFmBn5wferohqzz9SYRXoiuSiJ/ZAEkGEHphqIpF1XPHKRaLFsOMaKdnN/5AqKzIFFd4U3Sb8HHET1wEpi0UdU7PbuTli6cyn619E+hpoKodw9vXHxw9CsT9fcoS3iZ6VvFFxD4JzCq+yve26aES/GCyJ4NRJ7iGqGCq+Osvvzn6e7CNxOsk/sdPXzKJn3sEMHN71ATRdbt+txAnChQVCfR5xOnZjQxGncjNaNXCJ2n1Sk0Btvxte4BmtxDnIav6oQgTqAgzn6399rWorWZdxC/MAFGbwqBuQU8fw2nfu75YOmUuk8Y9994AK+/THyV+GuHTip97DZB2pqCvX/UHrhsjabEpOWwDy24Fg6r7osQvJQKkFW8w6sjialOaKVUbqE6+3gYWffrTnvqs4pceAY6O9z1bpyCWcbLrdmUw6vghucwpnS3sZ404ScSPc+rzEL/0CGDbBAaJqkwgo3Lf28n5oafXAuaaOC/xs5z6vMQXKWESmCUV2CaEeV8yMVfS6r7c4mqzNblM+3/FFT+u8HmKX1kNYObesEhh7hOKqv717sR1u+JOurmnm6zC5y1+5QaIc4qvL5bOcNr3FlcbWcjGF+z07KaQiGRrA9Oc/uG07+l38KKWNlWIXwsDJE0L89naF0fNCvJcB5s3mSTlAkyJn8epL0r8WhnAVhTaCq+DyZ6oce0ddykiixGCxtBqN5CX+GVV9jtTBKa9faSMMZ+tt+YFaU1g3kxSKSbp6wWJn3Vh0yoDJL2CJtqaOa0JzGvsq9VXWVxtEr2W/sGLNDdzMEDCmkC/WKJPDrOkAnUfIOnpV+L//Pz7e6e+jqLXugiMGh7ZKnJ9Z5ClMFSXVZIKPxh15Icfv/OFr7voOxUBkn7gMUs9oL9G1M+b4r9/91myFqNV8EAaxOJq43cHYZvEvO45KrO8f/dZri+Wzi5+qLQxBlAPvywT5NF9YIAdNIH5erv+UfJGGSCLCeLkfzP0N+HvCDTOAEEmyDvvN4VGGsAWmrOkApv4TfkrIo01gBIpTioIC/9NFr/xBsjaHjZd/FYYIG090AbxWxMBktYDbRG/NQZIWg+0RfxWGcBWD0jDp3wYICIVtF18kR1YBxdjgru2T+T/1bE53GmD+K1MAaa4ei3QpBEvBkhQCwxGncaNeOPyHyFx97uOdQwuAAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "codex"
+}
