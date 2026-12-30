@@ -2,11 +2,16 @@
 
 use crate::types::*;
 
+/// Segment partition, inferred tier per segment, and static terminal statuses for a [`GridSpec`].
 #[derive(Clone, Debug)]
 pub struct Topology {
+    /// Maps each node index to its cable-connected segment root.
     pub segment_of: Vec<usize>,
+    /// Inferred energy tier of each segment root, or `None` if unfed.
     pub segment_tier: Vec<Option<u8>>,
+    /// Static status for each source, indexed like [`GridSpec::sources`].
     pub source_status: Vec<TermStatus>,
+    /// Static status for each store, indexed like [`GridSpec::stores`].
     pub store_status: Vec<TermStatus>,
     /// Whether any link is one-way. Solvers that treat links as two-way must stand aside.
     pub directed: bool,
@@ -20,6 +25,7 @@ fn find(parent: &mut [usize], mut x: usize) -> usize {
     x
 }
 
+/// Partitions nodes into cable segments, fixes tiers by port order, and propagates tiers across links.
 pub fn build_topology(spec: &GridSpec) -> Topology {
     let mut parent: Vec<usize> = (0..spec.nodes).collect();
     for link in &spec.links {
@@ -133,6 +139,7 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
 }
 
 impl Topology {
+    /// Returns the static [`TermStatus`] of `load` based on its node's segment tier.
     pub fn load_status(&self, load: &LoadReq) -> TermStatus {
         let tier = self
             .segment_of
