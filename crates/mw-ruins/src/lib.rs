@@ -17,6 +17,7 @@ mod plot_layout;
 mod query;
 mod spawner;
 mod stage;
+pub mod surface_blueprint;
 mod surface_sites;
 mod surface_sites_query;
 mod surface_sites_themes;
