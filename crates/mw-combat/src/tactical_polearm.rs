@@ -2,93 +2,13 @@
 //!
 //! 位置坐标统一使用 64 位 [`Coord`]（毫米）；不读取墙钟、不自建线程。
 
+mod types;
+
 use mw_coord::Coord;
 
 use crate::knockback::blast_impulse;
 
-// 三叉戟常量：蓄力刻数门槛、基础伤害、水下衰减(‰)、穿刺每级增伤、忠诚推进与上限。
-pub const TRIDENT_MIN_CHARGE_TICKS: u32 = 10;
-pub const TRIDENT_BASE_THROWN_DAMAGE: u32 = 8;
-pub const TRIDENT_WATER_ATTEN_PERMILLE: u16 = 800;
-pub const TRIDENT_IMPALING_BONUS_PER_LEVEL: u32 = 2;
-pub const TRIDENT_LOYALTY_STEP_PERMILLE_PER_LEVEL: u16 = 50;
-pub const TRIDENT_LOYALTY_MAX_LEVEL: u8 = 5;
-pub const TRIDENT_IMPALING_MAX_LEVEL: u8 = 5;
-pub const FULL_PERMILLE: u16 = 1_000;
-
-// 长矛冲锋常量：速度阈值与封顶(mm/s)、冷却刻数、耐久消耗、击退强度与突进词条上限。
-pub const SPEAR_CHARGE_MIN_SPEED_MM_S: u64 = 4_000;
-pub const SPEAR_CHARGE_MAX_SPEED_MM_S: u64 = 24_000;
-pub const SPEAR_CHARGE_COOLDOWN_TICKS: u32 = 16;
-pub const SPEAR_QUICK_DURABILITY_COST: u32 = 1;
-pub const SPEAR_CHARGE_DURABILITY_COST: u32 = 2;
-pub const SPEAR_CHARGE_BASE_KNOCKBACK: u16 = 32;
-pub const SPEAR_LUNGE_BONUS_PERMILLE_PER_LEVEL: u16 = 150;
-pub const SPEAR_LUNGE_KNOCKBACK_PER_LEVEL: u16 = 6;
-pub const SPEAR_LUNGE_MAX_LEVEL: u8 = 3;
-
-/// 三叉戟投掷生命周期状态机。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TridentState {
-    Idle,
-    Charging {
-        ticks: u32,
-    },
-    InFlight {
-        underwater: bool,
-        elapsed_ticks: u32,
-        distance_mm: u64,
-    },
-    Landed {
-        embedded_at_mm: [Coord; 3],
-    },
-    Returning {
-        loyalty_level: u8,
-        progress_permille: u16,
-    },
-}
-
-/// 三叉戟词条与基础伤害配置。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TridentThrowConfig {
-    pub base_damage: u32,
-    pub loyalty_level: u8,
-    pub impaling_level: u8,
-    pub channeling: bool,
-    pub riptide_level: u8,
-}
-
-impl Default for TridentThrowConfig {
-    fn default() -> Self {
-        Self {
-            base_damage: TRIDENT_BASE_THROWN_DAMAGE,
-            loyalty_level: 0,
-            impaling_level: 0,
-            channeling: false,
-            riptide_level: 0,
-        }
-    }
-}
-
-/// 三叉戟投掷命中的输入上下文（不含世界读取，由宿主提供）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TridentImpactInput {
-    pub config: TridentThrowConfig,
-    pub charge_ticks: u32,
-    pub in_water: bool,
-    pub target_aquatic: bool,
-    pub is_thunderstorm: bool,
-    pub target_open_sky: bool,
-}
-
-/// 三叉戟投掷命中的结算结果。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TridentImpactOutcome {
-    pub damage: u32,
-    pub underwater_attenuated: bool,
-    pub triggers_lightning: bool,
-    pub loyalty_return_ticks: u32,
-}
+pub use types::*;
 
 /// 判定三叉戟当前蓄力刻数是否达到投掷门槛。
 pub fn trident_can_release(charge_ticks: u32) -> bool {
@@ -199,27 +119,6 @@ pub fn resolve_trident_impact(input: TridentImpactInput) -> Option<TridentImpact
         ),
         loyalty_return_ticks: trident_loyalty_return_ticks(input.config.loyalty_level),
     })
-}
-
-/// 长矛冲锋突刺输入参数。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SpearChargeInput {
-    pub base_damage: u32,
-    pub speed_mm_s: u64,
-    pub cooldown_remaining_ticks: u32,
-    pub lunge_level: u8,
-    pub hit_target: bool,
-}
-
-/// 长矛冲锋突刺结算结果。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SpearChargeOutcome {
-    pub charged: bool,
-    pub on_cooldown: bool,
-    pub damage: u32,
-    pub knockback_force: u16,
-    pub durability_cost: u32,
-    pub next_cooldown_ticks: u32,
 }
 
 /// 根据移动速度计算长矛冲锋伤害倍率（千分比；低于阈值固定 1000‰）。
