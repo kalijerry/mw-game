@@ -247,10 +247,7 @@ impl QuestScreen {
             return Vec::new();
         }
         let rows = self.detail_rows(items, &layout).0;
-        let hit = rows
-            .iter()
-            .find(|r| r.rect.contains(x, y))
-            .map(|r| r.hit);
+        let hit = rows.iter().find(|r| r.rect.contains(x, y)).map(|r| r.hit);
         match hit {
             Some(RowHit::Recipe(item)) => self.lookup = Some(item),
             Some(RowHit::Jump(q)) => self.jump(q),
