@@ -162,10 +162,6 @@ impl VoxelRenderer {
         }
         let hits = self.active().light_hits.is_some();
         let sky = self.sky_override.unwrap_or(*sky);
-        let still = frame.moving.is_empty()
-            && !self.dynamic.has_draw()
-            && !self.creatures.has_draw()
-            && self.spaces.all.values().all(|space| space.place.is_none());
         let now = method
             .filter(|m| matches!(m, Method::General | Method::Own))
             .zip(grid)
@@ -209,12 +205,16 @@ impl VoxelRenderer {
         match sampling {
             Sampling::Full => false,
             Sampling::Layered => self.reflection_history.moving(now),
-            Sampling::Stationary => self.reflection_history.advance(now.filter(|_| {
-                still
-                    && sky.overcast <= 0.
+            Sampling::Stationary => {
+                let still = sky.overcast <= 0.
+                    && frame.moving.is_empty()
+                    && !self.dynamic.has_draw()
                     && self.parts.draws() == 0
-                    && self.local_lights.is_empty()
-            })),
+                    && !self.creatures.has_draw()
+                    && self.spaces.all.values().all(|space| space.place.is_none())
+                    && self.local_lights.is_empty();
+                self.reflection_history.advance(now.filter(|_| still))
+            }
         }
     }
 }
