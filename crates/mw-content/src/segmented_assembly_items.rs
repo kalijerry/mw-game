@@ -1,10 +1,13 @@
 //! 分段装配线产品及其顺序配料。每一项输入占一段，每段加工四秒。
 
-use crate::whole_machines::{Good, Topic};
+use crate::whole_machines::{Entry, Good, Topic};
 use mw_items::{Catalog, DataError};
 
+// 这个主题没有整件设备；资源包脚本按这张表读取设备键。
+const PARTS: [Entry; 0] = [];
+
 pub(crate) const TOPIC: Topic = Topic {
-    machines: &[],
+    machines: &PARTS,
     goods: &[DRIVE],
     uses: &[(
         "assembly_servo_drive_motor",
