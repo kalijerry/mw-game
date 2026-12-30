@@ -265,7 +265,7 @@ fn process_window_round_trips_and_rejects_bad_flags() {
     bad_formed[p0 + 1] = 2;
     assert!(MachineWindow::decode(&bad_formed).is_err());
     let mut bad_stall = bytes.clone();
-    bad_stall[p0 + 10] = 4;
+    bad_stall[p0 + 10] = 5;
     assert!(MachineWindow::decode(&bad_stall).is_err());
     let mut bad_issues = bytes.clone();
     bad_issues[p0 + 15] = 65;
