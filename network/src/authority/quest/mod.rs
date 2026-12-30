@@ -41,8 +41,9 @@ const TEAM_BIT: u64 = 1 << 63;
 
 /// 权威服务端持有的任务书。
 pub(in crate::authority) struct QuestHost {
-    /// 合并好的默认层；改自定义层时在它上面重新合书。
-    defaults: Vec<Layer>,
+    /// 生成默认层所需的玩法包标识与版本，仅在建书/编辑/重载时按需解析。
+    pack_ids: Vec<&'static str>,
+    edition: Edition,
     /// 世界自定义层和它的文件。
     custom: custom::Custom,
     book: Book,
@@ -72,7 +73,8 @@ pub(in crate::authority) struct QuestHost {
 impl Default for QuestHost {
     fn default() -> Self {
         Self {
-            defaults: Vec::new(),
+            pack_ids: Vec::new(),
+            edition: Edition::Full,
             goal: None,
             custom: Default::default(),
             book: Book::build(&[]).0,
@@ -91,21 +93,31 @@ impl Default for QuestHost {
 }
 
 impl QuestHost {
-    /// 按本局玩法包装默认层，并读回进度。
+    /// 按本局玩法包记录默认层来源并读回进度，默认章节在建书/编辑/重载时按需读取，不常驻两份。
     pub(in crate::authority) fn open(plan: &PackPlan, store: &mut dyn StateStore) -> Result<Self> {
-        let mut defaults = default_layers(|pack| plan.contains(pack)).map_err(|e| anyhow!(e))?;
-        let edition = Edition::of_packs(plan.ordered.iter().map(|p| p.id));
-        for text in edition.quest_layers() {
-            defaults.push(Layer::from_json(text).map_err(|e| anyhow!(e.to_string()))?);
-        }
+        let pack_ids: Vec<&'static str> = plan.ordered.iter().map(|p| p.id).collect();
+        let edition = Edition::of_packs(pack_ids.iter().copied());
         let mut host = Self {
-            defaults,
+            pack_ids,
+            edition,
             goal: edition.settings().goal.clone(),
             ..Self::default()
         };
         host.load(store)?;
         host.made.load(store)?;
         Ok(host)
+    }
+
+    fn load_defaults(&self) -> Result<Vec<Layer>> {
+        if self.pack_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut defaults =
+            default_layers(|pack| self.pack_ids.contains(&pack)).map_err(|e| anyhow!(e))?;
+        for text in self.edition.quest_layers() {
+            defaults.push(Layer::from_json(text).map_err(|e| anyhow!(e.to_string()))?);
+        }
+        Ok(defaults)
     }
 
     /// 任务书时钟：跨重启单调，只随游戏时间走。
