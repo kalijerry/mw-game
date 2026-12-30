@@ -9,7 +9,7 @@
 //! 自带的生成器是 [`Extrapolator`]。
 use crate::Renderer;
 use pace::Pace;
-use present::{Pair, Presenter};
+use present::{Pair, PendingTurn, Presenter};
 use slots::{Images, SLOTS};
 use std::time::{Duration, Instant};
 use wgpu::*;
@@ -180,11 +180,14 @@ impl Renderer {
 
     /// 占一份画面。返回场景要画到的视图，和有窗口时代替窗口贴图的真实帧。
     /// 呈现线程已停下时撤掉生成器，这一帧照常直接画。
-    pub(crate) fn begin_generation(&mut self) -> Option<(TextureView, Option<Texture>)> {
+    pub(crate) fn begin_generation(
+        &mut self,
+        slot_wait: &mut Duration,
+    ) -> Option<(TextureView, Option<Texture>)> {
         let g = self.generation.as_mut()?;
         g.generated = 0;
         if let Some(p) = &g.presenter {
-            match p.free_slot() {
+            match p.free_slot(slot_wait) {
                 Ok(slot) => g.slot = slot,
                 Err(why) => {
                     self.remove_frame_generator();

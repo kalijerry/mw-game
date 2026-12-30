@@ -50,18 +50,43 @@ fn seen(lo: vec3<f32>, hi: vec3<f32>) -> bool {
     return nearest <= far;
 }
 
-@compute @workgroup_size(64)
-fn test(@builtin(global_invocation_id) id: vec3<u32>) {
+// 2 表示沿用工作组内左边最近一条已测试命令的结果。
+const GROUP = 64u;
+// 长网格最多回看七个位置，避免单个长段拖住同组的短段。
+const SEGMENT = 8u;
+const SAME_SLOT = 2u;
+var<workgroup> tested: array<u32, GROUP>;
+
+@compute @workgroup_size(GROUP)
+fn test(
+    @builtin(global_invocation_id) id: vec3<u32>,
+    @builtin(local_invocation_index) lane: u32,
+) {
     let i = id.x;
+    if (i < params.count) {
+        let slot = drawn[i].slot;
+        // 面组与长网格拆段会为同一槽位生成相邻命令。每八条重新起段。
+        if (lane % SEGMENT != 0u && drawn[i - 1u].slot == slot) {
+            tested[lane] = SAME_SLOT;
+        } else {
+            let origin = origins[slot].xyz;
+            let now = u32(seen(origin - params.overhang, origin + 16.0 + params.overhang));
+            tested[lane] = now;
+            // 同槽位可能跨工作组或在后续位置再次出现，写回的值相同。
+            atomicStore(&visible[slot], now);
+        }
+    }
+    // 尾组的空线程同样到达屏障。有效线程只向左读有效命令。
+    workgroupBarrier();
     if (i >= params.count) {
         return;
     }
+    var leader = lane;
+    while (tested[leader] == SAME_SLOT) {
+        leader -= 1u;
+    }
     var command = drawn[i];
-    let origin = origins[command.slot].xyz;
-    let now = u32(seen(origin - params.overhang, origin + 16.0 + params.overhang));
-    // 第一遍画过的不再画。一个区块可能有几条命令，按槽位记的标记会被同区块的其他命令
-    // 先改掉，所以看命令自己画没画。
-    command.instance_count = now & (1u - command.instance_count);
-    atomicStore(&visible[command.slot], now);
+    // 仍按原下标写回，且只补画其第一遍未使用的命令。
+    command.instance_count = tested[leader] & (1u - command.instance_count);
     out[i] = command;
 }

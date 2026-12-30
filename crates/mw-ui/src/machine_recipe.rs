@@ -53,7 +53,7 @@ impl RecipePick {
 
 /// 按钮在机器区里的位置，`origin` 是机器区左上角。
 pub(crate) fn button_rect(origin: (f32, f32)) -> Rect {
-    Rect::new(origin.0 + 130.0, origin.1 + 58.0, 92.0, 22.0)
+    Rect::new(origin.0 + 136.0, origin.1 + 58.0, 92.0, 22.0)
 }
 
 /// 点击机器区里的按钮：是配方按钮就返回 `true`（打开列表），阀门按钮直接处理。

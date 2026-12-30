@@ -33,6 +33,8 @@ impl Renderer {
             structures: &self.structures,
             moving: &self.moving,
         };
+        let culler = &mut self.culler;
+        let mut first = None;
         let images = &self.stage.targets;
         let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
@@ -58,6 +60,19 @@ impl Renderer {
                 &sky,
                 fixed.any(),
             );
+            // 首轮只读区块输入和上一帧可见性。这里先写好间接参数，等主通道再读。
+            first = culler.as_mut().and_then(|culler| {
+                let input = v.cull_frame(view.eye_proj, eye)?;
+                let trace = s.timer.as_ref().filter(|_| mw_trace::recording());
+                if let Some(t) = trace {
+                    t.mark(encoder, "scene_setup");
+                }
+                let first = culler.first(&s.device, &s.queue, encoder, &input);
+                if let Some(t) = trace {
+                    t.mark(encoder, "cull_first");
+                }
+                Some(first)
+            });
             v.paint_heavens(encoder);
             if let Some(day) = v.daylight() {
                 let lit = Lit::by_day(day);
@@ -80,6 +95,7 @@ impl Renderer {
                 }
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
+                    v.poll_visibility(&s.device);
                     v.prepare_clear(&s.device, read);
                     v.water_grid(self.grid.as_ref());
                     v.prepare_movers(eye, tracing.steps > 0);
@@ -127,11 +143,14 @@ impl Renderer {
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
         let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || self.peek.on();
-        let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
-            let input = v.cull_frame(view.eye_proj, eye)?;
-            let first = culler.first(&s.device, &s.queue, encoder, &input);
-            Some((v, culler, input, first))
-        });
+        let mut culled =
+            voxels
+                .zip(self.culler.as_mut())
+                .zip(first)
+                .and_then(|((v, culler), first)| {
+                    let input = v.cull_frame(view.eye_proj, eye)?;
+                    Some((v, culler, input, first))
+                });
         let cull_depth = CullDepth {
             view: &images.depth.view,
             size: images.render,

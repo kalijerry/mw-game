@@ -86,7 +86,11 @@ pub(crate) struct HostDrawDetail {
 /// 最近一帧 `draw` 各阶段的 CPU 耗时（毫秒）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct HostDrawTimes {
-    /// 向显示表面获取下一张图像。
+    /// 等待呈现线程归还画面槽。
+    pub slot_wait: f32,
+    /// 命令就绪后仍需等待上一批提交的时间。
+    pub turn_wait: f32,
+    /// 在绘制线程向显示表面获取下一张图像。
     pub acquire: f32,
     /// 记录场景绘制命令。
     pub scene: f32,

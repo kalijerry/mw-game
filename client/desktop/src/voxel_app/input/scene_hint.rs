@@ -13,6 +13,11 @@ impl Play {
             || self.overlay.chat.is_open()
             || self.game.vitals_view().dead;
         let prompt = self.pad.prompt_mode();
+        let ui = &self.vui.ui.ui;
+        let scale = self.vui.ui.scale();
+        let left = ui.rail_rect().map(|r| (r.x + r.w) * scale);
+        let right = ui.dock_rect().map(|r| r.x * scale);
+        self.overlay.set_hint_sides(left, right);
         let settings = &self.vui.ui.ui.settings;
         self.overlay
             .update_scene_hint(&scene, flying, paused, settings, prompt);
