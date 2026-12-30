@@ -1,5 +1,7 @@
 //! 每格两位的灯光遮挡记录，按 2×2×2 细砖排在格数据尾部。
-use super::{upload::changed_span, CELLS, CELL_BYTES, LAMP_ONLY, LEAFY, SHAPED, SLOTS};
+use super::{
+    upload::changed_span, Material, CELLS, CELL_BYTES, LAMP_ONLY, LEAFY, MATERIALS, SHAPED, SLOTS,
+};
 use wgpu::Device;
 
 const WORDS: usize = CELLS * 2 / u32::BITS as usize;
@@ -34,7 +36,7 @@ impl BrickMasks {
         &mut self,
         at: usize,
         cells: &[u32; CELLS],
-        materials: &[[u32; 4]],
+        materials: &[Material],
         send: impl FnOnce(usize, &[u32]),
     ) {
         let next = mask(cells, materials);
@@ -46,11 +48,23 @@ impl BrickMasks {
     }
 }
 
-pub(super) fn emissive(material: &[u32; 4]) -> bool {
-    material[0] & 0x0f00_0000 != 0
+fn emissive(material: &Material) -> bool {
+    material.emission != 0
 }
 
-fn mask(cells: &[u32; CELLS], materials: &[[u32; 4]]) -> Mask {
+pub(super) fn emission_changed(old: &[Material], new: &[Material]) -> bool {
+    // 材质 0 始终表示空气，超过材质缓冲容量的条目不能被格数据引用。
+    let old = old.get(1..old.len().min(MATERIALS)).unwrap_or_default();
+    let new = new.get(1..new.len().min(MATERIALS)).unwrap_or_default();
+    let shared = old.len().min(new.len());
+    old[..shared]
+        .iter()
+        .zip(&new[..shared])
+        .any(|(old, new)| emissive(old) != emissive(new))
+        || old[shared..].iter().chain(&new[shared..]).any(emissive)
+}
+
+fn mask(cells: &[u32; CELLS], materials: &[Material]) -> Mask {
     let mut mask = [0; WORDS];
     for (i, &cell) in cells.iter().enumerate() {
         let shape = cell & SHAPED;
@@ -99,13 +113,63 @@ mod tests {
     #[test]
     fn lights_and_air_are_passable_but_shapes_and_leaves_need_geometry() {
         let mut cells = [0; CELLS];
-        let materials = [[0; 4], [1 << 24, 0, 0, 0]];
+        let materials = [
+            Material::default(),
+            Material {
+                emission: 1,
+                ..Material::default()
+            },
+        ];
         cells[0] = cell(1, 0, 0);
         cells[1] = cell(2, 0, 0) | LAMP_ONLY;
         cells[2] = cell(2, 0, 0);
         cells[3] = cell(1, 0, 0) | SHAPED;
         cells[16] = cell(2, 0, 0) | LEAFY;
         assert_eq!(mask(&cells, &materials)[0], 1 << 16 | 2 << 18 | 2 << 4);
+    }
+
+    #[test]
+    fn only_addressable_emission_transitions_invalidate_masks() {
+        let dark = Material::default();
+        let lit = Material {
+            emission: 1,
+            ..dark
+        };
+        let brighter = Material {
+            emission: 255,
+            ..dark
+        };
+        assert!(!emission_changed(&[], &[lit, dark]));
+        assert!(!emission_changed(&[dark, lit], &[dark, brighter]));
+        assert!(emission_changed(&[], &[dark, lit]));
+        assert!(emission_changed(&[dark, lit], &[dark]));
+        assert!(emission_changed(&[dark, dark], &[dark, lit]));
+
+        let mut materials = vec![dark; MATERIALS];
+        materials[MATERIALS - 1] = lit;
+        assert!(emission_changed(&[], &materials));
+        materials[MATERIALS - 1] = dark;
+        materials.push(lit);
+        assert!(!emission_changed(&[], &materials));
+    }
+
+    #[test]
+    fn changing_emission_refreshes_a_physical_slot_without_cell_edits() {
+        let mut cells = [0; CELLS];
+        cells[0] = cell(1, 0, 0);
+        let dark = Material::default();
+        let lit = Material {
+            emission: 1,
+            ..dark
+        };
+        let mut masks = BrickMasks {
+            sent: vec![[0; WORDS]],
+        };
+        let mut writes = Vec::new();
+        for table in [&[dark, dark][..], &[dark, lit][..], &[][..]] {
+            masks.update(0, &cells, table, |_, words| writes.extend_from_slice(words));
+        }
+        assert_eq!(writes, [1, 0, 1]);
     }
 
     #[test]

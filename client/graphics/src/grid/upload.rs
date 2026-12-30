@@ -1,6 +1,6 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
-use super::{bricks, shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SLOTS};
+use super::{bricks, shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SHAPED, SLOTS};
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
 
@@ -43,23 +43,26 @@ impl CellShadow {
         &mut self,
         at: usize,
         next: &[u32; CELLS],
-        mut send: impl FnMut(usize, &[u32]),
+        send: impl FnOnce(usize, &[u32], &[u32], bool),
     ) -> bool {
         let before = self.words.as_deref().unwrap_or(&ZERO_CELLS);
         let Some(diff) = changed_span(before, next) else {
             return false;
         };
-        let material_changed = before[diff.clone()]
-            .iter()
-            .zip(&next[diff.clone()])
-            .any(|(a, b)| (a ^ b) & 0xffff != 0);
-        send(at * CELLS + diff.start, &next[diff.clone()]);
+        let old = &before[diff.clone()];
+        let new = &next[diff.clone()];
+        let material_changed = cell_bits_changed(old, new, 0xffff);
+        send(at * CELLS + diff.start, old, new, material_changed);
         match &mut self.words {
             Some(words) => words[diff.clone()].copy_from_slice(&next[diff]),
             None => self.words = Some(Box::new(*next)),
         }
         material_changed
     }
+}
+
+fn cell_bits_changed(old: &[u32], new: &[u32], mask: u32) -> bool {
+    old.iter().zip(new).any(|(a, b)| (a ^ b) & mask != 0)
 }
 
 pub(super) struct Uploads {
@@ -135,19 +138,17 @@ impl VoxelGrid {
                 .stats
                 .write(queue, &self.materials, diff.start, &next[diff]);
         }
-        if let Some(bricks) = &mut self.bricks {
-            let changed = uploads
-                .packed
-                .iter()
-                .zip(&uploads.packed_next)
-                .any(|(before, after)| bricks::emissive(before) != bricks::emissive(after));
-            if changed {
-                for (at, shadow) in uploads.cells.iter().enumerate() {
-                    if let Some(cells) = &shadow.words {
-                        bricks.update(at, cells, &uploads.packed_next, |first, words| {
-                            uploads.stats.write(queue, &self.cells, first, words);
-                        });
-                    }
+        if let Some(bricks) = self
+            .bricks
+            .as_mut()
+            .filter(|_| bricks::emission_changed(&self.table, materials))
+        {
+            // 卸载时仍保留物理槽位，之后相同的格数据可以直接复用。
+            for (at, shadow) in uploads.cells.iter().enumerate() {
+                if let Some(cells) = &shadow.words {
+                    bricks.update(at, cells, materials, |first, words| {
+                        uploads.stats.write(queue, &self.cells, first, words);
+                    });
                 }
             }
         }
@@ -168,12 +169,14 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
-        let materials = &self.uploads.packed;
-        let material_changed = shadow.write(at, cells, |first, values| {
-            stats.write(queue, buffer, first, values);
-            // 无材质的形状标记也可能改变细砖占用，随精确格数据变更检查。
-            if let Some(bricks) = &mut self.bricks {
-                bricks.update(at, cells, materials, |first, words| {
+        let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
+            stats.write(queue, buffer, first, new);
+            if let Some(bricks) = self
+                .bricks
+                .as_mut()
+                .filter(|_| material_changed || cell_bits_changed(old, new, SHAPED))
+            {
+                bricks.update(at, cells, &self.table, |first, words| {
                     stats.write(queue, buffer, first, words);
                 });
             }
