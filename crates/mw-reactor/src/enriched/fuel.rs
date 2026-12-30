@@ -1,9 +1,15 @@
+//! 富集燃料堆的燃料档位规格与整毫升燃耗表。
+
+/// 单档富集燃料规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FuelSpec {
+    /// 燃料名称。
     pub name: &'static str,
+    /// 每毫升基础发电量（单位，不含增益）。
     pub units_per_ml: u64,
 }
 
+/// 四档富集燃料规格表（索引 `0..4`）。
 pub const FUELS: [FuelSpec; 4] = [
     FuelSpec {
         name: "enriched_fuel_t1",

@@ -1,3 +1,5 @@
+//! 区域矿床数据源，将区域表转换为 `mw_worldgen` 可用的锚点与矿体定义。
+
 use crate::{world_ore::legacy_outcrop_id, Part, RegionTable, TableError, DEFAULT_OUTCROP_COLUMNS};
 use mw_worldgen::{
     hash::{below, hash2},
@@ -6,6 +8,7 @@ use mw_worldgen::{
     terrain::HeightSource,
 };
 
+/// 实现 [`DepositSource`] 的区域矿床生成器。
 #[derive(Clone, Debug)]
 pub struct RegionDeposits {
     kinds: Vec<DepositKind>,
@@ -30,6 +33,7 @@ impl RegionDeposits {
         )
     }
 
+    /// 校验区域表并以自定义单元边长、边距与出现率（百分比）构造矿床数据源，通过 `resolve` 将方块名解析为 [`BlockId`]。
     pub fn from_table(
         t: &RegionTable,
         resolve: &dyn Fn(&str) -> Option<BlockId>,

@@ -1,20 +1,29 @@
+//! 裂变堆芯布局的满功率发电、净发热与热循环周期预览。
 use super::{rates, Layout, Mode};
 
+/// 堆芯布局的静态运行预览。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preview {
+    /// 满功率瞬时输出（单位/秒）。
     pub power: u64,
     /// Positive net heat entering the shell per second at full power.
     pub heat_in: u64,
+    /// 若降功率时能净降温，则给出首次热循环的时长估算。
     pub cycle: Option<Cycle>,
+    /// 稳态长期平均输出（单位/秒 × 100）。
     pub avg_power_x100: u64,
 }
 
+/// 满功率与降功率交替一次热循环的时长估算。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cycle {
+    /// 满功率升温段时长（毫秒，向上取整）。
     pub full_ms: u64,
+    /// 降功率降温段时长（毫秒，向上取整）。
     pub derated_ms: u64,
 }
 
+/// 计算指定布局在所有可损耗元件均存活时的运行预览。
 pub fn preview(layout: &Layout) -> Preview {
     let live = layout.live_rods();
     let full = rates(layout, &live, Mode::Full);

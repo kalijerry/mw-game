@@ -1,8 +1,13 @@
 //! 采掘平台的逐层计划。调用方预先剔除玩家方块，在事件发生时复核实际世界。
+
+/// 采掘平台的运行参数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cfg {
+    /// 水平开采半径（格），覆盖边长为 `2 * radius + 1` 的正方形。
     pub radius: i64,
+    /// 开采单块矿石的耗时（毫秒）。
     pub block_ms: u64,
+    /// 进入新一层的准备耗时（毫秒）。
     pub enter_ms: u64,
 }
 
@@ -21,16 +26,21 @@ pub fn cfg(tier: u8) -> Cfg {
     }
 }
 
+/// 将层内候选水平格坐标按字典序原位升序排列。
 pub fn order_cells(cells: &mut [[i64; 2]]) {
     cells.sort_unstable();
 }
 
+/// 采掘平台推进过程中产生的事件。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ev {
+    /// 进入第 `k` 层（层号从 1 起）。
     Enter(u32),
+    /// 在第 `k` 层开采第 `n` 块（层号从 1 起，块序号从 0 起）。
     Mined(u32, u32),
 }
 
+/// 采掘平台的逐层执行状态机，支持精确推进与二进制编码恢复。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run {
     cfg: Cfg,
@@ -70,20 +80,25 @@ impl Run {
         })
     }
 
+    /// 返回下一个待完成的事件；全部层已完成时返回 `None`。
     pub fn pending(&self) -> Option<Ev> {
         self.layers.get(self.layer)?;
         let k = self.layer as u32 + 1;
         Some(self.next.map_or(Ev::Enter(k), |n| Ev::Mined(k, n)))
     }
+    /// 从开工时刻起累计推进的游戏时间（毫秒）。
     pub fn elapsed_ms(&self) -> u64 {
         self.now
     }
+    /// 当前事件阶段已累计的毫秒数。
     pub fn phase_ms(&self) -> u64 {
         self.spent
     }
+    /// 累计已开采的矿块数。
     pub fn mined(&self) -> u64 {
         self.mined
     }
+    /// 当前钻液累计微份对 120 取模后的余量。
     pub fn fluid_remainder(&self) -> u64 {
         drill_fluid_micro(self.mined) % 120
     }
@@ -179,12 +194,14 @@ impl Run {
     }
 }
 
+/// 生成给定配置与各层块数从开工到结束的完整事件时间线；配置或层数非法时返回空。
 pub fn timeline(c: &Cfg, per_layer: &[u32]) -> Vec<(u64, Ev)> {
     Run::new(c, per_layer)
         .map(|mut r| r.advance(u64::MAX))
         .unwrap_or_default()
 }
 
+/// 计算开采 `blocks` 块累计消耗的钻液当量（微份，每块 6 微份）。
 pub fn drill_fluid_micro(blocks: u64) -> u64 {
     blocks.saturating_mul(6)
 }

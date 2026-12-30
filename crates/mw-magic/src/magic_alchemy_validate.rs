@@ -25,18 +25,30 @@ pub enum CodecError {
     /// 不支持的版本号。
     UnsupportedVersion(u8),
     /// 帧类型与预期不符。
-    UnexpectedKind { expected: u8, found: u8 },
+    UnexpectedKind {
+        /// 预期的帧类型。
+        expected: u8,
+        /// 实际读到的帧类型。
+        found: u8,
+    },
     /// 缓冲区提前结束。
     Truncated,
     /// 帧末尾存在多余字节。
     TrailingBytes(usize),
     /// 枚举标签非法。
-    InvalidTag { field: &'static str, tag: u8 },
+    InvalidTag {
+        /// 字段名。
+        field: &'static str,
+        /// 非法标签值。
+        tag: u8,
+    },
     /// 字符串长度超限或非法 UTF-8。
     InvalidString(&'static str),
     /// 字段值违背业务不变量。
     InvalidField {
+        /// 字段名。
         field: &'static str,
+        /// 不满足的不变量说明。
         reason: &'static str,
     },
 }
