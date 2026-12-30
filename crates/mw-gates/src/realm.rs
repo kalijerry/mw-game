@@ -2,6 +2,7 @@
 use crate::codec::Reader;
 use std::collections::VecDeque;
 
+/// 六个封印区的默认试炼名称与窗口内规定交付数量。
 pub const ZONES: [(&str, u32); 6] = [
     ("钢板", 60),
     ("电机", 40),
@@ -11,12 +12,16 @@ pub const ZONES: [(&str, u32); 6] = [
     ("小型处理器", 8),
 ];
 
+/// 封印区试炼的窗口时长与规定数量。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Trial {
+    /// 滑窗时长，单位为游戏毫秒。
     pub window_ms: u64,
+    /// 解封所需的窗口内累计交付数量。
     pub need: u32,
 }
 impl Trial {
+    /// 按区编号（1 至 6）获取默认试炼配置（300 秒窗口）；越界返回 `None`。
     pub fn for_zone(zone: u8) -> Option<Self> {
         let (_, need) = *ZONES.get(usize::from(zone.checked_sub(1)?))?;
         Some(Self {
@@ -26,13 +31,18 @@ impl Trial {
     }
 }
 
+/// 单次交付后的试炼进度快照。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TrialProgress {
+    /// 当前滑窗内累计的交付数量。
     pub in_window: u32,
+    /// 解封尚需的数量；已解封时为 0。
     pub remaining: u32,
+    /// 该封印区是否已解封。
     pub unlocked: bool,
 }
 
+/// 封印区试炼滑窗、解封时刻与后续供奉累计状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrialState {
     trial: Option<Trial>,
@@ -44,9 +54,11 @@ pub struct TrialState {
 }
 
 impl TrialState {
+    /// 返回解封时刻（游戏毫秒）；尚未解封时返回 `None`。
     pub fn unlocked_at(&self) -> Option<u64> {
         self.unlocked_at
     }
+    /// 返回供奉累计可兑换的特产精炼品份数（每两倍目标数兑换 1 份）。
     pub fn refined(&self) -> u64 {
         self.trial
             .map_or(0, |t| self.offered / (2 * u64::from(t.need)))
@@ -67,12 +79,13 @@ impl TrialState {
         }
     }
 
-    /// 无效配置或时间倒退不会消耗交付。需区分错误时用 try_deliver。
+    /// 无效配置或时间倒退不会消耗交付。需区分错误时用 `TrialState::try_deliver`。
     pub fn deliver(&mut self, t: &Trial, at_ms: u64, count: u32) -> TrialProgress {
         self.try_deliver(t, at_ms, count)
             .unwrap_or_else(|_| self.progress(self.trial.as_ref().unwrap_or(t)))
     }
 
+    /// 按时刻记录交付并推进滑窗与解封状态；配置无效、时间倒退或溢出时返回错误且不改状态。
     pub fn try_deliver(
         &mut self,
         t: &Trial,
@@ -114,6 +127,7 @@ impl TrialState {
         Ok(self.progress(t))
     }
 
+    /// 将试炼状态编码为版本 1 的小端字节串。
     pub fn encode(&self) -> Vec<u8> {
         let mut b = vec![1, self.trial.is_some() as u8];
         if let Some(t) = self.trial {
@@ -134,6 +148,7 @@ impl TrialState {
         b
     }
 
+    /// 从版本 1 小端字节串解码试炼状态并校验滑窗与解封不变量。
     pub fn decode(b: &[u8]) -> Result<Self, &'static str> {
         let mut r = Reader::new(b)?;
         if !r.flag()? {
@@ -183,6 +198,7 @@ impl TrialState {
     }
 }
 
+/// 按交付量与目标数计算供奉兑换份数（每 `2 * need` 兑换 1 份）；`need` 为 0 时返回 0。
 pub fn offering_yield(delivered: u32, need: u32) -> u32 {
     u64::from(delivered)
         .checked_div(2 * u64::from(need))

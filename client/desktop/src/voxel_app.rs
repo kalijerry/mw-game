@@ -9,6 +9,7 @@ use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
+#[cfg(not(target_os = "android"))]
 mod auto_scale;
 pub(crate) mod backdrop;
 mod background;
@@ -40,6 +41,8 @@ mod lifecycle;
 mod loading;
 mod lookat;
 mod map_sync;
+#[cfg(any(target_os = "android", test))]
+mod mobile_scale;
 mod open;
 mod pacer;
 mod pacing;

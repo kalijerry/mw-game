@@ -53,6 +53,10 @@ impl VoxelGame {
             let at = [corner.x, corner.y, corner.z].map(|v| v as f64);
             Some((at, glam::Quat::IDENTITY))
         };
+        #[cfg(feature = "factory")]
+        let gear = super::gears::frame(self.dim.simulation.state().factory.as_ref(), rigs.held_ms);
+        #[cfg(not(feature = "factory"))]
+        let gear = |_| None;
         let mut out = rigs.stands(
             now_ms,
             every,
@@ -69,6 +73,7 @@ impl VoxelGame {
                 (self.machine_look(pos), light)
             },
             |pos, cycle, ran| self.follow_beat(pos, cycle, ran),
+            gear,
         );
         #[cfg(feature = "factory")]
         std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);

@@ -148,7 +148,7 @@
 - `mw-actions` 是玩家操作编排层：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。它是玩家操作侧唯一允许聚合多个域包的编排层（位于接线模块之上，不含玩法规则，只聚合协调各域的 `check`/`apply` 与守恒/修订核对；域包与规则库不得直接或间接反向依赖它，由 `tools/foundation_rules.py` 与 `tools/check_structure.py` 强制校验）。按 `crates/mw-actions/Cargo.toml`，当前直接依赖 `glam`、`mw-items`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-world` 以及 8 个域包：`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-factory`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。
-- `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。
+- `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。地壳萃取塔通过 `mw-oredist` 计算已完成勘测的成分轮次，由工艺结构宿主接电和搬运货物。
 - `mw-mod-settle` 是远行离线追帧接线模块，为 `mw-runtime` 提供带预算的世界追帧、稳态周期跳过及等价性回退与觉醒进度持久化。
 - `mw-filter` 是规则卡片筛选：卡片规则的文本编码，以及按调用方给出的物品属性判定放行集合。不依赖其他包。工厂宿主在设置和读档时判定，管线只查集合。设计见[可编程筛选与控制](docs/design/logistics/programmable-filters.md)。
 - `mw-signal` 是信号电路的推进核心：信号线合成网、元件按 50 毫秒一步推进、忙时改为整体推进、改线只重算断开的较小一侧。只认格子和元件参数，不知道方块、世界和时间来源，无依赖。
@@ -218,7 +218,7 @@
 - `apps/mw-headless` 是无窗口运行器，按种子或存档与命令日志推进世界并输出状态摘要与分段耗时。可选加载全套玩法、内容分片及并发对照基准。共网基准直接调用 `mw-machine` 的工厂推进与 `mw-power` 的流量分配。宿主按给定线程预算分发页任务，规则库不创建线程。
 - `mw-runtime::World` 调度持有独立存档域的系统。组合入口声明跨域命令校验和联合结算。发电与加工只在一次结算中借用同一个电网，非整步操作先在候选状态上补齐旧拓扑的时间。被拒绝的操作不改动库存与时钟。读取上游快照的站点在声明过的写者之后运行。
 - `mw-runtime::local::LocalWorld` 是进程内单写者的时钟、阶段表和命令账本（每帧先取毫秒区间，`advance` 结转纳秒余量）。游戏局和服务端都已不再使用它，只剩运行内核内部与测试在用。
-- `mw-network` 在授权与视距检查后按需读取区块，确认缺失才调用 `mw-worldgen`。生成工作由后台线程执行，模拟线程安装并发布区块与掉落物。无窗口控制台只读授权年表，外投目录与命令权限范围见[玩法装配](docs/guides/wiring.md)。另直接依赖 `mw-mainline` 接线纯底座四幕主线（`authority::mainline`）：挂载 `base:cinder_rift` 与 `base:void_sanctum`，管理 `authority-mainline` 账本及 `MWM2` 只读 HUD 快照查询，零玩法包亦可独立通关。
+- `mw-network` 在授权与视距检查后按需读取区块，确认缺失才调用 `mw-worldgen`。生成工作由后台线程执行，模拟线程安装并发布区块与掉落物。无窗口控制台只读授权年表，外投目录与命令权限范围见[玩法装配](docs/guides/wiring.md)。另直接依赖 `mw-mainline` 接线纯底座四幕主线（`authority::mainline`）：挂载 `base:cinder_rift` 与 `base:void_sanctum`，管理 `authority-mainline` 账本及 `MWM2` 只读 HUD 快照查询，零玩法包亦可独立通关。村落劫掠胜利结算直接使用 `mw-combat` 的纯底座快照和奖励规则，在 `authority-village` 同时记录已结算的胜利序号与各参战玩家的折扣到期时刻。
 - 单人和远程共用命令、版本、序号与快照语义。单人经 `NetSession::connect_local`（`LiveClient::local`）连本进程里的权威服务，不开监听端口，也不走加密。远程传输处理可靠交付、过期快照和带宽限制。
 
 ## 连接与世界状态

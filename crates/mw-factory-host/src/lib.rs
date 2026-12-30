@@ -181,6 +181,7 @@ mod wrench;
 
 pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::{is_process_controller, structure_blueprints};
+mod deposit_extractor;
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use cart_mark::{CartMark, WorkshopMarks};
@@ -189,6 +190,7 @@ pub use circuit_link::CircuitLinks;
 pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
 pub use datacenter::HallCompute;
+pub use deposit_extractor::{is_deposit_extractor_tool, DEPOSIT_SURVEY_PROBE};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use drive_takers::{arm_rules, ArmRules};
 pub use face_mark::FaceMark;

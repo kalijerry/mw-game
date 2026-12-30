@@ -183,7 +183,7 @@ impl Play {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 mw_graphics::players::draw_signs(c, &frame, &signs);
-                overlay.draw(c, &hud);
+                timed("ui.overlay.hud", || overlay.draw(c, &hud));
                 #[cfg(feature = "factory")]
                 if menu {
                     self.remote_inv.draw_config_copies(c);

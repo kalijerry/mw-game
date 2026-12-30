@@ -106,6 +106,8 @@ fn sample_view(tab: EnchantTab) -> EnchantView {
         ],
         reforge_mode: ReforgeMode::Upgrade,
         selected_affix: Some("quick_hand".into()),
+        locked_affixes: vec![],
+        reforge_pool_preview: None,
         reforge_preview: Some(ReforgePreviewView {
             mode: ReforgeMode::Upgrade,
             xp_cost: 50,

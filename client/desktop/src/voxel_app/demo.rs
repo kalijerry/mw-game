@@ -195,7 +195,7 @@ impl Play {
         let action = keymap
             .resolve(chord, &scene, flying)
             .or_else(|| keymap.resolve(plain, &scene, flying));
-        if !action.is_some_and(|a| a.id == crate::extensions::DEMO_SCENE)
+        if action.is_none_or(|a| a.id != crate::extensions::DEMO_SCENE)
             || self.gui.egui_ctx().input(|i| i.pointer.any_down())
             || !self.demo_target()
         {

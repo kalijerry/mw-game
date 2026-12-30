@@ -13,12 +13,14 @@ pub(crate) struct State {
     pub r0: u32,
 }
 
+/// 地下流体田储量账本，仅记录被抽取过的田；未记录的田按初始储量满额计算。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ledger {
     pub(crate) fields: BTreeMap<FieldId, State>,
 }
 
 impl Ledger {
+    /// 创建空的储量账本。
     pub fn new() -> Self {
         Self::default()
     }
