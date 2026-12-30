@@ -12,6 +12,7 @@
 
 pub mod access_tags;
 pub mod armor;
+pub mod armor_cosmetics;
 pub mod armor_dye;
 pub mod bom;
 pub mod bookmark;

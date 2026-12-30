@@ -39,14 +39,20 @@ pub(in crate::worker) struct NewsState {
 }
 
 impl NewsState {
-    fn fresh(&self) -> bool {
+    pub(in crate::worker) fn fresh(&self) -> bool {
         self.heard.is_some_and(|t| t.elapsed() < FRESH)
     }
 
-    fn note_drops_rev(&mut self, rev: u64) {
-        if rev != 0 {
+    pub(in crate::worker) fn reset_drops_rev(&mut self) {
+        self.drops_rev = 0;
+    }
+
+    fn note_drops_rev(&mut self, rev: u64) -> bool {
+        if rev != 0 && rev != self.drops_rev {
             self.drops_rev = rev;
+            return true;
         }
+        false
     }
 }
 
@@ -106,7 +112,10 @@ impl Worker {
         let state = &mut self.polls.news;
         state.heard = Some(now);
         state.scenes = news.scenes;
-        state.note_drops_rev(news.drops_rev);
+        let drops_changed = state.note_drops_rev(news.drops_rev);
+        if drops_changed {
+            self.drops.poke();
+        }
         if let Some((stamp, book)) = news.waypoints.clone() {
             state.waypoints = stamp;
             self.emit(crate::SessionEvent::Waypoints(book));
@@ -206,11 +215,14 @@ mod tests {
     fn drops_rev_is_echoed_without_clearing_on_empty_news() {
         let mut state = NewsState::default();
         assert_eq!(state.drops_rev, 0);
-        state.note_drops_rev(3);
+        assert!(state.note_drops_rev(3));
         assert_eq!(state.drops_rev, 3);
-        state.note_drops_rev(0);
+        assert!(!state.note_drops_rev(3));
+        assert!(!state.note_drops_rev(0));
         assert_eq!(state.drops_rev, 3);
-        state.note_drops_rev(4);
+        assert!(state.note_drops_rev(4));
         assert_eq!(state.drops_rev, 4);
+        state.reset_drops_rev();
+        assert_eq!(state.drops_rev, 0);
     }
 }

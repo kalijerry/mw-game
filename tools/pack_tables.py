@@ -51,14 +51,25 @@ def _write(path, data, sort_keys=False):
 
 
 def _split(out, folder, entries, kept):
-    """`entries` 是 {键: 小文件内容}；主表没有的键各写一份，多出来的旧小文件删掉。"""
+    """`entries` 是 {键: 小文件内容}；主表没有的键各写一份。
+
+    仓库里有、生成表里没有的小文件是手工登记的，原样保留（要删就删仓库里的那个文件）。"""
     # 冒号在部分系统上不能做文件名（朝向变体的键带冒号）。
-    wanted = {key.removeprefix("base:").replace(":", "."): body for key, body in entries.items() if key not in kept}
+    def stem(key):
+        return key.removeprefix("base:").replace(":", ".")
+
+    wanted = {stem(key): body for key, body in entries.items() if key not in kept}
+    taken = wanted.keys() | {stem(key) for key in kept}
+    hand = {p.name: p.read_bytes() for p in (COMMITTED / folder).glob("*.json") if p.stem not in taken}
     for old in (Path(out) / folder).glob("*.json"):
-        if old.stem not in wanted:
+        if old.stem not in wanted and old.name not in hand:
             old.unlink()
     for name, body in wanted.items():
         _write(Path(out) / folder / (name + ".json"), body, sort_keys=True)
+    for name, data in hand.items():
+        target = Path(out) / folder / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
 
 
 def write_blocks(out, table):

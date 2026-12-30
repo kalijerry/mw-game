@@ -3,6 +3,7 @@
 //! 仅维护纯内存确定性规则（使用 `BTreeMap`/`BTreeSet` 保证遍历顺序一致），
 //! 不依赖墙钟、自建线程、真实文件系统 I/O 或运行期动态库加载。
 
+pub mod deps;
 mod error;
 pub mod reload;
 

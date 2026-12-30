@@ -46,13 +46,11 @@ pub fn apply(factory: &mut Factory, world: &World, events: &[WorldEvent]) -> Vec
                     for &pos in known.keys() {
                         before.entry(pos).or_insert_with(|| chunk.get(pos.local()));
                     }
-                    if chunk.palette().iter().any(|&b| terminal(b)) {
-                        let origin = c.origin();
-                        for (p, id) in chunk.iter().filter(|&(_, b)| terminal(b)) {
-                            let pos = origin.offset([p.x.into(), p.y.into(), p.z.into()]);
-                            before.entry(pos).or_insert(id);
-                        }
-                    }
+                    let origin = c.origin();
+                    chunk.for_each_matching(terminal, |p, id| {
+                        let pos = origin.offset([p.x.into(), p.y.into(), p.z.into()]);
+                        before.entry(pos).or_insert(id);
+                    });
                 }
                 // 仍按 x、y、z 登记，避免遍历顺序改变同优先级分电。
                 for (pos, new) in before {

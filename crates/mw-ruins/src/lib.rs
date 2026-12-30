@@ -5,6 +5,7 @@
 
 mod archaeology;
 mod blocks;
+pub mod cinder_blueprint;
 pub mod cinder_loot;
 pub mod cinder_sites;
 mod home;
@@ -22,8 +23,10 @@ mod surface_sites;
 mod surface_sites_query;
 mod surface_sites_themes;
 mod trial_spawner;
+pub mod underground_blueprint;
 pub mod underground_loot;
 pub mod underground_sites;
+pub mod void_blueprint;
 pub mod void_loot;
 pub mod void_sites;
 pub mod world_deep_ruins;

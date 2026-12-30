@@ -19,9 +19,13 @@ mod decks;
 #[cfg(test)]
 mod dim_tests;
 mod dims;
+mod drops;
+#[cfg(test)]
+mod drops_tests;
 mod fetcher;
 mod guns;
 mod helm;
+mod init;
 mod inspect;
 mod install;
 mod inv;
@@ -152,6 +156,7 @@ struct Worker {
     queued_chests: VecDeque<[Coord; 3]>,
     queued_machines: VecDeque<[Coord; 3]>,
     vehicles: vehicles::State,
+    drops: drops::State,
     queued_vault: Option<([Coord; 3], Option<crate::PlanAsk>)>,
     queued_inspect: Option<mw_optrace::history::HistoryTarget>,
     quests: quest::Queue,
@@ -200,98 +205,6 @@ struct Worker {
 }
 
 impl Worker {
-    #[cfg(test)]
-    fn new(
-        cfg: RemoteConfig,
-        blocks: Arc<dyn BlockRegistry + Send + Sync>,
-        source: Arc<RemoteChunkSource>,
-        event_tx: mpsc::Sender<SessionEvent>,
-    ) -> Self {
-        Self::over(cfg.open(), blocks, source, event_tx)
-    }
-
-    fn over(
-        (cfg, client): crate::config::Opened,
-        blocks: Arc<dyn BlockRegistry + Send + Sync>,
-        source: Arc<RemoteChunkSource>,
-        event_tx: mpsc::Sender<SessionEvent>,
-    ) -> Self {
-        let past = Instant::now() - Duration::from_secs(10);
-        let real_addr = cfg.addr;
-        Self {
-            cfg,
-            client: Arc::new(client),
-            fetcher: None,
-            polls: Default::default(),
-            wildlife: Default::default(),
-            actors: None,
-            blocks,
-            source,
-            event_tx,
-            outbox: Outbox::new(),
-            srv_outbox: Outbox::new(),
-            min_server_serial: 0,
-            batch: None,
-            queued_cmds: VecDeque::new(),
-            in_flight: None,
-            swings: Default::default(),
-            instance: None,
-            collision: BTreeSet::new(),
-            queued_srv_cmds: VecDeque::new(),
-            queued_chests: VecDeque::new(),
-            queued_machines: VecDeque::new(),
-            vehicles: Default::default(),
-            queued_vault: None,
-            quests: Default::default(),
-            queued_inspect: None,
-            pending_chat: VecDeque::new(),
-            // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。
-            next_chat_id: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos() as u64
-                | 1,
-            chat_cursor: 0,
-            loaded: BTreeSet::new(),
-            barriers: HashMap::new(),
-            views: HashMap::new(),
-            bobber_chunks: BTreeSet::new(),
-            cooldowns: HashMap::new(),
-            server_chunk_center: None,
-            chunk_update_seq: 0,
-            pending_installs: HashMap::new(),
-            refresh_start: 0,
-            wild_rota: Default::default(),
-            sim_cap: Arc::new(std::sync::atomic::AtomicU8::new(0)),
-            spawn_vel: Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]),
-            scene_op: Default::default(),
-            presence: Default::default(),
-            connected: false,
-            attempt: 0,
-            backoff_ms: INITIAL_BACKOFF_MS,
-            next_retry_at: Some(Instant::now()),
-            last_sync_at: past,
-            last_chat_at: past,
-            last_roster_at: past,
-            last_inv_at: past,
-            inv_rev: None,
-            last_death_at: past,
-            death_seen: Default::default(),
-            decks: Default::default(),
-            rejected: None,
-            held: false,
-            ops: Default::default(),
-            flow: Default::default(),
-            real_addr,
-            netsim: None,
-            relay: None,
-            netsim_routed: Default::default(),
-            last_netsim: mw_network::netsim::Config::default(),
-            chunk_diag: Default::default(),
-            inspect: Default::default(),
-        }
-    }
-
     fn emit(&self, ev: SessionEvent) {
         self.trace_reply(&ev);
         let _ = self.event_tx.send(ev);

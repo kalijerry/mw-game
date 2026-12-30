@@ -166,7 +166,13 @@ cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
 
 `--works light_omni` 补上订单之后到终局的一段（超平坦世界，任务要“持有”的东西和核心直接用料开作弊发）。
 
-里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对订单任务的全部前置都有里程碑覆盖。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。`--from 里程碑` 在这张表上不能用来直接测最后一步：成品一次发完时背包放不下，有些持有条件记不上。
+里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对以下数据契约：订单任务的全部传递前置都有里程碑覆盖、里程碑名不重复且时限为正、下单前去重物品数不超过基础背包 36 格（当前恰好 36 件；开局另有占格物时仍可能挤满）、`light:first_order` 的必选前置为 `light:card_term`、`light:maker`、`light:feed`、`light:feed_term`（`light:brain` 为可选）且等待 `vault:order_done ×1`，以及 `light:omni` 与七件核心的任务和配方一一对应。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。
+
+已知阻塞（截至当前主干基线，`vault_order.rs` 交由 #4997 修复，避免并行改冲突）：
+- `vault_order.rs` 的 `BEFORE_ORDER` 仍把可选任务 `light:brain` 当作必选前置，实跑 `--edition light --works light_omni --seed 2026 --loud` 在任务书记下 `light:feed_term` 后即报错 `前置任务没完成：light:brain`；
+- `vault_order.rs` 的 `lay_vault_line()` 对两层布局的全部 6 格（含 `y=1` 的制卡终端与装配台）都检查脚下实心，与平地非实心条件自相矛盾，平地会报找不到可放整排库网的位置。
+
+在 #4997 合入修复前，五个种子从空手到第一次自动下单、以及 `light_omni` 终局实跑仍未达验收；历史跑测记录见 #4855。
 
 ## 空岛版
 

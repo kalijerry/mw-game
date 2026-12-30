@@ -63,11 +63,15 @@ impl Switches {
             return false;
         }
         let origin = c.origin();
-        let found: BTreeMap<BlockPos, BlockId> = chunk
-            .iter()
-            .filter(|(_, b)| has && self.kinds.contains(b))
-            .map(|(l, b)| (origin.offset([l.x.into(), l.y.into(), l.z.into()]), b))
-            .collect();
+        let mut found = BTreeMap::new();
+        if has {
+            chunk.for_each_matching(
+                |b| self.kinds.contains(&b),
+                |l, b| {
+                    found.insert(origin.offset([l.x.into(), l.y.into(), l.z.into()]), b);
+                },
+            );
+        }
         let stale: Vec<BlockPos> = stale
             .into_iter()
             .filter(|p| !found.contains_key(p))

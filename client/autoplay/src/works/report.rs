@@ -16,7 +16,13 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 16] = [
+const WORKS: [(&str, &str, &str, &str); 17] = [
+    (
+        "steam_hammer",
+        "蒸汽",
+        "二档蒸汽机经变速箱带蒸汽锤砸锌矿与锻钢杆（作弊发机器和料）",
+        "",
+    ),
     (
         "power_station",
         "蒸汽",
@@ -125,6 +131,7 @@ impl Bot {
             "step_up" => self.run_step_up(),
             "step_up_five" => self.run_step_up_five(),
             "steam_line" => self.run_steam(),
+            "steam_hammer" => self.run_steam_hammer(),
             "power_station" => self.run_power_station(),
             "steel_line" => self.run_steel(Steel::Oxygen),
             "steel_hot_blast" => self.run_steel(Steel::HotBlast),

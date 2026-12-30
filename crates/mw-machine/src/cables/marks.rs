@@ -54,14 +54,16 @@ impl<K: Copy + PartialEq> Marks<K> {
             return false;
         }
         let origin = c.origin();
-        let found: BTreeMap<BlockPos, K> = chunk
-            .iter()
-            .filter(|_| has)
-            .filter_map(|(l, b)| {
-                let pos = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
-                self.kinds.get(&b).map(|&kind| (pos, kind))
-            })
-            .collect();
+        let mut found = BTreeMap::new();
+        if has {
+            chunk.for_each_matching(
+                |b| self.kinds.contains_key(&b),
+                |l, b| {
+                    let pos = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
+                    found.insert(pos, self.kinds[&b]);
+                },
+            );
+        }
         let mut changed = false;
         for p in stale.into_iter().filter(|p| !found.contains_key(p)) {
             changed |= self.at.remove(&p).is_some();

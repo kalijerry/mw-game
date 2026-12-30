@@ -5,6 +5,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import pack_tables
@@ -44,8 +45,21 @@ class PackTablesTest(unittest.TestCase):
             pack_tables.write_blocks(tmp, {old: {"model": "a"}, "base:brand_new": {"model": "b"}})
             main = json.loads((Path(tmp) / "blocks.json").read_text(encoding="utf-8"))["blocks"]
             self.assertEqual(list(main), [old])
-            self.assertEqual(sorted(p.name for p in stale.parent.iterdir()), ["brand_new.json"])
-            self.assertEqual(sorted(pack_tables.read_blocks(tmp)), sorted([old, "base:brand_new"]))
+            self.assertFalse(stale.exists())  # 仓库里没有的旧小文件是生成残留
+            self.assertTrue((stale.parent / "brand_new.json").is_file())
+            self.assertLessEqual({old, "base:brand_new"}, set(pack_tables.read_blocks(tmp)))
+
+    def test_hand_written_files_survive_regeneration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            committed, out = Path(tmp) / "committed", Path(tmp) / "out"
+            hand = committed / "blocks/by_hand.json"
+            hand.parent.mkdir(parents=True)
+            hand.write_text('{"base:by_hand": {"model": "a"}}', encoding="utf-8")
+            (committed / "blocks.json").write_text('{"blocks": {}}', encoding="utf-8")
+            with mock.patch.object(pack_tables, "COMMITTED", committed):
+                for target in (committed, out):  # 原地生成和生成到别处都要带着它
+                    pack_tables.write_blocks(target, {"base:made": {"model": "b"}})
+                    self.assertEqual((target / "blocks/by_hand.json").read_bytes(), hand.read_bytes())
 
 
 if __name__ == "__main__":
