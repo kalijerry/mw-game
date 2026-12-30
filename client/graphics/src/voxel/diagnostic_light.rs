@@ -101,7 +101,7 @@ impl Renderer {
             None => None,
             Some(variant) => {
                 let source = variant.source(&v.pack.source)?;
-                let source = clear::pipelines::source(device, &source);
+                let source = clear::pipelines::source(device, &source, false);
                 let pipeline = crate::guarded(device, || {
                     let module = device.create_shader_module(ShaderModuleDescriptor {
                         label: Some("diagnostic light"),

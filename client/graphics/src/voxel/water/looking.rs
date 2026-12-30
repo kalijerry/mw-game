@@ -86,7 +86,7 @@ impl Looking {
             selection: Selection::default(),
             indirect: (v.indirect.is_some())
                 .then(|| indirect_buffer(device, "planar indirect", 1024)),
-            geometry: Geometry::new(device, &v.layouts, size, depth.clone(), false),
+            geometry: Geometry::new(device, &v.layouts, size, depth.clone(), false, false),
             camera: PlanarCamera::default(),
             color,
             depth,

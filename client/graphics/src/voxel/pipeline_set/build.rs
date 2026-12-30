@@ -27,7 +27,7 @@ impl Layouts {
         crate::guarded(device, || {
             let caps = pack.caps();
             let source = if caps.deferred {
-                clear_pipelines::source(device, &pack.source).into()
+                clear_pipelines::source(device, &pack.source, false).into()
             } else {
                 pack.source.as_str().into()
             };
@@ -124,6 +124,14 @@ impl Layouts {
                 let light = caps
                     .deferred
                     .then(|| job!(deferred::light_pipeline(device, &module, &self.lit, output)));
+                let light_hits = (pack.is_builtin()
+                    && pack.tier == super::super::pack::Tier::Top
+                    && self.hit_fallback.is_some())
+                .then(|| {
+                    job!(super::super::hit_history::pipeline(
+                        device, pack, &self.lit, output
+                    ))
+                });
                 let parts = if caps.deferred {
                     Some(job!(solid("part_solid_vs", posed)))
                 } else {
@@ -243,6 +251,13 @@ impl Layouts {
                 Ok::<_, String>(PipelineSet {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
+                    light_hits: light_hits.and_then(|job| match wait(job) {
+                        Ok(pipeline) => Some(pipeline),
+                        Err(error) => {
+                            eprintln!("反射命中复用管线不可用：{error}");
+                            None
+                        }
+                    }),
                     parts: parts.map(wait).transpose()?,
                     creatures: creatures.map(wait).transpose()?,
                     translucent: wait(translucent)?,

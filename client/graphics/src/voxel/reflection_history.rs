@@ -75,7 +75,7 @@ impl Progress {
     }
 }
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 struct Snapshot {
     eye: DVec3,
     camera: Mat4,
@@ -93,9 +93,28 @@ struct Snapshot {
 pub(super) struct History {
     last: Option<Snapshot>,
     progress: Progress,
+    hit_last: Option<Snapshot>,
+    hit_progress: Progress,
+    hit_frame: u32,
+    hit_ready: bool,
 }
 
 impl History {
+    fn advance_hits(&mut self, now: Option<&Snapshot>) {
+        self.hit_frame = self.hit_frame.saturating_add(1);
+        let unchanged = now.is_some() && now == self.hit_last.as_ref();
+        self.hit_ready = self.hit_progress.advance(unchanged);
+        self.hit_last = now.cloned();
+    }
+
+    pub(super) fn hit_stamp(&self) -> u32 {
+        if self.hit_ready && self.hit_frame < u32::MAX {
+            self.hit_frame
+        } else {
+            0
+        }
+    }
+
     // 时域重投影可跟随行走、日照和局部动画。突转、切镜或重建网格时重新预热。
     fn moving(&mut self, now: Option<Snapshot>) -> bool {
         let continuous = self.last.as_ref().zip(now.as_ref()).is_some_and(|(a, b)| {
@@ -128,11 +147,16 @@ impl VoxelRenderer {
         (grid, tracing): (Option<&VoxelGrid>, Tracing),
     ) -> bool {
         let sampling = sampling();
-        if sampling == Sampling::Full {
+        let hits = self.active().light_hits.is_some();
+        if sampling == Sampling::Full && !hits {
             return false;
         }
         let path = sampling == Sampling::Layered;
         let sky = self.sky_override.unwrap_or(*sky);
+        let still = frame.moving.is_empty()
+            && !self.dynamic.has_draw()
+            && !self.creatures.has_draw()
+            && self.spaces.all.values().all(|space| space.place.is_none());
         let now = method
             .filter(|m| matches!(m, Method::General | Method::Own))
             .zip(grid)
@@ -142,14 +166,6 @@ impl VoxelRenderer {
                     && self.tier() == Tier::Top
                     && tracing.steps > 0
                     && tracing.rays == 2
-                    && (path
-                        || (sky.overcast <= 0.
-                            && frame.moving.is_empty()
-                            && !self.dynamic.has_draw()
-                            && self.parts.draws() == 0
-                            && !self.creatures.has_draw()
-                            && self.spaces.all.values().all(|space| space.place.is_none())
-                            && self.local_lights.is_empty()))
             })
             .map(|(method, grid)| {
                 let [grid_id, grid_revision] = grid.reflection_revision();
@@ -175,10 +191,19 @@ impl VoxelRenderer {
                     method,
                 }
             });
-        if path {
-            self.reflection_history.moving(now)
-        } else {
-            self.reflection_history.advance(now)
+        if hits {
+            self.reflection_history
+                .advance_hits(now.as_ref().filter(|_| still));
+        }
+        match sampling {
+            Sampling::Full => false,
+            Sampling::Layered => self.reflection_history.moving(now),
+            Sampling::Stationary => self.reflection_history.advance(now.filter(|_| {
+                still
+                    && sky.overcast <= 0.
+                    && self.parts.draws() == 0
+                    && self.local_lights.is_empty()
+            })),
         }
     }
 }

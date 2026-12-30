@@ -77,6 +77,7 @@ macro_rules! layered_with {
             "shaders/top/reflection_hiz.wgsl",
             "shaders/top/reflection_projection.wgsl",
             "shaders/top/path_reuse.wgsl",
+            "shaders/top/hit_history.wgsl",
             "shaders/top/reflection.wgsl",
             "shaders/top/reflection_history.wgsl",
             "shaders/top/indirect.wgsl",

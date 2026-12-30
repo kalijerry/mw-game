@@ -194,6 +194,10 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let rays = select(1., tracing.rays, alpha > 0.004);
     let most = mix(64., 0.5 + 3.5 * room, smoothstep(0.02, 0.06, alpha));
     let phase = reflection_phase(s, face, to, v, vec2<i32>(pixel), flat_side, no_seek, rays);
+    if HIT_REUSE && flat_side && rays == 2. && tracing.turn > 0. {
+        let reused = hit_history_lobe(s, face, v, start, pixel, alpha, wide, most, phase);
+        if reused.found >= 0. { return reused; }
+    }
     var count = rays;
     var sum = Traced(vec3(0.), 0., 0.);
     for (var i = 0.; i < count; i += 1.) {
