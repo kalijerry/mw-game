@@ -62,6 +62,7 @@ pub mod pad_nav;
 mod pattern_screen;
 pub mod perf_screen;
 pub mod pixel;
+mod press;
 pub mod privacy;
 mod provider_screen;
 mod quest_entry;
