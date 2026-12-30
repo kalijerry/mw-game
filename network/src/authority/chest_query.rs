@@ -128,6 +128,17 @@ pub(super) fn answer(
         st.chests.containers.locks.allows(pos, player.0),
         "容器已上锁"
     );
+    // 绑定储物箱各看各的：内容取发问人自己的那份。
+    if super::chests::portable_storage::bound::is_bound_chest_at(st, pos) {
+        let core = st.players.core(player).context("no player")?;
+        let bound = core.active().bound.slots().to_vec();
+        let items = st.chests.items().clone();
+        let chest = Chest::from_slots(bound, items.clone());
+        return Ok(ChestSnapshot {
+            revision: 0,
+            data: Some(encode_one(&items, pos, &chest)?),
+        });
+    }
     super::frontier_loot::maybe_fill_registered_on_open(st, pos)
         .map_err(|e| anyhow::anyhow!("frontier loot fill failed: {e}"))?;
     let mut snap = st.chests.query(pos, st.world.now_ms())?;

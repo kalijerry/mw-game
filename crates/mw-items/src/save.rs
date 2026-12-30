@@ -39,6 +39,7 @@ impl crate::PlayerInv {
             &self.trinkets,
             &self.grid,
             &self.armor,
+            &self.bound,
         ]
         .into_iter()
         .flat_map(|inv| inv.slots().iter().flatten().copied())
