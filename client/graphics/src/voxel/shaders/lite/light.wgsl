@@ -21,7 +21,7 @@ fn lamp_colour(block: f32) -> vec3<f32> {
     // 灯旁边亮，往外很快暗下去，屋里才有明暗。
     let b3 = block * block * block;
     let b = b3 * (0.35 + 0.65 * block * block);
-    return vec3(1.9, 1.12, 0.52) * vec3(b, b * mix(1., block, 0.35), b * mix(1., block, 0.8));
+    return vec3(2.5, 1.48, 0.68) * vec3(b, b * mix(1., block, 0.35), b * mix(1., block, 0.8));
 }
 
 // 天光与灯光。`side` 是面朝天空的程度，`block` 是方块光 0..1，`ao` 是遮蔽。

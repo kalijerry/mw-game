@@ -8,8 +8,8 @@ const TURN = 6.2831853 / 4096.;
 // 每层波：xy 是 4096 格里几个整周期，换渲染原点时不跳；z 多快，w 坡度。先大浪后细纹。
 const WAVE_TABLE = array<vec4<f32>, 6>(
     vec4(1108., 391., 1.0, 0.020), vec4(-587., 717., 0.8, 0.018),
-    vec4(261., -847., 1.2, 0.016), vec4(1741., 1303., 1.7, 0.016),
-    vec4(-2713., 1187., 2.3, 0.014), vec4(1489., -3109., 2.6, 0.013));
+    vec4(261., -847., 1.2, 0.016), vec4(1741., 1303., 1.7, 0.026),
+    vec4(-2713., 1187., 2.3, 0.026), vec4(1489., -3109., 2.6, 0.024));
 
 fn wave_normal(w: vec2<f32>, far: f32) -> vec3<f32> {
     var slope = vec2(0.);
@@ -112,9 +112,9 @@ fn water(i: Out, c: vec3<f32>, alpha: f32, to: vec3<f32>, visibility: f32) -> ve
         back = mix(back, e.rgb, e.a);
     }
     let day = smoothstep(0.02, 0.1, g.sun.y);
-    let glint = pow(max(dot(r, g.sun.xyz), 0.), 420.) * visibility * day * sun_through() * 1.4;
+    let glint = pow(max(dot(r, g.sun.xyz), 0.), 1100.) * visibility * day * sun_through() * 1.4;
     let night = 1. - smoothstep(-0.1, 0.05, g.sun.y);
-    let moon = pow(max(-dot(r, g.sun.xyz), 0.), 260.) * night * max(1. - g.shadow.w * 1.2, 0.) * 0.45;
+    let moon = pow(max(-dot(r, g.sun.xyz), 0.), 900.) * night * max(1. - g.shadow.w * 1.2, 0.) * 0.6;
     let sparkle = (vec3(1., 0.86, 0.62) * glint + vec3(0.62, 0.76, 1.) * moon) * open;
     // 反光盖在水上，水盖在水底上。
     let whole = 1. - (1. - cover) * (1. - mirror);

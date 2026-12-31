@@ -79,12 +79,11 @@ impl Renderer {
             let lamp_rays = self.grid.is_some() && tracing.steps > 0 && tracing.lamps > 0;
             v.draw_lamps(encoder, eye, view, lamp_rays, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
-            let late = v.caps().deferred;
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
             v.draw_clouds_early(encoder);
             if let Some(t) = &s.timer {
-                t.mark(encoder, if late { "shade" } else { "clouds" });
+                t.mark(encoder, if v.caps().deferred { "shade" } else { "clouds" });
             }
             if v.caps().deferred {
                 {
@@ -118,6 +117,7 @@ impl Renderer {
             origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
+            plain: voxels.and_then(|v| v.plain_light()),
         };
         if let Some(grid) = &mut self.grid {
             grid.stable_reflection = stable_reflection;

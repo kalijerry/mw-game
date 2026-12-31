@@ -17,7 +17,7 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
         let mid = mix(vec3(0.46, 0.38, 0.62), vec3(0.86, 0.50, 0.46), near);
         let dusk = mix(mix(low, mid, smoothstep(0., 0.25, up)), vec3(0.22, 0.25, 0.52), smoothstep(0.10, 0.70, up));
         // 太阳落到地平线下以后，晚霞跟着暗下去。
-        let lit = smoothstep(-0.28, 0.06, g.sun.y);
+        let lit = smoothstep(-0.20, 0.08, g.sun.y);
         c = mix(c, dusk * lit, g.zenith.w * 0.88 * lit);
     }
     // 夜里天边留一层深蓝，山和海才分得开。

@@ -15,11 +15,11 @@ fn march_clouds(at: vec3<f32>, dir: vec3<f32>, jitter: f32) -> vec4<f32> {
     let grey = g.shadow.w;
     // 对着太阳的云边发亮。
     let silver = 0.9 + 1.2 * pow(toward, 10.);
-    let sun = mix(vec3(2.2, 2.08, 1.90), vec3(2.7, 1.20, 0.58), g.zenith.w) * up * silver * mix(1., 0.30, grey);
+    let sun = mix(vec3(2.2, 2.08, 1.90), vec3(2.7, 1.20, 0.58), g.zenith.w) * up * silver * mix(1., 0.13, grey);
     let sky = to_linear(mix(g.horizon.rgb, g.zenith.rgb, 0.35));
     let shade = mix(sky, vec3(dot(sky, vec3(0.30, 0.59, 0.11))), 0.35);
     // 晨昏时背光面带粉紫；夜里只剩一点月光。
-    let ambient = mix(shade * mix(1.0, 0.55, grey), vec3(0.40, 0.20, 0.30) * up, g.zenith.w * 0.7)
+    let ambient = mix(shade * mix(1.0, 0.95, grey), vec3(0.40, 0.20, 0.30) * up, g.zenith.w * 0.7)
         + vec3(0.006, 0.010, 0.020);
 
     let stride = (far - near) / f32(LITE_CLOUD_STEPS);

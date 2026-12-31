@@ -41,6 +41,7 @@ mod init;
 mod lamp_maps;
 pub mod layers;
 pub mod lighting;
+mod lite_light;
 mod lite_water;
 mod mirror;
 pub(crate) mod monitor;
