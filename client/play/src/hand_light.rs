@@ -47,6 +47,15 @@ impl VoxelGame {
         1.
     }
 
+    /// 火光摇曳用的时钟，毫秒：游戏时间，不随帧率变。
+    pub fn flicker_ms(&self) -> u64 {
+        // 和电路灯同一来源：服务端的空间时钟没到之前先用环境快照。
+        match self.remote_space_ms() {
+            0 => self.env.env.sim_ms(),
+            ms => ms,
+        }
+    }
+
     /// 拿在手里的方块发多亮的光，0..1。
     pub fn held_emission(&self, block: BlockId) -> f32 {
         f32::from(self.registry().emission(block)) / 15.

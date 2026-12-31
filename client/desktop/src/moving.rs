@@ -5,6 +5,7 @@ mod creatures;
 #[cfg(all(test, feature = "factory"))]
 mod crowd_bench;
 mod drops;
+pub(crate) mod glow;
 mod held_outline;
 mod people;
 pub use cast::Cast;
@@ -15,7 +16,9 @@ pub(crate) mod stock;
 mod warden;
 
 use crate::particles::ParticleHost;
+use glam::{DVec3, Vec3};
 use mw_graphics::Renderer;
+use mw_items::ItemId;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
@@ -58,6 +61,8 @@ pub struct Moving {
     warden: warden::Warden,
     /// 玩家。
     cast: Cast,
+    /// 掉落物、别人手里、箭和身上火焰的照明。
+    glow: glow::Glows,
     /// 这一帧的玩家名单，[`Moving::draw`] 之前填。
     pub people: People,
     /// 这一帧爆炸掀飞的碎块，[`Moving::draw`] 之前填。
@@ -85,6 +90,11 @@ impl Moving {
         self.drop_fx.step(game, particles, dt, peer_chest);
     }
 
+    /// 离屏摆拍放几个掉落物，见 [`drops::DropFx::stage`]。
+    pub(crate) fn stage_drops(&mut self, inputs: &[mw_scene::voxel::drops::DropVisualInput]) {
+        self.drop_fx.stage(inputs);
+    }
+
     /// 每帧调用一次，没有东西时清空上一帧的。
     pub fn draw(
         &mut self,
@@ -100,6 +110,7 @@ impl Moving {
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
         let sight = keep::Sight::of(gpu, game, frame);
         self.drops(Some(gpu), game, actors, dt, frame.eye.to_array(), &sight);
+        self.light(gpu, game, actors, frame.eye);
         let debris = std::mem::take(&mut self.debris);
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         self.cast.dresser.set_budget(sight.drape_budget());
@@ -183,6 +194,44 @@ impl Moving {
             actor_mesh::merge_dynamic(self.drop_fx.meshes(game, dt, self.revision), creatures);
         let meshes = actor_mesh::merge_dynamic(meshes, wardens);
         self.meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(self.revision));
+    }
+
+    /// 收这一帧会动的光源。掉落物姿态要先在 [`Self::drops`] 里定下。
+    fn light(
+        &mut self,
+        gpu: &mut Renderer,
+        game: &VoxelGame,
+        actors: &[ActorRenderInstance],
+        eye: DVec3,
+    ) {
+        let Some((voxels, _)) = gpu.voxels() else {
+            return;
+        };
+        // 基础画法没有局部灯，不必收。
+        if !voxels.layered() {
+            voxels.set_moving_lights(&[]);
+            return;
+        }
+        let of_item = |item| {
+            let block = game.bindings().block_of(item)?;
+            glow::block_glow(game, block)
+        };
+        self.glow.begin(eye);
+        self.glow
+            .drops(self.drop_fx.poses(), |id| of_item(ItemId(id)));
+        let people = &self.people;
+        self.glow
+            .people(&people.seen, &people.holding, &people.off_holding, |key| {
+                of_item(game.items().id(key)?)
+            });
+        self.glow.arrows(actors);
+        let vitals = game.vitals_view();
+        if vitals.burning && !vitals.dead {
+            let stance = game.stance();
+            let up = stance.turn * Vec3::Y;
+            self.glow.burning(stance.feet, up, game.flicker_ms());
+        }
+        voxels.set_moving_lights(self.glow.pick());
     }
 
     fn machines(&mut self, gpu: &mut Renderer, game: &mut VoxelGame, frame: &Frame<'_>) {

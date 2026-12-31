@@ -188,9 +188,12 @@ impl VoxelRenderer {
         };
         maps.beams = None;
         if self.effects.has(Effects::LAMP) {
-            if let Some((area, mut table)) =
-                lighting::gather(self.origin, eye, &self.local_lights, &mut self.spaces)
-            {
+            if let Some((area, mut table)) = lighting::gather(
+                self.origin,
+                eye,
+                [&self.local_lights, &self.moving_lights],
+                &mut self.spaces,
+            ) {
                 block.local = area;
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(
