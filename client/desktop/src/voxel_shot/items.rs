@@ -21,13 +21,15 @@ pub(super) fn apply(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
 
 fn parse(text: &str, tier: Tier) -> Result<Request, String> {
     let pairs = text.split(',').filter(|s| !s.is_empty());
-    pairs.into_iter().try_fold(Request::preset(tier), |r, pair| {
-        let bad = || format!("MW_QUALITY: bad entry {pair}");
-        let (key, level) = pair.split_once('=').ok_or_else(bad)?;
-        let item = Item::ALL.into_iter().find(|i| i.spec().key == key);
-        let at = LEVELS.iter().position(|l| *l == level).ok_or_else(bad)?;
-        Ok(r.with(item.ok_or_else(bad)?, Level::ALL[at]))
-    })
+    pairs
+        .into_iter()
+        .try_fold(Request::preset(tier), |r, pair| {
+            let bad = || format!("MW_QUALITY: bad entry {pair}");
+            let (key, level) = pair.split_once('=').ok_or_else(bad)?;
+            let item = Item::ALL.into_iter().find(|i| i.spec().key == key);
+            let at = LEVELS.iter().position(|l| *l == level).ok_or_else(bad)?;
+            Ok(r.with(item.ok_or_else(bad)?, Level::ALL[at]))
+        })
 }
 
 #[cfg(test)]
