@@ -17,9 +17,11 @@ fn direct_sun(facing: f32, sky: f32) -> vec3<f32> {
 
 // 方块光 `block`（0..1）是什么颜色、多亮：近处偏黄，越远越红。
 fn lamp_colour(block: f32) -> vec3<f32> {
-    let b2 = block * block;
-    if !on(FX_LAMP) { return vec3(1.0, 0.86, 0.68) * b2; }
-    return vec3(1.7, 1.02, 0.46) * vec3(b2, b2 * mix(1., block, 0.6), b2 * block);
+    if !on(FX_LAMP) { return vec3(1.0, 0.86, 0.68) * block * block; }
+    // 灯旁边亮，往外很快暗下去，屋里才有明暗。
+    let b3 = block * block * block;
+    let b = b3 * (0.35 + 0.65 * block * block);
+    return vec3(1.9, 1.12, 0.52) * vec3(b, b * mix(1., block, 0.35), b * mix(1., block, 0.8));
 }
 
 // 天光与灯光。`side` 是面朝天空的程度，`block` 是方块光 0..1，`ao` 是遮蔽。
@@ -28,10 +30,10 @@ fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
     let above = to_linear(mix(g.horizon.rgb, g.zenith.rgb, 0.6));
     let dusk = vec3(0.30, 0.19, 0.30);
     let day = mix(above * 1.05 + vec3(0.09, 0.10, 0.12), dusk, g.zenith.w * 0.55)
-        + vec3(0.26, 0.28, 0.31) * g.shadow.w;
+        + vec3(0.13, 0.145, 0.16) * g.shadow.w;
     // 晒亮的地面把一点暖光返到侧面和底面。
     let bounce = vec3(0.13, 0.105, 0.075) * (1. - side) * smoothstep(0.05, 0.4, g.sun.y) * sun_through();
-    let night = vec3(0.034, 0.050, 0.098);
+    let night = vec3(0.028, 0.050, 0.112);
     let open = sky * sky;
     let sky_light = ((day * side + bounce) * g.sun.w + night * side) * open;
     // 墙角暗得干脆一些；灯光绕得过去，少压一点。

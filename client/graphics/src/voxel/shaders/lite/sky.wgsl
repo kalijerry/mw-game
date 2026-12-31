@@ -20,6 +20,10 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
         let lit = smoothstep(-0.28, 0.06, g.sun.y);
         c = mix(c, dusk * lit, g.zenith.w * 0.88 * lit);
     }
+    // 夜里天边留一层深蓝，山和海才分得开。
+    c += vec3(0.010, 0.026, 0.066) * (1. - smoothstep(-0.2, 0.05, g.sun.y)) * (1. - 0.6 * g.shadow.w) * exp(-3. * up);
+    // 阴天头顶沉，太阳那边透亮。
+    c *= mix(1., 0.80 + 0.22 * exp(-4. * up) + 0.24 * s * s, g.shadow.w);
     let s4 = s * s * s * s;
     let s16 = s4 * s4 * s4 * s4;
     let halo = s4 * 0.07 + s16 * 0.12 + s16 * s16 * s16 * s16 * 0.16;
@@ -31,9 +35,9 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
 fn discs(dir: vec3<f32>) -> vec3<f32> {
     let toward = dot(dir, g.sun.xyz);
     let clear = max(1. - g.shadow.w * 1.25, 0.);
-    let sun = vec3(1., 0.88, 0.66) * smoothstep(0.9990, 0.9995, toward) * 1.5;
+    let sun = vec3(1., 0.88, 0.66) * smoothstep(0.9993, 0.9996, toward) * 1.5;
     let night = 1. - smoothstep(-0.1, 0.12, g.sun.y);
-    let moon = vec3(0.78, 0.84, 0.95) * smoothstep(0.99935, 0.99965, -toward)
+    let moon = vec3(0.78, 0.84, 0.95) * smoothstep(0.99968, 0.99980, -toward)
         + vec3(0.10, 0.14, 0.22) * pow(max(-toward, 0.), 180.);
     return (sun + moon * night) * clear;
 }
@@ -41,7 +45,7 @@ fn discs(dir: vec3<f32>) -> vec3<f32> {
 // 按方向分格，每格至多一颗。
 fn stars(dir: vec3<f32>) -> f32 {
     let night = (1. - smoothstep(-0.18, 0.02, g.sun.y)) * max(1. - g.shadow.w * 1.4, 0.);
-    if !LITE_STARS || night <= 0. || dir.y <= 0.02 { return 0.; }
+    if LITE_STARS == 0 || night <= 0. || dir.y <= 0.02 { return 0.; }
     let at = dir.xz / (dir.y + 0.45) * 85.;
     let cell = vec2<i32>(floor(at));
     let pick = cell_hash(cell);
