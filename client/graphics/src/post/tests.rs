@@ -3,11 +3,16 @@ use super::*;
 use crate::device::Screen;
 use crate::upscale::Method;
 
+mod lens;
+
 const SIZE: [u32; 2] = [64, 64];
 const PLAIN: Look = Look {
     bloom: 0.,
     metering: false,
     film: false,
+    exposure: 0.,
+    locked: false,
+    vignette: 0.,
 };
 
 struct Bench {
@@ -131,6 +136,7 @@ fn only_highlights_glow() {
         bloom: 1.,
         metering: false,
         film: false,
+        ..PLAIN
     };
     let near = (32 * SIZE[0] + 40) as usize;
     let spot = |v: f32| {
@@ -194,6 +200,7 @@ fn exposure_adapts_over_time() {
         bloom: 0.,
         metering: true,
         film: false,
+        ..PLAIN
     };
     let day = middle(&b.run(look, 16., |_, _| 0.8));
     // 关掉测光也是慢慢回到 1，重置后才能直接比。
@@ -236,6 +243,7 @@ fn glow_spreads_with_the_window() {
         bloom: 1.,
         metering: false,
         film: false,
+        ..PLAIN
     };
     let mut row = |size: u32| {
         let lit = |v: u32| (size * 7 / 16..size * 9 / 16).contains(&v);

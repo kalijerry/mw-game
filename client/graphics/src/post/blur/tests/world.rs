@@ -74,6 +74,8 @@ fn frame(gpu: &mut Renderer, grey: f64, depth: f32) -> Reading {
         far: FAR,
         open: [1., 0.4],
         closest: 0.,
+        focus: None,
+        amount: 1.,
         size: s.size,
         delta_ms: 16.,
     };

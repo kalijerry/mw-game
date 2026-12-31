@@ -56,6 +56,10 @@ pub struct Shot<'a> {
     pub open: [f32; 2],
     /// 对焦最近按多少格算。盯着脚边看时，这么远以内都清楚；0 为如实对焦。
     pub closest: f32,
+    /// 手动对焦距离，格；`None` 对准画面中间。
+    pub focus: Option<f32>,
+    /// 虚化量，1 是原有强度。
+    pub amount: f32,
     /// 结果的尺寸。
     pub size: [u32; 2],
     pub delta_ms: f32,
@@ -128,6 +132,14 @@ impl Blur {
         self.focused = false;
     }
 
+    /// 换画得多细，只影响采样成本；对焦进度保留。
+    pub fn set_detail(&mut self, detail: Detail) {
+        if self.detail != detail {
+            self.detail = detail;
+            self.sheets = None;
+        }
+    }
+
     /// 虚化 `shot`，返回结果。
     pub fn draw(
         &mut self,
@@ -146,14 +158,16 @@ impl Blur {
         let values = [
             NEAR,
             shot.far,
-            APERTURE * shot.open[0],
-            WIDEST,
+            APERTURE * shot.open[0] * shot.amount,
+            WIDEST * shot.amount,
             adapt,
             self.detail.samples.max(1) as f32,
             1. / half[1] as f32,
             width / height,
-            APERTURE * shot.open[1],
+            APERTURE * shot.open[1] * shot.amount,
             1. / shot.closest.max(NEAR),
+            shot.focus.map_or(-1., |d| 1. / d.max(NEAR)),
+            0.,
         ];
         queue.write_buffer(&self.values, 0, bytemuck::cast_slice(&values));
         if self.sheets.as_ref().is_none_or(|s| s.size != shot.size) {

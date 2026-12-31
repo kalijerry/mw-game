@@ -117,6 +117,8 @@ fn shoot_with(
         far: FAR,
         open,
         closest,
+        focus: None,
+        amount: 1.,
         size,
         delta_ms: 16.,
     };
