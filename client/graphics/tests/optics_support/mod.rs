@@ -175,6 +175,7 @@ impl Rig {
                 origin: [0; 2],
                 sun: Vec3::Y,
                 daylight: 1.,
+                plain: None,
             },
             delta_ms,
             settings,
