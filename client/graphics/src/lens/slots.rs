@@ -45,6 +45,8 @@ pub struct LensRack {
     /// 现在的设置。
     pub settings: LensSettings,
     passes: [Option<Box<dyn LensPass>>; 3],
+    /// 自带的高级镜头在这块显卡上建不出来。
+    failed: bool,
 }
 
 impl LensRack {
@@ -97,7 +99,19 @@ impl LensRack {
 
 impl Renderer {
     /// 换镜头设置。不动画质、视角和光影包。
-    pub fn set_lens_settings(&mut self, settings: LensSettings) {
+    /// 第一次打开高级镜头时才建它的通道；建不出来就把那一组关掉。
+    pub fn set_lens_settings(&mut self, mut settings: LensSettings) {
+        if settings.optics.any() && !self.lens.has(Slot::Optics) {
+            if !self.lens.failed {
+                if let Err(e) = crate::optics::install(self) {
+                    eprintln!("高级镜头不可用，已关闭：{e}");
+                    self.lens.failed = true;
+                }
+            }
+            if self.lens.failed {
+                settings.optics = Default::default();
+            }
+        }
         self.lens.settings = settings;
     }
 
@@ -123,11 +137,11 @@ impl Renderer {
         self.lens.remove(slot);
     }
 
-    /// 镜头各项的情况。
+    /// 镜头各项的情况。自带的通道还没建也算装上了，打开时才建。
     pub fn lens_report(&self) -> Vec<LensReport> {
         let (pack, device) = (self.pack_supply().channels, self.device_supply().channels);
         lens_report(&self.lens.settings, pack, device, |slot| {
-            self.lens.has(slot)
+            self.lens.has(slot) || !self.lens.failed
         })
     }
 }

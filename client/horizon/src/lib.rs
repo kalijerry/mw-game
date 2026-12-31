@@ -185,6 +185,18 @@ impl Horizon {
         }
         let p = self.pipeline.as_ref()?;
         let linear = frame.linear || frame.format.is_srgb();
+        // 颜色写法：0 显示值，1 sRGB，2 场景亮度；最后一种只有轻量画法会写。
+        let scene = frame.linear && frame.plain.is_some();
+        let output = f32::from(u8::from(linear) + u8::from(scene));
+        let mut light = light;
+        // 叠加画的远景本来用不到这三项，轻量画法的光色放在这里。
+        let plain = frame.plain.filter(|_| !on_top).map_or([[0.; 4]; 2], |p| {
+            light[1..].copy_from_slice(&[p.sun, p.up, p.side]);
+            [
+                p.sky[0].extend(1.).to_array(),
+                p.sky[1].extend(p.haze).to_array(),
+            ]
+        });
         let [toward, main, up, side] = light;
         let uniforms = Uniforms {
             inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
@@ -197,13 +209,14 @@ impl Horizon {
                 CELL as f32,
                 top,
             ],
-            fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
+            fog: [inbox.fog[0], inbox.fog[1], output, 0.],
             eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(ABSENT).to_array(),
             rings: self.atlas.uniform(frame.origin, frame.eye.to_array()),
             aerial,
+            plain,
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;

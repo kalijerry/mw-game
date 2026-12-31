@@ -52,7 +52,10 @@ impl Menu {
             }
             (UiEvent::Key(Key::Escape), Page::Settings) => {
                 self.sounds.push(UiSound::Back);
-                self.page = Page::Main;
+                // 画质和镜头子页先退回画面页。
+                if !self.settings_page.back() {
+                    self.page = Page::Main;
+                }
                 vec![]
             }
             (UiEvent::Key(Key::Escape), Page::PadBinds) => {

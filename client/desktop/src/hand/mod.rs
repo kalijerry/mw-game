@@ -5,6 +5,7 @@
 pub(crate) mod assets;
 mod fixtures;
 mod floodlight;
+mod glow;
 mod left;
 mod mesh;
 pub(crate) mod shelf;
@@ -13,6 +14,7 @@ mod sleeves;
 use assets::Thing;
 use glam::{DVec3, Mat3, Mat4, Vec3};
 use left::Left;
+use mw_graphics::caps::Item;
 use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex};
 use mw_graphics::Renderer;
 use mw_items::{ItemRegistry, ItemStack};
@@ -70,6 +72,11 @@ pub struct Hand {
     sway: held::Sway,
 }
 
+/// 玩家的真实眼位，手持的光都从这里发出。
+fn eye_of(game: &VoxelGame) -> DVec3 {
+    game.player().body.pos + DVec3::Y * f64::from(game.player().body.eye_height)
+}
+
 /// 物品对应的键，空手是 0。
 pub fn key_of(held: Option<ItemStack>) -> u64 {
     held.map_or(0, |s| u64::from(s.item.0) + 1)
@@ -106,16 +113,17 @@ impl Hand {
         game: &VoxelGame,
         view: View<'_>,
         sun_dir: Option<Vec3>,
+        // 带颜色的手持光已另开局部灯，这里不能再算一遍火光。
+        split: bool,
     ) -> ([f64; 4], Option<HandStep<'_>>) {
         let key = key_of(view.held);
-        // 两只手里更亮的那个照明。
-        let glow = [view.held, view.off]
-            .into_iter()
-            .filter_map(|s| game.bindings().block_of(s?.item))
-            .map(|b| game.held_emission(b))
-            .fold(0., f32::max);
-        let feet_eye = game.player().body.pos + DVec3::Y * f64::from(game.player().body.eye_height);
-        let lamp = [feet_eye.x, feet_eye.y, feet_eye.z, f64::from(glow)];
+        // 手本身按两只手里更亮的算；照周围的火光只算没另开彩灯的那些。
+        let held = [view.held, view.off].map(|s| glow::of(game, s));
+        let glow = held.iter().flatten().map(glow::Held::emission);
+        let glow = glow.fold(0., f32::max);
+        let fire = glow::fire(held, split);
+        let feet_eye = eye_of(game);
+        let lamp = [feet_eye.x, feet_eye.y, feet_eye.z, f64::from(fire)];
         let pose = self.motion.step(&held::Input { key, ..view.input });
         let off_pose = self.left.step(view.off, view.input);
         if !view.shown {
@@ -206,6 +214,7 @@ impl Hand {
     }
 
     pub fn update(&mut self, gpu: &mut Renderer, game: &VoxelGame, view: View<'_>) {
+        let split = gpu.quality_level(Item::HandLight).on();
         let sun_dir = gpu.voxels().and_then(|(v, _)| {
             self.lights.clear();
             if v.layered() {
@@ -215,9 +224,15 @@ impl Hand {
                 });
             }
             v.set_local_lights(&self.lights);
+            v.set_held_lights(
+                split
+                    .then(|| view.coloured_lights(game))
+                    .into_iter()
+                    .flatten(),
+            );
             v.sky_override.map(|s| Vec3::from(s.sun_dir))
         });
-        let (lamp, step) = self.step_hand(game, view, sun_dir);
+        let (lamp, step) = self.step_hand(game, view, sun_dir, split);
         if let Some((v, _)) = gpu.voxels() {
             v.hand_lamp = lamp;
         }

@@ -4,10 +4,13 @@ use super::dynamic::{RingIndex, RING_SLOTS};
 use super::gpu_buf::GrowBuffer;
 use super::layers::LayerTable;
 use super::VoxelRenderer;
-use mw_scene::voxel::parts::{PartFrame, PartRun, PART_BYTES};
+use glam::Vec3;
+use mw_scene::voxel::parts::{PartFrame, PartInstance, PartRun, PART_BYTES};
 use mw_scene::voxel::MeshPart;
 use std::ops::Range;
 use wgpu::*;
+
+mod lamp;
 
 const ROWS: [VertexAttribute; 4] =
     vertex_attr_array![3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Unorm8x4];
@@ -81,6 +84,7 @@ struct Stock {
     vertices: Buffer,
     indices: Buffer,
     shapes: Vec<Shape>,
+    boxes: Vec<[Vec3; 2]>,
 }
 
 pub(super) struct Parts {
@@ -88,6 +92,8 @@ pub(super) struct Parts {
     poses: [GrowBuffer; RING_SLOTS],
     ring: RingIndex,
     runs: Vec<PartRun>,
+    /// 本帧的姿态，已减过渲染原点。
+    local: Vec<PartInstance>,
     order: u64,
     /// 上一帧画过的姿态：槽位和排列指纹。
     drawn: Option<(usize, u64)>,
@@ -105,6 +111,7 @@ impl Parts {
             }),
             ring: RingIndex::default(),
             runs: Vec::new(),
+            local: Vec::new(),
             order: 0,
             drawn: None,
             cast_before: false,
@@ -185,6 +192,7 @@ impl VoxelRenderer {
                     BufferUsages::INDEX,
                 ),
                 shapes: packed.shapes,
+                boxes: meshes.iter().map(lamp::bounds).collect(),
             }
         });
     }
@@ -198,16 +206,14 @@ impl VoxelRenderer {
             return;
         }
         let [x, z] = self.origin.blocks();
-        let bytes: Vec<u8> = frame
-            .instances
-            .iter()
-            .flat_map(|i| {
-                let mut local = *i;
-                local.rows[0][3] -= x as f64;
-                local.rows[2][3] -= z as f64;
-                local.to_bytes()
-            })
-            .collect();
+        parts.local.clear();
+        parts.local.extend(frame.instances.iter().map(|i| {
+            let mut local = *i;
+            local.rows[0][3] -= x as f64;
+            local.rows[2][3] -= z as f64;
+            local
+        }));
+        let bytes: Vec<u8> = parts.local.iter().flat_map(|i| i.to_bytes()).collect();
         let slot = parts.ring.advance();
         parts.poses[slot].write_bytes(device, &self.queue, &bytes);
     }

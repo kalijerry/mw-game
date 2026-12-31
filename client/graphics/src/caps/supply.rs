@@ -38,7 +38,9 @@ impl PackSupply {
     pub fn from_caps(name: &str, caps: Caps, tier: Tier) -> Self {
         let mut made = if caps.deferred {
             Self::built_in(Path::Layered, tier)
-        } else if !tier.layered() {
+        } else if caps.lite {
+            Self::built_in(Path::Lite, tier)
+        } else if tier == Tier::Baseline {
             Self::built_in(Path::Basic, tier)
         } else {
             // 资源目录里的着色器没有声明，只有阴影图是渲染器替它画的。
@@ -51,7 +53,7 @@ impl PackSupply {
         made
     }
 
-    /// 自带的画法在某一档提供什么。轻量画法接入后从 [`Self::from_caps`] 走到这里。
+    /// 自带的画法在某一档提供什么。
     pub fn built_in(path: Path, tier: Tier) -> Self {
         let channels = match path {
             Path::Basic | Path::External => Channels::NONE,

@@ -1,0 +1,170 @@
+//! 画质与镜头子页：控件清单、读写设置值、禁用原因和撤销基准。只改设置值，应用到画面由桌面做。
+
+use crate::settings::picture::{LensItem, PictureSnapshot, QualityItem};
+use crate::settings::{GroundCover, ParticleDensity, Settings};
+
+/// 子页。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sub {
+    /// 高级画质。
+    Quality,
+    /// 镜头与摄影。
+    Lens,
+}
+
+/// 分组还原的范围。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    /// 场景细节。
+    Surface,
+    /// 光照。
+    Light,
+    /// 全部镜头项。
+    Lens,
+}
+
+/// 镜头控件。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Knob {
+    /// 镜头风格。
+    Style,
+    /// 镜头质量。
+    Quality,
+    /// 曝光补偿。
+    Exposure,
+    /// 光晕强度。
+    Glow,
+    /// 暗角。
+    Vignette,
+    /// 景深样式。
+    Depth,
+    /// 对焦距离。
+    Focus,
+    /// 虚化量。
+    Blur,
+    /// 眩光类各项。
+    Optics(LensItem),
+}
+
+/// 子页控件与入口。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pic {
+    /// 从画面页打开子页。
+    Open(Sub),
+    /// 返回画面页。
+    Back,
+    /// 保留本次改动，作为新的撤销基准。
+    Apply,
+    /// 撤销到基准。
+    Undo,
+    /// 分组还原。
+    Reset(Group),
+    /// 一项画质。
+    Item(QualityItem),
+    /// 一项镜头设置。
+    Knob(Knob),
+}
+
+/// 一项画质用不了单独调节的原因。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ItemLock {
+    /// 暂时只能跟着档位走。
+    FollowsTier,
+    /// 游戏还没做好。
+    NotReady,
+    /// 当前光影包没有。
+    PackLacks,
+    /// 当前设备做不到。
+    DeviceLacks,
+}
+
+/// 当前版本固有的限制，和渲染端的能力清单一致。
+const BUILD_LOCKS: [(QualityItem, ItemLock); 3] = [
+    (QualityItem::VoxelReflection, ItemLock::FollowsTier),
+    (QualityItem::LampShadows, ItemLock::FollowsTier),
+    (QualityItem::IndirectLight, ItemLock::FollowsTier),
+];
+
+/// 撤销基准。植被和粒子不在画面快照里，单独记。
+#[derive(Clone, Debug)]
+pub(super) struct Baseline {
+    picture: PictureSnapshot,
+    cover: GroundCover,
+    particles: ParticleDensity,
+}
+
+impl Baseline {
+    pub(super) fn of(s: &Settings) -> Self {
+        Self {
+            picture: s.picture_snapshot(),
+            cover: s.ground_cover,
+            particles: s.particles,
+        }
+    }
+
+    pub(super) fn restore(&self, s: &mut Settings) {
+        s.restore_picture(&self.picture);
+        s.ground_cover = self.cover;
+        s.particles = self.particles;
+    }
+}
+
+/// 子页状态。
+#[derive(Debug, Default)]
+pub(super) struct PictureState {
+    pub(super) sub: Option<Sub>,
+    pub(super) drag: Option<Knob>,
+    pub(super) base: Option<Baseline>,
+    /// 当前光影包和设备额外缺的项。
+    pub(super) lacks: Vec<(QualityItem, ItemLock)>,
+}
+
+impl PictureState {
+    /// 离开子页，已经做的改动保留。
+    pub(super) fn close(&mut self) {
+        self.sub = None;
+        self.drag = None;
+        self.base = None;
+    }
+
+    /// 打开撤销基准时的设置。
+    pub(super) fn before(&self, s: &Settings) -> Option<Settings> {
+        self.base.as_ref().map(|b| {
+            let mut old = s.clone();
+            b.restore(&mut old);
+            old
+        })
+    }
+
+    pub(super) fn dirty(&self, s: &Settings) -> bool {
+        self.before(s).is_some_and(|old| old != *s)
+    }
+
+    pub(super) fn item_lock(&self, i: QualityItem) -> Option<ItemLock> {
+        self.lacks
+            .iter()
+            .chain(BUILD_LOCKS.iter())
+            .find(|(x, _)| *x == i)
+            .map(|(_, why)| *why)
+    }
+}
+
+/// 控件用不了时的原因键。存着的选择照常显示，不改写。
+pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&'static str> {
+    match pic {
+        Pic::Item(i) => state.item_lock(i).map(|why| match why {
+            ItemLock::FollowsTier => "picture.lock.follows_tier",
+            ItemLock::NotReady => "picture.lock.not_ready",
+            ItemLock::PackLacks => "picture.lock.pack_lacks",
+            ItemLock::DeviceLacks => "picture.lock.device_lacks",
+        }),
+        Pic::Knob(Knob::Depth | Knob::Focus | Knob::Blur | Knob::Optics(_))
+            if s.accessibility.comfort =>
+        {
+            Some("picture.lock.comfort")
+        }
+        Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),
+        Pic::Apply | Pic::Undo if !state.dirty(s) => Some("picture.lock.clean"),
+        _ => None,
+    }
+}

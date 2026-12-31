@@ -41,6 +41,8 @@ mod init;
 mod lamp_maps;
 pub mod layers;
 pub mod lighting;
+mod lite_light;
+mod lite_water;
 mod mirror;
 pub(crate) mod monitor;
 mod motion;
@@ -152,6 +154,8 @@ pub struct VoxelRenderer {
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
     water: water::Wet,
+    /// 轻量画法水面读的水下画面。
+    lite_water: lite_water::LiteWater,
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
     clear_failed: bool,
@@ -189,6 +193,8 @@ pub struct VoxelRenderer {
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
     pub hand_lamp: [f64; 4],
     local_lights: Vec<lighting::LocalLight>,
+    held_lights: Vec<lighting::LocalLight>,
+    moving_lights: Vec<lighting::LocalLight>,
     split_beam_occlusion: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],

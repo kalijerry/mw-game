@@ -4,10 +4,12 @@
 //! 若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
 
 mod host;
+mod picture;
+mod quality;
 mod start;
 mod status;
 
-use self::host::{from_host_tier, settle_host};
+use self::host::settle_host;
 pub(super) use start::{startup_tier, Starting};
 
 #[cfg(not(target_os = "android"))]
@@ -15,7 +17,6 @@ use super::auto_scale::AutoScale;
 #[cfg(target_os = "android")]
 use super::mobile_scale::MobileScale as AutoScale;
 use super::Play;
-use crate::render_host::HostQuality;
 use crate::voxel_view as view;
 use mw_graphics::{voxel::pack::Tier, Renderer};
 use mw_ui::settings::{Settings, ShaderTier};
@@ -60,9 +61,9 @@ fn steps(want: ShaderTier) -> Vec<ShaderTier> {
     all.skip_while(|&t| t != want).collect()
 }
 
-/// 低档以上正占着多少窗口像素的显存；别的档为 0。
+/// 基础档以上正占着多少窗口像素的显存；别的档为 0。
 fn held(gpu: &mut Renderer) -> u64 {
-    match gpu.voxels().is_some_and(|(v, _)| v.layered()) {
+    match gpu.voxels().is_some_and(|(v, _)| v.smoothed()) {
         true => gpu.window_pixels(),
         false => 0,
     }
@@ -135,15 +136,22 @@ impl Play {
             return;
         }
         if let Some(gpu) = self.gpu.as_wgpu_mut() {
-            // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
-            let taken = held(gpu) > 0;
+            // 换到不比现在更费显存的档，旧的那份会还掉，不用再试占一整份。
+            let taken = gpu
+                .voxels()
+                .filter(|(v, _)| v.smoothed())
+                .map(|(v, _)| v.tier().layered());
             let mut roomy = self.shaders.roomy;
+            // 换档会丢掉单项覆盖，先记下新请求，免得着色器编两次。
+            let settings = &self.vui.ui.ui.settings;
+            let forced = self.shaders.forced && self.shaders.setting == settings.shaders;
+            picture::stage(gpu, settings, tier(settings.shaders), forced);
             let (settled, persist) = self
                 .shaders
                 .sync_tier(&mut self.vui.ui.ui.settings, |want| {
                     let got = settle(gpu, want, |gpu, step| match taken {
-                        true => Ok(()),
-                        false => gpu.room_for_layered(step),
+                        Some(layered) if layered || !step.layered() => Ok(()),
+                        _ => gpu.room_for_tier(step),
                     });
                     roomy = held(gpu);
                     got
@@ -194,7 +202,7 @@ impl Play {
         }
         if let Err(e) = gpu.room_to_grow(self.shaders.roomy) {
             report(&e);
-            let got = settle(gpu, ShaderTier::Basic, Renderer::room_for_layered);
+            let got = settle(gpu, ShaderTier::Basic, Renderer::room_for_tier);
             if self.shaders.setting.needs_smoothing() {
                 if !self.shaders.forced {
                     self.vui.ui.ui.settings.shaders = got;
@@ -217,76 +225,6 @@ impl Play {
         if let Some(key) = crate::global_light::take_notice(gpu, setting) {
             self.set_notice(mw_ui::i18n::tr(key));
         }
-    }
-
-    /// 光晕、渲染比例和超分交给渲染宿主（统一覆盖 `wgpu` 与原生 `Metal`）。
-    pub(super) fn apply_quality(&mut self) {
-        if crate::fast_raster::enabled() {
-            crate::global_light::set(false);
-            self.gpu.remove_frame_generator();
-            crate::far_view::allow_basic(false);
-            let outcome = self.gpu.apply_quality(HostQuality {
-                occlusion: self.vui.ui.ui.settings.occlusion_culling,
-                ..host::FAST_RASTER
-            });
-            if let Some(e) = outcome.glow_error {
-                report(&e);
-            }
-            self.occlusion_failed(outcome.occlusion_error);
-            return;
-        }
-        let glow = self.vui.ui.ui.settings.glow;
-        let depth_blur = self.vui.ui.ui.settings.shows_depth_blur();
-        let wants_gen = self.wants_generation();
-        let size = self.window.inner_size().into();
-        let traced = self.vui.ui.ui.settings.global_light;
-        crate::global_light::set(traced);
-        crate::far_view::allow_basic(self.vui.ui.ui.settings.basic_horizon);
-        // 按实际启用的档位算，启动参数指定的也算在内。
-        let tier = from_host_tier(self.gpu.active_tier());
-        let layered = self.gpu.is_layered();
-        let s = &mut self.vui.ui.ui.settings;
-        // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
-        s.upscale.needs_smoothing = layered;
-        let automatic = s.upscale.scale.is_none()
-            && s.upscale.temporal()
-            && !self.shaders.unavailable
-            && self.gpu.capabilities().upscale;
-        s.upscale.auto_scale = self.shaders.auto.choose(size, tier, automatic);
-        let u = s.upscale;
-        // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
-        let temporal = u.temporal() || wants_gen;
-        self.shaders.warned &= u.temporal();
-        let quality = HostQuality {
-            scale: f32::from(u.scale()) / 100.,
-            temporal,
-            sharpness: u.sharpness(),
-            glow,
-            depth_blur,
-            improved_fog: s.improved_fog,
-            occlusion: s.occlusion_culling,
-        };
-        #[cfg(feature = "lab")]
-        let quality = crate::lab::upscale::quality(quality);
-        let outcome = self.gpu.apply_quality(quality);
-        if let Some(e) = outcome.glow_error {
-            self.vui.ui.ui.settings.glow = false;
-            crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
-            self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
-        }
-        self.occlusion_failed(outcome.occlusion_error);
-        self.apply_generation();
-    }
-
-    /// 遮挡剔除装不上时关掉设置，并告诉玩家。
-    fn occlusion_failed(&mut self, error: Option<String>) {
-        let Some(e) = error else {
-            return;
-        };
-        self.vui.ui.ui.settings.occlusion_culling = false;
-        report(&e);
-        self.set_notice(mw_ui::i18n::tr("desk.occlusion.failed"));
-        self.save_settings_now();
     }
 }
 

@@ -11,7 +11,7 @@ pub(super) const SPEC: Spec = Spec {
     preset: RISING,
     needs: Channels::NONE,
     ready: Ready::Alone,
-    lite: Level::Medium,
+    lite: Level::Off,
     cost: "每像素多读几次材质贴图和深度",
     running,
 };

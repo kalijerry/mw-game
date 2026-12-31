@@ -145,7 +145,11 @@ impl Stage {
             (moving.people.seen, names) = figures::pair(game, frame.forward);
         }
         moving.people.unseen = Some(game.own_person(false));
-        moving.draw(gpu, game, &out.actors, &frame);
+        let mut actors = out.actors.clone();
+        if env::var("MW_DEMO").as_deref() == Ok("glow") {
+            actors.extend(super::glow::stage(game, &mut moving));
+        }
+        moving.draw(gpu, game, &actors, &frame);
         if env::var("MW_DEMO").as_deref() == Ok("mobs") {
             super::mobs::show(gpu, game, None, 1)?;
             if let Some(dir) = env::var_os("MW_MOB_FILM") {

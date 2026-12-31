@@ -214,8 +214,6 @@ fn beams_follow_cones_weather_smoke_and_depth() {
     for build in [
         ShaderPack::builtin,
         ShaderPack::fast_raster,
-        ShaderPack::builtin_low,
-        ShaderPack::builtin_medium,
         ShaderPack::builtin_high,
         ShaderPack::builtin_top,
     ] {

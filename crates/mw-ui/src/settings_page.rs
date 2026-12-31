@@ -10,21 +10,33 @@ use crate::ui_audio::UiSound;
 use crate::widgets::{TOGGLE_HEIGHT, TOGGLE_WIDTH};
 
 mod apply_slider;
+mod description;
 mod draw;
 mod entry_draw;
 mod interface_rows;
 mod layout;
 mod minimap_rows;
 mod nav;
+mod picture;
+mod picture_cells;
+mod picture_run;
+mod picture_ui;
+mod picture_values;
 mod preview;
 mod sections;
 mod segmented;
+mod tabs;
 
+#[cfg(test)]
+mod picture_tests;
 #[cfg(test)]
 mod tests;
 
 use layout::{build_rows, geometry, is_audio_tab, label, FormRow, Geometry, BAR_W, GAP, ROW_H};
-pub use layout::{Cell, TABS};
+#[cfg(test)]
+use picture::{Group, ItemLock};
+pub use picture::{Knob, Pic, Sub};
+pub use tabs::{Cell, TABS};
 
 /// 设置页中的一个实际条目：静态控件或声音页动态列出的输出设备选项。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,6 +84,8 @@ pub struct SettingsPage {
     audio_devices: Vec<String>,
     audio_notice: Option<String>,
     sounds: Vec<UiSound>,
+    /// 打开着的画质或镜头子页及其撤销基准。
+    picture: picture::PictureState,
 }
 
 impl SettingsPage {
@@ -100,7 +114,8 @@ impl SettingsPage {
     }
 
     fn geo(&self, size: (f32, f32), s: &Settings) -> Geometry {
-        geometry(size, self.tab == 0 && s.look() == crate::skin::Look::Glass)
+        let preview = self.tab == 0 && self.picture.sub.is_none();
+        geometry(size, preview && s.look() == crate::skin::Look::Glass)
     }
 
     /// 声音页错误提示，或画面页视距/超分警示。
@@ -119,7 +134,7 @@ impl SettingsPage {
     }
 
     fn cells(&self) -> &'static [Cell] {
-        TABS[self.tab].1
+        self.picture.sub.map_or(TABS[self.tab].1, Sub::cells)
     }
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {

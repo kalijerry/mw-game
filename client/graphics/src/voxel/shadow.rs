@@ -34,6 +34,14 @@ pub struct Shadow {
 }
 
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
+    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        label: Some("voxel shadow"),
+        entries: &layout_entries(),
+    })
+}
+
+/// 第 3 组的各项；轻量画法的水面在它后面再接两项，见 `lite_water.rs`。
+pub(super) fn layout_entries() -> Vec<BindGroupLayoutEntry> {
     let map = |binding| BindGroupLayoutEntry {
         binding,
         visibility: ShaderStages::FRAGMENT,
@@ -54,11 +62,7 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
             count: None,
         },
     ];
-    let entries: Vec<_> = own.into_iter().chain(clouds::layout_entries()).collect();
-    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-        label: Some("voxel shadow"),
-        entries: &entries,
-    })
+    own.into_iter().chain(clouds::layout_entries()).collect()
 }
 
 fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
@@ -134,27 +138,36 @@ fn groups(
     clouds: &Clouds,
 ) -> [BindGroup; 2] {
     [false, true].map(|drawing| {
-        let own = [
-            BindGroupEntry {
-                binding: 0,
-                resource: BindingResource::TextureView(near),
-            },
-            BindGroupEntry {
-                binding: 6,
-                resource: BindingResource::TextureView(far),
-            },
-            BindGroupEntry {
-                binding: 1,
-                resource: BindingResource::Sampler(sampler),
-            },
-        ];
-        let entries: Vec<_> = own.into_iter().chain(clouds.entries(drawing)).collect();
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("voxel shadow"),
             layout,
-            entries: &entries,
+            entries: &entries([near, far], sampler, clouds, drawing),
         })
     })
+}
+
+/// 第 3 组的绑定内容；`drawing` 为真时给画云图的通道用。
+fn entries<'a>(
+    [near, far]: [&'a TextureView; 2],
+    sampler: &'a Sampler,
+    clouds: &'a Clouds,
+    drawing: bool,
+) -> Vec<BindGroupEntry<'a>> {
+    let own = [
+        BindGroupEntry {
+            binding: 0,
+            resource: BindingResource::TextureView(near),
+        },
+        BindGroupEntry {
+            binding: 6,
+            resource: BindingResource::TextureView(far),
+        },
+        BindGroupEntry {
+            binding: 1,
+            resource: BindingResource::Sampler(sampler),
+        },
+    ];
+    own.into_iter().chain(clouds.entries(drawing)).collect()
 }
 
 impl Shadow {
@@ -164,6 +177,11 @@ impl Shadow {
             Some(mixed) => mixed.each_ref(),
             None => [&self.view, &self.far_view],
         }
+    }
+
+    /// 主画面用的第 3 组内容。
+    pub(super) fn entries(&self) -> Vec<BindGroupEntry<'_>> {
+        entries(self.shown(), &self.sampler, &self.clouds, false)
     }
 
     /// 换上新尺寸的两张图，云图和灯影留着。新图是空的，调用方要让缓存重画。
@@ -266,7 +284,7 @@ impl super::pipeline_set::Layouts {
         let area = pack.scene.shadow_map()?;
         let caps = pack.caps();
         let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
-        let has_far = caps.far_shadow && pack.scene.casts_sun();
+        let has_far = pack.scene.far_shadow(caps);
         let mut shadow = create(device, &self.shadow, area, has_far, clouds);
         let lamps = || super::lamp_maps::LampMaps::new(device, &self.lamps);
         shadow.lamps = caps.deferred.then(lamps);

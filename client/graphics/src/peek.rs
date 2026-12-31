@@ -152,7 +152,9 @@ impl Renderer {
         } else {
             Show::Colour
         };
-        if let Some(scene) = &t.scene {
+        // 只为水面留的中间画面和最后的画面一样，不列。
+        let own = self.stage.linear() || t.temporal.is_some() || t.render != t.display;
+        if let Some(scene) = t.scene.as_ref().filter(|_| own) {
             all.push((Peek::Scene, &scene.view, colour));
         }
         if let Some(images) = &t.temporal {

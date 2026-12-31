@@ -227,13 +227,22 @@ impl VoxelRenderer {
         let small = size.map(|v| v.div_ceil(scale));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
-            shadow.clouds.pace = Some(sheet(device, small, PACE));
+            // 只有分层画法的打光要读云的远近。
+            let deferred = self.pack.caps().deferred;
+            shadow.clouds.pace = deferred.then(|| sheet(device, small, PACE));
             self.layouts.bind_shadow(device, shadow);
         }
     }
 
-    /// 画云图，在 [`Self::fit_clouds`] 之后、天空之前调用。要读深度，
-    /// 所以得等不透明方块画完，又要赶在打光之前。
+    /// 轻量画法的云图不读深度，和阴影一起在主通道之前画；分层画法这里什么也不做。
+    pub(crate) fn draw_clouds_early(&self, encoder: &mut CommandEncoder) {
+        if !self.caps().deferred {
+            self.draw_clouds(encoder);
+        }
+    }
+
+    /// 画云图，在 [`Self::fit_clouds`] 之后、天空之前调用。分层画法要读深度，
+    /// 所以得等不透明方块画完，又要赶在打光之前；轻量画法在主通道之前画整张。
     pub(crate) fn draw_clouds(&self, encoder: &mut CommandEncoder) {
         if !self.shown().has(Effects::CLOUDS) {
             return;
@@ -264,11 +273,16 @@ impl VoxelRenderer {
             ..Default::default()
         });
         pass.set_pipeline(pipeline);
-        let Some(geometry) = &self.geometry else {
-            return;
-        };
         pass.set_bind_group(0, &self.groups[0], &[]);
-        pass.set_bind_group(1, &geometry.group, &[]);
+        if self.caps().deferred {
+            let Some(geometry) = &self.geometry else {
+                return;
+            };
+            pass.set_bind_group(1, &geometry.group, &[]);
+        } else {
+            pass.set_bind_group(1, &self.groups[1], &[]);
+            pass.set_bind_group(2, &self.groups[2], &[]);
+        }
         pass.set_bind_group(3, &shadow.cloud_group, &[]);
         pass.draw(0..3, 0..1);
     }

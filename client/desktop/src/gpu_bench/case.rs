@@ -43,7 +43,7 @@ impl Toggle {
         match self {
             // 其余各档固定单采样。
             Self::Msaa => tier == Tier::Baseline,
-            Self::Glow => tier.layered() && glow,
+            Self::Glow => tier.lit() && glow,
             Self::Shafts => tier.layered(),
             Self::Shadow | Self::Clouds | Self::Leaves => tier != Tier::Baseline,
         }
@@ -89,8 +89,8 @@ pub(crate) fn tier_key(tier: Tier) -> &'static str {
 
 impl Case {
     /// 低档以上，都画远景；低档和标准档没有全局光照。
-    pub fn layered(&self) -> bool {
-        self.tier.layered()
+    pub fn lit(&self) -> bool {
+        self.tier.lit()
     }
 
     pub fn new(size: [u32; 2], tier: Tier, scale: f32, glow: bool) -> Self {
@@ -196,13 +196,11 @@ impl Case {
 
     /// 基准世界有远景。附加通道安装失败时档位名不变，有分段计时便能核对。
     fn missing_effect(&self, passes: &[PassTime]) -> Option<&'static str> {
-        if !self.layered() || passes.is_empty() {
+        if !self.lit() || passes.is_empty() {
             return None;
         }
         // 低档和标准档不算全局光照。
-        if !matches!(self.tier, Tier::Low | Tier::Medium)
-            && !passes.iter().any(|p| p.name == mw_radiance::ID)
-        {
+        if self.tier.layered() && !passes.iter().any(|p| p.name == mw_radiance::ID) {
             return Some("没有全局光照通道");
         }
         if !passes.iter().any(|p| p.name == mw_horizon::ID) {

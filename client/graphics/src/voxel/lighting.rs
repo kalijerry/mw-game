@@ -5,6 +5,7 @@ use super::VoxelRenderer;
 use crate::origin::Origin;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Vec3};
+use mw_scene::voxel::lamps::Lamp;
 
 mod beams;
 mod bins;
@@ -52,6 +53,23 @@ impl VoxelRenderer {
         self.local_lights.clear();
         self.local_lights.extend_from_slice(lights);
     }
+
+    /// 替换本机两只手的彩灯。和其他来源分开存：各由不同的地方每帧重填，不能互相覆盖。
+    pub fn set_held_lights(&mut self, lights: impl IntoIterator<Item = LocalLight>) {
+        self.held_lights.clear();
+        self.held_lights.extend(lights);
+    }
+
+    /// 替换世界里会动的光源（掉落物、别人手里、箭、着火）。
+    pub fn set_moving_lights(&mut self, lights: &[LocalLight]) {
+        self.moving_lights.clear();
+        self.moving_lights.extend_from_slice(lights);
+    }
+
+    /// 这一帧有没有手持彩灯或会动的灯。
+    pub(crate) fn has_glow_lights(&self) -> bool {
+        !self.held_lights.is_empty() || !self.moving_lights.is_empty()
+    }
 }
 
 // 与 shaders/top/lamps.wgsl 的 LocalLamp 一一对应。
@@ -64,6 +82,25 @@ struct Entry {
 }
 
 impl LocalLight {
+    /// 离开方块栏的发光物：和世界里放着的同种灯一样的颜色、亮度和范围。
+    pub fn glow(id: u64, at: DVec3, color: [u8; 3], level: u8) -> Self {
+        let lamp = Lamp {
+            at: [0.; 3],
+            color,
+            level,
+            side: [0; 3],
+            panel: [0; 2],
+        };
+        Self {
+            id,
+            at,
+            color: super::lamp_maps::tint(&lamp),
+            intensity: 1.,
+            range: f32::from(level) + 1.,
+            beam: Beam::Point,
+        }
+    }
+
     fn pack(self, position: Vec3) -> Option<Entry> {
         let power = self.color * self.intensity;
         if !position.is_finite()
@@ -118,11 +155,11 @@ pub(super) struct Table {
 pub(super) fn gather(
     origin: Origin,
     eye: Vec3,
-    explicit: &[LocalLight],
+    explicit: [&[LocalLight]; 3],
     spaces: &mut Spaces,
 ) -> Option<([f32; 4], Table)> {
     let mut bins = bins::Builder::new(eye);
-    for lamp in explicit {
+    for lamp in explicit.into_iter().flatten() {
         if let Some(entry) = lamp.pack(origin.local(lamp.at)) {
             bins.offer(entry, lamp.id);
         }

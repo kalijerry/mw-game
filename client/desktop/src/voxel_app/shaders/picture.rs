@@ -1,0 +1,105 @@
+//! 画质单项覆盖和镜头偏好交给渲染器。没改过任何项时，画面和只选整档完全一样。
+
+use mw_graphics::voxel::pack::Tier;
+use mw_graphics::{caps, lens, optics::Optics, DepthBlur, Renderer};
+use mw_ui::settings::picture::{preset_level, DepthMode, QualityItem, QualityLevel, ShownLens};
+use mw_ui::settings::Settings;
+
+fn item(item: QualityItem) -> caps::Item {
+    use caps::Item as To;
+    use QualityItem as From;
+    match item {
+        From::Shadows => To::Shadows,
+        From::CloudsFog => To::CloudsFog,
+        From::Water => To::Water,
+        From::MaterialDetail => To::MaterialDetail,
+        From::VoxelReflection => To::VoxelReflection,
+        From::LampShadows => To::LampShadows,
+        From::IndirectLight => To::IndirectLight,
+        From::HandLight => To::HandLight,
+        From::ActorShadows => To::ActorShadows,
+    }
+}
+
+fn level(level: QualityLevel) -> caps::Level {
+    match level {
+        QualityLevel::Off => caps::Level::Off,
+        QualityLevel::Low => caps::Level::Low,
+        QualityLevel::Medium => caps::Level::Medium,
+        QualityLevel::High => caps::Level::High,
+        QualityLevel::Top => caps::Level::Top,
+    }
+}
+
+/// 玩家单独改过的项套在 `tier` 的预设上。没改过，或档位由启动参数临时指定时为 `None`。
+fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Request> {
+    let own = QualityItem::ALL
+        .into_iter()
+        .filter(|&i| !forced && settings.quality_level(i) != preset_level(settings.shaders, i));
+    own.fold(None, |made, i| {
+        let base = made.unwrap_or_else(|| caps::Request::preset(tier));
+        Some(base.with(item(i), level(settings.quality_level(i))))
+    })
+}
+
+/// 要渲染的镜头值。原有的光晕和景深开关在默认样式下走原来的画法，
+/// 这里给中性值；`film` 是基础档以上的画法，原有景深只在它们上面生效。
+fn lens_settings(shown: &ShownLens, film: bool) -> lens::LensSettings {
+    let p = &shown.prefs;
+    let glow = shown.glow_strength;
+    let plain = shown.depth_of_field == DepthMode::Background
+        && p.focus_distance.is_none()
+        && p.blur_amount == 1.;
+    let depth_of_field = match shown.depth_of_field {
+        DepthMode::Off => DepthBlur::Off,
+        _ if plain && !film => DepthBlur::Off,
+        DepthMode::Background => DepthBlur::Background,
+        DepthMode::Photo => DepthBlur::Photo,
+    };
+    lens::LensSettings {
+        basic: lens::Basic {
+            metering: lens::Metering::Auto,
+            exposure: p.exposure_compensation,
+            glow: if glow == 1. { 0. } else { glow },
+            depth_of_field,
+            focus_distance: p.focus_distance,
+            blur_amount: p.blur_amount,
+            vignette: p.vignette,
+        },
+        optics: Optics {
+            flare: p.flare,
+            ghosts: p.ghosts,
+            light_spots: p.light_spots,
+            starburst: p.starburst,
+            halo: p.halo,
+            dirt: p.dirt,
+            haze_glare: p.haze_glare,
+            point_spread: p.point_spread,
+        },
+        quality: level(p.lens_quality),
+    }
+}
+
+/// 换档之前记下请求，新档的着色器一次编好，见 [`crate::voxel_view::set_shaders`]。
+pub(super) fn stage(gpu: &mut Renderer, settings: &Settings, tier: Tier, forced: bool) {
+    gpu.set_quality_request(request(settings, tier, forced));
+}
+
+/// 按设置装好单项画质和镜头，撤销和重置也走这里。没有变化时不重编管线；
+/// 镜头变化不动场景。单项编译失败时返回原因，画面沿用原来的。
+pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Result<bool, String> {
+    let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
+    let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
+    stage(gpu, settings, tier, forced);
+    gpu.set_lens_settings(lens_settings(&settings.shown_lens(), film));
+    gpu.apply_scene_quality()
+}
+
+/// 快速光栅不带任何覆盖和镜头效果，存着的选择不动。
+pub(super) fn clear(gpu: &mut Renderer) {
+    gpu.set_quality_request(None);
+    gpu.set_lens_settings(Default::default());
+}
+
+#[cfg(test)]
+mod tests;

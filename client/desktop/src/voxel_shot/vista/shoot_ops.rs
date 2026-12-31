@@ -38,6 +38,7 @@ pub fn shoot(
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
     crate::air::apply(&mut gpu);
     gpu.set_depth_blur(super::super::depth_blur());
+    super::super::optics::apply(&mut gpu)?;
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,
@@ -117,6 +118,7 @@ pub fn shoot(
     // 机器造型、掉落物和生物也定格在这一刻。
     let last = camera(at, &cubes, (0., 0.));
     crate::moving::Moving::default().draw(&mut gpu, game, &[], &last);
+    super::super::cast::show(&mut gpu, game, at, 0.);
     #[cfg(feature = "reconstruction")]
     if let Some(export) = export {
         return export.run(&mut gpu, &cubes, size);

@@ -53,6 +53,7 @@ pub(super) fn section_header_before(
     prev: Option<&Entry>,
 ) -> Option<&'static str> {
     match (tab, entry) {
+        (0, Entry::Cell(Cell::Pic(pic))) => pic.header(),
         (0, Entry::Cell(Cell::Field(Field::RenderDistance))) => Some("settings.group.view"),
         (0, Entry::Cell(Cell::Field(Field::Shaders))) => Some("settings.group.shading"),
         (0, Entry::Cell(Cell::Field(Field::RenderScale))) => Some("settings.group.upscale"),
@@ -190,6 +191,8 @@ pub(super) fn describe_entry(
             };
             (crate::i18n::tr(key), effect_badge(*f), false)
         }
+        // 子页控件的说明由 `picture_ui` 给出。
+        Entry::Cell(Cell::Pic(_)) => (String::new(), None, false),
         Entry::Cell(Cell::PerfTest) => (crate::i18n::tr("settings.desc.fps"), None, false),
         Entry::Cell(Cell::Keys | Cell::PadBinds) => {
             (crate::i18n::tr("settings.desc.controls"), None, false)

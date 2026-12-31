@@ -98,7 +98,7 @@ impl Shaders {
         let mut want = asked;
         // 先看显存再建，建到一半才发现不够就来不及退了。
         let room = match want {
-            tier if tier.layered() => wgpu.room_for_layered(tier),
+            tier if tier.lit() => wgpu.room_for_tier(tier),
             _ => Ok(()),
         };
         if let Err(e) = room {
@@ -206,7 +206,7 @@ impl Starting {
         if got != self.want {
             let next = steps(named(self.want)).get(1).copied();
             if let Some(next) = next {
-                got = tier(settle(wgpu, next, Renderer::room_for_layered));
+                got = tier(settle(wgpu, next, Renderer::room_for_tier));
             }
         }
         let settled = (got != self.asked).then(|| named(got));

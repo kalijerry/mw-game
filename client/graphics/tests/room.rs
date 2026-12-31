@@ -4,7 +4,7 @@ use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
     textures::TileSet,
 };
-use mw_graphics::{layered_bytes, Quality, Renderer, UpscaleMethod};
+use mw_graphics::{tier_bytes, Quality, Renderer, UpscaleMethod};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
@@ -73,6 +73,8 @@ fn the_trial_covers_what_each_tier_really_takes() {
         (ShaderPack::builtin_top(), [1920, 1080]),
         (ShaderPack::builtin_low(), [640, 360]),
         (ShaderPack::builtin_low(), [1920, 1080]),
+        (ShaderPack::builtin_medium(), [640, 360]),
+        (ShaderPack::builtin_medium(), [1920, 1080]),
     ] {
         let tier = pack.tier;
         let Ok(mut r) = Renderer::offscreen(size, false) else {
@@ -80,7 +82,7 @@ fn the_trial_covers_what_each_tier_really_takes() {
         };
         let used = |r: &Renderer| r.gpu_memory().map(|m| m.used);
         let Some(before) = used(&r) else { return };
-        r.room_for_layered(tier).expect("测试机的内存足够");
+        r.room_for_tier(tier).expect("测试机的内存足够");
         assert_eq!(used(&r), Some(before), "试占的要全部还掉");
         r.enable_voxels(&TileSet::placeholder(4), &pack)
             .expect("着色器包");
@@ -114,13 +116,10 @@ fn the_trial_covers_what_each_tier_really_takes() {
         assert_eq!(used(&r), Some(taken + before), "试占的要全部还掉");
         println!(
             "{tier:?} {size:?}：用掉 {taken}，试占 {}",
-            layered_bytes(tier, size)
+            tier_bytes(tier, size)
         );
-        assert!(taken < layered_bytes(tier, size), "{size:?} 用掉 {taken}");
+        assert!(taken < tier_bytes(tier, size), "{size:?} 用掉 {taken}");
         // 留太多余量会把够用的显卡也拦下来。
-        assert!(
-            layered_bytes(tier, size) < taken * 2,
-            "{size:?} 用掉 {taken}"
-        );
+        assert!(tier_bytes(tier, size) < taken * 2, "{size:?} 用掉 {taken}");
     }
 }

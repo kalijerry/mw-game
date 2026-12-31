@@ -6,11 +6,11 @@ use crate::voxel::{textures::TileSet, VoxelRenderer};
 use crate::Renderer;
 use mw_scene::voxel::daylight::AirModel;
 
-/// 这个包在当前设置下怎么写场景。分层画法固定单采样、写线性亮度。
+/// 这个包在当前设置下怎么写场景。分层画法固定单采样、写线性亮度；轻量画法单采样，开光晕时才写线性亮度。
 fn mode(caps: Caps, glow: bool) -> Mode {
     Mode {
         linear: caps.deferred || glow && caps.linear,
-        single: caps.deferred || caps.fast_raster,
+        single: caps.single,
     }
 }
 
@@ -223,7 +223,7 @@ impl Renderer {
         }
     }
 
-    /// 最高档的景深，见 [`DepthBlur`]。默认关，其他档位不受影响。
+    /// 分层画法（高和最高档）的景深，见 [`DepthBlur`]。默认关，其他档位不受影响。
     pub fn set_depth_blur(&mut self, blur: DepthBlur) {
         self.depth_blur = blur;
     }

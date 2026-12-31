@@ -3,11 +3,13 @@
 //! 轮廓缓存直接向 [`Shelf`] 读取原始 `thing.quads`（跳过手持的 `0.62` 缩放），
 //! 按包围盒居中归一化后以 `item_id` 缓存；跳过 `u32::MAX` 与非 `base:` 命名空间物品。
 
+use super::glow::block_glow;
 use crate::hand::shelf::Shelf;
 use crate::particles::ParticleHost;
 use glam::Vec3;
+use mw_items::ItemId;
 use mw_play::VoxelGame;
-use mw_scene::voxel::drops::{self, DropAnimator, DropPose, DropShape};
+use mw_scene::voxel::drops::{self, DropAnimator, DropPose, DropShape, DropVisualInput};
 use mw_scene::voxel::held::Quad;
 use mw_scene::voxel::particles::{drop_contact_shadow, Particle};
 use mw_scene::voxel::ChunkMesh;
@@ -60,7 +62,7 @@ impl DropFx {
         dt: f32,
         revision: u64,
     ) -> Vec<ChunkMesh> {
-        let poses = if self.prepared {
+        let mut poses = if self.prepared {
             self.prepared = false;
             std::mem::take(&mut self.poses)
         } else {
@@ -73,14 +75,35 @@ impl DropFx {
                 })
                 .poses
         };
+        // 发光的东西自己不能是黑的：和拿在手里时一样按它的发光强度打亮。
+        for pose in &mut poses {
+            let block = game.bindings().block_of(ItemId(pose.item_id));
+            if let Some((level, _)) = block.and_then(|b| block_glow(game, b)) {
+                pose.block_light = pose.block_light.max(level * 17);
+            }
+        }
         self.warm_outlines(game, &poses);
+        // 留着给照明用，光心跟画出来的位置走。
+        self.poses = poses;
         let outlines = &self.outlines;
-        drops::drop_pose_meshes(&poses, revision, |item_id| {
+        drops::drop_pose_meshes(&self.poses, revision, |item_id| {
             outlines
                 .get(&item_id)
                 .map(Vec::as_slice)
                 .filter(|q| !q.is_empty())
         })
+    }
+
+    /// 离屏摆拍：下一次 [`Self::meshes`] 画这批掉落物。等材质包读完，薄片物品才有轮廓。
+    pub(super) fn stage(&mut self, inputs: &[DropVisualInput]) {
+        self.assets.get_or_insert_with(Shelf::open).wait();
+        self.poses = self.animator.step(inputs, &[], 1., |_, _| None).poses;
+        self.prepared = true;
+    }
+
+    /// 本帧画出来的掉落物姿态，[`Self::meshes`] 之后有效。
+    pub(super) fn poses(&self) -> &[DropPose] {
+        &self.poses
     }
 
     fn warm_outlines(&mut self, game: &VoxelGame, poses: &[DropPose]) {

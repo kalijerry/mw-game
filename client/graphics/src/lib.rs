@@ -62,7 +62,7 @@ use mw_scene::scene::Frame;
 pub use mw_scene::voxel::daylight::AirModel;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
-pub use room::layered_bytes;
+pub use room::tier_bytes;
 pub use shading::{BuiltVoxels, DepthBlur, VoxelBuilder};
 pub use stage::{General, Quality, UpscalerFactory};
 use std::path::Path;
