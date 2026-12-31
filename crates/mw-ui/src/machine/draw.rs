@@ -125,6 +125,7 @@ impl MachineScreen {
         });
         draw_locks(out, &self.panel, &player.locked);
         self.draw_slot_ghosts(reg, machine, out);
+        self.draw_disabled_slots(machine, out);
         for &(rect, t) in &self.panel.slots {
             if t.region == Region::Player && player.locked.contains(&t.index) {
                 out.frame(rect.inset(1.0), tokens.func_power.fg, 1.0);

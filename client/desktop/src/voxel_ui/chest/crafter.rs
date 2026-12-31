@@ -90,9 +90,42 @@ impl Panel {
         self.items.id(key)
     }
 
-    /// Shift 点击只往记着要它的格子里放。
+    /// 第 `slot` 格是否已被禁用。
+    pub(super) fn slot_disabled(&self, slot: usize) -> bool {
+        slot < OUTPUT && self.memory.as_ref().is_some_and(|m| m.is_disabled(slot))
+    }
+
+    /// 禁用槽位拒绝手动放入和自动转移。
+    pub(super) fn accepts(&self, slot: usize) -> bool {
+        !self.slot_disabled(slot)
+    }
+
+    /// Shift 点击：自由模式下放进未禁用格；固定配方只放进记着要它的未禁用格。
     pub(super) fn takes(&self, slot: usize, item: ItemId) -> bool {
-        self.memory.is_none() || self.ghost(slot) == Some(item)
+        if self.slot_disabled(slot) {
+            return false;
+        }
+        self.memory.as_ref().is_none_or(CrafterMemory::is_free_mode)
+            || self.ghost(slot) == Some(item)
+    }
+
+    /// 空手右键空合成格时切换禁用状态；成品格、非空槽及固定配方必用槽拒绝切换。
+    pub(super) fn toggle_slot(&mut self, slot: usize, slots: &Inventory) -> bool {
+        if slot >= OUTPUT || slots.get(slot).is_some() {
+            return false;
+        }
+        if let Some(m) = &self.memory {
+            let required = !m.is_free_mode() && m.cells[slot].is_some() && !m.is_disabled(slot);
+            if required {
+                return false;
+            }
+        }
+        self.cmd = Some(ContainerOp {
+            kind: recipe_memory::TOGGLE_SLOT,
+            slot: slot as u16,
+            count: 0,
+        });
+        true
     }
 
     pub(super) fn status(&self, slots: &Inventory) -> (String, Tone) {
