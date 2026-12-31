@@ -43,6 +43,7 @@ impl VoxelRenderer {
             self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
         self.fit_mixed_shadows(device);
         self.shadow_on = self.shadow.is_some()
+            && self.scene().casts_sun()
             && self.effects.has(super::effects::Effects::SHADOW)
             && sun_casts_shadows(sky.sun_dir);
         self.ready_overlay(device);

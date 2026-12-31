@@ -9,7 +9,22 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
             return false;
         };
         let at = here(game);
-        if (0..2).any(|i| (at[i] - state.center[i]).abs() > coord(RECENTER)) {
+        // 回落时留两千格提前量。自由视角接近地面时仍给相机准备近景。
+        let high = game.player().body.pos.y > FarTerrain::SEA as f64 + 8192.
+            && state
+                .flight
+                .as_ref()
+                .is_some_and(|f| f.high.unwrap_or(true));
+        if high {
+            if state.waiting {
+                state.ask.current = std::sync::Arc::new(());
+                state.waiting = false;
+            }
+            state.paused = true;
+        } else if state.paused
+            || (0..2).any(|i| at[i].abs_diff(state.center[i]) > coord(RECENTER) as u64)
+        {
+            state.paused = false;
             state.feed.borrow_mut().field = None;
             state.center = at;
             state.waiting = state.ask.send(at);
@@ -20,7 +35,9 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
         inbox.near = game.drawn_reach();
         inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         let was = state.extended;
-        if let Some(outer) = &mut state.outer {
+        if high {
+            state.extended = true;
+        } else if let Some(outer) = &mut state.outer {
             if let Some(rings) = outer.update(at, wait) {
                 inbox.rings = Some(rings);
             }

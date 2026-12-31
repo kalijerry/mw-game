@@ -62,9 +62,15 @@ def _split(out, folder, entries, kept):
     def stem(key):
         return key.removeprefix("base:").replace(":", ".")
 
+    # 手工写的小文件可以一份登记好几个键（文件名不是键名），这些键不再另写。
+    grouped = set()
+    for p in (COMMITTED / folder).glob("*.json"):
+        part = json.loads(p.read_text(encoding="utf-8"))
+        grouped |= {k for k in ([part["key"]] if "key" in part else part) if stem(k) != p.stem}
+
     pinned = {line for line in PINS.read_text(encoding="utf-8").splitlines() if line.startswith(folder + "/")}
     wanted = {stem(key): body for key, body in entries.items()
-              if key not in kept and f"{folder}/{stem(key)}.json" not in pinned}
+              if key not in kept | grouped and f"{folder}/{stem(key)}.json" not in pinned}
     taken = wanted.keys() | {stem(key) for key in kept}
     hand = {p.name: p.read_bytes() for p in (COMMITTED / folder).glob("*.json") if p.stem not in taken}
     for old in (Path(out) / folder).glob("*.json"):

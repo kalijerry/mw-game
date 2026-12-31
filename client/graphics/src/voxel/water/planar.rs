@@ -116,7 +116,7 @@ impl Planar {
         self.settle(v, seen());
         self.seas.follow(&v.water.levels.open, [eye.x, eye.z]);
         self.heights = match v.water.sunk {
-            _ if hidden || v.tier().detail().planar <= 0. => [None; 2],
+            _ if hidden || v.detail().planar <= 0. => [None; 2],
             // 在水里只看得见头顶这一个水面。
             Some([surface, ..]) => [Some(surface), None],
             None => v.water.levels.choose(seen(), eye, self.heights),
@@ -131,7 +131,7 @@ impl Planar {
         block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);
         let count = self.heights.iter().rposition(|h| h.is_some());
         let count = count.map_or(0, |last| last as u32 + 1);
-        let size = size_for(scene, v.tier().detail().planar);
+        let size = size_for(scene, v.detail().planar);
         let fresh = count > 0 && !self.images.fits(scene.format(), size, count);
         if fresh {
             self.images = Images::new(v, device, scene.format(), size, count);

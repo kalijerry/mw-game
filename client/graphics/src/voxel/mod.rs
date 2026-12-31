@@ -65,6 +65,7 @@ mod rain;
 mod range_alloc;
 mod rebase;
 mod reflection_history;
+pub mod scene_quality;
 mod select;
 #[cfg(test)]
 mod select_tests;

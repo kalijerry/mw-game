@@ -74,7 +74,7 @@ impl super::VoxelRenderer {
 
     /// 单精度浮点能准确表示 24 位以内的整数，开关不能超过 24 项。
     pub(super) fn packed_effects(&self, extra_cubes: bool) -> f32 {
-        let mut bits = self.effects.0;
+        let mut bits = self.shown().0;
         // 独立结构、玩家和运动模型可能写入主视图深度，却没有写入灯到雾之间的体素网格。
         if self.split_beam_occlusion
             && !extra_cubes

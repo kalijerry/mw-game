@@ -161,7 +161,7 @@ impl VoxelRenderer {
         let Some(shadow) = self
             .shadow
             .as_ref()
-            .filter(|_| self.effects.has(Effects::CLOUDS))
+            .filter(|_| self.shown().has(Effects::CLOUDS))
         else {
             return;
         };

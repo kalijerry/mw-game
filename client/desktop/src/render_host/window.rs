@@ -22,7 +22,10 @@ impl dyn RenderHost + '_ {
         screenshot: Option<&Path>,
     ) -> Result<(), String> {
         match self.window_renderer() {
-            Some(renderer) => renderer.draw_window(frame, ctx, full, screenshot),
+            Some(renderer) => {
+                crate::far_view::prepare(frame, renderer.render_size().0, false);
+                renderer.draw_window(frame, ctx, full, screenshot)
+            }
             None => self.draw(frame, ctx, full, screenshot),
         }
     }

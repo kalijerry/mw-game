@@ -86,6 +86,7 @@ impl Shot {
     }
 
     pub fn render(self, gpu: &mut Renderer, frame: &Frame<'_>, save: &Path) -> Result<(), String> {
+        crate::far_view::prepare(frame, self.size, true);
         let ctx = egui::Context::default();
         let points = egui::vec2(self.size[0] as f32, self.size[1] as f32);
         let raw = egui::RawInput {

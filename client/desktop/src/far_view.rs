@@ -37,12 +37,19 @@ impl Requests {
 /// 离上次中心超过这么远（方块）就重算。
 const RECENTER: i32 = 384;
 
+mod aerial;
+#[cfg(test)]
+mod aerial_tests;
 mod drive;
 mod outer;
+mod stream;
+mod tiles;
+pub(crate) use aerial::prepare;
 use drive::{fog_range, frame, wait};
 
 struct State {
     feed: Feed,
+    flight: Option<aerial::Flight>,
     outer: Option<outer::Outer>,
     extended: bool,
     ask: Requests,
@@ -50,6 +57,8 @@ struct State {
     center: [Coord; 2],
     /// 要了一张还没收到。
     waiting: bool,
+    /// 高空独占画面时暂缓发起近地请求，下降后先补一次。
+    paused: bool,
 }
 
 thread_local! {
@@ -89,7 +98,7 @@ fn shape(tree: Canopy, color: [u8; 3], [x, z]: [Coord; 2]) -> Tree {
 
 /// 后台线程：收中心点，算好一张远景发回来。发送端丢掉后自己退出。
 fn worker(
-    terrain: FarTerrain,
+    terrain: Arc<FarTerrain>,
     colors: Arc<BlockColors>,
 ) -> Result<(Requests, Receiver<Field>), String> {
     let (ask, asked) = channel::<Request>();
@@ -226,8 +235,9 @@ pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
 }
 
 fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<(), String> {
+    let terrain = Arc::new(terrain);
     let (colors, color_identity) = colors(game);
-    let (mut ask, ready) = worker(terrain, Arc::new(colors))?;
+    let (mut ask, ready) = worker(Arc::clone(&terrain), Arc::new(colors))?;
     ask.key = game
         .far_terrain_cache_identity()
         .map(|world| cache_disk::Key::new(world, color_identity));
@@ -235,21 +245,24 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     let own = feed.clone();
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
     let center = here(game);
-    let _ = ask.send(center);
     let outer = if std::env::var_os("MW_OUTER").is_some_and(|v| v == "0") {
         None
     } else {
         game.far_terrain()
             .and_then(|t| outer::Outer::start(t, crate::block_colors::current(), center))
     };
+    let flight = (outer.is_some() && std::env::var_os("MW_AERIAL").is_none_or(|s| s != "0"))
+        .then(|| aerial::Flight::new(terrain));
     STATE.set(Some(State {
         feed,
+        flight,
         outer,
         extended: false,
         ask,
         ready,
         center,
-        waiting: true,
+        waiting: false,
+        paused: true,
     }));
     Ok(())
 }

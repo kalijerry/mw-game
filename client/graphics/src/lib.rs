@@ -2,6 +2,7 @@
 //!
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
+pub mod caps;
 mod capture;
 pub use capture::differing_pixels;
 pub mod debris;
@@ -20,10 +21,12 @@ mod guard;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
+pub mod lens;
 pub mod lights;
 mod memory;
 mod monitor;
 mod motion;
+pub mod optics;
 pub mod origin;
 pub mod peek;
 mod pipeline;
@@ -50,6 +53,7 @@ pub use device::GpuReport;
 use device::Screen;
 pub use device_select::BackendPreference;
 pub use draw_times::{DrawDetail, DrawTimes};
+pub use geometry::fovy;
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
 pub use guard::guarded;
@@ -99,6 +103,10 @@ pub struct Renderer {
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
     effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
+    /// 各项画质的请求，见 [`caps`]。
+    quality_request: Option<caps::Request>,
+    /// 镜头设置和装上的镜头通道，见 [`lens`]。
+    lens: lens::LensRack,
     /// 相机周围的体素网格，有人要读时才建，见 [`grid::GridWriter`]。
     grid: Option<grid::VoxelGrid>,
     /// 没有指定时按光影档位。
@@ -214,6 +222,8 @@ impl Renderer {
             layered_sky: false,
             culler: None,
             effects: Vec::new(),
+            quality_request: None,
+            lens: Default::default(),
             grid: None,
             tracing: None,
             generation: None,
