@@ -6,6 +6,7 @@
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_CARPET=1` 把矮草铺满，`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
 //! `MW_FOV=100` 换竖直视角；再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
+//! `MW_QUALITY=water=off,shadows=low` 单独改几项画质，见 `items`。
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 //! `MW_RING=6` 放一座大环，跑上去六秒连拍，见 `ring`；`MW_FORGE=8,30` 搭一座熔星炉再从楼梯塔走上环，写 `behind` 则拍第三人称，见 `forge`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
@@ -32,6 +33,7 @@ mod fly;
 mod forge;
 mod glow;
 mod hand;
+mod items;
 mod line;
 mod machines;
 mod mirror;
@@ -179,6 +181,7 @@ pub fn run(
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
+    items::apply(&mut gpu, tier)?;
     view::fit_fog(&mut gpu, radius_h);
     if spots.is_empty() {
         stage.settle(&mut gpu);
