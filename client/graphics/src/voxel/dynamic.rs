@@ -1,5 +1,6 @@
 //! 动态模型（掉落物与生物）的 3 槽环形缓冲，合并为单次绘制提交，不再走 `PLACEHOLDER`。
 use super::gpu_buf::GrowBuffer;
+use super::lamp_maps::cluster::{self, Cluster};
 use super::layers::LayerTable;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use mw_scene::voxel::ChunkMesh;
@@ -71,6 +72,12 @@ pub(super) struct DynamicRing {
     ring: RingIndex,
     index_count: u32,
     vertex_bytes: usize,
+    /// 上传过的顶点和索引，切簇时用。
+    bytes: Vec<u8>,
+    indices: Vec<u32>,
+    clusters: Vec<Cluster>,
+    /// 内容换过、还没重切。
+    stale: bool,
     /// 上一帧画出的槽位、索引数和顶点字节数。
     drawn: Option<(usize, u32, usize)>,
 }
@@ -96,6 +103,10 @@ impl DynamicRing {
             ring: RingIndex::default(),
             index_count: 0,
             vertex_bytes: 0,
+            bytes: Vec::new(),
+            indices: Vec::new(),
+            clusters: Vec::new(),
+            stale: false,
             drawn: None,
         }
     }
@@ -120,6 +131,7 @@ impl DynamicRing {
             .write_bytes(device, queue, bytemuck::cast_slice(&indices));
         self.index_count = indices.len() as u32;
         self.vertex_bytes = vbytes.len();
+        (self.bytes, self.indices, self.stale) = (vbytes, indices, true);
     }
 
     /// 记下这一帧画了什么。
@@ -148,6 +160,30 @@ impl DynamicRing {
 
     pub fn has_draw(&self) -> bool {
         self.index_count > 0
+    }
+
+    /// 按需切簇。切簇要对内容算哈希，灯影里不画会动的东西时不调用。
+    pub fn split_clusters(&mut self) {
+        if std::mem::take(&mut self.stale) {
+            cluster::split(&self.bytes, &self.indices, &mut self.clusters);
+        }
+    }
+
+    /// 按位置切好的小簇，灯影用。先调 [`Self::split_clusters`]。
+    pub fn clusters(&self) -> &[Cluster] {
+        if self.has_draw() && !self.stale {
+            &self.clusters
+        } else {
+            &[]
+        }
+    }
+
+    /// 只画一段索引。
+    pub fn draw_range(&self, pass: &mut RenderPass<'_>, range: std::ops::Range<u32>) {
+        let slot = &self.slots[self.ring.current()];
+        pass.set_vertex_buffer(0, slot.vertices.buffer().slice(..));
+        pass.set_index_buffer(slot.indices.buffer().slice(..), IndexFormat::Uint32);
+        pass.draw_indexed(range, 0, 0..1);
     }
 
     /// 将所有动态模型作为单次 `draw_indexed` 提交到当前通道。
