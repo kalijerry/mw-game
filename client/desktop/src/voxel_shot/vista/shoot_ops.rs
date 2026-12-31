@@ -70,6 +70,7 @@ pub fn shoot(
     for line in enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
+    super::super::items::apply(&mut gpu, tier)?;
     view::fit_fog(&mut gpu, at.chunks.0);
     load(&mut stage, &mut gpu, at)?;
     if super::super::mirror::build(stage.game(), at)? {
