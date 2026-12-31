@@ -16,6 +16,7 @@ mod clicks_glider;
 mod clicks_offhand;
 mod crafter;
 mod determinism;
+mod dig_reach;
 mod digging;
 mod doors;
 mod enchant;

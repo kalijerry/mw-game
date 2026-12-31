@@ -155,7 +155,7 @@ fn check(
         gate: &mw_runtime::action::OpenGate,
     };
     let eye = views.eye(player.0).context("player missing")?;
-    let reach = views.reach(player.0);
+    let reach = views.block_op_reach(player.0);
     check_reach(eye, *pos, reach).map_err(|_| Refusal::cell(eye, *pos, reach))?;
     let creative = views
         .player

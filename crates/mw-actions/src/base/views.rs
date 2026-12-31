@@ -46,6 +46,11 @@ impl BaseViews<'_> {
         crate::reach::block_reach() + bonus as f32
     }
 
+    /// 核对挖、放、用方块时的距离：交互距离加 [`crate::reach::POSE_LAG`]。
+    pub fn block_op_reach(&self, player: u64) -> f32 {
+        self.reach(player) + crate::reach::POSE_LAG
+    }
+
     /// 权威脚底位置。
     pub fn feet(&self, player: u64) -> Option<[f64; 3]> {
         Some(self.player.core(player)?.pose.pos)

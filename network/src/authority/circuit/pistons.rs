@@ -70,7 +70,7 @@ impl AuthorityState {
         if !has_piston {
             return Ok(());
         }
-        let chunks = terrain.chunks.clone();
+        let chunks = &terrain.chunks;
         let names = self.catalog.block_names.clone();
         let reg = reference()?;
 
@@ -81,7 +81,7 @@ impl AuthorityState {
 
         for change in signals {
             let origin = change.cell;
-            let Some(origin_id) = block_at(&chunks, &overlay, origin) else {
+            let Some(origin_id) = block_at(chunks, &overlay, origin) else {
                 continue;
             };
             let origin_name = name_of(&names, origin_id).to_owned();
@@ -94,12 +94,12 @@ impl AuthorityState {
             let Some(head) = offset_cell_checked(origin, face) else {
                 continue;
             };
-            if !loaded_all(&chunks, [origin, head]) {
+            if !loaded_all(chunks, [origin, head]) {
                 continue;
             }
             let sticky = is_sticky_piston_body(&origin_name);
             let powered = change.new > 0;
-            let now_ext = is_extended_at(origin, face, &chunks, &overlay, &names, &extended);
+            let now_ext = is_extended_at(origin, face, chunks, &overlay, &names, &extended);
             let Some(head_block_name) = piston_head_name(face) else {
                 continue;
             };
@@ -118,7 +118,7 @@ impl AuthorityState {
                     if Some(c) == head_ignore {
                         None
                     } else {
-                        query_id(&chunks, &overlay, &names, reg, c)
+                        query_id(chunks, &overlay, &names, reg, c)
                     }
                 },
                 |id| is_movable_id_only(id, &names, reg),
@@ -140,9 +140,8 @@ impl AuthorityState {
             // 二次校验：被推动/拉回的活塞若正处于伸出状态或落点溢出 64 位边界则不可移动；
             // 伸出时整次放弃，粘性收回时清空拉回清单并继续空收回，避免卡死在伸出态。
             let blocked = plan_moves.iter().any(|m| {
-                !is_movable_block(
-                    m.from, m.block_id, &chunks, &overlay, &names, reg, &extended,
-                ) || step_cell_checked(m.from, dir) != Some(m.to)
+                !is_movable_block(m.from, m.block_id, chunks, &overlay, &names, reg, &extended)
+                    || step_cell_checked(m.from, dir) != Some(m.to)
             });
             if blocked {
                 if extending {
@@ -154,7 +153,7 @@ impl AuthorityState {
                 .iter()
                 .flat_map(|m| [m.from, m.to])
                 .chain([origin, head]);
-            if !loaded_all(&chunks, touched) {
+            if !loaded_all(chunks, touched) {
                 continue;
             }
 

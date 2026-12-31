@@ -55,11 +55,32 @@ impl Waiting {
     }
 
     /// 丢掉这些区块里的。
-    pub(crate) fn forget(&mut self, chunks: &[Pos]) {
+    ///
+    /// 走远时每拍都要丢一批区块，而排着的格子可能很多：格子多过按区块查的次数时，
+    /// 只查这几块占的区间，不把整个队列过一遍。
+    pub(crate) fn forget(&mut self, chunks: &BTreeSet<Pos>) {
         for chunk in chunks {
             self.parked.remove(chunk);
         }
-        self.live.retain(|&k| !chunks.contains(&chunk_of(k)));
+        let ranges = chunks.len() * (CHUNK_SIZE * CHUNK_SIZE) as usize;
+        if self.live.len() <= ranges {
+            self.live.retain(|&k| !chunks.contains(&chunk_of(k)));
+            return;
+        }
+        let mut gone = Vec::new();
+        for chunk in chunks {
+            let [x, y, z] = chunk.map(|c| c * coord(CHUNK_SIZE));
+            let last = coord(CHUNK_SIZE - 1);
+            for dy in 0..=last {
+                for dx in 0..=last {
+                    let row = (y + dy, x + dx, z)..=(y + dy, x + dx, z + last);
+                    gone.extend(self.live.range(row).copied());
+                }
+            }
+        }
+        for k in gone {
+            self.live.remove(&k);
+        }
     }
 
     /// 每步开头：把重新进了范围的区块放回来。`None` 表示不分范围。
@@ -170,10 +191,27 @@ mod tests {
         assert_eq!(first, None);
         assert_eq!(w.parked.len(), 2);
         assert_eq!(w, all());
-        w.forget(&[[2, 0, 0]]);
+        w.forget(&BTreeSet::from([[2, 0, 0]]));
         assert_eq!(w.sorted(), NEAR);
         w.wake(None);
-        w.forget(&[[0, 0, 0]]);
+        w.forget(&BTreeSet::from([[0, 0, 0]]));
         assert!(w.is_empty());
+    }
+
+    #[test]
+    fn forgetting_by_range_drops_exactly_the_cells_of_those_chunks() {
+        // 队列比按区块查的次数长，走区间那条路。
+        let cells = (-20..20).flat_map(|x| (-20..20).map(move |z| (x * 3, x, z)));
+        let chunks = BTreeSet::from([[0, 0, 0], [-1, -1, -1]]);
+        let mut ranged: Waiting = cells.collect();
+        assert!(ranged.live.len() > chunks.len() * 256);
+        let kept: Vec<Key> = ranged
+            .sorted()
+            .into_iter()
+            .filter(|&k| !chunks.contains(&chunk_of(k)))
+            .collect();
+        assert!(kept.len() < ranged.len());
+        ranged.forget(&chunks);
+        assert_eq!(ranged.sorted(), kept);
     }
 }
