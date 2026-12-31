@@ -4,11 +4,13 @@
 //! 当前包的预设就是 [`Settings::shaders`]，覆盖在 [`Settings::quality`]；
 //! 换包时整组寄存到 [`Settings::parked_packs`]，换回来原样取出。
 
+mod cinema;
 mod lens;
 mod pack;
 mod quality;
 pub mod sample;
 
+pub use cinema::PictureAxis;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};

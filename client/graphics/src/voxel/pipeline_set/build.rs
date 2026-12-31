@@ -129,14 +129,13 @@ impl Layouts {
                 let light = caps
                     .deferred
                     .then(|| job!(deferred::light_pipeline(device, &module, &self.lit, output)));
-                let light_hits = (pack.is_builtin()
-                    && pack.tier == super::super::pack::Tier::Top
-                    && self.hit_fallback.is_some())
-                .then(|| {
-                    job!(super::super::hit_history::pipeline(
-                        device, pack, &self.lit, output
-                    ))
-                });
+                let light_hits =
+                    (pack.is_builtin() && pack.tier.top_class() && self.hit_fallback.is_some())
+                        .then(|| {
+                            job!(super::super::hit_history::pipeline(
+                                device, pack, &self.lit, output
+                            ))
+                        });
                 let parts = if caps.deferred {
                     Some(job!(solid("part_solid_vs", posed)))
                 } else {

@@ -10,7 +10,7 @@ pub(super) fn enabled(tier: Tier, lamp_rays: bool) -> bool {
 }
 
 fn supported(tier: Tier, lamp_rays: bool) -> bool {
-    matches!(tier, Tier::High | Tier::Top) && lamp_rays
+    matches!(tier, Tier::High | Tier::Top | Tier::Cinema) && lamp_rays
 }
 
 fn requested(value: Option<&OsStr>) -> bool {

@@ -37,7 +37,7 @@ fn detail(level: caps::Level) -> Option<Detail> {
         L::Low => Some(less(12, 48)),
         L::Medium => Some(less(6, 64)),
         L::High => Some(less(3, 64)),
-        L::Top => Some(top),
+        L::Top | L::Cinema => Some(top),
     }
 }
 

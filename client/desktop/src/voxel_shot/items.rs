@@ -5,7 +5,7 @@ use mw_graphics::caps::{Item, Level, Request};
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 
-const LEVELS: [&str; 5] = ["off", "low", "medium", "high", "top"];
+const LEVELS: [&str; 6] = ["off", "low", "medium", "high", "top", "cinema"];
 
 /// 装好环境变量要的单项；没设时什么都不做，画面与原来相同。要在装好着色器包之后调用。
 pub(super) fn apply(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {

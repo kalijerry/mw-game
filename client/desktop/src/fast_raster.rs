@@ -18,6 +18,7 @@ fn requested(args: &[OsString], alternate_backend: bool) -> Result<bool, String>
         "--medium",
         "--high",
         "--top",
+        "--cinema",
         "--glow",
         "--matrix",
         "--toggles",

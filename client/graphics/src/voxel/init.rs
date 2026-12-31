@@ -139,7 +139,10 @@ impl VoxelRenderer {
     /// 加载线程在实际启用的档位确定后准备长期资源。换包时也走这里。
     pub(super) fn warm_effects(&mut self, device: &Device) {
         if self.layered() {
-            let top = self.pack.tier == super::pack::Tier::Top && self.pack.is_builtin();
+            let top = matches!(
+                self.pack.tier,
+                super::pack::Tier::Top | super::pack::Tier::Cinema
+            ) && self.pack.is_builtin();
             self.heavens.warm(device, &self.queue, top);
             self.water.warm(device, &self.queue);
         } else {

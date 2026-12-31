@@ -38,14 +38,18 @@ impl Tracing {
             Level::Off => 0,
             Level::Low => 1,
             Level::Medium | Level::High => high.lamps,
-            Level::Top => top.lamps,
+            Level::Top | Level::Cinema => top.lamps,
         };
         let mirror = match reflection {
             Level::Off if lamp_count == 0 => return Self::OFF,
             // 只查灯影：步数沿用灯影所在的那一档。
             Level::Off => Self {
                 rays: 0,
-                ..if lamps == Level::Top { top } else { high }
+                ..if matches!(lamps, Level::Top | Level::Cinema) {
+                    top
+                } else {
+                    high
+                }
             },
             Level::Low => Self {
                 reach: 48.,
@@ -58,7 +62,7 @@ impl Tracing {
                 ..high
             },
             Level::High => high,
-            Level::Top => top,
+            Level::Top | Level::Cinema => top,
         };
         Self {
             lamps: lamp_count,

@@ -28,6 +28,7 @@ fn level(level: QualityLevel) -> caps::Level {
         QualityLevel::Medium => caps::Level::Medium,
         QualityLevel::High => caps::Level::High,
         QualityLevel::Top => caps::Level::Top,
+        QualityLevel::Cinema => caps::Level::Cinema,
     }
 }
 
@@ -101,5 +102,7 @@ pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_lens_settings(Default::default());
 }
 
+#[cfg(test)]
+mod cinema_tests;
 #[cfg(test)]
 mod tests;
