@@ -56,6 +56,8 @@ impl SettingsPage {
                     if let Some(t) = self.track(&g, &entries) {
                         self.drag_to(&g, &entries, y, t);
                     }
+                } else if let Some(k) = self.picture.drag {
+                    return self.drag_knob(&g, k, x, s);
                 } else if let Some(f) = self.dragging {
                     self.apply_slider(&g, f, x, s);
                     return Outcome::Changed;
@@ -64,6 +66,7 @@ impl SettingsPage {
             }
             UiEvent::Release { .. } => {
                 self.dragging = None;
+                self.picture.drag = None;
                 self.slider_bucket = None;
                 self.bar_drag = false;
                 Outcome::None

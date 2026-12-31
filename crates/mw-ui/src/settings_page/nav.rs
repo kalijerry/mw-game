@@ -22,17 +22,20 @@ impl SettingsPage {
     /// 切到“界面”页签。
     pub(crate) fn show_interface(&mut self) {
         self.tab = super::interface_rows::TAB;
+        self.picture.close();
         self.scroll_px = 0.;
     }
 
     pub(super) fn press(&mut self, g: &Geometry, at: (f32, f32), s: &mut Settings) -> Outcome {
         self.focus = None;
         if g.done.contains(at.0, at.1) {
+            self.picture.close();
             self.sounds.push(UiSound::Back);
             return Outcome::Done;
         }
         if let Some(i) = g.tabs.iter().position(|r| r.contains(at.0, at.1)) {
-            if self.tab != i {
+            if self.tab != i || self.picture.sub.is_some() {
+                self.picture.close();
                 self.tab = i;
                 self.scroll_px = 0.0;
                 self.sounds.push(UiSound::Tab);
@@ -76,6 +79,7 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPerf
             }
+            Entry::Cell(Cell::Pic(pic)) => self.press_pic(*pic, cell_r, at, s),
             Entry::Cell(Cell::Field(f)) if lock_reason(*f, s).is_some() => {
                 self.sounds.push(UiSound::Denied);
                 Outcome::None
@@ -145,6 +149,9 @@ impl SettingsPage {
         if g.cols == 1 {
             if let Some(f) = self.focus {
                 let entries = self.entries(s);
+                if let Some(Entry::Cell(Cell::Pic(pic))) = entries.get(f.index) {
+                    return self.step_pic(*pic, if dir == NavDir::Left { -1 } else { 1 }, s);
+                }
                 if let Some(Entry::Cell(Cell::Field(field))) = entries.get(f.index) {
                     if lock_reason(*field, s).is_some() {
                         self.sounds.push(UiSound::Denied);
@@ -190,6 +197,7 @@ impl SettingsPage {
         self.hovered = None;
         let len = TABS.len() as isize;
         let next = ((self.tab as isize + delta).rem_euclid(len)) as usize;
+        self.picture.close();
         if next != self.tab {
             self.tab = next;
             self.sounds.push(UiSound::Tab);
@@ -236,6 +244,7 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPerf
             }
+            Some(Entry::Cell(Cell::Pic(pic))) => self.activate_pic(*pic, s),
             Some(Entry::Cell(Cell::Field(field))) if lock_reason(*field, s).is_some() => {
                 self.sounds.push(UiSound::Denied);
                 Outcome::None

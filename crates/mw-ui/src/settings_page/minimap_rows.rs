@@ -1,6 +1,6 @@
 //! 设置页里小地图那一组控件。
 
-use super::layout::Cell;
+use super::Cell;
 use crate::settings::{Field, MiniField};
 
 const fn row(f: MiniField) -> Cell {
