@@ -27,12 +27,10 @@ pub(super) const CINEMA_CELLS: &[Cell] = &[
     // 后续子单（#7202–#7217）的入口或控件按名称排序插在此处。
 ];
 
-/// 插在「影视」子页或扩展控件前面的分区标题键。
+/// 插在「影视」子页或扩展控件前面的分区标题键（勿匹配主画面页已有的入口，避免影响主画面页分节）。
 pub(super) const fn header(pic: Pic) -> Option<&'static str> {
-    match pic {
-        Pic::Open(Sub::Quality) => Some("picture.group.cinema_axes"),
-        _ => None,
-    }
+    let _ = pic;
+    None
 }
 
 /// 「影视」子页与扩展入口在语言表里的控件名；不是这里管的返回 `None`。
