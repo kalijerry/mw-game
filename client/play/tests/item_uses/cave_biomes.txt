@@ -1,4 +1,0 @@
-# 洞穴生态：当前双端方块表尚未接入 register_cave_biome_blocks（待 #6258 后续子单接入后移除以下登记）。
-chiseled_soul_shale crates/mw-worldgen/src/cave_ecology_city.rs
-dripstone_block crates/mw-worldgen/src/cave_ecology_dress.rs
-potent_sulfur crates/mw-worldgen/src/cave_ecology_dress.rs

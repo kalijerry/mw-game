@@ -116,6 +116,7 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
         mw_packs::realm_trophy::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
     }
     mw_sandbox::concrete::register_blocks(blocks).map_err(anyhow::Error::msg)?;
+    mw_sandbox::cave_biomes::register_cave_biome_blocks(blocks).map_err(anyhow::Error::msg)?;
     super::block_table::learn_bodies(blocks)?;
     super::block_table::learn_facings(blocks)
 }
