@@ -50,7 +50,9 @@ fn presets_agree_with_what_the_tiers_already_do() {
         let (request, detail) = (Request::preset(tier), tier.detail());
         let on = |item| request.level(item).on();
         assert_eq!(on(Item::Shadows), tier.shadow_map().is_some());
-        assert_eq!(on(Item::MaterialDetail), tier.layered());
+        // 轻量画法预设里要了材质细节，但它给不出。
+        let pack = PackSupply::of(&ShaderPack::builtin_for(tier));
+        assert_eq!(pack.level(Item::MaterialDetail).on(), tier.layered());
         if tier.layered() {
             // 基础档的细致程度没人读，它不走分层画法。
             assert_eq!(on(Item::VoxelReflection), detail.tracing.steps > 0);
@@ -67,6 +69,11 @@ fn a_tier_without_changes_gets_all_it_asks_for() {
         let request = Request::preset(tier);
         let report = resolve(&request, &pack, &DeviceSupply::FULL);
         for r in report.items() {
+            if r.item == Item::MaterialDetail && tier.lit() && !tier.layered() {
+                let why = Some(Reason::Most(Level::Off));
+                assert_eq!((r.effective, r.reason), (Level::Off, why), "{tier:?}");
+                continue;
+            }
             let got = (r.effective, r.reason);
             assert_eq!(got, (request.level(r.item), None), "{tier:?} {:?}", r.item);
         }
@@ -81,13 +88,15 @@ fn hand_light_can_be_switched_on_any_layered_tier_and_off_at_the_top() {
         let r = *resolve(&request, &pack, &DeviceSupply::FULL).get(Item::HandLight);
         (r.effective.on(), r.reason)
     };
-    for tier in [Tier::Low, Tier::Medium, Tier::High, Tier::Top] {
+    for tier in [Tier::High, Tier::Top] {
         assert_eq!(ask(tier, Level::Top), (true, None), "{tier:?}");
         assert_eq!(ask(tier, Level::Off), (false, None), "{tier:?}");
     }
-    // 基础画面没有动态灯清单。
+    // 基础画面和轻量画法没有动态灯清单，手里的光走手灯。
     let lacks = Some(Reason::Pack(Channel::LocalLights));
-    assert_eq!(ask(Tier::Baseline, Level::Top), (false, lacks));
+    for tier in [Tier::Baseline, Tier::Low, Tier::Medium] {
+        assert_eq!(ask(tier, Level::Top), (false, lacks), "{tier:?}");
+    }
 }
 
 #[test]

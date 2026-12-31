@@ -7,9 +7,7 @@ mod pixel_ref;
 mod smooth_ref;
 
 use common::{wgsl_const, HeightMips, RELIEF_WGSL, SMOOTH_WGSL};
-use mw_graphics::voxel::pack::{
-    ShaderPack, Tier, BUILTIN_HIGH, BUILTIN_LOW, BUILTIN_MEDIUM, BUILTIN_TOP,
-};
+use mw_graphics::voxel::pack::{ShaderPack, Tier, BUILTIN_HIGH, BUILTIN_TOP};
 use pixel_ref::{relief_sun_ref, sink_ref};
 use smooth_ref::{sink_smooth_ref, sun_smooth_ref};
 use wgpu::naga::front::wgsl;
@@ -31,15 +29,9 @@ fn dir(el_deg: f32, az_deg: f32) -> [f32; 3] {
 
 #[test]
 fn shaders_keep_two_paths_fallbacks_and_budgets() {
-    assert_eq!(wgsl_const(BUILTIN_LOW, "BUMPS"), 0.);
     assert_eq!(wgsl_const(RELIEF_WGSL, "RELIEF_STEPS"), 48.);
     assert_eq!(wgsl_const(RELIEF_WGSL, "RELIEF_SUN_STEPS"), 24.);
-    for (src, s, u) in [
-        (BUILTIN_LOW, 6., 1.),
-        (BUILTIN_MEDIUM, 24., 6.),
-        (BUILTIN_HIGH, 36., 8.),
-        (BUILTIN_TOP, 72., 12.),
-    ] {
+    for (src, s, u) in [(BUILTIN_HIGH, 36., 8.), (BUILTIN_TOP, 72., 12.)] {
         assert_eq!(
             (
                 wgsl_const(src, "SMOOTH_STEPS"),

@@ -30,6 +30,7 @@ impl Renderer {
             origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
+            plain: None,
         };
         let day = self.voxel.as_ref().and_then(|v| v.daylight());
         let tall = 2. * (lens.fovy / 2.).tan();

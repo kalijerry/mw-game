@@ -12,6 +12,8 @@ struct Frame {
     detail: vec4<f32>,   // x 画到多远（格），y 不为 0 时不细分到方块，z 每像素最多走几步，w 近处方块覆盖到多低
     rings: vec4<f32>, // 外层中心、最高高度与启用标志，标志为零时沿用原地平线
     aerial: vec4<f32>, // 高空根瓦片中心、海面和地表取景高度，零表示未启用
+    plain_up: vec4<f32>,  // 轻量画法：天顶的颜色，w 不为 0 时启用，见 plain.wgsl
+    plain_low: vec4<f32>, // 地平线的颜色，w 是薄霭最浓几成
 }
 @group(0) @binding(4) var beds: texture_2d<f32>;
 @group(0) @binding(5) var waters: texture_2d<f32>;
@@ -226,9 +228,18 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
     return miss;
 }
 
+// 雾有几成时远景露出后面多少天空。
+fn veiled(hit: Ground, fog: f32) -> f32 {
+    let edge = smoothstep(SIZE * 0.4, SIZE * 0.49, hit.flat_distance / u.field.z);
+    // 普通档直接露出后面的天空，这里只补山谷与山顶之间的浓度差。
+    let amount = max(fog, select(edge, 0., u.rings.w > 0.));
+    if (u.rings.w <= 0.) { return amount; }
+    return amount + (1. - amount) * 0.42 * aerial_share(hit);
+}
+
 fn shade(hit: Ground) -> vec4<f32> {
+    if (u.plain_up.w > 0.0) { return shade_plain(hit); }
     let normal = hit.normal;
-    let flat_distance = hit.flat_distance;
     let distance = hit.distance;
     var albedo = hit.albedo;
     if (hit.wet) { albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3<f32>(2.2)); }
@@ -241,12 +252,7 @@ fn shade(hit: Ground) -> vec4<f32> {
     // 和近处地形同一条雾曲线；靠透明度混进后面已经画好的天空。
     let thick = smoothstep(u.fog.x, u.fog.y, distance);
     let thin = 0.22 * smoothstep(0.15, 1.0, distance / u.fog.y);
-    let edge = smoothstep(SIZE * 0.4, SIZE * 0.49, flat_distance / u.field.z);
-    // 普通档直接露出后面的天空，这里只补山谷与山顶之间的浓度差。
-    var amount = max(max(thick, thin), select(edge, 0., u.rings.w > 0.));
-    if (u.rings.w > 0.) {
-        amount += (1. - amount) * 0.42 * aerial_share(hit);
-    }
+    let amount = veiled(hit, max(thick, thin));
     if (u.fog.z < 0.5) { color = pow(color, vec3<f32>(1.0 / 2.2)); }
     return vec4<f32>(color, 1.0 - amount);
 }

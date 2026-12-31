@@ -66,6 +66,8 @@ pub struct Stage {
     /// 不走后处理时用的暗角，第一次要画时建。
     pub vignette: Option<crate::post::Shade>,
     pub targets: Targets,
+    /// 画面之外有人要读场景颜色（轻量画法的水面），不放大、不走后处理时也先画进中间画面。
+    pub keep_scene: bool,
     pub history: History,
     mode: Mode,
     /// 窗口的格式和采样数。
@@ -93,6 +95,7 @@ impl Stage {
             base: passes.build(device, output),
             blit: Blit::new(device, output.format),
             targets: Targets::new(device, size, 1., output, false, false, transient_color),
+            keep_scene: false,
             post: None,
             vignette: None,
             history: History::default(),

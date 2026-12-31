@@ -3,7 +3,6 @@
 mod blur;
 
 use self::blur::Blur;
-use crate::voxel::pack::Tier;
 use crate::{guarded, Renderer};
 use egui::epaint::{ClippedShape, RectShape};
 use egui::{Id, Shape, TextureId};
@@ -59,10 +58,7 @@ impl Renderer {
         world: &TextureView,
         shapes: &mut [ClippedShape],
     ) {
-        let default = self
-            .voxel
-            .as_ref()
-            .is_some_and(|v| matches!(v.tier(), Tier::Medium | Tier::High | Tier::Top));
+        let default = self.voxel.as_ref().is_some_and(|v| v.tier().layered());
         let world_texture = world.texture();
         let supported = cfg!(any(
             target_os = "windows",

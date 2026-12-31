@@ -147,6 +147,7 @@ fn empty_slots_are_skipped_and_the_rest_still_run() {
                 origin: [0; 2],
                 sun: Vec3::Y,
                 daylight: 1.,
+                plain: None,
             },
             delta_ms: 16.,
             settings,

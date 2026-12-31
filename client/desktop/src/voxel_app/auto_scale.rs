@@ -44,7 +44,7 @@ fn scaled(size: [u32; 2], percent: u8) -> [u32; 2] {
 impl AutoScale {
     /// 只在自动且超分可用时保留判断。最小一档也要够时域管线的 128 像素。
     pub fn choose(&mut self, size: [u32; 2], tier: Tier, enabled: bool) -> u8 {
-        if !enabled || !tier.layered() || scaled(size, SCALES[LAST]).iter().any(|&v| v < 128) {
+        if !enabled || !tier.lit() || scaled(size, SCALES[LAST]).iter().any(|&v| v < 128) {
             *self = Self::default();
             return 100;
         }

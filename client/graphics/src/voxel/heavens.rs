@@ -284,7 +284,7 @@ mod tests {
         r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
             .unwrap();
         assert!(r.voxels().unwrap().0.heavens.painter.is_none());
-        r.set_shader_pack(&ShaderPack::builtin_low()).unwrap();
+        r.set_shader_pack(&ShaderPack::builtin_high()).unwrap();
         let (v, _) = r.voxels().unwrap();
         assert!(v.heavens.painter.is_some());
         assert!(v.heavens.now.is_none());

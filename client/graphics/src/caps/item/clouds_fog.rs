@@ -1,4 +1,5 @@
-//! 云和雾。云图尺寸在 `Detail::cloud_shrink`，步数在 `shaders/top/steps_*.wgsl` 的 `CLOUD_*`、`AIR_*`。
+//! 云和雾。云图尺寸在 `Detail::cloud_shrink`，步数在 `shaders/top/steps_*.wgsl` 的 `CLOUD_*`、`AIR_*`，
+//! 轻量画法的在 `shaders/lite/steps_*.wgsl` 的 `LITE_CLOUD_*`。
 use super::{Ready, Spec, RISING};
 use crate::caps::{Channels, Item, Level};
 use crate::voxel::effects::Effects;

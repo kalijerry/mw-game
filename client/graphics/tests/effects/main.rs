@@ -127,8 +127,9 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
         let changes = match effect {
-            // 最高档的光柱连着雾一起算，见 `voxel/air.rs`。
-            Effects::SHAFTS | Effects::BLOOM | Effects::EXPOSURE => tier.layered(),
+            // 光柱只有分层画法有，见 `voxel/air.rs`。
+            Effects::SHAFTS => tier.layered(),
+            Effects::BLOOM | Effects::EXPOSURE => tier.lit(),
             _ => true,
         };
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
@@ -212,36 +213,49 @@ fn effects_do_not_reach_the_baseline() {
     assert!(all == none);
 }
 
-/// 近处阴影图照不到的地方仍有影子，低档的近处图最小，也由远处那张接上。
+/// 近处阴影图照不到的地方仍有影子，由远处那张接上；低档没有远处阴影图。
 #[test]
 fn far_ground_is_shaded_on_every_shadowed_tier() {
-    let far = |x: i32| {
+    let far = |x: i32, y: i32| {
         let mut opaque = MeshPart::default();
         slab(&mut opaque, 1., [0., 0., 16., 16.], 0, 0);
         slab(&mut opaque, 7., [4., 4., 12., 12.], 0, 0);
         ChunkMesh {
-            key: [x.into(), 0, 0],
+            key: [x.into(), y.into(), 0],
             revision: 1,
             opaque,
             ..Default::default()
         }
     };
-    for pack in [
-        ShaderPack::builtin_low(),
-        ShaderPack::builtin_high(),
-        ShaderPack::builtin_top(),
-    ] {
+    for pack in [ShaderPack::builtin_high(), ShaderPack::builtin_top()] {
         let Some(mut r) = open(&pack) else { return };
         // 太阳不高时，一侧的地面沿光线方向超出近处阴影图的深度范围；
         // 再低一些，板的影子就落到这块地面外面去了。
         for x in [-6, 6] {
             let (v, device) = r.voxels().expect("区块");
             v.clear();
-            v.upload(device, &[far(x)]);
+            v.upload(device, &[far(x, 0)]);
             let look = Vec3::new(x as f32, -0.4, 0.8);
+            // 远处的阴影图晚一帧才画，先空跑一帧。
+            shot(&mut r, Effects::ALL, 0.34, look);
             let with = shot(&mut r, Effects::ALL, 0.34, look);
             let without = shot(&mut r, Effects::ALL.without(Effects::SHADOW), 0.34, look);
             assert!(with != without, "{:?} {x}", pack.tier);
         }
+    }
+    // 轻量画法的远处地面贴着雾画，平视时薄得看不见；放低两个区块俯看。
+    let Some(mut r) = open(&ShaderPack::builtin_medium()) else {
+        return;
+    };
+    for x in [-6, 6] {
+        let (v, device) = r.voxels().expect("区块");
+        v.clear();
+        v.fog = [400., 600.];
+        v.upload(device, &[far(x, -2)]);
+        let look = Vec3::new(x as f32 * 16., -38., 13.);
+        shot(&mut r, Effects::ALL, 0.34, look);
+        let with = shot(&mut r, Effects::ALL, 0.34, look);
+        let without = shot(&mut r, Effects::ALL.without(Effects::SHADOW), 0.34, look);
+        assert!(with != without, "Medium {x}");
     }
 }

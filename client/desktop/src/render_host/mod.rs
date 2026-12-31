@@ -152,9 +152,9 @@ pub(crate) trait RenderHost {
         HostShaderTier::Baseline
     }
 
-    /// 当前是否处于分层光影管线（供 #4302 与画质调度查询）。
+    /// 当前光影是不是单采样、要靠时域抗锯齿（供 #4302 与画质调度查询）。
     #[allow(dead_code)]
-    fn is_layered(&mut self) -> bool {
+    fn needs_smoothing(&mut self) -> bool {
         false
     }
 

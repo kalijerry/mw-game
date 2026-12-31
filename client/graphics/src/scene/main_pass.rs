@@ -7,7 +7,7 @@ use crate::geometry::Lit;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
 use crate::{Frame, Renderer};
-use begin::{begin_scene, mirror_views};
+use begin::{begin_scene, mirror_views, prepare_effects};
 use bytemuck::bytes_of;
 use fixed::Fixed;
 use mw_scene::voxel::sky::DayCycle;
@@ -79,11 +79,11 @@ impl Renderer {
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_lamps(&s.device, encoder, eye, view, lamp, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
-            let late = v.caps().deferred;
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
+            v.draw_clouds_early(encoder);
             if let Some(t) = &s.timer {
-                t.mark(encoder, if late { "shade" } else { "clouds" });
+                t.mark(encoder, if v.caps().deferred { "shade" } else { "clouds" });
             }
             if v.caps().deferred {
                 {
@@ -102,13 +102,8 @@ impl Renderer {
                     }
                 }
             }
-            v.prepare_rain(&s.device, self.stage.output(), wide);
-            v.prepare_energy(&s.device, self.stage.output());
-            v.prepare_plumes(&s.device, self.stage.output());
-            v.prepare_particles(&s.device, self.stage.output(), wide);
-            v.prepare_crack(&s.device, self.stage.output());
-            v.prepare_breach(&s.device, self.stage.output());
-            v.prepare_armor_overlay(&s.device, self.stage.output());
+            prepare_effects(v, &s.device, self.stage.output(), wide);
+            v.prepare_lite_water(&s.device, encoder, images);
             &*v
         });
         let timer = s.timer.as_ref();
@@ -122,6 +117,7 @@ impl Renderer {
             origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
+            plain: voxels.and_then(|v| v.plain_light()),
         };
         if let Some(grid) = &mut self.grid {
             grid.stable_reflection = stable_reflection;
@@ -139,7 +135,8 @@ impl Renderer {
         }
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
-        let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || reads;
+        let wading = voxels.is_some_and(|v| v.wading());
+        let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || reads || wading;
         let mut culled =
             voxels
                 .zip(self.culler.as_mut())
@@ -272,6 +269,9 @@ impl Renderer {
             }
         }
         drop(pass);
+        if let Some(v) = voxels {
+            v.draw_lite_water(encoder, images, single, timer);
+        }
         if let Some((v, scene)) = deferred.zip(images.scene.as_ref()) {
             v.draw_water(encoder, [&scene.texture, &images.depth.texture], timer);
         }

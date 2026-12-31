@@ -188,7 +188,7 @@ fn a_model_shades_the_floor_until_it_leaves() {
 
 #[test]
 fn lower_tiers_leave_movers_out_unless_asked() {
-    let Some(mut r) = renderer(Tier::Medium) else {
+    let Some(mut r) = renderer(Tier::High) else {
         return;
     };
     let never = shot(&mut r);

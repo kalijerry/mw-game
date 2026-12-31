@@ -34,10 +34,10 @@ impl Play {
         crate::far_view::allow_basic(self.vui.ui.ui.settings.basic_horizon);
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = from_host_tier(self.gpu.active_tier());
-        let layered = self.gpu.is_layered();
+        let smoothing = self.gpu.needs_smoothing();
         let s = &mut self.vui.ui.ui.settings;
-        // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
-        s.upscale.needs_smoothing = layered;
+        // 基础档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
+        s.upscale.needs_smoothing = smoothing;
         let automatic = s.upscale.scale.is_none()
             && s.upscale.temporal()
             && !self.shaders.unavailable
