@@ -1,8 +1,8 @@
 // 物理大气下的雾。到处都有的那层是分子和尘，按通道挡光；贴地的雾和霾是水滴，灰色。
 // 常量与 panorama_physical.wgsl 相同。阴天按 day.cloud.w 过渡回 air.wgsl 原来的算法。
 const AIR_RAYLEIGH = vec3(5.802e-3, 13.558e-3, 33.1e-3);
-const AIR_DUST = vec3(12.5e-3, 25.5e-3, 41e-3);
-const AIR_DUST_ALBEDO = vec3(0.97, 0.84, 0.72);
+const AIR_DUST = vec3(12.5e-3, 29e-3, 41e-3);
+const AIR_DUST_ALBEDO = vec3(0.97, 0.75, 0.68);
 const AIR_LOBES = vec2(0.76, 0.30);
 const AIR_NARROW = 0.6;
 const DROP_PEAK = 1.2; // 雾滴朝着光最多有照着它的光的几倍亮。

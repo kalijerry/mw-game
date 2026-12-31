@@ -22,7 +22,7 @@ const WIND_LEFT: Turn = [
     WIND[1] * LEFT[0] + WIND[0] * LEFT[1],
 ];
 
-const COUNT: usize = 22;
+const COUNT: usize = 27;
 /// 名字、转角、两个方向各多少格重复一次、飘的倍数。次序就是着色器里的编号。
 const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("COVER_WIDE", LEFT, [2900.; 2], 1.),
@@ -50,6 +50,13 @@ const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("MASS_BAND", WIND, [5600., 1300.], 1.),
     // 云缝里更细的一层，光柱才分成一道道。
     ("SLIT_FINE", LEFT, [92.; 2], 1.),
+    // 天气分布：云量和类型。
+    ("WEATHER_AMOUNT", RIGHT, [5200.; 2], 1.),
+    ("WEATHER_KIND", LEFT, [7800.; 2], 1.),
+    // 中云：成片、拉长的小团、碎边。
+    ("MID_FIELD", RIGHT, [3600.; 2], 1.7),
+    ("MID_ROLL", WIND, [520., 300.], 1.7),
+    ("MID_PUFF", STRAIGHT, [170.; 2], 1.7),
 ];
 
 /// 云从哪一刻飘起。画面的秒数每次进游戏都从零开始，只按它算，头顶永远是同一片云；

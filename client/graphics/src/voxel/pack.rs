@@ -10,11 +10,9 @@
 //! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
 //! 背对相机或太阳的整组方块面不会提交。除了草叶摆动（见 `facing.rs` 的余量）和液面起伏，
 //! 着色器包不能再移动顶点，否则会缺面。
-//! `part_vs` 与 `part_shadow_vs` 画会动的机器部件，姿态从第 3 到 6 号顶点属性来；
-//! 包可以不提供，那样机器照常显示，只是缺会动的部件。
-//! 合批的生物只有内置着色器会画（`creature_vs` 等）；用资源包的着色器时生物改走动态模型那条路，包不用管。
-//! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
-//! 像素运动信息由渲染器自己的着色器生成，包无需输出。
+//! `part_vs` 与 `part_shadow_vs` 画会动的机器部件，姿态从第 3 到 6 号顶点属性来；包可以不提供，
+//! 那样机器照常显示，只缺会动的部件。合批的生物只有内置着色器会画（`creature_vs` 等），资源包的改走动态模型。
+//! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，否则为 0。像素运动信息由渲染器生成，包无需输出。
 use std::path::Path;
 macro_rules! forward_with {
     ($sampling:literal) => {
@@ -67,6 +65,8 @@ macro_rules! layered_with {
             "shaders/top/sky.wgsl",
             "shaders/top/clouds.wgsl",
             "shaders/top/clouds_high.wgsl",
+            "shaders/top/clouds_weather.wgsl",
+            "shaders/top/clouds_mid.wgsl",
             "shaders/top/shade.wgsl",
             "shaders/top/mirror.wgsl",
             "shaders/top/received.wgsl",

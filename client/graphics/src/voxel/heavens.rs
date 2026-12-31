@@ -34,6 +34,8 @@ pub(super) struct Heavens {
     /// 物理大气的全景管线，选了它且是最高档时才建。
     physical: Option<Painter>,
     wanted: AirModel,
+    /// 最高档画不画分层的新云。
+    layered_sky: bool,
     now: Option<(SkyState, Daylight, EnvironmentPack)>,
     /// 颜色换过了，全景还没重画。
     stale: bool,
@@ -108,6 +110,7 @@ impl Heavens {
             painter: None,
             physical: None,
             wanted: AirModel::default(),
+            layered_sky: false,
             now: None,
             stale: true,
         }
@@ -163,7 +166,7 @@ impl Heavens {
         // 太阳一格一格地挪，云上的亮处和光柱就会一顿一顿，所以方向每帧都换。
         if let Some((_, day, active_env)) = &mut self.now {
             day.turn(sky.sun_dir.into());
-            let block = Block::new(day, sky, active_env);
+            let block = Block::new(day, sky, active_env, top && self.layered_sky);
             queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         }
         let Some((_, day, _)) = &self.now else {

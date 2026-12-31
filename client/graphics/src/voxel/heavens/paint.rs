@@ -146,6 +146,11 @@ impl VoxelRenderer {
             self.warm_effects(device);
         }
     }
+
+    /// 最高档画不画分层的新云；其他档位不受影响。
+    pub fn set_layered_sky(&mut self, on: bool) {
+        self.heavens.layered_sky = on;
+    }
 }
 
 #[cfg(test)]

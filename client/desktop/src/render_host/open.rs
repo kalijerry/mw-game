@@ -105,7 +105,7 @@ pub(crate) fn open_backend(
     let wake_window = Arc::downgrade(&window);
     let mut gpu =
         Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
-    gpu.set_air_model(crate::air::from_env());
+    crate::air::apply(&mut gpu);
     let mut gpu = WindowRenderer::new(gpu);
     gpu.set_waker(move || {
         if let Some(window) = wake_window.upgrade() {

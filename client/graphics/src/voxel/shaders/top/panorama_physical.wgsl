@@ -11,12 +11,12 @@ const TOP = 6460.;
 const HEIGHT = 0.2;
 const STEPS = 40;
 const AIR_RAYLEIGH = vec3(5.802e-3, 13.558e-3, 33.1e-3);
-const AIR_DUST = vec3(12.5e-3, 25.5e-3, 41e-3);
-const AIR_DUST_ALBEDO = vec3(0.97, 0.84, 0.72);
+const AIR_DUST = vec3(12.5e-3, 29e-3, 41e-3);
+const AIR_DUST_ALBEDO = vec3(0.97, 0.75, 0.68);
 const AIR_LOBES = vec2(0.76, 0.30);
 const AIR_NARROW = 0.6;
 const DUST_HEIGHT = 1.2;
-const SPREAD_DUST = vec2(0.4, 2.4);
+const SPREAD_DUST = vec2(0.3, 3.4);
 const OZONE = vec3(0.650e-3, 1.881e-3, 0.085e-3);
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }

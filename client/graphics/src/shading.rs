@@ -135,6 +135,7 @@ impl Renderer {
         let origin = v.pack_origin.clone();
         v.rebase(self.origin);
         v.set_air_model(&s.device, self.air_model);
+        v.set_layered_sky(self.layered_sky);
         self.voxel = Some(*v);
         self.voxel_source = source;
         self.begin_voxel_world();
@@ -211,6 +212,14 @@ impl Renderer {
         self.air_model = model;
         if let Some(v) = &mut self.voxel {
             v.set_air_model(&self.screen.device, model);
+        }
+    }
+
+    /// 最高档画不画分层的新云，默认不画；其他档位不受影响。
+    pub fn set_layered_sky(&mut self, on: bool) {
+        self.layered_sky = on;
+        if let Some(v) = &mut self.voxel {
+            v.set_layered_sky(on);
         }
     }
 

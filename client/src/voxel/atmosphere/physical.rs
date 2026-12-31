@@ -13,21 +13,21 @@ use std::f32::consts::PI;
 use std::sync::OnceLock;
 
 /// `k` 为 1 时地面每千米的尘散射。
-pub const DUST_SCATTER: Vec3 = Vec3::new(12.5e-3, 25.5e-3, 41e-3);
+pub const DUST_SCATTER: Vec3 = Vec3::new(12.5e-3, 29e-3, 41e-3);
 /// 尘挡掉的光里散射出去的几成，其余被吸收；蓝光吸得多，尘多的傍晚才是橙红的。
-pub const DUST_ALBEDO: Vec3 = Vec3::new(0.97, 0.84, 0.72);
+pub const DUST_ALBEDO: Vec3 = Vec3::new(0.97, 0.75, 0.68);
 /// 尘每往上这么多千米，浓度降到 1/e。
 pub const DUST_HEIGHT: f32 = 1.2;
 /// 两张高次散射表各按这个 `k` 烘。
-pub const SPREAD_DUST: [f32; 2] = [0.4, 2.4];
+pub const SPREAD_DUST: [f32; 2] = [0.3, 3.4];
 /// 尘的相函数两瓣各向前多少。
 pub const DUST_LOBES: [f32; 2] = [0.76, 0.30];
 /// 窄的那一瓣占几成。
 pub const NARROW_SHARE: f32 = 0.6;
 
-/// 这一刻尘的倍数 `k`：随天气连续变，清晨更浓。
+/// 这一刻尘的倍数 `k`：随天气连续变，尘最重的日子涨得更快，太阳才会发红；清晨更浓。
 pub fn dust_amount(sky: &SkyState) -> f32 {
-    0.45 + 2.15 * sky.mood.dust + 0.15 * Mist::morning(sky)
+    0.32 + (1.7 + 1.5 * sky.mood.dust * sky.mood.dust) * sky.mood.dust + 0.15 * Mist::morning(sky)
 }
 
 /// 尘的相函数，整个球面上积分为 1。

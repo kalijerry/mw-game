@@ -94,6 +94,7 @@ pub struct Renderer {
     depth_blur: DepthBlur,
     /// 最高档用哪套空气。
     air_model: AirModel,
+    layered_sky: bool,
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
@@ -210,6 +211,7 @@ impl Renderer {
             glow: false,
             depth_blur: DepthBlur::Off,
             air_model: AirModel::default(),
+            layered_sky: false,
             culler: None,
             effects: Vec::new(),
             grid: None,

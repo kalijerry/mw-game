@@ -43,7 +43,8 @@ fn tint_linear(base: Vec3, display_rgb: Option<[f32; 3]>) -> Vec3 {
 }
 
 impl Block {
-    pub fn new(day: &Daylight, sky: &SkyState, env: &EnvironmentPack) -> Self {
+    /// `layered` 打开分层的新云。
+    pub fn new(day: &Daylight, sky: &SkyState, env: &EnvironmentPack, layered: bool) -> Self {
         let mist = Mist::of_air(sky, day.model);
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
@@ -86,7 +87,12 @@ impl Block {
             ],
             blush: with(day.blush, sky.mood.moon),
             sky: day.sky.map(|c| with(c, 0.)),
-            air: [f32::from(day.model == AirModel::Physical), 0., day.dust, 0.],
+            air: [
+                f32::from(day.model == AirModel::Physical),
+                f32::from(layered),
+                day.dust,
+                0.,
+            ],
             air_many: with(day.many, 0.),
         }
     }

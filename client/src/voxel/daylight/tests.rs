@@ -111,7 +111,7 @@ fn physical_air_needs_no_painted_colours() {
         let state = DayCycle::new(time).state();
         let day = Daylight::of_air(&state, AirModel::Physical);
         assert_eq!((day.rich, day.blush), (PHYSICAL_RICH, Vec3::ONE));
-        assert!(day.dust >= 0.4 && day.dust <= 2.8, "{}", day.dust);
+        assert!(day.dust >= 0.3 && day.dust <= 3.7, "{}", day.dust);
         assert!(day.many.is_finite() && day.many.min_element() >= 0.);
     }
     let dusk = Daylight::of_air(&DayCycle::new(0.742).state(), AirModel::Physical);
