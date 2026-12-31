@@ -92,4 +92,6 @@ picture.lock.pack_lacks = 当前光影包没有这一项，已保留你的选择
 picture.lock.device_lacks = 当前设备做不到，已保留你的选择。
 picture.lock.comfort = 防晕模式临时关闭景深和眩光，已保留你的选择。
 picture.lock.needs_depth = 要先打开景深。
+picture.lock.lite = 低和标准档用轻量画法，没有这一项，已保留你的选择。
 picture.lock.clean = 现在没有未应用的改动。
+picture.status.lite_cap = 低和标准档用轻量画法，这一项最高按中显示。

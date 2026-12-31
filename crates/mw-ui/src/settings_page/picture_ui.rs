@@ -1,7 +1,7 @@
 //! 画质与镜头子页的点击、绘制和说明文字。
 
 use super::layout::{label, Geometry};
-use super::picture::lock_key;
+use super::picture::{lock_key, note_key};
 use super::picture_cells::name;
 use super::picture_values::{choices, knob_value, range};
 use super::sections::EffectBadge;
@@ -243,7 +243,7 @@ impl SettingsPage {
         let lock = lock_key(&self.picture, pic, s);
         let status = match lock {
             Some(key) => tr(key),
-            None => tr("picture.status.live"),
+            None => tr(note_key(pic, s).unwrap_or("picture.status.live")),
         };
         let warn = lock.is_some() && !matches!(pic, Pic::Apply | Pic::Undo);
         (format!("{desc}\n{status}"), None, warn)

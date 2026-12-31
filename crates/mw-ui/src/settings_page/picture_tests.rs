@@ -1,5 +1,6 @@
 //! 画质与镜头子页：经由页面的鼠标键盘输入验证设置值、撤销、还原和禁用。
 
+use super::picture::{lock_key, note_key};
 use super::*;
 use crate::input::{Button, UiEvent};
 use crate::settings::picture::sample::SAMPLE_PACKS;
@@ -120,4 +121,21 @@ fn escape_returns_to_graphics_before_leaving_settings() {
     let (mut page, _) = open(Sub::Lens);
     assert!(page.back());
     assert!(!page.back());
+}
+
+#[test]
+fn the_light_renderer_locks_what_it_lacks() {
+    let (page, mut s) = open(Sub::Quality);
+    let detail = Pic::Item(QualityItem::MaterialDetail);
+    let shadows = Pic::Item(QualityItem::Shadows);
+    s.select_preset(ShaderTier::Medium);
+    assert_eq!(
+        lock_key(&page.picture, detail, &s),
+        Some("picture.lock.lite")
+    );
+    assert_eq!(lock_key(&page.picture, shadows, &s), None);
+    s.set_quality(QualityItem::Shadows, QualityLevel::Top);
+    assert_eq!(note_key(shadows, &s), Some("picture.status.lite_cap"));
+    s.select_preset(ShaderTier::High);
+    assert_eq!(lock_key(&page.picture, detail, &s), None);
 }
