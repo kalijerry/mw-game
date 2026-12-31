@@ -81,7 +81,8 @@ fn edition_metadata_settings_and_quest_layers_are_consistent() {
             let _: serde_json::Value = serde_json::from_str(layer)
                 .unwrap_or_else(|e| panic!("{} 任务层 {idx} 解析失败: {e}", edition.id()));
         }
-        assert_eq!(edition.settings().goal, edition.settings().goal);
+        let goal = edition.settings().goal.as_deref();
+        assert!(goal.is_some_and(|g| !g.is_empty()), "{}", edition.id());
     }
 }
 
@@ -151,43 +152,39 @@ mod area_wiring {
         catalog.build().unwrap().0
     }
 
+    const TIERS: &[(&str, u8)] = &[("wand_wood", 0), ("area_builder_l1", 1)];
+
     #[test]
     fn builder_tier_and_far_coord_round_trip() {
-        assert_eq!(builder_tier("wand_wood"), Some(0));
-        for (k, t) in [
-            ("area_builder_l1", 1),
-            ("area_builder_l2", 2),
-            ("area_builder_l3", 3),
-        ] {
+        for (k, t) in TIERS
+            .iter()
+            .copied()
+            .chain([("area_builder_l2", 2), ("area_builder_l3", 3)])
+        {
             assert_eq!(builder_tier(k), Some(t));
         }
         for bad in ["", "stone", "area_builder_l0", "area_builder_l4"] {
             assert_eq!(builder_tier(bad), None);
         }
-
         let items = test_items();
         let (stone, chalk) = (items.id("stone").unwrap(), items.id("chalk").unwrap());
-        let mut world = SparseGrid {
-            loaded: false,
-            cells: BTreeMap::new(),
-            stone,
-        };
-        let mut inv = PlayerInv::new();
-        let mut tool = AreaTool::default();
+        let (mut world, mut inv, mut tool) = (
+            SparseGrid {
+                loaded: false,
+                cells: BTreeMap::new(),
+                stone,
+            },
+            PlayerInv::new(),
+            AreaTool::default(),
+        );
         let corners = [[FAR, 4, -FAR], [FAR + 1, 4, -FAR + 1]];
         let fill = |t: &mut AreaTool, item, w: &mut SparseGrid, bag: &mut PlayerInv| {
             t.run(1, AreaJob::Fill(item), corners, 0, true, w, bag, &items)
         };
-
-        assert_eq!(
-            fill(&mut tool, chalk, &mut world, &mut inv),
-            Err(AreaError::BadBlock)
-        );
-        assert_eq!(
-            fill(&mut tool, stone, &mut world, &mut inv),
-            Err(AreaError::Unloaded)
-        );
-
+        let err_bad = fill(&mut tool, chalk, &mut world, &mut inv);
+        assert_eq!(err_bad, Err(AreaError::BadBlock));
+        let err_un = fill(&mut tool, stone, &mut world, &mut inv);
+        assert_eq!(err_un, Err(AreaError::Unloaded));
         world.loaded = true;
         let report = fill(&mut tool, stone, &mut world, &mut inv).unwrap();
         assert_eq!(report.changed, 4);
@@ -195,7 +192,6 @@ mod area_wiring {
         let last = tool.last_cells();
         assert!(last.len() == 4 && last.contains(&[FAR, 4, -FAR]));
         assert!(last.contains(&[FAR + 1, 4, -FAR + 1]));
-
         let delta = tool.delta(Some(1));
         let mut replayed = AreaTool::default();
         replayed.redo(&delta, 0).unwrap();
@@ -249,7 +245,10 @@ fn builtin_machine_and_blocks_stages_are_deterministic_and_edition_resolvable() 
     };
     let (a, b) = (build(), build());
     assert_eq!(a.len(), b.len());
-    assert_eq!(a.all_names(), b.all_names());
+    for idx in 0..a.len() as u32 {
+        let id = mw_world::BlockId(idx);
+        assert_eq!(a.def(id).map(|d| &d.name), b.def(id).map(|d| &d.name));
+    }
     for edition in [Edition::Light, Edition::Sky] {
         let mut manifests = core.clone();
         manifests.push(edition.manifest().unwrap());
