@@ -40,6 +40,23 @@ pub struct FrameInputs {
     pub sun: Vec3,
     /// 白天亮度，0 到 1。
     pub daylight: f32,
+    /// 轻量画法给地面用的光色，远景照着用才接得上近处；其余画法为 `None`。
+    pub plain: Option<PlainLight>,
+}
+
+/// 轻量画法这一帧的光色，线性，没有乘表面颜色。换算同 `shaders/lite/light.wgsl`。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlainLight {
+    /// 正对太阳的面照到多少直射光。
+    pub sun: Vec3,
+    /// 天光落在朝上的面上。
+    pub up: Vec3,
+    /// 天光落在朝四周的面上，含地面返上来的暖光。
+    pub side: Vec3,
+    /// 头顶和地平线的天空，显示空间，没有分级。
+    pub sky: [Vec3; 2],
+    /// 近处那层薄霭最浓有几成。
+    pub haze: f32,
 }
 
 /// 一帧场景通道画完后能拿到的东西。[`FrameInputs`] 的字段可以直接取。

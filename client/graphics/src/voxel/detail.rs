@@ -1,4 +1,5 @@
-//! 低档以上画法相同，差在细致程度。取样次数在 `shaders/top/steps_*.wgsl`，
+//! 高和最高是同一套分层画法，差在细致程度；低和中两列也是单项画质调到低、中时取的数值。
+//! 轻量画法（低档和标准档）只用其中的 `cloud_shrink`。取样次数在 `shaders/top/steps_*.wgsl`，
 //! 贴图大小和射线数在这里。加新的可调项时，最高档的值要保持画面不变。
 use super::pack::Tier;
 use crate::grid::Tracing;
@@ -15,12 +16,10 @@ pub struct Detail {
 }
 
 impl Tier {
-    /// 每帧允许向空气投光的局部聚光灯数。
+    /// 每帧允许向空气投光的局部聚光灯数。轻量画法没有可见光束。
     pub(super) fn beam_limit(self) -> usize {
         match self {
-            Self::Baseline => 0,
-            Self::Low => 1,
-            Self::Medium => 2,
+            Self::Baseline | Self::Low | Self::Medium => 0,
             Self::High => 3,
             Self::Top => 4,
         }
@@ -31,7 +30,7 @@ impl Tier {
         matches!(self, Self::High | Self::Top)
     }
 
-    /// 这一档画多细。只有先写几何贴图的档位用得上。
+    /// 这一档画多细。除了 `cloud_shrink`，只有分层画法用得上。
     pub fn detail(self) -> Detail {
         let top = Detail {
             cloud_shrink: 2,

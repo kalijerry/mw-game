@@ -61,9 +61,9 @@ fn steps(want: ShaderTier) -> Vec<ShaderTier> {
     all.skip_while(|&t| t != want).collect()
 }
 
-/// 低档以上正占着多少窗口像素的显存；别的档为 0。
+/// 基础档以上正占着多少窗口像素的显存；别的档为 0。
 fn held(gpu: &mut Renderer) -> u64 {
-    match gpu.voxels().is_some_and(|(v, _)| v.layered()) {
+    match gpu.voxels().is_some_and(|(v, _)| v.smoothed()) {
         true => gpu.window_pixels(),
         false => 0,
     }
@@ -136,8 +136,11 @@ impl Play {
             return;
         }
         if let Some(gpu) = self.gpu.as_wgpu_mut() {
-            // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
-            let taken = held(gpu) > 0;
+            // 换到不比现在更费显存的档，旧的那份会还掉，不用再试占一整份。
+            let taken = gpu
+                .voxels()
+                .filter(|(v, _)| v.smoothed())
+                .map(|(v, _)| v.tier().layered());
             let mut roomy = self.shaders.roomy;
             // 换档会丢掉单项覆盖，先记下新请求，免得着色器编两次。
             let settings = &self.vui.ui.ui.settings;
@@ -147,8 +150,8 @@ impl Play {
                 .shaders
                 .sync_tier(&mut self.vui.ui.ui.settings, |want| {
                     let got = settle(gpu, want, |gpu, step| match taken {
-                        true => Ok(()),
-                        false => gpu.room_for_layered(step),
+                        Some(layered) if layered || !step.layered() => Ok(()),
+                        _ => gpu.room_for_tier(step),
                     });
                     roomy = held(gpu);
                     got
@@ -199,7 +202,7 @@ impl Play {
         }
         if let Err(e) = gpu.room_to_grow(self.shaders.roomy) {
             report(&e);
-            let got = settle(gpu, ShaderTier::Basic, Renderer::room_for_layered);
+            let got = settle(gpu, ShaderTier::Basic, Renderer::room_for_tier);
             if self.shaders.setting.needs_smoothing() {
                 if !self.shaders.forced {
                     self.vui.ui.ui.settings.shaders = got;

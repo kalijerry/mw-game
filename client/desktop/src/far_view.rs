@@ -215,8 +215,8 @@ pub fn reset(gpu: &mut Renderer) {
 /// 按当前档位装上或撤掉远景，并保持数据跟着玩家走。低档以上总是装，最低档看设置；
 /// 世界给不出远处地表时什么也不画。
 pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
-    let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
-    let want = (top || BASIC.get()) && game.active_dimension().is_main();
+    let lit = gpu.voxels().is_some_and(|(v, _)| v.tier().lit());
+    let want = (lit || BASIC.get()) && game.active_dimension().is_main();
     let installed = STATE.with_borrow(Option::is_some);
     if want && !installed && !FAILED.get() {
         if let Some(terrain) = game.far_terrain() {

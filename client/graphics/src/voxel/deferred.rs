@@ -188,6 +188,7 @@ impl VoxelRenderer {
         self.clear = None;
         self.spaces.all.values_mut().for_each(|s| s.clear = None);
         self.release_water();
+        self.lite_water.release();
         self.release_clouds(device);
     }
 

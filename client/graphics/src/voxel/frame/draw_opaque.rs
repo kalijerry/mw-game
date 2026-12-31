@@ -91,7 +91,8 @@ impl VoxelRenderer {
         self.draw_air(pass, timer);
     }
 
-    /// 天空、半透明区块和半透明特效。
+    /// 天空、半透明区块和半透明特效。轻量画法的水面要读水下的画面时只画到叠加层为止，
+    /// 其余由 [`Self::draw_lite_water`] 另开通道画。
     pub(crate) fn draw_air(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
             t.open(pass);
@@ -99,13 +100,29 @@ impl VoxelRenderer {
         self.draw_sky(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "sky");
+        }
+        if self.wading() {
+            self.draw_surface_overlays(pass);
+            return;
+        }
+        if let Some(t) = timer {
             t.open(pass);
         }
         self.draw_surface_overlays(pass);
+        self.draw_clear_and_effects(pass, timer);
+    }
+
+    /// 半透明区块和半透明特效。
+    pub(in super::super) fn draw_clear_and_effects(
+        &self,
+        pass: &mut RenderPass<'_>,
+        timer: Option<&GpuTimer>,
+    ) {
         let translucent = &self.selection.translucent;
         let has_spaces = !self.spaces.all.is_empty();
         if needs_translucent_bind(translucent.runs.len(), has_spaces) {
             self.bind(pass, &self.active().translucent);
+            self.bind_lite_water(pass);
             if !translucent.runs.is_empty() {
                 batch::record_plan(
                     pass,

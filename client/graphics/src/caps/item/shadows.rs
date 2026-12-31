@@ -1,4 +1,5 @@
-//! 太阳阴影。阴影图的尺寸在 `Tier::shadow_map`，取样次数在 `shaders/top/steps_*.wgsl` 的 `SUN_*`。
+//! 太阳阴影。阴影图的尺寸在 `Tier::shadow_map`，取样次数在 `shaders/top/steps_*.wgsl` 的 `SUN_*`，
+//! 轻量画法的在 `shaders/lite/steps_*.wgsl` 的 `LITE_SHADOW_TAPS`。
 use super::{Ready, Spec, RISING};
 use crate::caps::{Channel, Channels, Item, Level};
 use crate::voxel::effects::Effects;

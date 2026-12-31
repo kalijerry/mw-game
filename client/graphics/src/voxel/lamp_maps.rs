@@ -7,21 +7,23 @@ use super::select::{self, NearFar};
 use super::stained::Stained;
 use super::{lighting, VoxelRenderer};
 use crate::gpu_timer::GpuTimer;
-use crate::pipeline::DEPTH;
 use crate::view::View;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use pick::{Entry, Roster};
 use wgpu::*;
 
-use bindings::bind;
 pub(super) use bindings::Layout;
+use movers::MoverMaps;
 
 mod bindings;
 mod bins;
+mod build;
 mod casters;
+pub(super) mod cluster;
 mod cube;
 mod mode;
+pub(super) mod movers;
 mod pick;
 pub(super) use pick::tint;
 
@@ -63,6 +65,7 @@ struct Face {
 
 pub(super) struct LampMaps {
     layers: Vec<TextureView>,
+    movers: MoverMaps,
     faces: Buffer,
     face_group: BindGroup,
     lamps: Buffer,
@@ -78,85 +81,9 @@ pub(super) struct LampMaps {
 }
 
 impl LampMaps {
-    /// 染色图换新后重建绑定。
-    pub fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
-        self.group = bind(
-            device,
-            layout,
-            (&self.lamps, &self.whole, &self.stained.shown),
-        );
-    }
-
     /// 灯的位置换了记法（渲染原点挪了），图全部重画。
     pub fn forget(&mut self) {
         self.roster = Roster::default();
-    }
-
-    pub fn new(device: &Device, layout: &Layout) -> Self {
-        let texture = device.create_texture(&TextureDescriptor {
-            label: Some("voxel lamp shadow maps"),
-            size: Extent3d {
-                width: EDGE,
-                height: EDGE,
-                depth_or_array_layers: LAMPS as u32 * 6,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: DEPTH,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-        });
-        let view = |base, count, dimension| {
-            texture.create_view(&TextureViewDescriptor {
-                dimension: Some(dimension),
-                base_array_layer: base,
-                array_layer_count: Some(count),
-                ..Default::default()
-            })
-        };
-        let buffer = |label, size| {
-            device.create_buffer(&BufferDescriptor {
-                label: Some(label),
-                size,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            })
-        };
-        let layers = LAMPS as u32 * 6;
-        let faces = buffer("voxel lamp faces", STRIDE * u64::from(layers));
-        let lamps = buffer("voxel lamps", BYTES);
-        let face_group = device.create_bind_group(&BindGroupDescriptor {
-            label: Some("lamp face"),
-            layout: &layout.face,
-            entries: &[BindGroupEntry {
-                binding: 0,
-                resource: BindingResource::Buffer(BufferBinding {
-                    buffer: &faces,
-                    offset: 0,
-                    size: BufferSize::new(STRIDE),
-                }),
-            }],
-        });
-        let whole = view(0, layers, TextureViewDimension::D2Array);
-        let stained = Stained::new(device);
-        let group = bind(device, &layout.maps, (&lamps, &whole, &stained.shown));
-        Self {
-            layers: (0..layers)
-                .map(|k| view(k, 1, TextureViewDimension::D2))
-                .collect(),
-            faces,
-            face_group,
-            lamps,
-            whole,
-            group,
-            beams: None,
-            stained,
-            roster: Roster::default(),
-            order: NearFar::default(),
-            plan: BatchPlan::default(),
-            scratch: select::Scratch::default(),
-        }
     }
 }
 
@@ -164,14 +91,26 @@ impl VoxelRenderer {
     /// 选灯并重画变了的灯影。在 `prepare` 之后、打光之前调用。
     pub(crate) fn draw_lamps(
         &mut self,
+        device: &Device,
         encoder: &mut CommandEncoder,
         eye: Vec3,
         view: &View,
-        lamp_rays: bool,
+        (lamp_rays, movers_on): (bool, bool),
         timer: Option<&GpuTimer>,
     ) {
         let tier = self.tier();
         let wanted = self.effects.has(Effects::LAMP) && self.effects.has(Effects::SHADOW);
+        if movers_on {
+            self.dynamic.split_clusters();
+            self.unseen.split_clusters();
+        }
+        let inputs = movers::inputs(
+            &self.dynamic,
+            &self.unseen,
+            &self.creatures,
+            &self.parts,
+            self.origin.blocks(),
+        );
         let Some(maps) = self.shadow.as_mut().and_then(|s| s.lamps.as_mut()) else {
             return;
         };
@@ -188,9 +127,12 @@ impl VoxelRenderer {
         };
         maps.beams = None;
         if self.effects.has(Effects::LAMP) {
-            if let Some((area, mut table)) =
-                lighting::gather(self.origin, eye, &self.local_lights, &mut self.spaces)
-            {
+            if let Some((area, mut table)) = lighting::gather(
+                self.origin,
+                eye,
+                [&self.local_lights, &self.held_lights, &self.moving_lights],
+                &mut self.spaces,
+            ) {
                 block.local = area;
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(
@@ -205,6 +147,7 @@ impl VoxelRenderer {
             }
         }
         if !wanted {
+            maps.movers.updated = 0;
             bins::record(&block.static_lamps, 0);
             block.upload(&self.queue, &maps.lamps);
             return;
@@ -223,6 +166,20 @@ impl VoxelRenderer {
             .choose_with_view(&self.chunks, eye, &turned, screen);
         {
             mw_trace::zone!("draw.scene.lamps.record");
+            // 本帧画完就有静止图的灯，才能往上叠会动的东西。
+            let lamps: [_; LAMPS] = std::array::from_fn(|slot| {
+                let held = maps.roster.held[slot].as_ref()?;
+                let ready = held.drawn || jobs.iter().any(|job| job.0 == slot);
+                ready.then(|| (Vec3::from(held.lamp.at), f32::from(held.lamp.level) + 1.))
+            });
+            maps.movers.plan(
+                (device, encoder),
+                maps.whole.texture(),
+                &lamps,
+                &turned,
+                Some(&inputs).filter(|_| movers_on),
+            );
+            let mut redrawn = 0u64;
             for (slot, mask) in jobs {
                 let held = maps.roster.held[slot].as_mut().unwrap();
                 let at = Vec3::from(held.lamp.at);
@@ -251,7 +208,8 @@ impl VoxelRenderer {
                         label: Some("lamp shadow"),
                         color_attachments: &[],
                         depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                            view: &maps.layers[first + k],
+                            view: (maps.movers.still_layer(first + k))
+                                .unwrap_or(&maps.layers[first + k]),
                             depth_ops: Some(Operations {
                                 load: LoadOp::Clear(1.),
                                 store: StoreOp::Store,
@@ -267,8 +225,24 @@ impl VoxelRenderer {
                     let offset = (start + STRIDE * k as u64) as u32;
                     pass.set_bind_group(3, &maps.face_group, &[offset]);
                     record_plan(&mut pass, &self.arena, &maps.plan, None);
+                    redrawn |= 1 << (first + k);
                 }
                 held.recorded();
+            }
+            let draw = movers::Draw {
+                inputs: &inputs,
+                pipelines: &self.pipelines,
+                groups: &self.groups,
+                zero_origin: &self.dynamic_origin_group,
+                face: &maps.face_group,
+                stride: STRIDE,
+            };
+            maps.movers
+                .composite(encoder, &maps.layers, redrawn, Some(&draw));
+            if mw_trace::recording() {
+                static MOVED: mw_trace::Site =
+                    mw_trace::Site::new("lamp shadow faces with movers", file!(), line!());
+                mw_trace::plot(&MOVED, f64::from(maps.movers.updated));
             }
         }
         block.lamps = maps.roster.entries();

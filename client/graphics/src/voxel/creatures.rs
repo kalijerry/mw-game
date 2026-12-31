@@ -1,5 +1,6 @@
 //! 合批的生物：每种造型常驻显存，每帧每只只传位置、朝向、受光和关节量，同一种一次画完。
 //! 关节在顶点着色器里转，见 `shaders/creature_pose.wgsl`。实例放在逐实例顶点缓冲里，不占绑定组。
+mod lamp;
 mod stock;
 mod upload;
 

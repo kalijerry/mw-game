@@ -135,7 +135,7 @@ fn baseline_host_degrades_optional_hooks_safely() {
     assert_eq!(host.backend_name(), "stub");
     assert_eq!(host.capabilities(), HostCapabilities::baseline());
     assert_eq!(host.active_tier(), HostShaderTier::Baseline);
-    assert!(!host.is_layered());
+    assert!(!host.needs_smoothing());
     assert!(!host.has_breach_texture());
     assert_eq!(host.upscale_method(), None);
     assert!(!host.generating());

@@ -74,6 +74,7 @@ impl VoxelRenderer {
             dry_hulls: b.dry_hulls,
             geometry: None,
             water: water::Wet::default(),
+            lite_water: Default::default(),
             clear: None,
             clear_failed: false,
             origins: GrowBuffer::from_existing(
@@ -107,6 +108,8 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             local_lights: Vec::new(),
+            held_lights: Vec::new(),
+            moving_lights: Vec::new(),
             split_beam_occlusion: false,
             sky_override: None,
             environment: Default::default(),

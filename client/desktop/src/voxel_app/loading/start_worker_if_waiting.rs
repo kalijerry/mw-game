@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// 标准档以上要体素网格：高档起追踪倒影，标准档的爆炸画面也用它。运行中换档仍走网格的重建入口。
+/// 高档以上要体素网格：追踪倒影和爆炸画面用它。运行中换档仍走网格的重建入口。
 fn needs_grid(tier: Tier) -> bool {
     crate::blast_view::shown_at(tier)
 }
@@ -111,5 +111,5 @@ fn tiers_that_use_the_grid_preload_materials() {
         Tier::High,
         Tier::Top,
     ];
-    assert_eq!(tiers.map(needs_grid), [false, false, true, true, true]);
+    assert_eq!(tiers.map(needs_grid), [false, false, false, true, true]);
 }

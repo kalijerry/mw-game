@@ -43,7 +43,7 @@ fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Reques
 }
 
 /// 要渲染的镜头值。原有的光晕和景深开关在默认样式下走原来的画法，
-/// 这里给中性值；`film` 是分层画法，原有景深只在它上面生效。
+/// 这里给中性值；`film` 是基础档以上的画法，原有景深只在它们上面生效。
 fn lens_settings(shown: &ShownLens, film: bool) -> lens::LensSettings {
     let p = &shown.prefs;
     let glow = shown.glow_strength;
@@ -88,7 +88,7 @@ pub(super) fn stage(gpu: &mut Renderer, settings: &Settings, tier: Tier, forced:
 /// 按设置装好单项画质和镜头，撤销和重置也走这里。没有变化时不重编管线；
 /// 镜头变化不动场景。单项编译失败时返回原因，画面沿用原来的。
 pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Result<bool, String> {
-    let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.layered()));
+    let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
     stage(gpu, settings, tier, forced);
     gpu.set_lens_settings(lens_settings(&settings.shown_lens(), film));

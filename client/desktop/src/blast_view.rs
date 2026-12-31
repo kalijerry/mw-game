@@ -41,12 +41,12 @@ pub fn reset(gpu: &mut Renderer) {
     GENERATION.set(GENERATION.get().wrapping_add(1));
 }
 
-/// 这一档画不画爆炸。画就要体素网格。
+/// 这一档画不画爆炸。烟火画进几何贴图、读体素网格，只有分层画法能画。
 pub(crate) fn shown_at(tier: Tier) -> bool {
-    tier.layered() && tier != Tier::Low
+    tier.layered()
 }
 
-/// 每帧画之前调用：标准档以上装上，别的档撤掉。
+/// 每帧画之前调用：高档以上装上，别的档撤掉。
 pub fn sync(gpu: &mut Renderer) {
     let top = gpu
         .voxels()

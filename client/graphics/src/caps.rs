@@ -15,7 +15,7 @@ pub mod samples;
 mod supply;
 
 pub use channel::{Channel, Channels};
-pub use item::{Item, Ready, Spec};
+pub use item::{Item, Ready, Spec, MOVING_LIGHT_LIMIT};
 pub use level::Level;
 pub use report::{resolve, ItemReport, Reason, Report};
 pub use request::{tier_index, Request};
