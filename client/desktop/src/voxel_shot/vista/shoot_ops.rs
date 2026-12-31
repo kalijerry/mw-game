@@ -116,6 +116,7 @@ pub fn shoot(
     // 机器造型、掉落物和生物也定格在这一刻。
     let last = camera(at, &cubes, (0., 0.));
     crate::moving::Moving::default().draw(&mut gpu, game, &[], &last);
+    super::super::cast::show(&mut gpu, game, at, 0.);
     #[cfg(feature = "reconstruction")]
     if let Some(export) = export {
         return export.run(&mut gpu, &cubes, size);
