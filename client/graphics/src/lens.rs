@@ -1,0 +1,48 @@
+//! 镜头：场景画完之后、界面之前的处理。和画质预设互不影响，默认值不改变现有画面。
+//!
+//! 每步读什么、写什么：
+//!
+//! | 步骤 | 读 | 给出 |
+//! | --- | --- | --- |
+//! | 测光 | 线性颜色 | 1×1 的曝光倍率。只读场景，不读后面任何一步的结果 |
+//! | 景深 | 线性颜色、深度 | 线性颜色 |
+//! | [`Slot::Visibility`] | 深度、日月投影 | 日月各露出几成 |
+//! | [`Slot::Highlights`] | 线性颜色 | 场景里的亮点 |
+//! | [`Slot::Optics`] | 前两步的结果、曝光 | 要叠加的线性光，黑色是没有 |
+//! | 合成 | 以上全部 | 光晕、叠加、曝光、色调映射和暗角，只做这一次 |
+//!
+//! 测光、景深和合成是后处理自己的步骤。三个 [`Slot`] 各装各的，没装或缺输入就跳过。
+//! 没有线性颜色说明画面已经做过色调映射，曝光和光晕这类就不再处理。
+mod basic;
+mod inputs;
+mod report;
+mod slots;
+
+pub use crate::optics::Optics;
+pub use basic::{Basic, Metering, SPECS};
+pub use inputs::{LensGpu, LensInputs, SkySource};
+pub use report::{lens_report, LensReport, LensSpec};
+pub use slots::{LensOutput, LensPass, LensRack, Slot};
+
+use crate::caps::Level;
+
+/// 全部镜头设置。默认值是中性的。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LensSettings {
+    /// 曝光、光晕、景深和暗角。
+    pub basic: Basic,
+    /// 眩光、鬼影和光斑这组。
+    pub optics: Optics,
+    /// 镜头质量，只改采样成本，不改强度。
+    pub quality: Level,
+}
+
+impl Default for LensSettings {
+    fn default() -> Self {
+        Self {
+            basic: Basic::default(),
+            optics: Optics::default(),
+            quality: Level::Top,
+        }
+    }
+}

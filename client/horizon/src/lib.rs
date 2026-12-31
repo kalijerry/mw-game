@@ -14,6 +14,9 @@ mod rings;
 mod textures;
 mod tree;
 
+mod aerial;
+pub use aerial::Aerial;
+
 pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
 pub use rings::{ring_center, RingSampler, Rings};
@@ -66,6 +69,10 @@ pub struct Inbox {
     pub field: Option<Field>,
     /// 新到的外层地形，缺席时沿用上次上传的一份。
     pub rings: Option<Rings>,
+    /// 高空俯瞰的新页表与待上传的增量，缺席时沿用上一次。
+    pub aerial: Option<Aerial>,
+    /// 仅用于高空地表取景的离海高度，缺省时按实际距离投影。
+    pub aerial_height: Option<f32>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
     /// 海面高度，与近处画出来的水面相同。
@@ -94,6 +101,7 @@ pub struct Horizon {
     feed: Feed,
     textures: Textures,
     atlas: rings::Atlas,
+    pages: aerial::Pages,
     uniforms: Buffer,
     pipeline: Option<Pipeline>,
     unsupported: Option<(u32, TextureFormat, bool)>,
@@ -111,6 +119,7 @@ impl Horizon {
             feed,
             textures: Textures::new(device),
             atlas: rings::Atlas::new(device),
+            pages: aerial::Pages::new(device),
             uniforms: device.create_buffer(&BufferDescriptor {
                 label: Some("horizon frame"),
                 size: std::mem::size_of::<Uniforms>() as u64,
@@ -141,7 +150,18 @@ impl Horizon {
         if let Some(rings) = inbox.rings.take() {
             self.atlas.set(queue, rings);
         }
-        let (origin, top) = self.textures.loaded?;
+        if let Some(update) = inbox.aerial.take() {
+            self.pages.set(device, queue, update);
+        }
+        let mut aerial = self.pages.uniform(frame.origin, inbox.sea, frame.eye.y);
+        if aerial[3] > 0. {
+            aerial[3] = inbox.aerial_height.unwrap_or(frame.eye.y - inbox.sea);
+        }
+        // 高空首批地表可以先于近处高度场送到。
+        let (origin, top) = self
+            .textures
+            .loaded
+            .or_else(|| (aerial[3] > 0.).then_some((frame.origin, ABSENT)))?;
         let on_top = matches!(target, Target::Scene);
         let key = (frame.samples, frame.format, on_top);
         if self.unsupported == Some(key) {
@@ -183,6 +203,7 @@ impl Horizon {
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(ABSENT).to_array(),
             rings: self.atlas.uniform(frame.origin, frame.eye.to_array()),
+            aerial,
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;

@@ -10,6 +10,8 @@ use mw_worldgen::trees::{canopy_in, Canopy};
 use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_SURFACE};
 
+mod aerial;
+
 /// 高于这里不长树。
 const TREE_LINE: i64 = 150;
 
