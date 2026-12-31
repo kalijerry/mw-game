@@ -10,12 +10,15 @@
 @group(0) @binding(2) var<uniform> look: Look;
 @group(0) @binding(3) var glow: texture_2d<f32>;
 @group(0) @binding(4) var exposure: texture_2d<f32>;
+@group(0) @binding(5) var light: texture_2d<f32>; // 叠加的线性光，没有时是黑的
 
 struct Look {
     bloom: f32,    // 光晕强度，0 关闭
     adapt: f32,    // 这一帧向新曝光靠多少，1 为立刻到位
     metering: f32, // 0 时曝光恒为 1
     film: f32,     // 1 是最高档的写法，见 `film_curve`
+    gain: f32,     // 曝光补偿的倍率，1 为不补偿
+    vignette: f32, // 暗角强度，0 关闭
 }
 
 override to_linear: bool = false;
@@ -42,6 +45,12 @@ struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
 @vertex fn vs(@builtin(vertex_index) k: u32) -> Out {
     let p = vec2(f32((k << 1u) & 2u), f32(k & 2u));
     return Out(vec4(p.x * 2. - 1., 1. - p.y * 2., 0., 1.), p);
+}
+
+/// 暗角在这一点保留几成：中间为 1，四角为 1 减强度。
+fn edge(uv: vec2<f32>) -> f32 {
+    let d = uv - 0.5;
+    return 1. - look.vignette * smoothstep(0.15, 1., 2. * dot(d, d));
 }
 
 fn film() -> bool { return look.film > 0.5; }
@@ -138,21 +147,28 @@ fn bright(c: vec3<f32>) -> vec3<f32> {
 @fragment fn finish(i: Out) -> @location(0) vec4<f32> {
     var c = max(textureSampleLevel(image, smooth_sampler, i.uv, 0.).rgb, vec3(0.));
     let spread = textureSampleLevel(glow, smooth_sampler, i.uv, 0.).rgb;
-    let seen = textureLoad(exposure, vec2(0), 0).r;
+    let seen = textureLoad(exposure, vec2(0), 0).r * look.gain;
+    let added = textureSampleLevel(light, smooth_sampler, i.uv, 0.).rgb;
     if film() {
         // 光晕是五级之和，取平均；散出去的光从原处扣掉，整幅画面不会变亮。
         if look.bloom > 0. { c = mix(c, spread / 5., look.bloom * 0.12); }
-        let y = film_curve(c * seen);
+        let y = film_curve((c + added) * seen);
         // 不到一级的三角分布噪声，消掉夜空和雾里的色带。
         let at = vec2<u32>(i.clip.xy);
         let grain = (noise(at, 1u) + noise(at, 2u) - 1.) / 255.;
-        let shown = clamp(pow(y, vec3(1. / 2.2)) + grain, vec3(0.), vec3(1.));
+        let shown = clamp(pow(y, vec3(1. / 2.2)) + grain, vec3(0.), vec3(1.)) * edge(i.uv);
         return vec4(select(shown, pow(shown, vec3(2.2)), to_linear), 1.);
     }
     c += spread * look.bloom;
-    c *= seen;
+    c = (c + added) * seen;
     // 与 `voxel/shaders/frame.wgsl` 的 `untone` 互逆：曝光为 1、没有光晕时画面不变。
-    let shown = sqrt(1. - exp(-c * 1.25));
+    let shown = sqrt(1. - exp(-c * 1.25)) * edge(i.uv);
     if to_linear { return vec4(pow(shown, vec3(2.2)), 1.); }
     return vec4(shown, 1.);
+}
+
+/// 画面没有走后处理时单独压暗四周：按混合状态乘到窗口上。
+@fragment fn frame_edge(i: Out) -> @location(0) vec4<f32> {
+    let keep = edge(i.uv);
+    return vec4(vec3(select(keep, pow(keep, 2.2), to_linear)), 1.);
 }

@@ -53,36 +53,43 @@ fn blurs(s: &LensSettings) -> bool {
     s.basic.depth_of_field != DepthBlur::Off
 }
 
-/// 这一组各项的说明。接上实现后把那一项的 `ready` 改成真。
+/// 这一组各项的说明。实现见后处理。
 pub const SPECS: [LensSpec; 7] = [
     LensSpec {
         on: |s| s.basic.exposure != 0.,
+        ready: true,
         ..LensSpec::planned("exposure_compensation", LINEAR)
     },
     LensSpec {
         on: |s| s.basic.glow > 0.,
+        ready: true,
         ..LensSpec::planned("glow_strength", LINEAR)
     },
     LensSpec {
         on: blurs,
+        ready: true,
         ..LensSpec::planned("depth_of_field", FOCUS)
     },
     LensSpec {
         on: |s| s.basic.focus_distance.is_some(),
         first: Some(("depth_of_field", blurs)),
+        ready: true,
         ..LensSpec::planned("focus_distance", FOCUS)
     },
     LensSpec {
         on: |s| s.basic.blur_amount != 1.,
         first: Some(("depth_of_field", blurs)),
+        ready: true,
         ..LensSpec::planned("blur_amount", FOCUS)
     },
     LensSpec {
         on: |s| s.basic.vignette > 0.,
+        ready: true,
         ..LensSpec::planned("vignette", Channels::NONE)
     },
     LensSpec {
         on: |s| s.quality != LensSettings::default().quality,
+        ready: true,
         ..LensSpec::planned("lens_quality", Channels::NONE)
     },
 ];

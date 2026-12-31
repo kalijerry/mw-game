@@ -213,7 +213,7 @@ impl VoxelRenderer {
             waves.update(&self.queue, encoder, seconds);
         }
         // 关掉水面效果时着色器不用倒影，也就不画。
-        let hidden = idle || !self.effects.has(Effects::WATER);
+        let hidden = idle || !self.shown().has(Effects::WATER);
         let planar = &mut water.planar;
         if planar.prepare(self, device, color, (view, eye), hidden) {
             let maps = (waves, &water.behind, &water.planar);
