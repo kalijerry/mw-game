@@ -22,12 +22,16 @@ fn shade_centre() -> vec2<f32> {
     let at = shade_centre() + s.ndc * vec2(1., -1.) * SHADE_REACH;
     let stride = min((MASS_TOP - CLOUD_LOW) / g.sun.y, 1300.) / f32(STEPS);
     var depth = 0.;
+    // 整段路用一处天气。
+    weather_over(at + g.sun.xz * (0.5 * f32(STEPS) * stride));
     for (var k = 0; k < STEPS; k++) {
         let p = vec3(at.x, CLOUD_LOW + cloud_lift(), at.y) + g.sun.xyz * ((f32(k) + 0.5) * stride);
         depth += mass_density(p, mass_cover(p.xz), stride) * stride;
     }
     // 云里散射出来的光仍有一些往下走，云影不是全黑。
-    let t = max(exp(-depth * CLOUD_THICK), 0.14 * exp(-depth * CLOUD_THICK * 0.12));
+    var t = max(exp(-depth * CLOUD_THICK), 0.14 * exp(-depth * CLOUD_THICK * 0.12));
+    // 日光穿过中云会柔和一点。
+    if layered_sky() { t *= exp(-mid_shadow(at) * 0.6); }
     return vec4(t, 0., 0., 1.);
 }
 

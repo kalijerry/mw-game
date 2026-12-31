@@ -110,10 +110,10 @@ pub(super) fn settle_scene(stage: &mut Stage, gpu: &mut Renderer) -> Result<(), 
 }
 
 fn load(stage: &mut Stage, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
-    settle_scene(stage, gpu)?;
-    // 挑光照时临时换个时刻看，不改机位。
+    // 挑光照时临时换个时刻看，不改机位。先定时刻再加载：视距大的景观加载完以后，换时刻会等到超时。
     let hours = std::env::var("MW_HOURS").ok().and_then(|v| v.parse().ok());
-    stage.sky(hours.unwrap_or(at.hours), at.weather)
+    stage.sky(hours.unwrap_or(at.hours), at.weather)?;
+    settle_scene(stage, gpu)
 }
 
 pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), String> {

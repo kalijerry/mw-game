@@ -51,6 +51,7 @@ impl Stage {
     ) -> Result<Self, String> {
         let mut gpu = Renderer::offscreen(SIZE, compat)?;
         gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+        crate::air::apply(&mut gpu);
         gpu.time_of_day = time;
         let cfg = StreamConfig {
             radius_h: 18,

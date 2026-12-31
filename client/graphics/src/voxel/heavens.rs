@@ -3,14 +3,17 @@
 use super::VoxelRenderer;
 use block::Block;
 use glam::Vec3;
-use mw_scene::voxel::atmosphere::{Atmosphere, CLEAR_SIZE, SPREAD_SIZE};
-use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::atmosphere::Atmosphere;
+use mw_scene::voxel::daylight::{AirModel, Daylight};
 use mw_scene::voxel::environment::EnvironmentPack;
 use mw_scene::voxel::sky::SkyState;
-use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::*;
 
 mod block;
+mod paint;
+use paint::Painter;
+#[cfg(test)]
+pub(super) use paint::PHYSICAL_SHADER;
 
 const PANORAMA: TextureFormat = TextureFormat::Rgba16Float;
 const SIZE: [u32; 2] = [256, 128];
@@ -23,16 +26,16 @@ const FIRST: u32 = 2;
 /// 方向变化小于它（弧度）时颜色和全景沿用上次的结果。
 const STILL: f32 = 0.0004;
 
-struct Painter {
-    pipeline: RenderPipeline,
-    group: BindGroup,
-}
-
 pub(super) struct Heavens {
     block: Buffer,
     panorama: TextureView,
     sampler: Sampler,
     painter: Option<Painter>,
+    /// 物理大气的全景管线，选了它且是最高档时才建。
+    physical: Option<Painter>,
+    wanted: AirModel,
+    /// 最高档画不画分层的新云。
+    layered_sky: bool,
     now: Option<(SkyState, Daylight, EnvironmentPack)>,
     /// 颜色换过了，全景还没重画。
     stale: bool,
@@ -105,6 +108,9 @@ impl Heavens {
                 ..Default::default()
             }),
             painter: None,
+            physical: None,
+            wanted: AirModel::default(),
+            layered_sky: false,
             now: None,
             stale: true,
         }
@@ -127,7 +133,19 @@ impl Heavens {
     }
 
     /// 算出这一刻的光。返回给其余着色器用的天空状态：太阳方向换成投影子的主光，颜色取自大气。
-    pub fn update(&mut self, queue: &Queue, sky: &SkyState, env: &EnvironmentPack) -> SkyState {
+    /// `top` 是这一帧是否用内置最高档。
+    pub fn update(
+        &mut self,
+        queue: &Queue,
+        sky: &SkyState,
+        env: &EnvironmentPack,
+        top: bool,
+    ) -> SkyState {
+        let model = if top && self.physical.is_some() {
+            self.wanted
+        } else {
+            AirModel::Tuned
+        };
         let near = |old: &SkyState, old_env: &EnvironmentPack| {
             let turned = Vec3::from(old.sun_dir).distance(Vec3::from(sky.sun_dir));
             turned < STILL
@@ -139,16 +157,16 @@ impl Heavens {
         if !self
             .now
             .as_ref()
-            .is_some_and(|(old, _, old_env)| near(old, old_env))
+            .is_some_and(|(old, day, old_env)| day.model == model && near(old, old_env))
         {
             mw_trace::zone!("draw.scene.daylight");
-            self.now = Some((*sky, Daylight::of(sky), *env));
+            self.now = Some((*sky, Daylight::of_air(sky, model), *env));
             self.stale = true;
         }
         // 太阳一格一格地挪，云上的亮处和光柱就会一顿一顿，所以方向每帧都换。
         if let Some((_, day, active_env)) = &mut self.now {
             day.turn(sky.sun_dir.into());
-            let block = Block::new(day, sky, active_env);
+            let block = Block::new(day, sky, active_env, top && self.layered_sky);
             queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         }
         let Some((_, day, _)) = &self.now else {
@@ -172,7 +190,10 @@ impl Heavens {
     }
 
     /// 透射率和高次散射只由大气模型决定。天空颜色仍等首帧的太阳方向和天气。
-    pub fn warm(&mut self, device: &Device, queue: &Queue) {
+    pub fn warm(&mut self, device: &Device, queue: &Queue, top: bool) {
+        if top {
+            self.warm_physical(device, queue);
+        }
         if self.painter.is_some() {
             return;
         }
@@ -181,72 +202,10 @@ impl Heavens {
             Atmosphere::shared()
         };
         mw_trace::zone!("load.panorama");
-        match crate::guarded(device, || self.painter(device, queue, air)) {
+        match crate::guarded(device, || paint::tuned(device, queue, &self.block, air)) {
             Ok(painter) => self.painter = Some(painter),
             Err(e) => eprintln!("天空全景不可用，已跳过：{e}"),
         }
-    }
-
-    fn painter(&self, device: &Device, queue: &Queue, air: &Atmosphere) -> Painter {
-        let table = |label, [w, h]: [usize; 2], data: &[Vec3]| {
-            let texels: Vec<[f32; 4]> = data.iter().map(|c| c.extend(1.).to_array()).collect();
-            let descriptor = TextureDescriptor {
-                label: Some(label),
-                size: Extent3d {
-                    width: w as u32,
-                    height: h as u32,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: TextureDimension::D2,
-                format: TextureFormat::Rgba32Float,
-                usage: TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            };
-            let bytes = bytemuck::cast_slice(&texels);
-            device
-                .create_texture_with_data(queue, &descriptor, TextureDataOrder::LayerMajor, bytes)
-                .create_view(&Default::default())
-        };
-        let clear = table("air clear", CLEAR_SIZE, &air.clear);
-        let spread = table("air spread", [SPREAD_SIZE; 2], &air.spread);
-        let module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("sky panorama"),
-            source: ShaderSource::Wgsl(SHADER.into()),
-        });
-        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("sky panorama"),
-            layout: None,
-            vertex: VertexState {
-                module: &module,
-                entry_point: Some("vs"),
-                buffers: &[],
-                compilation_options: Default::default(),
-            },
-            primitive: Default::default(),
-            depth_stencil: None,
-            multisample: Default::default(),
-            fragment: Some(FragmentState {
-                module: &module,
-                entry_point: Some("fs"),
-                targets: &[Some(PANORAMA.into())],
-                compilation_options: Default::default(),
-            }),
-            cache: None,
-            multiview_mask: None,
-        });
-        let entry = |binding, resource| BindGroupEntry { binding, resource };
-        let group = device.create_bind_group(&BindGroupDescriptor {
-            label: Some("sky panorama"),
-            layout: &pipeline.get_bind_group_layout(0),
-            entries: &[
-                entry(0, self.block.as_entire_binding()),
-                entry(1, BindingResource::TextureView(&clear)),
-                entry(2, BindingResource::TextureView(&spread)),
-            ],
-        });
-        Painter { pipeline, group }
     }
 }
 
@@ -258,7 +217,13 @@ impl VoxelRenderer {
             return;
         }
         mw_trace::zone!("draw.scene.panorama");
-        let Some(painter) = &heavens.painter else {
+        let physical = matches!(&heavens.now, Some((_, day, _)) if day.model == AirModel::Physical);
+        let painter = if physical {
+            &heavens.physical
+        } else {
+            &heavens.painter
+        };
+        let Some(painter) = painter else {
             return;
         };
         crate::post::fill(

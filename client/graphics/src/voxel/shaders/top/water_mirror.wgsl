@@ -7,7 +7,12 @@
 // `share` 是这部分倒影占几成，`glow` 是 air_glow 的结果，`lit` 是日月照进雾里几成。
 fn misted(color: vec3<f32>, share: f32, start: vec3<f32>, dir: vec3<f32>, reach: f32, glow: AirGlow, lit: f32) -> vec3<f32> {
     if share <= 0. { return color; }
-    let clear = air_clear(air_way(dir * reach, 1.), start.y);
+    let way = air_way(dir * reach, 1.);
+    if physical() {
+        let t = air_clear_rgb(way, start.y);
+        return color * t + (glow.around + glow.beam * lit) * (1. - t) * share;
+    }
+    let clear = air_clear(way, start.y);
     return color * clear + (glow.around + glow.beam * lit) * (1. - clear) * share;
 }
 
@@ -30,6 +35,9 @@ fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: ve
     let lit = mist_lit(i.world, r) * outside;
     let open = 1. - planar.a;
     var glow = air_glow(r, outside, open);
+    if physical() {
+        glow = scatter_glow(glow, r, outside, open, gas_part(air_way(r * g.range.y, 1.), i.world.y));
+    }
     let dull = gloomy_mist(i.world, r, length(to));
     glow = AirGlow(glow.around * dull, glow.shaded * dull, glow.beam * dull);
     // 洞里看不到天。

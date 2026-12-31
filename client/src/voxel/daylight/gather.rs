@@ -1,7 +1,7 @@
 //! 把天空各个方向的光收成几个系数，着色器查一次就知道朝某个方向的面有多亮。
 
-use super::{EYE_HEIGHT, GAPS, NIGHT};
-use crate::voxel::atmosphere::{sphere, Atmosphere, Body, GROUND, SOIL};
+use super::{GAPS, NIGHT};
+use crate::voxel::atmosphere::{sphere, Body, SOIL};
 use crate::voxel::tint::{luma, overcast_tint};
 use glam::Vec3;
 
@@ -20,10 +20,10 @@ pub(super) fn basis(n: Vec3) -> [f32; 9] {
 }
 
 /// 把整个天空（下半边是反光的地面）收成九个系数，并折算成朝各方向的白面看到的亮度。
-/// `clouds` 是晴天的云有多亮、占天空几成。
+/// `sky` 给某个方向的天空亮度，`direct` 是日月直射到水平地面的和，`clouds` 是晴天的云有多亮、占天空几成。
 pub(super) fn gather(
-    air: &Atmosphere,
-    bodies: &[Body],
+    sky: impl Fn(Vec3) -> Vec3,
+    direct: Vec3,
     main: Body,
     overcast: f32,
     storm: f32,
@@ -33,7 +33,7 @@ pub(super) fn gather(
     let upper: Vec<(Vec3, Vec3)> = sphere(RAYS)
         .filter(|d| d.y > 0.)
         .map(|d| {
-            let bare = air.sky(EYE_HEIGHT, d, bodies, 12) + NIGHT;
+            let bare = sky(d) + NIGHT;
             (d, bare.lerp(bare.max(clouds.0), clouds.1))
         })
         .collect();
@@ -41,10 +41,6 @@ pub(super) fn gather(
         list.iter().map(|(d, c)| *c * d.y).sum::<Vec3>() * (4. / RAYS as f32)
     };
     // 阴天时云把日月和天空的光搅匀，透下来一部分，四面八方一样灰。
-    let direct: Vec3 = bodies
-        .iter()
-        .map(|b| b.light * air.through(GROUND, b.dir.y) * b.dir.y.max(0.))
-        .sum();
     let whole = direct + level(&upper);
     let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2)
         * overcast_tint(main.dir.y)

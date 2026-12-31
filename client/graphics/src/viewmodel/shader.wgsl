@@ -39,6 +39,8 @@ struct Daylight {
     haze: vec4<f32>,
     blush: vec4<f32>,
     sky: array<vec4<f32>, 9>,
+    air: vec4<f32>,
+    air_many: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> hand: Hand;
@@ -132,6 +134,7 @@ fn lamp_light(block: f32) -> vec3<f32> {
 
 // 与 top/sky.wgsl 的 golden、dusk_beam 相同，只是手挨着镜头，压暗得少一些。
 fn golden() -> f32 {
+    if day.air.x > 0.5 { return 0.; }
     return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
 }
 const DUSK_WHITE = vec3(1.30, 0.94, 0.66);

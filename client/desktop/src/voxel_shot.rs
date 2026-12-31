@@ -141,6 +141,7 @@ pub fn run(
     }
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     gpu.set_glow(env::var_os("MW_GLOW").is_some())?;
+    crate::air::apply(&mut gpu);
     gpu.set_depth_blur(depth_blur());
     optics::apply(&mut gpu)?;
     // 缺省只加载一小圈，拍得快；MW_VIEW 换成游戏里的视距和细节距离。

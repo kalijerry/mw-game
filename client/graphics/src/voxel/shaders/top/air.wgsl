@@ -81,7 +81,7 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 高处的空气干净得多，从云上看得清地面。
     let high = mix(1., 0.35, aloft(g.eye_time.y));
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
-    let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
+    let dusk = near_dusk(under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w);
     // 太阳低的阴天朝着光看，近处的雾也亮得看得见，漫过树的边缘。
     let toward = 1.1 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
     let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk)) + toward * (1. - open);
@@ -96,9 +96,7 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
 fn air_clear(ray: Ray, low: f32) -> f32 {
-    let rise = ray.dir.y * ray.reach;
-    let layers = day.mist.y * layer_share(low, rise, day.mist.w) + day.haze.x * layer_share(low, rise, day.haze.y);
-    return exp(-(ray.even + layers * ray.thin) * ray.reach);
+    return exp(-(ray.even + layers_along(ray, low) * ray.thin) * ray.reach);
 }
 
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
@@ -164,7 +162,8 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let dir = ray.dir;
     // 远景不经过打光通道，没有天光可读，按露天算。
     let there = select(max(textureLoad(light_map, p, 0).x, ray.open), 1., depth < 1. && all(textureLoad(albedo_map, p, 0) == vec4(0.)));
-    let glow = air_glow(dir, 1., ray.open);
+    var glow = air_glow(dir, 1., ray.open);
+    if physical() { glow = scatter_glow(glow, dir, 1., ray.open, gas_part(ray, g.eye_time.y)); }
     let grey = day.cloud.w;
     let jitter = air_jitter(cell);
     var light = 0.;
@@ -273,12 +272,12 @@ fn sample_air(at: vec2<f32>, depth: f32, here: f32) -> vec4<f32> {
     let air = sample_air(at.xy, depth, here);
     let to = from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth);
     let ray = air_ray(to, p);
-    let dewy = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w) * (1. - max(burning(), golden()));
-    let veiled = select(NEAR_MIST.x, 0., depth >= 1.) * dewy * (1. - exp(-here / NEAR_MIST.y));
-    let clear = air_clear(ray, g.eye_time.y) * (1. - veiled);
+    var clear = air_clear(ray, g.eye_time.y) * (1. - near_veil(here, depth));
+    var haze = air.rgb * (1. - clear);
+    if physical() { let v = physical_cover(ray, g.eye_time.y, air.rgb); haze = v.rgb; clear = v.a; }
     // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
     let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
-    let mist = air.rgb * (1. - clear) + shaft * rain_shafts(ray, air.a);
+    let mist = haze + shaft * rain_shafts(ray, air.a);
     if depth >= 1. { return vec4(mist, clear); } // 天空像素上的云已经画好了。
     // 加载范围之外的远景不经过打光通道，没有融进过天空，升高后在这里补上；几何贴图在那里是空的。
     var gone = 0.;

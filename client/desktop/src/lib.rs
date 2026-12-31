@@ -6,6 +6,7 @@
 #![cfg_attr(not(feature = "factory"), allow(dead_code, unused_imports))]
 
 mod agent;
+mod air;
 mod audit;
 #[cfg(feature = "factory")]
 mod bee_cubes;

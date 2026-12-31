@@ -40,6 +40,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     let rigs = rig::parse(&read(&file.with_file_name(&scene.rigs))?)?;
     let mut gpu = Renderer::offscreen(scene.size, compat)?;
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    crate::air::apply(&mut gpu);
     let cfg = StreamConfig {
         radius_h: 7,
         radius_v: 3,
