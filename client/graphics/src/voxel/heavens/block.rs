@@ -1,7 +1,7 @@
 //! 着色器读的天光数据块。
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
-use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::daylight::{AirModel, Daylight};
 use mw_scene::voxel::environment::EnvironmentPack;
 use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
@@ -26,6 +26,8 @@ pub(super) struct Block {
     haze: [f32; 4],
     blush: [f32; 4],
     sky: [[f32; 4]; 9],
+    air: [f32; 4],
+    air_many: [f32; 4],
 }
 
 fn tint_linear(base: Vec3, display_rgb: Option<[f32; 3]>) -> Vec3 {
@@ -41,8 +43,9 @@ fn tint_linear(base: Vec3, display_rgb: Option<[f32; 3]>) -> Vec3 {
 }
 
 impl Block {
-    pub fn new(day: &Daylight, sky: &SkyState, env: &EnvironmentPack) -> Self {
-        let mist = Mist::of(sky);
+    /// `layered` 打开分层的新云。
+    pub fn new(day: &Daylight, sky: &SkyState, env: &EnvironmentPack, layered: bool) -> Self {
+        let mist = Mist::of_air(sky, day.model);
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
         // 日落后天色慢慢暗透，星星才出来。
@@ -84,6 +87,13 @@ impl Block {
             ],
             blush: with(day.blush, sky.mood.moon),
             sky: day.sky.map(|c| with(c, 0.)),
+            air: [
+                f32::from(day.model == AirModel::Physical),
+                f32::from(layered),
+                day.dust,
+                0.,
+            ],
+            air_many: with(day.many, 0.),
         }
     }
 }

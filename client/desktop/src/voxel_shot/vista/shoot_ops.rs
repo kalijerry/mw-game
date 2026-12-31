@@ -36,6 +36,7 @@ pub fn shoot(
         crate::global_light::fix(detail);
     }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    crate::air::apply(&mut gpu);
     gpu.set_depth_blur(super::super::depth_blur());
     super::super::optics::apply(&mut gpu)?;
     let cfg = StreamConfig {

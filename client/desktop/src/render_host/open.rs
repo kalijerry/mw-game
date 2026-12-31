@@ -103,7 +103,9 @@ pub(crate) fn open_backend(
     let experiment = std::env::var("MW_EXPERIMENTAL_SR").ok();
     let method = startup_upscale(settings.upscale.method, experiment.as_deref());
     let wake_window = Arc::downgrade(&window);
-    let gpu = Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
+    let mut gpu =
+        Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
+    crate::air::apply(&mut gpu);
     let mut gpu = WindowRenderer::new(gpu);
     gpu.set_waker(move || {
         if let Some(window) = wake_window.upgrade() {

@@ -4,6 +4,7 @@ use crate::stage::Mode;
 use crate::voxel::pack::{Caps, ShaderPack};
 use crate::voxel::{textures::TileSet, VoxelRenderer};
 use crate::Renderer;
+use mw_scene::voxel::daylight::AirModel;
 
 /// 这个包在当前设置下怎么写场景。分层画法固定单采样、写线性亮度；轻量画法单采样，开光晕时才写线性亮度。
 fn mode(caps: Caps, glow: bool) -> Mode {
@@ -133,6 +134,8 @@ impl Renderer {
         self.stage.set_mode(&s.device, &s.queue, kept, passes)?;
         let origin = v.pack_origin.clone();
         v.rebase(self.origin);
+        v.set_air_model(&s.device, self.air_model);
+        v.set_layered_sky(self.layered_sky);
         self.voxel = Some(*v);
         self.voxel_source = source;
         self.begin_voxel_world();
@@ -202,6 +205,22 @@ impl Renderer {
         }
         self.glow = on;
         Ok(())
+    }
+
+    /// 最高档的天空和主光用哪套空气，默认手调的那套；其他档位不受影响。
+    pub fn set_air_model(&mut self, model: AirModel) {
+        self.air_model = model;
+        if let Some(v) = &mut self.voxel {
+            v.set_air_model(&self.screen.device, model);
+        }
+    }
+
+    /// 最高档画不画分层的新云，默认不画；其他档位不受影响。
+    pub fn set_layered_sky(&mut self, on: bool) {
+        self.layered_sky = on;
+        if let Some(v) = &mut self.voxel {
+            v.set_layered_sky(on);
+        }
     }
 
     /// 分层画法（高和最高档）的景深，见 [`DepthBlur`]。默认关，其他档位不受影响。

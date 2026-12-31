@@ -47,6 +47,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
                 include_str!("shaders/top/steps_medium.wgsl"),
             ),
             ("heavens", super::heavens::SHADER),
+            ("heavens physical", super::heavens::PHYSICAL_SHADER),
             ("rain", super::rain::SOURCE),
             ("energy", super::energy::SOURCE),
             ("plume", super::plume::SOURCE),
