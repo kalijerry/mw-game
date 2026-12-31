@@ -47,6 +47,9 @@ pub fn sample_surface_biome(seed: i64, x: Coord, z: Coord, surface_y: Coord) -> 
     let (temp, humid, ocean, special, shore) = sample_fields(seed, x, z);
 
     if surface_y < SEA_LEVEL {
+        if surface_y == SEA_LEVEL - 1 && humid >= 360 {
+            return if temp >= 120 { MangroveSwamp } else { Swamp };
+        }
         return if surface_y <= SEA_LEVEL - 14 {
             DeepOcean
         } else if temp <= -320 || ocean <= -480 {

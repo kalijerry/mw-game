@@ -9,9 +9,10 @@ use crate::hash::{below, hash2_versioned};
 use crate::surface_v2::blocks::{slot, SurfaceBlocksV2};
 use crate::surface_v2::catalog::{sample_surface_biome, SurfaceBiome};
 use crate::surface_v2::features::{
-    place_autumn_poplar, place_coral_reef, place_fallen_log, place_giant_mushroom,
-    place_mangrove_tree, place_pale_oak, FEATURE_REACH, SALT_AUTUMN_POPLAR, SALT_CORAL,
-    SALT_FALLEN_LOG, SALT_GIANT_SHROOM, SALT_MANGROVE, SALT_PALE_OAK,
+    place_autumn_poplar, place_blossom_tree, place_coral_reef, place_fallen_log,
+    place_giant_mushroom, place_mangrove_tree, place_pale_oak, FEATURE_REACH, SALT_AUTUMN_POPLAR,
+    SALT_BLOSSOM_TREE, SALT_CORAL, SALT_FALLEN_LOG, SALT_GIANT_SHROOM, SALT_MANGROVE,
+    SALT_PALE_OAK,
 };
 use crate::surface_v2::ground_detail::decorate_column;
 use crate::surface_v2::{SURFACE_BIOME_VERSION, SURFACE_DECOR_STAGE_NAME};
@@ -52,6 +53,12 @@ impl SurfaceDecorStageV2 {
                         let h = roll(SALT_MANGROVE);
                         if below(h, 1000) < 18 {
                             place_mangrove_tree(ctx, &self.blocks, chunk, (x, y, z), h);
+                        }
+                    }
+                    SurfaceBiome::BlossomGrove if (SEA_LEVEL + 1..=145).contains(&y) => {
+                        let h = roll(SALT_BLOSSOM_TREE);
+                        if below(h, 1000) < 22 {
+                            place_blossom_tree(ctx, &self.blocks, chunk, (x, y, z), h);
                         }
                     }
                     SurfaceBiome::MushroomIsland if (SEA_LEVEL + 1..=145).contains(&y) => {

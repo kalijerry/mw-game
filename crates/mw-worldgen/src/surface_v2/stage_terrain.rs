@@ -24,8 +24,9 @@ pub(crate) const SALT_ICEBERG: u32 = 0xF50;
 /// 珊瑚底斑块盐值。
 pub(crate) const SALT_CORAL_BED: u32 = 0xF5A;
 
-/// 冰山单元边长（格）与扫描半径。
+/// 冰山单元边长（格）、最大半径与扫描半径。
 const ICEBERG_CELL: Coord = 32;
+const ICEBERG_MAX_RAD: Coord = 6;
 const ICEBERG_REACH: Coord = 8;
 
 /// 地表群系 `v2` 地形覆写阶段。
@@ -151,7 +152,7 @@ impl SurfaceBiomeStageV2 {
 
     fn apply_icebergs(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
-        if oy + SIZE <= SEA_LEVEL - 4 || oy > SEA_LEVEL + 16 {
+        if oy + SIZE <= SEA_LEVEL - (ICEBERG_MAX_RAD - 1) || oy > SEA_LEVEL + 16 {
             return;
         }
         let p = ctx.palette;
@@ -240,10 +241,7 @@ impl Stage for FilteredV1TreeStage {
                 let biome = sample_surface_biome(ctx.seed, tree.x, tree.z, tree.base_y);
                 let allow_v1 = matches!(
                     biome,
-                    SurfaceBiome::Savanna
-                        | SurfaceBiome::Jungle
-                        | SurfaceBiome::Swamp
-                        | SurfaceBiome::BlossomGrove
+                    SurfaceBiome::Savanna | SurfaceBiome::Jungle | SurfaceBiome::Swamp
                 );
                 if allow_v1 {
                     crate::trees::grow(ctx, chunk, &tree);
