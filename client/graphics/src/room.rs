@@ -49,7 +49,7 @@ fn lite_fixed(tier: Tier) -> u64 {
 /// 这一档每个窗口像素占的字节。
 fn per_pixel(tier: Tier) -> u64 {
     match tier {
-        Tier::High | Tier::Top => PER_PIXEL,
+        Tier::High | Tier::Top | Tier::Cinema => PER_PIXEL,
         // 标准档的水面另复制一份场景颜色。
         Tier::Medium => LITE_PER_PIXEL + texel(WIDE),
         Tier::Baseline | Tier::Low => LITE_PER_PIXEL,
@@ -68,7 +68,7 @@ const TRIAL: TextureFormat = TextureFormat::Rgba32Float;
 pub fn tier_bytes(tier: Tier, [w, h]: [u32; 2]) -> u64 {
     let (fixed, extra) = match tier {
         Tier::Baseline | Tier::Low | Tier::Medium => (lite_fixed(tier), 0),
-        Tier::High | Tier::Top => (FIXED, PROBES + BLAST),
+        Tier::High | Tier::Top | Tier::Cinema => (FIXED, PROBES + BLAST),
     };
     u64::from(w) * u64::from(h) * per_pixel(tier) + fixed + extra
 }

@@ -63,6 +63,7 @@ impl Sub {
         match self {
             Self::Quality => QUALITY_CELLS,
             Self::Lens => LENS_CELLS,
+            Self::Cinema => super::picture_cinema::CINEMA_CELLS,
         }
     }
 }
@@ -70,6 +71,9 @@ impl Sub {
 impl Pic {
     /// 插在这个控件前面的分区标题键。
     pub(super) const fn header(self) -> Option<&'static str> {
+        if let Some(key) = super::picture_cinema::header(self) {
+            return Some(key);
+        }
         match self {
             Self::Item(QualityItem::Shadows) => Some("picture.group.surface"),
             Self::Item(QualityItem::IndirectLight) => Some("picture.group.light"),
@@ -83,9 +87,13 @@ impl Pic {
 
 /// 语言键里用的控件名。
 pub(super) fn name(pic: Pic) -> &'static str {
+    if let Some(found) = super::picture_cinema::name(pic) {
+        return found;
+    }
     match pic {
         Pic::Open(Sub::Quality) => "open_quality",
         Pic::Open(Sub::Lens) => "open_lens",
+        Pic::Open(Sub::Cinema) => "open_cinema",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",

@@ -21,6 +21,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Shaders),
             Cell::Pic(Pic::Open(Sub::Quality)),
             Cell::Pic(Pic::Open(Sub::Lens)),
+            Cell::Pic(Pic::Open(Sub::Cinema)),
             #[cfg(any(target_os = "windows", target_os = "macos"))]
             Cell::Field(Field::GraphicsBackend),
             Cell::Field(Field::BlockPack),

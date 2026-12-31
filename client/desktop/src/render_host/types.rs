@@ -137,6 +137,8 @@ pub(crate) enum HostShaderTier {
     High,
     /// 最高档。
     Top,
+    /// 影视档。
+    Cinema,
 }
 
 /// 与具体图形后端解耦的超分算法标识。

@@ -55,8 +55,8 @@ pub struct Spec {
     pub key: &'static str,
     /// 只分开和关。
     pub switch: bool,
-    /// 五档预设，依次是最低、低、标准、高、最高。
-    pub preset: [Level; 5],
+    /// 六档预设，依次是最低、低、标准、高、最高、影视。
+    pub preset: [Level; 6],
     /// 开着至少要有的通道。
     pub needs: Channels,
     /// 做到哪一步。做完单独升降后改成 [`Ready::Alone`]。
@@ -110,8 +110,32 @@ impl Item {
 }
 
 /// 由低到高的预设。
-const RISING: [Level; 5] = Level::ALL;
+const RISING: [Level; 6] = Level::ALL;
 /// 高档起才有的预设。
-const TRACED: [Level; 5] = [Level::Off, Level::Off, Level::Off, Level::High, Level::Top];
-/// 最高档才有的预设。
-const TOP_ONLY: [Level; 5] = [Level::Off, Level::Off, Level::Off, Level::Off, Level::Top];
+const TRACED: [Level; 6] = [
+    Level::Off,
+    Level::Off,
+    Level::Off,
+    Level::High,
+    Level::Top,
+    Level::Cinema,
+];
+/// 最高档起开启的二值开关预设。
+const TOP_ONLY: [Level; 6] = [
+    Level::Off,
+    Level::Off,
+    Level::Off,
+    Level::Off,
+    Level::Top,
+    Level::Top,
+];
+/// 仅第六档「影视」默认开启的预设（供 #7209–#7217 新效果使用）。
+#[allow(dead_code)]
+pub(super) const CINEMA_ONLY: [Level; 6] = [
+    Level::Off,
+    Level::Off,
+    Level::Off,
+    Level::Off,
+    Level::Off,
+    Level::Cinema,
+];

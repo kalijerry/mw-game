@@ -47,19 +47,21 @@ pub(super) fn set_knob(k: Knob, v: f32, s: &mut Settings) {
     }
 }
 
-const LEVELS: [QualityLevel; 5] = [
+const LEVELS: [QualityLevel; 6] = [
     QualityLevel::Off,
     QualityLevel::Low,
     QualityLevel::Medium,
     QualityLevel::High,
     QualityLevel::Top,
+    QualityLevel::Cinema,
 ];
-const LEVEL_KEYS: [&str; 5] = [
+const LEVEL_KEYS: [&str; 6] = [
     "picture.level.off",
     "picture.level.low",
     "picture.level.medium",
     "picture.level.high",
     "picture.level.top",
+    "picture.level.cinema",
 ];
 const STYLES: [LensStyle; 4] = [
     LensStyle::Clear,
@@ -111,8 +113,8 @@ pub(super) fn choices(pic: Pic, s: &Settings) -> Option<(&'static [&'static str]
 
 pub(super) fn choose(pic: Pic, n: usize, s: &mut Settings) {
     match pic {
-        Pic::Item(i) => s.set_quality(i, LEVELS[n.min(4)]),
-        Pic::Knob(Knob::Quality) => s.lens.lens_quality = LEVELS[(n + 1).min(4)],
+        Pic::Item(i) => s.set_quality(i, LEVELS[n.min(5)]),
+        Pic::Knob(Knob::Quality) => s.lens.lens_quality = LEVELS[(n + 1).min(5)],
         Pic::Knob(Knob::Style) => s.set_lens_style(STYLES[n.min(3)]),
         Pic::Knob(Knob::Depth) => s.set_depth_mode(DEPTHS[n.min(2)]),
         _ => {}

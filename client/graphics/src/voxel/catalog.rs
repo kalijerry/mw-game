@@ -9,6 +9,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
         Tier::Medium,
         Tier::High,
         Tier::Top,
+        Tier::Cinema,
     ]
     .into_iter()
     .map(ShaderPack::builtin_for)
@@ -45,6 +46,10 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             (
                 "steps_medium",
                 include_str!("shaders/top/steps_medium.wgsl"),
+            ),
+            (
+                "steps_cinema",
+                include_str!("shaders/top/steps_cinema.wgsl"),
             ),
             ("heavens", super::heavens::SHADER),
             ("heavens physical", super::heavens::PHYSICAL_SHADER),

@@ -66,7 +66,8 @@ impl PackSupply {
                 (Ready::Planned, _) | (_, Path::Basic | Path::External) => Level::Off,
                 (Ready::WithTier, _) => spec.preset[tier_index(tier)],
                 (Ready::Alone, Path::Lite) => spec.lite,
-                (Ready::Alone, Path::Layered) => Level::Top,
+                (Ready::Alone, Path::Layered) if spec.switch => Level::Top,
+                (Ready::Alone, Path::Layered) => Level::Cinema,
             };
             let able = channels.lacks(spec.needs).is_none();
             let level = if able { level } else { Level::Off };

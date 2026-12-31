@@ -131,3 +131,4 @@ pub const BUILTIN_LOW: &str = lite_with!("../shaders/lite/steps_low.wgsl");
 pub const BUILTIN_MEDIUM: &str = lite_with!("../shaders/lite/steps_medium.wgsl");
 pub const BUILTIN_HIGH: &str = layered_with!("../shaders/top/steps_high.wgsl");
 pub const BUILTIN_TOP: &str = layered_with!("../shaders/top/steps_top.wgsl");
+pub const BUILTIN_CINEMA: &str = layered_with!("../shaders/top/steps_cinema.wgsl");

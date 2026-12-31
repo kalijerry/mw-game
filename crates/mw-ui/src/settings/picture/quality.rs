@@ -57,6 +57,8 @@ pub enum QualityLevel {
     High,
     /// 最高。
     Top,
+    /// 影视。
+    Cinema,
 }
 
 /// 单项覆盖，只记和预设不同的项。
@@ -72,11 +74,12 @@ pub fn preset_level(tier: ShaderTier, item: QualityItem) -> QualityLevel {
         ShaderTier::Medium => L::Medium,
         ShaderTier::High => L::High,
         ShaderTier::Top => L::Top,
+        ShaderTier::Cinema => L::Cinema,
     };
     match item {
         I::Shadows | I::CloudsFog | I::Water | I::MaterialDetail => same,
         I::VoxelReflection | I::LampShadows | I::IndirectLight if same >= L::High => same,
-        I::HandLight | I::ActorShadows if same == L::Top => same,
+        I::HandLight | I::ActorShadows if same >= L::Top => L::Top,
         _ => L::Off,
     }
 }
