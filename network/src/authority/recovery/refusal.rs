@@ -201,7 +201,7 @@ impl Refusal {
     ) -> anyhow::Error {
         match (&reject, views.eye(player), target) {
             (Reject::OutOfReach, Some(eye), Some(pos)) => {
-                Self::cell(eye, pos, views.reach(player)).into()
+                Self::cell(eye, pos, views.block_op_reach(player)).into()
             }
             _ => reject.into(),
         }

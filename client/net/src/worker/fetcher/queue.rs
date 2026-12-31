@@ -115,7 +115,16 @@ impl Queue {
             return Vec::new();
         };
         let mut wanted = std::mem::take(&mut self.wanted);
-        wanted.retain(|&p| self.in_client_reach(p) || self.in_server_reach(p));
+        let mut gone = Vec::new();
+        wanted.retain(|&p| {
+            let keep = self.in_any_reach(p);
+            if !keep {
+                gone.push(p);
+            }
+            keep
+        });
+        // 走远了不再要的也交给诊断表撤掉，免得录制里一直显示“已请求”。
+        self.dropped.append(&mut gone);
         let far = |p: &ChunkPos| {
             let d = [p.x - c.x, p.y - c.y, p.z - c.z].map(i64::from);
             (d[0] * d[0] + d[1] * d[1] + d[2] * d[2], d)
