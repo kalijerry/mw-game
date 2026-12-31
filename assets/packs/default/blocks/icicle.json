@@ -1,0 +1,13 @@
+{
+  "base:icicle": {
+    "faces": {
+      "all": "ice"
+    },
+    "inside": {
+      "cloudy": 0.25,
+      "tint": "#cceeff"
+    },
+    "model": "faces",
+    "render": "translucent"
+  }
+}

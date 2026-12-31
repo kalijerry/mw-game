@@ -1,0 +1,8 @@
+{
+  "base:soul_shale": {
+    "faces": {
+      "all": "deep_stone"
+    },
+    "model": "faces"
+  }
+}

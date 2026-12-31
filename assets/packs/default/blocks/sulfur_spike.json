@@ -1,0 +1,12 @@
+{
+  "base:sulfur_spike": {
+    "faces": {
+      "all": "ore_sulfur"
+    },
+    "light": {
+      "color": "#bbee44",
+      "level": 3
+    },
+    "model": "faces"
+  }
+}

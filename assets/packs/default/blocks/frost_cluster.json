@@ -1,0 +1,11 @@
+{
+  "base:frost_cluster": {
+    "light": {
+      "color": "#77e8ff",
+      "level": 9
+    },
+    "model": "cross",
+    "render": "cutout",
+    "texture": "ice_bloom"
+  }
+}

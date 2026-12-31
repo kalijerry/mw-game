@@ -1,0 +1,8 @@
+{
+  "base:smooth_basalt": {
+    "faces": {
+      "all": "cooled_basalt"
+    },
+    "model": "faces"
+  }
+}

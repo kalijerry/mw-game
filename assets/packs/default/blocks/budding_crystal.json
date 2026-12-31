@@ -1,0 +1,8 @@
+{
+  "base:budding_crystal": {
+    "faces": {
+      "all": "vault_crystal_chiseled"
+    },
+    "model": "faces"
+  }
+}

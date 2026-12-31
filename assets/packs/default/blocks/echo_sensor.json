@@ -1,0 +1,12 @@
+{
+  "base:echo_sensor": {
+    "faces": {
+      "all": "deep_stone"
+    },
+    "light": {
+      "color": "#33cccc",
+      "level": 2
+    },
+    "model": "faces"
+  }
+}

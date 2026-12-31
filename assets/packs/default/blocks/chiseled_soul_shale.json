@@ -1,0 +1,8 @@
+{
+  "base:chiseled_soul_shale": {
+    "faces": {
+      "all": "vault_crystal_ribbed"
+    },
+    "model": "faces"
+  }
+}

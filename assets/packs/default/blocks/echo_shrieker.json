@@ -1,0 +1,12 @@
+{
+  "base:echo_shrieker": {
+    "faces": {
+      "all": "basalt"
+    },
+    "light": {
+      "color": "#33cccc",
+      "level": 2
+    },
+    "model": "faces"
+  }
+}

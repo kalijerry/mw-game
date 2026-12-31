@@ -1,0 +1,12 @@
+{
+  "base:potent_sulfur": {
+    "faces": {
+      "all": "ore_sulfur"
+    },
+    "light": {
+      "color": "#99dd22",
+      "level": 4
+    },
+    "model": "faces"
+  }
+}

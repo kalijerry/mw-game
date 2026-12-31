@@ -1,0 +1,11 @@
+{
+  "base:spore_blossom": {
+    "light": {
+      "color": "#99ee88",
+      "level": 3
+    },
+    "model": "cross",
+    "render": "cutout",
+    "texture": "spore_bulb"
+  }
+}

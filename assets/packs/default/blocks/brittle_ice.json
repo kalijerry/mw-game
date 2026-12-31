@@ -1,0 +1,13 @@
+{
+  "base:brittle_ice": {
+    "faces": {
+      "all": "pack_ice"
+    },
+    "inside": {
+      "cloudy": 0.6,
+      "tint": "#d8f0ff"
+    },
+    "model": "faces",
+    "render": "translucent"
+  }
+}
