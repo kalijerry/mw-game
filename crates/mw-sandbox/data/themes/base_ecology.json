@@ -1,0 +1,186 @@
+{
+ "items": [
+  {
+   "key": "raw_meat",
+   "name": "生肉",
+   "icon": "raw_meat",
+   "category": "other",
+   "max_stack": 64,
+   "color": 12211292,
+   "food": {
+    "satiety": 3,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "egg",
+   "name": "鸡蛋",
+   "icon": "egg",
+   "category": "other",
+   "max_stack": 16,
+   "color": 15326668
+  },
+  {
+   "key": "cooked_egg",
+   "name": "煎蛋",
+   "icon": "cooked_egg",
+   "category": "other",
+   "max_stack": 64,
+   "color": 15984018,
+   "food": {
+    "satiety": 5,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "stasis_bloom",
+   "name": "停长金花",
+   "icon": "bloom_gold",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15912780
+  },
+  {
+   "key": "leash",
+   "name": "拴绳",
+   "icon": "rope",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 10058824
+  },
+  {
+   "key": "snowball",
+   "name": "雪球",
+   "icon": "snow",
+   "category": "material",
+   "max_stack": 16,
+   "color": 15267326
+  }
+ ],
+ "recipes": [
+  {
+   "id": "stasis_bloom",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GFG",
+    "GGG"
+   ],
+   "key": {
+    "G": "gold_nugget",
+    "F": "bloom_gold"
+   },
+   "output": {
+    "item": "stasis_bloom",
+    "count": 1
+   }
+  },
+  {
+   "id": "name_tag_craft",
+   "station": "hand",
+   "shapeless": [
+    "paper",
+    "gold_nugget"
+   ],
+   "output": {
+    "item": "name_tag",
+    "count": 1
+   }
+  },
+  {
+   "id": "leash",
+   "station": "workbench",
+   "shape": [
+    "FF ",
+    "FF ",
+    "  F"
+   ],
+   "key": {
+    "F": "fiber"
+   },
+   "output": {
+    "item": "leash",
+    "count": 2
+   }
+  },
+  {
+   "id": "snowball",
+   "station": "hand",
+   "shapeless": [
+    "snow"
+   ],
+   "output": {
+    "item": "snowball",
+    "count": 4
+   }
+  },
+  {
+   "id": "cooked_egg",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "egg",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "cooked_egg",
+    "count": 1
+   }
+  },
+  {
+   "id": "roast_meat_furnace",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "raw_meat",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "roast_meat",
+    "count": 1
+   }
+  },
+  {
+   "id": "smoked_meat",
+   "station": "smoker",
+   "inputs": [
+    {
+     "item": "raw_meat",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "smoked_meat",
+    "count": 1
+   }
+  },
+  {
+   "id": "salted_meat",
+   "station": "hand",
+   "shapeless": [
+    "raw_meat",
+    "specialty_snow_salt"
+   ],
+   "output": {
+    "item": "salted_meat",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {
+  "raw_meat": "由纯底座陆生动物或牲畜掉落",
+  "egg": "由庭院羽禽定时产出或击杀掉落"
+ }
+}

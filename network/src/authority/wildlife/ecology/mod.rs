@@ -2,7 +2,10 @@
 //! 所有时间均为游戏毫秒，状态经 `authority-base-ecology` 域落盘；空世界不写额外字节。
 
 mod ai;
+mod attack;
 mod care;
+mod farm;
+mod fence;
 mod interact;
 pub(super) mod rules;
 mod spawn;
@@ -10,9 +13,18 @@ mod step;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_farm;
+#[cfg(test)]
 mod tests_spawn;
+#[cfg(test)]
+mod tests_throw;
+mod throw;
+pub(in crate::authority) mod wire;
+mod wool;
 
-pub(in crate::authority) use interact::{try_attack, try_tend};
+pub(in crate::authority) use attack::try_attack;
+pub(in crate::authority) use fence::plan_fence_use;
+pub(in crate::authority) use interact::try_tend;
 #[allow(unused_imports)]
 pub(in crate::authority) use rules::{
     accepts_base_breed_item, baby_spec, base_actor_spec, despawn_decision, dist_sq_mm,
@@ -22,6 +34,8 @@ pub(in crate::authority) use rules::{
     MAX_BASE_NIGHT_MOBS, MAX_BASE_PASSIVE_ANIMALS, MAX_NAME_TAG_CHARS, NAME_TAG_ITEM,
     SOFT_DESPAWN_IDLE_MS, SPAWN_INTERVAL_MS, SPAWN_MIN_DIST_MM, STASIS_BLOOM_ITEM,
 };
+pub(in crate::authority) use throw::{apply_throw, plan_throw, ThrownKind};
+pub use wire::EcoActorMeta;
 
 use super::super::combat::MobHit;
 use super::base_ecology::{night_mob_spec, passive_animal_spec};
@@ -78,6 +92,18 @@ pub(in crate::authority) struct AnimalRecord {
     /// 最近一次在 32 格内被玩家看见的游戏时刻（毫秒）。
     #[serde(default)]
     pub last_seen_near_ms: u64,
+    /// 绵羊是否已被剪毛。
+    #[serde(default)]
+    pub sheared: bool,
+    /// 绵羊毛色色板编号（0..=15，对应 `WOOL_ITEMS`）。
+    #[serde(default)]
+    pub wool_color: u8,
+    /// 被剪毛绵羊最早可吃草再生羊毛的游戏时刻（毫秒）。
+    #[serde(default)]
+    pub regrow_at_ms: Option<u64>,
+    /// 成年母鸡下次下蛋的游戏时刻（毫秒）。
+    #[serde(default)]
+    pub next_egg_ms: Option<u64>,
 }
 
 /// 枯骨射手飞行中的确定性远程投射记录。
@@ -108,6 +134,12 @@ pub(in crate::authority) struct EcologyHost {
     pub next_spawn_ms: u64,
     /// 确定性刷怪序号计数器。
     pub spawn_counter: u64,
+    /// 确定性投掷序号计数器（鸡蛋孵化判定）。
+    #[serde(default)]
+    pub throw_counter: u64,
+    /// 确定性下蛋计时序号计数器。
+    #[serde(default)]
+    pub egg_seq: u64,
     /// 以生物编号为键的生态记录。
     pub records: BTreeMap<u64, AnimalRecord>,
     /// 在途远程投射记录。
@@ -191,6 +223,10 @@ impl EcologyHost {
                 attack_ready_ms: now_ms,
                 fuse_started_ms: None,
                 last_seen_near_ms: now_ms,
+                sheared: false,
+                wool_color: 0,
+                regrow_at_ms: None,
+                next_egg_ms: None,
             },
         );
         self.rev = self.rev.wrapping_add(1);

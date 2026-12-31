@@ -20,8 +20,15 @@ const LIVESTOCK_KINDS: [&str; 3] = [
     "base:animal_fleece",
 ];
 const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
-const BASE_PASSIVE_KINDS: [&str; 3] = ["base:meadow_sheep", "base:ridge_boar", "base:farm_fowl"];
-const BASE_TEND_ITEMS: [&str; 14] = [
+const BASE_PASSIVE_KINDS: [&str; 4] = [
+    "base:meadow_cow",
+    "base:meadow_sheep",
+    "base:ridge_boar",
+    "base:farm_fowl",
+];
+const BASE_TEND_ITEMS: [&str; 16] = [
+    "bucket",
+    "shears",
     "stasis_bloom",
     "name_tag",
     "leash",
@@ -39,12 +46,13 @@ const BASE_TEND_ITEMS: [&str; 14] = [
 ];
 
 /// 可近战的生物种类：战斗包敌怪、畜牧包牲畜、纯底座生态生物与底座主线敌怪/首领；野生动物与工作犬按 `base:fauna_` 前缀认。
-const TARGET_KINDS: [&str; 17] = [
+const TARGET_KINDS: [&str; 18] = [
     "base:animal_dairy",
     "base:animal_fowl",
     "base:animal_fleece",
     "base:bone_archer",
     "base:farm_fowl",
+    "base:meadow_cow",
     "base:meadow_sheep",
     "base:mob_wanderer",
     "base:mob_wanderer_ranged",

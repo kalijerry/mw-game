@@ -68,7 +68,7 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         },
         tile_block: "base:sanctum_brick",
     });
-    // 纯底座生态 6 物种（规格与服务端 `network/src/authority/wildlife/ecology/rules.rs` 一致）。
+    // 纯底座生态 7 物种（规格与服务端 `network/src/authority/wildlife/ecology/rules.rs` 一致）。
     for (kind, hw, h, speed, residency, tile_block) in [
         (
             "base:bone_archer",
@@ -85,6 +85,14 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
             2_100,
             mw_runtime::Residency::Persistent,
             "base:sand",
+        ),
+        (
+            "base:meadow_cow",
+            450,
+            1_400,
+            1_900,
+            mw_runtime::Residency::Persistent,
+            "base:clay",
         ),
         (
             "base:meadow_sheep",

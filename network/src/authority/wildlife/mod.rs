@@ -73,6 +73,7 @@ use std::collections::BTreeSet;
 use streams::{runtime_chunk, Streams};
 
 pub use client::{WildActor, WildlifeClient, WildlifeView};
+pub use ecology::EcoActorMeta;
 pub(super) use wire::Query;
 pub(crate) const REQUEST: &[u8; 4] = b"MWE1";
 
