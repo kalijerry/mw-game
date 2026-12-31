@@ -109,3 +109,12 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
     // 吸收，加上被散射回来的天光和阳光。
     return seen * exp(-base.extinct * (path + above)) + base.glow * filled_in(base.extinct, path);
 }
+
+// 关掉水面效果时没有反光，浅水只剩很淡的吸收，看着像干河床：在水底上盖一层平的水色。
+const PLAIN_BODY = vec3(0.022, 0.110, 0.170);
+const PLAIN_COVER = 0.6;
+
+fn plain_water(i: Water, under: vec3<f32>) -> vec3<f32> {
+    let lit = received(i.world, i.facing, vec4(i.light, 0., 0.), 1.);
+    return mix(under, PLAIN_BODY * tone_of(water_of(i).yzw) * lit, PLAIN_COVER);
+}
