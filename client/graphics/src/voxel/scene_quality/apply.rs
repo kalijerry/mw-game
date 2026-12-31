@@ -31,7 +31,7 @@ impl VoxelRenderer {
         pack: ShaderPack,
     ) -> Result<(), String> {
         let (old, new) = (self.pack.scene, pack.scene);
-        let has_far = pack.caps().far_shadow && new.casts_sun();
+        let has_far = new.far_shadow(pack.caps());
         let area = new
             .shadow_map()
             .filter(|area| old.shadow_map() != Some(*area));

@@ -81,22 +81,6 @@ fn a_lower_tier_never_samples_more_than_the_next() {
     assert!(high.contains(&("CLOUD_DRIFT", 0.)));
 }
 
-/// 轻量画法的两张表：阴影取样次数低档不多于标准档，低档不画星星。
-#[test]
-fn the_low_tier_never_samples_more_than_medium() {
-    let low = include_str!("shaders/lite/steps_low.wgsl");
-    let medium = include_str!("shaders/lite/steps_medium.wgsl");
-    let taps = |text: &str| -> u32 {
-        let (_, rest) = text
-            .split_once("LITE_SHADOW_TAPS: i32 = ")
-            .expect("取样次数");
-        rest.split(';').next().unwrap().parse().expect("数值")
-    };
-    assert!(taps(low) <= taps(medium));
-    assert!(low.contains("LITE_STARS: bool = false;"));
-    assert!(medium.contains("LITE_STARS: bool = true;"));
-}
-
 #[test]
 fn lite_packs_are_valid_forward_shaders() {
     for tier in [Tier::Low, Tier::Medium] {
@@ -118,7 +102,7 @@ fn each_tier_has_its_own_capabilities() {
     for tier in [Tier::Low, Tier::Medium] {
         let c = caps(tier);
         assert!(c.linear && c.cloud_sheet && c.single && !c.deferred && !c.fast_raster);
-        assert_eq!(c.far_shadow, tier == Tier::Medium);
+        assert!(c.lite && c.far_shadow);
         assert!(tier.lit() && !tier.layered());
     }
     for tier in [Tier::High, Tier::Top] {

@@ -7,7 +7,11 @@ impl Stage {
     pub(super) fn fits(&self, display: [u32; 2]) -> bool {
         let (render, temporal) = self.plan(display);
         let t = &self.targets;
-        t.display == display && t.render == render && t.temporal.is_some() == temporal
+        let scene = temporal || self.linear() || self.keep_scene || render != display;
+        t.display == display
+            && t.render == render
+            && t.temporal.is_some() == temporal
+            && t.scene.is_some() == scene
     }
 
     /// 每帧在 [`Self::fit`] 之前调用。贴图要换时先放掉旧的并返回真，这时调用方也要放掉
@@ -45,7 +49,8 @@ impl Stage {
     pub fn fit(&mut self, device: &Device, queue: &Queue, display: [u32; 2]) -> bool {
         let (render, temporal) = self.plan(display);
         if !self.fits(display) {
-            let linear = self.linear();
+            // 只决定建不建中间画面。
+            let linear = self.linear() || self.keep_scene;
             let output = if temporal {
                 TEMPORAL
             } else {

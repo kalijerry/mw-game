@@ -84,6 +84,9 @@ pub(crate) struct Layouts {
     shadowed: PipelineLayout,
     pub(super) shadow: BindGroupLayout,
     lighting: PipelineLayout,
+    /// 轻量画法半透明方块的：第 3 组多了水下的画面和深度。
+    wading: PipelineLayout,
+    pub(super) wade: BindGroupLayout,
     /// 打光通道的，比 `lighting` 多一组灯影。
     pub(super) lit: PipelineLayout,
     pub(super) lamps: super::lamp_maps::Layout,
@@ -131,6 +134,7 @@ impl Layouts {
             .unwrap_or_else(|| geometry_layout(false));
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
+        let wade = super::lite_water::layout(device);
         let clear = clear_pipelines::layout(device);
         let lamps = super::lamp_maps::Layout::new(device, globals, tiles, origins);
         Self {
@@ -152,6 +156,8 @@ impl Layouts {
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
             water,
+            wading: layout(&[Some(globals), Some(tiles), Some(origins), Some(&wade)]),
+            wade,
             thick: layout(&[Some(globals), Some(&surfaced), Some(&clear), Some(&shadow)]),
             surfaced,
             clear,

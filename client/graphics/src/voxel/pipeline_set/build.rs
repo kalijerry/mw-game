@@ -160,7 +160,7 @@ impl Layouts {
                 });
                 let translucent = job!(make(
                     "voxel translucent",
-                    world,
+                    if caps.lite { &self.wading } else { world },
                     (clear[0], clear[1]),
                     mesh,
                     true

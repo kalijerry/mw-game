@@ -48,10 +48,11 @@ fn lite_fixed(tier: Tier) -> u64 {
 
 /// 这一档每个窗口像素占的字节。
 fn per_pixel(tier: Tier) -> u64 {
-    if tier.layered() {
-        PER_PIXEL
-    } else {
-        LITE_PER_PIXEL
+    match tier {
+        Tier::High | Tier::Top => PER_PIXEL,
+        // 标准档的水面另复制一份场景颜色。
+        Tier::Medium => LITE_PER_PIXEL + texel(WIDE),
+        Tier::Baseline | Tier::Low => LITE_PER_PIXEL,
     }
 }
 

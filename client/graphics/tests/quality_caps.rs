@@ -51,7 +51,9 @@ fn presets_agree_with_what_the_tiers_already_do() {
         let (request, detail) = (Request::preset(tier), tier.detail());
         let on = |item| request.level(item).on();
         assert_eq!(on(Item::Shadows), tier.shadow_map().is_some());
-        assert_eq!(on(Item::MaterialDetail), tier.layered());
+        // 轻量画法预设里要了材质细节，但它给不出。
+        let pack = PackSupply::of(&ShaderPack::builtin_for(tier));
+        assert_eq!(pack.level(Item::MaterialDetail).on(), tier.layered());
         if tier.layered() {
             // 基础档的细致程度没人读，它不走分层画法。
             assert_eq!(on(Item::VoxelReflection), detail.tracing.steps > 0);
@@ -72,6 +74,9 @@ fn a_tier_without_changes_gets_all_it_asks_for() {
                 assert_eq!(r.effective, Level::Off);
                 let why = r.requested.on().then_some(Reason::NotReady);
                 assert_eq!(r.reason, why, "{tier:?} {:?}", r.item);
+            } else if r.item == Item::MaterialDetail && tier.lit() && !tier.layered() {
+                let why = Some(Reason::Most(Level::Off));
+                assert_eq!((r.effective, r.reason), (Level::Off, why), "{tier:?}");
             } else {
                 let got = (r.effective, r.reason);
                 assert_eq!(got, (request.level(r.item), None), "{tier:?} {:?}", r.item);

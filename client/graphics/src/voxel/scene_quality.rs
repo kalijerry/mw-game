@@ -1,11 +1,12 @@
 //! 阴影、云雾、水面和材质细节各用哪一级，以及每一级对应的取样次数、贴图尺寸和阴影图。
 //!
-//! 每一级的数值都取自现成的五档：取样次数在 `shaders/top/steps_*.wgsl`，贴图大小在
-//! [`Tier::detail`]，这里不另写一份。没单独改过的项和原来的档位逐字节相同，
+//! 每一级的数值都取自现成的五档：分层画法的取样次数在 `shaders/top/steps_*.wgsl`，轻量画法的
+//! 在 `shaders/lite/steps_*.wgsl`（只有低、中两级，没有材质细节），贴图大小在 [`Tier::detail`]，
+//! 这里不另写一份。没单独改过的项和原来的档位逐字节相同，
 //! 只有真的改了某一项才会多编一次管线，不预先编译各种组合。
 use super::detail::Detail;
 use super::effects::Effects;
-use super::pack::{ShaderPack, Tier};
+use super::pack::{Caps, ShaderPack, Tier};
 use crate::caps::{resolve, tier_index, DeviceSupply, Item, Level, PackSupply, Request};
 
 mod apply;
@@ -42,6 +43,14 @@ const STEPS: [&[&str]; 4] = [
     ],
 ];
 
+/// 轻量画法里每一项管着的常量，顺序同 [`ITEMS`]。
+const LITE_STEPS: [&[&str]; 4] = [
+    &["LITE_SHADOW_TAPS"],
+    &["LITE_CLOUD_STEPS", "LITE_CLOUD_SUN_STEPS"],
+    &["LITE_ECHO_STEPS", "LITE_WAVES"],
+    &[],
+];
+
 /// 关掉太阳阴影时的阴影图。绑定不能空着，留一个纹素。
 const NO_SHADOW: (u32, f32) = (1, 48.);
 
@@ -66,10 +75,18 @@ pub struct Scene {
 impl Scene {
     /// 整档，没有单独改过的项。
     pub fn preset(tier: Tier) -> Self {
-        Self {
-            tier,
-            levels: ITEMS.map(|item| item.spec().preset[tier_index(tier)]),
-        }
+        // 轻量画法没有的项和级别按它给得出的算。
+        let lite = tier.lit() && !tier.layered();
+        let levels = ITEMS.map(|item| {
+            let spec = item.spec();
+            let preset = spec.preset[tier_index(tier)];
+            if lite {
+                preset.min(spec.lite)
+            } else {
+                preset
+            }
+        });
+        Self { tier, levels }
     }
 
     /// 某一项用哪一级，不归这里管的为 `None`。
@@ -93,7 +110,8 @@ impl Scene {
 
     /// 某一项是不是单独关掉的。基础档本来就没有这些项，不算。
     fn off(&self, item: Item) -> bool {
-        self.tier.layered() && self.level(item) == Some(Level::Off)
+        let fitted = self.tier.layered() || item != Item::MaterialDetail;
+        self.tier.lit() && fitted && self.level(item) == Some(Level::Off)
     }
 
     /// 贴图大小和射线数。射线数始终跟着档位。
@@ -119,6 +137,19 @@ impl Scene {
         !self.off(Item::Shadows)
     }
 
+    /// 要不要远处那张阴影图。轻量画法跟着阴影的级别：中才有。
+    pub(super) fn far_shadow(&self, caps: Caps) -> bool {
+        caps.far_shadow && self.casts_sun() && (self.tier.layered() || self.source(0) != Tier::Low)
+    }
+
+    /// 轻量画法的水面要不要读水下的画面和深度。
+    pub(super) fn echoes(&self) -> bool {
+        let table = steps(false, self.source(2));
+        !self.tier.layered()
+            && !self.off(Item::Water)
+            && value(table, "LITE_ECHO_STEPS").is_some_and(|at| &table[at] != "0")
+    }
+
     /// 单独关掉的项要关哪些效果。阴影不在内：那一位连灯影一起关，
     /// 太阳阴影改由 [`Self::casts_sun`] 单独停。
     pub(super) fn hushed(&self, effects: Effects) -> Effects {
@@ -134,11 +165,13 @@ impl Scene {
     /// 把着色器里的取样次数从 `self` 换成 `to`，没变的项一个字节都不动。
     fn rewrite(&self, to: &Self, source: &str) -> String {
         let mut out = source.to_owned();
-        for (at, names) in STEPS.iter().enumerate() {
+        let layered = self.tier.layered();
+        let managed = if layered { &STEPS } else { &LITE_STEPS };
+        for (at, names) in managed.iter().enumerate() {
             if self.source(at) == to.source(at) {
                 continue;
             }
-            let table = steps(to.source(at));
+            let table = steps(layered, to.source(at));
             for name in *names {
                 if let (Some(new), Some(old)) = (value(table, name), value(&out, name)) {
                     out.replace_range(old, &table[new]);
@@ -149,13 +182,15 @@ impl Scene {
     }
 }
 
-/// 一档的取样次数表。
-fn steps(tier: Tier) -> &'static str {
-    match tier {
-        Tier::Baseline | Tier::Low => include_str!("shaders/top/steps_low.wgsl"),
-        Tier::Medium => include_str!("shaders/top/steps_medium.wgsl"),
-        Tier::High => include_str!("shaders/top/steps_high.wgsl"),
-        Tier::Top => include_str!("shaders/top/steps_top.wgsl"),
+/// 一档的取样次数表；`layered` 选是哪套画法的。轻量画法只有低和中两张。
+fn steps(layered: bool, tier: Tier) -> &'static str {
+    match (layered, tier) {
+        (true, Tier::Baseline | Tier::Low) => include_str!("shaders/top/steps_low.wgsl"),
+        (true, Tier::Medium) => include_str!("shaders/top/steps_medium.wgsl"),
+        (true, Tier::High) => include_str!("shaders/top/steps_high.wgsl"),
+        (true, Tier::Top) => include_str!("shaders/top/steps_top.wgsl"),
+        (false, Tier::Baseline | Tier::Low) => include_str!("shaders/lite/steps_low.wgsl"),
+        (false, _) => include_str!("shaders/lite/steps_medium.wgsl"),
     }
 }
 
@@ -176,7 +211,8 @@ impl ShaderPack {
     /// 只编译一次。基础画面和资源包自带的着色器不能单独调，原样返回。
     #[must_use]
     pub fn fitted(&self, request: &Request) -> Self {
-        if !self.caps().deferred {
+        let caps = self.caps();
+        if !(caps.deferred || caps.lite) {
             return self.clone();
         }
         let report = resolve(request, &PackSupply::of(self), &DeviceSupply::FULL);

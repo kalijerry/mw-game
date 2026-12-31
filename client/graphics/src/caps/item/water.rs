@@ -1,4 +1,5 @@
-//! 水面。平面倒影尺寸在 `Detail::planar`，取样在 `shaders/top/steps_*.wgsl` 的 `ECHO_STEPS`、`TAPS_WAVE`。
+//! 水面。平面倒影尺寸在 `Detail::planar`，取样在 `shaders/top/steps_*.wgsl` 的 `ECHO_STEPS`、`TAPS_WAVE`，
+//! 轻量画法的在 `shaders/lite/steps_*.wgsl` 的 `LITE_ECHO_STEPS`、`LITE_WAVES`。
 use super::{Ready, Spec, RISING};
 use crate::caps::{Channels, Item, Level};
 use crate::voxel::effects::Effects;

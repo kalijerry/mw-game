@@ -100,6 +100,10 @@ impl Bench {
         println!("  {}", row.join(" · "));
     }
 
+    fn redraws(&self) -> u64 {
+        self.r.voxel_stats().unwrap().shadow_redraws
+    }
+
     fn memory(&mut self) -> Option<u64> {
         self.r.wait_idle().unwrap();
         self.r.gpu_memory().map(|m| m.used)
@@ -171,5 +175,58 @@ fn check(mut b: Bench, full: bool) {
         // 分配器对齐会差几个字节。
         assert!(back.abs_diff(before) < 64 << 10, "来回切换不能一直涨");
         assert!(low < back, "关掉要还掉显存");
+    }
+}
+
+/// 轻量画法：阴影、云、水面各自关、低、中都能画，换了看得出来，恢复后逐像素相同。
+#[test]
+fn lite_items_switch_on_low_and_medium() {
+    for tier in [Tier::Low, Tier::Medium] {
+        let Some(mut b) = Bench::new(tier) else {
+            return;
+        };
+        let plain = Request::preset(tier);
+        let first = b.shot("preset");
+        assert!(!b.ask(plain), "没有覆盖时不换任何东西");
+        for item in [Item::Shadows, Item::CloudsFog, Item::Water] {
+            let own = plain.level(item);
+            for level in [Level::Off, Level::Low, Level::Medium] {
+                if level == own {
+                    continue;
+                }
+                let before = b.memory();
+                assert!(b.ask(plain.with(item, level)));
+                let name = format!("{}-{}", item.key(), level.key());
+                assert!(b.shot(&name) != first, "{tier:?} {name} 看不出变化");
+                let report = b.r.quality_report();
+                assert_eq!(report.get(item).used, Some(level), "{tier:?} {name}");
+                if level == Level::Off {
+                    // 阴影图和云图还掉了；没有阴影时太阳怎么动都不再重画阴影图。
+                    if item != Item::Water {
+                        let less = before.zip(b.memory()).is_none_or(|(a, b)| b < a);
+                        assert!(less, "{tier:?} {name} 没还显存");
+                    }
+                    if item == Item::Shadows {
+                        let drawn = b.redraws();
+                        b.r.time_of_day = 0.3;
+                        b.shot("later");
+                        assert!(b.redraws() <= drawn + 1, "关掉阴影还在画");
+                        b.r.time_of_day = 0.42;
+                    }
+                }
+                assert!(b.ask(plain));
+                assert!(b.shot("restored") == first, "{tier:?} {name} 没还原");
+            }
+        }
+        let report = b.r.quality_report();
+        let material = report.get(Item::MaterialDetail);
+        assert_eq!(material.effective, Level::Off);
+        assert!(material.reason.is_some());
+        // 开光晕时场景写线性亮度，水面换一条路读它。
+        let off = plain.with(Item::Water, Level::Off);
+        b.r.set_glow(true).unwrap();
+        let glowing = b.shot("glow");
+        b.ask(off);
+        assert!(b.shot("glow-dry") != glowing);
     }
 }

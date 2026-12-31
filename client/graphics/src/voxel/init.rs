@@ -74,6 +74,7 @@ impl VoxelRenderer {
             dry_hulls: b.dry_hulls,
             geometry: None,
             water: water::Wet::default(),
+            lite_water: Default::default(),
             clear: None,
             clear_failed: false,
             origins: GrowBuffer::from_existing(

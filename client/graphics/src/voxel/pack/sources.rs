@@ -15,7 +15,7 @@ macro_rules! forward_with {
 }
 pub const BUILTIN: &str = forward_with!("../shaders/tile_smooth.wgsl");
 pub(super) const FAST_RASTER: &str = forward_with!("../shaders/tile_fast.wgsl");
-/// 分层画法和轻量画法共用的顶点、贴图、生物、火苗和水面；后面的文件给出这一套自己的天空、受光、阴影和云。
+/// 分层画法和轻量画法共用的顶点、贴图、生物和火苗；后面的文件给出这一套自己的天空、受光、阴影、云和水面。
 macro_rules! shared_with {
     ($($own:literal),+) => {
         concat!(
@@ -28,7 +28,6 @@ macro_rules! shared_with {
             include_str!("../shaders/tile_smooth.wgsl"),
             include_str!("../shaders/flame_shape.wgsl"),
             include_str!("../shaders/flame.wgsl"),
-            include_str!("../shaders/water.wgsl"),
             $(include_str!($own)),+
         )
     };
@@ -40,9 +39,11 @@ macro_rules! lite_with {
             $steps,
             "../shaders/sun_far.wgsl",
             "../shaders/clouds.wgsl",
+            "../shaders/lite/clouds.wgsl",
             "../shaders/lite/light.wgsl",
             "../shaders/lite/shadow.wgsl",
-            "../shaders/lite/sky.wgsl"
+            "../shaders/lite/sky.wgsl",
+            "../shaders/lite/water.wgsl"
         )
     };
 }
@@ -50,6 +51,7 @@ macro_rules! lite_with {
 macro_rules! layered_with {
     ($steps:literal) => {
         shared_with!(
+            "../shaders/water.wgsl",
             "../shaders/sky.wgsl",
             "../shaders/vertex_light.wgsl",
             "../shaders/light.wgsl",
@@ -57,6 +59,7 @@ macro_rules! layered_with {
             "../shaders/sun_far.wgsl",
             "../shaders/top/sun_shadow.wgsl",
             "../shaders/clouds.wgsl",
+            "../shaders/clouds_march.wgsl",
             "../shaders/top/material.wgsl",
             "../shaders/top/relief.wgsl",
             "../shaders/top/relief_smooth.wgsl",

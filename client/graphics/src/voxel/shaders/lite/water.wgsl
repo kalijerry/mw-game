@@ -36,21 +36,21 @@ fn decode(c: vec3<f32>) -> vec3<f32> {
     return select(c, pow(max(c, vec3(0.)), vec3(1. / 2.2)), g.range.z > 0.5);
 }
 
-// 从水面 `from`（以视点为原点）沿 `r` 在画面里找挡着的东西。a 是可信程度，0 没找到。
-fn echo(from: vec3<f32>, r: vec3<f32>, jitter: f32) -> vec4<f32> {
+// 从水面 `start`（以视点为原点）沿 `r` 在画面里找挡着的东西。a 是可信程度，0 没找到。
+fn echo(start: vec3<f32>, r: vec3<f32>, jitter: f32) -> vec4<f32> {
     var t = 0.;
     var stride = 0.45;
     for (var k = 0; k < LITE_ECHO_STEPS; k++) {
         let last = t;
         t += stride * select(1., 0.5 + jitter, k == 0);
-        let c = g.eye_proj * vec4(from + r * t, 1.);
+        let c = g.eye_proj * vec4(start + r * t, 1.);
         let uv = vec2(c.x, -c.y) / c.w * 0.5 + 0.5;
         if c.w <= 0. || any(uv < vec2(0.)) || any(uv > vec2(1.)) { return vec4(0.); }
         let d = seen_at(uv);
         let gap = c.w - film_depth(d);
         if d < 1. && gap > 0. {
             // 穿过得太深的是从后面绕过去的，接着找。
-            if gap < stride * 1.5 + 0.6 { return settle(from, r, last, t); }
+            if gap < stride * 1.5 + 0.6 { return settle(start, r, last, t); }
         }
         stride *= 1.42;
     }
@@ -58,13 +58,13 @@ fn echo(from: vec3<f32>, r: vec3<f32>, jitter: f32) -> vec4<f32> {
 }
 
 // 在最后一步里对半找准，取颜色，画面边缘淡掉。
-fn settle(from: vec3<f32>, r: vec3<f32>, near: f32, far: f32) -> vec4<f32> {
+fn settle(start: vec3<f32>, r: vec3<f32>, near: f32, far: f32) -> vec4<f32> {
     var a = near;
     var b = far;
     var uv = vec2(0.5);
     for (var k = 0; k < 4; k++) {
         let m = (a + b) * 0.5;
-        let c = g.eye_proj * vec4(from + r * m, 1.);
+        let c = g.eye_proj * vec4(start + r * m, 1.);
         uv = vec2(c.x, -c.y) / c.w * 0.5 + 0.5;
         if c.w > film_depth(seen_at(uv)) { b = m; } else { a = m; }
     }

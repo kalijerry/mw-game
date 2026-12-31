@@ -74,6 +74,8 @@ pub struct Caps {
     pub fast_raster: bool,
     /// 场景固定单采样，锯齿交给时域抗锯齿。
     pub single: bool,
+    /// 内置的轻量画法：四项画质能单独调，水面读得到水下的画面。
+    pub lite: bool,
 }
 impl Caps {
     /// 内置的低档以上。光柱按雾计算，见 `air.rs`。
@@ -84,19 +86,19 @@ impl Caps {
         deferred: true,
         fast_raster: false,
         single: true,
+        lite: false,
     };
 
-    /// 内置的低档和标准档：一遍画完，低档没有远处阴影图。
-    pub(super) const fn lite(far_shadow: bool) -> Self {
-        Self {
-            linear: true,
-            cloud_sheet: true,
-            far_shadow,
-            deferred: false,
-            fast_raster: false,
-            single: true,
-        }
-    }
+    /// 内置的低档和标准档：一遍画完。远处阴影图建不建跟着阴影的级别，见 `Scene::far_shadow`。
+    pub(super) const LITE: Self = Self {
+        linear: true,
+        cloud_sheet: true,
+        far_shadow: true,
+        deferred: false,
+        fast_raster: false,
+        single: true,
+        lite: true,
+    };
 }
 impl ShaderPack {
     pub fn builtin() -> Self {
@@ -154,8 +156,7 @@ impl ShaderPack {
         let source: &str = &super::reflection_history::source(source, tier);
         let caps = match tier {
             Tier::Baseline => Caps::default(),
-            Tier::Low => Caps::lite(false),
-            Tier::Medium => Caps::lite(true),
+            Tier::Low | Tier::Medium => Caps::LITE,
             Tier::High | Tier::Top => Caps::LAYERED,
         };
         Self {
