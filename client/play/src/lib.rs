@@ -182,6 +182,7 @@ mod registry_setup;
 mod remote;
 mod remote_deaths;
 mod remote_drops;
+mod remote_ecology;
 mod remote_life;
 mod remote_step;
 mod rig_stands;

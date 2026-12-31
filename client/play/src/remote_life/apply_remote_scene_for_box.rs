@@ -86,6 +86,9 @@ impl VoxelGame {
             &mut state.down_actors,
         );
         let revoked = state.deaths.revoke_chunk(pos, r, m, h, d);
+        state
+            .eco_meta
+            .retain(|id, _| state.records.contains_key(id));
         state.crew.forget(pos);
         self.forget_remote_chunk(pos);
         for id in revoked {

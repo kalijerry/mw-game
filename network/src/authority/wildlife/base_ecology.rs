@@ -103,24 +103,26 @@ const fn d(item: &'static str, min_count: u16, max_count: u16, chance_bps: u16) 
 pub const NIGHT_MOBS: [NightMobSpec; 3] = [
     NightMobSpec { kind: "base:night_stalker", max_hp: 20, speed_mm_s: 2_800, attack_range_mm: 1_500, damage: 4, attack: NightMobAttack::Melee,
         max_sky_light: DEFAULT_MAX_SPAWN_SKY_LIGHT, max_block_light: DEFAULT_MAX_SPAWN_BLOCK_LIGHT,
-        drops: &[d("base:shadow_fiber", 1, 2, 8_500), d("base:iron_scrap", 1, 1, 1_500)] },
+        drops: &[d("base:bone", 1, 2, 8_500), d("base:fiber", 1, 2, 6_000)] },
     NightMobSpec { kind: "base:bone_archer", max_hp: 16, speed_mm_s: 2_400, attack_range_mm: 14_000, damage: 3, attack: NightMobAttack::Ranged { projectile_speed_mm_s: 24_000 },
         max_sky_light: DEFAULT_MAX_SPAWN_SKY_LIGHT, max_block_light: DEFAULT_MAX_SPAWN_BLOCK_LIGHT,
-        drops: &[d("base:dry_bone", 1, 2, 9_000), d("base:wood_arrow", 1, 3, 6_500)] },
+        drops: &[d("base:bone", 1, 2, 9_000), d("base:arrow_flint", 1, 3, 6_500)] },
     NightMobSpec { kind: "base:spark_burst", max_hp: 18, speed_mm_s: 2_600, attack_range_mm: 3_000, damage: 10, attack: NightMobAttack::Burst { blast_radius_mm: 4_000, fuse_ms: 1_500 },
         max_sky_light: DEFAULT_MAX_SPAWN_SKY_LIGHT, max_block_light: DEFAULT_MAX_SPAWN_BLOCK_LIGHT,
-        drops: &[d("base:ember_dust", 1, 2, 8_000), d("base:blast_shard", 1, 1, 2_500)] },
+        drops: &[d("base:burst_powder", 1, 2, 8_000), d("base:sulfur", 1, 1, 2_500)] },
 ];
 
-/// 纯底座 3 类被动动物：草甸羊、山脊野猪、庭院羽禽。
+/// 纯底座 4 类被动动物：草甸牛、草甸羊、山脊野猪、庭院羽禽。
 #[rustfmt::skip]
-pub const PASSIVE_ANIMALS: [PassiveAnimalSpec; 3] = [
+pub const PASSIVE_ANIMALS: [PassiveAnimalSpec; 4] = [
+    PassiveAnimalSpec { kind: "base:meadow_cow", max_hp: 10, speed_mm_s: 1_900, attract_items: &["base:wheat_bundle"],
+        breed_cooldown_ms: 300_000, growth_ms: 1_200_000, drops: &[d("base:raw_meat", 1, 3, 10_000), d("base:leather", 0, 2, 7_500)] },
     PassiveAnimalSpec { kind: "base:meadow_sheep", max_hp: 10, speed_mm_s: 2_000, attract_items: &["base:wheat_bundle"],
-        breed_cooldown_ms: 300_000, growth_ms: 1_200_000, drops: &[d("base:raw_mutton", 1, 2, 10_000), d("base:soft_wool", 1, 2, 10_000)] },
+        breed_cooldown_ms: 300_000, growth_ms: 1_200_000, drops: &[d("base:raw_meat", 1, 2, 10_000), d("base:cloth_white", 1, 2, 10_000)] },
     PassiveAnimalSpec { kind: "base:ridge_boar", max_hp: 14, speed_mm_s: 2_200, attract_items: &["base:root_tuber", "base:sweet_berry"],
-        breed_cooldown_ms: 300_000, growth_ms: 1_200_000, drops: &[d("base:raw_pork", 1, 3, 10_000), d("base:tough_hide", 1, 2, 7_500)] },
+        breed_cooldown_ms: 300_000, growth_ms: 1_200_000, drops: &[d("base:raw_meat", 1, 3, 10_000), d("base:leather", 1, 2, 7_500)] },
     PassiveAnimalSpec { kind: "base:farm_fowl", max_hp: 6, speed_mm_s: 2_100, attract_items: &["base:grain_seed"],
-        breed_cooldown_ms: 240_000, growth_ms: 900_000, drops: &[d("base:raw_poultry", 1, 1, 10_000), d("base:light_feather", 1, 2, 8_500), d("base:farm_egg", 1, 1, 5_000)] },
+        breed_cooldown_ms: 240_000, growth_ms: 900_000, drops: &[d("base:raw_meat", 1, 1, 10_000), d("base:egg", 1, 1, 5_000)] },
 ];
 
 /// 按种类键名查询夜间敌怪规格。

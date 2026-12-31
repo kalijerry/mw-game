@@ -16,12 +16,14 @@ mod apply_remote_scene_for_box;
 pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
     /// 按编号从小到大。
-    motions: Vec<ActorMotion>,
+    pub(crate) motions: Vec<ActorMotion>,
     /// 工程单位，只画不参与碰撞和点选。
     pub(crate) crew: crate::remote::crew::Units,
     /// 各远端生物最近见到的受伤序号，用于检测新伤害并与本地近战预测去重。
     hurt_seqs: BTreeMap<u64, u16>,
     pub(crate) down_actors: BTreeSet<u64>,
+    /// 纯底座生态生物元数据（幼体缩放、停长、剪毛/毛色、命名牌、拴绳）。
+    pub(crate) eco_meta: BTreeMap<u64, crate::remote_ecology::RemoteEcoMeta>,
     pub(crate) deaths: crate::remote_deaths::RemoteDeaths,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
     /// 扩展元数据表（空间、参考系、局部坐标与采样时刻），与 `drops` 同键同生命周期。
@@ -173,6 +175,12 @@ impl VoxelGame {
                     next_turn_ms: u64::MAX,
                 },
             ));
+            let (half_width_mm, height_mm) = if state.eco_meta.get(&a.id).is_some_and(|e| e.is_baby)
+            {
+                crate::remote_ecology::baby_dimensions(spec)
+            } else {
+                (spec.half_width_mm, spec.height_mm)
+            };
             state.motions.push(ActorMotion {
                 id: a.id,
                 kind_name: a.kind,
@@ -181,12 +189,15 @@ impl VoxelGame {
                 prev_yaw_mdeg,
                 curr_yaw_mdeg: a.yaw_mdeg,
                 vel_mm_s: a.vel_mm_s,
-                half_width_mm: spec.half_width_mm,
-                height_mm: spec.height_mm,
+                half_width_mm,
+                height_mm,
             });
         }
         state.records = records.into_iter().collect();
         state.hurt_seqs = hurt.into_iter().collect();
+        state
+            .eco_meta
+            .retain(|id, _| state.records.contains_key(id));
         let next_hurt = &state.hurt_seqs;
         let records = &state.records;
         self.dim

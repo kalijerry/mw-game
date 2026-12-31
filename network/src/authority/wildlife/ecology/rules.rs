@@ -35,9 +35,24 @@ pub(in crate::authority) const STASIS_BLOOM_ITEM: &str = "stasis_bloom";
 pub(in crate::authority) const NAME_TAG_ITEM: &str = "name_tag";
 /// 拴绳物品键名（牵引生物或拴系栅栏）。
 pub(in crate::authority) const LEASH_ITEM: &str = "leash";
+/// 空桶物品键名（从牛挤奶）。
+pub(in crate::authority) const EMPTY_BUCKET_ITEM: &str = "bucket";
+/// 牛奶桶物品键名。
+pub(in crate::authority) const MILK_BUCKET_ITEM: &str = "milk_bucket";
+/// 剪刀物品键名（剪羊毛）。
+pub(in crate::authority) const SHEARS_ITEM: &str = "shears";
+/// 可投掷雪球物品键名。
+pub(in crate::authority) const SNOWBALL_ITEM: &str = "snowball";
+/// 鸡蛋物品键名（鸡定时产出，投掷有 1/8 概率孵出幼鸡）。
+pub(in crate::authority) const EGG_ITEM: &str = "egg";
+pub(in crate::authority) use super::wool::{
+    cloth_item_for_wool, egg_lay_interval_ms, spawn_wool_color, SHEEP_REGROW_MS,
+};
+#[cfg(test)]
+pub(in crate::authority) use super::wool::{EGG_LAY_MIN_MS, EGG_LAY_SPAN_MS};
 
-/// 纯底座 6 种生态生物的碰撞规格表（按种类键名字典序登记）。
-pub(in crate::authority) const BASE_ECOLOGY_SPECS: [(&str, ActorSpec); 6] = [
+/// 纯底座 7 种生态生物的碰撞规格表（按种类键名字典序登记）。
+pub(in crate::authority) const BASE_ECOLOGY_SPECS: [(&str, ActorSpec); 7] = [
     (
         "base:bone_archer",
         ActorSpec {
@@ -53,6 +68,15 @@ pub(in crate::authority) const BASE_ECOLOGY_SPECS: [(&str, ActorSpec); 6] = [
             half_width_mm: 240,
             height_mm: 700,
             speed_mm_s: 2_100,
+            residency: Residency::Persistent,
+        },
+    ),
+    (
+        "base:meadow_cow",
+        ActorSpec {
+            half_width_mm: 450,
+            height_mm: 1_400,
+            speed_mm_s: 1_900,
             residency: Residency::Persistent,
         },
     ),
@@ -140,7 +164,7 @@ pub(in crate::authority) fn accepts_base_breed_item(
         return true;
     }
     match spec.kind {
-        "base:meadow_sheep" => matches!(bare, "produce_wheat" | "wheat"),
+        "base:meadow_cow" | "base:meadow_sheep" => matches!(bare, "produce_wheat" | "wheat"),
         "base:ridge_boar" => matches!(bare, "berry" | "produce_carrot" | "produce_potato"),
         "base:farm_fowl" => matches!(bare, "seed_wheat" | "wheat_seed"),
         _ => false,

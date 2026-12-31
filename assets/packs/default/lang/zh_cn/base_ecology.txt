@@ -1,0 +1,6 @@
+item.raw_meat = 生肉
+item.cooked_egg = 煎蛋
+item.stasis_bloom = 停长金花
+item.leash = 拴绳
+item.snowball = 雪球
+ui.source.base_ecology_drop = 由纯底座动物产出或掉落

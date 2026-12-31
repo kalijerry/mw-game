@@ -1,0 +1,6 @@
+item.raw_meat = Raw Meat
+item.cooked_egg = Cooked Egg
+item.stasis_bloom = Stasis Bloom
+item.leash = Leash
+item.snowball = Snowball
+ui.source.base_ecology_drop = Produced or dropped by base animals

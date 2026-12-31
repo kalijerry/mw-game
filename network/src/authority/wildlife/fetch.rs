@@ -29,6 +29,15 @@ impl LiveClient {
         super::deaths::decode_deaths(&bytes)
     }
 
+    /// 取本人可见区块内的纯底座生态生物元数据（幼体、停长、剪毛/毛色、命名牌与拴绳）。
+    pub async fn fetch_ecology(&self, mode: Mode) -> Result<Vec<super::EcoActorMeta>> {
+        let mut req = REQUEST.to_vec();
+        req.extend(self.ticket);
+        req.push(b'E');
+        let bytes = self.wildlife_reply(mode, &req, MAX_REPLY_BYTES).await?;
+        super::ecology::wire::decode_ecology(&bytes)
+    }
+
     /// 拉取这些授权区块的 MWA3 生物增量（带当前维度作用域），同时取全局的 MWE1 环境、受伤序号和倒地状态。
     /// 区块每 64 个一批，各批一起发出去，慢线路上一轮只等一个来回；有生物走到别的区块去了就
     /// 再补问一次。返回被拒绝的区块。空视野也会同步环境。

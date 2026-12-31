@@ -168,8 +168,8 @@ fn ticks_match_the_raw_engines_for_any_step_size() {
     assert_eq!(fine.env.env().to_bytes(), legacy_env(&[1000], false));
     assert_eq!(fine.actors.clock_ms(), 1000);
     // 旧实现：直接在台账上整数推进。
-    // 种类号按名称次序：载具（含 4 种功能矿车）、工程单位、坐骑、饰毯驮兽、底座主线双实体、纯底座生态六种和村民都在游走者之前。
-    let kind = mw_runtime::Handle(19);
+    // 种类号按名称次序：载具（含 4 种功能矿车）、工程单位、坐骑、饰毯驮兽、底座主线双实体、纯底座生态七种和村民都在游走者之前。
+    let kind = mw_runtime::Handle(20);
     let specs = std::collections::BTreeMap::from([(kind, WANDERER_SPEC)]);
     let mut book = mw_runtime::ActorBook::new();
     for i in 0..3 {
