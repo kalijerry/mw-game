@@ -117,6 +117,27 @@ pub(crate) fn decorate_column(
                 put_air(chunk, 1, bl.get_or(slot::WILDFLOWER_CLUSTER, p));
             }
         }
+        SurfaceBiome::Badlands if h > SEA_LEVEL => {
+            if roll < 8 {
+                let ch = 1 + below(r.rotate_left(17), 3) as Coord;
+                for dy in 1..=ch {
+                    put_air(chunk, dy, p.decor.cactus);
+                }
+                if below(r.rotate_left(31), 3) == 0 {
+                    put_air(chunk, ch + 1, p.decor.flora(Flora::CactusFlower));
+                }
+            } else if roll < 45 {
+                put_air(chunk, 1, p.decor.flora(Flora::DryBush));
+            } else if roll < 110 {
+                put_air(chunk, 1, bl.get_or(slot::TALL_DRY_GRASS, p));
+            }
+        }
+        SurfaceBiome::Beach if h > SEA_LEVEL && roll < 25 => {
+            put_air(chunk, 1, bl.get_or(slot::TALL_DRY_GRASS, p));
+        }
+        SurfaceBiome::StoneShore if h > SEA_LEVEL && roll < 18 => {
+            put_air(chunk, 1, p.decor.flora(Flora::DryTuft));
+        }
         SurfaceBiome::MushroomIsland if h > SEA_LEVEL && roll < 90 => {
             let sh = if below(r.rotate_left(13), 2) == 0 {
                 Flora::ShroomRed

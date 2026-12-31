@@ -18,6 +18,10 @@ use crate::surface_v2::SURFACE_BIOME_VERSION;
 use crate::terrain::SEA_LEVEL;
 use mw_world::Coord;
 
+pub use crate::surface_v2::features_grove::{
+    place_blossom_tree, place_fallen_log, SALT_BLOSSOM_PETAL, SALT_BLOSSOM_TREE, SALT_FALLEN_LOG,
+};
+
 /// 珊瑚礁放置盐值。
 pub const SALT_CORAL: u32 = 0xF51;
 /// 发光海泡芽盐值。
@@ -30,8 +34,6 @@ pub const SALT_GIANT_SHROOM: u32 = 0xF55;
 pub const SALT_PALE_OAK: u32 = 0xF56;
 /// 三色秋林杨树放置盐值。
 pub const SALT_AUTUMN_POPLAR: u32 = 0xF57;
-/// 倒伏枯木放置盐值。
-pub const SALT_FALLEN_LOG: u32 = 0xF58;
 /// 苍白垂苔垂挂盐值。
 pub const SALT_PALE_HANGING_MOSS: u32 = 0xF5B;
 
@@ -72,9 +74,12 @@ pub fn place_coral_reef(
     for dy in 1..=tall {
         set_if_open(chunk, (x, base_y + dy, z), p.water, body);
     }
-    for (dx, dz) in [(1_i64, 0_i64), (-1, 0), (0, 1), (0, -1)] {
-        let arm_h = (1 + below(h.rotate_left(20 + (dx.abs() + 2 * dz.abs()) as u32), 2) as Coord)
-            .min(SEA_LEVEL - 1 - base_y);
+    for (idx, (dx, dz)) in [(1_i64, 0_i64), (-1, 0), (0, 1), (0, -1)]
+        .into_iter()
+        .enumerate()
+    {
+        let arm_h =
+            (1 + below(h.rotate_left(20 + idx as u32 * 5), 2) as Coord).min(SEA_LEVEL - 1 - base_y);
         for dy in 1..=arm_h {
             set_if_open(chunk, (x + dx, base_y + dy, z + dz), p.water, body);
         }
@@ -99,14 +104,23 @@ pub fn place_mangrove_tree(
     let (_, leaves) = p.land.wood(crate::land::Species::Rain, (p.log, p.leaves));
     let start_y = base_y + 2;
     let trunk_h = 5 + below(h.rotate_left(17), 3) as Coord;
-    // 四向拱形气根扎入泥泞与浅水。
+    // 四向拱形气根按实际地形高度扎入泥泞与浅水，避免悬空或挖削陡坡。
     for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-        chunk.set(x + dx, start_y, z + dz, root);
-        chunk.set(x + dx * 2, start_y - 1, z + dz * 2, root);
-        for ry in base_y..start_y {
-            chunk.set(x + dx * 2, ry, z + dz * 2, root);
+        let (rx, rz) = (x + dx * 2, z + dz * 2);
+        let gy = ctx.height.surface(ctx.seed, rx, rz);
+        set_if_open(chunk, (x + dx, start_y, z + dz), p.air, root);
+        if gy >= start_y {
+            continue;
         }
-        chunk.set(x + dx * 2, base_y - 1, z + dz * 2, mud);
+        let bottom = (gy + 1).max(base_y - 4);
+        for ry in bottom..start_y {
+            if matches!(chunk.get(rx, ry, rz), Some(b) if b == p.air || b == p.water) {
+                chunk.set(rx, ry, rz, root);
+            }
+        }
+        if gy >= base_y - 4 {
+            chunk.set(rx, gy, rz, mud);
+        }
     }
     for y in start_y..=start_y + trunk_h {
         chunk.set(x, y, z, p.log);
@@ -259,33 +273,4 @@ pub fn place_autumn_poplar(
     };
     let fy = base_y + 1 + below(h.rotate_left(49), 3) as Coord;
     set_if_open(chunk, (x + side.0, fy, z + side.1), p.air, fungus);
-}
-
-/// 放置倒伏枯木（长 3~5 格，按确定性轴向延伸，避免跨块接缝）。
-pub fn place_fallen_log(
-    ctx: &GenCtx,
-    bl: &SurfaceBlocksV2,
-    chunk: &mut dyn ChunkAccess,
-    (x, base_y, z): (Coord, Coord, Coord),
-    h: u64,
-    log_id: BlockId,
-) {
-    let p = ctx.palette;
-    let axis_x = below(h.rotate_left(5), 2) == 0;
-    let len = 3 + below(h.rotate_left(14), 3) as Coord;
-    for i in 0..len {
-        let (bx, bz) = if axis_x { (x + i, z) } else { (x, z + i) };
-        let gy = ctx.height.surface(ctx.seed, bx, bz);
-        if (gy - base_y).abs() <= 1 && gy > SEA_LEVEL {
-            set_if_open(chunk, (bx, gy + 1, bz), p.air, log_id);
-            if i == len / 2 && below(h.rotate_left(31), 2) == 0 {
-                set_if_open(
-                    chunk,
-                    (bx, gy + 2, bz),
-                    p.air,
-                    bl.get_or(slot::LEAF_LITTER, p),
-                );
-            }
-        }
-    }
 }

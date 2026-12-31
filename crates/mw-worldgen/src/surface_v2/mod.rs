@@ -11,6 +11,7 @@ pub mod blocks_slot;
 pub mod catalog;
 mod catalog_sample;
 pub mod features;
+mod features_grove;
 mod ground_detail;
 pub mod rules;
 pub mod stage_decor;
