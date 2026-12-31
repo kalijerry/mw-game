@@ -191,7 +191,7 @@ impl VoxelRenderer {
             if let Some((area, mut table)) = lighting::gather(
                 self.origin,
                 eye,
-                [&self.local_lights, &self.moving_lights],
+                [&self.local_lights, &self.held_lights, &self.moving_lights],
                 &mut self.spaces,
             ) {
                 block.local = area;

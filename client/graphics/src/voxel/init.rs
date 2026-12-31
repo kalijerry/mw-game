@@ -107,6 +107,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             local_lights: Vec::new(),
+            held_lights: Vec::new(),
             moving_lights: Vec::new(),
             split_beam_occlusion: false,
             sky_override: None,

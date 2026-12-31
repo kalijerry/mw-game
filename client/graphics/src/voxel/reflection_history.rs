@@ -213,7 +213,7 @@ impl VoxelRenderer {
                     && !self.creatures.has_draw()
                     && self.spaces.all.values().all(|space| space.place.is_none())
                     && self.local_lights.is_empty()
-                    && self.moving_lights.is_empty();
+                    && !self.has_glow_lights();
                 self.reflection_history.advance(now.filter(|_| still))
             }
         }

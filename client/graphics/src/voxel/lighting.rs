@@ -54,11 +54,21 @@ impl VoxelRenderer {
         self.local_lights.extend_from_slice(lights);
     }
 
-    /// 替换世界里会动的光源（掉落物、别人手里、箭、着火）。与 [`Self::set_local_lights`]
-    /// 分开存：两边由不同的地方每帧重填，不能互相覆盖。
+    /// 替换本机两只手的彩灯。和其他来源分开存：各由不同的地方每帧重填，不能互相覆盖。
+    pub fn set_held_lights(&mut self, lights: impl IntoIterator<Item = LocalLight>) {
+        self.held_lights.clear();
+        self.held_lights.extend(lights);
+    }
+
+    /// 替换世界里会动的光源（掉落物、别人手里、箭、着火）。
     pub fn set_moving_lights(&mut self, lights: &[LocalLight]) {
         self.moving_lights.clear();
         self.moving_lights.extend_from_slice(lights);
+    }
+
+    /// 这一帧有没有手持彩灯或会动的灯。
+    pub(crate) fn has_glow_lights(&self) -> bool {
+        !self.held_lights.is_empty() || !self.moving_lights.is_empty()
     }
 }
 
@@ -145,7 +155,7 @@ pub(super) struct Table {
 pub(super) fn gather(
     origin: Origin,
     eye: Vec3,
-    explicit: [&[LocalLight]; 2],
+    explicit: [&[LocalLight]; 3],
     spaces: &mut Spaces,
 ) -> Option<([f32; 4], Table)> {
     let mut bins = bins::Builder::new(eye);

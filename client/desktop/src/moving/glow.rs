@@ -2,6 +2,7 @@
 //! 只改画面。挑灯不碰显卡，近的优先，挤在一起的同色灯并成一盏。
 
 use glam::{DVec3, Vec3};
+use mw_graphics::caps::MOVING_LIGHT_LIMIT as LIMIT;
 use mw_graphics::voxel::lighting::LocalLight;
 use mw_play::VoxelGame;
 use mw_scene::voxel::actors::ActorRenderInstance;
@@ -10,8 +11,6 @@ use mw_scene::voxel::figure::Person;
 use mw_world::{BlockId, BlockRegistry, WHITE};
 use std::collections::BTreeMap;
 
-/// 一帧最多交出几盏，给世界里固定的灯留位置。
-const LIMIT: usize = 32;
 /// 离相机超过这么远不收。
 const REACH: f64 = 56.;
 /// 这么近的同色灯并成一盏。

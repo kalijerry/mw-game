@@ -17,6 +17,7 @@ mod warden;
 
 use crate::particles::ParticleHost;
 use glam::{DVec3, Vec3};
+use mw_graphics::caps::Item;
 use mw_graphics::Renderer;
 use mw_items::ItemId;
 use mw_play::VoxelGame;
@@ -204,11 +205,12 @@ impl Moving {
         actors: &[ActorRenderInstance],
         eye: DVec3,
     ) {
+        let on = gpu.quality_level(Item::HandLight).on();
         let Some((voxels, _)) = gpu.voxels() else {
             return;
         };
-        // 基础画法没有局部灯，不必收。
-        if !voxels.layered() {
+        // 关着或画法没有局部灯时不收。
+        if !on {
             voxels.set_moving_lights(&[]);
             return;
         }
