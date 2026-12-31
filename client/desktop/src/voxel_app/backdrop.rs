@@ -213,6 +213,8 @@ pub(crate) fn clear_world_residuals(gpu: &mut Renderer) {
         voxels.set_in_lava(false);
         voxels.hand_lamp = [0.; 4];
         voxels.set_local_lights(&[]);
+        voxels.set_held_lights([]);
+        voxels.set_moving_lights(&[]);
         voxels.set_rain(0., &RainCover::default(), 0.);
         voxels.sky_override = None;
         voxels.set_energy(&[]);

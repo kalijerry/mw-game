@@ -12,6 +12,8 @@ mod shadows;
 mod voxel_reflection;
 mod water;
 
+pub use hand_light::MOVING_LIGHT_LIMIT;
+
 /// 一项可以单独调的画质。植被和粒子有自己的设置，不在这里。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Item {
