@@ -105,7 +105,7 @@ fn single_items_apply_undo_restart_and_reset() {
     assert_eq!(sync(&mut gpu, &s, false), Ok(false));
     let saved = s.picture_snapshot();
 
-    // 单项控件在设置页那张单里，这里直接改存盘值；没做好的项安全跳过。
+    // 单项控件在设置页那张单里，这里直接改存盘值；手持光源不属于场景画质，不在下面的列表里。
     s.set_quality(QualityItem::Shadows, QualityLevel::Low);
     s.set_quality(QualityItem::HandLight, QualityLevel::Top);
     s.lens.exposure_compensation = 1.;
@@ -115,7 +115,7 @@ fn single_items_apply_undo_restart_and_reset() {
     assert_eq!(changed[1..], preset[1..]);
     assert_eq!(gpu.lens_settings().basic.exposure, 1.);
     let hand = *gpu.quality_report().get(caps::Item::HandLight);
-    assert!(hand.reason.is_some() && !hand.effective.on());
+    assert_eq!(hand.effective, caps::Level::Top);
 
     // 只动镜头不重建场景。
     s.lens.vignette = 0.5;
