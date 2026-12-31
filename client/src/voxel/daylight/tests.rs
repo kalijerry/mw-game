@@ -103,3 +103,23 @@ fn turning_a_little_matches_a_full_update() {
         assert!(day.cloud.distance(next.cloud) < 0.01, "{time}");
     }
 }
+
+/// 物理大气不另染色：固定补浓、不乘红和金，日落的红全由空气算出。
+#[test]
+fn physical_air_needs_no_painted_colours() {
+    for time in [0.28, 0.5, 0.742, 0.0] {
+        let state = DayCycle::new(time).state();
+        let day = Daylight::of_air(&state, AirModel::Physical);
+        assert_eq!((day.rich, day.blush), (PHYSICAL_RICH, Vec3::ONE));
+        assert!(day.dust >= 0.4 && day.dust <= 2.8, "{}", day.dust);
+        assert!(day.many.is_finite() && day.many.min_element() >= 0.);
+    }
+    let dusk = Daylight::of_air(&DayCycle::new(0.742).state(), AirModel::Physical);
+    assert!(dusk.main.light.x > 1.5 * dusk.main.light.z, "{dusk:?}");
+    let noon = Daylight::of_air(&DayCycle::new(0.5).state(), AirModel::Physical);
+    assert!((0.9..1.4).contains(&luma(noon.main.light)), "{noon:?}");
+    assert_eq!(
+        Daylight::of_air(&DayCycle::new(0.5).state(), AirModel::Tuned),
+        at(0.5)
+    );
+}

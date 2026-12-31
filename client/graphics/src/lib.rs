@@ -55,6 +55,7 @@ pub use gpu_timer::{PassCounts, PassTime};
 pub use guard::guarded;
 pub use memory::{Budget, GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
+pub use mw_scene::voxel::daylight::AirModel;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
 pub use room::layered_bytes;
@@ -91,6 +92,8 @@ pub struct Renderer {
     glow: bool,
     /// 最高档的景深。
     depth_blur: DepthBlur,
+    /// 最高档用哪套空气。
+    air_model: AirModel,
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
@@ -206,6 +209,7 @@ impl Renderer {
             voxel_source: None,
             glow: false,
             depth_blur: DepthBlur::Off,
+            air_model: AirModel::default(),
             culler: None,
             effects: Vec::new(),
             grid: None,

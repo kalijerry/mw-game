@@ -5,6 +5,10 @@
 const CLOUD_GOLD = vec3(1.84, 0.82, 0.24);
 
 fn cloud_sun() -> vec3<f32> {
+    // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
+    let creamy = mix(vec3(1.), vec3(1.17, 1., 0.82), day.cloud.w * (1. - under_clouds()));
+    let dimmed = (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
+    if physical() { return through_grey(day.cloud.rgb) * creamy * dimmed; }
     // 太阳低时云边烧成金色：色调曲线会冲淡很亮的颜色，再补浓一次。
     let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0.6, 1., day.blush.g) * (1. - day.cloud.w);
     let pale = vec3(dot(day.cloud.rgb, vec3(0.2126, 0.7152, 0.0722)));
@@ -15,8 +19,6 @@ fn cloud_sun() -> vec3<f32> {
     let gold = mix(rich * mix(vec3(1.), vec3(1., 1.19, 0.48), warm), mix(rich, pale * CLOUD_GOLD, 0.5), low * day.sun_light.w);
     // 晴昼的受光云边接近白色，保留日光的亮度。
     let white = mix(gold, pale, 0.65 * clear_day());
-    // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
-    let creamy = mix(vec3(1.), vec3(1.17, 1., 0.82), day.cloud.w * (1. - under_clouds()));
     return through_grey(white) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 

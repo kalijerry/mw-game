@@ -1,5 +1,4 @@
-//! 着色器包可提供 voxel.wgsl、入门档 voxel_low.wgsl 和高档 voxel_high.wgsl。
-//! Anything missing or failing validation falls back to the built-in baseline.
+//! 着色器包可提供 voxel.wgsl、入门档 voxel_low.wgsl 和高档 voxel_high.wgsl；缺了或校验不过退回内置基础档。
 //!
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
 //! (`array<vec4<f32>>`), indexed by the vertex stage's `instance_index`; every
@@ -117,6 +116,7 @@ macro_rules! layered_with {
             "shaders/top/clear_thick.wgsl",
             "shaders/top/stained.wgsl",
             "shaders/top/air.wgsl",
+            "shaders/top/air_physical.wgsl",
             "shaders/top/air_beams.wgsl",
             "shaders/top/air_clouds.wgsl",
             "shaders/top/water_caustic.wgsl",
