@@ -1,6 +1,7 @@
 //! 设置页单条控件（Toggle / 分段器 / 滑块 / 设备卡）与固定底部说明栏绘制。
 
 use super::layout::Geometry;
+use super::picture_ui;
 use super::sections::{control_kind, lock_reason, ControlKind};
 use super::segmented::segmented_options;
 use super::*;
@@ -56,6 +57,10 @@ impl SettingsPage {
                 draw_button(out, r, &crate::i18n::tr(key), &opts);
                 return;
             }
+            Entry::Cell(Cell::Pic(pic)) => {
+                self.draw_pic(out, r, *pic, hover, focused, s, reduced, g);
+                return;
+            }
             Entry::Cell(Cell::Field(f)) => {
                 let locked = lock_reason(*f, s).is_some();
                 let bg = if hover && !locked {
@@ -94,7 +99,7 @@ impl SettingsPage {
                         out.styled_text(
                             r.x + 6.0,
                             r.y + 2.0,
-                            label(*f),
+                            picture_ui::field_title(*f, s),
                             FONT_CAPTION,
                             FontStyle::Regular,
                             Some((r.w - 12.0).max(20.0)),
