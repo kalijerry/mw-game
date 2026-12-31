@@ -23,6 +23,7 @@ impl Renderer {
         target: &TextureView,
     ) {
         let tracing = self.tracing();
+        let lamp = self.lamp_shadow_mode(tracing);
         let method = self.stage.method();
         let reads = self.peek.on() || self.lens.reads_depth();
         let s = &self.screen;
@@ -76,8 +77,7 @@ impl Renderer {
                     .write_buffer(&self.pipelines.camera, Lit::OFFSET, bytes_of(&lit));
             }
             v.draw_shadow(encoder, s.timer.as_ref());
-            let lamp_rays = self.grid.is_some() && tracing.steps > 0 && tracing.lamps > 0;
-            v.draw_lamps(encoder, eye, view, lamp_rays, s.timer.as_ref());
+            v.draw_lamps(&s.device, encoder, eye, view, lamp, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
             let late = v.caps().deferred;
             v.draw_shade(encoder);
