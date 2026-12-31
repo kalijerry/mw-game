@@ -53,7 +53,8 @@ impl Renderer {
         if let Some(t) = self.screen.timer.as_ref().filter(|_| wide) {
             t.mark(encoder, "upscale");
         }
-        self.finish(encoder, target, (upscaled, wide), (delta_ms, lens.far));
+        let shot = (delta_ms, frame, &view, &lens);
+        self.finish(encoder, target, (upscaled, wide), shot);
         if let Some(t) = &self.screen.timer {
             t.mark(encoder, "post");
         }

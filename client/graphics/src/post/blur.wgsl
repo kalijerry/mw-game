@@ -24,6 +24,7 @@ struct Blur {
     aspect: f32,   // 画面宽除以高
     front: f32,    // 同 aperture，管焦点前面的，0 为始终清楚
     closest: f32,  // 对焦最近按多近算，距离的倒数；比它近的东西不会让身后的都虚掉
+    manual: f32,   // 手动对焦距离的倒数，负数为对准画面中间
 }
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
@@ -72,6 +73,7 @@ fn spiral(k: f32) -> vec3<f32> {
 }
 
 @fragment fn measure(i: Out) -> @location(0) vec4<f32> {
+    if blur.manual >= 0. { return vec4(blur.manual, 0., 0., blur.adapt); }
     var sum = 0.;
     for (var k = 0.; k < 32.; k += 1.) {
         let r = sqrt((k + 0.5) / 32.) * SPOT;

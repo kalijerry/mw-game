@@ -63,6 +63,8 @@ pub struct Stage {
     pub blit: Blit,
     /// 场景写线性亮度时才有，代替 `blit` 把画面写到窗口。
     pub post: Option<Post>,
+    /// 不走后处理时用的暗角，第一次要画时建。
+    pub vignette: Option<crate::post::Shade>,
     pub targets: Targets,
     pub history: History,
     mode: Mode,
@@ -92,6 +94,7 @@ impl Stage {
             blit: Blit::new(device, output.format),
             targets: Targets::new(device, size, 1., output, false, false, transient_color),
             post: None,
+            vignette: None,
             history: History::default(),
             mode: Mode::default(),
             window: output,
@@ -153,6 +156,11 @@ impl Stage {
     }
 
     /// 场景是否写线性亮度。
+    /// 窗口贴图的格式。
+    pub fn window_format(&self) -> wgpu::TextureFormat {
+        self.window.format
+    }
+
     pub fn linear(&self) -> bool {
         self.mode.linear
     }

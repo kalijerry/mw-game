@@ -10,8 +10,10 @@ mod parts;
 pub(crate) use parts::fill;
 use parts::layout;
 mod draw;
+mod shade;
 #[cfg(test)]
 use draw::level_sizes;
+pub(crate) use shade::Shade;
 
 /// 曝光贴图的格式，1×1。
 pub const EXPOSURE: TextureFormat = TextureFormat::R16Float;
@@ -33,6 +35,12 @@ pub struct Look {
     pub metering: bool,
     /// 最高档的写法：带趾部和高光滚降的曲线、更宽的曝光范围、不设门槛的光晕。
     pub film: bool,
+    /// 曝光补偿，单位是档。
+    pub exposure: f32,
+    /// 停在已经测得的曝光上；还没测过时先测一次。
+    pub locked: bool,
+    /// 暗角，0 到 1。
+    pub vignette: f32,
 }
 
 impl Default for Look {
@@ -41,6 +49,9 @@ impl Default for Look {
             bloom: 0.5,
             metering: true,
             film: false,
+            exposure: 0.,
+            locked: false,
+            vignette: 0.,
         }
     }
 }
@@ -68,6 +79,8 @@ pub struct Post {
     blank: TextureView,
     glow: Option<Glow>,
     adapted: bool,
+    /// 这个世界测过光没有，曝光锁定时据此保持原值。
+    measured: bool,
     /// 景深，打开时才建。
     pub(crate) blur: Option<blur::Blur>,
 }
@@ -139,7 +152,7 @@ impl Post {
             }),
             look: device.create_buffer(&BufferDescriptor {
                 label: Some("look"),
-                size: 16,
+                size: 32,
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
@@ -153,6 +166,7 @@ impl Post {
             blank: one("blank", WIDE).create_view(&Default::default()),
             glow: None,
             adapted: false,
+            measured: false,
             blur: None,
             layout,
         }
@@ -168,6 +182,7 @@ impl Post {
         if self.adapted {
             init_exposure(queue, &self.exposure);
         }
+        self.measured = false;
         self.reset();
     }
 
