@@ -61,6 +61,17 @@ class PackTablesTest(unittest.TestCase):
                     pack_tables.write_blocks(target, {"base:made": {"model": "b"}})
                     self.assertEqual((target / "blocks/by_hand.json").read_bytes(), hand.read_bytes())
 
+    def test_keys_in_a_grouped_hand_file_are_not_written_twice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            committed = Path(tmp)
+            (committed / "blocks").mkdir()
+            (committed / "blocks/group.json").write_text(
+                '{"base:t1": {"model": "a"}, "base:t2": {"model": "a"}}', encoding="utf-8")
+            (committed / "blocks.json").write_text('{"blocks": {}}', encoding="utf-8")
+            with mock.patch.object(pack_tables, "COMMITTED", committed):
+                pack_tables.write_blocks(committed, {"base:t2": {"model": "b"}})
+            self.assertEqual(pack_tables.read_blocks(committed)["base:t2"], {"model": "a"})
+
 
 if __name__ == "__main__":
     unittest.main()
