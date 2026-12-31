@@ -2,7 +2,7 @@
 //! 雪球命中生态生物施加强击退与受击闪烁；鸡蛋落地有 1/8 确定性概率孵化出幼鸡。
 
 use super::super::base_ecology::mix64;
-use super::rules::{EGG_ITEM, SNOWBALL_ITEM};
+use super::rules::{is_base_ecology_kind, EGG_ITEM, SNOWBALL_ITEM};
 use crate::authority::combat::base_combat::base_knockback_mm_s;
 use crate::authority::command::CommandReceipt;
 use crate::authority::exec_act::Planned;
@@ -48,8 +48,8 @@ pub(in crate::authority) fn egg_should_hatch(
     h.is_multiple_of(EGG_HATCH_MOD)
 }
 
-/// 沿玩家视线步进计算确定性落点与命中生物。
-fn trace_throw(
+/// 沿玩家视线步进计算确定性落点与命中的纯底座生态生物（跳过载具、村民等非生态实体）。
+pub(super) fn trace_throw(
     st: &AuthorityState,
     views: &BaseViews<'_>,
     eye: [f64; 3],
@@ -64,13 +64,16 @@ fn trace_throw(
             eye[1] + dir[1] * t,
             eye[2] + dir[2] * t,
         ];
-        let hit_actor = actors.iter().find_map(|(id, _, pos_mm)| {
-            let ax = pos_mm[0] as f64 / 1_000.0;
-            let ay = pos_mm[1] as f64 / 1_000.0 + 0.6;
-            let az = pos_mm[2] as f64 / 1_000.0;
-            let d2 = (p[0] - ax).powi(2) + (p[1] - ay).powi(2) + (p[2] - az).powi(2);
-            (d2 <= 0.75 * 0.75).then_some(*id)
-        });
+        let hit_actor = actors
+            .iter()
+            .filter(|(_, kind, _)| is_base_ecology_kind(kind))
+            .find_map(|(id, _, pos_mm)| {
+                let ax = pos_mm[0] as f64 / 1_000.0;
+                let ay = pos_mm[1] as f64 / 1_000.0 + 0.6;
+                let az = pos_mm[2] as f64 / 1_000.0;
+                let d2 = (p[0] - ax).powi(2) + (p[1] - ay).powi(2) + (p[2] - az).powi(2);
+                (d2 <= 0.75 * 0.75).then_some(*id)
+            });
         if hit_actor.is_some() {
             return (p.map(|v| v.floor() as Coord), hit_actor);
         }
@@ -181,17 +184,27 @@ pub(in crate::authority) fn apply_throw(
     dir: [f64; 3],
 ) {
     if let Some(actor_id) = hit_actor {
-        if let Some(rec) = st.dim.wildlife.actor_record(actor_id) {
-            let kb = base_knockback_mm_s(dir[0], dir[2], THROW_KB_MM_S.0, THROW_KB_MM_S.1);
-            let next = ActorPose {
-                vel_mm_s: [kb[0], rec.pose.vel_mm_s[1].max(kb[1]), kb[2]],
-                ..rec.pose
-            };
-            st.dim.wildlife.mark_hurt(actor_id);
-            st.dim.wildlife.stride(actor_id, next);
+        let is_eco = st
+            .dim
+            .wildlife
+            .kind_name(actor_id)
+            .is_some_and(|kind| is_base_ecology_kind(&kind));
+        if is_eco {
+            if let Some(rec) = st.dim.wildlife.actor_record(actor_id) {
+                let target_cell = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
+                if st.claims_allow_edit(player, target_cell) {
+                    let kb = base_knockback_mm_s(dir[0], dir[2], THROW_KB_MM_S.0, THROW_KB_MM_S.1);
+                    let next = ActorPose {
+                        vel_mm_s: [kb[0], rec.pose.vel_mm_s[1].max(kb[1]), kb[2]],
+                        ..rec.pose
+                    };
+                    st.dim.wildlife.mark_hurt(actor_id);
+                    st.dim.wildlife.stride(actor_id, next);
+                }
+            }
         }
     }
-    if kind == ThrownKind::Egg {
+    if kind == ThrownKind::Egg && st.claims_allow_edit(player, impact) {
         let seed = st.server.world_info.0 as u64;
         let eco = st.dim.wildlife.ecology_mut();
         let seq = eco.throw_counter;

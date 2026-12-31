@@ -177,7 +177,7 @@ impl Wildlife {
                 continue;
             }
             let is_baby = self.ecology.is_baby(id, now_ms);
-            // 仅发送有可见特征或处于活跃状态的生态记录，减少空帧体积。
+            // 发送当前已加载且已订阅区块内的生态记录（最多 MAX_ECO_ENTRIES 条）。
             let leash = rec.leash.map(|l| match l {
                 LeashTarget::Holder(pid) => EcoLeash::Holder(pid),
                 LeashTarget::Fence(cell) => EcoLeash::Fence(cell),

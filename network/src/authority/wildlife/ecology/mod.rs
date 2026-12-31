@@ -16,6 +16,8 @@ mod tests;
 mod tests_farm;
 #[cfg(test)]
 mod tests_spawn;
+#[cfg(test)]
+mod tests_throw;
 mod throw;
 pub(in crate::authority) mod wire;
 mod wool;
