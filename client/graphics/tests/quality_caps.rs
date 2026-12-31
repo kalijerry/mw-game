@@ -95,13 +95,15 @@ fn hand_light_can_be_switched_on_any_layered_tier_and_off_at_the_top() {
         let r = *resolve(&request, &pack, &DeviceSupply::FULL).get(Item::HandLight);
         (r.effective.on(), r.reason)
     };
-    for tier in [Tier::Low, Tier::Medium, Tier::High, Tier::Top] {
+    for tier in [Tier::High, Tier::Top] {
         assert_eq!(ask(tier, Level::Top), (true, None), "{tier:?}");
         assert_eq!(ask(tier, Level::Off), (false, None), "{tier:?}");
     }
-    // 基础画面没有动态灯清单。
+    // 基础画面和轻量画法没有动态灯清单，手里的光走手灯。
     let lacks = Some(Reason::Pack(Channel::LocalLights));
-    assert_eq!(ask(Tier::Baseline, Level::Top), (false, lacks));
+    for tier in [Tier::Baseline, Tier::Low, Tier::Medium] {
+        assert_eq!(ask(tier, Level::Top), (false, lacks), "{tier:?}");
+    }
 }
 
 #[test]

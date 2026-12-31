@@ -22,6 +22,8 @@ fn march_clouds(at: vec3<f32>, dir: vec3<f32>, jitter: f32) -> vec4<f32> {
     let ambient = mix(shade * mix(1.0, 0.95, grey), vec3(0.40, 0.20, 0.30) * up, g.zenith.w * 0.7)
         + vec3(0.006, 0.010, 0.020);
 
+    // 阴天整层云都透光，薄的地方不该是一个个亮点；明暗改由大片的厚薄给出。
+    let broad = mix(1., 1.55 - 1.1 * flat_grain(GRAIN_COVER_WIDE, (at + dir * near).xz * 0.8, 0.3).r, grey);
     let stride = (far - near) / f32(LITE_CLOUD_STEPS);
     var light = vec3(0.);
     var clear = 1.;
@@ -33,9 +35,9 @@ fn march_clouds(at: vec3<f32>, dir: vec3<f32>, jitter: f32) -> vec4<f32> {
         let h = clamp((p.y - CLOUD_LOW) / (CLOUD_HIGH - CLOUD_LOW), 0., 1.);
         let depth = cloud_depth_to_sun(p, amount, LITE_CLOUD_SUN_STEPS) * CLOUD_THICK;
         // 云里多次散射，深处不会全黑：用一条衰减更慢的曲线补上。
-        let lit = max(exp(-depth), 0.30 * exp(-depth * 0.2));
+        let lit = mix(max(exp(-depth), 0.30 * exp(-depth * 0.2)), 0.3, 0.85 * grey);
         let through = exp(-d * stride * CLOUD_THICK);
-        light += clear * (1. - through) * (sun * lit + ambient * (0.45 + 0.8 * h));
+        light += clear * (1. - through) * broad * (sun * lit + ambient * (0.45 + 0.8 * h));
         clear *= through;
         if clear < 0.03 { clear = 0.; break; }
     }
