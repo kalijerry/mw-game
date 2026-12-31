@@ -113,17 +113,11 @@ impl LifeDomains {
         }
     }
 
-    /// 使用服务端下发的 `effect`、`burn` 行刷新本地展示用状态效果和着火时间。
-    pub fn replace_remote_status(
-        &mut self,
-        effects: mw_vitals::StatusEffects,
-        burning_ms: u32,
-        now_ms: u64,
-    ) {
+    /// 使用服务端下发的 `effect` 行刷新本地展示用状态效果列表。
+    pub fn replace_remote_effects(&mut self, effects: mw_vitals::StatusEffects, now_ms: u64) {
         let mut rec = self.rec();
-        if rec.snap.effects != effects || rec.snap.burning_ms != burning_ms {
+        if rec.snap.effects != effects {
             rec.snap.effects = effects;
-            rec.snap.burning_ms = burning_ms;
             self.vitals.insert(LOCAL_PLAYER, rec, now_ms);
         }
     }
