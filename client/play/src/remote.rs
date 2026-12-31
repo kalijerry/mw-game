@@ -30,6 +30,7 @@ mod omni;
 mod open;
 pub(crate) mod parked;
 mod wand;
+mod warp_pearl;
 mod wear;
 #[cfg(feature = "vault")]
 pub(crate) use open::WindowAsk;

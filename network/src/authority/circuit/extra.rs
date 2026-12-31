@@ -119,6 +119,7 @@ impl AuthorityState {
         let chunks = terrain.chunks.clone();
         let names = self.catalog.block_names.clone();
         let mut edits: Vec<(BlockPos, BlockId)> = Vec::new();
+        let mut closed_trapdoors: Vec<BlockPos> = Vec::new();
         let mut vibrations: Vec<(Cell, u8)> = Vec::new();
 
         for change in signals {
@@ -139,6 +140,9 @@ impl AuthorityState {
                         if let Some(id) = block_id_of(&names, target) {
                             edits.push((pos, id));
                             vibrations.push((cell, VibrationKind::DoorToggle.frequency()));
+                            if !want_open {
+                                closed_trapdoors.push(pos);
+                            }
                         }
                     }
                 }
@@ -163,8 +167,10 @@ impl AuthorityState {
                 _ => {}
             }
         }
-        if !edits.is_empty() {
-            let _ = self.land_block_edits(edits);
+        if !edits.is_empty() && self.land_block_edits(edits) {
+            for pos in closed_trapdoors {
+                let _ = self.recall_stasis_pearls_at(pos);
+            }
         }
         if !vibrations.is_empty() {
             let is_wool =
