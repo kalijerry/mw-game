@@ -9,10 +9,9 @@ pub use breach::{gap_cubes, set_breach};
 #[cfg(target_os = "macos")]
 pub use crack::build_cracks;
 pub use crack::{clear_crack, local_dig, set_crack, set_cracks};
-pub use enable::{enable, install, prepare, source, Prepared};
+pub use enable::{enable, install, prepare, set_shaders, source, Prepared};
 
 use glam::DVec3;
-use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::outline::{self, LocalBox};
@@ -23,11 +22,6 @@ use mw_world::{Coord, Precipitation};
 
 /// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
 const RAIN_ROWS: i32 = 4;
-
-/// 游戏中换光影档位。失败时画面仍是原来那档。
-pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
-    gpu.set_shader_pack(&crate::fast_raster::pack(tier))
-}
 
 /// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，
 /// 在加载边缘之前就已完全融进天空色。
