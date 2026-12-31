@@ -91,3 +91,10 @@ pub fn enable(
     let made = prepare(&gpu.voxel_builder(), blocks, named, tier)?;
     install(gpu, made)
 }
+
+/// 游戏中换光影档位，单项覆盖跟着换到新档。失败时画面仍是原来那档。
+pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
+    let mut request = gpu.quality_request();
+    request.tier = tier;
+    gpu.set_shader_pack(&crate::fast_raster::pack(tier).fitted(&request))
+}
