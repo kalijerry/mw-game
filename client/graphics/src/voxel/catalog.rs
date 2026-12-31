@@ -19,19 +19,44 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
         for dual in [true, false] {
             let counted = super::overdraw::source(&pack, varying, dual);
             all.push((format!("{} 计数，双源 {dual}", pack.origin), counted));
-            all.push((format!("{}，双源 {dual}", pack.origin), pack.compiled(dual)));
+            let compiled = pack.compiled(dual);
+            if pack.caps().deferred {
+                let sparse = super::clear::pipelines::sparse_source(compiled.clone(), false);
+                assert!(sparse.contains("fn walk_grid_sparse_visibility("));
+                assert!(sparse.contains("return walk_grid_sparse_visibility("));
+                all.push((format!("{} 灯光细砖，双源 {dual}", pack.origin), sparse));
+                let reflected = super::clear::pipelines::sparse_source(compiled.clone(), true);
+                assert!(reflected.contains("met = walk_grid_reflection_bricks("));
+                assert!(!reflected.contains("// REFLECTION_BRICK_HIT"));
+                all.push((
+                    format!("{} 灯光及倒影细砖，双源 {dual}", pack.origin),
+                    reflected,
+                ));
+            }
+            all.push((format!("{}，双源 {dual}", pack.origin), compiled));
         }
     }
     let frame = include_str!("shaders/frame.wgsl");
     all.extend(
         [
             ("frame", frame),
+            // 这两张只在高、最高档单项调低时换进去。
+            ("steps_low", include_str!("shaders/top/steps_low.wgsl")),
+            (
+                "steps_medium",
+                include_str!("shaders/top/steps_medium.wgsl"),
+            ),
             ("heavens", super::heavens::SHADER),
+            ("heavens physical", super::heavens::PHYSICAL_SHADER),
             ("rain", super::rain::SOURCE),
             ("energy", super::energy::SOURCE),
             ("plume", super::plume::SOURCE),
             ("particles", super::particles::SOURCE),
             ("nearest", include_str!("shaders/top/nearest.wgsl")),
+            (
+                "reflection_depth",
+                include_str!("shaders/reflection_depth.wgsl"),
+            ),
             ("soften", include_str!("shaders/top/soften.wgsl")),
             ("crack", super::crack::SOURCE),
             ("breach", super::breach::SOURCE),

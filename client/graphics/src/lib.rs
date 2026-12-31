@@ -2,7 +2,9 @@
 //!
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
+pub mod caps;
 mod capture;
+pub use capture::differing_pixels;
 pub mod debris;
 mod device;
 mod device_select;
@@ -19,10 +21,12 @@ mod guard;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
+pub mod lens;
 pub mod lights;
 mod memory;
 mod monitor;
 mod motion;
+pub mod optics;
 pub mod origin;
 pub mod peek;
 mod pipeline;
@@ -43,19 +47,22 @@ mod upscale;
 mod view;
 pub mod viewmodel;
 pub mod voxel;
+mod window_worker;
 
 pub use device::GpuReport;
 use device::Screen;
 pub use device_select::BackendPreference;
 pub use draw_times::{DrawDetail, DrawTimes};
+pub use geometry::fovy;
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
 pub use guard::guarded;
 pub use memory::{Budget, GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
+pub use mw_scene::voxel::daylight::AirModel;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
-pub use room::layered_bytes;
+pub use room::tier_bytes;
 pub use shading::{BuiltVoxels, DepthBlur, VoxelBuilder};
 pub use stage::{General, Quality, UpscalerFactory};
 use std::path::Path;
@@ -65,6 +72,7 @@ pub use upscale::{
 };
 pub use voxel::VoxelStats;
 use wgpu::*;
+pub use window_worker::WindowRenderer;
 
 pub struct Renderer {
     times: DrawTimes,
@@ -88,10 +96,17 @@ pub struct Renderer {
     glow: bool,
     /// 最高档的景深。
     depth_blur: DepthBlur,
+    /// 最高档用哪套空气。
+    air_model: AirModel,
+    layered_sky: bool,
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
     effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
+    /// 各项画质的请求，见 [`caps`]。
+    quality_request: Option<caps::Request>,
+    /// 镜头设置和装上的镜头通道，见 [`lens`]。
+    lens: lens::LensRack,
     /// 相机周围的体素网格，有人要读时才建，见 [`grid::GridWriter`]。
     grid: Option<grid::VoxelGrid>,
     /// 没有指定时按光影档位。
@@ -203,8 +218,12 @@ impl Renderer {
             voxel_source: None,
             glow: false,
             depth_blur: DepthBlur::Off,
+            air_model: AirModel::Physical,
+            layered_sky: true,
             culler: None,
             effects: Vec::new(),
+            quality_request: None,
+            lens: Default::default(),
             grid: None,
             tracing: None,
             generation: None,

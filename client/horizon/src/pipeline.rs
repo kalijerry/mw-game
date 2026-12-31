@@ -19,6 +19,10 @@ pub(crate) struct Uniforms {
     pub(crate) sky_side: [f32; 4],
     pub(crate) main_light: [f32; 4],
     pub(crate) detail: [f32; 4],
+    pub(crate) rings: [f32; 4],
+    pub(crate) aerial: [f32; 4],
+    /// 轻量画法：天顶和地平线的颜色；前者 w 不为 0 时启用，后者 w 是薄霭最浓几成。
+    pub(crate) plain: [[f32; 4]; 2],
 }
 
 pub(crate) struct Pipeline {
@@ -29,8 +33,14 @@ pub(crate) struct Pipeline {
     pub(crate) format: TextureFormat,
 }
 
-/// 最高档的入口。
-const FAR_TOP: &str = "@fragment\nfn far_top(";
+// 只匹配最高档的函数名。片元标记后的换行可能是 CRLF。
+fn early_depth(shader: &str) -> String {
+    shader.replacen(
+        "fn far_top(",
+        "@early_depth_test(greater_equal)\nfn far_top(",
+        1,
+    )
+}
 
 /// 拼好的着色器源码。多重采样时深度贴图类型不同。
 /// `early` 让最高档先比深度再追踪，要显卡支持；写出的深度不会比三角形更近，画面不变。
@@ -40,12 +50,15 @@ pub fn source(samples: u32, early: bool) -> String {
     } else {
         "texture_depth_2d"
     };
-    let shader = include_str!("shader.wgsl");
+    let shader = concat!(
+        include_str!("shader.wgsl"),
+        "\n",
+        include_str!("altitude.wgsl"),
+        "\n",
+        include_str!("plain.wgsl")
+    );
     let shader = if early {
-        shader.replace(
-            FAR_TOP,
-            &format!("@early_depth_test(greater_equal)\n{FAR_TOP}"),
-        )
+        early_depth(shader)
     } else {
         shader.into()
     };
@@ -56,7 +69,12 @@ pub fn source(samples: u32, early: bool) -> String {
         mw_graphics::effect::WATER_BODY,
         include_str!("cell.wgsl"),
         shader
-    )
+    ) + "\n"
+        + include_str!("rings.wgsl")
+        + "\n"
+        + include_str!("aerial.wgsl")
+        + "\n"
+        + include_str!("water.wgsl")
 }
 
 impl Pipeline {
@@ -135,6 +153,17 @@ mod tests {
 mod shader_tests {
     use mw_graphics::shader_check::{unlisted, validate};
     use std::path::Path;
+
+    #[test]
+    fn early_depth_only_marks_the_top_entry_with_either_line_ending() {
+        for end in ["\n", "\r\n"] {
+            let src = format!("@fragment{end}fn far() {{}}{end}@fragment{end}fn far_top() {{}}");
+            let expected = format!(
+                "@fragment{end}fn far() {{}}{end}@fragment{end}@early_depth_test(greater_equal)\nfn far_top() {{}}"
+            );
+            assert_eq!(super::early_depth(&src), expected);
+        }
+    }
 
     #[test]
     fn every_shader_is_valid() {

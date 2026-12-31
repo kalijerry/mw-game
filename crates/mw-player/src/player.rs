@@ -132,7 +132,10 @@ impl Player {
 
         let mut movement = input.movement;
         let window = self.cfg.double_tap_window;
-        if self.jump_tap.update(movement.jump, frame_dt, window) && self.body.can_fly {
+        if self.jump_tap.update(movement.jump, frame_dt, window)
+            && self.body.can_fly
+            && !self.body.noclip
+        {
             self.body.flying = !self.body.flying;
             self.body.vel.y = 0.0;
         }

@@ -42,6 +42,7 @@ fn every_shader_the_renderer_builds_is_valid() {
     ]
     .map(|(name, source)| (name.to_owned(), source.to_owned()))
     .into();
+    all.extend(crate::optics::shader_sources());
     all.extend(crate::peek::shader_sources());
     all.extend(crate::upscale::shader_sources());
     all.extend(crate::voxel::shader_sources());
@@ -54,6 +55,8 @@ fn every_shader_the_renderer_builds_is_valid() {
     let mut sources: Vec<String> = all.into_iter().map(|(_, source)| source).collect();
     // 这一份要先换掉里面的占位词，上面校验的是换过的版本。
     sources.push(include_str!("voxel/shaders/count.wgsl").to_owned());
+    // 倒影细砖与普通走格共用命中处理。清单登记模板，校验使用已展开的版本。
+    sources.push(include_str!("voxel/shaders/top/voxel_reflection_bricks.wgsl").to_owned());
     // 最高档按显卡去掉一部分行，两种写法上面都校验过，这里拿没去掉之前的来找文件。
     sources.push(crate::voxel::pack::BUILTIN_TOP.to_owned());
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");

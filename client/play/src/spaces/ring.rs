@@ -170,7 +170,8 @@ impl VoxelGame {
             let sight = ring_sight(host.outlook.sight, host.owners.contains_key(key));
             detail::seen(far - half, half * 2.0, sight).then(|| (far + half).min(sight))
         });
-        let rings = rings.fold(0.0, f32::max);
+        let builds = host.build_silhouettes.reach(eye, host.outlook.sight);
+        let rings = rings.fold(builds, f32::max);
         #[cfg(feature = "factory")]
         let rings = rings.max(self.landmark_reach(eye).min(host.outlook.sight));
         rings

@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub use chem_reactor_items::chem_reactor_temperatures;
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 // 主题模块和登记顺序只写一遍。重复模块会在编译时被拒绝。
@@ -84,6 +85,8 @@ whole_machine_topics! {
     retrofit_items,
     process_sample_items,
     deposit_extractor_items,
+    segmented_assembly_items,
+    chem_reactor_items,
 }
 
 pub mod catalog;
@@ -173,6 +176,7 @@ pub fn default_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry),
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
     // 各厂的中间料和成品由终局包声明，这里同样补上。
     whole_machines::append_goods(&mut catalog)?;
+    segmented_assembly_items::append_recipes(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()
 }
@@ -198,6 +202,7 @@ pub fn endgame_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     // 跃迁门分段吃各大厂的成品。
     whole_machines::append_goods(&mut catalog)?;
     endgame_recipes::append_endgame_recipes(&mut catalog)?;
+    segmented_assembly_items::append_recipes(&mut catalog)?;
     catalog.build()
 }
 

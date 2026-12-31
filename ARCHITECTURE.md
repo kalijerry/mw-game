@@ -106,9 +106,10 @@
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。内容组规则（`endgame_cls_*` 模块）测试读内容分片，因此仅测试引用 `mw-content` 与 `serde_json`。
 - `mw-keymap` 登记可绑键的动作（id、场景、建议键）并判定冲突；扩展只登记动作，物理键由玩家决定。界面与存盘由 `mw-ui` 和客户端完成。
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
-- `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
+- `client/occlusion`（`mw-occlusion`）做区块遮挡剔除，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端按画面设置装上或拆下。
 - `client/lab/neural`（`mw-lab-neural`）是实验版的超分修正网络：读 `.mwnn` 权重、用计算着色器推理，只经 `mw_graphics::Upscaler` 接入（`Renderer::set_upscaler`），引擎把通用超分交给它打底；用不了时退回内置算法。桌面端在 `lab` 编译开关下装配。
-- `client/horizon`（`mw-horizon`）是低档以上的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
+- `client/horizon`（`mw-horizon`）是低档以上的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。更远的三层地形只取地表，借助半精度数值库 `half` 将颜色和高度一起编码到可线性过滤的贴图，生成器保持无图形依赖。
+  - 高空俯瞰由 `mw-horizon` 按屏幕投影规划四叉树，桌面端 `far_view` 按实际绘制相机调度后台只读取样，按批上传。每个世界独占槽位，图形资源由渲染端持有。上限 3584 页，每页 32×32 列加一圈邻列，首次在高空用到时分配约 16 MiB 图集。后台额外保留最近两份视野容量的取样，像素最多约 32 MiB，下降后释放。俯瞰只表达种子决定的自然地表，不请求额外区块，不把可见范围当成模拟、拾取或联机同步范围。
 - `client/radiance`（`mw-radiance`）是高档和最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
 - `client/blastfx`（`mw-blastfx`）是标准档以上的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
 - `mw-graphics::debris` 仅为桌面爆炸画面提供可选的原生计算场景。桌面端将活动碎块和邻近实心格转换为局部碰撞盒，图形层独占场景，校验整批结果后才交还。设备不支持或调用失败时沿用原有动画。原生适配层在 `client/graphics/native/debris/` 独立构建，常规构建、玩法规则和独立服都不加载其 SDK。

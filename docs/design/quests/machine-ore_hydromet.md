@@ -14,5 +14,5 @@
 | machine:nickel_slime | 槽底的贵货 | machine:cast_nickel | 交付 anode_slime ×8 | plate_steel ×8 |
 | machine:lead_slime | 铅阳极泥 | machine:cast_lead | 持有 lead_slime ×4 | 玻璃 ×16 |
 | machine:zinc_winning | 电积锌（可选） | machine:zinc_leach | 交付 ingot_zinc ×64 | plate_steel ×16 |
-| machine:lead_precious | 从泥里提金银 | machine:lead_slime | 交付 powder_silver ×16；交付 powder_gold ×8 | ingot_gold ×8 |
+| machine:lead_precious | 从泥里提金银 | machine:lead_slime | 交付 powder_silver ×16；交付 powder_gold ×8 | 金锭 ×8 |
 | machine:residue_germanium | 渣里提锗 | machine:zinc_leach | 交付 powder_germanium ×4 | discrete_part ×16 |

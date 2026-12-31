@@ -10,6 +10,10 @@ impl App {
     /// 窗口要没了。
     pub(super) fn sleep(&mut self) {
         self.asleep = true;
+        self.redraw.reset();
+        if let Some((pacer, _)) = self.pacer() {
+            pacer.reset_frame();
+        }
         match &mut self.scene {
             Some(Scene::Play(play)) => {
                 play.on_focus(false);

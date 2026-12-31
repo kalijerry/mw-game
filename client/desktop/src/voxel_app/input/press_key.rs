@@ -23,6 +23,12 @@ impl Play {
             return;
         }
         let in_play = self.locked && !self.vui.ui.open();
+        if k == crate::voxel_app::binds::QUICK_ZOOM_KEY {
+            if !repeat && in_play && !self.overlay.captures() && !self.command.active() {
+                self.keys.insert(k);
+            }
+            return;
+        }
         let chat_was_open = self.overlay.chat.is_open();
         // 玩家把视角本身绑成带 Shift 的组合时，优先保留切换视角。
         let mut shift = self.input.shift();
@@ -42,6 +48,7 @@ impl Play {
             }
         }
         if !chat_was_open && self.overlay.chat.is_open() {
+            self.keys.remove(&crate::voxel_app::binds::QUICK_ZOOM_KEY);
             self.load_chat_names();
         }
         match press {
@@ -191,9 +198,37 @@ impl Play {
             k => {
                 self.keys.insert(k);
                 if !self.vui.ui.open() {
-                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
+                    if let Some(idx) = DIGITS.iter().position(|d| *d == k) {
+                        if self.vui.ui.mode() == crate::survival::Mode::Spectator {
+                            self.spectator_teleport_slot(idx);
+                        } else {
+                            self.slot = Some(idx);
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    /// 旁观快捷栏数字键 `1-9` 一键传送到第 `idx` 名其他在线玩家。
+    fn spectator_teleport_slot(&mut self, idx: usize) {
+        let Some(net) = &self.net else {
+            return;
+        };
+        let self_id = self.game.self_player_id();
+        let target = self
+            .overlay
+            .net
+            .as_ref()
+            .and_then(|n| {
+                n.players
+                    .iter()
+                    .filter(|(id, _)| Some(*id) != self_id)
+                    .nth(idx)
+            })
+            .map(|(id, _)| *id);
+        if let Some(id) = target {
+            net.send_server_command(format!("/spectatetp #{id}"));
         }
     }
 }

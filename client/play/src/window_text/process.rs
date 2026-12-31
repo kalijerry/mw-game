@@ -1,6 +1,7 @@
 //! 工艺多方块控制器窗口的文字行：层数、工位数、停工原因、缺错块坐标清单与各口内容。
 
 use super::fluid_text;
+use super::process_status::{assembly_line, stall_key};
 use mw_factory_host::{MachineWindow, WindowState};
 
 fn port_key(kind: u8) -> &'static str {
@@ -48,15 +49,10 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
     if return_blocked {
         lines.push(particle_array_return_line(&w.reason_item));
     }
-    let stall_key = match p.stall {
-        1 => Some("play.process.stall.unformed"),
-        2 => Some("play.process.stall.missing_supply"),
-        3 => Some("play.process.stall.no_power_port"),
-        4 => Some("play.process.stall.missing_survey"),
-        _ => None,
-    };
-    if let Some(key) = stall_key {
+    if let Some(key) = stall_key(p.stall).filter(|_| p.stall < 0x40) {
         lines.push(crate::i18n::tr(key));
+    } else if p.formed {
+        lines.extend(assembly_line(w, item));
     }
     if p.supply_buf > 0 {
         let n = p.supply_buf.to_string();
@@ -114,6 +110,25 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
                 .collect::<Vec<_>>()
                 .join(", ")
         };
+        if p.fractionation_outlet_blocked(port) {
+            let layer = (u32::from(port.index) + 1).to_string();
+            let key = if u32::from(port.index) == p.segments {
+                "play.fractionation_tower.residue_blocked"
+            } else {
+                "play.fractionation_tower.layer_blocked"
+            };
+            lines.push(crate::i18n::tr_args(
+                key,
+                &[
+                    ("layer", &layer),
+                    ("x", &x),
+                    ("y", &y),
+                    ("z", &z),
+                    ("contents", &contents),
+                ],
+            ));
+            continue;
+        }
         lines.push(crate::i18n::tr_args(
             port_key(port.kind),
             &[

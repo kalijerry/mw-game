@@ -1,7 +1,7 @@
 //! 创建窗口时解析渲染偏好。宿主存活期间只报告实际设备，不跟着菜单的下次启动选项变化。
 
 use super::{HostUpscaleMethod, RenderHost, WgpuHost};
-use mw_graphics::{BackendPreference, Renderer, UpscaleMethod};
+use mw_graphics::{BackendPreference, Renderer, UpscaleMethod, WindowRenderer};
 use mw_ui::settings::{GraphicsBackend, Settings, UpscaleMethod as Choice};
 use std::sync::Arc;
 use winit::window::Window;
@@ -102,7 +102,16 @@ pub(crate) fn open_backend(
     }
     let experiment = std::env::var("MW_EXPERIMENTAL_SR").ok();
     let method = startup_upscale(settings.upscale.method, experiment.as_deref());
-    let gpu = Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
+    let wake_window = Arc::downgrade(&window);
+    let mut gpu =
+        Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
+    crate::air::apply(&mut gpu);
+    let mut gpu = WindowRenderer::new(gpu);
+    gpu.set_waker(move || {
+        if let Some(window) = wake_window.upgrade() {
+            window.request_redraw();
+        }
+    });
     let host = WgpuHost::new(gpu, overridden, method);
     let actual = name(&host);
     let fallback = match choice {

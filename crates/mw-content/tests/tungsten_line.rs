@@ -91,7 +91,7 @@ fn ore_supplies_filament_and_repairs_require_reinspection() {
     assert_eq!(retest.items_out, [("bench_pending".into(), 1)]);
 }
 
-/// 线控制器四路齐套才开批。八件全合格可并成两组，正好装一架。
+/// 装配机四路齐套才开批。八件全合格可并成两组，正好装一架。
 #[test]
 fn four_feeds_make_one_rack_after_full_inspection() {
     let (items, recipes) = mw_content::default_items().unwrap();
@@ -99,7 +99,7 @@ fn four_feeds_make_one_rack_after_full_inspection() {
     mw_machine::register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
     let shell = Content::load_shell(&items, &recipes, &reg).unwrap();
-    let line = reg.lookup("base:assembly_line_controller_t6").unwrap();
+    let line = reg.lookup("base:assembler_t6").unwrap();
     let id = |key: &str| items.id(key).unwrap().0;
     let find = |key: &str| {
         shell

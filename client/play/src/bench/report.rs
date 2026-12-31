@@ -53,6 +53,7 @@ impl ScenarioReport {
             peaks.waiting_to_mesh = peaks.waiting_to_mesh.max(s.queue_peaks.waiting_to_mesh);
             peaks.lighting = peaks.lighting.max(s.queue_peaks.lighting);
             peaks.meshing = peaks.meshing.max(s.queue_peaks.meshing);
+            peaks.waiting_to_upload = peaks.waiting_to_upload.max(s.queue_peaks.waiting_to_upload);
             if let Some(r) = s.peak_rss_kib {
                 peak_rss = Some(peak_rss.map_or(r, |cur| cur.max(r)));
             }
@@ -145,8 +146,8 @@ fn fmt_percentiles_json(p: &Percentiles) -> String {
 
 fn fmt_peaks_json(q: &QueuePeaks) -> String {
     format!(
-        "{{\"generating\":{},\"waiting_to_insert\":{},\"waiting_to_mesh\":{},\"lighting\":{},\"meshing\":{}}}",
-        q.generating, q.waiting_to_insert, q.waiting_to_mesh, q.lighting, q.meshing
+        "{{\"generating\":{},\"waiting_to_insert\":{},\"waiting_to_mesh\":{},\"lighting\":{},\"meshing\":{},\"waiting_to_upload\":{}}}",
+        q.generating, q.waiting_to_insert, q.waiting_to_mesh, q.lighting, q.meshing, q.waiting_to_upload
     )
 }
 

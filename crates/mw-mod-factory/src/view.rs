@@ -60,6 +60,17 @@ pub trait FactoryRead {
         false
     }
 
+    /// 核对设置，允许宿主为具体配置报告规则上的拒绝原因。
+    fn check_configuration(
+        &self,
+        pos: [Coord; 3],
+        spec: &str,
+    ) -> Result<(), mw_runtime::action::Reject> {
+        self.configurable(pos, spec)
+            .then_some(())
+            .ok_or(mw_runtime::action::Reject::Missing)
+    }
+
     /// 节点上的实物件（提速件、扩位件、模块）在这次操作前后的清单；无关时为 `None`。
     fn module_change(
         &self,

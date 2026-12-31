@@ -1,7 +1,7 @@
 //! 设置页“界面”页签上的控件。
 
-use super::layout::Cell;
 use super::minimap_rows::MINI;
+use super::Cell;
 use crate::settings::{Field, InfoField, LightField, MapMark};
 
 const fn info(f: InfoField) -> Cell {

@@ -1,4 +1,5 @@
 //! 空气里的雾有多浓。清晨和雨天浓，正午薄；贴着水面和谷底最浓，往上很快散开。纯计算。
+use super::daylight::AirModel;
 use super::sky::SkyState;
 use glam::Vec3;
 
@@ -40,13 +41,15 @@ impl Mist {
         let [east, height, _] = sky.sun_dir;
         // 夜里凉下来才起雾，日出后一两个小时散掉；傍晚太阳快落时才起一点。
         let risen = smooth(-0.35, 0., height);
-        let morning = risen * (1. - smooth(0.45, 0.9, height)) * smooth(-0.2, 0.2, east);
+        let morning = Self::morning(sky);
         let evening = risen * (1. - smooth(0.05, 0.2, height)) * (1. - smooth(-0.2, 0.2, east));
         let night = 1. - smooth(-0.35, 0., height);
         let dusty = sky.mood.dust * risen * (1. - smooth(0.25, 0.5, height));
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
+        // 晴天太阳高时，远山少隔一层均匀的霭。晴昼范围与天空着色一致。
+        let clear_day = smooth(0.55, 0.82, height) * (1. - smooth(0., 0.35, wet));
         Self {
-            even: 0.0004 + 0.0016 * wet + 0.0012 * storm,
+            even: 0.0004 - 0.00018 * clear_day + 0.0016 * wet + 0.0012 * storm,
             // 夜里和尘多的傍晚，海面的雾要厚到把天边那条线化开。
             low: 0.0010
                 + MORNING_MIST * morning
@@ -61,6 +64,25 @@ impl Mist {
             haze_depth: 80. + (70. * morning - 35. * dusty) * (1. - wet) - 40. * wet,
             gold: morning * (1. - wet),
         }
+    }
+
+    /// 清晨的程度，0..1。
+    pub fn morning(sky: &SkyState) -> f32 {
+        let [east, height, _] = sky.sun_dir;
+        let risen = smooth(-0.35, 0., height);
+        risen * (1. - smooth(0.45, 0.9, height)) * smooth(-0.2, 0.2, east)
+    }
+
+    /// 物理大气下日光不另染金；晴天到处都有的那层随尘加浓，全阴时与 [`Self::of`] 一样。
+    pub fn of_air(sky: &SkyState, model: AirModel) -> Self {
+        let mut made = Self::of(sky);
+        if model == AirModel::Physical {
+            let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
+            let dry = 0.0005 + 0.0006 * sky.mood.dust;
+            made.even = dry + (0.0004 - dry) * wet + 0.0016 * wet + 0.0012 * storm;
+            made.gold = 0.;
+        }
+        made
     }
 
     /// 日光穿过晨霾后偏金，乘到直射光上。霾把影子冲淡了，受光的一面要更亮才拉得开。

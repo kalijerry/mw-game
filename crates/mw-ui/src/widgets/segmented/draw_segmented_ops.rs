@@ -80,7 +80,8 @@ pub fn draw_segmented(
     });
 
     // 悬停提示与各段标签。
-    let font_size = FONT_TITLE.min(rect.h.max(FONT_CAPTION));
+    // 上下各留出皮肤切边，矮轨道里的字跟着缩小，避免强调线压住字。
+    let font_size = FONT_TITLE.min((rect.h - 9.0).max(FONT_CAPTION));
     for (i, (seg, label)) in rects.iter().zip(labels.iter().take(n)).enumerate() {
         if state.hover == Some(i) && i != active_idx && state.enabled {
             out.fill_rounded(

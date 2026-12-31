@@ -7,10 +7,13 @@ use super::chunk_table::{ChunkTable, Sheets};
 use super::facing::Facing;
 use super::quads::{self, Sides};
 use glam::{Mat4, Vec3, Vec4};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 mod opaque;
 #[cfg(test)]
 mod opaque_tests;
+
+static NEXT_REVISION: AtomicU64 = AtomicU64::new(1);
 
 /// 由近到远的槽位表。每项高 32 位是距离平方的位模式，低 32 位是槽位号；
 /// 非负浮点数的位模式与数值同序，可以直接当整数排。
@@ -231,7 +234,8 @@ impl Selection {
             }
         }
         self.planned = Some(table.version());
-        self.revision += 1;
+        // 全进程唯一：换了体素渲染器后，剔除器不会把新命令认成旧的。
+        self.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
         plan_opaque(
             table,
             &self.order,

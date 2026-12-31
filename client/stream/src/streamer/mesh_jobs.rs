@@ -95,7 +95,7 @@ impl ChunkStreamer {
     }
 
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
-        self.wanting_mesh.ensure_center(self.focus());
+        self.wanting_mesh.ensure_priority(self.view_priority());
         self.queue_visible_ticketed();
         self.wanting_mesh.extend(self.world.take_dirty());
         let mut ahead = self.queued_interactions();
@@ -114,10 +114,11 @@ impl ChunkStreamer {
         // 只因看得太久而停下时，下一帧从停下的地方接着看，远处能建的才不会一直轮不到。
         // 还有玩家改动排在后面时不停，要一路看到它。
         let mut resume = false;
-        while let Some(pos) = self.wanting_mesh.pop() {
+        while let Some(candidate) = self.wanting_mesh.pop_candidate() {
+            let pos = candidate.pos;
             // 归某一批整体换上的，等那一批发完再按常规补。
             if self.groups.holds(&pos) {
-                self.wanting_mesh.hold(pos);
+                self.wanting_mesh.hold(candidate);
                 continue;
             }
             let interactive = self.interactive_dirty.contains(&pos);
@@ -139,25 +140,18 @@ impl ChunkStreamer {
             }
             if chunk.is_empty() {
                 self.interactive_dirty.remove(&pos);
-                self.serial += 1;
-                self.latest.insert(pos, self.serial);
-                self.metrics.on_meshed(pos);
-                self.diag.mark(pos, StreamChunkStage::Shown);
-                if self.live.remove(&pos) {
-                    let key = [pos.x, pos.y, pos.z];
-                    let key64 = key.map(i64::from);
-                    // 这一帧刚收到的旧网格不能再上屏。
-                    out.meshes.retain(|m| m.key != key64);
-                    out.removed.push(key);
-                }
+                self.remove_empty_mesh(pos, out);
                 continue;
             }
-            if budget == 0 || (budget < snapshots && time.spent()) {
-                deferred.push(pos);
+            if budget == 0
+                || self.uploads.full(self.meshing)
+                || (budget < snapshots && time.spent())
+            {
+                deferred.push(candidate);
                 break;
             }
             if !interactive && self.meshing >= max_meshing {
-                deferred.push(pos);
+                deferred.push(candidate);
                 if ahead == 0 {
                     break;
                 }
@@ -166,10 +160,10 @@ impl ChunkStreamer {
             if !self.ready(pos) || (!interactive && self.shown_and_unsettled(pos)) {
                 // 玩家改动的每帧都要看，不搁置。
                 if interactive {
-                    deferred.push(pos);
+                    deferred.push(candidate);
                     continue;
                 }
-                unready.push(pos);
+                unready.push(candidate);
                 if unready.len() >= MIN_MISSES && ahead == 0 && scan.spent() {
                     resume = true;
                     break;
@@ -190,7 +184,7 @@ impl ChunkStreamer {
         self.pool
             .submit_boxed_batch(crate::pool::Priority::Urgent, urgent_jobs);
         self.wanting_mesh.end_scan(now, unready, resume);
-        self.wanting_mesh.extend(deferred);
+        self.wanting_mesh.requeue(deferred);
         let s = self.stats();
         self.metrics.record_peaks(s);
     }
@@ -212,9 +206,10 @@ impl ChunkStreamer {
     ) -> (u64, crate::pool::Job) {
         self.serial += 1;
         let serial = self.serial;
+        let queued = self.uploads.remove(pos);
         self.latest.insert(pos, serial);
         self.meshing += 1;
-        if !self.draws(pos) {
+        if queued || !self.draws(pos) {
             self.diag.mark(pos, StreamChunkStage::WaitMesh);
         }
         let step = self.step_at(pos);
@@ -235,6 +230,10 @@ impl ChunkStreamer {
         } else {
             self.estimated_mesh.remove(&pos);
         }
+        let source = shared
+            .iter()
+            .find(|part| part.pos == pos)
+            .map_or_else(Weak::new, |part| Arc::downgrade(&part.chunk));
         let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
         let above = self.world.sky_cover(pos, &shared, top);
         self.mesh_step.insert(pos, step);
@@ -289,6 +288,8 @@ impl ChunkStreamer {
             let _ = tx.send(Msg::Meshed {
                 pos,
                 serial,
+                interactive,
+                source,
                 opaque,
                 translucent,
                 lamps: lamps_in(&snap, pos, &*registry),

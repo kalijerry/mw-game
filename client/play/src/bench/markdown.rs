@@ -32,8 +32,10 @@ pub fn to_markdown(r: &BenchReport) -> String {
         r.host.features,
         r.host.git_commit
     ));
-    out.push_str("| 场景 | 线程 | 成功/请求 | 失败 | 可操作 P50 ms | 可操作 P95 ms | 视距就绪 P50 ms | 视距就绪 P95 ms | 目标区块 | 队列峰值(gen/ins/mesh/lit/msh) | 峰值 RSS MiB |\n");
-    out.push_str("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |\n");
+    out.push_str("| 场景 | 线程 | 成功/请求 | 失败 | 可操作 P50 ms | 可操作 P95 ms | 视距就绪 P50 ms | 视距就绪 P95 ms | 目标区块 | 队列峰值(gen/ins/mesh/lit/msh) | 待上传峰值 | 峰值 RSS MiB |\n");
+    out.push_str(
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |\n",
+    );
     for s in &r.scenarios {
         let q = s.queue_peaks;
         let rss = s.peak_rss_kib.map_or_else(
@@ -41,7 +43,7 @@ pub fn to_markdown(r: &BenchReport) -> String {
             |k| format!("{:.1}", k as f64 / 1024.0),
         );
         out.push_str(&format!(
-            "| {} | {} | {}/{} | {} | {:.2} | {:.2} | {:.2} | {:.2} | {} | {}/{}/{}/{}/{} | {} |\n",
+            "| {} | {} | {}/{} | {} | {:.2} | {:.2} | {:.2} | {:.2} | {} | {}/{}/{}/{}/{} | {} | {} |\n",
             s.scenario,
             s.threads,
             s.playable_us.count,
@@ -57,12 +59,13 @@ pub fn to_markdown(r: &BenchReport) -> String {
             q.waiting_to_mesh,
             q.lighting,
             q.meshing,
+            q.waiting_to_upload,
             rss
         ));
     }
     if !r.explores.is_empty() {
-        out.push_str("\n| 探索线程 | 步数 | 模拟秒 | 墙钟 ms | 单步 P50 ms | 单步 P95 ms | 单步 P99 ms | 单步 Max ms | 加载等待 P50/P95/Max ms | 网格等待 P50/P95/Max ms | 穿地事件 | 回滚 | 重复交货 | 峰值 RSS MiB |\n");
-        out.push_str("| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: |\n");
+        out.push_str("\n| 探索线程 | 步数 | 模拟秒 | 墙钟 ms | 单步 P50 ms | 单步 P95 ms | 单步 P99 ms | 单步 Max ms | 加载等待 P50/P95/Max ms | 网格等待 P50/P95/Max ms | 待上传峰值 | 穿地事件 | 回滚 | 重复交货 | 峰值 RSS MiB |\n");
+        out.push_str("| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |\n");
         for e in &r.explores {
             let rss = e.peak_rss_kib.map_or_else(
                 || "n/a".to_string(),
@@ -72,7 +75,7 @@ pub fn to_markdown(r: &BenchReport) -> String {
                 .duplicate_delivery_count
                 .map_or_else(|| "n/a".to_string(), |v| v.to_string());
             out.push_str(&format!(
-                "| {} | {} | {:.1} | {:.1} | {:.3} | {:.3} | {:.3} | {:.3} | {:.2}/{:.2}/{:.2} | {:.2}/{:.2}/{:.2} | {} | {} | {} | {} |\n",
+                "| {} | {} | {:.1} | {:.1} | {:.3} | {:.3} | {:.3} | {:.3} | {:.2}/{:.2}/{:.2} | {:.2}/{:.2}/{:.2} | {} | {} | {} | {} | {} |\n",
                 e.threads,
                 e.steps,
                 e.sim_secs,
@@ -87,6 +90,7 @@ pub fn to_markdown(r: &BenchReport) -> String {
                 us_to_ms(e.wait_meshed_us.p50_us),
                 us_to_ms(e.wait_meshed_us.p95_us),
                 us_to_ms(e.wait_meshed_us.max_us),
+                e.queue_peaks.waiting_to_upload,
                 e.clip_through_events,
                 e.rollback_count,
                 dup,

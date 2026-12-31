@@ -47,7 +47,7 @@ APPS = {
         "mw-keymap",
         "mw-lab",
         "mw-lab-neural",
-        "mw-lab-occlusion",
+        "mw-occlusion",
         "mw-lab-reconstruction",
         "mw-local-host",
         "mw-machine-ui",
@@ -99,7 +99,7 @@ APPS = {
         "wgpu-ffx",
         "wgpu-ffx-shaders-spv",
     }),
-    "mw-horizon": ("client/horizon", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
+    "mw-horizon": ("client/horizon", {"bytemuck", "glam", "half", "mw-graphics", "wgpu"}),
     "mw-hudlayout": ("client/hudlayout", set()),
     "mw-inspector": ("client/inspector", {
         "arboard",
@@ -119,7 +119,7 @@ APPS = {
     "mw-lab-neural": ("client/lab/neural", {
         "bytemuck", "mw-graphics", "pollster", "serde_json", "wgpu",
     }),
-    "mw-lab-occlusion": ("client/lab/occlusion", {"bytemuck", "mw-graphics", "wgpu"}),
+    "mw-occlusion": ("client/occlusion", {"bytemuck", "mw-graphics", "wgpu"}),
     "mw-radiance": ("client/radiance", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-lab-reconstruction": ("client/lab/reconstruction", {
         "glam", "half", "mw-graphics", "mw-scene", "mw-world", "serde_json",
@@ -260,7 +260,7 @@ for _name in ("mw-network", "mw-packs", "mw-sculpt", "mw-trials"):
 
 CLIENT_RUNTIME = {
     "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-desktop", "mw-far-terrain",
-    "mw-graphics", "mw-horizon", "mw-inspector", "mw-lab-neural", "mw-lab-occlusion", "mw-metal",
+    "mw-graphics", "mw-horizon", "mw-inspector", "mw-lab-neural", "mw-occlusion", "mw-metal",
     "mw-lab-reconstruction", "mw-local-host", "mw-net", "mw-net-glue", "mw-play", "mw-radiance",
     "mw-showcase", "mw-landmark", "mw-space-mesh", "mw-stream", "mw-trials", "mw-uipaint",
 }

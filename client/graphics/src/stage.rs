@@ -63,7 +63,11 @@ pub struct Stage {
     pub blit: Blit,
     /// 场景写线性亮度时才有，代替 `blit` 把画面写到窗口。
     pub post: Option<Post>,
+    /// 不走后处理时用的暗角，第一次要画时建。
+    pub vignette: Option<crate::post::Shade>,
     pub targets: Targets,
+    /// 画面之外有人要读场景颜色（轻量画法的水面），不放大、不走后处理时也先画进中间画面。
+    pub keep_scene: bool,
     pub history: History,
     mode: Mode,
     /// 窗口的格式和采样数。
@@ -91,7 +95,9 @@ impl Stage {
             base: passes.build(device, output),
             blit: Blit::new(device, output.format),
             targets: Targets::new(device, size, 1., output, false, false, transient_color),
+            keep_scene: false,
             post: None,
+            vignette: None,
             history: History::default(),
             mode: Mode::default(),
             window: output,
@@ -153,6 +159,11 @@ impl Stage {
     }
 
     /// 场景是否写线性亮度。
+    /// 窗口贴图的格式。
+    pub fn window_format(&self) -> wgpu::TextureFormat {
+        self.window.format
+    }
+
     pub fn linear(&self) -> bool {
         self.mode.linear
     }
@@ -171,6 +182,10 @@ impl Stage {
     /// 区块渲染器换新后，旧的一套管线配不上了。
     pub fn restart(&mut self) {
         self.temporal = Temporal::Off;
+        self.history.reset();
+    }
+
+    pub(crate) fn reset_diagnostic_history(&mut self) {
         self.history.reset();
     }
 

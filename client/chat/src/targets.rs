@@ -44,7 +44,26 @@ pub(crate) fn tp(args: &[&str]) -> Option<Command> {
     }
 }
 
-/// `/give [玩家] 物品 [数量]`。第二个词不是数字时第一个词是玩家。
+fn parse_give_tags(args: &[&str], bad: &impl Fn() -> String) -> Result<Vec<String>, String> {
+    let mut tags = Vec::with_capacity(args.len());
+    for raw in args {
+        let Some((key, val)) = raw.split_once('=') else {
+            return Err(bad());
+        };
+        let lower = key.to_ascii_lowercase();
+        let valid_key = matches!(
+            lower.as_str(),
+            "can_destroy" | "candestroy" | "can_place_on" | "canplaceon"
+        );
+        if !valid_key || val.is_empty() || val.split(',').any(|s| s.trim().is_empty()) {
+            return Err(bad());
+        }
+        tags.push((*raw).to_owned());
+    }
+    Ok(tags)
+}
+
+/// `/give [玩家] 物品 [数量] [can_destroy=...|can_place_on=...]`。第二个词不是数字时第一个词是玩家。
 pub(crate) fn give(args: &[&str], bad: impl Fn() -> String) -> Result<Command, String> {
     let named = args.first().is_some_and(|w| w.starts_with('@'))
         || args.get(1).is_some_and(|w| w.parse::<u32>().is_err());
@@ -52,16 +71,18 @@ pub(crate) fn give(args: &[&str], bad: impl Fn() -> String) -> Result<Command, S
         [who, rest @ ..] if named => (*who, rest),
         _ => ("@s", args),
     };
-    let (item, count) = match rest {
-        [item] => (item, 1),
-        [item, n] => match n.parse::<u32>() {
-            Ok(count) if (1..=9999).contains(&count) => (item, count),
+    let (item, count, tags) = match rest {
+        [item] => (item, 1, Vec::new()),
+        [item, n, extras @ ..] => match n.parse::<u32>() {
+            Ok(count) if (1..=9999).contains(&count) => {
+                (item, count, parse_give_tags(extras, &bad)?)
+            }
             _ => return Err(crate::i18n::tr("chat.err.count_range")),
         },
         _ => return Err(bad()),
     };
     let item = (*item).into();
-    Ok(wrap(who, Command::Give { item, count }))
+    Ok(wrap(who, Command::Give { item, count, tags }))
 }
 
 pub(crate) fn heal(n: &str) -> Result<Command, String> {

@@ -17,7 +17,7 @@ struct Batch {
     cursor: usize,
     loaded: mw_world::world::LoadedStamp,
     asked: HashMap<ChunkPos, u64>,
-    done: Vec<(ChunkPos, Option<ChunkMesh>)>,
+    done: HashMap<ChunkPos, (u64, Option<ChunkMesh>)>,
 }
 
 #[derive(Default)]
@@ -33,9 +33,28 @@ impl Groups {
         self.held.contains(pos) || self.next.contains(pos)
     }
 
-    /// 只有已经发给当前批次的任务必须留到整批换上。下一批尚未发送。
+    /// 已经派发给当前批次的结果必须留到整批换上。
     pub(super) fn requested(&self, pos: &ChunkPos) -> Option<&u64> {
-        self.open.as_ref()?.asked.get(pos)
+        let open = self.open.as_ref()?;
+        open.asked
+            .get(pos)
+            .or_else(|| open.done.get(pos).map(|(serial, _)| serial))
+    }
+
+    pub(super) fn waiting_to_show(&self, pos: ChunkPos) -> bool {
+        self.open
+            .as_ref()
+            .is_some_and(|batch| batch.done.contains_key(&pos))
+    }
+
+    pub(super) fn forget(&mut self, pos: ChunkPos) {
+        self.next.remove(&pos);
+        self.held.remove(&pos);
+        if let Some(batch) = &mut self.open {
+            batch.dark.remove(&pos);
+            batch.asked.remove(&pos);
+            batch.done.remove(&pos);
+        }
     }
 
     /// 这块的光照刚写好。
@@ -57,9 +76,9 @@ impl Groups {
         true
     }
 
-    pub(super) fn keep(&mut self, pos: ChunkPos, mesh: Option<ChunkMesh>) {
+    pub(super) fn keep(&mut self, pos: ChunkPos, serial: u64, mesh: Option<ChunkMesh>) {
         if let Some(batch) = &mut self.open {
-            batch.done.push((pos, mesh));
+            batch.done.insert(pos, (serial, mesh));
         }
     }
 }
@@ -67,6 +86,7 @@ impl Groups {
 impl ChunkStreamer {
     /// 把一个区块的新网格交出去；`None` 表示它现在没有可画的面。
     pub(super) fn show(&mut self, pos: ChunkPos, mesh: Option<ChunkMesh>, out: &mut StreamUpdate) {
+        self.metrics.on_meshed(pos);
         match mesh {
             Some(mesh) => {
                 self.live.insert(pos);
@@ -98,6 +118,11 @@ impl ChunkStreamer {
     /// 刚做完一次跨区块的成批改动时调用：此刻待重建的区块归为一批，建齐了一起换上。
     pub fn swap_together(&mut self) {
         let dirty = self.world.take_dirty();
+        for &pos in &dirty {
+            if self.uploads.remove(pos) {
+                self.diag.mark(pos, StreamChunkStage::WaitMesh);
+            }
+        }
         self.groups.next.extend(dirty);
     }
 
@@ -106,12 +131,12 @@ impl ChunkStreamer {
         self.groups.open.is_some() || !self.groups.next.is_empty()
     }
 
-    pub(super) fn step_group(&mut self, out: &mut StreamUpdate) {
+    pub(super) fn step_group(&mut self, out: &mut StreamUpdate) -> bool {
         if self.groups.open.is_none() && !self.groups.next.is_empty() {
             self.open_batch();
         }
         let Some(mut batch) = self.groups.open.take() else {
-            return;
+            return false;
         };
         if !batch.sent {
             batch.waited += 1;
@@ -126,19 +151,29 @@ impl ChunkStreamer {
         }
         // 卸载掉的区块不会再有结果。
         if !batch.asked.is_empty() && !batch.loaded.matches(&self.world) {
-            batch.asked.retain(|p, _| self.world.is_loaded(*p));
+            batch.asked.retain(|p, serial| {
+                self.world.is_loaded(*p) && self.latest.get(p) == Some(&*serial)
+            });
             batch.loaded = self.world.loaded_stamp();
         }
-        if batch.sent && batch.cursor >= batch.chunks.len() && batch.asked.is_empty() {
+        if batch.sent
+            && batch.cursor >= batch.chunks.len()
+            && batch.asked.is_empty()
+            && !self.uploads.oldest_due()
+        {
             self.groups.held.clear();
             self.wanting_mesh.release();
-            for (pos, mesh) in batch.done {
-                if self.world.is_loaded(pos) {
+            let mut committed = false;
+            for (pos, (serial, mesh)) in batch.done {
+                if self.world.is_loaded(pos) && self.latest.get(&pos) == Some(&serial) {
                     self.show(pos, mesh, out);
+                    committed = true;
                 }
             }
+            committed
         } else {
             self.groups.open = Some(batch);
+            false
         }
     }
 
@@ -162,7 +197,7 @@ impl ChunkStreamer {
             cursor: 0,
             loaded: self.world.loaded_stamp(),
             asked: HashMap::new(),
-            done: Vec::new(),
+            done: HashMap::new(),
         });
     }
 
@@ -184,11 +219,15 @@ impl ChunkStreamer {
             let pos = batch.chunks[batch.cursor];
             batch.cursor += 1;
             checked += 1;
+            if !self.groups.held.contains(&pos) {
+                continue;
+            }
             let Some(empty) = self.world.chunk(pos).map(|c| c.is_empty()) else {
                 continue;
             };
             // 邻居没载齐的留在常规队列里，等齐了再建。
             if !empty && !self.neighbours_present(pos) {
+                self.wanting_mesh.insert(pos);
                 continue;
             }
             self.wanting_mesh.remove(&pos);
@@ -196,9 +235,7 @@ impl ChunkStreamer {
             if empty {
                 self.serial += 1;
                 self.latest.insert(pos, self.serial);
-                // 没有面可画也算画好了。漏记的话远景会以为这里还空着，一直从这儿起画。
-                self.metrics.on_meshed(pos);
-                batch.done.push((pos, None));
+                batch.done.insert(pos, (self.serial, None));
             } else {
                 let (serial, job) = self.prepare_with_neighbors(pos, true, Some(&mut neighbors));
                 batch.asked.insert(pos, serial);
@@ -211,69 +248,4 @@ impl ChunkStreamer {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::StreamConfig;
-    use mw_world::{BlockDef, BlockId, Chunk, ChunkSource, FaceCullMesher, LocalPos, Registry};
-
-    struct Deferred;
-    impl ChunkSource for Deferred {
-        fn generate(&self, _: ChunkPos) -> Chunk {
-            unreachable!()
-        }
-        fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
-            None
-        }
-        fn deferred(&self) -> bool {
-            true
-        }
-    }
-
-    #[test]
-    fn large_batch_dispatches_within_snapshot_budget_without_dropping_chunks() {
-        let mut reg = Registry::new();
-        reg.register(BlockDef::solid("base:stone", 1)).unwrap();
-        let cfg = StreamConfig {
-            threads: 1,
-            radius_h: 4,
-            radius_v: 2,
-            max_snapshots: 2,
-            ..StreamConfig::default()
-        };
-        let mut s = ChunkStreamer::new(
-            Arc::new(Deferred),
-            Arc::new(reg),
-            Arc::new(FaceCullMesher),
-            cfg,
-        );
-        let mut chunk = Chunk::default();
-        chunk.set(LocalPos::new(1, 1, 1), BlockId(1));
-        let positions: Vec<_> = (0..10).map(|x| ChunkPos::new(x, 0, 0)).collect();
-        for &p in &positions {
-            s.world_mut().insert_chunk(p, chunk.clone());
-        }
-        s.swap_together();
-        s.open_batch();
-        let mut batch = s.groups.open.take().expect("batch opened");
-        let mut slices = 0usize;
-        while batch.cursor < batch.chunks.len() {
-            let cap = s.depth.batch(
-                s.cfg.max_snapshots,
-                s.cfg.threads,
-                s.max_meshing(),
-                s.meshing,
-            );
-            let before = batch.asked.len();
-            s.send_batch(&mut batch);
-            let added = batch.asked.len() - before;
-            assert!(
-                (1..=cap).contains(&added),
-                "单帧派发量 {added} 超出上限 {cap}"
-            );
-            slices += 1;
-        }
-        assert!(slices >= 3, "10 个非空区块应分多帧派发，实际 {slices} 帧");
-        assert_eq!(batch.asked.len(), positions.len());
-        assert!(positions.iter().all(|p| batch.asked.contains_key(p)));
-    }
-}
+mod tests;

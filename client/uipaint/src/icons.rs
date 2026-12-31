@@ -3,6 +3,11 @@ use mw_items::ItemId;
 
 /// 物品图标来源。材质包合入后另写一个实现即可替换，界面代码不变。
 pub trait IconSource {
+    /// 绘制缓存用的版本。图标结果改变时返回新值，使静止画面也重新绘制。
+    fn revision(&self) -> u64 {
+        0
+    }
+
     /// 在 `rect` 内画出物品。`color` 是物品数据里的主色，贴图缺失时可用它兜底。
     fn paint(&self, painter: &Painter, rect: Rect, item: ItemId, color: Color32);
 }

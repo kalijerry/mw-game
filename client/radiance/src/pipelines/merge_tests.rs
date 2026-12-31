@@ -11,6 +11,7 @@ use wgpu::*;
 // 每级三个探针。第 0 级有 96 格，末组的后 32 个线程没有探针。
 const FIRST: [u64; 3] = [0, 16384, 20480];
 const DIRS: [usize; 3] = [32, 128, 512];
+const TASKS: [usize; 3] = [32, 128, 128];
 const BYTES: u64 = 3 * 32 * 16;
 
 // 前两个探针只在对角有邻居，最后一个完全没有。坐标分别为 (0,0,0)、(1,1,1)、(2,2,2)。
@@ -25,17 +26,19 @@ fn neighbors(p: usize) -> [u32; 8] {
 
 // 有空方向、全命中、部分和全部穿透，最后一级不会再穿透。
 fn sample(level: usize, i: usize) -> [u32; 4] {
-    if i % 5 == 2 {
+    // 最远级让同一个压缩方向碰到空格和多种采样数，同时留出全空的探针。
+    if i % 5 == 2 || (level == 2 && i >= 2 * DIRS[2]) {
         return [0; 4];
     }
     let i = i as u32;
+    let count = if level == 2 { 1 + i % 7 } else { 4 };
     let passed = if level == 2 { 0 } else { i % 5 };
-    let hits = 4 - passed;
+    let hits = count - passed;
     [
         hits * (i % 101),
         hits * (i % 251),
         hits * (i % 43),
-        4 | (passed << 16),
+        count | (passed << 16),
     ]
 }
 
@@ -85,15 +88,22 @@ impl SceneEffect for Merge {
     fn prepare(&mut self, d: &Device, q: &Queue, encoder: &mut CommandEncoder, _: &FrameInputs) {
         let b = Buffers::new(d);
         let pipelines = Pipelines::new(d).merge;
-        let groups = pipelines.each_ref().map(|pipeline| {
-            let bindings = [(5, &b.probes), (8, &b.bins), (11, &b.merged), (16, &b.near)];
+        let groups: [_; 3] = std::array::from_fn(|level| {
+            let pipeline = &pipelines[level];
+            let shared = [(8, &b.bins), (11, &b.merged)];
+            let lower = [shared[0], shared[1], (5, &b.probes), (16, &b.near)];
+            let bindings: &[(u32, &Buffer)] = if level == 2 { &shared } else { &lower };
+            let entries: Vec<_> = bindings
+                .iter()
+                .map(|&(binding, buffer)| BindGroupEntry {
+                    binding,
+                    resource: buffer.as_entire_binding(),
+                })
+                .collect();
             d.create_bind_group(&BindGroupDescriptor {
                 label: None,
                 layout: &pipeline.get_bind_group_layout(0),
-                entries: &bindings.map(|(binding, buffer)| BindGroupEntry {
-                    binding,
-                    resource: buffer.as_entire_binding(),
-                }),
+                entries: &entries,
             })
         });
         for (level, first) in FIRST.into_iter().enumerate() {
@@ -117,7 +127,7 @@ impl SceneEffect for Merge {
             for level in (0..3).rev() {
                 pass.set_pipeline(&pipelines[level]);
                 pass.set_bind_group(0, &groups[level], &[]);
-                pass.dispatch_workgroups((3 * DIRS[level]).div_ceil(64) as u32, 1, 1);
+                pass.dispatch_workgroups((3 * TASKS[level]).div_ceil(64) as u32, 1, 1);
             }
             drop(pass);
             encoder.copy_buffer_to_buffer(&b.merged, 0, &result, offset, BYTES);

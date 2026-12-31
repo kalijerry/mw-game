@@ -106,7 +106,7 @@ fn source_tag(source: DamageSource) -> &'static str {
     }
 }
 
-/// 本玩家此刻的体征与饮食文本：首行 `生命 氧气毫秒`，次行饮食记录，后续可选 0..=4 行 `hurt ...`。
+/// 本玩家此刻的体征与饮食文本：首行 `生命 氧气毫秒`，次行饮食记录，后续可选 0..=4 行 `hurt ...`，着火时一行 `burn 剩余毫秒`。
 pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
     use std::fmt::Write;
     let Some(rec) = st.life.vitals.rec(player.0) else {
@@ -135,6 +135,9 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
     if let Some(shield) = st.combat_shield_status(player, st.world.now_ms()) {
         let _ = write!(out, "\n{shield}");
     }
+    if rec.snap.burning_ms > 0 {
+        let _ = write!(out, "\nburn {}", rec.snap.burning_ms);
+    }
     for eff in rec.effects().iter() {
         let _ = write!(
             out,
@@ -145,6 +148,14 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
         );
     }
     out.push_str(&super::circuit::notes::status_lines(st, player));
+    if let Some(core) = st.players.state.core(player.0) {
+        if core.mode != mw_mod_player::Mode::Survival {
+            let _ = write!(out, "\nmode {}", core.mode.word());
+        }
+    }
+    if st.server.srv_world.world_options.hardcore {
+        out.push_str("\nhardcore 1");
+    }
     out
 }
 

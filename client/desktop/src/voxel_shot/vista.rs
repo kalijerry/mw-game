@@ -39,10 +39,7 @@ pub(super) use pairs::check_dispatch;
 mod quality;
 mod shoot_ops;
 mod take;
-#[cfg(feature = "factory")]
-use shoot_ops::carts;
-#[cfg(not(feature = "factory"))]
-use shoot_ops::carts;
+pub(super) use shoot_ops::carts;
 pub use shoot_ops::shoot;
 
 /// 等区块加载完的上限；视距比平常远得多。
@@ -89,7 +86,7 @@ fn tracing() -> Option<Tracing> {
 }
 
 /// 定住玩家和时刻，直到视距内的区块都画得出来。
-fn load(stage: &mut Stage, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
+pub(super) fn settle_scene(stage: &mut Stage, gpu: &mut Renderer) -> Result<(), String> {
     let deadline = Instant::now() + LOAD_LIMIT;
     let (mut calm, mut arrived) = (0, 0);
     while calm < CALM {
@@ -109,9 +106,14 @@ fn load(stage: &mut Stage, gpu: &mut Renderer, at: &VistaView) -> Result<(), Str
         calm = if busy { 0 } else { calm + 1 };
         std::thread::sleep(Duration::from_millis(5));
     }
-    // 挑光照时临时换个时刻看，不改机位。
+    Ok(())
+}
+
+fn load(stage: &mut Stage, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
+    // 挑光照时临时换个时刻看，不改机位。先定时刻再加载：视距大的景观加载完以后，换时刻会等到超时。
     let hours = std::env::var("MW_HOURS").ok().and_then(|v| v.parse().ok());
-    stage.sky(hours.unwrap_or(at.hours), at.weather)
+    stage.sky(hours.unwrap_or(at.hours), at.weather)?;
+    settle_scene(stage, gpu)
 }
 
 pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), String> {

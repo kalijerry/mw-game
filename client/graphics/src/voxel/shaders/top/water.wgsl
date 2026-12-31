@@ -285,6 +285,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     under /= f32(max(looks, 1));
 
     var c = mix(under, mirrored, shine);
+    if !lively { c = plain_water(i, c); }
     let foam = select(0., froth(mean, width, i.flow), lively);
     if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {

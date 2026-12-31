@@ -32,6 +32,8 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
+    /// 仅主视图符合静止命中复用条件时选用。
+    pub light_hits: Option<RenderPipeline>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
     /// 合批的生物，目标与 `opaque` 相同。只有内置的着色器会画。
@@ -60,6 +62,10 @@ pub(crate) struct PipelineSet {
     pub stained: Option<RenderPipeline>,
     /// 画灯影，低档以上才有。
     pub lamp_shadow: Option<RenderPipeline>,
+    /// 往灯影里补画合批的生物。
+    pub lamp_creatures: Option<RenderPipeline>,
+    /// 往灯影里补画机器部件。
+    pub lamp_parts: Option<RenderPipeline>,
     /// 画云图，低档以上才有。
     pub clouds: Option<RenderPipeline>,
     /// 画云影图，低档以上才有。
@@ -82,11 +88,16 @@ pub(crate) struct Layouts {
     shadowed: PipelineLayout,
     pub(super) shadow: BindGroupLayout,
     lighting: PipelineLayout,
+    /// 轻量画法半透明方块的：第 3 组多了水下的画面和深度。
+    wading: PipelineLayout,
+    pub(super) wade: BindGroupLayout,
     /// 打光通道的，比 `lighting` 多一组灯影。
-    lit: PipelineLayout,
+    pub(super) lit: PipelineLayout,
     pub(super) lamps: super::lamp_maps::Layout,
     pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
+    pub(super) hit_fallback: Option<Buffer>,
+    pub(super) reflection_depth: Option<deferred::reflection_depth::Layout>,
     /// 写几何贴图的管线，第 1 组多两张材质数组。
     solid: PipelineLayout,
     pub(super) surfaced: BindGroupLayout,
@@ -113,9 +124,21 @@ impl Layouts {
             })
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
-        let geometry = super::geometry_group::layout(device);
+        let reflection_depth = deferred::reflection_depth::Layout::new(device);
+        let geometry_layout =
+            |hits| super::geometry_group::layout(device, reflection_depth.is_some(), hits);
+        let hit_layout = super::hit_history::enabled(device)
+            .then(|| crate::guarded(device, || geometry_layout(true)).ok())
+            .flatten();
+        let hit_fallback = hit_layout
+            .as_ref()
+            .and_then(|_| super::hit_history::buffer(device, [1, 1]));
+        let geometry = hit_layout
+            .filter(|_| hit_fallback.is_some())
+            .unwrap_or_else(|| geometry_layout(false));
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
+        let wade = super::lite_water::layout(device);
         let clear = clear_pipelines::layout(device);
         let lamps = super::lamp_maps::Layout::new(device, globals, tiles, origins);
         Self {
@@ -131,10 +154,14 @@ impl Layouts {
             air: super::air::Layout::new(device, globals, &geometry, &shadow),
             globals: globals.clone(),
             geometry,
+            reflection_depth,
+            hit_fallback,
             cast: layout(&[Some(globals), Some(&surfaced), Some(origins)]),
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
             water,
+            wading: layout(&[Some(globals), Some(tiles), Some(origins), Some(&wade)]),
+            wade,
             thick: layout(&[Some(globals), Some(&surfaced), Some(&clear), Some(&shadow)]),
             surfaced,
             clear,

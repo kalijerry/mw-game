@@ -24,7 +24,7 @@ fn the_layered_tiers_fall_back_to_the_lowest_without_room() {
     let full = |_: &Renderer, _: Tier| Err("装不下".to_owned());
     assert_eq!(settle(&mut gpu, ShaderTier::Top, full), ShaderTier::Basic);
     assert_eq!(on(&mut gpu), Some(Tier::Baseline));
-    let got = settle(&mut gpu, ShaderTier::Top, Renderer::room_for_layered);
+    let got = settle(&mut gpu, ShaderTier::Top, Renderer::room_for_tier);
     assert_eq!((got, on(&mut gpu)), (ShaderTier::Top, Some(Tier::Top)));
 }
 

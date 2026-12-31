@@ -10,6 +10,7 @@ use crate::targets;
 use mw_scene::voxel::daylight::Daylight;
 use wgpu::*;
 mod draw_solid;
+pub(super) mod reflection_depth;
 
 /// 四张贴图的格式，各四字节。
 ///
@@ -29,6 +30,8 @@ pub(super) struct Geometry {
     pub air: super::air::Half,
     /// 场景深度贴图换新时要跟着重建。
     depth: Texture,
+    reflection_depth: Option<reflection_depth::Tiles>,
+    pub(super) hit_history: Option<Buffer>,
     /// 各层和深度，换间接受光时用来重建绑定组。
     pub(super) views: Vec<TextureView>,
     pub group: BindGroup,
@@ -110,7 +113,14 @@ fn depth_state(write: bool, compare: CompareFunction) -> DepthStencilState {
 }
 
 impl Geometry {
-    pub fn new(device: &Device, layouts: &Layouts, size: [u32; 2], depth: TextureView) -> Self {
+    pub fn new(
+        device: &Device,
+        layouts: &Layouts,
+        size: [u32; 2],
+        depth: TextureView,
+        build_reflection_depth: bool,
+        build_hit_history: bool,
+    ) -> Self {
         let layers = LAYERS.map(|format| {
             let output = Output { format, samples: 1 };
             let usage = TextureUsages::TEXTURE_BINDING;
@@ -118,15 +128,56 @@ impl Geometry {
                 .create_view(&Default::default())
         });
         let views: Vec<_> = layers.iter().cloned().chain([depth.clone()]).collect();
-        let group = geometry_group::group(device, &layouts.geometry, &views, None, None);
+        let reflection_depth = layouts
+            .reflection_depth
+            .as_ref()
+            .filter(|_| build_reflection_depth)
+            .map(|layout| layout.tiles(device, size, &depth));
+        let hit_history = (build_hit_history && layouts.hit_fallback.is_some())
+            .then(|| super::hit_history::buffer(device, size))
+            .flatten();
+        let group = geometry_group::group(
+            device,
+            &layouts.geometry,
+            &views,
+            None,
+            None,
+            reflection_depth
+                .as_ref()
+                .map(|tiles| &tiles.view)
+                .or_else(|| {
+                    layouts
+                        .reflection_depth
+                        .as_ref()
+                        .map(|layout| &layout.fallback)
+                }),
+            hit_history.as_ref().or(layouts.hit_fallback.as_ref()),
+        );
         Self {
             size,
             layers,
             air: layouts.air.half(device, size),
             depth: depth.texture().clone(),
+            reflection_depth,
+            hit_history,
             views,
             group,
         }
+    }
+
+    pub(super) fn reflection_depth_view<'a>(
+        &'a self,
+        layouts: &'a Layouts,
+    ) -> Option<&'a TextureView> {
+        self.reflection_depth
+            .as_ref()
+            .map(|tiles| &tiles.view)
+            .or_else(|| {
+                layouts
+                    .reflection_depth
+                    .as_ref()
+                    .map(|layout| &layout.fallback)
+            })
     }
 }
 
@@ -137,6 +188,7 @@ impl VoxelRenderer {
         self.clear = None;
         self.spaces.all.values_mut().for_each(|s| s.clear = None);
         self.release_water();
+        self.lite_water.release();
         self.release_clouds(device);
     }
 
@@ -149,9 +201,27 @@ impl VoxelRenderer {
                 &self.layouts,
                 size,
                 depth.create_view(&Default::default()),
+                matches!(
+                    self.tier(),
+                    super::pack::Tier::High | super::pack::Tier::Top
+                ),
+                self.tier() == super::pack::Tier::Top,
             );
             self.geometry = Some(made);
         }
+    }
+
+    /// 用主相机最终的不透明深度更新反射的最近深度层级。
+    pub(crate) fn build_reflection_depth(&self, encoder: &mut CommandEncoder) -> bool {
+        let Some((layout, tiles)) = self.layouts.reflection_depth.as_ref().zip(
+            self.geometry
+                .as_ref()
+                .and_then(|g| g.reflection_depth.as_ref()),
+        ) else {
+            return false;
+        };
+        layout.record(encoder, tiles);
+        true
     }
 
     fn begin_solid<'e>(

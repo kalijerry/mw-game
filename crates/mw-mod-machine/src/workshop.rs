@@ -110,6 +110,9 @@ impl Workshop {
                 if forming::controller(spec.controller_block) {
                     choices.forming_mode(ctrl);
                 }
+                if mw_structure::chem_reactor_blueprint::BLUEPRINTS.contains(&spec.blueprint_id) {
+                    choices.pick_first(ctrl);
+                }
             }
         }
         for key in auto_marks::PICK_FIRST {
@@ -264,6 +267,10 @@ impl Workshop {
     /// 这种方块有没有加工配方。
     pub fn has_recipes(&self, block: mw_world::BlockId) -> bool {
         self.choices.has(block)
+    }
+
+    pub(crate) fn station_recipes(&self, block: mw_world::BlockId) -> Vec<Recipe> {
+        self.choices.station_recipes(block)
     }
 
     /// 某个工位全部配方用到的输入物品编号（供工艺结构入口口开容量）。

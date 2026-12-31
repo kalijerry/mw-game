@@ -1,0 +1,3 @@
+play.fractionation_tower.layer_blocked = Layer {layer} outlet has no available capacity ({x},{y},{z}): {contents}
+play.fractionation_tower.residue_blocked = Bottom residue outlet has no available capacity ({x},{y},{z}): {contents}
+play.process.stall.outlet_full = An outlet is full

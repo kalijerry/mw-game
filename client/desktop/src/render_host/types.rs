@@ -86,7 +86,11 @@ pub(crate) struct HostDrawDetail {
 /// 最近一帧 `draw` 各阶段的 CPU 耗时（毫秒）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct HostDrawTimes {
-    /// 向显示表面获取下一张图像。
+    /// 等待呈现线程归还画面槽。
+    pub slot_wait: f32,
+    /// 命令就绪后仍需等待上一批提交的时间。
+    pub turn_wait: f32,
+    /// 在绘制线程向显示表面获取下一张图像。
     pub acquire: f32,
     /// 记录场景绘制命令。
     pub scene: f32,
@@ -198,6 +202,8 @@ pub(crate) struct HostQuality {
     pub depth_blur: bool,
     /// 是否启用天际融合雾效。
     pub improved_fog: bool,
+    /// 是否用遮挡剔除（被墙挡住的区块不画）。
+    pub occlusion: bool,
 }
 
 /// 应用 [`HostQuality`] 后的非致命反馈。
@@ -205,6 +211,8 @@ pub(crate) struct HostQuality {
 pub(crate) struct HostQualityOutcome {
     /// 光晕开启失败的原因（如不支持时上层应关闭设置并提示）。
     pub glow_error: Option<String>,
+    /// 遮挡剔除装不上的原因，上层应关闭设置并提示。
+    pub occlusion_error: Option<String>,
 }
 
 /// 插帧生成器累计送出的真实帧与生成帧计数。

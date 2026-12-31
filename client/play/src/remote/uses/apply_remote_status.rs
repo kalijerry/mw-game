@@ -50,7 +50,7 @@ pub(super) fn parse_remote_effect(line: &str) -> Option<mw_vitals::ActiveEffect>
 
 impl VoxelGame {
     /// 服务端下发的体征、饮食、状态效果与可选受击同步行：
-    /// 首行 `生命 氧气毫秒`，第二行饮食记录，后续可选 `hurt ...` / `effect ...` 行。
+    /// 首行 `生命 氧气毫秒`，第二行饮食记录，后续可选 `hurt ...` / `effect ...` / `burn ...` 行。
     pub fn apply_remote_status(&mut self, text: &str) {
         if text.trim().is_empty() {
             return;
@@ -61,6 +61,9 @@ impl VoxelGame {
         let mut hurts = Vec::new();
         let mut effects = mw_vitals::StatusEffects::new();
         let mut notes = Vec::new();
+        let mut remote_mode = None;
+        let mut remote_hardcore = false;
+        let mut burning_ms = 0;
         for line in lines {
             if let Some(parsed) = parse_remote_hurt(line) {
                 hurts.push(parsed);
@@ -68,17 +71,29 @@ impl VoxelGame {
                 effects.insert_raw(eff);
             } else if let Some(parsed) = parse_remote_note(line) {
                 notes.push(parsed);
+            } else if let Some(mode) = parse_remote_mode(line) {
+                remote_mode = Some(mode);
+            } else if let Some(hc) = parse_remote_hardcore(line) {
+                remote_hardcore = hc;
+            } else if let Some(ms) = line.strip_prefix("burn ") {
+                burning_ms = ms.trim().parse().unwrap_or(0);
             } else if line.starts_with("shield ") {
                 continue;
             } else if diet.is_empty() && !line.trim().is_empty() && !line.starts_with("note ") {
                 diet = line;
             }
         }
+        if !vitals.trim().is_empty() {
+            self.life.remote_mode = Some(remote_mode.unwrap_or(crate::survival::Mode::Survival));
+            self.life.hardcore = remote_hardcore;
+        }
         let now = self.dim.simulation.now_ms();
         let before = self.vitals_view().health;
         self.life.dom.restore_vitals(vitals, now);
         self.life.dom.restore_diet(diet);
-        self.life.dom.replace_remote_effects(effects, now);
+        self.life
+            .dom
+            .replace_remote_status(effects, burning_ms, now);
         let after = self.vitals_view().health;
         if !self.fx.vitals_synced {
             self.fx.vitals_synced = true;
@@ -177,6 +192,21 @@ impl VoxelGame {
     }
 }
 
+/// 解析 `mode <survival|creative|adventure|spectator>`。
+fn parse_remote_mode(line: &str) -> Option<crate::survival::Mode> {
+    let word = line.strip_prefix("mode ")?;
+    crate::survival::Mode::from_key(word.trim())
+}
+
+/// 解析 `hardcore <0|1>`。
+fn parse_remote_hardcore(line: &str) -> Option<bool> {
+    match line.strip_prefix("hardcore ")?.trim() {
+        "1" | "true" => Some(true),
+        "0" | "false" => Some(false),
+        _ => None,
+    }
+}
+
 struct RemoteNote<'a> {
     seq: u64,
     voice: &'a str,
@@ -215,6 +245,15 @@ fn parse_remote_note(line: &str) -> Option<RemoteNote<'_>> {
 mod tests {
     use super::super::super::tests::remote;
     use crate::fx_events::FxEvent;
+
+    #[test]
+    fn remote_burning_follows_the_server_line() {
+        let mut game = remote();
+        game.apply_remote_status("20 15000\nstandard 20\nburn 4000");
+        assert!(game.vitals_view().burning);
+        game.apply_remote_status("19 15000\nstandard 20");
+        assert!(!game.vitals_view().burning, "没有这一行就是灭了");
+    }
 
     #[test]
     fn remote_note_lines_skip_initial_replay_dedup_and_reject_invalid() {

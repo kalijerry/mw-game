@@ -33,10 +33,7 @@ impl Settings {
             Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
                 self.graphics_backend = GraphicsBackend::at(t);
             }
-            Field::Shaders => {
-                self.shaders = ShaderTier::at(t);
-                self.upscale.needs_smoothing = self.shaders.needs_smoothing();
-            }
+            Field::Shaders => self.select_preset(ShaderTier::at(t)),
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
             Field::Particles => self.particles = ParticleDensity::at(t),
             Field::SceneHints => self.scene_hints = SceneHintMode::at(t),
@@ -58,6 +55,8 @@ impl Settings {
             | Field::GlobalLight
             | Field::ImprovedFog
             | Field::DepthBlur
+            | Field::Occlusion
+            | Field::BasicHorizon
             | Field::ShowFps
             | Field::BushyLeaves
             | Field::LookPanel

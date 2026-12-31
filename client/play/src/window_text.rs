@@ -1,8 +1,10 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
+mod compartment_tank;
 mod forming;
 mod paused;
 mod process;
+mod process_status;
 pub use process::process_lines;
 
 use mw_factory_host::{
@@ -135,7 +137,18 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
     if (w.state, w.reason) == (WindowState::Idle, 7) {
         return crate::i18n::tr("play.factory.reactor_unsheltered");
     }
-    if (w.state, w.reason) == (WindowState::Idle, NO_RECIPE_IDLE) {
+    if let Some(reason) = process_status::idle_reason(w) {
+        return crate::i18n::tr_args("play.factory.idle", &[("reason", &reason)]);
+    }
+    if w.state == WindowState::Idle
+        && matches!(
+            w.reason,
+            NO_RECIPE_IDLE
+                | mw_factory_host::ASSEMBLY_MISSING
+                | mw_factory_host::ASSEMBLY_OCCUPIED
+                | mw_factory_host::ASSEMBLY_OUTPUT_SPACE
+        )
+    {
         return crate::i18n::tr("play.factory.idle_plain");
     }
     match w.state {
@@ -160,6 +173,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
             crate::i18n::tr_args("play.factory.paused", &[("reason", &reason)])
         }
         WindowState::Idle => {
+            if let Some(text) = compartment_tank::text(w) {
+                return text;
+            }
             let reason = idle_text(w, item);
             crate::i18n::tr_args("play.factory.idle", &[("reason", &reason)])
         }

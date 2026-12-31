@@ -34,7 +34,8 @@ impl VoxelRenderer {
     ) {
         let mut sky = *self.sky_override.as_ref().unwrap_or(sky);
         if self.caps().deferred {
-            sky = self.heavens.update(queue, &sky, &self.environment);
+            let top = self.pack.tier == super::pack::Tier::Top && self.pack.is_builtin();
+            sky = self.heavens.update(queue, &sky, &self.environment, top);
         }
         self.environment.apply_to_sky(&mut sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
@@ -42,6 +43,7 @@ impl VoxelRenderer {
             self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
         self.fit_mixed_shadows(device);
         self.shadow_on = self.shadow.is_some()
+            && self.scene().casts_sun()
             && self.effects.has(super::effects::Effects::SHADOW)
             && sun_casts_shadows(sky.sun_dir);
         self.ready_overlay(device);

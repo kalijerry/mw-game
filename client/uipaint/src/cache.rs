@@ -18,6 +18,7 @@ struct Place {
     clip: Rect,
     layer: LayerId,
     skin_rev: u64,
+    icons_rev: u64,
     look: Look,
     backdrop: Option<Rect>,
 }
@@ -65,6 +66,7 @@ impl PaintCache {
             clip: painter.clip_rect(),
             layer: painter.layer_id(),
             skin_rev: skin.map_or(0, GuiSkin::revision),
+            icons_rev: icons.revision(),
             look: list.look(),
             backdrop: backdrop::viewport(ctx, list.look()),
         };

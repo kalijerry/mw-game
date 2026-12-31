@@ -1,7 +1,7 @@
 //! 场景通道的开启方式，以及附加通道要画的倒影。
 
 use crate::effect::MirrorView;
-use crate::pipeline::depth_attachment;
+use crate::pipeline::{depth_attachment, Output};
 use crate::targets::Targets;
 use crate::voxel::VoxelRenderer;
 use wgpu::*;
@@ -61,4 +61,15 @@ pub(super) fn mirror_views(v: &VoxelRenderer) -> Vec<MirrorView> {
             size: at.size,
         })
         .collect()
+}
+
+/// 备好雨、能量、烟气、粒子和方块上的叠加层这一帧要画的东西。
+pub(super) fn prepare_effects(v: &mut VoxelRenderer, device: &Device, output: Output, wide: bool) {
+    v.prepare_rain(device, output, wide);
+    v.prepare_energy(device, output);
+    v.prepare_plumes(device, output);
+    v.prepare_particles(device, output, wide);
+    v.prepare_crack(device, output);
+    v.prepare_breach(device, output);
+    v.prepare_armor_overlay(device, output);
 }

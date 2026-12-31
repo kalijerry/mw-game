@@ -36,7 +36,9 @@ pub fn shoot(
         crate::global_light::fix(detail);
     }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    crate::air::apply(&mut gpu);
     gpu.set_depth_blur(super::super::depth_blur());
+    super::super::optics::apply(&mut gpu)?;
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,
@@ -68,6 +70,7 @@ pub fn shoot(
     for line in enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
+    super::super::items::apply(&mut gpu, tier)?;
     view::fit_fog(&mut gpu, at.chunks.0);
     load(&mut stage, &mut gpu, at)?;
     if super::super::mirror::build(stage.game(), at)? {
@@ -116,6 +119,7 @@ pub fn shoot(
     // 机器造型、掉落物和生物也定格在这一刻。
     let last = camera(at, &cubes, (0., 0.));
     crate::moving::Moving::default().draw(&mut gpu, game, &[], &last);
+    super::super::cast::show(&mut gpu, game, at, 0.);
     #[cfg(feature = "reconstruction")]
     if let Some(export) = export {
         return export.run(&mut gpu, &cubes, size);
@@ -135,7 +139,7 @@ pub fn shoot(
 
 /// 厂房里正在跑的搬运车、铁路上的列车和蜂巢边的蜜蜂，照定格那一刻的位置画。
 #[cfg(feature = "factory")]
-pub(super) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
+pub(in crate::voxel_shot) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
     let mut cubes = crate::cart_cubes::cart_cubes(&game.carts());
     cubes.extend(crate::train_cubes::train_cubes(&game.trains()));
     cubes.extend(crate::bee_cubes::nearby_bees(game));
@@ -143,6 +147,6 @@ pub(super) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
 }
 
 #[cfg(not(feature = "factory"))]
-pub(super) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
+pub(in crate::voxel_shot) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
     crate::bee_cubes::nearby_bees(game)
 }

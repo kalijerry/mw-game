@@ -84,6 +84,9 @@ pub(super) struct Adapter {
     /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
     valve: Option<ValveSetting>,
     pub(super) valve_set: Option<u64>,
+    /// 分格罐窗的旁侧按钮与点击。
+    pub(super) compartment_settings: bool,
+    pub(super) edit_compartments: bool,
     /// 是否有配套厂房可补盖。
     hall: bool,
     /// 是否为抽水蓄能站等储能模式。
@@ -207,6 +210,8 @@ impl Adapter {
             chosen: None,
             valve,
             valve_set: None,
+            compartment_settings: false,
+            edit_compartments: false,
             hall: false,
             is_storage: win.pumped.as_ref().is_some_and(|p| p.formed),
             spec,

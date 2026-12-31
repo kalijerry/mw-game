@@ -21,6 +21,17 @@ impl Audit {
             .sum()
     }
 
+    /// 背包里这一种物品的个数。前面放过的箱子被指令拿掉后会掉回来、晚一步捡进背包，
+    /// 所以看扣没扣只能数手里放的这一种。
+    fn held_of(&self, key: &str) -> u32 {
+        let inv = self.vui.ui.player();
+        (0..inv.inv.len())
+            .filter_map(|i| inv.inv.get(i))
+            .filter(|s| self.game.items().get(s.item).key == key)
+            .map(|s| s.count)
+            .sum()
+    }
+
     /// 逐个“有对应方块”的物品放置一次，再清掉。
     pub fn placement(&mut self) -> Result<(), String> {
         self.game.set_flying(false);
@@ -90,11 +101,11 @@ impl Audit {
                     || n.strip_prefix(PLACE_REJECTED)
                         .is_some_and(|s| s.starts_with(LOCKED))
             });
-            if let Some(why) = gate.filter(|_| !placed && self.held_count() == 1) {
+            if let Some(why) = gate.filter(|_| !placed && self.held_of(&key) == 1) {
                 locked.push(format!("{key}（{why}）"));
             } else if !placed {
                 bad.push(format!("{key}（没有放下 {}）", out.notices.join("；")));
-            } else if self.held_count() != 0 {
+            } else if self.held_of(&key) != 0 {
                 bad.push(format!("{key}（放下了但没有消耗）"));
             }
         }

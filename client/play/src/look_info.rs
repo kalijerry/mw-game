@@ -77,7 +77,7 @@ impl VoxelGame {
         let items = &self.dim.simulation.state().base.items;
         let title = item
             .and_then(|i| item_def(items, i))
-            .map_or_else(|| readable_name(&def.name), crate::i18n::item_def_name);
+            .map_or_else(|| block_name(&def.name), crate::i18n::item_def_name);
         let mut rows = vec![
             LookLine::detail(mining_line(def.break_ms)),
             LookLine::detail(flags),
@@ -248,6 +248,15 @@ pub(crate) fn mining_line(break_ms: u32) -> String {
 }
 
 /// 没有物品绑定的方块没有译名：由 id 生成可读名，并把缺译名的 id 记到标准错误。
+/// 没有对应物品的方块（传送门之类）：语言表里按方块键给了名字就用它。
+fn block_name(id: &str) -> String {
+    let key = id.strip_prefix("base:").unwrap_or(id);
+    match crate::i18n::item_name(key, "") {
+        name if name.is_empty() => readable_name(id),
+        name => name,
+    }
+}
+
 pub(crate) fn readable_name(id: &str) -> String {
     use std::collections::HashSet;
     use std::sync::{Mutex, OnceLock};

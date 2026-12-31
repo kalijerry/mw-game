@@ -1,5 +1,6 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
+mod event_loop;
 mod open;
 
 pub use super::seed::{fresh_seed, seed_from_input};
@@ -7,14 +8,13 @@ use super::{
     backdrop::TitleBackdrop, loading::LoadingScene, pacer::Pacer, perf::PerfScene,
     title::TitleScene, Play,
 };
-use crate::render_host::RenderHost;
+use crate::{render_host::RenderHost, trace::window as timing};
 use mw_ui::settings::GraphicsBackend;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
-    application::ApplicationHandler,
-    event::{DeviceEvent, DeviceId, WindowEvent},
+    event::WindowEvent,
     event_loop::{ActiveEventLoop, EventLoop},
-    window::{Window, WindowId},
+    window::Window,
 };
 
 /// 标题和游戏局共用的窗口、界面输入状态、音频与渲染器，切换界面时整体移交。
@@ -143,11 +143,17 @@ impl App {
     /// 把窗口事件交给当前场景。
     pub(super) fn handle_window_event(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
         self.track_window(&event);
-        if self.asleep && matches!(event, WindowEvent::RedrawRequested) {
-            return;
-        }
         if matches!(event, WindowEvent::RedrawRequested) {
-            self.pump_agent(events);
+            mw_telemetry::trace::zone!("window.redraw.dispatch");
+            if self.asleep
+                || !self
+                    .pacer()
+                    .is_some_and(|(pacer, _)| pacer.begin_frame(super::Instant::now()))
+            {
+                mw_telemetry::trace::zone!("window.redraw.gated");
+                return;
+            }
+            timing::timed("window.redraw.agent", || self.pump_agent(events));
         }
         match self.scene.take() {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
@@ -189,48 +195,6 @@ impl App {
     }
 }
 
-impl ApplicationHandler for App {
-    fn resumed(&mut self, events: &ActiveEventLoop) {
-        if self.scene.is_none() {
-            match Shell::open_sized_with_backend(events, self.compat, [1280., 800.], self.backend)
-                .and_then(|(shell, notice)| TitleScene::new_with_notice(shell, notice))
-            {
-                Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
-                Err(e) => self.fail(events, e),
-            }
-        } else if let Err(e) = self.wake() {
-            self.fail(events, e);
-        }
-    }
-
-    fn suspended(&mut self, _: &ActiveEventLoop) {
-        self.sleep();
-    }
-
-    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        self.idle(events);
-    }
-
-    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
-        self.deliver(events, event);
-    }
-
-    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
-        if let (Some(Scene::Play(play)), DeviceEvent::MouseMotion { delta: (x, y) }) =
-            (&mut self.scene, event)
-        {
-            if play.locked && !play.cursor_state.take_drop_first_motion() {
-                let delta = glam::Vec2::new(x as f32, y as f32);
-                #[cfg(feature = "factory")]
-                if play.demo_orbit(delta) {
-                    return;
-                }
-                play.mouse += delta;
-            }
-        }
-    }
-}
-
 pub fn run(
     windows: EventLoop<()>,
     compat: bool,
@@ -256,7 +220,9 @@ pub(crate) fn run_with_backend(
         agent: Default::default(),
         next_job_id: 1,
     };
-    windows.run_app(&mut app).map_err(|e| e.to_string())?;
+    let result = windows.run_app(&mut app);
+    crate::storage::flush_settings();
+    result.map_err(|e| e.to_string())?;
     if let Some(path) = crate::probe::finish() {
         eprintln!("诊断报告：{}", path.display());
     }

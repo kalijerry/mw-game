@@ -12,6 +12,7 @@ fn table_value(at: u32) -> u32 { return values[at]; }
 
 // 命中点收到的天光和再次反弹的光，取上一帧的第 0 级探针；那里没有探针时按格子的天光等级 `sky` 算。
 fn bounced(x: vec3<f32>, normal: vec3<f32>, sky: f32) -> vec3<f32> {
+    if (u.limits.z == 0u) { return sky_on(normal) * sky * sky; }
     let v = vec3<i32>(floor(x + normal * 0.5));
     let key = probe_key(v);
     var slot = home(key);

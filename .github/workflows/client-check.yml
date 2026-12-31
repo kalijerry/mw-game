@@ -72,7 +72,7 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: client
         run: >-
-          cargo test --locked --no-fail-fast -p mw-graphics -p mw-horizon -p mw-lab-occlusion -p mw-radiance -p mw-blastfx
+          cargo test --locked --no-fail-fast -p mw-graphics -p mw-horizon -p mw-occlusion -p mw-radiance -p mw-blastfx
           -p mw-audio-out -p mw-uipaint
       - name: clippy（纯底座 mw-desktop）
         if: ${{ !cancelled() }}

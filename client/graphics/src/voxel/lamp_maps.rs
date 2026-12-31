@@ -1,4 +1,4 @@
-//! 最高档的灯影：离相机最近的几盏灯各有六面小阴影图。灯和它周围的区块都没变时沿用旧图。
+//! 近灯和主视图贡献大的灯各有六面小阴影图。灯和周围区块都没变时沿用旧图。
 //! 着色器在 `shaders/top/lamps.wgsl`。
 use super::batch::{record_plan, BatchPlan};
 use super::effects::Effects;
@@ -7,19 +7,23 @@ use super::select::{self, NearFar};
 use super::stained::Stained;
 use super::{lighting, VoxelRenderer};
 use crate::gpu_timer::GpuTimer;
-use crate::pipeline::DEPTH;
+use crate::view::View;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
-use mw_scene::voxel::Frustum;
 use pick::{Entry, Roster};
 use wgpu::*;
 
-use bindings::bind;
 pub(super) use bindings::Layout;
+use movers::MoverMaps;
 
 mod bindings;
+mod bins;
+mod build;
 mod casters;
+pub(super) mod cluster;
 mod cube;
+mod mode;
+pub(super) mod movers;
 mod pick;
 pub(super) use pick::tint;
 
@@ -41,6 +45,14 @@ struct Block {
     lamps: [Entry; LAMPS],
     more: [Entry; MORE],
     local: [f32; 4], // 移动灯分区的最小角和灯数，0 盏时不读后面的表
+    static_lamps: bins::Table,
+}
+
+impl Block {
+    fn upload(&self, queue: &Queue, buffer: &Buffer) {
+        mw_trace::zone!("draw.scene.static-lamps.upload", HEADER);
+        queue.write_buffer(buffer, 0, bytemuck::bytes_of(self));
+    }
 }
 
 #[repr(C)]
@@ -53,6 +65,7 @@ struct Face {
 
 pub(super) struct LampMaps {
     layers: Vec<TextureView>,
+    movers: MoverMaps,
     faces: Buffer,
     face_group: BindGroup,
     lamps: Buffer,
@@ -68,85 +81,9 @@ pub(super) struct LampMaps {
 }
 
 impl LampMaps {
-    /// 染色图换新后重建绑定。
-    pub fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
-        self.group = bind(
-            device,
-            layout,
-            (&self.lamps, &self.whole, &self.stained.shown),
-        );
-    }
-
     /// 灯的位置换了记法（渲染原点挪了），图全部重画。
     pub fn forget(&mut self) {
         self.roster = Roster::default();
-    }
-
-    pub fn new(device: &Device, layout: &Layout) -> Self {
-        let texture = device.create_texture(&TextureDescriptor {
-            label: Some("voxel lamp shadow maps"),
-            size: Extent3d {
-                width: EDGE,
-                height: EDGE,
-                depth_or_array_layers: LAMPS as u32 * 6,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: DEPTH,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-        });
-        let view = |base, count, dimension| {
-            texture.create_view(&TextureViewDescriptor {
-                dimension: Some(dimension),
-                base_array_layer: base,
-                array_layer_count: Some(count),
-                ..Default::default()
-            })
-        };
-        let buffer = |label, size| {
-            device.create_buffer(&BufferDescriptor {
-                label: Some(label),
-                size,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            })
-        };
-        let layers = LAMPS as u32 * 6;
-        let faces = buffer("voxel lamp faces", STRIDE * u64::from(layers));
-        let lamps = buffer("voxel lamps", BYTES);
-        let face_group = device.create_bind_group(&BindGroupDescriptor {
-            label: Some("lamp face"),
-            layout: &layout.face,
-            entries: &[BindGroupEntry {
-                binding: 0,
-                resource: BindingResource::Buffer(BufferBinding {
-                    buffer: &faces,
-                    offset: 0,
-                    size: BufferSize::new(STRIDE),
-                }),
-            }],
-        });
-        let whole = view(0, layers, TextureViewDimension::D2Array);
-        let stained = Stained::new(device);
-        let group = bind(device, &layout.maps, (&lamps, &whole, &stained.shown));
-        Self {
-            layers: (0..layers)
-                .map(|k| view(k, 1, TextureViewDimension::D2))
-                .collect(),
-            faces,
-            face_group,
-            lamps,
-            whole,
-            group,
-            beams: None,
-            stained,
-            roster: Roster::default(),
-            order: NearFar::default(),
-            plan: BatchPlan::default(),
-            scratch: select::Scratch::default(),
-        }
     }
 }
 
@@ -154,12 +91,26 @@ impl VoxelRenderer {
     /// 选灯并重画变了的灯影。在 `prepare` 之后、打光之前调用。
     pub(crate) fn draw_lamps(
         &mut self,
+        device: &Device,
         encoder: &mut CommandEncoder,
         eye: Vec3,
+        view: &View,
+        (lamp_rays, movers_on): (bool, bool),
         timer: Option<&GpuTimer>,
     ) {
         let tier = self.tier();
         let wanted = self.effects.has(Effects::LAMP) && self.effects.has(Effects::SHADOW);
+        if movers_on {
+            self.dynamic.split_clusters();
+            self.unseen.split_clusters();
+        }
+        let inputs = movers::inputs(
+            &self.dynamic,
+            &self.unseen,
+            &self.creatures,
+            &self.parts,
+            self.origin.blocks(),
+        );
         let Some(maps) = self.shadow.as_mut().and_then(|s| s.lamps.as_mut()) else {
             return;
         };
@@ -172,12 +123,16 @@ impl VoxelRenderer {
             more: [Entry::zeroed(); MORE],
             lamps: [Entry::zeroed(); LAMPS],
             local: [0.; 4],
+            static_lamps: bins::Table::zeroed(),
         };
         maps.beams = None;
         if self.effects.has(Effects::LAMP) {
-            if let Some((area, mut table)) =
-                lighting::gather(self.origin, eye, &self.local_lights, &mut self.spaces)
-            {
+            if let Some((area, mut table)) = lighting::gather(
+                self.origin,
+                eye,
+                [&self.local_lights, &self.held_lights, &self.moving_lights],
+                &mut self.spaces,
+            ) {
                 block.local = area;
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(
@@ -192,62 +147,110 @@ impl VoxelRenderer {
             }
         }
         if !wanted {
-            self.queue
-                .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
+            maps.movers.updated = 0;
+            bins::record(&block.static_lamps, 0);
+            block.upload(&self.queue, &maps.lamps);
             return;
         }
-        for (slot, now) in maps.roster.choose(&self.chunks, eye) {
-            let Some(held) = &mut maps.roster.held[slot] else {
-                continue;
-            };
-            held.drawn = Some(now);
-            let at = Vec3::from(held.lamp.at);
-            let faces = turned.map(|m| Face {
-                view_proj: m.to_cols_array(),
-                at: at.extend(0.).into(),
-                pad: [0.; 44],
+        // 沿用主视图不抖动的旋转和投影，末列换成相对视点的深度偏移。
+        let screen = mode::enabled(tier, lamp_rays).then(|| {
+            Mat4::from_cols(
+                view.steady.x_axis,
+                view.steady.y_axis,
+                view.steady.z_axis,
+                view.eye_proj.w_axis,
+            )
+        });
+        let jobs = maps
+            .roster
+            .choose_with_view(&self.chunks, eye, &turned, screen);
+        {
+            mw_trace::zone!("draw.scene.lamps.record");
+            // 本帧画完就有静止图的灯，才能往上叠会动的东西。
+            let lamps: [_; LAMPS] = std::array::from_fn(|slot| {
+                let held = maps.roster.held[slot].as_ref()?;
+                let ready = held.drawn || jobs.iter().any(|job| job.0 == slot);
+                ready.then(|| (Vec3::from(held.lamp.at), f32::from(held.lamp.level) + 1.))
             });
-            let first = slot * 6;
-            let start = STRIDE * first as u64;
-            self.queue
-                .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
-            for (k, m) in turned.iter().enumerate() {
-                let sees = Frustum::from_view_proj(*m * Mat4::from_translation(-at));
-                let casters = held.casters.visible(&sees);
-                maps.order.sort(&self.chunks, at, casters);
-                select::plan_opaque(
-                    &self.chunks,
-                    &maps.order,
-                    Facing::Eye(at),
-                    &mut maps.scratch,
-                    &mut maps.plan,
-                );
-                let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                    label: Some("lamp shadow"),
-                    color_attachments: &[],
-                    depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                        view: &maps.layers[first + k],
-                        depth_ops: Some(Operations {
-                            load: LoadOp::Clear(1.),
-                            store: StoreOp::Store,
-                        }),
-                        stencil_ops: None,
-                    }),
-                    ..Default::default()
-                });
-                pass.set_pipeline(pipeline);
-                for (i, group) in self.groups.iter().enumerate() {
-                    pass.set_bind_group(i as u32, group, &[]);
+            maps.movers.plan(
+                (device, encoder),
+                maps.whole.texture(),
+                &lamps,
+                &turned,
+                Some(&inputs).filter(|_| movers_on),
+            );
+            let mut redrawn = 0u64;
+            for (slot, mask) in jobs {
+                let held = maps.roster.held[slot].as_mut().unwrap();
+                let at = Vec3::from(held.lamp.at);
+                let first = slot * 6;
+                let start = STRIDE * first as u64;
+                if !held.drawn {
+                    let faces = turned.map(|m| Face {
+                        view_proj: m.to_cols_array(),
+                        at: at.extend(0.).into(),
+                        pad: [0.; 44],
+                    });
+                    self.queue
+                        .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
                 }
-                let offset = (start + STRIDE * k as u64) as u32;
-                pass.set_bind_group(3, &maps.face_group, &[offset]);
-                record_plan(&mut pass, &self.arena, &maps.plan, None);
+                for k in (0..6).filter(|&k| mask & (1 << k) != 0) {
+                    let casters = held.casters.visible(k);
+                    maps.order.sort(&self.chunks, at, casters);
+                    select::plan_opaque(
+                        &self.chunks,
+                        &maps.order,
+                        Facing::Eye(at),
+                        &mut maps.scratch,
+                        &mut maps.plan,
+                    );
+                    let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                        label: Some("lamp shadow"),
+                        color_attachments: &[],
+                        depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                            view: (maps.movers.still_layer(first + k))
+                                .unwrap_or(&maps.layers[first + k]),
+                            depth_ops: Some(Operations {
+                                load: LoadOp::Clear(1.),
+                                store: StoreOp::Store,
+                            }),
+                            stencil_ops: None,
+                        }),
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(pipeline);
+                    for (i, group) in self.groups.iter().enumerate() {
+                        pass.set_bind_group(i as u32, group, &[]);
+                    }
+                    let offset = (start + STRIDE * k as u64) as u32;
+                    pass.set_bind_group(3, &maps.face_group, &[offset]);
+                    record_plan(&mut pass, &self.arena, &maps.plan, None);
+                    redrawn |= 1 << (first + k);
+                }
+                held.recorded();
+            }
+            let draw = movers::Draw {
+                inputs: &inputs,
+                pipelines: &self.pipelines,
+                groups: &self.groups,
+                zero_origin: &self.dynamic_origin_group,
+                face: &maps.face_group,
+                stride: STRIDE,
+            };
+            maps.movers
+                .composite(encoder, &maps.layers, redrawn, Some(&draw));
+            if mw_trace::recording() {
+                static MOVED: mw_trace::Site =
+                    mw_trace::Site::new("lamp shadow faces with movers", file!(), line!());
+                mw_trace::plot(&MOVED, f64::from(maps.movers.updated));
             }
         }
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
-        self.queue
-            .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));
+        let active = bins::active(&block.more);
+        block.static_lamps = bins::Table::build(eye, &block.more[..active]);
+        bins::record(&block.static_lamps, active);
+        block.upload(&self.queue, &maps.lamps);
         if let Some(t) = timer {
             t.mark(encoder, "lamps");
         }

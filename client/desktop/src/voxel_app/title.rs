@@ -82,7 +82,11 @@ impl TitleScene {
         ));
         title.set_audio_devices(crate::sfx::Sfx::list_output_devices());
         title.set_sound_catalog(crate::sfx::Sfx::sound_catalog());
-        for msg in extra.into_iter().chain(problem) {
+        for msg in extra
+            .into_iter()
+            .chain(problem)
+            .chain(storage::take_settings_notice())
+        {
             title.push_toast(msg, NoticeLevel::Error);
         }
         shell.sfx.apply_settings(&settings);

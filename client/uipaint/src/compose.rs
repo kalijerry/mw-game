@@ -26,7 +26,7 @@ fn mix(a: u8, b: u8, w: u32) -> u8 {
 /// 解析 `#rrggbb`。
 fn hex_rgb(text: &str) -> Option<[u8; 3]> {
     let hex = text.strip_prefix('#')?;
-    if hex.len() != 6 {
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
     Some([

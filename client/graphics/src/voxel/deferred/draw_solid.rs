@@ -74,6 +74,20 @@ impl VoxelRenderer {
         else {
             return;
         };
+        let hit_stamp = self.reflection_history.hit_stamp();
+        let test = self
+            .diagnostic_light
+            .as_ref()
+            .filter(|test| test.format == color.texture().format());
+        let hits = self
+            .active()
+            .light_hits
+            .as_ref()
+            .zip(geometry.hit_history.as_ref())
+            .filter(|_| hit_stamp != 0 && test.is_none() && grid.is_some());
+        let count_hits = hits.is_some_and(|(_, buffer)| {
+            super::super::hit_history::begin(&self.queue, buffer, hit_stamp)
+        });
         let fresh = self.read_geometry(device, indirect, grid);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),
@@ -93,7 +107,8 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(pipeline);
+        let ordinary = test.map_or(pipeline, |test| &test.pipeline);
+        pass.set_pipeline(hits.map_or(ordinary, |(pipeline, _)| pipeline));
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         if let Some(lamps) = &shadow.lamps {
@@ -101,5 +116,9 @@ impl VoxelRenderer {
         }
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
+        drop(pass);
+        if let Some((_, buffer)) = hits.filter(|_| count_hits) {
+            super::super::hit_history::count(device, encoder, buffer, hit_stamp);
+        }
     }
 }

@@ -3,12 +3,12 @@
 use super::args::Plan;
 use super::case::Case;
 use super::progress::Progress;
-use super::report::{Counts, Series};
+use super::report::{Counts, PixelCheck, Series};
 use super::scenery::build;
 use super::stations::{Station, ROUTE};
 use super::stats::Sample;
 use super::walk;
-use super::world_view::WorldView;
+use super::world_view::{far_plane, WorldView};
 use crate::tool_world::ToolWorld;
 use crate::voxel_view as view;
 use glam::Vec3;
@@ -18,6 +18,7 @@ use mw_scene::scene::Frame;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+mod pixels;
 mod settle;
 
 /// 换配置后先画几帧，让缓存、时域历史和显卡频率稳下来。
@@ -34,6 +35,7 @@ struct Bench<'a> {
     base: Vec3,
     now: Option<Case>,
     world_view: Option<&'a WorldView>,
+    far: f32,
 }
 
 impl Bench<'_> {
@@ -92,7 +94,7 @@ impl Bench<'_> {
             revision: 1,
             moving: &[],
             fov: self.world_view.map_or(0., |v| v.fov),
-            far: self.world_view.map_or(0., |v| v.far),
+            far: self.world_view.map_or(self.far, |v| v.far),
         };
         let full = ctx.run_ui(raw, |_| {});
         let redraws = |gpu: &Renderer| gpu.voxel_stats().map_or(0, |v| v.shadow_redraws);
@@ -122,7 +124,7 @@ impl Bench<'_> {
             return Ok(Trial::Skipped(why));
         }
         self.now = Some(case.clone());
-        if case.layered() && before.is_none_or(|b| b.tier != case.tier) {
+        if case.lit() && before.is_none_or(|b| b.tier != case.tier) {
             // 新建的体素网格分多帧写入，全局光照换细致程度也从头算，不能只等固定帧数。
             self.settle()?;
         }
@@ -160,13 +162,22 @@ impl Bench<'_> {
     }
 }
 
-/// 返回各机位各配置的数据、要写进报告的说明，和出生点首批区块装好的用时。
+pub(super) struct Run {
+    pub series: Vec<Series>,
+    /// 要写进报告的说明。
+    pub notes: Vec<String>,
+    /// 出生点首批区块装好的用时。
+    pub chunks_took: Duration,
+    /// 开关遮挡剔除的画面核对，只在对比时有。
+    pub checks: Vec<PixelCheck>,
+}
+
 pub(super) fn run(
     world: &mut ToolWorld,
     gpu: &mut Renderer,
     plan: &Plan,
     dir: &Path,
-) -> Result<(Vec<Series>, Vec<String>, Duration), String> {
+) -> Result<Run, String> {
     let stations: Vec<&Station> = ROUTE
         .iter()
         .filter(|s| plan.only.is_empty() || plan.only.iter().any(|k| k == s.key))
@@ -183,6 +194,11 @@ pub(super) fn run(
         base: Vec3::ZERO,
         now: None,
         world_view: plan.world_view.as_ref(),
+        far: if plan.compare {
+            far_plane(plan.radius)
+        } else {
+            0.
+        },
     };
     // 飞行状态下服务端不管悬空的机位。
     bench.world.command("/gamemode creative")?;
@@ -195,6 +211,7 @@ pub(super) fn run(
     let mut progress = Progress::new(plan, &stations);
     // 这台机器上开不起来的配置（多半是显存不够最高档），记一笔后跳过，其余照测。
     let mut unusable: Vec<String> = Vec::new();
+    let mut checks = Vec::new();
     for round in 0..plan.rounds {
         for &s in &stations {
             bench.arrive(s)?;
@@ -212,6 +229,9 @@ pub(super) fn run(
                 progress.advance(frames);
                 let samples = match trial {
                     Trial::Measured(samples) => samples,
+                    Trial::Skipped(why) if plan.compare => {
+                        return Err(format!("遮挡剔除对比没测成（{}）：{why}", case.key()));
+                    }
                     Trial::Skipped(why) => {
                         notes.push(format!("配置 {} 已跳过：{why}", case.key()));
                         unusable.push(case.key());
@@ -244,8 +264,15 @@ pub(super) fn run(
                     pages: bench.gpu.chunk_pages().unwrap_or_default(),
                     rounds: vec![samples],
                 });
+                if plan.compare {
+                    bench.draw(s, 0, Some(&pixels::shot(dir, s, case)))?;
+                }
+            }
+            if round == 0 && plan.compare {
+                checks.extend(pixels::check(&mut bench, s, plan, dir)?);
             }
             if round == 0
+                && !plan.compare
                 && bench
                     .now
                     .as_ref()
@@ -260,9 +287,14 @@ pub(super) fn run(
     }
     if series
         .iter()
-        .any(|s| s.case.layered() && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
+        .any(|s| s.case.lit() && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
     {
         notes.push("缺少分段计时，无法逐帧核对高档和最高档的全局光照和远景通道。".into());
     }
-    Ok((series, notes, chunks_took))
+    Ok(Run {
+        series,
+        notes,
+        chunks_took,
+        checks,
+    })
 }

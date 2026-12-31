@@ -34,6 +34,14 @@ pub struct Shadow {
 }
 
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
+    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        label: Some("voxel shadow"),
+        entries: &layout_entries(),
+    })
+}
+
+/// 第 3 组的各项；轻量画法的水面在它后面再接两项，见 `lite_water.rs`。
+pub(super) fn layout_entries() -> Vec<BindGroupLayoutEntry> {
     let map = |binding| BindGroupLayoutEntry {
         binding,
         visibility: ShaderStages::FRAGMENT,
@@ -54,11 +62,7 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
             count: None,
         },
     ];
-    let entries: Vec<_> = own.into_iter().chain(clouds::layout_entries()).collect();
-    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-        label: Some("voxel shadow"),
-        entries: &entries,
-    })
+    own.into_iter().chain(clouds::layout_entries()).collect()
 }
 
 fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
@@ -83,6 +87,15 @@ fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
         .create_view(&TextureViewDescriptor::default())
 }
 
+/// 近处、远处两张阴影图。没有远处那张时用一个纹素占位。
+pub(super) fn maps(device: &Device, size: u32, has_far: bool) -> [TextureView; 2] {
+    let far_size = if has_far { FAR.0 } else { 1 };
+    [
+        depth_map(device, "voxel shadow map", size),
+        depth_map(device, "voxel far shadow map", far_size),
+    ]
+}
+
 /// Depth textures and the group that samples them. `has_far` 时另建远处那张。
 pub(super) fn create(
     device: &Device,
@@ -91,9 +104,7 @@ pub(super) fn create(
     has_far: bool,
     clouds: Clouds,
 ) -> Shadow {
-    let view = depth_map(device, "voxel shadow map", size);
-    let far_size = if has_far { FAR.0 } else { 1 };
-    let far_view = depth_map(device, "voxel far shadow map", far_size);
+    let [view, far_view] = maps(device, size, has_far);
     let sampler = device.create_sampler(&SamplerDescriptor {
         mag_filter: FilterMode::Linear,
         min_filter: FilterMode::Linear,
@@ -127,27 +138,36 @@ fn groups(
     clouds: &Clouds,
 ) -> [BindGroup; 2] {
     [false, true].map(|drawing| {
-        let own = [
-            BindGroupEntry {
-                binding: 0,
-                resource: BindingResource::TextureView(near),
-            },
-            BindGroupEntry {
-                binding: 6,
-                resource: BindingResource::TextureView(far),
-            },
-            BindGroupEntry {
-                binding: 1,
-                resource: BindingResource::Sampler(sampler),
-            },
-        ];
-        let entries: Vec<_> = own.into_iter().chain(clouds.entries(drawing)).collect();
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("voxel shadow"),
             layout,
-            entries: &entries,
+            entries: &entries([near, far], sampler, clouds, drawing),
         })
     })
+}
+
+/// 第 3 组的绑定内容；`drawing` 为真时给画云图的通道用。
+fn entries<'a>(
+    [near, far]: [&'a TextureView; 2],
+    sampler: &'a Sampler,
+    clouds: &'a Clouds,
+    drawing: bool,
+) -> Vec<BindGroupEntry<'a>> {
+    let own = [
+        BindGroupEntry {
+            binding: 0,
+            resource: BindingResource::TextureView(near),
+        },
+        BindGroupEntry {
+            binding: 6,
+            resource: BindingResource::TextureView(far),
+        },
+        BindGroupEntry {
+            binding: 1,
+            resource: BindingResource::Sampler(sampler),
+        },
+    ];
+    own.into_iter().chain(clouds.entries(drawing)).collect()
 }
 
 impl Shadow {
@@ -157,6 +177,25 @@ impl Shadow {
             Some(mixed) => mixed.each_ref(),
             None => [&self.view, &self.far_view],
         }
+    }
+
+    /// 主画面用的第 3 组内容。
+    pub(super) fn entries(&self) -> Vec<BindGroupEntry<'_>> {
+        entries(self.shown(), &self.sampler, &self.clouds, false)
+    }
+
+    /// 换上新尺寸的两张图，云图和灯影留着。新图是空的，调用方要让缓存重画。
+    pub(super) fn refit(
+        &mut self,
+        device: &Device,
+        layout: &BindGroupLayout,
+        [view, far_view]: [TextureView; 2],
+        ((size, radius), has_far): ((u32, f32), bool),
+    ) {
+        (self.view, self.far_view) = (view, far_view);
+        (self.still, self.mixed) = (None, None);
+        (self.size, self.radius, self.has_far) = (size, radius, has_far);
+        self.rebind(device, layout);
     }
 
     /// 开关会动部分的两张图。返回是否变了；变了要重建绑定，新图还是空的。
@@ -242,10 +281,11 @@ impl super::pipeline_set::Layouts {
         queue: &Queue,
         pack: &super::pack::ShaderPack,
     ) -> Option<Shadow> {
-        let area = pack.tier.shadow_map()?;
+        let area = pack.scene.shadow_map()?;
         let caps = pack.caps();
         let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
-        let mut shadow = create(device, &self.shadow, area, caps.far_shadow, clouds);
+        let has_far = pack.scene.far_shadow(caps);
+        let mut shadow = create(device, &self.shadow, area, has_far, clouds);
         let lamps = || super::lamp_maps::LampMaps::new(device, &self.lamps);
         shadow.lamps = caps.deferred.then(lamps);
         Some(shadow)

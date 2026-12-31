@@ -116,6 +116,17 @@ impl PerfScreen {
                     );
                 }
                 y += ch + 8.0;
+                out.styled_text(
+                    p.x + PAD,
+                    y,
+                    crate::i18n::tr("ui.perf.occlusion_desc"),
+                    FONT_CAPTION,
+                    FontStyle::Regular,
+                    Some((p.w - 2.0 * PAD).max(60.0)),
+                    tokens.text_secondary,
+                    Align::Left,
+                );
+                y += LINE;
                 out.icon(
                     Rect::new(p.x + PAD, y + 1.0, 12.0, 12.0),
                     IconKind::Warn,
@@ -218,7 +229,7 @@ impl PerfScreen {
                 PerfAction::Quick | PerfAction::OpenFolder => ButtonVariant::Primary,
                 PerfAction::Cancel => ButtonVariant::Danger,
                 PerfAction::Back => ButtonVariant::Ghost,
-                PerfAction::Full => ButtonVariant::Secondary,
+                PerfAction::Full | PerfAction::Occlusion => ButtonVariant::Secondary,
             };
             let opts = ButtonOptions {
                 variant,

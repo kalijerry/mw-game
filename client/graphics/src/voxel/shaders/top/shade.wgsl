@@ -6,7 +6,7 @@
 const SHADE_REACH = 1024.;
 
 fn shade_place(p: vec3<f32>) -> vec2<f32> {
-    return p.xz + g.sun.xz * ((CLOUD_LOW - p.y) / g.sun.y);
+    return p.xz + g.sun.xz * ((CLOUD_LOW + cloud_lift() - p.y) / g.sun.y);
 }
 
 // 按整格挪动，格子钉在飘着的云上：相机走动、云飘动时每一格看到的都是同一小块云，影子和光柱不会忽明忽暗。
@@ -22,12 +22,16 @@ fn shade_centre() -> vec2<f32> {
     let at = shade_centre() + s.ndc * vec2(1., -1.) * SHADE_REACH;
     let stride = min((MASS_TOP - CLOUD_LOW) / g.sun.y, 1300.) / f32(STEPS);
     var depth = 0.;
+    // 整段路用一处天气。
+    weather_over(at + g.sun.xz * (0.5 * f32(STEPS) * stride));
     for (var k = 0; k < STEPS; k++) {
-        let p = vec3(at.x, CLOUD_LOW, at.y) + g.sun.xyz * ((f32(k) + 0.5) * stride);
+        let p = vec3(at.x, CLOUD_LOW + cloud_lift(), at.y) + g.sun.xyz * ((f32(k) + 0.5) * stride);
         depth += mass_density(p, mass_cover(p.xz), stride) * stride;
     }
     // 云里散射出来的光仍有一些往下走，云影不是全黑。
-    let t = max(exp(-depth * CLOUD_THICK), 0.14 * exp(-depth * CLOUD_THICK * 0.12));
+    var t = max(exp(-depth * CLOUD_THICK), 0.14 * exp(-depth * CLOUD_THICK * 0.12));
+    // 日光穿过中云会柔和一点。
+    if layered_sky() { t *= exp(-mid_shadow(at) * 0.6); }
     return vec4(t, 0., 0., 1.);
 }
 
@@ -36,13 +40,14 @@ fn under_clouds() -> f32 { return 1. - smoothstep(0.18, 0.50, g.sun.y); }
 
 // 云层本身让主光漏到 `p` 多少，0..1。空气里的光柱看它。
 fn cloud_gap(p: vec3<f32>) -> f32 {
-    if p.y >= MASS_TOP { return 1.; }
+    let y = p.y - cloud_lift();
+    if y >= MASS_TOP { return 1.; }
     let grey = day.cloud.w;
     if !on(FX_CLOUDS) { return 1. - 0.75 * grey; }
     let q = (shade_place(p) - shade_centre()) / SHADE_REACH;
     // 图外当作半遮。
     let inside = 1. - smoothstep(0.85, 1., max(abs(q.x), abs(q.y)));
-    let above = smoothstep(CLOUD_LOW, MASS_TOP, p.y);
+    let above = smoothstep(CLOUD_LOW, MASS_TOP, y);
     let outside = mix(0.6, 0.25, grey);
     if inside <= 0. { return mix(outside, 1., above); }
     let t = textureSampleLevel(shade_map, cloud_clamp, q * 0.5 + 0.5, 0.).r;

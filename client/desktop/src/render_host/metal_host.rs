@@ -242,7 +242,7 @@ impl RenderHost for MetalHost {
     fn active_tier(&mut self) -> HostShaderTier {
         mq::map_tier_from_metal(self.renderer.tier())
     }
-    fn is_layered(&mut self) -> bool {
+    fn needs_smoothing(&mut self) -> bool {
         self.renderer.is_layered()
     }
     fn set_shader_tier(&mut self, tier: HostShaderTier) -> Result<(), String> {

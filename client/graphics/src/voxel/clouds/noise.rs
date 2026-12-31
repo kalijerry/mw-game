@@ -149,6 +149,8 @@ mod tests {
         for own in [
             include_str!("../shaders/top/clouds.wgsl"),
             include_str!("../shaders/top/clouds_high.wgsl"),
+            include_str!("../shaders/top/clouds_weather.wgsl"),
+            include_str!("../shaders/top/clouds_mid.wgsl"),
             include_str!("../shaders/top/air.wgsl"),
             include_str!("../shaders/top/air_clouds.wgsl"),
         ] {

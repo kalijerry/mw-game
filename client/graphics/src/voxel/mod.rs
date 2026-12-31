@@ -22,6 +22,7 @@ pub(crate) mod creatures;
 pub mod cull;
 mod deferred;
 pub mod detail;
+pub mod diagnostic_light;
 mod dry_hulls;
 mod dynamic;
 pub mod effects;
@@ -34,11 +35,14 @@ mod frame;
 mod geometry_group;
 mod gpu_buf;
 mod heavens;
+mod hit_history;
 mod indirect;
 mod init;
 mod lamp_maps;
 pub mod layers;
 pub mod lighting;
+mod lite_light;
+mod lite_water;
 mod mirror;
 pub(crate) mod monitor;
 mod motion;
@@ -62,6 +66,8 @@ mod quads;
 mod rain;
 mod range_alloc;
 mod rebase;
+mod reflection_history;
+pub mod scene_quality;
 mod select;
 #[cfg(test)]
 mod select_tests;
@@ -134,6 +140,7 @@ pub struct VoxelRenderer {
     wide: Option<pipeline_set::PipelineSet>,
     /// 这一帧用哪一套。
     use_wide: bool,
+    diagnostic_light: Option<diagnostic_light::DiagnosticPipeline>,
     /// 正在用的着色器包，换输出格式时按它重编管线。
     pack: ShaderPack,
     globals: Buffer,
@@ -147,6 +154,8 @@ pub struct VoxelRenderer {
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
     water: water::Wet,
+    /// 轻量画法水面读的水下画面。
+    lite_water: lite_water::LiteWater,
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
     clear_failed: bool,
@@ -160,6 +169,7 @@ pub struct VoxelRenderer {
     unseen: DynamicRing,
     /// 上面两份模型在金属、积水、玻璃这些反光面里的样子。
     movers: movers::Movers,
+    reflection_history: reflection_history::History,
     parts: parts::Parts,
     creatures: creatures::Creatures,
     groups: [BindGroup; 3],
@@ -183,6 +193,8 @@ pub struct VoxelRenderer {
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
     pub hand_lamp: [f64; 4],
     local_lights: Vec<lighting::LocalLight>,
+    held_lights: Vec<lighting::LocalLight>,
+    moving_lights: Vec<lighting::LocalLight>,
     split_beam_occlusion: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],

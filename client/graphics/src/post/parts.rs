@@ -28,6 +28,7 @@ pub fn layout(device: &Device) -> BindGroupLayout {
             ),
             entry(3, image),
             entry(4, image),
+            entry(5, image),
         ],
     })
 }

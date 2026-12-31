@@ -21,6 +21,7 @@ impl VoxelRenderer {
         let built = built?;
         self.load_surfaces(device, pack)?;
         self.pipelines = built;
+        self.diagnostic_light = None;
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
         if self.fast_raster() != pack.caps().fast_raster {
@@ -66,7 +67,12 @@ impl VoxelRenderer {
         (&self.globals, self.heavens.block())
     }
 
-    /// 是不是先写几何贴图再打光的那套画法，内置的低档以上都是。
+    /// 场景是不是单采样、需要时域抗锯齿的光影：内置的低档以上都是。
+    pub fn smoothed(&self) -> bool {
+        self.tier().lit() && self.caps().single
+    }
+
+    /// 是不是先写几何贴图再打光的那套画法，内置的高档和最高档是。
     pub fn layered(&self) -> bool {
         self.caps().deferred
     }

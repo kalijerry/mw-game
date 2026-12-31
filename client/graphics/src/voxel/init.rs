@@ -66,6 +66,7 @@ impl VoxelRenderer {
             pipelines: b.pipelines,
             wide: None,
             use_wide: false,
+            diagnostic_light: None,
             globals: b.globals,
             globals_now: bytemuck::Zeroable::zeroed(),
             lens: b.lens,
@@ -73,6 +74,7 @@ impl VoxelRenderer {
             dry_hulls: b.dry_hulls,
             geometry: None,
             water: water::Wet::default(),
+            lite_water: Default::default(),
             clear: None,
             clear_failed: false,
             origins: GrowBuffer::from_existing(
@@ -87,6 +89,7 @@ impl VoxelRenderer {
             dynamic: DynamicRing::new(device),
             unseen: DynamicRing::new(device),
             movers: movers::Movers::new(device),
+            reflection_history: Default::default(),
             parts: parts::Parts::new(device),
             creatures: creatures::Creatures::new(device),
             layers: layers.table.paged(per_page),
@@ -105,6 +108,8 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             local_lights: Vec::new(),
+            held_lights: Vec::new(),
+            moving_lights: Vec::new(),
             split_beam_occlusion: false,
             sky_override: None,
             environment: Default::default(),
@@ -134,7 +139,8 @@ impl VoxelRenderer {
     /// 加载线程在实际启用的档位确定后准备长期资源。换包时也走这里。
     pub(super) fn warm_effects(&mut self, device: &Device) {
         if self.layered() {
-            self.heavens.warm(device, &self.queue);
+            let top = self.pack.tier == super::pack::Tier::Top && self.pack.is_builtin();
+            self.heavens.warm(device, &self.queue, top);
             self.water.warm(device, &self.queue);
         } else {
             self.water.drop_waves();

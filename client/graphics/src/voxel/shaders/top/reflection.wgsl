@@ -21,25 +21,6 @@ const BLUNT = 0.4;        // 磨砂金属的倒影有几成按四周的平均亮
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
-// 相对相机的一点落在画面哪里；z 是沿视线走了几格。
-fn on_screen(p: vec3<f32>) -> vec3<f32> {
-    // 抖动过的相机，画面中心方向不垂直于画面，要用画面的法线。
-    let out = cross(lens.right.xyz, lens.down.xyz);
-    let ahead = dot(p, out) / dot(lens.corner.xyz, out);
-    let q = p / max(ahead, 1e-4) - lens.corner.xyz;
-    return vec3(dot(q, lens.right.xyz) / dot(lens.right.xyz, lens.right.xyz),
-        dot(q, lens.down.xyz) / dot(lens.down.xyz, lens.down.xyz), ahead);
-}
-
-// 相对相机的一点在第几个像素。
-fn pixel_of(p: vec3<f32>) -> vec2<f32> {
-    return floor(on_screen(p).xy * vec2<f32>(textureDimensions(depth_map)) + 0.01);
-}
-
-fn pixel_clamped(uv: vec2<f32>, size_f: vec2<f32>, last: vec2<i32>) -> vec2<i32> {
-    return clamp(vec2<i32>(uv * size_f), vec2(0), last);
-}
-
 // 朝向判断、会动的模型排除和打光共用同一个像素。位置用命中点的原始深度还原。
 struct ReflectedPixel { p: vec2<i32>, to: vec3<f32>, lit: vec4<f32>, shape: vec4<f32> }
 struct DepthTap { p: vec2<i32>, d: f32, s: f32 }
@@ -102,12 +83,25 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var grazed = vec4(0.); // 擦过的东西在画面哪里，z 是把握，w 是原始深度
     var grazed_pixel = ReflectedPixel(vec2(0), vec3(0.), vec4(0.), vec4(0.));
     var grazed_cached = false;
+    let use_hiz = reflection_hiz_active();
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
-        let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
-        high = min(0.06 + SEEK_FAR * part * part, limit);
-        let s = on_screen(from_here + dir * high);
+        high = min(seek_distance(k), limit);
+        var s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
+        if use_hiz && k > 0 && k % 4 == 0 && k + 3 < SEEK_STEPS {
+            let end = seek_distance(k + 3);
+            if end < limit {
+                let q = on_screen(from_here + dir * end);
+                let slack = 1e-5 * (length(from_here) + end);
+                if reflection_hiz_clear(s, q, size_f, slack) {
+                    // 保留最后一步的原深度，给下一步二分和湿地候选提供准确前史。
+                    k += 3;
+                    high = end;
+                    s = q;
+                }
+            }
+        }
         let p_s = pixel_clamped(s.xy, size_f, last);
         var tap = prev;
         if any(p_s != prev.p) { tap = depth_tap(p_s); }
@@ -187,31 +181,6 @@ fn above(ray: vec3<f32>, face: vec3<f32>, flat_side: bool) -> vec3<f32> {
     return ray;
 }
 
-// 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。`room` 是四周大致多亮。
-// 磨砂的面一个像素只有几条射线，偶尔有一条碰上灯，那个像素就亮成一颗黄点。灯在磨砂面上的光斑
-// 已经由逐盏灯的高光算过，这里碰上特别亮的东西只取到四周的几倍。
-fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool, room: f32) -> Traced {
-    // 画面里找到的倒影不散开，光滑的面这边也不散，不然同一盏灯一半清楚一半是光斑。
-    // 散开的程度要平缓地变：拉丝金属相邻两行粗糙度差一点，陡了就一行清楚一行全糊。
-    let alpha = s.rough * s.rough * BRUSHED * smoothstep(0.1, 0.25, s.rough);
-    let pixel = pixel_of(to);
-    let start = to + face * (0.01 + length(to) * 0.001);
-    let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;
-    let rays = select(1., tracing.rays, alpha > 0.004);
-    let most = mix(64., 0.5 + 3.5 * room, smoothstep(0.02, 0.06, alpha));
-    var sum = Traced(vec3(0.), 0., 0.);
-    for (var k = 0.; k < rays; k += 1.) {
-        var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k, rays)), face, flat_side);
-        let seen = mover_ahead(start, ray, wide, tracing.reach);
-        if alpha > 0. && seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
-        let one = trace_grid(start, ray, wide, seen);
-        if one.found > 0. { sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays; }
-        sum.found += one.found / rays;
-        sum.open += one.open / rays;
-    }
-    return sum;
-}
-
 // `around` 是照到面上的天光与灯光；看不到天的地方，倒影就按它的亮度算。
 fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32>, ao: f32, around: vec3<f32>) -> vec3<f32> {
     // 方块边上的浅槽只斜几度，映出来却差好几格：成片的金属在每条接缝处多映一份、断开一截。
@@ -224,10 +193,10 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     let rough_cap = SEEK_ROUGH + SOAKED_SEEK * soaked_ground;
     var sure = 1. - smoothstep(rough_cap * 0.6, rough_cap, s.rough);
     // 磨砂金属的倒影由网格里散开的射线给出。画面里那份清清楚楚的只剩两三成，叠上去是一层重影，还要白找几十步。
-    if tracing.steps > 0. { sure = mix(sure, smoothstep(MATTE, 1., sure), s.metal); }
+    if mirrors() { sure = mix(sure, smoothstep(MATTE, 1., sure), s.metal); }
     var hit = vec4(0.);
     if sure > 0. {
-        let finds_mover = tracing.steps > 0. && lens.planes.z == 0.;
+        let finds_mover = mirrors() && lens.planes.z == 0.;
         var start = vec3(0.);
         if SEEK_STEPS > 0 || finds_mover { start = to + select(s.n, face, lit.w == 0.) * (0.01 + length(to) * 0.002); }
         var limit = SEEK_FAR * 2.;
@@ -253,7 +222,7 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     let hit_mix = hit.a * sure;
     // 画面里没有把握的部分在体素网格和会动的模型里找。画水中倒影时用的是另一台相机，省掉。
     var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
-    let check_trace = tracing.steps > 0. && trust > 0. && hit_mix < 0.99 && lens.planes.z == 0.;
+    let check_trace = mirrors() && trust > 0. && hit_mix < 0.99 && lens.planes.z == 0.;
     var gloss_top = -1.;
     // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面不省。
     if check_trace && s.thin > 0. {
@@ -264,7 +233,7 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     var known = 0.;
     var traced = Traced(vec3(0.), 0., 0.);
     if check_trace && trust > 0. {
-        traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around));
+        traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around), sure == 0.);
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
         known = trust * (traced.found + traced.open);
     }

@@ -10,21 +10,33 @@ use crate::ui_audio::UiSound;
 use crate::widgets::{TOGGLE_HEIGHT, TOGGLE_WIDTH};
 
 mod apply_slider;
+mod description;
 mod draw;
 mod entry_draw;
 mod interface_rows;
 mod layout;
 mod minimap_rows;
 mod nav;
+mod picture;
+mod picture_cells;
+mod picture_run;
+mod picture_ui;
+mod picture_values;
 mod preview;
 mod sections;
 mod segmented;
+mod tabs;
 
+#[cfg(test)]
+mod picture_tests;
 #[cfg(test)]
 mod tests;
 
 use layout::{build_rows, geometry, is_audio_tab, label, FormRow, Geometry, BAR_W, GAP, ROW_H};
-pub use layout::{Cell, TABS};
+#[cfg(test)]
+use picture::{Group, ItemLock};
+pub use picture::{Knob, Pic, Sub};
+pub use tabs::{Cell, TABS};
 
 /// 设置页中的一个实际条目：静态控件或声音页动态列出的输出设备选项。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,6 +44,11 @@ enum Entry {
     Cell(Cell),
     /// 输出设备选项；`None` 表示系统默认设备。
     Device(Option<String>),
+}
+
+/// 独占一整行的条目：输出设备名和界面风格的五个长选项在半宽里放不下。
+fn spans_row(entry: &Entry) -> bool {
+    matches!(entry, Entry::Device(_)) || *entry == Entry::Cell(Cell::Field(Field::UiStyle))
 }
 
 /// 一次输入的结果，由菜单转成动作。
@@ -67,6 +84,8 @@ pub struct SettingsPage {
     audio_devices: Vec<String>,
     audio_notice: Option<String>,
     sounds: Vec<UiSound>,
+    /// 打开着的画质或镜头子页及其撤销基准。
+    picture: picture::PictureState,
 }
 
 impl SettingsPage {
@@ -95,7 +114,8 @@ impl SettingsPage {
     }
 
     fn geo(&self, size: (f32, f32), s: &Settings) -> Geometry {
-        geometry(size, self.tab == 0 && s.look() == crate::skin::Look::Glass)
+        let preview = self.tab == 0 && self.picture.sub.is_none();
+        geometry(size, preview && s.look() == crate::skin::Look::Glass)
     }
 
     /// 声音页错误提示，或画面页视距/超分警示。
@@ -114,7 +134,7 @@ impl SettingsPage {
     }
 
     fn cells(&self) -> &'static [Cell] {
-        TABS[self.tab].1
+        self.picture.sub.map_or(TABS[self.tab].1, Sub::cells)
     }
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
@@ -159,7 +179,7 @@ impl SettingsPage {
             if y + h <= g.viewport.y || y >= g.viewport.bottom() {
                 return None;
             }
-            let w = if items.len() == 1 && matches!(entries.get(i), Some(Entry::Device(_))) {
+            let w = if items.len() == 1 && entries.get(i).is_some_and(spans_row) {
                 g.viewport.w
             } else {
                 g.cell_w
@@ -179,7 +199,7 @@ impl SettingsPage {
     }
 
     fn segmented_rect(cell: Rect) -> Rect {
-        Rect::new(cell.x + 4.0, cell.y + 18.0, (cell.w - 8.0).max(40.0), 18.0)
+        Rect::new(cell.x + 4.0, cell.y + 17.0, (cell.w - 8.0).max(40.0), 22.0)
     }
 
     fn toggle_rect(cell: Rect) -> Rect {

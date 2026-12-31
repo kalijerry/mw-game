@@ -54,7 +54,12 @@ pub(super) fn seek(
     };
     let mut grazed = [0.0f32; 4];
     let mut grazed_px: Option<Cached> = None;
-    for k in 0..cfg.seek_steps {
+    let mut k = 0;
+    while k < cfg.seek_steps {
+        if cfg.hiz && super::hiz::can_skip(buf, cfg, r, k, limit) {
+            c.skipped += 3;
+            k += 3;
+        }
         let part = (k as f32 + 0.7) / cfg.seek_steps as f32;
         let high = (0.06 + SEEK_FAR * part * part).min(limit);
         let s = project(r, high);
@@ -146,6 +151,7 @@ pub(super) fn seek(
         prev = tap;
         in_front = !behind;
         low = high;
+        k += 1;
     }
     if grazed[2] <= 0.0 {
         return [0.0; 4];

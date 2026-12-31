@@ -10,8 +10,11 @@
 mod shard_adapter;
 mod site;
 mod system;
+pub use mw_structure::chem_reactor_blueprint::chem_reactor_blueprints;
+pub use mw_structure::compartment_tank_blueprint::compartment_tank_blueprint;
 /// 识别结构用的蓝图。
 pub use mw_structure::forming_blueprint::blueprints as forming_blueprints;
+pub use mw_structure::fractionation_tower_blueprint::TOWERS as FRACTIONATION_TOWERS;
 pub use mw_structure::gyro_forge_blueprint::{
     gyro_forge_blueprint, GYRO_FORGE_CORE, GYRO_FORGE_ID,
 };
@@ -29,6 +32,7 @@ pub use mw_structure::process_sample_blueprint::{
 };
 /// 巨构成形后会转的部分。
 pub use mw_structure::rotor::{Rotor, Turning, TURNINGS};
+pub use mw_structure::segmented_assembly_blueprint::segmented_assembly_blueprints;
 pub use mw_structure::star_forge_blueprint::{
     star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };

@@ -254,8 +254,9 @@ impl Overlay {
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
             self.draw_advancement_toasts(&p, &mut stage, &pal, info.reduced_motion);
         }
-        if info.vitals.is_some_and(|v| v.dead) {
-            self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);
+        if let Some(v) = info.vitals.as_ref().filter(|v| v.dead) {
+            let hardcore = v.hardcore || self.death_ui.hardcore.get();
+            self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos, hardcore);
         }
         // 死亡画面的暗角与这层同级，会盖住聊天栏里的死因；死了就把聊天抬高一层。
         let chat = match info.vitals.is_some_and(|v| v.dead) {

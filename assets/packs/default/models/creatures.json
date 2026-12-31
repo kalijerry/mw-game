@@ -24902,6 +24902,21 @@
           "texture": "coat"
         },
         {
+          "name": "neck",
+          "parent": "head",
+          "from": [
+            -2.75,
+            12.5,
+            -12.125
+          ],
+          "to": [
+            2.75,
+            16.625,
+            -7.5
+          ],
+          "texture": "coat"
+        },
+        {
           "name": "muzzle",
           "parent": "head",
           "from": [
@@ -25962,6 +25977,21 @@
             27
           ],
           "texture": "under"
+        },
+        {
+          "name": "neck",
+          "parent": "head",
+          "from": [
+            -2.75,
+            17,
+            -14.125
+          ],
+          "to": [
+            2.75,
+            21.125,
+            -9.5
+          ],
+          "texture": "coat"
         }
       ]
     },

@@ -14,6 +14,7 @@ const CLOUD_BEFORE_STEPS = 8;
 // 从 `near` 到 `far` 这一段视线上的云挡住几成。近处走得密。
 fn cloud_before(dir: vec3<f32>, near: f32, far: f32, jitter: f32) -> f32 {
     var sum = 0.;
+    weather_over(g.eye_time.xz + dir.xz * mix(near, far, 0.3));
     for (var k = 0; k < CLOUD_BEFORE_STEPS; k++) {
         let part = (f32(k) + jitter) / f32(CLOUD_BEFORE_STEPS);
         let p = g.eye_time.xyz + dir * (near + (far - near) * part * part);
@@ -29,7 +30,7 @@ fn cloud_before(dir: vec3<f32>, near: f32, far: f32, jitter: f32) -> f32 {
 // `gone` 是这个东西融进天空的程度，融得越多越要和旁边天空上的云一样。
 fn cloud_between(to: vec3<f32>, gone: f32, jitter: f32) -> vec4<f32> {
     let eye = g.eye_time.xyz;
-    let over = aloft(eye.y);
+    let over = cloud_aloft(eye.y);
     if over <= 0. || !on(FX_CLOUDS) { return vec4(0.); }
     let d = length(to);
     let dir = to / d;

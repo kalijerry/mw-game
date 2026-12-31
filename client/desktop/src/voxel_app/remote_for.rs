@@ -7,10 +7,15 @@ impl Play {
     /// 对指定玩家的指令：拼成服务端的写法发出去。
     pub(super) fn submit_for(&mut self, who: &str, cmd: Command) {
         let line = match cmd {
-            Command::Give { item, count } => match self.vui.ui.find_item(&item) {
+            Command::Give { item, count, tags } => match self.vui.ui.find_item(&item) {
                 Ok(id) => {
                     let name = mw_chat::names::standard_name(&self.vui.ui.items().get(id).key);
-                    format!("/give {who} {name} {count}")
+                    let tail = if tags.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" {}", tags.join(" "))
+                    };
+                    format!("/give {who} {name} {count}{tail}")
                 }
                 Err(why) => return self.overlay.say(Kind::Error, why),
             },

@@ -95,17 +95,17 @@ pub fn count_label(out: &mut DrawList, rect: Rect, count: u32) {
 
 /// 右对齐的格子数量：白字带阴影，深浅两种底上都看得清。
 pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: f32) {
-    if out.look == Look::Light {
-        out.text(at.0, at.1, label, size, TEXT, Align::Right);
-        return;
-    }
     let style = if out.look == Look::Glass {
         FontStyle::MonoNumeric
     } else {
         FontStyle::Regular
     };
-    // 四周描深色边，浅灰格子上也看得清。
-    let shade = Color::rgb(0x23252b);
+    // 四周描反色边：浅色外观下字是深的、边是浅的，深色物品图上也看得清。
+    let shade = if out.look == Look::Light {
+        Color::rgb(0xf6f8fa) // 不在换色表里，原样画出的浅边
+    } else {
+        Color::rgb(0x23252b)
+    };
     for (dx, dy) in [(1.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 0.0), (0.0, 1.0)] {
         out.styled_text(
             at.0 + dx,
@@ -118,7 +118,13 @@ pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: 
             Align::Right,
         );
     }
-    out.styled_text(at.0, at.1, label, size, style, None, TEXT, Align::Right);
+    // styled_text 不换色，浅色外观的深字要在这里换。
+    let ink = if out.look == Look::Light {
+        out.look.text(TEXT)
+    } else {
+        TEXT
+    };
+    out.styled_text(at.0, at.1, label, size, style, None, ink, Align::Right);
 }
 
 /// 工具与护甲耐久条：仅在已损耗且未完全损坏时于格子底部绘制。
@@ -225,3 +231,28 @@ mod std_interaction_tests;
 mod std_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod count_tests {
+    use super::*;
+    use crate::draw::DrawCmd;
+
+    #[test]
+    fn light_look_draws_dark_digits_over_a_light_edge() {
+        let mut out = DrawList {
+            look: Look::Light,
+            ..DrawList::default()
+        };
+        count_text(&mut out, (20.0, 20.0), "64", 13.0);
+        let colors: Vec<Color> = out
+            .cmds
+            .iter()
+            .filter_map(|c| match c {
+                DrawCmd::Text { color, .. } => Some(*color),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(colors.last(), Some(&Look::Light.text(TEXT)));
+        assert_ne!(colors.last(), Some(&colors[0]));
+    }
+}

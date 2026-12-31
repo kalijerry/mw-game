@@ -1,0 +1,16 @@
+ui.site.row.gh_env_state = Crop status: {v}
+ui.site.row.gh_env_stalled = Stalled slots: {v}
+ui.site.row.gh_env_water = Next stage · short on water: {v}
+ui.site.row.gh_env_temp_low = Next stage · too cold: {v}
+ui.site.row.gh_env_temp_high = Next stage · too hot: {v}
+ui.site.row.gh_env_humid_low = Next stage · too dry: {v}
+ui.site.row.gh_env_humid_high = Next stage · too humid: {v}
+ui.site.row.gh_env_nutrient = Next stage · low nutrients: {v}
+ui.site.row.gh_env_substrate = Next stage · no substrate: {v}
+ui.site.row.gh_env_output = No room for harvest: {v}
+ui.site.row.gh_env_yield = Yield (traits and module): {v}
+ui.site.row.gh_env_cap = Slots limited by yield cap: {v}
+ui.site.value.gh_empty = No crops planted
+ui.site.value.gh_growing = Growing
+ui.site.value.gh_some_stalled = Some slots stalled
+ui.site.value.gh_all_stalled = All slots stalled

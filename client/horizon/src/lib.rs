@@ -7,12 +7,19 @@
 
 mod field;
 mod mirror;
+/// 高空地表的可见瓦片与细分优先级。
+pub mod orbit;
 mod pipeline;
+mod rings;
 mod textures;
 mod tree;
 
+mod aerial;
+pub use aerial::Aerial;
+
 pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
+pub use rings::{ring_center, RingSampler, Rings};
 pub use tree::Tree;
 
 use bytemuck::Zeroable;
@@ -60,6 +67,12 @@ pub const ID: &str = "far-horizon";
 pub struct Inbox {
     /// 待上传的远景。
     pub field: Option<Field>,
+    /// 新到的外层地形，缺席时沿用上次上传的一份。
+    pub rings: Option<Rings>,
+    /// 高空俯瞰的新页表与待上传的增量，缺席时沿用上一次。
+    pub aerial: Option<Aerial>,
+    /// 仅用于高空地表取景的离海高度，缺省时按实际距离投影。
+    pub aerial_height: Option<f32>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
     /// 海面高度，与近处画出来的水面相同。
@@ -87,6 +100,8 @@ enum Target<'a> {
 pub struct Horizon {
     feed: Feed,
     textures: Textures,
+    atlas: rings::Atlas,
+    pages: aerial::Pages,
     uniforms: Buffer,
     pipeline: Option<Pipeline>,
     unsupported: Option<(u32, TextureFormat, bool)>,
@@ -103,6 +118,8 @@ impl Horizon {
         Self {
             feed,
             textures: Textures::new(device),
+            atlas: rings::Atlas::new(device),
+            pages: aerial::Pages::new(device),
             uniforms: device.create_buffer(&BufferDescriptor {
                 label: Some("horizon frame"),
                 size: std::mem::size_of::<Uniforms>() as u64,
@@ -130,7 +147,21 @@ impl Horizon {
         if let Some(field) = inbox.field.take() {
             self.textures.set(queue, &field);
         }
-        let (origin, top) = self.textures.loaded?;
+        if let Some(rings) = inbox.rings.take() {
+            self.atlas.set(queue, rings);
+        }
+        if let Some(update) = inbox.aerial.take() {
+            self.pages.set(device, queue, update);
+        }
+        let mut aerial = self.pages.uniform(frame.origin, inbox.sea, frame.eye.y);
+        if aerial[3] > 0. {
+            aerial[3] = inbox.aerial_height.unwrap_or(frame.eye.y - inbox.sea);
+        }
+        // 高空首批地表可以先于近处高度场送到。
+        let (origin, top) = self
+            .textures
+            .loaded
+            .or_else(|| (aerial[3] > 0.).then_some((frame.origin, ABSENT)))?;
         let on_top = matches!(target, Target::Scene);
         let key = (frame.samples, frame.format, on_top);
         if self.unsupported == Some(key) {
@@ -154,6 +185,18 @@ impl Horizon {
         }
         let p = self.pipeline.as_ref()?;
         let linear = frame.linear || frame.format.is_srgb();
+        // 颜色写法：0 显示值，1 sRGB，2 场景亮度；最后一种只有轻量画法会写。
+        let scene = frame.linear && frame.plain.is_some();
+        let output = f32::from(u8::from(linear) + u8::from(scene));
+        let mut light = light;
+        // 叠加画的远景本来用不到这三项，轻量画法的光色放在这里。
+        let plain = frame.plain.filter(|_| !on_top).map_or([[0.; 4]; 2], |p| {
+            light[1..].copy_from_slice(&[p.sun, p.up, p.side]);
+            [
+                p.sky[0].extend(1.).to_array(),
+                p.sky[1].extend(p.haze).to_array(),
+            ]
+        });
         let [toward, main, up, side] = light;
         let uniforms = Uniforms {
             inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
@@ -166,11 +209,14 @@ impl Horizon {
                 CELL as f32,
                 top,
             ],
-            fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
+            fog: [inbox.fog[0], inbox.fog[1], output, 0.],
             eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(ABSENT).to_array(),
+            rings: self.atlas.uniform(frame.origin, frame.eye.to_array()),
+            aerial,
+            plain,
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;

@@ -1,6 +1,4 @@
-//! 化工、洁净车间与装配线控制器端到端：放下、接三档光伏与电缆，灌料后按配方产出。
-//! 期望值由规则独立推导：分馏收集量取自塔层表（100、300、250、250、100 毫升），
-//! 每片晶圆出芯片数取自洁净车间的良率表中间档，装配线同时在制批数等于档位。
+//! 化工设备和装配机的通电加工，以及未搭结构的装配线控制器行为。
 
 mod kit;
 use kit::{fill, out_tank};
@@ -72,16 +70,16 @@ fn item(shop: &Workshop, key: &str) -> u32 {
 #[test]
 fn chem_controller_cracks_heavy_oil_with_hydrogen() {
     let (mut shop, spot) = place("base:chem_controller_t3");
-    // 氢只够一批轻裂解（20 毫升），重油有 500 毫升：应出一批 250 毫升轻油。
+    // 氢只够一批轻裂解：100 毫升重油加 20 毫升氢产 120 毫升轻油。
     fill(&mut shop, spot, 0, "heavy_oil", 500);
     fill(&mut shop, spot, 1, "hydrogen", 20);
     pick_light_oil(&mut shop, spot);
     shop.advance(10_000).unwrap();
-    assert_eq!(out_tank(&shop, spot, 0), Some(("light_oil".into(), 250)));
+    assert_eq!(out_tank(&shop, spot, 0), Some(("light_oil".into(), 120)));
     let left = shop
         .read_machine(spot, |m| m.tanks_in[0].read().unwrap().amount())
         .unwrap();
-    assert_eq!(left, 250, "500 毫升重油用掉 250");
+    assert_eq!(left, 400, "500 毫升重油用掉 100");
 }
 
 #[test]
@@ -108,8 +106,7 @@ fn tower_controller_collects_the_first_layers_and_leaves_residue() {
 }
 
 #[test]
-fn assembly_line_runs_as_many_batches_at_once_as_its_tier() {
-    // 同一份料，三档装配线同时做三批，一档位的装配机三档（一槽）一次只做一批。
+fn assembler_still_makes_circuits_with_one_slot() {
     let make = |device: &str| {
         let (mut shop, spot) = place(device);
         let (wire, glass, plate, circuit) = (
@@ -132,12 +129,11 @@ fn assembly_line_runs_as_many_batches_at_once_as_its_tier() {
             shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
                 .unwrap();
         }
-        // 一批 3 秒、出 2 个电路：留 4 秒余量只够并行的三批做完一轮。
+        // 三档装配机一槽，一批 3 秒、出 2 个电路。
         shop.advance(4_000).unwrap();
         shop.with_machine(spot, |m| m.output.count(circuit))
             .unwrap()
     };
-    assert_eq!(make("base:assembly_line_controller_t3"), 6);
     assert_eq!(make("base:assembler_t3"), 2);
 }
 
@@ -177,26 +173,13 @@ fn chem_controller_survives_save_and_load_mid_batch() {
 }
 
 #[test]
-fn assembly_line_survives_save_and_load_mid_batch() {
-    assert_reload_keeps(
-        "base:assembly_line_controller_t3",
-        |s, p| {
-            let ids = ["wire", "glass", "iron_plate"].map(|k| item(s, k));
-            s.with_machine(p, |m| {
-                for (id, n) in ids.into_iter().zip([6, 3, 3]) {
-                    m.insert(id, n);
-                }
-            })
-            .unwrap();
-            let circuit = item(s, "circuit");
-            let wanted = s.recipes_at(p).into_iter().find(|r| {
-                r.outputs.first().is_some_and(|&(i, _)| i == circuit)
-                    && r.inputs.iter().any(|&(i, _)| i == ids[0])
-            });
-            s.set_recipe_choice(p, Some(wanted.unwrap().id)).unwrap();
-        },
-        1_500,
-    );
+fn bare_assembly_controller_does_not_store_inputs_or_make_parts() {
+    let (mut shop, spot) = place("base:assembly_line_controller_t3");
+    let plate = item(&shop, "iron_plate");
+    let drive = item(&shop, "assembly_servo_drive");
+    assert_eq!(shop.with_machine(spot, |m| m.insert(plate, 2)), Some(0));
+    shop.advance(12_000).unwrap();
+    assert_eq!(shop.read_machine(spot, |m| m.output.count(drive)), Some(0));
 }
 
 #[test]

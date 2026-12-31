@@ -7,8 +7,8 @@
 //! 控制器档位由方块决定。每座温室的收获仓与种子库各自独立。
 //! 暂定：每槽一株；杂交取点用固定种子与游戏时刻。
 use crate::{FarmModule, FarmSnapshot, FarmSystem};
-use mw_crops::Greenhouse;
-use mw_genome::{Dec, Enc};
+use mw_crops::{GhSlotDiagnostic, Greenhouse};
+use mw_genome::{Capacity, Dec, Enc};
 use mw_runtime::sites::supply_link::Piped;
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
@@ -31,6 +31,8 @@ pub struct GreenhouseView {
     pub farm: FarmSnapshot,
     /// 下一次播种与取种用的作物名。
     pub choice: String,
+    /// 已种槽位的当前停工状态、下一阶段条件和收获倍率。
+    pub diagnostics: Vec<GhSlotDiagnostic>,
 }
 
 mod stock;
@@ -218,6 +220,14 @@ impl Site for GreenhouseStation {
     fn view(&self) -> GreenhouseView {
         GreenhouseView {
             farm: self.farm.snapshot(),
+            diagnostics: self.farm.house.diagnostics(
+                self.farm.climate,
+                &self.farm.stock,
+                &self.farm.crops,
+                self.farm.gh_modules.pacing_percent(),
+                self.farm.gh_modules.yield_bonus(),
+                &Capacity(u32::MAX),
+            ),
             choice: format!(
                 "base:crop_{}",
                 self.farm.crops.defs[usize::from(self.choice)].id

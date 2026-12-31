@@ -93,13 +93,14 @@ fn two_clients_punch_direct_by_room_code() {
         client
             .set_read_timeout(Some(Duration::from_millis(200)))
             .unwrap();
-        client
-            .send_to(&encode_punch(PunchMessage::Ping(42)), host)
-            .unwrap();
         let deadline = Instant::now() + Duration::from_secs(3);
         let mut punched = false;
         let mut buf = [0; 256];
         while Instant::now() < deadline {
+            // 房主要先收到中继的打洞通知才认这个地址，早到的包会被丢掉，所以要重发。
+            client
+                .send_to(&encode_punch(PunchMessage::Ping(42)), host)
+                .unwrap();
             if let Ok((n, from)) = client.recv_from(&mut buf) {
                 if from == host && decode_punch(&buf[..n]) == Some(PunchMessage::Pong(42)) {
                     punched = true;
@@ -109,7 +110,13 @@ fn two_clients_punch_direct_by_room_code() {
         }
         assert!(punched, "{name} 应打洞成功");
         client.send_to(name.as_bytes(), host).unwrap();
-        let (n, from) = client.recv_from(&mut buf).unwrap();
+        // 房主自己发的探测包和多出来的应答也会排在回包前面，跳过。
+        let (n, from) = loop {
+            let (n, from) = client.recv_from(&mut buf).unwrap();
+            if decode_punch(&buf[..n]).is_none() {
+                break (n, from);
+            }
+        };
         assert_eq!(from, host, "回包应直接来自房主套接字");
         let text = String::from_utf8_lossy(&buf[..n]).into_owned();
         let (body, peer) = text.split_once('@').unwrap();

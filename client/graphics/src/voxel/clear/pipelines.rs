@@ -4,6 +4,10 @@ use crate::pipeline::{Output, DEPTH};
 use crate::voxel::{deferred, pack::ShaderPack, pipeline_set::VERTICES, spaces::PLACE_BINDING};
 use wgpu::*;
 
+mod sparse;
+
+pub(in crate::voxel) use sparse::expand as sparse_source;
+
 pub(super) use crate::voxel::water::pipelines::LIGHT;
 
 /// 着色器里写死同样的编号，让开水面在同一组里用的那些。
@@ -28,11 +32,20 @@ pub(crate) struct ClearPipelines {
 
 /// 透过冰和玻璃的光按颜色各留几成，要双源混合才能一次画完。不支持的显卡上最近的一层
 /// 自己读后面的颜色来乘，更远的只按亮度留。
-pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
-    prepare(
+pub(in crate::voxel) fn source(device: &Device, source: &str, hits: bool) -> String {
+    use deferred::reflection_depth;
+    let source = reflection_depth::shader_source(source, reflection_depth::enabled(device));
+    use super::super::hit_history;
+    let source = hit_history::source(&source, hits);
+    let source = prepare(
         device.features().contains(Features::DUAL_SOURCE_BLENDING),
-        source,
-    )
+        &source,
+    );
+    if crate::grid::sparse_bricks_enabled(device) {
+        sparse_source(source, crate::grid::reflection_bricks_enabled(device))
+    } else {
+        source
+    }
 }
 
 /// `dual` 是显卡支不支持双源混合。

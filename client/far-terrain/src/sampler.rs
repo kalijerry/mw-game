@@ -1,11 +1,16 @@
 //! 不生成区块就取远处地表：供远景类画面使用，和世界生成用同一套规则。
 
-use mw_world::{BlockId, BlockRegistry, Registry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, Registry};
 use mw_worldgen::envelope::{column_bed, column_envelope, ColumnEnvelope};
+use mw_worldgen::portals::NoPortals;
+use mw_worldgen::province::LayeredProvinces;
+use mw_worldgen::surface_ctx::{NoExclusion, SurfaceCtx};
 use mw_worldgen::terrain::SEA_LEVEL;
 use mw_worldgen::trees::{canopy_in, Canopy};
 use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_SURFACE};
+
+mod aerial;
 
 /// 高于这里不长树。
 const TREE_LINE: i64 = 150;
@@ -58,6 +63,20 @@ impl FarTerrain {
             };
         }
         column_envelope(&self.gen.ctx(), x, z)
+    }
+
+    pub(crate) fn bridge_columns(
+        &self,
+        min: [Coord; 2],
+        max: [Coord; 2],
+    ) -> Vec<(BlockPos, Coord, BlockId)> {
+        let ctx = SurfaceCtx {
+            gen: &self.gen.ctx(),
+            provinces: &LayeredProvinces::default(),
+            portals: &NoPortals,
+            exclusions: &NoExclusion,
+        };
+        crate::sample_bridge_columns(&ctx, min, max, |x, z| self.column_envelope(x, z))
     }
 
     /// 这一列水面以下的样子：水底地面的 `(y, 方块名)` 和水色编号。
@@ -144,7 +163,7 @@ impl FarTerrain {
         Some((ground, tree))
     }
 
-    fn name(&self, id: BlockId) -> &str {
+    pub(crate) fn name(&self, id: BlockId) -> &str {
         self.names.def(id).map_or("base:stone", |d| d.name.as_str())
     }
 }

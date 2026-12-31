@@ -4,20 +4,17 @@ use super::{shaders::startup_tier, Play};
 use crate::overlay::HudInfo;
 use mw_graphics::voxel::pack::Tier;
 use mw_stream::StreamConfig;
+use std::time::Instant;
 
 impl Play {
-    /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
-    pub(super) fn limit_rate(&mut self) {
+    /// 按设置里的帧率上限和窗口焦点排定下一帧。
+    pub(super) fn schedule_frame(&mut self, started: Instant) {
         let cap = self.pace_generation();
         // 看调试器时游戏在后面，照常出帧，看到的数据才是真的。只在失焦时查进程。
         self.pacer
             .stay_awake(!self.window.has_focus() && crate::debugger::running());
         crate::probe::session(self.net.as_ref(), self.host.is_some());
-        // 等待时间单独记，不当成干活的分段。
-        let _zone = mw_telemetry::trace::Span::named("pace");
-        let start = std::time::Instant::now();
-        self.pacer.wait(cap);
-        crate::trace::waited(start.elapsed());
+        self.pacer.finish_frame(started, Instant::now(), cap);
     }
 
     /// 开局时枚举可用音频输出设备并应用已保存设置。

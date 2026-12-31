@@ -74,7 +74,7 @@ impl VoxelRenderer {
 
     /// 对上网格里真正画出来的水面高度和水色。镜头已经露出画出来的水面就不算在水里。
     pub(super) fn find_surface(&mut self, eye: Vec3) {
-        let over = self.water.over.filter(|_| self.effects.has(Effects::WATER));
+        let over = self.water.over.filter(|_| self.shown().has(Effects::WATER));
         self.water.sunk = over.and_then(|over| {
             let at = Vec3::new(eye.x, over.surface, eye.z);
             let drawn = self.water.levels.over(at);

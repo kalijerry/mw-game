@@ -43,12 +43,16 @@ pub(super) struct Layout {
     pub(super) bulk: Vec<[i32; 3]>,
     /// 接支线时，最后几件是各支线的那节管：摆它之前先在两头的机器上贴泵件指定罐号。
     pub(super) links: Vec<Link>,
+    /// 通用版面的贴泵操作：摆 `cell` 前在 `machine` 指定面贴泵。
+    pub(super) covers: Vec<super::route::CoverOp>,
     /// 支线内部要抽第二个罐的管：管的位置、罐号和是否向西流。
     pub(super) taps: Vec<([i32; 3], u8, bool)>,
-    /// 朝西的流体管，每段设一个流向箭头。
-    pub(super) arrows: Vec<[i32; 3]>,
+    /// 反向流体管及箭头指向面序号（0..=5）。
+    pub(super) arrows: Vec<([i32; 3], u8)>,
     /// 通火炬的立管：管的位置和它抽机器的第几个输出罐。
     pub(super) vents: Vec<([i32; 3], u8)>,
+    /// 机器主格与其创造电源格的对应表（通用反应炉版面用）。
+    pub(super) sources: Vec<([i32; 3], [i32; 3])>,
     /// 经变压器升压的电力线：大件先摆、最后拆。
     pub(super) boosted: bool,
 }
@@ -86,6 +90,9 @@ impl Bot {
     }
 
     pub(super) fn layout(&self, line: &Plan) -> Layout {
+        if self.reactor_fits(line) {
+            return self.reactor_layout(line);
+        }
         if self.free(FREE_SOURCE) == 0 && self.steam_fits(line) {
             return self.steam_layout(line);
         }
@@ -200,6 +207,8 @@ impl Bot {
             taps: Vec::new(),
             arrows,
             links: Vec::new(),
+            covers: Vec::new(),
+            sources: Vec::new(),
             boosted,
         };
         plan.pumps_last();
@@ -237,7 +246,7 @@ impl Bot {
 
     /// 要接火炬的机器：顶上立一节管，火炬贴在管子侧面。
     /// 支线的火炬朝北、主线的朝南，两排挨着时互不相贴。
-    fn flares(
+    pub(super) fn flares(
         &self,
         line: &[Stage],
         xs: &[i32],
@@ -263,7 +272,7 @@ impl Bot {
 
 impl Layout {
     /// 取水机脚下是水，得靠旁边已经摆好的东西点上去，所以放到最后。
-    fn pumps_last(&mut self) {
+    pub(super) fn pumps_last(&mut self) {
         self.pieces.sort_by_key(|p| p.0 == SHORE_PUMP);
     }
 

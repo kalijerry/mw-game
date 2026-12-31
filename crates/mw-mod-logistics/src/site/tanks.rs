@@ -12,10 +12,11 @@ use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
+mod legacy_t1;
 mod on_events;
 
 /// 储罐方块的名字和单罐容量（毫升），由小到大。
-pub(crate) const TANK_KINDS: [(&str, u32); 24] = [
+pub(crate) const TANK_KINDS: [(&str, u32); 23] = [
     ("base:tank", 12_000),
     ("base:tank_t1", 36_000),
     ("base:tank_t2", 96_000),
@@ -29,9 +30,7 @@ pub(crate) const TANK_KINDS: [(&str, u32); 24] = [
     ("base:mass_tank_t5", 262_144_000),
     ("base:mass_tank_t6", 1_048_576_000),
     ("base:mass_tank_t7", 4_194_304_000),
-    // 分格储罐控制器（单方块近似）：一格单罐 100 升（分片 industry-misc 的 tank_cell_t1），
-    // t1 至 t4 按 4、8、16、32 格计；只装一种流体，分格预留暂不建模。
-    ("base:compartment_tank_controller_t1", 400_000),
+    // 分格储罐 T2 至 T4 的单方块近似，容量按 8、16、32 格折算。
     ("base:compartment_tank_controller_t2", 800_000),
     ("base:compartment_tank_controller_t3", 1_600_000),
     ("base:compartment_tank_controller_t4", 3_200_000),
@@ -74,6 +73,9 @@ pub struct Tanks {
     pub ports: mw_logistics::logistics_x_later::Ports,
     kinds: Vec<(BlockId, u32)>,
     tanks: BTreeMap<BlockPos, Shared<Tank>>,
+    legacy_t1_block: Option<BlockId>,
+    legacy_t1_positions: BTreeSet<BlockPos>,
+    legacy_t1_ready: bool,
     /// 推出泵选择的机器输出罐，按来源格和紧邻的管格索引。由面件重建，不入档。
     outlets: BTreeMap<(BlockPos, BlockPos), u8>,
     pub(super) outlet_changes: BTreeSet<BlockPos>,
@@ -94,6 +96,9 @@ impl Tanks {
                 .filter_map(|&(name, cap)| registry.lookup(name).map(|b| (b, cap)))
                 .collect(),
             tanks: BTreeMap::new(),
+            legacy_t1_block: registry.lookup("base:compartment_tank_controller_t1"),
+            legacy_t1_positions: BTreeSet::new(),
+            legacy_t1_ready: false,
         }
     }
 
@@ -132,6 +137,9 @@ impl Tanks {
     /// 原地升级后容量变了，液体保留。
     pub fn tank_at(&mut self, world: &World, pos: BlockPos) -> Option<Shared<Tank>> {
         let cap = self.capacity_of(world, pos)?;
+        if self.legacy_t1_positions.contains(&pos) {
+            return None;
+        }
         if let Some(t) = self.tanks.get(&pos) {
             let guard = t.read().unwrap_or_else(|e| e.into_inner());
             if guard.capacity() == cap {
@@ -184,6 +192,7 @@ impl Tanks {
             let contents = self
                 .tanks
                 .get(&p)
+                .filter(|_| !self.legacy_t1_positions.contains(&p))
                 .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents());
             let full = groups.last().is_some_and(|g| g.len() >= COLUMN_MAX);
             let clash = matches!((fluid, contents), (Some(a), Some((b, _))) if a != b);

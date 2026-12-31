@@ -4,6 +4,7 @@
 
 mod away;
 mod net;
+pub(crate) mod window;
 
 pub use away::{begin, ended, entered, hidden, waited};
 

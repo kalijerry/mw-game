@@ -24,6 +24,8 @@ pub struct StreamStats {
     pub waiting_to_mesh: usize,
     pub meshing: usize,
     pub lighting: usize,
+    /// 等待分帧交出的普通网格数。
+    pub waiting_to_upload: usize,
     pub live_meshes: usize,
 }
 
@@ -33,6 +35,8 @@ pub struct QueuePeaks {
     pub generating: usize,
     pub waiting_to_insert: usize,
     pub waiting_to_mesh: usize,
+    /// 等待分帧交出的普通网格峰值。
+    pub waiting_to_upload: usize,
     pub lighting: usize,
     pub meshing: usize,
 }

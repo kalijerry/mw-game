@@ -213,6 +213,8 @@ pub(crate) fn clear_world_residuals(gpu: &mut Renderer) {
         voxels.set_in_lava(false);
         voxels.hand_lamp = [0.; 4];
         voxels.set_local_lights(&[]);
+        voxels.set_held_lights([]);
+        voxels.set_moving_lights(&[]);
         voxels.set_rain(0., &RainCover::default(), 0.);
         voxels.sky_override = None;
         voxels.set_energy(&[]);
@@ -224,6 +226,7 @@ pub(crate) fn clear_world_residuals(gpu: &mut Renderer) {
 impl super::Play {
     /// 回标题：留下窗口和显卡，拍一张背景，世界的东西都放掉。
     pub(super) fn into_shell(mut self) -> super::Shell {
+        self.pacer.reset_frame();
         let backdrop = backdrop_for_game(&self.game, self.overlay.view, self.command.camera());
         self.gpu.clear_world_residuals();
         // 插帧测试不带出这个世界。

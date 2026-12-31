@@ -21,10 +21,20 @@ impl GameUi {
         let mode = if creative {
             Mode::Creative
         } else {
-            Mode::Survival
+            let cur = self.host.mode();
+            if matches!(cur, Mode::Adventure | Mode::Spectator) {
+                cur
+            } else {
+                Mode::Survival
+            }
         };
         self.host.adopt_server(mode, inv);
         Ok(selected)
+    }
+
+    /// 同步服务端权威四模式状态而不更换背包。
+    pub fn sync_mode(&mut self, mode: Mode) {
+        self.host.set_mode(mode);
     }
 
     /// 联机：取走界面自上次以来对主背包做的操作。

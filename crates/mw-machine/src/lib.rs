@@ -101,6 +101,7 @@ mod remote;
 mod tie;
 pub use tie::Tie;
 mod sea_intake;
+pub mod segmented_assembly;
 pub mod solar;
 mod standoff;
 mod state;

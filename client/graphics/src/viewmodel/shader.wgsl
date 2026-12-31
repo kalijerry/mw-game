@@ -1,5 +1,5 @@
 // 第一人称的手和手里的东西。画在成品画面之上，自己算光：公式与各档方块着色器一致，
-// 改那边的受光时这里跟着改（surface.wgsl 的 ambient_light/direct_sun，top/received.wgsl 的 lamp_light）。
+// 改那边的受光时这里跟着改（vertex_light.wgsl 和 lite/light.wgsl 的 ambient_light/direct_sun，top/received.wgsl 的 lamp_light）。
 
 struct Hand {
     proj: mat4x4<f32>,
@@ -7,7 +7,7 @@ struct Hand {
     right: vec4<f32>,
     up: vec4<f32>,
     back: vec4<f32>,
-    // x 所在处的天光，y 方块光（含手里火把的），z 太阳没被挡住的程度，w 档位：0 基础，1 低和高，2 最高。
+    // x 所在处的天光，y 方块光（含手里火把的），z 太阳没被挡住的程度，w 画法：0 基础，1 轻量（低和标准），2 分层（高和最高）。
     light: vec4<f32>,
 }
 
@@ -39,6 +39,8 @@ struct Daylight {
     haze: vec4<f32>,
     blush: vec4<f32>,
     sky: array<vec4<f32>, 9>,
+    air: vec4<f32>,
+    air_many: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> hand: Hand;
@@ -91,7 +93,7 @@ fn basic(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
 // 手挨着镜头，背光的一面也给几成直射光，不然逆光时整只手发黑。
 fn sunward(n: vec3<f32>) -> f32 { return 0.35 + 0.65 * max(dot(n, g.sun.xyz), 0.); }
 
-// 低档和高档：线性亮度。
+// 轻量画法和资源包着色器：线性亮度算，出显示颜色。
 fn lit_high(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let sky = hand.light.x;
     let block = hand.light.y;
@@ -132,6 +134,7 @@ fn lamp_light(block: f32) -> vec3<f32> {
 
 // 与 top/sky.wgsl 的 golden、dusk_beam 相同，只是手挨着镜头，压暗得少一些。
 fn golden() -> f32 {
+    if day.air.x > 0.5 { return 0.; }
     return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
 }
 const DUSK_WHITE = vec3(1.30, 0.94, 0.66);

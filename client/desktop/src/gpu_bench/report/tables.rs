@@ -247,6 +247,7 @@ pub(super) fn markdown(head: &Head, series: &[Series]) -> String {
     for note in &head.notes {
         let _ = write!(out, "\n> {note}\n");
     }
+    super::pixel_check::markdown(&mut out, &head.pixel_checks);
     head.machine.markdown(&mut out);
     if let Some(entry) = &head.entry {
         entry.markdown(&mut out);

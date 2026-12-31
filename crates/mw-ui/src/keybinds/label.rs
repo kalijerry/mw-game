@@ -82,6 +82,7 @@ pub fn key_label(name: &str) -> String {
     }
     match name {
         "Slash" => "/".into(),
+        "Comma" => ",".into(),
         "Backslash" => "\\".into(),
         "BracketLeft" => "[".into(),
         "BracketRight" => "]".into(),

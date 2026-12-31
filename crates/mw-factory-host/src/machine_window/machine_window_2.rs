@@ -231,7 +231,9 @@ impl FactoryState {
             .forming_reason(pos)
             .map_or((reason, reason_item), |(code, detail)| (code, Some(detail)));
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
-        let process = self.process_window(pos);
+        let (process, assembly) = self
+            .process_window(pos)
+            .map_or((None, None), |(window, assembly)| (Some(window), assembly));
         let (progress, state, reason, reason_item, feed) = self
             .process
             .deposit_extractor_progress(pos)
@@ -253,6 +255,9 @@ impl FactoryState {
                     PowerFeed::Loose,
                 )
             });
+        let (state, reason) = self.structure_hold(pos, process.as_ref(), unpicked, (state, reason));
+        let (reason, reason_item, missing) =
+            assembly_override(assembly, state, (reason, reason_item, missing));
         let feed = match (&process, feed) {
             (Some(p), PowerFeed::Loose)
                 if p.formed && p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>
@@ -261,7 +266,7 @@ impl FactoryState {
             }
             _ => feed,
         };
-        Some(MachineWindow {
+        let mut window = MachineWindow {
             rev,
             state,
             reason,
@@ -284,6 +289,8 @@ impl FactoryState {
             tanks: ind.side_tanks(pos),
             page: Vec::new(),
             process,
-        })
+        };
+        self.describe_compartment_tank(pos, &mut window);
+        Some(window)
     }
 }

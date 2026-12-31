@@ -65,6 +65,9 @@ impl Play {
         if let Some((eye, forward)) = self.command.camera() {
             return (eye, forward, glam::Vec3::Y);
         }
+        if let Some((eye, forward, _)) = self.game.spectate_view() {
+            return (eye, forward, glam::Vec3::Y);
+        }
         let level = (self.game.player().look.direction(), glam::Vec3::Y);
         let (forward, up) = self.game.space_view().unwrap_or(level);
         let mode = self.overlay.view;
@@ -131,7 +134,8 @@ impl Play {
         if let Some(key) = self.game.off_holding() {
             people.off_holding.insert(0, key.to_owned());
         }
-        match (out.vitals.dead, self.shows_self()) {
+        let spectating = self.vui.ui.mode() == crate::survival::Mode::Spectator;
+        match (out.vitals.dead || spectating, self.shows_self()) {
             (true, _) => {}
             (false, true) => people.seen.push(me),
             (false, false) => people.unseen = Some(me),

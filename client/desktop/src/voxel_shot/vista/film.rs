@@ -123,6 +123,7 @@ impl Film {
             moving.debris = blasts.meshes(game);
             // 机器、掉落物和生物也跟着动。
             moving.draw(gpu, game, &[], &frame);
+            super::super::cast::show(gpu, game, at, t.max(0.));
             weather.update(gpu, game, frame.eye, 1. / self.rate);
             if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
                 let [dust, heaps, veils] = at.mood;

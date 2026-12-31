@@ -27,7 +27,7 @@ gamepad = ["dep:gilrs"]
 # 标题菜单的功能试玩场景。场景用到全部玩法包。
 trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
 # 实验版：单独的存档根和实验开关。默认不编译。
-lab = ["dep:mw-lab", "dep:mw-lab-occlusion"]
+lab = ["dep:mw-lab"]
 factory = ["mw-play/factory", "mw-net-glue/headless", "dep:mw-demo-scene", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
@@ -39,6 +39,7 @@ claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 mw-pack-index = { path = "../../crates/mw-pack-index" }
 mw-lab-reconstruction = { path = "../lab/reconstruction", optional = true }
 mw-scene.workspace = true
+mw-occlusion = { path = "../occlusion" }
 mw-play = { path = "../play", default-features = false }
 mw-command = { path = "../../crates/mw-command" }
 mw-demo-scene = { path = "../../crates/mw-demo-scene", optional = true }
@@ -66,7 +67,6 @@ mw-radiance = { path = "../radiance" }
 mw-uipaint = { path = "../uipaint" }
 mw-keymap = { path = "../../crates/mw-keymap" }
 mw-lab = { path = "../../crates/mw-lab", optional = true }
-mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-trace-model = { path = "../../crates/mw-trace-model" }

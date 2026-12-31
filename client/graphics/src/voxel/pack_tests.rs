@@ -45,8 +45,7 @@ fn high_tier_is_used_only_when_requested_and_present() {
     assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
     assert_eq!(ShaderPack::builtin_high().caps(), Caps::LAYERED);
     let medium = ShaderPack::load(Some(&dir), Tier::Medium);
-    assert!(medium.is_builtin() && medium.caps() == Caps::LAYERED);
-    assert_eq!(ShaderPack::builtin_low().caps(), Caps::LAYERED);
+    assert!(medium.is_builtin() && medium.caps() == ShaderPack::builtin_medium().caps());
     std::fs::write(dir.join("voxel_low.wgsl"), BUILTIN_LOW).unwrap();
     let custom_low = ShaderPack::load(Some(&dir), Tier::Low);
     assert_eq!(custom_low.caps(), Caps::default());
@@ -66,16 +65,12 @@ fn a_lower_tier_never_samples_more_than_the_next() {
     };
     let top = table(include_str!("shaders/top/steps_top.wgsl"));
     let high = table(include_str!("shaders/top/steps_high.wgsl"));
-    let medium = table(include_str!("shaders/top/steps_medium.wgsl"));
-    let low = table(include_str!("shaders/top/steps_low.wgsl"));
-    for (above, below) in [(&top, &high), (&high, &medium), (&medium, &low)] {
-        assert_eq!(above.len(), below.len());
-        for ((name, most), (same, count)) in above.iter().zip(below) {
-            assert_eq!(name, same, "两张表顺序一致，便于对照");
-            // 前者是步子的倍数，步数少的档位要更大才看得一样远；后者补的是没有光追时缺的光。
-            if !["CLOUD_SUN_GROW", "GROUND_GLOW"].contains(name) {
-                assert!(count <= most, "{name}");
-            }
+    assert_eq!(top.len(), high.len());
+    for ((name, most), (same, count)) in top.iter().zip(&high) {
+        assert_eq!(name, same, "两张表顺序一致，便于对照");
+        // 前者是步子的倍数，步数少的档位要更大才看得一样远；后者补的是没有光追时缺的光。
+        if !["CLOUD_SUN_GROW", "GROUND_GLOW"].contains(name) {
+            assert!(count <= most, "{name}");
         }
     }
     // 有光追的两档关掉全局光照后画面不能变。
@@ -83,8 +78,47 @@ fn a_lower_tier_never_samples_more_than_the_next() {
         assert!(tier.contains(&("GROUND_GLOW", 0.)));
     }
     // 步数少的档位，云的起点逐帧错开会一跳一跳的，站着不动也看得见。
-    for tier in [&high, &medium, &low] {
-        assert!(tier.contains(&("CLOUD_DRIFT", 0.)));
+    assert!(high.contains(&("CLOUD_DRIFT", 0.)));
+}
+
+#[test]
+fn lite_packs_are_valid_forward_shaders() {
+    for tier in [Tier::Low, Tier::Medium] {
+        let pack = ShaderPack::builtin_for(tier);
+        assert!(has_entry_points(&pack.source, tier));
+        crate::shader_check::validate(&pack.source).unwrap();
+        assert!(pack.source.contains("fn rims("));
+        assert!(
+            !pack.source.contains("fn solid_fs("),
+            "轻量画法不写几何贴图"
+        );
+    }
+}
+
+#[test]
+fn each_tier_has_its_own_capabilities() {
+    let caps = |tier| ShaderPack::builtin_for(tier).caps();
+    assert_eq!(caps(Tier::Baseline), Caps::default());
+    for tier in [Tier::Low, Tier::Medium] {
+        let c = caps(tier);
+        assert!(c.linear && c.cloud_sheet && c.single && !c.deferred && !c.fast_raster);
+        assert!(c.lite && c.far_shadow);
+        assert!(tier.lit() && !tier.layered());
+    }
+    for tier in [Tier::High, Tier::Top] {
+        let c = caps(tier);
+        assert!(c.deferred && c.single && tier.layered() && tier.lit());
+    }
+    assert!(!Tier::Baseline.lit());
+}
+
+/// 分层两档的源码仍带着顶点受光和天空那几个函数。
+#[test]
+fn layered_packs_keep_the_vertex_light_functions() {
+    for source in [BUILTIN_HIGH, BUILTIN_TOP] {
+        for name in ["direct_sun", "lamp_colour", "ambient_light", "sky_vs"] {
+            assert_eq!(source.matches(&format!("fn {name}(")).count(), 1, "{name}");
+        }
     }
 }
 

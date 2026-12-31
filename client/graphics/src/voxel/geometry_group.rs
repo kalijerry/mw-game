@@ -1,4 +1,6 @@
 //! 打光通道第 1 组的绑定：几何贴图、深度、间接受光，倒影步进要读的体素网格与贴图，和倒影里会动的模型。
+use super::deferred::reflection_depth;
+use super::hit_history;
 use super::layers::PAGES;
 use super::textures::{array_view, page, TileArray};
 use crate::grid::VoxelGrid;
@@ -16,7 +18,11 @@ const GRID_ATLAS: u32 = 14;
 /// 不步进时绑的空缓冲有多大：放得下每种数组的一项。
 const EMPTY: u64 = 64;
 
-pub(super) fn layout(device: &Device) -> BindGroupLayout {
+pub(super) fn layout(
+    device: &Device,
+    reflection_depth: bool,
+    hit_history: bool,
+) -> BindGroupLayout {
     let entry = |binding, sample_type| BindGroupLayoutEntry {
         binding,
         visibility: ShaderStages::FRAGMENT,
@@ -55,6 +61,12 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     entries.push(traced(GRID_SAMPLER - TRACED_BINDING, sampler));
     entries.push(super::movers::entry());
     entries.push(traced(GRID_ATLAS - TRACED_BINDING, color));
+    if reflection_depth {
+        entries.push(entry(reflection_depth::BINDING, plain));
+    }
+    if hit_history {
+        entries.push(hit_history::entry());
+    }
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("geometry layers"),
         entries: &entries,
@@ -125,6 +137,8 @@ pub(super) fn group(
     views: &[TextureView],
     indirect: Option<&TextureView>,
     traced: Option<&Traced>,
+    reflection_depth: Option<&TextureView>,
+    hit_history: Option<&Buffer>,
 ) -> BindGroup {
     let dark = indirect.is_none().then(|| no_indirect(device));
     let nothing = traced.is_none().then(|| Traced::nothing(device));
@@ -135,6 +149,18 @@ pub(super) fn group(
             resource: BindingResource::TextureView(view),
         })
         .collect();
+    if let Some(view) = reflection_depth {
+        entries.push(BindGroupEntry {
+            binding: reflection_depth::BINDING,
+            resource: BindingResource::TextureView(view),
+        });
+    }
+    if let Some(buffer) = hit_history {
+        entries.push(BindGroupEntry {
+            binding: hit_history::BINDING,
+            resource: buffer.as_entire_binding(),
+        });
+    }
     if let Some(t) = traced.or(nothing.as_ref()) {
         for (i, buf) in t.buffers.iter().enumerate() {
             entries.push(BindGroupEntry {
@@ -176,15 +202,20 @@ impl super::VoxelRenderer {
         indirect: Option<&TextureView>,
         grid: Option<&VoxelGrid>,
     ) -> Option<BindGroup> {
-        let views = &self.geometry.as_ref()?.views;
+        let geometry = self.geometry.as_ref()?;
         (indirect.is_some() || grid.is_some()).then(|| {
             let traced = grid.map(|g| self.surfaces.traced(g, self.movers.buffer()));
             group(
                 device,
                 &self.layouts.geometry,
-                views,
+                &geometry.views,
                 indirect,
                 traced.as_ref(),
+                geometry.reflection_depth_view(&self.layouts),
+                geometry
+                    .hit_history
+                    .as_ref()
+                    .or(self.layouts.hit_fallback.as_ref()),
             )
         })
     }

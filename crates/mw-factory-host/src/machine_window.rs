@@ -11,10 +11,21 @@ use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
+mod compartment_settings;
+mod compartment_tank;
 mod forming;
 mod machine_window_2;
 pub use forming::{FORMING_CHANGING, FORMING_DRAINING, FORMING_MISSING_MOLD};
+mod assembly;
 mod process;
+mod structure_hold;
+use assembly::{assembly_override, assembly_reason, AssemblyReason};
+pub use assembly::{ASSEMBLY_LENGTH, ASSEMBLY_MISSING, ASSEMBLY_OCCUPIED, ASSEMBLY_OUTPUT_SPACE};
+pub use compartment_settings::CompartmentTankSettings;
+pub use compartment_tank::{
+    COMPARTMENT_AUTO_FULL, COMPARTMENT_CELL_FULL, COMPARTMENT_CELL_MIXED, COMPARTMENT_TANK_BROKEN,
+    COMPARTMENT_TANK_READY,
+};
 pub(crate) use process::block_names;
 pub use process::{ProcessIssueRow, ProcessPortRow, ProcessWindow};
 
@@ -46,7 +57,7 @@ pub struct MachineWindow {
     /// 微粒阵列运行中使用 5 表示下一批回水空间不足，已有批次状态照常显示。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满）；暂停原因 1、2 时是
-    /// `最低:最高:现在接的` 电压档。其他原因各自约定，没有则为空。
+    /// `最低:最高:现在接的` 电压档。分格罐使用从一开始的格号。其他原因各自约定，没有则为空。
     pub reason_item: String,
     /// 缺料时缺哪几种、差多少。
     pub missing: Vec<MissingRow>,
@@ -80,7 +91,7 @@ pub struct MachineWindow {
     pub faces: u16,
     /// 机器自带的小储罐，输入在前。
     pub tanks: Vec<crate::SideTank>,
-    /// 这台机器有专用页面时，页面的编码（`mw_packs::SitePage`），客户端改开那一页；没有为空。
+    /// 专用页面或窗口附加数据的编码，以各自的标记区分；没有为空。
     pub page: Vec<u8>,
     /// 工艺多方块控制器窗口附加信息（层数、工位数、停工原因、缺错块清单、各口内容）。
     pub process: Option<ProcessWindow>,

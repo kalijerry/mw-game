@@ -14,6 +14,9 @@ impl VoxelRenderer {
         let indices = quads::index_buffer(device);
         let mdi = self.indirect.is_some();
         self.chunks = ChunkTable::default();
+        if let Some(maps) = self.shadow.as_mut().and_then(|s| s.lamps.as_mut()) {
+            maps.forget();
+        }
         self.spaces = spaces::Spaces::new(device, self.spaces.rest.clone());
         self.arena = Arena::new("opaque vertex page", indices.clone());
         self.translucent_arena = Arena::new("translucent vertex page", indices);
@@ -32,6 +35,8 @@ impl VoxelRenderer {
         self.fog = [90., 150.];
         self.hand_lamp = [0.; 4];
         self.local_lights.clear();
+        self.held_lights.clear();
+        self.moving_lights.clear();
         self.sky_override = None;
         self.cloud_clock = Default::default();
         self.rain = rain::Rain::default();

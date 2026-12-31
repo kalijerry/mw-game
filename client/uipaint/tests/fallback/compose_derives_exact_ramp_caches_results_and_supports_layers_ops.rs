@@ -19,7 +19,7 @@ fn compose_derives_exact_ramp_caches_results_and_supports_layers() {
     );
     fs::write(
         dir.join("materials.json"),
-        r##"{"groups":{"metal":["copper","iron"],"other":[]},"materials":{"copper":{"color":"#b8683c"},"iron":{"color":"#8c7468"}}}"##,
+        r##"{"groups":{"metal":["copper","iron","invalid"],"other":[]},"materials":{"copper":{"color":"#b8683c"},"iron":{"color":"#8c7468"},"invalid":{"color":"#a中bc"}}}"##,
     )
     .unwrap();
     fs::write(
@@ -31,6 +31,7 @@ fn compose_derives_exact_ramp_caches_results_and_supports_layers() {
     let (items, _) = mw_sandbox::builtin().unwrap();
     let ctx = egui::Context::default();
     let icons = PackIcons::load(&ctx, std::slice::from_ref(&dir), &items);
+    assert_eq!(icons.resolve("layered_invalid").0, IconOrigin::Error);
     let first = icons.resolve("layered_copper");
     assert_eq!(first.0, IconOrigin::Composed);
     // 验证整数混合公式：(a*(100-w) + b*w + 50) / 100

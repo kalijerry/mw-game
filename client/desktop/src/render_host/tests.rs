@@ -135,7 +135,7 @@ fn baseline_host_degrades_optional_hooks_safely() {
     assert_eq!(host.backend_name(), "stub");
     assert_eq!(host.capabilities(), HostCapabilities::baseline());
     assert_eq!(host.active_tier(), HostShaderTier::Baseline);
-    assert!(!host.is_layered());
+    assert!(!host.needs_smoothing());
     assert!(!host.has_breach_texture());
     assert_eq!(host.upscale_method(), None);
     assert!(!host.generating());
@@ -186,6 +186,8 @@ fn wgpu_host_type_mappings_preserve_fields() {
         }
     );
     let dt = DrawTimes {
+        slot_wait: 0.125,
+        turn_wait: 0.75,
         acquire: 1.0,
         scene: 2.0,
         hud: 0.5,
@@ -202,6 +204,9 @@ fn wgpu_host_type_mappings_preserve_fields() {
         },
     };
     let mapped_dt = wgpu_map::map_draw_times(dt);
+    assert_eq!(mapped_dt.slot_wait, 0.125);
+    assert_eq!(mapped_dt.turn_wait, 0.75);
+    assert_eq!(mapped_dt.acquire, 1.0);
     assert_eq!(mapped_dt.scene, 2.0);
     assert_eq!(mapped_dt.detail.hud_record, 0.07);
     let stats = VoxelStats::from_counts(100, 80, 120, 2, 4096).with_shadow_redraws(7);

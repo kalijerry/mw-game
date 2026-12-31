@@ -862,7 +862,7 @@
    "inputs": [
     [
      "heavy_oil",
-     250
+     100
     ],
     [
      "hydrogen",
@@ -872,7 +872,7 @@
    "outputs": [
     [
      "light_oil",
-     250
+     120
     ]
    ],
    "time_ms": 6000,
@@ -884,7 +884,7 @@
    "inputs": [
     [
      "heavy_oil",
-     250
+     100
     ],
     [
      "hydrogen",
@@ -894,7 +894,11 @@
    "outputs": [
     [
      "light_oil",
-     250
+     80
+    ],
+    [
+     "light_gas",
+     60
     ]
    ],
    "time_ms": 6000,
@@ -2041,7 +2045,7 @@
    "station": "melter_t2",
    "items": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
@@ -2808,7 +2812,7 @@
    "outputs": [],
    "item_outputs": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
@@ -4240,7 +4244,7 @@
    "station": "foundry_controller_t3",
    "items": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],
@@ -5027,7 +5031,7 @@
    "outputs": [],
    "item_outputs": [
     [
-     "ingot_gold",
+     "gold_ingot",
      1
     ]
    ],

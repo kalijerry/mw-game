@@ -53,7 +53,8 @@ impl Renderer {
         if let Some(t) = self.screen.timer.as_ref().filter(|_| wide) {
             t.mark(encoder, "upscale");
         }
-        self.finish(encoder, target, (upscaled, wide), (delta_ms, lens.far));
+        let shot = (delta_ms, frame, &view, &lens);
+        self.finish(encoder, target, (upscaled, wide), shot);
         if let Some(t) = &self.screen.timer {
             t.mark(encoder, "post");
         }
@@ -72,6 +73,7 @@ impl Renderer {
             voxels: self.voxel.as_ref().map(|v| v.recipe()),
         };
         let offscreen = s.present_mode().is_none();
+        self.stage.keep_scene = self.voxel.as_ref().is_some_and(|v| v.reads_scene());
         let ready = self
             .stage
             .advance(&s.device, &s.queue, &s.upscalers, recipe, offscreen);

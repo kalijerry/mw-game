@@ -42,6 +42,7 @@ pub(crate) mod redo;
 mod respawn;
 mod spawn;
 mod spawn_egg;
+mod spectate;
 mod tell;
 mod uses;
 mod village;
@@ -207,6 +208,12 @@ impl VoxelGame {
     /// 应用远端权威区块快照：替换本地区块并触发重光照与网格重建，不标记为本地已修改。
     pub fn apply_remote_chunk(&mut self, pos: ChunkPos, mut chunk: Chunk) {
         if let Some(edits) = self.remote_edits.as_mut() {
+            self.dim.spaces.build_silhouettes.reconcile(
+                pos,
+                &chunk,
+                &*self.registry,
+                edits.confirmed_placements(pos),
+            );
             edits.install(pos, &mut chunk);
         }
         // 载具进出会重取整个包围盒，掉落变化也会捎上地形。先核销预测再比内容，

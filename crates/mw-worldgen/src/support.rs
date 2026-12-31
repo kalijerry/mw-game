@@ -20,6 +20,9 @@ impl Stage for SupportStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let p = ctx.palette;
+        if !chunk.may_contain(&[p.sand, p.red_sand, p.gravel]) {
+            return;
+        }
         let (ox, oy, oz) = chunk.origin();
         let cave = CaveStage::default();
         let support_of = |b| {

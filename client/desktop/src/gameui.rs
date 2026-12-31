@@ -29,6 +29,7 @@ pub struct GameUi {
     extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<PackIcons>,
+    background_icons: bool,
     /// 材质包界面皮肤（`gui.json` 与 `textures/gui/*.png`），以 `Arc` 共享给 HUD 浮层避免帧内借用冲突。
     skin: Option<Arc<GuiSkin>>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
@@ -93,6 +94,7 @@ impl GameUi {
             sounds: Vec::new(),
             extra_events: Vec::new(),
             icons: None,
+            background_icons: false,
             skin: None,
             painted: PaintCache::default(),
             bridge: tick::UiBridge::default(),
@@ -100,6 +102,11 @@ impl GameUi {
             list: DrawList::default(),
             points: (0., 0.),
         }
+    }
+
+    /// 实际窗口在装载资源前打开后台图标准备。离屏入口保留同步绘制。
+    pub(crate) fn enable_background_icons(&mut self) {
+        self.background_icons = true;
     }
 
     /// 界面是否正在接管鼠标和键盘。

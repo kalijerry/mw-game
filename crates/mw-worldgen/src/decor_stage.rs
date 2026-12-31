@@ -177,6 +177,13 @@ impl Stage for DecorStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
+        if ctx
+            .height
+            .surface_bounds(ctx.seed, ox, oz)
+            .is_some_and(|(low, high)| oy > high + 1 || oy + SIZE <= low)
+        {
+            return;
+        }
         let (p, d) = (ctx.palette, &ctx.palette.decor);
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {

@@ -9,8 +9,9 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
-        self.depth.tick(t, &self.worker_ns);
-        self.pace_jump(from, t);
+        if self.depth.tick(t, &self.worker_ns) {
+            self.pace_jump(from, t);
+        }
         let moved = self.center != self.planned_at;
         // 改视距、观察点或保留集合会令 planned_at 失效，即便这一帧恰好跨了一列。
         let step = moved
@@ -47,7 +48,7 @@ impl ChunkStreamer {
         self.timings.meshes += t.elapsed();
         // 先卸载再收结果：刚卸载的区块若有网格在这一帧做完，就不会撤下又重新上屏。
         let t = Instant::now();
-        self.collect(&mut out);
+        self.collect();
         self.timings.collect += t.elapsed();
         self.metrics.record_peaks(self.stats());
         let t = Instant::now();
@@ -68,14 +69,15 @@ impl ChunkStreamer {
         self.request_light();
         self.timings.light += t.elapsed();
         let t = Instant::now();
-        self.step_group(&mut out);
+        let group_committed = self.step_group(&mut out);
         self.request_meshes(&mut out);
+        self.send_uploads(&mut out, group_committed);
         self.timings.meshes += t.elapsed();
         self.metrics.record_peaks(self.stats());
         out
     }
 
-    pub(super) fn collect(&mut self, out: &mut StreamUpdate) {
+    pub(super) fn collect(&mut self) {
         let budget = budget::Budget::new(self.depth.time_per_frame(budget::COLLECT));
         let mut handled = 0;
         loop {
@@ -110,6 +112,8 @@ impl ChunkStreamer {
                 Msg::Meshed {
                     pos,
                     serial,
+                    interactive,
+                    source,
                     opaque,
                     translucent,
                     lamps,
@@ -121,7 +125,6 @@ impl ChunkStreamer {
                     if !current {
                         continue;
                     }
-                    self.metrics.on_meshed(pos);
                     let key = [pos.x, pos.y, pos.z];
                     let mesh =
                         (!opaque.is_empty() || !translucent.is_empty()).then_some(ChunkMesh {
@@ -132,9 +135,10 @@ impl ChunkStreamer {
                             lamps,
                         });
                     if grouped {
-                        self.groups.keep(pos, mesh);
-                    } else {
-                        self.show(pos, mesh, out);
+                        self.groups.keep(pos, serial, mesh);
+                        self.diag.mark(pos, StreamChunkStage::WaitUpload);
+                    } else if !self.groups.holds(&pos) {
+                        self.queue_upload(pos, serial, interactive, source, mesh);
                     }
                 }
             }

@@ -142,6 +142,16 @@ pub(super) const fn kind_color(kind: Kind) -> Color32 {
     }
 }
 
+/// 浅色底板上的分类色：亮蓝、浅紫和浅字在浅底上看不清，换成深色。
+pub(super) fn kind_color_on_light(kind: Kind, text: Color32, error: Color32) -> Color32 {
+    match kind {
+        Kind::Player => text,
+        Kind::System => Color32::from_rgb(30, 86, 120),
+        Kind::Error => error,
+        Kind::Action => Color32::from_rgb(92, 62, 128),
+    }
+}
+
 /// 判断输入内容是否处于 `/` 斜杠命令模式。
 pub(super) fn is_command_mode(text: &str) -> bool {
     text.starts_with('/')

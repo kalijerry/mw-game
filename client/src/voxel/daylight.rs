@@ -1,9 +1,11 @@
 //! 这一刻照亮世界的光：太阳、月亮、天空各来多少。全部由 [`super::atmosphere`] 算出，
 //! 所以地面、云、雾和天空的颜色总是对得上。亮度的单位：正午太阳下的白色方块约为 1。
+use super::atmosphere::physical::{dust_amount, PhysicalAir};
 use super::atmosphere::{Atmosphere, Body, GROUND};
 use super::sky::SkyState;
 use super::tint::{blush, enrich, gilded, luma, richness};
 use glam::Vec3;
+use std::f32::consts::PI;
 
 mod gather;
 use gather::{basis, gather};
@@ -32,6 +34,19 @@ const THROUGH_STORM: f32 = 0.2;
 /// 全阴时地面平均照到几成漏下来的光，其余被云影盖住。
 const GAPS: f32 = 0.16;
 
+/// 物理大气固定的补浓倍数。
+const PHYSICAL_RICH: f32 = 1.3;
+
+/// 天空和主光用哪套空气。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AirModel {
+    /// 固定的空气，颜色另外手调。
+    #[default]
+    Tuned,
+    /// 尘随天气变化，颜色全部由散射算出。
+    Physical,
+}
+
 /// 太阳或月亮。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shine {
@@ -58,14 +73,30 @@ pub struct Daylight {
     pub rich: f32,
     /// 天空、日光和云再乘上的颜色；平时是白，见 `tint.rs`。
     pub blush: Vec3,
+    pub model: AirModel,
+    /// 物理大气里尘的倍数；另一套为 0。
+    pub dust: f32,
+    /// 地面高处空气被弹了多次的光照亮到几成（日月合计，已补浓）；另一套为 0。
+    pub many: Vec3,
 }
 
 impl Daylight {
     pub fn of(state: &SkyState) -> Self {
-        let air = Atmosphere::shared();
+        Self::of_air(state, AirModel::Tuned)
+    }
+
+    pub fn of_air(state: &SkyState, model: AirModel) -> Self {
+        let physical =
+            (model == AirModel::Physical).then(|| (PhysicalAir::shared(), dust_amount(state)));
+        let tuned = physical.is_none().then(Atmosphere::shared);
+        let through = |r: f32, mu: f32| match (physical, tuned) {
+            (Some((air, k)), _) => air.through(r, mu, k),
+            (_, Some(air)) => air.through(r, mu),
+            _ => unreachable!("两套大气总有一套"),
+        };
         let dir = Vec3::from(state.sun_dir);
         let shine = |dir: Vec3, light: Vec3| Shine {
-            ground: light * air.through(GROUND, dir.y),
+            ground: light * through(GROUND, dir.y),
             body: Body { dir, light },
         };
         let sun = shine(dir, SUN);
@@ -73,13 +104,19 @@ impl Daylight {
         // 夜里的眼睛分不清颜色，低垂的月亮照出来的也是冷光，不发黄发绿。
         let cold = |c: Vec3, gain: f32| MOON * (gain * luma(c) / luma(MOON));
         moon.ground = cold(moon.ground, MOON_GROUND);
-        let rich = richness(dir.y, state.mood.dust);
-        let blush = blush(dir.y, state.mood.dust);
+        let (rich, blush) = if physical.is_some() {
+            (PHYSICAL_RICH, Vec3::ONE)
+        } else {
+            (
+                richness(dir.y, state.mood.dust),
+                blush(dir.y, state.mood.dust),
+            )
+        };
         let overcast = state.overcast.clamp(0., 1.);
         let thick = state.storm.clamp(0., 1.);
         let kept = THROUGH_CLOUD + (THROUGH_STORM - THROUGH_CLOUD) * thick;
         let open = 1. - (1. - kept) * overcast;
-        let above = |s: &Shine| s.body.light * air.through(GROUND + CLOUD_HEIGHT, s.body.dir.y);
+        let above = |s: &Shine| s.body.light * through(GROUND + CLOUD_HEIGHT, s.body.dir.y);
         // 比的是云那么高的地方：太阳先照到云，再照到地面。交接时两者都贴着地平线，
         // 地面上几乎没有直射光，看不出切换。
         let lead = if luma(above(&sun)) >= luma(above(&moon)) {
@@ -99,7 +136,11 @@ impl Daylight {
         };
         let cloud = enrich(falling, rich) * blush;
         let bodies = [sun.body, moon.body];
-        let fill = gilded(dir.y, state.mood.dust).lerp(Vec3::ONE, overcast);
+        let fill = if physical.is_some() {
+            Vec3::ONE
+        } else {
+            gilded(dir.y, state.mood.dust).lerp(Vec3::ONE, overcast)
+        };
         // 太阳低时地面只剩天光，头顶烧红的云也在往下照；太阳高时它的份量不值一提。
         let low = 1. - ((dir.y - 0.07) / 0.08).clamp(0., 1.);
         let cover = 0.4 * (state.mood.heaps + state.mood.veils) * low * (1. - overcast);
@@ -111,9 +152,28 @@ impl Daylight {
                 cover,
             )
         };
+        let upper = |d: Vec3| match (physical, tuned) {
+            (Some((air, k)), _) => air.sky(EYE_HEIGHT, d, &bodies, 12, k),
+            (_, Some(air)) => air.sky(EYE_HEIGHT, d, &bodies, 12),
+            _ => unreachable!("两套大气总有一套"),
+        };
+        let direct = bodies
+            .iter()
+            .map(|b| b.light * through(GROUND, b.dir.y) * b.dir.y.max(0.))
+            .sum();
+        let many = physical.map_or(Vec3::ZERO, |(air, k)| {
+            let lit: Vec3 = bodies
+                .iter()
+                .map(|b| air.many(GROUND, b.dir.y, k) * b.light * PI)
+                .sum();
+            enrich(lit, rich)
+        });
         Self {
-            sky: gather(air, &bodies, main, overcast, state.storm, glowing)
+            sky: gather(upper, direct, main, overcast, state.storm, glowing)
                 .map(|c| c * blush * fill),
+            model,
+            dust: physical.map_or(0., |(_, k)| k),
+            many,
             sun,
             moon,
             main,

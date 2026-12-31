@@ -66,7 +66,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_
         if (info.w != 0) { merged[id.x] = combined(id.x, info); }
         return;
     }
-    // 远场每探针 128 或 512 格，按整组派发。每组正好装 4 或 2 行，2×2 不跨组。
+    // 中间级每探针 128 格，按整组派发。每组正好装 4 行，2×2 不跨组。
     let v = combined(id.x, info);
     block[lane] = vec4<f32>(v.rgb * v.a, v.a);
     workgroupBarrier();

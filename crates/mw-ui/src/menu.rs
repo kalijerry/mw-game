@@ -123,6 +123,11 @@ impl Menu {
         self.settings_page.set_audio_devices(devices);
     }
 
+    /// 填入当前光影包和设备缺的画质项，高级画质页据此禁用并说明原因。
+    pub fn set_pack_support(&mut self, pack: &crate::settings::picture::sample::PackInfo) {
+        self.settings_page.set_pack_support(pack);
+    }
+
     /// 设置声音分页底部的输出设备切换或错误提示。
     pub fn set_audio_notice(&mut self, notice: Option<String>) {
         self.settings_page.set_audio_notice(notice);

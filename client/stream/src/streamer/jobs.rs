@@ -1,9 +1,9 @@
 //! 流式加载的后台任务公共逻辑：范围判定、生成请求与结果放入世界。
 
 mod coverage;
+mod cursor;
 
 use super::budget::Budget;
-use super::depth::Kind;
 use super::*;
 use mw_coord::coord;
 use std::sync::atomic::Ordering;
@@ -62,6 +62,8 @@ impl ChunkStreamer {
         }
         // 没有已加载的区块，就没有要算光、要建网格的，在途结果回来也不再认。
         self.latest.clear();
+        self.uploads = uploads::UploadQueue::default();
+        self.groups = group::Groups::default();
         self.lighting.clear();
         self.mesh_step.clear();
         self.estimated_mesh.clear();
@@ -84,8 +86,12 @@ impl ChunkStreamer {
     }
 
     /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
-    /// 渲染器移除。区块与在途结果保留，换回后用 [`Self::remesh_all`] 重新出网格。
+    /// 渲染器移除。区块保留，换回后用 [`Self::remesh_all`] 重新出网格。
     pub fn withdraw_meshes(&mut self) -> Vec<[Coord; 3]> {
+        self.latest.clear();
+        self.uploads = uploads::UploadQueue::default();
+        self.groups = group::Groups::default();
+        self.wanting_mesh.release();
         self.live.drain().map(|p| [p.x, p.y, p.z]).collect()
     }
 
@@ -153,42 +159,6 @@ impl ChunkStreamer {
             .order(&mut self.load_offsets, radii, self.lead);
         self.offsets_lead = self.lead;
         self.load_cursor = 0;
-    }
-
-    /// 生成任务的在途上限。
-    pub(super) fn max_generating(&self) -> usize {
-        let (threads, base) = (self.cfg.threads, self.cfg.max_generating);
-        // 区块要等宿主送来时，任务只是报个坐标，耗时说明不了什么。收请求的一方自己去重、
-        // 由近到远挑，这里报少了它就凑不满一批，每帧至多到这么多块，铺世界就卡在帧率上；
-        // 报多了主线程每帧白跑，所以封顶。
-        if self.source.deferred() {
-            (base * super::depth::MOST).min(base.max(DEFERRED_MOST))
-        } else {
-            self.depth.limit(Kind::Generate, threads, base)
-        }
-    }
-
-    /// 沿缓存的预排序偏移表推进游标并批量派发生成任务，保证玩家静止时加载不中断。
-    pub(super) fn request_generation_cursor(&mut self) {
-        self.refresh_load_offsets();
-        self.request_watched();
-        let center = self.center;
-        let limit = self.max_generating();
-        let mut batch = Vec::new();
-        if self.load_cursor == 0 && self.generating.len() < limit {
-            self.load_cursor = self.covered_prefix();
-        }
-        while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
-            let [dx, dy, dz] = self.load_offsets[self.load_cursor];
-            self.load_cursor += 1;
-            let pos = center.offset([dx, dy, dz]);
-            if let Some(job) = self.prepare_chunk_job(pos) {
-                batch.push(job);
-            }
-        }
-        self.pool
-            .submit_boxed_batch(crate::pool::Priority::Normal, batch);
-        self.request_ticketed();
     }
 
     /// 派发一个区块的生成任务；已加载或在生成中的跳过。

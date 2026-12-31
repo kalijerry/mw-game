@@ -172,6 +172,17 @@ impl VoxelGame {
             self.dim.spaces.paint_rotors(&mut out);
             (self.dim.spaces).paint_landmarks(&self.dim.streamer, &mut out);
         }
+        let spaces = &mut self.dim.spaces;
+        if let (Some(registry), Some(slots)) = (&spaces.registry, spaces.painter.slots()) {
+            spaces.build_silhouettes.draw(
+                eye,
+                sight,
+                &self.dim.streamer,
+                &**registry,
+                slots,
+                &mut out,
+            );
+        }
         let seed = self.seed();
         self.dim
             .spaces

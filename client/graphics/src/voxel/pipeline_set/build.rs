@@ -27,7 +27,7 @@ impl Layouts {
         crate::guarded(device, || {
             let caps = pack.caps();
             let source = if caps.deferred {
-                clear_pipelines::source(device, &pack.source).into()
+                clear_pipelines::source(device, &pack.source, false).into()
             } else {
                 pack.source.as_str().into()
             };
@@ -54,6 +54,11 @@ impl Layouts {
                     &self.base
                 };
                 super::super::shadow::pipeline(device, &module, layout, (entry, cut), buffers)
+            };
+            // 灯影的三条管线只差顶点入口。
+            let lamp_caster = |vs, buffers: &[VertexBufferLayout]| {
+                let entry = (vs, Some("lamp_shadow_fs"));
+                super::super::shadow::pipeline(device, &module, &self.lamps.cast, entry, buffers)
             };
             let has = |entry: &str| pack.source.contains(&format!("fn {entry}("));
             let mesh: &[_] = &[VERTICES];
@@ -124,6 +129,14 @@ impl Layouts {
                 let light = caps
                     .deferred
                     .then(|| job!(deferred::light_pipeline(device, &module, &self.lit, output)));
+                let light_hits = (pack.is_builtin()
+                    && pack.tier == super::super::pack::Tier::Top
+                    && self.hit_fallback.is_some())
+                .then(|| {
+                    job!(super::super::hit_history::pipeline(
+                        device, pack, &self.lit, output
+                    ))
+                });
                 let parts = if caps.deferred {
                     Some(job!(solid("part_solid_vs", posed)))
                 } else {
@@ -152,7 +165,7 @@ impl Layouts {
                 });
                 let translucent = job!(make(
                     "voxel translucent",
-                    world,
+                    if caps.lite { &self.wading } else { world },
                     (clear[0], clear[1]),
                     mesh,
                     true
@@ -207,10 +220,10 @@ impl Layouts {
                     .then(|| job!(depth_only("model_shadow_vs", Some("leafy_shadow_fs"), mesh)));
                 let part_shadow = (shadowed && has("part_shadow_vs"))
                     .then(|| job!(depth_only("part_shadow_vs", None, posed)));
-                let creature_shadow = caps.deferred.then(|| {
+                let creature_shadow = (pack.is_builtin() && has("creature_shadow_vs")).then(|| {
                     job!(depth_only(
                         "creature_shadow_vs",
-                        Some("leafy_shadow_fs"),
+                        caps.deferred.then_some("leafy_shadow_fs"),
                         herd
                     ))
                 });
@@ -233,16 +246,25 @@ impl Layouts {
                         &self.stained.pipeline
                     ))
                 });
-                let lamp_shadow = caps.deferred.then(|| {
-                    job!({
-                        let layout = &self.lamps.cast;
-                        let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));
-                        super::super::shadow::pipeline(device, &module, layout, entry, mesh)
-                    })
-                });
+                let lamp_shadow = caps
+                    .deferred
+                    .then(|| job!(lamp_caster("lamp_shadow_vs", mesh)));
+                let lamp_creatures = caps
+                    .deferred
+                    .then(|| job!(lamp_caster("lamp_creature_vs", herd)));
+                let lamp_parts = caps
+                    .deferred
+                    .then(|| job!(lamp_caster("lamp_part_vs", posed)));
                 Ok::<_, String>(PipelineSet {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
+                    light_hits: light_hits.and_then(|job| match wait(job) {
+                        Ok(pipeline) => Some(pipeline),
+                        Err(error) => {
+                            eprintln!("反射命中复用管线不可用：{error}");
+                            None
+                        }
+                    }),
                     parts: parts.map(wait).transpose()?,
                     creatures: creatures.map(wait).transpose()?,
                     translucent: wait(translucent)?,
@@ -262,6 +284,8 @@ impl Layouts {
                     frame_shadow: frame_shadow.map(wait).transpose()?,
                     stained: stained.map(wait).transpose()?,
                     lamp_shadow: lamp_shadow.map(wait).transpose()?,
+                    lamp_creatures: lamp_creatures.map(wait).transpose()?,
+                    lamp_parts: lamp_parts.map(wait).transpose()?,
                 })
             })
         })?

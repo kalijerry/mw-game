@@ -187,7 +187,8 @@ impl MetalHost {
     ) {
         let sky = DayCycle::new(self.time_of_day).state();
         let sun_dir = Some(Vec3::from(sky.sun_dir));
-        let (lamp, step) = hand.step_hand(game, view, sun_dir);
+        // 这个后端没有局部灯，手里的光全走手灯。
+        let (lamp, step) = hand.step_hand(game, view, sun_dir, false);
         self.renderer
             .set_hand_lamp([lamp[0], lamp[1], lamp[2]], lamp[3] as f32);
         let Some(step) = step else {

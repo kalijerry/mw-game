@@ -1,5 +1,6 @@
 //! 合批的生物：每种造型常驻显存，每帧每只只传位置、朝向、受光和关节量，同一种一次画完。
 //! 关节在顶点着色器里转，见 `shaders/creature_pose.wgsl`。实例放在逐实例顶点缓冲里，不占绑定组。
+mod lamp;
 mod stock;
 mod upload;
 
@@ -169,7 +170,7 @@ fn before<'a>(
 impl crate::Renderer {
     /// 拼生物网格前按当前档位和显式追踪设置查询。平面倒影直接画实例，不用近处网格。
     pub fn creature_mirror_reach(&self, eye: [f64; 3]) -> Option<MirrorReach> {
-        if self.tracing().steps == 0 {
+        if !self.tracing().reflects() {
             return None;
         }
         self.voxel.as_ref()?.mirror_reach(eye)

@@ -55,8 +55,13 @@ impl Play {
                 .set_recent_sounds(self.overlay.sfx.recent_sounds());
         }
         for action in self.vui.take_actions() {
-            // 改设置、存档退出等会在这里当场做完。
-            crate::probe::timed("ui.action", || self.ui_action(events, action));
+            if self.render_completion.pending.is_some()
+                && matches!(&action, mw_ui::UiAction::SettingsChanged(_))
+            {
+                self.render_completion.settings = Some(action);
+            } else {
+                crate::probe::timed("ui.action", || self.ui_action(events, action));
+            }
         }
         if let Some(action) = self.overlay.take_death_action() {
             self.handle_death_action(action);
@@ -144,16 +149,49 @@ impl Play {
         }
     }
 
-    /// 执行死亡界面「立即重生」或「返回标题」。
+    /// 同步权威四模式、极限硬核、旁观 HUD 与飞行/穿墙权限。
+    pub(super) fn sync_mode_and_permissions(&mut self) {
+        if self.net.is_some() {
+            if let Some(mode) = self.game.remote_mode() {
+                self.vui.ui.sync_mode(mode);
+            }
+        }
+        let mode = self.vui.ui.mode();
+        self.overlay.sync_mode_hud(
+            mode,
+            self.game.is_hardcore(),
+            self.game.spectator_speed_pct(),
+            self.game.spectate_target_name(),
+        );
+        self.overlay
+            .sync_permissions(&mut self.game, mode == crate::survival::Mode::Creative);
+    }
+
+    /// 执行死亡界面「立即重生」「旁观世界」或「返回标题」。
     pub(super) fn handle_death_action(&mut self, action: crate::overlay::DeathAction) {
         match action {
             crate::overlay::DeathAction::Respawn => {
+                if self.game.is_hardcore() {
+                    return;
+                }
                 if self.net.is_some() {
                     self.game.request_remote_respawn();
                 } else if self.game.respawn() {
                     self.hurt.reset();
                     self.overlay.on_respawn();
                     self.sync_cursor();
+                }
+            }
+            crate::overlay::DeathAction::Spectate => {
+                if self.net.is_some() {
+                    self.game.request_remote_respawn();
+                } else {
+                    self.vui.ui.sync_mode(crate::survival::Mode::Spectator);
+                    if self.game.respawn() {
+                        self.hurt.reset();
+                        self.overlay.on_respawn();
+                        self.sync_cursor();
+                    }
                 }
             }
             crate::overlay::DeathAction::ReturnToTitle => {

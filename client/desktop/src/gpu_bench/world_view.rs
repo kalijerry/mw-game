@@ -3,6 +3,11 @@
 use mw_stream::{CoverRings, StreamConfig};
 use serde_json::{json, Value};
 
+/// 设定视距用的远裁剪面。
+pub(super) fn far_plane(radius: i32) -> f32 {
+    (radius as f32 * 16. * 1.5).max(220.)
+}
+
 pub(super) struct WorldView {
     pub stream: StreamConfig,
     pub fov: f32,
@@ -22,7 +27,7 @@ impl WorldView {
         Self {
             stream: StreamConfig::for_view(radius, detail, crate::fast_raster::enabled()),
             fov: settings.fov,
-            far: (radius as f32 * 16. * 1.5).max(220.),
+            far: far_plane(radius),
             bushy: if bushy {
                 crate::voxel_app::BUSHY_CHUNKS
             } else {

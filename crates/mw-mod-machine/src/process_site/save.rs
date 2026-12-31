@@ -1,7 +1,7 @@
 //! 工艺结构宿主存档：版本、条目数，每台控制器记录位置、蓝图编号、成形状态、
 //! 朝向、伸缩层数、是否曾经成形、耗材缓冲、已扣批序与全部口位坐标。
 //!
-//! 控制器与各口的物品、流体、在制批次和预留空间仍由 `machines` 域保存，这里不存第二份。
+//! 机器及口位缓冲仍由 `machines` 域保存。分格罐的独立储液格在这里保存。
 
 use super::{PortEntry, ProcessSite, ProcessStall, Unit};
 use mw_runtime::{Reader, Writer};
@@ -70,14 +70,19 @@ impl ProcessSite {
             if let Some(forming) = &u.forming {
                 forming.save(&mut w);
             }
+            super::compartment_tank::save(&mut w, u, &units.fluid_keys);
             if let Some(tower) = &u.extractor {
                 tower.save(&mut w);
+            }
+            if let Some(reactor) = &u.reactor {
+                w.u32(reactor.ceiling).u64(reactor.millidegrees());
             }
         }
         w.finish()
     }
 
     /// 读回工艺结构控制器状态；格式错误、版本不符、重复位置或未知蓝图时整份拒绝。
+    /// 保留读档时先从世界登记且没有对应存档条目的 T1 分格罐。
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = Reader::new(bytes);
         let version = r.u8()?;
@@ -85,6 +90,7 @@ impl ProcessSite {
             return Err(format!("不支持的工艺结构存档版本 {version}"));
         }
         let count = r.u32()? as usize;
+        let saved_state = self.shared.read().unwrap_or_else(|e| e.into_inner());
         let mut loaded = BTreeMap::new();
         for _ in 0..count {
             let pos = r.pos()?;
@@ -131,7 +137,13 @@ impl ProcessSite {
                 }
             }
             let unit = Unit {
+                assembly: meta
+                    .assembly
+                    .clone()
+                    .map(super::segmented_assembly::Assembly::new),
+                tower_outlets: meta.tower_outlets.clone(),
                 spec_idx,
+                compartments: super::compartment_tank::load(&mut r, spec, &saved_state.fluid_keys)?,
                 ctrl_id: None,
                 ctrl_machine: None,
                 formed,
@@ -164,6 +176,13 @@ impl ProcessSite {
                 } else {
                     None
                 },
+                reactor: {
+                    let mut reactor = super::reactor::Reactor::for_blueprint(spec.blueprint_id);
+                    if let Some(reactor) = reactor.as_mut().filter(|_| version >= 2) {
+                        reactor.restore_temperature(r.u32()?, r.u64()?)?;
+                    }
+                    reactor
+                },
             };
             if loaded.insert(pos, unit).is_some() {
                 return Err("工艺结构存档控制器位置重复".into());
@@ -172,7 +191,14 @@ impl ProcessSite {
         if !r.is_empty() {
             return Err("工艺结构存档末尾有多余字节".into());
         }
+        drop(saved_state);
         let mut shared = self.shared.write().unwrap_or_else(|e| e.into_inner());
+        // Callers may have already registered controllers from the restored world.
+        for (pos, unit) in std::mem::take(&mut shared.units) {
+            if unit.compartments.is_some() {
+                loaded.entry(pos).or_insert(unit);
+            }
+        }
         shared.units = loaded;
         shared.last_transfer_ms = u64::MAX;
         Ok(())

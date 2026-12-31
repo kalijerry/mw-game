@@ -7,6 +7,16 @@
 // 夜里天空的颜色，亮度为 1。
 const NIGHT_BLUE = vec3(0.52, 0.98, 2.6);
 
+// 物理大气：颜色全部由散射算出，手调的染色都不用。
+fn physical() -> bool { return day.air.x > 0.5; }
+
+// 太阳周围的空气能比白面亮好几倍，分通道压进画面时红绿一起顶到头，橙色会变成柠檬黄。先整体收亮，色相不动。
+fn soft_glow(c: vec3<f32>) -> vec3<f32> {
+    let l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+    let over = max(l - 0.45, 0.);
+    return c * ((min(l, 0.45) + over / (1. + over / 0.55)) / l);
+}
+
 // 天光落在朝 n 的白面上的亮度。
 fn sky_on(n: vec3<f32>) -> vec3<f32> {
     var c = day.sky[0].rgb + day.sky[1].rgb * n.y + day.sky[2].rgb * n.z + day.sky[3].rgb * n.x;
@@ -23,9 +33,15 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
     // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
     let level = dot(real, vec3(0.2126, 0.7152, 0.0722));
-    var open = max(mix(vec3(level), real, day.weather.w), vec3(0.)) * day.blush.rgb;
+    var rich = day.weather.w;
+    // 太阳旁边本来就几乎没有蓝光，再补浓就成了一片刺眼的纯黄，反而要往白里收一点。
+    if physical() { rich = mix(rich, 0.86, smoothstep(0.55, 0.95, 1. - real.b / max(max(real.r, real.g), 1e-5))); }
+    var open = max(mix(vec3(level), real, rich), vec3(0.)) * day.blush.rgb;
+    if physical() { open = soft_glow(open); }
     // 太阳沉下去以后眼睛看暗处偏蓝，天边不留棕红，也不泛灰绿。
-    let cool = 1. - smoothstep(-0.13, -0.02, day.sun.y);
+    var cool = 1. - smoothstep(-0.13, -0.02, day.sun.y);
+    // 物理大气在日落后自己有紫带和地影，留到快入夜再换成夜色。
+    if physical() { cool = 1. - smoothstep(-0.19, -0.06, day.sun.y); }
     // 刚入夜时眼睛还没全暗下来，天比深夜亮。
     open = mix(open, level * NIGHT_BLUE, 0.85 * cool) * mix(1., 0.8, cool) * (1. + (0.9 + 1.2 * exp(-up / 0.10)) * cool * smoothstep(-0.30, -0.12, day.sun.y));
     // 只压高处；天边那片金黄照旧。
@@ -34,16 +50,35 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     return mix(open, grey, 0.96 * day.cloud.w);
 }
 
-// 主画面的背景天空。飞到高处往下看，脚下隔着厚厚一层空气，越往下越蓝，不再是一整片地平线的灰白。
+// 高太阳的晴昼。与 mw-scene 的 mist.rs 同一条曲线。
+fn clear_day() -> f32 {
+    return smoothstep(0.55, 0.82, day.sun.y) * (1. - smoothstep(0., 0.35, day.cloud.w));
+}
+
+// 晴日积云抬高，与山脊之间留出一段清楚的天空。
+fn cloud_lift() -> f32 { return 170. * clear_day(); }
+fn cloud_aloft(y: f32) -> f32 { return aloft(y - cloud_lift()); }
+
+// 主画面和远景淡出共用同一片天空。飞到高处往下看，脚下的空气逐渐转蓝。
 fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
-    return sky_toward(vec3(dir.x, max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y)), dir.z));
+    let up = max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y));
+    if physical() { return sky_toward(vec3(dir.x, up, dir.z)); }
+    // 晴天低仰角处平滑绕过全景最灰的一圈，保留地平线附近的亮度梯度。
+    let sunny = clear_day();
+    let radius = 0.065 * sunny * (1. - smoothstep(0.07, 0.24, up));
+    let horizon = 1. + 1.05 * sunny * (1. - smoothstep(0., 0.29, up));
+    return sky_toward(vec3(dir.x, sqrt(up * up + radius * radius), dir.z)) * horizon;
 }
 
 // 天边烧红到几成，阴天没有。
-fn burning() -> f32 { return (1. - smoothstep(0.5, 0.95, day.blush.g)) * (1. - day.cloud.w); }
+fn burning() -> f32 {
+    if physical() { return 0.; }
+    return (1. - smoothstep(0.5, 0.95, day.blush.g)) * (1. - day.cloud.w);
+}
 
 // 晴朗干净的傍晚和清早，太阳低低照成金色的程度。
 fn golden() -> f32 {
+    if physical() { return 0.; }
     return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
 }
 
@@ -69,6 +104,7 @@ const FAR_RIDGE = 0.32;
 
 // 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
 fn sheet_light() -> vec3<f32> {
+    if physical() { return vec3(1.); }
     let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * day.sun_light.w;
     let red = 1. - smoothstep(0.5, 0.95, day.blush.g);
     return mix(vec3(1.), mix(SHEET_GOLD, vec3(1.25, 1.36, 1.05), red), low);
@@ -162,7 +198,7 @@ fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     // 金色的傍晚远山是暗金的剪影，比背后的天暗，到最远处才化进天里。
     let bare = sky_behind(dir);
     let ridge = bare * mix(1., FAR_RIDGE, golden());
-    let cloud = smoothstep(0.88, 1., amount) * (1. - aloft(g.eye_time.y));
+    let cloud = smoothstep(0.88, 1., amount) * (1. - cloud_aloft(g.eye_time.y));
     if cloud == 0. { return vec4(ridge, amount); }
     return vec4(mix(ridge, cloud_over(on_screen(to).xy, bare), cloud), amount);
 }
@@ -191,6 +227,10 @@ fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     // 太阳贴近地平线时光穿过厚厚一层尘，周围晕开一圈：贴着圆盘的最亮，盖住圆盘的硬边。
     let near_sun = length(dir - day.sun.xyz);
     let aureole = 9. * exp(-max(near_sun - day.sun.w, 0.) / 0.008) + 2.6 * exp(-near_sun / 0.03) + 0.5 * exp(-near_sun / 0.10);
-    c += tint * mix(vec3(1.), mix(SUN_GOLD, vec3(1., 0.95, 0.55), burning()), day.sun_light.w) * aureole * shown * day.sun_light.w * mix(pierced, 1., 0.4) * (1. - smoothstep(0.1, 0.45, day.sun.y));
+    var gold = mix(SUN_GOLD, vec3(1., 0.95, 0.55), burning());
+    var spread = 1.;
+    // 尘的前向瓣已经给了一部分光晕，也不另染黄。
+    if physical() { gold = vec3(1.); spread = 0.3; }
+    c += tint * mix(vec3(1.), gold, day.sun_light.w) * aureole * spread * shown * day.sun_light.w * mix(pierced, 1., 0.4) * (1. - smoothstep(0.1, 0.45, day.sun.y));
     return vec4(c * (1. - cloud.a) + cloud.rgb, 1.);
 }

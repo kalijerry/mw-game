@@ -107,7 +107,7 @@ mod wp_ui;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
-pub use death_draw::{DeathAction, DeathFocus};
+pub use death_draw::DeathAction;
 pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
@@ -201,8 +201,7 @@ pub struct Overlay {
     swallow: bool,
     /// 死着时画面上写的死因；活着为空。
     pub death_cause: Option<String>,
-    death_action: RefCell<Option<DeathAction>>,
-    death_focus: std::cell::Cell<DeathFocus>,
+    death_ui: death_draw::DeathUi,
     /// 按住 Tab 显示联机在线玩家列表。
     pub show_players: bool,
     /// 按住调速键时飞行速度条的滑块位置。

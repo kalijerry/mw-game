@@ -7,10 +7,12 @@ use glam::Vec3;
 use std::f32::consts::{PI, TAU};
 use std::sync::OnceLock;
 
+pub mod physical;
+
 /// 地面与大气顶的半径。
 pub const GROUND: f32 = 6360.;
 pub const TOP: f32 = 6460.;
-const RAYLEIGH: Vec3 = Vec3::new(5.802e-3, 13.558e-3, 33.1e-3);
+pub const RAYLEIGH: Vec3 = Vec3::new(5.802e-3, 13.558e-3, 33.1e-3);
 /// 尘埃和水汽。总厚度约 0.03，相当于晴朗而不算特别通透的天；对蓝光挡得更多，落日才红。
 const MIE: Vec3 = Vec3::new(20e-3, 25e-3, 32e-3);
 const MIE_EXTINCTION: Vec3 = Vec3::new(21.5e-3, 26.8e-3, 34e-3);

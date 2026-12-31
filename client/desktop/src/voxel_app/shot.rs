@@ -28,6 +28,9 @@ impl Play {
 
     /// F3+P 的显卡报告：每画完一帧推进一步，开始和结束各在聊天栏说一句。
     pub(super) fn export_gpu(&mut self) {
+        if !self.overlay.gpu_export.active() {
+            return;
+        }
         let (game, settings) = (&self.game, &self.vui.ui.ui.settings);
         let (time, size) = (self.gpu.time_of_day(), self.window.inner_size());
         let scene = || {

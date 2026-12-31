@@ -52,6 +52,8 @@ pub struct VitalsView {
     pub armor_toughness: u32,
     /// 当前总击退抗性（千分比，0..=1000）。
     pub knockback_resistance_permille: u16,
+    /// 是否处于极限硬核世界（绘制专属心形与死亡结算界面）。
+    pub hardcore: bool,
 }
 
 pub(crate) struct Life {
@@ -82,6 +84,16 @@ pub(crate) struct Life {
     pub(crate) armor_suspended: [bool; 4],
     /// 当前重力档位的基础 `(old_gravity, jump_speed, sink_speed)`。
     pub(crate) base_motion: Option<(bool, f32, f32)>,
+    /// 服务端权威下发的当前玩家模式（尚未同步时为 `None`）。
+    pub(crate) remote_mode: Option<crate::survival::Mode>,
+    /// 服务端权威下发的极限硬核世界标记。
+    pub(crate) hardcore: bool,
+    /// 旁观模式滚轮调速百分比（25..=400，默认 100）。
+    pub(crate) spectator_speed_pct: u32,
+    /// 旁观模式当前附身观察的远端实体编号。
+    pub(crate) spectate_target: Option<u64>,
+    /// 上一帧旁观左键是否按下（用于上升沿附身切换）。
+    pub(crate) spectate_attack_was_held: bool,
     /// 待结算的护甲耐久损耗（原始命中伤害点数）。
     pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
@@ -112,6 +124,11 @@ impl Life {
             armor_ench: mw_items::enchant_stats::CombinedArmorEnchant::default(),
             armor_suspended: [false; 4],
             base_motion: None,
+            remote_mode: None,
+            hardcore: false,
+            spectator_speed_pct: 100,
+            spectate_target: None,
+            spectate_attack_was_held: false,
             pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,
@@ -136,6 +153,7 @@ impl VoxelGame {
             armor: self.life.armor.defense,
             armor_toughness: self.life.armor.toughness,
             knockback_resistance_permille: self.life.armor.knockback_resistance_permille,
+            hardcore: self.life.hardcore,
         }
     }
 

@@ -13,7 +13,6 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::Result;
 use mw_coord::Coord;
-use mw_mod_player::Mode;
 use mw_runtime::ActorPose;
 use mw_session::PlayerId;
 use mw_world::sim_range::SimRange;
@@ -51,7 +50,7 @@ impl AuthorityState {
                     self.players
                         .state
                         .core(id.0)
-                        .is_none_or(|c| c.mode != Mode::Creative)
+                        .is_none_or(|c| !c.mode.has_flight())
                 })
                 .collect()
         };

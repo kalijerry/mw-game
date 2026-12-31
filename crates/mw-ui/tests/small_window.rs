@@ -235,7 +235,7 @@ fn a_page_that_does_not_fit_scrolls_and_keeps_title_and_done_fixed() {
     let before = r.draw();
     assert!(center(&before, "视距").is_some());
     assert!(center(&before, "完成").is_some() && center(&before, "设置").is_some());
-    let last = "显示帧率";
+    let last = "遮挡剔除";
     assert!(
         center(&before, last).is_none(),
         "单列放不下，最后一项在视口外"

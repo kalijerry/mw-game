@@ -19,7 +19,8 @@ pub(super) fn level_sizes([width, height]: [u32; 2]) -> Vec<[u32; 2]> {
 }
 
 impl Post {
-    /// 处理线性颜色的 `from`，写到窗口贴图 `to`。`size` 是 `to` 的尺寸。
+    /// 测光后直接合成，没有叠加光。
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -27,6 +28,22 @@ impl Post {
         queue: &Queue,
         encoder: &mut CommandEncoder,
         (from, to): (&TextureView, &TextureView),
+        size: [u32; 2],
+        look: Look,
+        delta_ms: f32,
+    ) {
+        self.meter(device, queue, encoder, from, size, look, delta_ms);
+        self.compose(device, encoder, (from, to), None);
+    }
+
+    /// 缩出光晕各级并测光。`size` 是窗口尺寸。只读场景颜色，在任何叠加光之前。
+    #[allow(clippy::too_many_arguments)]
+    pub fn meter(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        from: &TextureView,
         size: [u32; 2],
         look: Look,
         delta_ms: f32,
@@ -43,42 +60,62 @@ impl Post {
             adapt,
             flag(look.metering),
             flag(look.film),
+            look.exposure.clamp(-8., 8.).exp2(),
+            look.vignette.clamp(0., 1.),
+            0.,
+            0.,
         ];
         queue.write_buffer(&self.look, 0, bytemuck::cast_slice(&values));
         let Some(glow) = &self.glow else { return };
         let views = &glow.views;
         let clear = LoadOp::Clear(Color::BLACK);
         let blank = &self.blank;
-        let mut run = |pipeline, image, extra: (&TextureView, &TextureView), to, load| {
-            let group = self.group(device, image, extra.0, extra.1);
+        let mut run = |pipeline, image, to, load| {
+            let group = self.group(device, image, blank, blank, blank);
             fill(encoder, pipeline, &group, to, load);
         };
-        run(&self.first, from, (blank, blank), &views[0], clear);
+        run(&self.first, from, &views[0], clear);
         for k in 1..views.len() {
-            run(&self.down, &views[k - 1], (blank, blank), &views[k], clear);
+            run(&self.down, &views[k - 1], &views[k], clear);
         }
-        let load = if self.adapted { LoadOp::Load } else { clear };
-        let last = &views[views.len() - 1];
-        run(&self.meter, last, (blank, blank), &self.exposure_view, load);
+        let measure = !(look.locked && self.measured);
+        if measure {
+            let load = if self.adapted { LoadOp::Load } else { clear };
+            let last = &views[views.len() - 1];
+            run(&self.meter, last, &self.exposure_view, load);
+        }
         if look.bloom > 0. {
             for k in (glow.lead + 1..views.len()).rev() {
-                run(
-                    &self.up,
-                    &views[k],
-                    (blank, blank),
-                    &views[k - 1],
-                    LoadOp::Load,
-                );
+                run(&self.up, &views[k], &views[k - 1], LoadOp::Load);
             }
         }
-        run(
-            &self.finish,
-            from,
-            (&views[glow.lead], &self.exposure_view),
-            to,
-            clear,
-        );
+        self.measured |= measure;
         self.adapted = true;
+    }
+
+    /// 合成到窗口。须先在同一帧调过 [`Self::meter`]。`light` 是色调映射前叠加的线性光。
+    pub fn compose(
+        &self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        (from, to): (&TextureView, &TextureView),
+        light: Option<&TextureView>,
+    ) {
+        let Some(glow) = &self.glow else { return };
+        let group = self.group(
+            device,
+            from,
+            &glow.views[glow.lead],
+            &self.exposure_view,
+            light.unwrap_or(&self.blank),
+        );
+        let clear = LoadOp::Clear(Color::BLACK);
+        fill(encoder, &self.finish, &group, to, clear);
+    }
+
+    /// 1×1 曝光倍率的视图。
+    pub fn exposure_view(&self) -> &TextureView {
+        &self.exposure_view
     }
 
     pub(super) fn fit(&mut self, device: &Device, size: [u32; 2]) {
@@ -107,6 +144,7 @@ impl Post {
         image: &TextureView,
         glow: &TextureView,
         exposure: &TextureView,
+        light: &TextureView,
     ) -> BindGroup {
         let entry = |binding, resource| BindGroupEntry { binding, resource };
         device.create_bind_group(&BindGroupDescriptor {
@@ -118,6 +156,7 @@ impl Post {
                 entry(2, self.look.as_entire_binding()),
                 entry(3, BindingResource::TextureView(glow)),
                 entry(4, BindingResource::TextureView(exposure)),
+                entry(5, BindingResource::TextureView(light)),
             ],
         })
     }

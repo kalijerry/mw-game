@@ -1,14 +1,37 @@
 //! 从 `voxel_app` 拆出：`draw`。
 
-use super::*;
+use super::{
+    chunk_diag::{begin_chunk_diag, sync_chunk_diag},
+    *,
+};
 
 impl Play {
+    pub(super) fn step_frame_zoom(&mut self, dt: f32, active: bool, use_held: bool) -> f32 {
+        let zoom_key = super::binds::QUICK_ZOOM_KEY;
+        if !active {
+            self.keys.remove(&zoom_key);
+        }
+        let spy_key = self
+            .vui
+            .ui
+            .player()
+            .held()
+            .map(|s| self.vui.ui.items().get(s.item).key.as_str());
+        self.game.step_view_zoom(
+            spy_key,
+            active && use_held,
+            self.keys.contains(&zoom_key),
+            dt,
+        )
+    }
+
     pub(super) fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
-        let size = self.window.inner_size();
+        let size = crate::trace::window::timed("window.redraw.size", || self.window.inner_size());
         if self.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(());
         }
         let now = Instant::now();
+        crate::trace::waited(self.pacer.take_waited());
         crate::trace::begin(now);
         let whole = mw_telemetry::trace::Span::named("main");
         let dt = self.catch_up(now, self.pacer.background())?;
@@ -16,17 +39,8 @@ impl Play {
         let was_open = self.vui.ui.open();
         self.poll_remote();
         let input = self.sample(dt);
-        let spy_key = self
-            .vui
-            .ui
-            .player()
-            .held()
-            .map(|s| self.vui.ui.items().get(s.item).key.as_str());
-        self.game
-            .step_spyglass(spy_key, input.use_held && !self.vui.ui.open(), dt);
         self.sweep(&input, dt);
-        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
-        self.overlay.sync_permissions(&mut self.game, creative);
+        self.sync_mode_and_permissions();
         self.overlay.run_web_orders(&mut self.game);
         let mut out = self.update_frame(&input, dt);
         self.forward_remote_edit();
@@ -39,7 +53,12 @@ impl Play {
         timed("upload", || {
             self.gpu.upload_world_frame(&mut self.game, &mut out)
         });
-        sync_chunk_diag(&mut self.game, self.net.as_ref(), &out.meshes);
+        sync_chunk_diag(
+            &mut self.game,
+            self.net.as_ref(),
+            self.gpu.as_mut(),
+            &out.meshes,
+        );
         self.on_life(&out, dt);
         #[cfg(feature = "trials")]
         self.step_tour(std::time::Duration::from_secs_f32(dt));
@@ -208,7 +227,7 @@ impl Play {
             ..frame
         };
         let draw_res = timed("render", || {
-            self.gpu.draw(&frame, &ctx, full, shot.as_deref())
+            self.gpu.draw_window(&frame, &ctx, full, shot.as_deref())
         });
         if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
             crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
@@ -216,84 +235,21 @@ impl Play {
         draw_res?;
         let agent_shot = shot.zip(pre);
         self.export_gpu();
-        self.report_shots();
         if let Some((path, pre)) = agent_shot {
+            self.report_shots();
             crate::agent::after_shot_draw(&path, &pre, &Ok(()));
         }
         crate::agent::poll_shot_timeout();
-        let net = self.net.as_ref();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.as_ref(), net);
+        self.record_render([stats.loaded, stats.live_meshes])?;
         self.display.record(now, Instant::now());
-        crate::probe::draw_times(self.gpu.draw_times());
         #[cfg(feature = "lab")]
         self.serve_lab();
-        crate::probe::frame();
         self.finish_ui_frame(events);
         self.serve_keymap_request();
         self.watch_quality();
-        self.limit_rate();
-        self.window.request_redraw();
+        self.schedule_frame(now);
         drop(whole);
         crate::trace::ended(Instant::now());
         Ok(())
-    }
-}
-
-/// 加载页在消费第一批区块前挂接，游戏里跟随开发者开关。
-pub(super) fn begin_chunk_diag(
-    game: &mut VoxelGame,
-    net: Option<&mw_net::NetSession>,
-    hosting: bool,
-) {
-    crate::probe::session(net, hosting);
-    let on = net.is_some_and(|n| n.chunk_diag().is_enabled());
-    if game.chunk_diag_enabled() != on {
-        game.set_chunk_diag_enabled(on);
-    }
-}
-
-/// 在真正提交网格之后，把本帧的阶段变化和卸载一起交给现场记录。
-pub(super) fn sync_chunk_diag(
-    game: &mut VoxelGame,
-    net: Option<&mw_net::NetSession>,
-    meshes: &[mw_scene::voxel::ChunkMesh],
-) {
-    let Some(diag) = net.map(mw_net::NetSession::chunk_diag) else {
-        return;
-    };
-    if !game.chunk_diag_enabled() {
-        return;
-    }
-    diag.set_radii(
-        game.view_distance().max(0) as u32,
-        game.vertical_view().max(0) as u32,
-    );
-    if !meshes.is_empty() {
-        let keys: Vec<_> = meshes.iter().map(|m| m.key).collect();
-        game.mark_chunks_uploaded(&keys);
-    }
-    let updates: Vec<_> = game
-        .drain_chunk_diag_events()
-        .into_iter()
-        .map(|ev| match ev {
-            mw_stream::StreamDiagEvent::Stage(pos, st) => (pos, Some(map_stream_stage(st))),
-            mw_stream::StreamDiagEvent::Removed(pos) => (pos, None),
-        })
-        .collect();
-    diag.apply_updates(&updates);
-}
-
-const fn map_stream_stage(st: mw_stream::StreamChunkStage) -> mw_net::optrace::chunks::ChunkStage {
-    use mw_net::optrace::chunks::ChunkStage as Net;
-    use mw_stream::StreamChunkStage as Stream;
-    match st {
-        Stream::Unrequested => Net::Unrequested,
-        Stream::Requested => Net::Requested,
-        Stream::Generating => Net::Generating,
-        Stream::Received => Net::Received,
-        Stream::WaitLight => Net::WaitLight,
-        Stream::WaitMesh => Net::WaitMesh,
-        Stream::WaitUpload => Net::WaitUpload,
-        Stream::Shown => Net::Shown,
     }
 }

@@ -36,6 +36,24 @@ impl PowerClient for Furnace {
 }
 
 impl Furnace {
+    /// 结算已经分配的供电，供仅复用炉温、由外部工位持有批次的宿主使用。
+    pub fn settle_temperature(&mut self, now: u64) {
+        self.advance_to(now);
+    }
+
+    /// 外部在制配方因炉温穿过阈值而需要重新配电的游戏时刻。
+    pub fn temperature_event_ms(&self, degrees: u32) -> Option<u64> {
+        let threshold = u64::from(degrees) * MD;
+        let dt = if self.held.heat && self.temp_md < threshold && threshold <= self.target_md {
+            (threshold - self.temp_md).div_ceil(RISE)
+        } else if !self.held.heat && !self.held.hold && threshold > 0 && self.temp_md >= threshold {
+            (self.temp_md - threshold) / FALL + 1
+        } else {
+            return None;
+        };
+        self.anchor.checked_add(dt)
+    }
+
     pub(super) fn advance_to(&mut self, now: u64) {
         while self.anchor < now {
             let dt = self

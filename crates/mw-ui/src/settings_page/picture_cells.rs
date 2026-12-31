@@ -1,0 +1,127 @@
+//! 画质与镜头子页的控件顺序、分区标题和语言键里的控件名。
+
+use super::picture::{Group, Knob, Pic, Sub};
+use super::Cell;
+use crate::settings::picture::{LensItem, QualityItem};
+use crate::settings::Field;
+
+const fn item(i: QualityItem) -> Cell {
+    Cell::Pic(Pic::Item(i))
+}
+const fn knob(k: Knob) -> Cell {
+    Cell::Pic(Pic::Knob(k))
+}
+const fn optics(i: LensItem) -> Cell {
+    knob(Knob::Optics(i))
+}
+
+const QUALITY_CELLS: &[Cell] = &[
+    Cell::Field(Field::Shaders),
+    Cell::Pic(Pic::Back),
+    Cell::Pic(Pic::Apply),
+    Cell::Pic(Pic::Undo),
+    item(QualityItem::Shadows),
+    item(QualityItem::CloudsFog),
+    item(QualityItem::Water),
+    item(QualityItem::MaterialDetail),
+    Cell::Field(Field::GroundCover),
+    Cell::Field(Field::Particles),
+    Cell::Pic(Pic::Reset(Group::Surface)),
+    item(QualityItem::IndirectLight),
+    item(QualityItem::VoxelReflection),
+    item(QualityItem::LampShadows),
+    item(QualityItem::HandLight),
+    item(QualityItem::ActorShadows),
+    Cell::Pic(Pic::Reset(Group::Light)),
+];
+
+const LENS_CELLS: &[Cell] = &[
+    Cell::Pic(Pic::Back),
+    Cell::Pic(Pic::Reset(Group::Lens)),
+    Cell::Pic(Pic::Apply),
+    Cell::Pic(Pic::Undo),
+    knob(Knob::Style),
+    knob(Knob::Quality),
+    knob(Knob::Exposure),
+    knob(Knob::Glow),
+    knob(Knob::Vignette),
+    knob(Knob::Depth),
+    knob(Knob::Focus),
+    knob(Knob::Blur),
+    optics(LensItem::Flare),
+    optics(LensItem::Ghosts),
+    optics(LensItem::LightSpots),
+    optics(LensItem::Starburst),
+    optics(LensItem::Halo),
+    optics(LensItem::Dirt),
+    optics(LensItem::HazeGlare),
+    optics(LensItem::PointSpread),
+];
+
+impl Sub {
+    pub(super) const fn cells(self) -> &'static [Cell] {
+        match self {
+            Self::Quality => QUALITY_CELLS,
+            Self::Lens => LENS_CELLS,
+        }
+    }
+}
+
+impl Pic {
+    /// 插在这个控件前面的分区标题键。
+    pub(super) const fn header(self) -> Option<&'static str> {
+        match self {
+            Self::Item(QualityItem::Shadows) => Some("picture.group.surface"),
+            Self::Item(QualityItem::IndirectLight) => Some("picture.group.light"),
+            Self::Knob(Knob::Style) => Some("picture.group.lens"),
+            Self::Knob(Knob::Depth) => Some("picture.group.depth"),
+            Self::Knob(Knob::Optics(LensItem::Flare)) => Some("picture.group.optics"),
+            _ => None,
+        }
+    }
+}
+
+/// 语言键里用的控件名。
+pub(super) fn name(pic: Pic) -> &'static str {
+    match pic {
+        Pic::Open(Sub::Quality) => "open_quality",
+        Pic::Open(Sub::Lens) => "open_lens",
+        Pic::Back => "back",
+        Pic::Apply => "apply",
+        Pic::Undo => "undo",
+        Pic::Reset(Group::Surface) => "reset_surface",
+        Pic::Reset(Group::Light) => "reset_light",
+        Pic::Reset(Group::Lens) => "reset_lens",
+        Pic::Item(i) => match i {
+            QualityItem::Shadows => "shadows",
+            QualityItem::CloudsFog => "clouds_fog",
+            QualityItem::Water => "water",
+            QualityItem::MaterialDetail => "material_detail",
+            QualityItem::VoxelReflection => "voxel_reflection",
+            QualityItem::LampShadows => "lamp_shadows",
+            QualityItem::IndirectLight => "indirect_light",
+            QualityItem::HandLight => "hand_light",
+            QualityItem::ActorShadows => "actor_shadows",
+        },
+        Pic::Knob(k) => match k {
+            Knob::Style => "style",
+            Knob::Quality => "lens_quality",
+            Knob::Exposure => "exposure",
+            Knob::Glow => "glow",
+            Knob::Vignette => "vignette",
+            Knob::Depth => "depth",
+            Knob::Focus => "focus",
+            Knob::Blur => "blur",
+            Knob::Optics(i) => match i {
+                LensItem::Flare => "flare",
+                LensItem::Ghosts => "ghosts",
+                LensItem::LightSpots => "light_spots",
+                LensItem::Starburst => "starburst",
+                LensItem::Halo => "halo",
+                LensItem::Dirt => "dirt",
+                LensItem::HazeGlare => "haze_glare",
+                LensItem::PointSpread => "point_spread",
+            },
+        },
+    }
+}
