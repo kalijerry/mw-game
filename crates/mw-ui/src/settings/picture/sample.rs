@@ -37,10 +37,7 @@ pub const SAMPLE_PACKS: [PackInfo; 5] = [
         name: "Standard",
         installed: true,
         tiers: &ShaderTier::ALL,
-        unavailable: &[
-            (QualityItem::HandLight, Unavailable::NotReady),
-            (QualityItem::ActorShadows, Unavailable::NotReady),
-        ],
+        unavailable: &[],
     },
     PackInfo {
         key: "local:shore-a",
