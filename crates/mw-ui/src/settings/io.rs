@@ -1,9 +1,12 @@
 //! 设置的范围收敛与 JSON 序列化/反序列化（从 `settings.rs` 拆出以控制单文件规模）。
 
+use super::picture::BUILTIN_PACK;
 use super::{
     default_locale, default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS, MAX_THREADS,
     MAX_VIEW_CHUNKS,
 };
+use serde::de::DeserializeOwned;
+use serde_json::{Map, Value};
 
 impl Settings {
     /// 将所有数值与子结构字段收敛到合法范围。
@@ -37,6 +40,10 @@ impl Settings {
             .output_device
             .map(|d| d.trim().to_owned())
             .filter(|d| !d.is_empty());
+        self.lens.clamp();
+        if self.shader_pack.is_empty() {
+            self.shader_pack = BUILTIN_PACK.to_owned();
+        }
         if !FPS_CAPS.contains(&self.fps_cap) {
             self.fps_cap = 0;
         }
@@ -48,16 +55,64 @@ impl Settings {
         serde_json::to_string_pretty(self).expect("settings must be serializable")
     }
 
-    /// 文件损坏时返回错误，由调用方决定是否改用默认值。
+    /// 文件不是 JSON 对象时返回错误，由调用方决定是否改用默认值。
+    /// 个别字段写错或是认不出的旧值时只丢那一项。
     pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
         let value: serde_json::Value = serde_json::from_str(text)?;
         let missing_sim = value
             .as_object()
             .is_some_and(|map| !map.contains_key("simulation_distance"));
-        let mut settings: Settings = serde_json::from_value(value)?;
+        let mut settings: Settings = recover(value)?;
         if missing_sim {
             settings.simulation_distance = default_sim_distance(settings.render_distance);
         }
         Ok(settings.clamped())
+    }
+}
+
+/// 整体读不进时逐项放回默认对象，只丢读不了的项；子对象同样处理。
+fn recover<T: DeserializeOwned>(value: Value) -> Result<T, serde_json::Error> {
+    let error = match serde_json::from_value(value.clone()) {
+        Ok(parsed) => return Ok(parsed),
+        Err(error) => error,
+    };
+    let Value::Object(map) = value else {
+        return Err(error);
+    };
+    let mut kept = Value::Object(Map::new());
+    for (key, item) in map {
+        salvage::<T>(&mut kept, &mut vec![key], item);
+    }
+    serde_json::from_value(kept)
+}
+
+/// 把 `item` 放到 `path`；整个放不进而它是对象时，逐个放它的子项。
+fn salvage<T: DeserializeOwned>(kept: &mut Value, path: &mut Vec<String>, item: Value) {
+    let fits = |kept: &mut Value, item: Value| {
+        let mut next = kept.clone();
+        let mut at = &mut next;
+        for key in path.iter() {
+            at = &mut at[key.as_str()];
+        }
+        *at = item;
+        let ok = serde_json::from_value::<T>(next.clone()).is_ok();
+        if ok {
+            *kept = next;
+        }
+        ok
+    };
+    if fits(kept, item.clone()) {
+        return;
+    }
+    let Value::Object(map) = item else {
+        return;
+    };
+    if !fits(kept, Value::Object(Map::new())) {
+        return;
+    }
+    for (key, child) in map {
+        path.push(key);
+        salvage::<T>(kept, path, child);
+        path.pop();
     }
 }
