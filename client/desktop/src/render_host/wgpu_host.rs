@@ -52,7 +52,6 @@ impl RenderHost for WgpuHost {
     fn time_of_day(&self) -> f32 {
         self.0.time_of_day
     }
-
     fn set_time_of_day(&mut self, time: f32) {
         self.0.time_of_day = time;
     }
@@ -99,6 +98,7 @@ impl RenderHost for WgpuHost {
         full: egui::FullOutput,
         screenshot: Option<&Path>,
     ) -> Result<(), String> {
+        crate::far_view::prepare(frame, self.0.render_size().0, false);
         self.0.draw(frame, ctx, full, screenshot)
     }
 

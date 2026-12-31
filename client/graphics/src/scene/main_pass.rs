@@ -24,6 +24,7 @@ impl Renderer {
     ) {
         let tracing = self.tracing();
         let method = self.stage.method();
+        let reads = self.peek.on() || self.lens.reads_depth();
         let s = &self.screen;
         let fixed = Fixed {
             passes: &self.pipelines,
@@ -139,7 +140,7 @@ impl Renderer {
         }
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
-        let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || self.peek.on();
+        let keep_depth = wide || deferred.is_some() || !self.effects.is_empty() || reads;
         let mut culled =
             voxels
                 .zip(self.culler.as_mut())

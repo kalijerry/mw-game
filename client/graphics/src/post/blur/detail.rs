@@ -1,4 +1,5 @@
 //! 景深画得多细：虚化层的行数和每个像素的取样数。
+use crate::caps::Level;
 
 /// 画得多细。降档时只改这里。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -14,6 +15,17 @@ impl Detail {
         lines: 720,
         samples: 80,
     };
+
+    /// 按镜头质量取。
+    pub fn of(quality: Level) -> Self {
+        let (lines, samples) = match quality {
+            Level::Top => return Self::BEST,
+            Level::High => (720, 48),
+            Level::Medium => (540, 32),
+            Level::Low | Level::Off => (360, 16),
+        };
+        Self { lines, samples }
+    }
 
     /// 虚化层的尺寸。
     pub(super) fn size(self, [width, height]: [u32; 2]) -> [u32; 2] {

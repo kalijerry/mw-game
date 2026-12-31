@@ -199,7 +199,7 @@ impl Clouds {
 impl VoxelRenderer {
     /// 这一帧云的远近和快慢；没画云或不是高档、最高档时为 `None`。
     pub(crate) fn cloud_pace(&self) -> Option<&TextureView> {
-        let on = self.effects.has(Effects::CLOUDS);
+        let on = self.shown().has(Effects::CLOUDS);
         self.shadow.as_ref().filter(|_| on)?.clouds.pace()
     }
 
@@ -216,11 +216,11 @@ impl VoxelRenderer {
 
     /// 备好这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
     pub(crate) fn fit_clouds(&mut self, device: &Device, size: [u32; 2]) {
-        if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
+        if !self.shown().has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
             return;
         }
         // 按深度跳过看不到云的格子，不用再缩小整张。
-        let scale = self.tier().detail().cloud_shrink;
+        let scale = self.detail().cloud_shrink;
         let Some(shadow) = &mut self.shadow else {
             return;
         };
@@ -244,7 +244,7 @@ impl VoxelRenderer {
     /// 画云图，在 [`Self::fit_clouds`] 之后、天空之前调用。分层画法要读深度，
     /// 所以得等不透明方块画完，又要赶在打光之前；轻量画法在主通道之前画整张。
     pub(crate) fn draw_clouds(&self, encoder: &mut CommandEncoder) {
-        if !self.effects.has(Effects::CLOUDS) {
+        if !self.shown().has(Effects::CLOUDS) {
             return;
         }
         let Some(shadow) = &self.shadow else {
