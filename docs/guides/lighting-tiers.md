@@ -20,7 +20,7 @@
 
 轻量画法没有这些：贴图凹凸、水洼、灯影和聚光灯、可见光束、光线追踪与全局光照、玻璃和冰的折射、爆炸烟火（仍画普通粒子）。
 
-两套画法里，高和最高只差取样次数表 `steps_high.wgsl`、`steps_top.wgsl`，低和标准只差 `lite/steps_low.wgsl`、`lite/steps_medium.wgsl`，贴图大小和光线数在 `client/graphics/src/voxel/detail.rs`。调某一档只改它自己的表，别的档的画面就不会变。
+两套画法里，高和最高差在取样次数表 `steps_high.wgsl`、`steps_top.wgsl` 和天空：最高档的天色、雾色按散射算，尘随天气变化，云分层并按天气图分布；高档仍是固定的空气和旧的云。低和标准只差 `lite/steps_low.wgsl`、`lite/steps_medium.wgsl`，贴图大小和光线数在 `client/graphics/src/voxel/detail.rs`。调某一档只改它自己的表，别的档的画面就不会变。
 
 高级别以下的单项调整：阴影、云雾、水面在低和标准档上可各自选关、低、中，材质细节没有。关阴影只留一个纹素的阴影图、不画阴影通道；关云雾放掉云图、不画云的通道；关水面就是普通的水贴图。取中时数值来自 `lite/steps_medium.wgsl`，远处阴影图和水下画面跟着级别走，不看选的是哪一档。水面取中时主通道在天空之后分成两段，中间复制一份场景颜色，见 `voxel/lite_water.rs`。
 

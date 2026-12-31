@@ -207,7 +207,7 @@ impl Renderer {
         Ok(())
     }
 
-    /// 最高档的天空和主光用哪套空气，默认手调的那套；其他档位不受影响。
+    /// 最高档的天空和主光用哪套空气，默认按散射算的那套；其他档位不受影响。
     pub fn set_air_model(&mut self, model: AirModel) {
         self.air_model = model;
         if let Some(v) = &mut self.voxel {
@@ -215,7 +215,7 @@ impl Renderer {
         }
     }
 
-    /// 最高档画不画分层的新云，默认不画；其他档位不受影响。
+    /// 最高档画不画分层的云，默认画；其他档位不受影响。
     pub fn set_layered_sky(&mut self, on: bool) {
         self.layered_sky = on;
         if let Some(v) = &mut self.voxel {
