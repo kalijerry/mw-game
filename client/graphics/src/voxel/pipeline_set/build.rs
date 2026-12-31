@@ -215,10 +215,10 @@ impl Layouts {
                     .then(|| job!(depth_only("model_shadow_vs", Some("leafy_shadow_fs"), mesh)));
                 let part_shadow = (shadowed && has("part_shadow_vs"))
                     .then(|| job!(depth_only("part_shadow_vs", None, posed)));
-                let creature_shadow = caps.deferred.then(|| {
+                let creature_shadow = (pack.is_builtin() && has("creature_shadow_vs")).then(|| {
                     job!(depth_only(
                         "creature_shadow_vs",
-                        Some("leafy_shadow_fs"),
+                        caps.deferred.then_some("leafy_shadow_fs"),
                         herd
                     ))
                 });

@@ -260,7 +260,7 @@ mod tests {
             return;
         };
         let tiles = TileSet::placeholder(4);
-        let built = r.voxel_builder().build(&tiles, &ShaderPack::builtin_low());
+        let built = r.voxel_builder().build(&tiles, &ShaderPack::builtin_high());
         r.install_voxels(built.unwrap().from_source(1)).unwrap();
         let (v, _) = r.voxels().unwrap();
         assert!(v.water.live.is_none(), "还没有水面，先不建倒影");

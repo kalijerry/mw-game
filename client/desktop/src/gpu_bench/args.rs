@@ -144,7 +144,7 @@ fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>, compare: bo
         if only.is_some_and(|wanted| tier != wanted) {
             continue;
         }
-        let fancy = tier.layered();
+        let fancy = tier.lit();
         let scales: &[f32] = match (quick, fancy) {
             (false, _) => &MATRIX_SCALES,
             (true, true) => &MATRIX_SCALES[..2],

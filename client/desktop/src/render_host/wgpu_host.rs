@@ -166,8 +166,8 @@ impl RenderHost for WgpuHost {
             .map_or(HostShaderTier::Baseline, |(v, _)| map::map_tier(v.tier()))
     }
 
-    fn is_layered(&mut self) -> bool {
-        self.0.voxels().is_some_and(|(v, _)| v.layered())
+    fn needs_smoothing(&mut self) -> bool {
+        self.0.voxels().is_some_and(|(v, _)| v.smoothed())
     }
 
     fn has_breach_texture(&self) -> bool {

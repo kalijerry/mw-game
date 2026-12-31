@@ -124,7 +124,7 @@ impl Bench<'_> {
             return Ok(Trial::Skipped(why));
         }
         self.now = Some(case.clone());
-        if case.layered() && before.is_none_or(|b| b.tier != case.tier) {
+        if case.lit() && before.is_none_or(|b| b.tier != case.tier) {
             // 新建的体素网格分多帧写入，全局光照换细致程度也从头算，不能只等固定帧数。
             self.settle()?;
         }
@@ -287,7 +287,7 @@ pub(super) fn run(
     }
     if series
         .iter()
-        .any(|s| s.case.layered() && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
+        .any(|s| s.case.lit() && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
     {
         notes.push("缺少分段计时，无法逐帧核对高档和最高档的全局光照和远景通道。".into());
     }

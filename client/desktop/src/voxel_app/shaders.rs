@@ -60,9 +60,9 @@ fn steps(want: ShaderTier) -> Vec<ShaderTier> {
     all.skip_while(|&t| t != want).collect()
 }
 
-/// 低档以上正占着多少窗口像素的显存；别的档为 0。
+/// 基础档以上正占着多少窗口像素的显存；别的档为 0。
 fn held(gpu: &mut Renderer) -> u64 {
-    match gpu.voxels().is_some_and(|(v, _)| v.layered()) {
+    match gpu.voxels().is_some_and(|(v, _)| v.smoothed()) {
         true => gpu.window_pixels(),
         false => 0,
     }
@@ -135,15 +135,18 @@ impl Play {
             return;
         }
         if let Some(gpu) = self.gpu.as_wgpu_mut() {
-            // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
-            let taken = held(gpu) > 0;
+            // 换到不比现在更费显存的档，旧的那份会还掉，不用再试占一整份。
+            let taken = gpu
+                .voxels()
+                .filter(|(v, _)| v.smoothed())
+                .map(|(v, _)| v.tier().layered());
             let mut roomy = self.shaders.roomy;
             let (settled, persist) = self
                 .shaders
                 .sync_tier(&mut self.vui.ui.ui.settings, |want| {
                     let got = settle(gpu, want, |gpu, step| match taken {
-                        true => Ok(()),
-                        false => gpu.room_for_layered(step),
+                        Some(layered) if layered || !step.layered() => Ok(()),
+                        _ => gpu.room_for_tier(step),
                     });
                     roomy = held(gpu);
                     got
@@ -194,7 +197,7 @@ impl Play {
         }
         if let Err(e) = gpu.room_to_grow(self.shaders.roomy) {
             report(&e);
-            let got = settle(gpu, ShaderTier::Basic, Renderer::room_for_layered);
+            let got = settle(gpu, ShaderTier::Basic, Renderer::room_for_tier);
             if self.shaders.setting.needs_smoothing() {
                 if !self.shaders.forced {
                     self.vui.ui.ui.settings.shaders = got;
@@ -244,10 +247,10 @@ impl Play {
         crate::far_view::allow_basic(self.vui.ui.ui.settings.basic_horizon);
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = from_host_tier(self.gpu.active_tier());
-        let layered = self.gpu.is_layered();
+        let smoothing = self.gpu.needs_smoothing();
         let s = &mut self.vui.ui.ui.settings;
         // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
-        s.upscale.needs_smoothing = layered;
+        s.upscale.needs_smoothing = smoothing;
         let automatic = s.upscale.scale.is_none()
             && s.upscale.temporal()
             && !self.shaders.unavailable

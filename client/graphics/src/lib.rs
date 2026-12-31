@@ -57,7 +57,7 @@ pub use memory::{Budget, GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
-pub use room::layered_bytes;
+pub use room::tier_bytes;
 pub use shading::{BuiltVoxels, DepthBlur, VoxelBuilder};
 pub use stage::{General, Quality, UpscalerFactory};
 use std::path::Path;

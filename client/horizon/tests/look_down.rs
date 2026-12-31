@@ -108,10 +108,10 @@ fn hue(c: [u8; 3]) -> usize {
     (0..3).max_by_key(|&i| c[i]).unwrap_or(0)
 }
 
-/// 远处的暗绿地面隔着雾要泛白：不追踪光线的低档和标准档没有体素网格，远景也没有天光贴图可读，雾容易变成黑的。
+/// 远处的暗绿地面隔着雾要泛白：分层画法没建体素网格时远景没有天光贴图可读，雾容易变成黑的。
 #[test]
 fn far_land_fades_into_bright_haze() {
-    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_medium()] {
+    for pack in [ShaderPack::builtin_high()] {
         let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
             return;
         };

@@ -104,7 +104,7 @@ fn a_reused_world_starts_with_fresh_exposure_and_focus() {
     };
     let built = gpu
         .voxel_builder()
-        .build(&TileSet::placeholder(4), &ShaderPack::builtin_low())
+        .build(&TileSet::placeholder(4), &ShaderPack::builtin_high())
         .unwrap();
     gpu.install_voxels(built.from_source(7)).unwrap();
     let fresh = frame(&mut gpu, 0.4, 1.);

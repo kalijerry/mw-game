@@ -172,7 +172,7 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             .expect("装上");
             let after = shot(&mut r, &name);
             let expected: &[_] = match pack.tier {
-                Tier::Medium | Tier::High | Tier::Top => &["prepare", "light", "draw", "record"],
+                Tier::High | Tier::Top => &["prepare", "light", "draw", "record"],
                 _ => &["prepare", "draw", "record"],
             };
             assert_eq!(*seen.borrow(), expected);
@@ -245,10 +245,10 @@ fn single_pixel_indirect_light_only_affects_the_frame_that_provides_it() {
     let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
         return;
     };
-    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_medium())
-        .expect("标准档");
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_high())
+        .expect("高档");
     let (v, device) = r.voxels().expect("区块");
-    assert_eq!(v.tier(), Tier::Medium);
+    assert_eq!(v.tier(), Tier::High);
     let mut dark = ground();
     for vertex in &mut dark.opaque.vertices {
         vertex.sky_light = 0;

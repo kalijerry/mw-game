@@ -78,7 +78,7 @@ fn renderer(x: i64, tier: Tier) -> Option<Renderer> {
         .expect("着色器包");
     r.time_of_day = 0.4;
     r.set_quality(Quality {
-        temporal: tier.layered(),
+        temporal: tier.lit(),
         ..Default::default()
     });
     r.follow(DVec3::new(x as f64, 0., 0.));
@@ -136,7 +136,7 @@ fn check(x: i64, tier: Tier, looks: &[Option<Peek>]) {
     for _ in 0..600 {
         both(&mut sides);
         let failed = sides.iter().all(|s| s.r.render_size().1.is_some());
-        if failed || sides.iter().all(|s| s.r.upscaling() == tier.layered()) {
+        if failed || sides.iter().all(|s| s.r.upscaling() == tier.lit()) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -184,11 +184,11 @@ fn planar_reflections_without_tracing_look_the_same() {
 
 #[test]
 fn only_traced_reflections_need_nearby_creature_meshes() {
-    let Some(mut r) = renderer(0, Tier::Medium) else {
+    let Some(mut r) = renderer(0, Tier::High) else {
         return;
     };
-    let eye = [8., 4.5, -7.];
-    let draws = crowd(0, 0);
+    r.set_tracing(Some(Tracing::OFF));
+    let (eye, draws) = ([8., 4.5, -7.], crowd(0, 0));
     let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
     let mirror = r.creature_mirror_reach(eye);
     assert!(mirror.is_none());
@@ -198,7 +198,7 @@ fn only_traced_reflections_need_nearby_creature_meshes() {
     let plain = frame.clone();
     let mut near = None;
     let on = Some(Tracing::default());
-    for tracing in [on, Some(Tracing::OFF), on, None] {
+    for tracing in [on, Some(Tracing::OFF), on, Some(Tracing::OFF)] {
         r.set_tracing(tracing);
         let mirror = r.creature_mirror_reach(eye);
         assert_eq!(mirror.is_some(), tracing == on);

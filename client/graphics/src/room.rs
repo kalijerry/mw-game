@@ -1,6 +1,9 @@
-//! 换到低档以上的光影之前先看显存够不够：按档位和窗口尺寸试着占一次再还掉。
+//! 换到基础档以上的光影之前先看显存够不够：按档位和窗口尺寸试着占一次再还掉。
 //! 它们的贴图有一大半到画的时候才建，那时才发现不够，程序只能退出。
+use crate::pipeline::DEPTH;
+use crate::targets::{MOTION, REACTIVE, WIDE};
 use crate::voxel::pack::Tier;
+use crate::voxel::shadow::FAR;
 use crate::voxel::surface_array::guarded;
 use crate::Renderer;
 use wgpu::*;
@@ -10,36 +13,78 @@ use wgpu::*;
 const PER_PIXEL: u64 = 136;
 /// 不随窗口变的部分：阴影图、灯影图、阳光染色图、云、环境贴图和倒影用的体素网格。
 const FIXED: u64 = 164 << 20;
+/// 轻量画法每个窗口像素：场景、深度、运动、反应遮罩、超分结果，超分的两份历史
+/// （颜色、趋势、上一帧深度）和整理过的运动，另给泛光、曝光和云图留 6 字节。
+const LITE_PER_PIXEL: u64 = texel(WIDE)
+    + texel(DEPTH)
+    + texel(MOTION)
+    + texel(REACTIVE)
+    + texel(WIDE)
+    + 2 * (texel(WIDE) + texel(WIDE) + texel(TextureFormat::R32Float))
+    + texel(WIDE)
+    + 6;
+/// 轻量画法不随窗口变的部分里，阴影图之外的：云的噪声、界面和手。
+const LITE_OTHER: u64 = 8 << 20;
+
+/// 一个纹素的字节数。
+const fn texel(format: TextureFormat) -> u64 {
+    match format {
+        TextureFormat::R8Unorm => 1,
+        TextureFormat::Rgba16Float => 8,
+        _ => 4,
+    }
+}
+
+/// 轻量画法不随窗口变的部分：近处阴影图连同有东西会动时多建的两张，加上远处的一张。
+fn lite_fixed(tier: Tier) -> u64 {
+    let square = |side: u32| u64::from(side) * u64::from(side) * texel(DEPTH);
+    let near = tier.shadow_map().map_or(0, |(side, _)| 3 * square(side));
+    let far = match tier {
+        Tier::Low => 0,
+        _ => square(FAR.0),
+    };
+    near + far + LITE_OTHER
+}
+
+/// 这一档每个窗口像素占的字节。
+fn per_pixel(tier: Tier) -> u64 {
+    if tier.layered() {
+        PER_PIXEL
+    } else {
+        LITE_PER_PIXEL
+    }
+}
+
 /// 全局光照的探针（`mw-radiance` 的 `buffers.rs`），高档以上才有。
 /// 关掉它也按这么多算，免得打开时才发现不够。
 const PROBES: u64 = 42 << 20;
-/// 爆炸的烟火场（`mw-blastfx` 的 `volumes.rs`），标准档以上才有。第一次爆炸才占，同样先算进来。
+/// 爆炸的烟火场（`mw-blastfx` 的 `volumes.rs`），高档以上才有。第一次爆炸才占，同样先算进来。
 const BLAST: u64 = 40 << 20;
 /// 试占时每像素 16 字节的贴图格式。
 const TRIAL: TextureFormat = TextureFormat::Rgba32Float;
 
-/// 窗口为 `size` 时 `tier` 这一档要占的显存，字节，含余量。
-pub fn layered_bytes(tier: Tier, [w, h]: [u32; 2]) -> u64 {
-    let extra = match tier {
-        Tier::Baseline | Tier::Low => 0,
-        Tier::Medium => BLAST,
-        Tier::High | Tier::Top => PROBES + BLAST,
+/// 窗口为 `size` 时 `tier` 这一档要占的显存，字节，含余量。基础档不用查，按标准档算。
+pub fn tier_bytes(tier: Tier, [w, h]: [u32; 2]) -> u64 {
+    let (fixed, extra) = match tier {
+        Tier::Baseline | Tier::Low | Tier::Medium => (lite_fixed(tier), 0),
+        Tier::High | Tier::Top => (FIXED, PROBES + BLAST),
     };
-    u64::from(w) * u64::from(h) * PER_PIXEL + FIXED + extra
+    u64::from(w) * u64::from(h) * per_pixel(tier) + fixed + extra
 }
 
 impl Renderer {
     /// 窗口尺寸不变时，显卡还能不能再分出 `tier` 要的显存。占不到时返回原因。
     ///
     /// 有的驱动会把装不下的部分悄悄挪到内存里，那种情况查不出来，只会变慢。
-    pub fn room_for_layered(&self, tier: Tier) -> Result<(), String> {
+    pub fn room_for_tier(&self, tier: Tier) -> Result<(), String> {
         let size = self.screen.size.map(|v| v.max(1));
-        trial(&self.screen.device, size, layered_bytes(tier, size))
+        trial(&self.screen.device, size, tier_bytes(tier, size))
     }
 
     /// 已经按 `held` 个窗口像素占着显存时，长到现在的窗口还放不放得下。只试多出来的部分。
     pub fn room_to_grow(&self, held: u64) -> Result<(), String> {
-        let more = self.window_pixels().saturating_sub(held) * PER_PIXEL;
+        let tier = self.voxel.as_ref().map_or(Tier::Top, |v| v.tier());
+        let more = self.window_pixels().saturating_sub(held) * per_pixel(tier);
         trial(
             &self.screen.device,
             self.screen.size.map(|v| v.max(1)),
@@ -72,7 +117,7 @@ pub(crate) fn tiles_fit(
     layers: usize,
 ) -> Result<(), String> {
     let size = size.map(|v| v.max(1));
-    let bytes = tile_bytes(side, layers) + layered_bytes(Tier::Top, size) + SPARE;
+    let bytes = tile_bytes(side, layers) + tier_bytes(Tier::Top, size) + SPARE;
     trial(device, size, bytes)
 }
 

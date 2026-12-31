@@ -97,12 +97,15 @@ fn air_only_uses_projected_spots_and_intersecting_smoke() {
         ((eye - Vec3::Z).extend(0.4).to_array(), 0.25),
         ((eye - 6. * Vec3::Z).extend(0.4).to_array(), 1.),
     ];
-    for (tier, ids) in [
-        (Tier::Low, [3, 0, 0, 0]),
-        (Tier::Medium, [3, 4, 0, 0]),
-        (Tier::High, [3, 4, 5, 0]),
-        (Tier::Top, [3, 4, 5, 6]),
-    ] {
+    // 轻量画法没有光柱。
+    for tier in [Tier::Low, Tier::Medium] {
+        let mut table = base;
+        assert!(table
+            .prepare_beams(tier, eye, proj, smoke.into_iter())
+            .is_none());
+        assert_eq!(table.beams, [0; 4]);
+    }
+    for (tier, ids) in [(Tier::High, [3, 4, 5, 0]), (Tier::Top, [3, 4, 5, 6])] {
         let mut table = base;
         let region = table
             .prepare_beams(tier, eye, proj, smoke.into_iter())

@@ -81,6 +81,7 @@ impl Renderer {
             let late = v.caps().deferred;
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
+            v.draw_clouds_early(encoder);
             if let Some(t) = &s.timer {
                 t.mark(encoder, if late { "shade" } else { "clouds" });
             }
