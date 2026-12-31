@@ -88,6 +88,25 @@ impl VoxelGame {
             .collect()
     }
 
+    /// 离屏摆拍用：一个停在 `pos` 的掉落物，不经过模拟。
+    pub fn staged_drop(&self, id: u64, item_id: u32, pos: [f64; 3]) -> Option<DropVisualInput> {
+        let shape = self.drop_shape(item_id, false)?;
+        let (block_light, sky_light) = self.drop_light(pos);
+        Some(DropVisualInput {
+            id,
+            pos,
+            vel: [0.; 3],
+            age: 1.,
+            flags: 0,
+            impact_speed: 0.,
+            shape,
+            copies: 1,
+            item_id,
+            block_light,
+            sky_light,
+        })
+    }
+
     /// 取出并清空待消费的掉落物视觉事件，按当前本机玩家编号填写 `is_local_collector`。
     pub fn take_drop_visual_events(&mut self) -> Vec<DropVisualEvent> {
         let Some(life) = &mut self.remote_life else {

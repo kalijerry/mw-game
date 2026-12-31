@@ -1,6 +1,8 @@
 //! 各项画质的预设、单项覆盖和用不了的原因。前几条不需要显卡，最后一条没有离屏设备时跳过。
+use glam::DVec3;
 use mw_graphics::caps::{resolve, samples, Channel, Channels, DeviceSupply, Item, Level};
 use mw_graphics::caps::{PackSupply, Reason, Request};
+use mw_graphics::voxel::lighting::LocalLight;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
@@ -26,8 +28,8 @@ const PRESETS: [(&str, [&str; 5]); 9] = [
     ("actor_shadows", ["off", "off", "off", "off", "top"]),
 ];
 
-/// 还没做的两项，最高档也不会生效。
-const PLANNED: [Item; 2] = [Item::HandLight, Item::ActorShadows];
+/// 还没做的一项，最高档也不会生效。
+const PLANNED: [Item; 1] = [Item::ActorShadows];
 
 #[test]
 fn presets_match_the_agreed_table() {
@@ -78,6 +80,23 @@ fn a_tier_without_changes_gets_all_it_asks_for() {
             }
         }
     }
+}
+
+#[test]
+fn hand_light_can_be_switched_on_any_layered_tier_and_off_at_the_top() {
+    let ask = |tier, level| {
+        let request = Request::preset(tier).with(Item::HandLight, level);
+        let pack = PackSupply::of(&ShaderPack::builtin_for(tier));
+        let r = *resolve(&request, &pack, &DeviceSupply::FULL).get(Item::HandLight);
+        (r.effective.on(), r.reason)
+    };
+    for tier in [Tier::Low, Tier::Medium, Tier::High, Tier::Top] {
+        assert_eq!(ask(tier, Level::Top), (true, None), "{tier:?}");
+        assert_eq!(ask(tier, Level::Off), (false, None), "{tier:?}");
+    }
+    // 基础画面没有动态灯清单。
+    let lacks = Some(Reason::Pack(Channel::LocalLights));
+    assert_eq!(ask(Tier::Baseline, Level::Top), (false, lacks));
 }
 
 #[test]
@@ -185,6 +204,16 @@ fn the_renderer_reports_what_is_really_installed() {
         assert_eq!(report.get(item).used, Some(Level::Off));
         assert_eq!(report.get(item).reason, Some(Reason::NotRunning));
     }
+    // 手持光源按这一帧有没有会动的灯或手持彩灯报告。
+    let used = |r: &Renderer| r.quality_report().get(Item::HandLight).used;
+    let lamp = || LocalLight::glow(1, DVec3::ZERO, [90, 190, 255], 15);
+    assert_eq!(used(&r), Some(Level::Off));
+    r.voxels().unwrap().0.set_moving_lights(&[lamp()]);
+    assert_eq!(used(&r), Some(Level::Top));
+    r.voxels().unwrap().0.set_moving_lights(&[]);
+    assert_eq!(used(&r), Some(Level::Off));
+    r.voxels().unwrap().0.set_held_lights([lamp()]);
+    assert_eq!(used(&r), Some(Level::Top));
     let own = Request::preset(Tier::Top).with(Item::Shadows, Level::Low);
     r.set_quality_request(Some(own));
     assert_eq!(r.quality_request(), own);
