@@ -89,8 +89,10 @@ impl Maker {
             spawn_load_radius: self.spawn_load_radius,
             tables: &self.tables,
         };
+        let speed = st.server.srv_world.gamerules.random_tick_speed;
         let handle = dim_build::mount(st, &def, &self.dir, &host)?;
         st.in_dim(id, |st| {
+            st.dim.wildlife.set_random_tick_speed(speed);
             st.enable_loose_bodies()?;
             super::refresh_publications(st)
         })??;
