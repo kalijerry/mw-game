@@ -14,11 +14,20 @@ pub enum Level {
     High,
     /// 最高。
     Top,
+    /// 影视。
+    Cinema,
 }
 
 impl Level {
     /// 从低到高。
-    pub const ALL: [Self; 5] = [Self::Off, Self::Low, Self::Medium, Self::High, Self::Top];
+    pub const ALL: [Self; 6] = [
+        Self::Off,
+        Self::Low,
+        Self::Medium,
+        Self::High,
+        Self::Top,
+        Self::Cinema,
+    ];
 
     /// 存盘和对照用的名字。
     pub const fn key(self) -> &'static str {
@@ -28,6 +37,7 @@ impl Level {
             Self::Medium => "medium",
             Self::High => "high",
             Self::Top => "top",
+            Self::Cinema => "cinema",
         }
     }
 

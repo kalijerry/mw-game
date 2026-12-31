@@ -25,6 +25,7 @@ fn every_builtin_pack_is_valid() {
         Tier::Medium,
         Tier::High,
         Tier::Top,
+        Tier::Cinema,
     ] {
         let pack = ShaderPack::builtin_for(tier);
         if let Err(e) = check(&pack) {

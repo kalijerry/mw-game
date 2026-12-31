@@ -92,7 +92,7 @@ impl Renderer {
             return Err("打光诊断仅支持离屏绘制".into());
         }
         let v = self.voxel.as_mut().ok_or("尚未安装区块渲染器")?;
-        if v.tier() != Tier::Top || !v.pack.is_builtin() {
+        if !matches!(v.tier(), Tier::Top | Tier::Cinema) || !v.pack.is_builtin() {
             return Err("打光诊断需要内置最高档".into());
         }
         let output = self.stage.output();

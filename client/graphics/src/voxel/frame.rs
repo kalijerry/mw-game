@@ -34,7 +34,10 @@ impl VoxelRenderer {
     ) {
         let mut sky = *self.sky_override.as_ref().unwrap_or(sky);
         if self.caps().deferred {
-            let top = self.pack.tier == super::pack::Tier::Top && self.pack.is_builtin();
+            let top = matches!(
+                self.pack.tier,
+                super::pack::Tier::Top | super::pack::Tier::Cinema
+            ) && self.pack.is_builtin();
             sky = self.heavens.update(queue, &sky, &self.environment, top);
         }
         self.environment.apply_to_sky(&mut sky);

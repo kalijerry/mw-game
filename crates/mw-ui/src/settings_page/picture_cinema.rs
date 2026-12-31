@@ -1,0 +1,42 @@
+//! 第六档「影视」入口子页与后续子单（#7202–#7217）的统一登记位置。
+//!
+//! 后续子单新增自己的 `settings_page/picture_<主题>.rs` 与
+//! `assets/packs/default/lang/{zh_cn,en_us}/picture_<主题>.txt` 后，
+//! 在本文件按名称排序插入入口、分节标题或名字映射即可；#7218 合入后统一整理为四个分页。
+
+use super::picture::{Pic, Sub};
+use super::tabs::Cell;
+use crate::settings::Field;
+
+/// 由「影视」枢纽与各主题子单登记的额外子页入口（按名称排序插入）。
+#[allow(dead_code)]
+pub(super) const EXTRA_SUBS: &[Sub] = &[
+    // 主题子页入口按名称排序插在此处。
+    Sub::Cinema,
+];
+
+/// 「影视」子页的控件列表。玩家可在此一键切到第六档「影视」、打开高级画质或镜头页，
+/// 并支持应用、撤销与返回，不干扰最低到最高五档默认画面。
+pub(super) const CINEMA_CELLS: &[Cell] = &[
+    Cell::Field(Field::Shaders),
+    Cell::Pic(Pic::Back),
+    Cell::Pic(Pic::Apply),
+    Cell::Pic(Pic::Undo),
+    Cell::Pic(Pic::Open(Sub::Quality)),
+    Cell::Pic(Pic::Open(Sub::Lens)),
+    // 后续子单（#7202–#7217）的入口或控件按名称排序插在此处。
+];
+
+/// 插在「影视」子页或扩展控件前面的分区标题键（勿匹配主画面页已有的入口，避免影响主画面页分节）。
+pub(super) const fn header(pic: Pic) -> Option<&'static str> {
+    let _ = pic;
+    None
+}
+
+/// 「影视」子页与扩展入口在语言表里的控件名；不是这里管的返回 `None`。
+pub(super) const fn name(pic: Pic) -> Option<&'static str> {
+    match pic {
+        Pic::Open(Sub::Cinema) => Some("open_cinema"),
+        _ => None,
+    }
+}

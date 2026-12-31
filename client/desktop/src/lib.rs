@@ -229,7 +229,9 @@ fn snapshot_time() -> f32 {
 
 fn parse_tier(args: &[std::ffi::OsString]) -> Tier {
     let has = |key: &str| args.iter().any(|v| v == key);
-    if has("--top") {
+    if has("--cinema") {
+        Tier::Cinema
+    } else if has("--top") {
         Tier::Top
     } else if has("--high") {
         Tier::High

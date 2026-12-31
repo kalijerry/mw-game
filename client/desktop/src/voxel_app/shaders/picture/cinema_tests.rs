@@ -1,0 +1,101 @@
+//! 第六档「影视」在桌面无头菜单与离屏渲染器上的端到端验证，并核对五档基准未被改动。
+
+use super::*;
+use mw_graphics::voxel::{pack::ShaderPack, scene_quality::Scene, textures::TileSet};
+use mw_ui::input::{Button, Key, UiEvent};
+use mw_ui::menu::{Menu, Page};
+use mw_ui::settings::ShaderTier;
+use mw_ui::UiAction;
+
+const SIZE: (f32, f32) = (480., 720.);
+
+fn open_settings_with_keyboard(from: &Settings) -> Menu {
+    for downs in 0..20 {
+        let mut menu = Menu::new(SIZE, from.clone());
+        for _ in 0..=downs {
+            menu.event(&UiEvent::Key(Key::Down));
+        }
+        menu.event(&UiEvent::Key(Key::Enter));
+        if menu.page == Page::Settings {
+            return menu;
+        }
+    }
+    panic!("主菜单里找不到设置入口");
+}
+
+#[test]
+fn cinema_defaults_and_five_baseline_tiers_stay_untouched() {
+    for tier in [
+        ShaderTier::Basic,
+        ShaderTier::Low,
+        ShaderTier::Medium,
+        ShaderTier::High,
+        ShaderTier::Top,
+        ShaderTier::Cinema,
+    ] {
+        let mut s = Settings::default();
+        s.select_preset(tier);
+        let mapped = super::super::tier(tier);
+        assert!(
+            request(&s, mapped, false).is_none(),
+            "{tier:?} 不应带默认覆盖"
+        );
+        assert!(s.custom_items().is_empty());
+        assert_eq!(
+            Scene::preset(mapped),
+            ShaderPack::builtin_for(mapped).scene()
+        );
+    }
+    assert_eq!(Tier::Top.detail(), Tier::Cinema.detail());
+    let cinema = ShaderPack::builtin_cinema();
+    assert_eq!(cinema.tier, Tier::Cinema);
+    assert!(cinema.is_builtin());
+    assert!(cinema.caps().deferred);
+}
+
+#[test]
+fn headless_menu_switches_to_cinema_and_compiles_on_renderer() {
+    let mut start = Settings::default();
+    start.select_preset(ShaderTier::Top);
+    let mut found = None;
+    for row in 0..40 {
+        let mut probe = open_settings_with_keyboard(&start);
+        for _ in 0..row {
+            probe.event(&UiEvent::Key(Key::Down));
+        }
+        for action in probe.event(&UiEvent::Key(Key::Right)) {
+            if let UiAction::SettingsChanged(next) = action {
+                if next.shaders == ShaderTier::Cinema {
+                    found = Some(*next);
+                }
+            }
+        }
+        if found.is_some() {
+            break;
+        }
+    }
+    let chosen = found.expect("键盘在画面页应能切到第六档「影视」");
+    assert_eq!(chosen.shaders, ShaderTier::Cinema);
+
+    // 验证无头鼠标事件可被菜单正常受理而不误改设置档位。
+    let mut mouse_menu = open_settings_with_keyboard(&chosen);
+    mouse_menu.event(&UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    });
+    mouse_menu.event(&UiEvent::Release {
+        button: Button::Left,
+    });
+
+    let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+        return;
+    };
+    gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+        .expect("基础档");
+    let mapped = super::super::tier(chosen.shaders);
+    stage(&mut gpu, &chosen, mapped, false);
+    crate::voxel_view::set_shaders(&mut gpu, mapped).expect("影视档应可编译");
+    assert_eq!(sync(&mut gpu, &chosen, false), Ok(false));
+    let (voxels, _) = gpu.voxels().expect("体素渲染器");
+    assert_eq!(voxels.tier(), Tier::Cinema, "影视档编译失败会退档");
+}

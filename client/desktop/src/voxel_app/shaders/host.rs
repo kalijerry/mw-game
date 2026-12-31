@@ -23,6 +23,7 @@ pub(super) fn to_host_tier(tier: Tier) -> HostShaderTier {
         Tier::Medium => HostShaderTier::Medium,
         Tier::High => HostShaderTier::High,
         Tier::Top => HostShaderTier::Top,
+        Tier::Cinema => HostShaderTier::Cinema,
     }
 }
 
@@ -33,6 +34,7 @@ pub(super) fn from_host_tier(tier: HostShaderTier) -> Tier {
         HostShaderTier::Medium => Tier::Medium,
         HostShaderTier::High => Tier::High,
         HostShaderTier::Top => Tier::Top,
+        HostShaderTier::Cinema => Tier::Cinema,
     }
 }
 

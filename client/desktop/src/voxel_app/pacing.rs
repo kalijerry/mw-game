@@ -70,6 +70,7 @@ impl Play {
             HostShaderTier::Medium => mw_graphics::voxel::pack::Tier::Medium,
             HostShaderTier::High => mw_graphics::voxel::pack::Tier::High,
             HostShaderTier::Top => mw_graphics::voxel::pack::Tier::Top,
+            HostShaderTier::Cinema => mw_graphics::voxel::pack::Tier::Cinema,
         }
     }
 

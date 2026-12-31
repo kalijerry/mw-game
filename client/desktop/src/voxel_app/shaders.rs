@@ -47,6 +47,7 @@ fn tier(setting: ShaderTier) -> Tier {
         ShaderTier::Medium => Tier::Medium,
         ShaderTier::High => Tier::High,
         ShaderTier::Top => Tier::Top,
+        ShaderTier::Cinema => Tier::Cinema,
     }
 }
 
@@ -96,6 +97,7 @@ fn named(tier: Tier) -> ShaderTier {
         Tier::Medium => ShaderTier::Medium,
         Tier::High => ShaderTier::High,
         Tier::Top => ShaderTier::Top,
+        Tier::Cinema => ShaderTier::Cinema,
     }
 }
 

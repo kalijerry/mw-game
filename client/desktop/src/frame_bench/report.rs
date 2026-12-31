@@ -87,6 +87,7 @@ impl Rig {
                 Tier::Medium => "medium",
                 Tier::High => "high",
                 Tier::Top => "top",
+                Tier::Cinema => "cinema",
             };
             (Some(tier), Some(voxels.fast_raster()))
         });

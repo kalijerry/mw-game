@@ -32,7 +32,7 @@ impl Scene {
             glow: s.glow && s.shaders.needs_smoothing(),
             bounce: s.quality_level(QualityItem::IndirectLight) != QualityLevel::Off,
             fog: s.improved_fog,
-            blur: s.shaders == ShaderTier::Top && s.shows_depth_blur(),
+            blur: matches!(s.shaders, ShaderTier::Top | ShaderTier::Cinema) && s.shows_depth_blur(),
             cover: s.shown_cover(),
             particles: s.particles,
         }
@@ -126,7 +126,7 @@ pub(super) fn draw_scene(out: &mut DrawList, rect: Rect, scene: Scene) {
             ShaderTier::Low => 2,
             ShaderTier::Medium => 4,
             ShaderTier::High => 6,
-            ShaderTier::Top => 9,
+            ShaderTier::Top | ShaderTier::Cinema => 9,
         };
         for i in 0..reflections {
             let i = i as f32;
@@ -141,7 +141,7 @@ pub(super) fn draw_scene(out: &mut DrawList, rect: Rect, scene: Scene) {
         }
         if matches!(
             scene.tier,
-            ShaderTier::Medium | ShaderTier::High | ShaderTier::Top
+            ShaderTier::Medium | ShaderTier::High | ShaderTier::Top | ShaderTier::Cinema
         ) {
             out.gradient(
                 area(0.17, 0.63, 0.23, 0.23),

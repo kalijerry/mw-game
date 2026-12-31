@@ -203,9 +203,12 @@ impl VoxelRenderer {
                 depth.create_view(&Default::default()),
                 matches!(
                     self.tier(),
-                    super::pack::Tier::High | super::pack::Tier::Top
+                    super::pack::Tier::High | super::pack::Tier::Top | super::pack::Tier::Cinema
                 ),
-                self.tier() == super::pack::Tier::Top,
+                matches!(
+                    self.tier(),
+                    super::pack::Tier::Top | super::pack::Tier::Cinema
+                ),
             );
             self.geometry = Some(made);
         }

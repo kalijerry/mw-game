@@ -2,7 +2,7 @@
 use super::{Item, Level};
 use crate::voxel::pack::Tier;
 
-/// 档位在五档里的位置，最低是 0。
+/// 档位在六档里的位置，最低是 0。
 pub const fn tier_index(tier: Tier) -> usize {
     match tier {
         Tier::Baseline => 0,
@@ -10,6 +10,7 @@ pub const fn tier_index(tier: Tier) -> usize {
         Tier::Medium => 2,
         Tier::High => 3,
         Tier::Top => 4,
+        Tier::Cinema => 5,
     }
 }
 

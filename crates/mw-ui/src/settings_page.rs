@@ -19,6 +19,7 @@ mod minimap_rows;
 mod nav;
 mod picture;
 mod picture_cells;
+mod picture_cinema;
 mod picture_run;
 mod picture_ui;
 mod picture_values;
@@ -27,6 +28,8 @@ mod sections;
 mod segmented;
 mod tabs;
 
+#[cfg(test)]
+mod picture_cinema_tests;
 #[cfg(test)]
 mod picture_tests;
 #[cfg(test)]

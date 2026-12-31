@@ -32,7 +32,7 @@ impl Sampling {
     }
 
     fn source(self, source: &str, tier: Tier) -> Cow<'_, str> {
-        if tier == Tier::Top && self == Self::Layered {
+        if matches!(tier, Tier::Top | Tier::Cinema) && self == Self::Layered {
             Cow::Owned(source.replacen("const PATH_REUSE = false;", "const PATH_REUSE = true;", 1))
         } else {
             Cow::Borrowed(source)
@@ -168,7 +168,7 @@ impl VoxelRenderer {
             .filter(|_| {
                 self.use_wide
                     && self.has_chunks()
-                    && self.tier() == Tier::Top
+                    && matches!(self.tier(), Tier::Top | Tier::Cinema)
                     && tracing.steps > 0
                     && tracing.rays == 2
             })

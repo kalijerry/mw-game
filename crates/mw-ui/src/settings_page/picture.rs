@@ -12,6 +12,8 @@ pub enum Sub {
     Quality,
     /// 镜头与摄影。
     Lens,
+    /// 第六档「影视」及四轴扩展入口。
+    Cinema,
 }
 
 /// 分组还原的范围。
