@@ -68,8 +68,6 @@ pub enum Pic {
 /// 一项画质用不了单独调节的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemLock {
-    /// 暂时只能跟着档位走。
-    FollowsTier,
     /// 游戏还没做好。
     NotReady,
     /// 当前光影包没有。
@@ -79,10 +77,7 @@ pub enum ItemLock {
 }
 
 /// 当前版本固有的限制，和渲染端的能力清单一致。
-const BUILD_LOCKS: [(QualityItem, ItemLock); 5] = [
-    (QualityItem::VoxelReflection, ItemLock::FollowsTier),
-    (QualityItem::LampShadows, ItemLock::FollowsTier),
-    (QualityItem::IndirectLight, ItemLock::FollowsTier),
+const BUILD_LOCKS: [(QualityItem, ItemLock); 2] = [
     (QualityItem::HandLight, ItemLock::NotReady),
     (QualityItem::ActorShadows, ItemLock::NotReady),
 ];
@@ -155,7 +150,6 @@ impl PictureState {
 pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&'static str> {
     match pic {
         Pic::Item(i) => state.item_lock(i).map(|why| match why {
-            ItemLock::FollowsTier => "picture.lock.follows_tier",
             ItemLock::NotReady => "picture.lock.not_ready",
             ItemLock::PackLacks => "picture.lock.pack_lacks",
             ItemLock::DeviceLacks => "picture.lock.device_lacks",

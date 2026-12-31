@@ -225,7 +225,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     var mirror = vec3(0.);
     soaked_ground = min(mat.w * 2., 1.) * smoothstep(0.7, 1., face.y) * (1. - turf);
     if canopy < 1. { mirror = mirrored(skin, face, to, v, lit, ao, room); }
-    if tracing.turn == 0. && tracing.steps > 0. { mirror = quad_mean(mirror, vec4(skin.n, skin.rough), ahead, at.xy); }
+    if tracing.turn == 0. && mirrors() { mirror = quad_mean(mirror, vec4(skin.n, skin.rough), ahead, at.xy); }
     if PATH_REUSE && tracing.stable_reflection > 0. {
         // 在一致的控制流取导数。粗糙度和金属度组合落在 0 到 3，偏移 4 隔开完整采样的像素。
         let group = skin.rough + 2. * skin.metal + select(4., 0., path_single);

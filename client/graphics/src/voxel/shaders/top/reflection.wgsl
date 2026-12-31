@@ -193,10 +193,10 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     let rough_cap = SEEK_ROUGH + SOAKED_SEEK * soaked_ground;
     var sure = 1. - smoothstep(rough_cap * 0.6, rough_cap, s.rough);
     // 磨砂金属的倒影由网格里散开的射线给出。画面里那份清清楚楚的只剩两三成，叠上去是一层重影，还要白找几十步。
-    if tracing.steps > 0. { sure = mix(sure, smoothstep(MATTE, 1., sure), s.metal); }
+    if mirrors() { sure = mix(sure, smoothstep(MATTE, 1., sure), s.metal); }
     var hit = vec4(0.);
     if sure > 0. {
-        let finds_mover = tracing.steps > 0. && lens.planes.z == 0.;
+        let finds_mover = mirrors() && lens.planes.z == 0.;
         var start = vec3(0.);
         if SEEK_STEPS > 0 || finds_mover { start = to + select(s.n, face, lit.w == 0.) * (0.01 + length(to) * 0.002); }
         var limit = SEEK_FAR * 2.;
@@ -222,7 +222,7 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     let hit_mix = hit.a * sure;
     // 画面里没有把握的部分在体素网格和会动的模型里找。画水中倒影时用的是另一台相机，省掉。
     var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
-    let check_trace = tracing.steps > 0. && trust > 0. && hit_mix < 0.99 && lens.planes.z == 0.;
+    let check_trace = mirrors() && trust > 0. && hit_mix < 0.99 && lens.planes.z == 0.;
     var gloss_top = -1.;
     // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面不省。
     if check_trace && s.thin > 0. {

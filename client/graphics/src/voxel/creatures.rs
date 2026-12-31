@@ -169,7 +169,7 @@ fn before<'a>(
 impl crate::Renderer {
     /// 拼生物网格前按当前档位和显式追踪设置查询。平面倒影直接画实例，不用近处网格。
     pub fn creature_mirror_reach(&self, eye: [f64; 3]) -> Option<MirrorReach> {
-        if self.tracing().steps == 0 {
+        if !self.tracing().reflects() {
             return None;
         }
         self.voxel.as_ref()?.mirror_reach(eye)

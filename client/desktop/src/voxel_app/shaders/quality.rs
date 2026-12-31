@@ -29,7 +29,7 @@ impl Play {
         let depth_blur = self.vui.ui.ui.settings.shows_depth_blur();
         let wants_gen = self.wants_generation();
         let size = self.window.inner_size().into();
-        let traced = self.vui.ui.ui.settings.global_light;
+        let traced = crate::global_light::wanted(&self.vui.ui.ui.settings);
         crate::global_light::set(traced);
         crate::far_view::allow_basic(self.vui.ui.ui.settings.basic_horizon);
         // 按实际启用的档位算，启动参数指定的也算在内。

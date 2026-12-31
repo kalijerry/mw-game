@@ -212,7 +212,7 @@ impl LoadingScene {
                             (p.grid.take(), self.shell.gpu.as_wgpu_mut())
                         {
                             crate::probe::timed("load.grid.install", || {
-                                let traced = p.settings.global_light;
+                                let traced = crate::global_light::wanted(&p.settings);
                                 crate::top_effects::preload(gpu, &p.game, traced);
                                 crate::voxel_grid::warm(gpu, &p.game, prepared);
                             });

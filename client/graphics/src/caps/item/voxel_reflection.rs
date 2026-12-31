@@ -9,12 +9,12 @@ pub(super) const SPEC: Spec = Spec {
     switch: false,
     preset: TRACED,
     needs: Channels::of(&[Channel::Depth, Channel::Geometry, Channel::VoxelGrid]),
-    ready: Ready::WithTier,
+    ready: Ready::Alone,
     lite: Level::Off,
     cost: "体素网格（和灯影、间接光共用）、反射历史和每像素射线",
     running,
 };
 
 fn running(r: &Renderer) -> bool {
-    r.grid.is_some() && r.tracing().steps > 0
+    r.grid.is_some() && r.tracing().reflects()
 }

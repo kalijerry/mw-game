@@ -87,7 +87,6 @@ picture.was = {name} · 原 {value}
 picture.reset_notice = 重新选档会重置下列单项改动，镜头不变：\n{items}
 picture.list_sep = 、
 picture.status.live = 改动立即保存，无需重启。
-picture.lock.follows_tier = 暂不能单独调节，跟随光影档位。
 picture.lock.not_ready = 这个效果还没做好，暂不可用。
 picture.lock.pack_lacks = 当前光影包没有这一项，已保留你的选择。
 picture.lock.device_lacks = 当前设备做不到，已保留你的选择。
