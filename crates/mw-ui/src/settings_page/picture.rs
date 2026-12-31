@@ -79,12 +79,10 @@ pub enum ItemLock {
 }
 
 /// 当前版本固有的限制，和渲染端的能力清单一致。
-const BUILD_LOCKS: [(QualityItem, ItemLock); 5] = [
+const BUILD_LOCKS: [(QualityItem, ItemLock); 3] = [
     (QualityItem::VoxelReflection, ItemLock::FollowsTier),
     (QualityItem::LampShadows, ItemLock::FollowsTier),
     (QualityItem::IndirectLight, ItemLock::FollowsTier),
-    (QualityItem::HandLight, ItemLock::NotReady),
-    (QualityItem::ActorShadows, ItemLock::NotReady),
 ];
 
 /// 撤销基准。植被和粒子不在画面快照里，单独记。
@@ -160,8 +158,9 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
             ItemLock::PackLacks => "picture.lock.pack_lacks",
             ItemLock::DeviceLacks => "picture.lock.device_lacks",
         }),
-        Pic::Knob(Knob::Optics(_)) => Some("picture.lock.optics"),
-        Pic::Knob(Knob::Depth | Knob::Focus | Knob::Blur) if s.accessibility.comfort => {
+        Pic::Knob(Knob::Depth | Knob::Focus | Knob::Blur | Knob::Optics(_))
+            if s.accessibility.comfort =>
+        {
             Some("picture.lock.comfort")
         }
         Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),

@@ -28,9 +28,6 @@ const PRESETS: [(&str, [&str; 5]); 9] = [
     ("actor_shadows", ["off", "off", "off", "off", "top"]),
 ];
 
-/// 还没做的一项，最高档也不会生效。
-const PLANNED: [Item; 1] = [Item::ActorShadows];
-
 #[test]
 fn presets_match_the_agreed_table() {
     for (k, tier) in TIERS.into_iter().enumerate() {
@@ -72,17 +69,13 @@ fn a_tier_without_changes_gets_all_it_asks_for() {
         let request = Request::preset(tier);
         let report = resolve(&request, &pack, &DeviceSupply::FULL);
         for r in report.items() {
-            if PLANNED.contains(&r.item) {
-                assert_eq!(r.effective, Level::Off);
-                let why = r.requested.on().then_some(Reason::NotReady);
-                assert_eq!(r.reason, why, "{tier:?} {:?}", r.item);
-            } else if r.item == Item::MaterialDetail && tier.lit() && !tier.layered() {
+            if r.item == Item::MaterialDetail && tier.lit() && !tier.layered() {
                 let why = Some(Reason::Most(Level::Off));
                 assert_eq!((r.effective, r.reason), (Level::Off, why), "{tier:?}");
-            } else {
-                let got = (r.effective, r.reason);
-                assert_eq!(got, (request.level(r.item), None), "{tier:?} {:?}", r.item);
+                continue;
             }
+            let got = (r.effective, r.reason);
+            assert_eq!(got, (request.level(r.item), None), "{tier:?} {:?}", r.item);
         }
     }
 }

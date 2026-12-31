@@ -1,6 +1,7 @@
 //! 合批生物共用的常驻造型缓冲（顶点、关节与索引），从 `creatures.rs` 拆分以控制文件规模。
 
 use crate::voxel::layers::LayerTable;
+use glam::Vec3;
 use mw_scene::voxel::creature::CreatureShape;
 use wgpu::*;
 
@@ -10,6 +11,10 @@ pub(super) struct Span {
     pub(super) first: u32,
     pub(super) count: u32,
     pub(super) base: i32,
+    /// 不算升降时顶点离脚底最远多少格。
+    pub(super) reach: f32,
+    /// 哪些关节量是升降量，按位记。
+    pub(super) lifts: u16,
 }
 
 /// 全部造型。
@@ -35,6 +40,8 @@ impl Stock {
                 first: indices.len() as u32,
                 count: shape.mesh.indices.len() as u32,
                 base,
+                reach: reach(shape),
+                lifts: lifts(shape),
             };
             vertices.extend(layers.pack(shape.mesh.vertices.iter()));
             joints.extend(shape.joints.iter().flat_map(|j| j.to_bytes()));
@@ -65,4 +72,20 @@ impl Stock {
             spans,
         }
     }
+}
+
+/// 关节只让顶点绕转轴点转，离脚底不超过脚到轴加轴到顶点。
+fn reach(shape: &CreatureShape) -> f32 {
+    let far = shape.mesh.vertices.iter().zip(&shape.joints).map(|(v, j)| {
+        let pivot = Vec3::from(j.pivot);
+        pivot.length() + Vec3::from(v.pos).distance(pivot)
+    });
+    far.fold(0., f32::max)
+}
+
+fn lifts(shape: &CreatureShape) -> u16 {
+    let codes = shape.joints.iter().map(|j| j.moves[3].unsigned_abs());
+    codes
+        .filter(|&code| code > 0)
+        .fold(0, |mask, code| mask | 1 << (code - 1))
 }

@@ -73,11 +73,19 @@ fn group_reset_and_reselecting_the_preset_drop_overrides() {
 }
 
 #[test]
+fn finished_light_items_are_not_locked() {
+    let (page, _) = open(Sub::Quality);
+    for item in [QualityItem::HandLight, QualityItem::ActorShadows] {
+        assert_eq!(page.picture.item_lock(item), None);
+    }
+}
+
+#[test]
 fn locked_items_keep_the_stored_choice() {
     let (mut page, mut s) = open(Sub::Quality);
     let before = s.clone();
-    let hand = Cell::Pic(Pic::Item(QualityItem::HandLight));
-    assert_eq!(click(&mut page, &mut s, hand, 0.9), Outcome::None);
+    let mirror = Cell::Pic(Pic::Item(QualityItem::VoxelReflection));
+    assert_eq!(click(&mut page, &mut s, mirror, 0.9), Outcome::None);
     // 部分支持的样例包缺体素反射。
     page.set_pack_support(&SAMPLE_PACKS[1]);
     assert_eq!(
@@ -96,8 +104,12 @@ fn exposure_slider_changes_only_exposure_and_comfort_locks_depth() {
     expected.lens.exposure_compensation = 3.0;
     assert_eq!(s, expected);
     let flare = Cell::Pic(Pic::Knob(Knob::Optics(LensItem::Flare)));
-    assert_eq!(click(&mut page, &mut s, flare, 0.8), Outcome::None);
+    assert_ne!(click(&mut page, &mut s, flare, 0.8), Outcome::None);
+    assert!(s.lens.flare > 0.7);
     s.accessibility.comfort = true;
+    let kept = s.lens.flare;
+    assert_eq!(click(&mut page, &mut s, flare, 0.2), Outcome::None);
+    assert_eq!(s.lens.flare, kept, "防晕模式锁住滑条，存着的值不变");
     let depth = Cell::Pic(Pic::Knob(Knob::Depth));
     assert_eq!(click(&mut page, &mut s, depth, 0.9), Outcome::None);
     assert!(!s.depth_blur);

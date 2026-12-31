@@ -42,6 +42,7 @@ fn every_shader_the_renderer_builds_is_valid() {
     ]
     .map(|(name, source)| (name.to_owned(), source.to_owned()))
     .into();
+    all.extend(crate::optics::shader_sources());
     all.extend(crate::peek::shader_sources());
     all.extend(crate::upscale::shader_sources());
     all.extend(crate::voxel::shader_sources());

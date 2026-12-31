@@ -62,6 +62,10 @@ pub(crate) struct PipelineSet {
     pub stained: Option<RenderPipeline>,
     /// 画灯影，低档以上才有。
     pub lamp_shadow: Option<RenderPipeline>,
+    /// 往灯影里补画合批的生物。
+    pub lamp_creatures: Option<RenderPipeline>,
+    /// 往灯影里补画机器部件。
+    pub lamp_parts: Option<RenderPipeline>,
     /// 画云图，低档以上才有。
     pub clouds: Option<RenderPipeline>,
     /// 画云影图，低档以上才有。

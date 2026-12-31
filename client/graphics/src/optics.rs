@@ -1,9 +1,59 @@
 //! 眩光、鬼影、光斑、星芒、光环、污渍、雾化眩光和点扩散的设置与说明。
 //!
-//! 画法做好后放在 `optics/` 里，实现 [`LensPass`](crate::lens::LensPass)，
-//! 装进 [`Slot`](crate::lens::Slot) 的三个位置，不用改后处理的主流程。
+//! 画法在 `optics/` 里，[`install`] 装进 [`Slot`](crate::lens::Slot) 的三个位置。
+mod compose;
+mod frame;
+mod highlights;
+mod kit;
+mod point;
+mod pyramid;
+mod star;
+mod visibility;
+mod wide;
+
 use crate::caps::{Channel, Channels};
 use crate::lens::{LensSpec, Slot};
+use crate::Renderer;
+
+#[cfg(test)]
+pub(crate) use kit::shader_sources;
+
+/// 三步通道装进渲染器的镜头。建管线时显卡报错就返回原因，一个也不装。
+pub fn install(renderer: &mut Renderer) -> Result<(), String> {
+    let result = renderer
+        .set_lens_pass(Slot::Visibility, |d| {
+            Box::new(visibility::Visibility::new(d))
+        })
+        .and_then(|()| {
+            renderer.set_lens_pass(Slot::Highlights, |d| {
+                Box::new(highlights::Highlights::new(d))
+            })
+        })
+        .and_then(|()| {
+            renderer.set_lens_pass(Slot::Optics, |d| Box::new(compose::Compose::new(d)))
+        });
+    if result.is_err() {
+        for slot in Slot::ALL {
+            renderer.remove_lens_pass(slot);
+        }
+    }
+    result
+}
+
+/// 不经过渲染器直接装到一组镜头位置上，离屏工具和测试用。
+pub fn passes(device: &wgpu::Device) -> [(Slot, Box<dyn crate::lens::LensPass>); 3] {
+    [
+        (
+            Slot::Visibility,
+            Box::new(visibility::Visibility::new(device)),
+        ),
+        (
+            Slot::Highlights,
+            Box::new(highlights::Highlights::new(device)),
+        ),
+        (Slot::Optics, Box::new(compose::Compose::new(device))),
+    ]
+}
 
 /// 高级镜头的强度，都是 0 关闭、1 标准。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -41,11 +91,12 @@ const BRIGHT: Channels = Channels::of(&[Channel::LinearColor]);
 const fn spec(key: &'static str, needs: Channels) -> LensSpec {
     LensSpec {
         slot: Some(Slot::Optics),
+        ready: true,
         ..LensSpec::planned(key, needs)
     }
 }
 
-/// 这一组各项的说明。接上实现后把那一项的 `ready` 改成真。
+/// 这一组各项的说明。
 pub const SPECS: [LensSpec; 8] = [
     LensSpec {
         on: |s| s.optics.flare > 0.,
