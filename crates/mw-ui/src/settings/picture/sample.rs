@@ -34,7 +34,7 @@ pub struct PackInfo {
 pub const SAMPLE_PACKS: [PackInfo; 5] = [
     PackInfo {
         key: BUILTIN_PACK,
-        name: "标准光影",
+        name: "Standard",
         installed: true,
         tiers: &ShaderTier::ALL,
         unavailable: &[
@@ -44,7 +44,7 @@ pub const SAMPLE_PACKS: [PackInfo; 5] = [
     },
     PackInfo {
         key: "local:shore-a",
-        name: "海岸",
+        name: "Shore",
         installed: true,
         tiers: &[ShaderTier::Low, ShaderTier::High],
         unavailable: &[
@@ -54,21 +54,21 @@ pub const SAMPLE_PACKS: [PackInfo; 5] = [
     },
     PackInfo {
         key: "local:shore-b",
-        name: "海岸",
+        name: "Shore",
         installed: true,
         tiers: &ShaderTier::ALL,
         unavailable: &[],
     },
     PackInfo {
         key: "local:standard",
-        name: "标准光影",
+        name: "Standard",
         installed: true,
         tiers: &[ShaderTier::Medium],
         unavailable: &[],
     },
     PackInfo {
         key: "local:gone",
-        name: "暮色",
+        name: "Dusk",
         installed: false,
         tiers: &[],
         unavailable: &[],
