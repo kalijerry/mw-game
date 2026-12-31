@@ -37,6 +37,7 @@ pub fn shoot(
     }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
     gpu.set_depth_blur(super::super::depth_blur());
+    super::super::optics::apply(&mut gpu)?;
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,

@@ -12,6 +12,7 @@
 //! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
 //! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`；
+//! `MW_OPTICS=all` 或 `flare,ghosts:0.5` 打开高级镜头，见 `optics`。
 //! `MW_TRIAL` 在功能试玩场景里拍，见 `trial`。
 
 #[cfg(feature = "factory")]
@@ -35,6 +36,7 @@ mod line;
 mod machines;
 mod mirror;
 mod mobs;
+mod optics;
 mod rigs;
 mod ring;
 mod rooms;
@@ -140,6 +142,7 @@ pub fn run(
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     gpu.set_glow(env::var_os("MW_GLOW").is_some())?;
     gpu.set_depth_blur(depth_blur());
+    optics::apply(&mut gpu)?;
     // 缺省只加载一小圈，拍得快；MW_VIEW 换成游戏里的视距和细节距离。
     let view: Option<Vec<i32>> = env::var("MW_VIEW")
         .ok()

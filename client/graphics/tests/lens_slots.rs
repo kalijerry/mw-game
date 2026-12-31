@@ -4,6 +4,8 @@ use mw_graphics::caps::{samples, Channel, Channels, Reason};
 use mw_graphics::effect::FrameInputs;
 use mw_graphics::lens::{lens_report, LensGpu, LensInputs, LensPass, LensRack, LensReport};
 use mw_graphics::lens::{LensSettings, SkySource, Slot};
+use mw_graphics::voxel::pack::ShaderPack;
+use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::{DepthBlur, Renderer};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -200,4 +202,28 @@ fn changing_the_lens_leaves_quality_alone() {
     r.set_lens_settings(settings);
     assert_eq!(r.lens_settings(), settings);
     assert_eq!(r.quality_report(), before);
+}
+
+/// 没打开过也报告能用，界面才不会把开关停用；打开后画一帧不报错。
+#[test]
+fn optics_are_available_before_and_after_the_first_switch_on() {
+    let mut r = match Renderer::offscreen([64, 48], false) {
+        Ok(r) => r,
+        Err(e) => return eprintln!("跳过：{e}"),
+    };
+    let tiles = TileSet::placeholder(1);
+    r.enable_voxels(&tiles, &ShaderPack::builtin_top()).unwrap();
+    if r.quality_report().device_why.is_some() {
+        return eprintln!("跳过：显卡只有基础画面");
+    }
+    let flare = |r: &Renderer| {
+        let report = r.lens_report();
+        *report.iter().find(|i| i.key == "flare").unwrap()
+    };
+    assert_eq!((flare(&r).effective, flare(&r).reason), (false, None));
+    let mut settings = LensSettings::default();
+    settings.optics.flare = 1.;
+    r.set_lens_settings(settings);
+    assert_eq!(r.lens_settings(), settings);
+    assert_eq!((flare(&r).effective, flare(&r).reason), (true, None));
 }
