@@ -16,8 +16,8 @@ const fn optics(i: LensItem) -> Cell {
 }
 
 const QUALITY_CELLS: &[Cell] = &[
-    Cell::Pic(Pic::Back),
     Cell::Field(Field::Shaders),
+    Cell::Pic(Pic::Back),
     Cell::Pic(Pic::Apply),
     Cell::Pic(Pic::Undo),
     item(QualityItem::Shadows),
