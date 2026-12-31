@@ -188,7 +188,12 @@ fn the_renderer_reports_what_is_really_installed() {
     let own = Request::preset(Tier::Top).with(Item::Shadows, Level::Low);
     r.set_quality_request(Some(own));
     assert_eq!(r.quality_request(), own);
-    // 阴影还不能单独调，如实说固定在最高。
-    assert_eq!(r.quality_level(Item::Shadows), Level::Top);
-    assert!(r.quality_report().get(Item::Shadows).reason.is_some());
+    // 只记账还没装上时，不能说已经在用。
+    let shadows = |r: &Renderer| *r.quality_report().get(Item::Shadows);
+    assert_eq!(shadows(&r).effective, Level::Low);
+    assert_eq!(shadows(&r).reason, Some(Reason::NotRunning));
+    assert_eq!(r.apply_scene_quality(), Ok(true));
+    assert_eq!(shadows(&r).used, Some(Level::Low));
+    assert_eq!(shadows(&r).reason, None);
+    assert_eq!(r.apply_scene_quality(), Ok(false), "没有变化时不重编");
 }

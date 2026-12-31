@@ -83,6 +83,15 @@ fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
         .create_view(&TextureViewDescriptor::default())
 }
 
+/// 近处、远处两张阴影图。没有远处那张时用一个纹素占位。
+pub(super) fn maps(device: &Device, size: u32, has_far: bool) -> [TextureView; 2] {
+    let far_size = if has_far { FAR.0 } else { 1 };
+    [
+        depth_map(device, "voxel shadow map", size),
+        depth_map(device, "voxel far shadow map", far_size),
+    ]
+}
+
 /// Depth textures and the group that samples them. `has_far` 时另建远处那张。
 pub(super) fn create(
     device: &Device,
@@ -91,9 +100,7 @@ pub(super) fn create(
     has_far: bool,
     clouds: Clouds,
 ) -> Shadow {
-    let view = depth_map(device, "voxel shadow map", size);
-    let far_size = if has_far { FAR.0 } else { 1 };
-    let far_view = depth_map(device, "voxel far shadow map", far_size);
+    let [view, far_view] = maps(device, size, has_far);
     let sampler = device.create_sampler(&SamplerDescriptor {
         mag_filter: FilterMode::Linear,
         min_filter: FilterMode::Linear,
@@ -157,6 +164,20 @@ impl Shadow {
             Some(mixed) => mixed.each_ref(),
             None => [&self.view, &self.far_view],
         }
+    }
+
+    /// 换上新尺寸的两张图，云图和灯影留着。新图是空的，调用方要让缓存重画。
+    pub(super) fn refit(
+        &mut self,
+        device: &Device,
+        layout: &BindGroupLayout,
+        [view, far_view]: [TextureView; 2],
+        ((size, radius), has_far): ((u32, f32), bool),
+    ) {
+        (self.view, self.far_view) = (view, far_view);
+        (self.still, self.mixed) = (None, None);
+        (self.size, self.radius, self.has_far) = (size, radius, has_far);
+        self.rebind(device, layout);
     }
 
     /// 开关会动部分的两张图。返回是否变了；变了要重建绑定，新图还是空的。
@@ -242,10 +263,11 @@ impl super::pipeline_set::Layouts {
         queue: &Queue,
         pack: &super::pack::ShaderPack,
     ) -> Option<Shadow> {
-        let area = pack.tier.shadow_map()?;
+        let area = pack.scene.shadow_map()?;
         let caps = pack.caps();
         let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
-        let mut shadow = create(device, &self.shadow, area, caps.far_shadow, clouds);
+        let has_far = caps.far_shadow && pack.scene.casts_sun();
+        let mut shadow = create(device, &self.shadow, area, has_far, clouds);
         let lamps = || super::lamp_maps::LampMaps::new(device, &self.lamps);
         shadow.lamps = caps.deferred.then(lamps);
         Some(shadow)

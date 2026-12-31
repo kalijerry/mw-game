@@ -16,6 +16,7 @@
 //! 合批的生物只有内置着色器会画（`creature_vs` 等）；用资源包的着色器时生物改走动态模型那条路，包不用管。
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
+use super::scene_quality::Scene;
 use std::path::Path;
 macro_rules! forward_with {
     ($sampling:literal) => {
@@ -149,15 +150,6 @@ impl Tier {
     pub fn layered(self) -> bool {
         self != Self::Baseline
     }
-
-    /// 阴影图的边长（纹素）和覆盖半径（格）；基础档没有阴影图。
-    pub fn shadow_map(self) -> Option<(u32, f32)> {
-        match self {
-            Self::Baseline => None,
-            Self::Low => Some((1024, 48.)),
-            Self::Medium | Self::High | Self::Top => Some((2048, super::shadow::RADIUS)),
-        }
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -168,6 +160,7 @@ pub struct ShaderPack {
     pub origin: String,
     /// 只有随程序带的着色器能启用额外的渲染功能。
     builtin: Option<Caps>,
+    pub(super) scene: Scene,
 }
 /// 着色器包用到的渲染器功能。资源包自带的着色器不认识这些功能，一律没有。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -208,6 +201,7 @@ impl ShaderPack {
                 fast_raster: true,
                 ..Caps::default()
             }),
+            scene: Scene::preset(Tier::Baseline),
         }
     }
 
@@ -255,6 +249,7 @@ impl ShaderPack {
             tier,
             origin: origin.into(),
             builtin: Some(caps),
+            scene: Scene::preset(tier),
         }
     }
 
@@ -280,6 +275,7 @@ impl ShaderPack {
                     tier,
                     origin: format!("{}/{name}", dir.display()),
                     builtin: None,
+                    scene: Scene::preset(tier),
                 };
             }
         }
