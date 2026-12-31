@@ -9,9 +9,9 @@ use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, Coord, Registry, AIR};
 use std::collections::BTreeSet;
 
 pub(super) struct GrowHost {
-    world: World,
-    reg: Registry,
-    water: BlockId,
+    pub(super) world: World,
+    pub(super) reg: Registry,
+    pub(super) water: BlockId,
 }
 
 impl GrowHost {
@@ -129,7 +129,7 @@ impl GrowHost {
         Self { world, reg, water }
     }
 
-    fn id(&self, name: &str) -> BlockId {
+    pub(super) fn id(&self, name: &str) -> BlockId {
         self.reg
             .lookup(name)
             .unwrap_or_else(|| panic!("missing {name}"))
@@ -139,7 +139,7 @@ impl GrowHost {
         self.world.set_block(bp(p), self.id(name));
     }
 
-    fn name_at(&self, p: Pos) -> Option<&str> {
+    pub(super) fn name_at(&self, p: Pos) -> Option<&str> {
         let id = self.world.block(bp(p))?;
         self.reg.def(id).map(|d| d.name.as_str())
     }

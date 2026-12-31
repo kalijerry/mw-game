@@ -93,6 +93,9 @@ fn sync_rule_effect(st: &mut AuthorityState, rule: &str, value: RuleValue) -> Re
         ("doWeatherCycle", RuleValue::Bool(on)) => {
             st.wildlife.set_weather_cycle(on);
         }
+        ("randomTickSpeed", RuleValue::Int(speed)) => {
+            st.set_random_tick_speed(speed);
+        }
         ("locatorBar", _) => {
             st.notify_players_changed();
         }

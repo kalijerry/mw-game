@@ -61,12 +61,13 @@ impl Wildlife {
         self.weather_cycle = on;
     }
 
-    /// 开服或规则重载后，将与环境域相关的规则同步进运行态。
+    /// 开服或规则重载后，将与环境域和随机刻相关的规则同步进运行态。
     pub(in crate::authority) fn apply_gamerules(
         &mut self,
         rules: &mw_cheats::Gamerules,
     ) -> Result<()> {
         self.set_weather_cycle(rules.do_weather_cycle);
+        self.set_random_tick_speed(rules.random_tick_speed);
         self.set_daylight_cycle(rules.do_daylight_cycle)
     }
 }

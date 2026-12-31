@@ -195,7 +195,7 @@ pub(crate) fn tick_wild_plant(cells: &mut Cells<'_>, pos: BlockPos, name: &str, 
         }
         "base:trunk_fungus" if roll % 6 == 0 => {
             let dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-            let (dx, dz) = dirs[(roll as usize) % 4];
+            let (dx, dz) = dirs[((roll >> 8) as usize) % 4];
             let target = BlockPos::new(
                 pos.x.saturating_add(coord(dx)),
                 pos.y,

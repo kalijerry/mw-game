@@ -142,21 +142,36 @@ fn boost_kelp(cells: &mut Cells<'_>, pos: BlockPos) -> bool {
     let Some(kelp) = reg.lookup("base:flora_kelp") else {
         return false;
     };
-    let mut top = pos;
+    let mut base = pos;
     for _ in 0..MAX_KELP_HEIGHT {
+        let down = BlockPos::new(base.x, base.y.saturating_sub(1), base.z);
+        if cells.block(down) == Some(kelp) {
+            base = down;
+        } else {
+            break;
+        }
+    }
+    let mut top = base;
+    let mut height = 1;
+    while height < MAX_KELP_HEIGHT {
         let up = BlockPos::new(top.x, top.y.saturating_add(1), top.z);
         if cells.block(up) == Some(kelp) {
             top = up;
+            height += 1;
         } else {
             break;
         }
     }
     let mut grew = false;
     for _ in 0..2 {
+        if height >= MAX_KELP_HEIGHT {
+            break;
+        }
         let up = BlockPos::new(top.x, top.y.saturating_add(1), top.z);
         if cells.block(up).is_some_and(|b| is_water(reg, b)) {
             grew |= cells.set(up, kelp);
             top = up;
+            height += 1;
         } else {
             break;
         }
