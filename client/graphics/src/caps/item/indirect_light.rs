@@ -9,7 +9,7 @@ pub(super) const SPEC: Spec = Spec {
     switch: false,
     preset: TRACED,
     needs: Channels::of(&[Channel::Geometry, Channel::VoxelGrid]),
-    ready: Ready::WithTier,
+    ready: Ready::Alone,
     lite: Level::Off,
     cost: "体素网格（和反射、灯影共用）、探针贴图和每帧固定条数的射线",
     running,

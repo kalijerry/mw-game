@@ -44,8 +44,8 @@ impl LightDiagnostic {
             Self::VoxelReflections => patch_body(
                 original,
                 "mirrored",
-                "let check_trace = tracing.steps > 0.",
-                "let check_trace = false && tracing.steps > 0.",
+                "let check_trace = mirrors()",
+                "let check_trace = false && mirrors()",
             ),
         }
     }

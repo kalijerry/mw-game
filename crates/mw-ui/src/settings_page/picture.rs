@@ -1,7 +1,9 @@
 //! 画质与镜头子页：控件清单、读写设置值、禁用原因和撤销基准。只改设置值，应用到画面由桌面做。
 
-use crate::settings::picture::{LensItem, PictureSnapshot, QualityItem};
-use crate::settings::{GroundCover, ParticleDensity, Settings};
+use crate::settings::picture::{
+    LensItem, PictureSnapshot, QualityItem, QualityLevel, BUILTIN_PACK,
+};
+use crate::settings::{GroundCover, ParticleDensity, Settings, ShaderTier};
 
 /// 子页。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,8 +70,6 @@ pub enum Pic {
 /// 一项画质用不了单独调节的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemLock {
-    /// 暂时只能跟着档位走。
-    FollowsTier,
     /// 游戏还没做好。
     NotReady,
     /// 当前光影包没有。
@@ -77,13 +77,6 @@ pub enum ItemLock {
     /// 当前设备做不到。
     DeviceLacks,
 }
-
-/// 当前版本固有的限制，和渲染端的能力清单一致。
-const BUILD_LOCKS: [(QualityItem, ItemLock); 3] = [
-    (QualityItem::VoxelReflection, ItemLock::FollowsTier),
-    (QualityItem::LampShadows, ItemLock::FollowsTier),
-    (QualityItem::IndirectLight, ItemLock::FollowsTier),
-];
 
 /// 撤销基准。植被和粒子不在画面快照里，单独记。
 #[derive(Clone, Debug)]
@@ -143,17 +136,38 @@ impl PictureState {
     pub(super) fn item_lock(&self, i: QualityItem) -> Option<ItemLock> {
         self.lacks
             .iter()
-            .chain(BUILD_LOCKS.iter())
             .find(|(x, _)| *x == i)
             .map(|(_, why)| *why)
     }
 }
 
+/// 自带光影的低、标准档走轻量画法。
+fn lite(s: &Settings) -> bool {
+    s.shader_pack == BUILTIN_PACK && matches!(s.shaders, ShaderTier::Low | ShaderTier::Medium)
+}
+
+/// 轻量画法里这一项最高到哪一级。和渲染端的能力清单一致。
+fn lite_limit(i: QualityItem) -> QualityLevel {
+    use QualityItem as I;
+    match i {
+        I::Shadows | I::CloudsFog | I::Water => QualityLevel::Medium,
+        _ => QualityLevel::Off,
+    }
+}
+
+/// 能调但要说明的情况：选的级别超过了轻量画法的上限。
+pub(super) fn note_key(pic: Pic, s: &Settings) -> Option<&'static str> {
+    let Pic::Item(i) = pic else {
+        return None;
+    };
+    (lite(s) && s.quality_level(i) > lite_limit(i)).then_some("picture.status.lite_cap")
+}
+
 /// 控件用不了时的原因键。存着的选择照常显示，不改写。
 pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&'static str> {
     match pic {
+        Pic::Item(i) if lite(s) && lite_limit(i) == QualityLevel::Off => Some("picture.lock.lite"),
         Pic::Item(i) => state.item_lock(i).map(|why| match why {
-            ItemLock::FollowsTier => "picture.lock.follows_tier",
             ItemLock::NotReady => "picture.lock.not_ready",
             ItemLock::PackLacks => "picture.lock.pack_lacks",
             ItemLock::DeviceLacks => "picture.lock.device_lacks",

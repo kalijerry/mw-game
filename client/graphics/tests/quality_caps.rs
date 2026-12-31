@@ -135,11 +135,11 @@ fn an_adjustable_pack_goes_down_freely_and_up_to_its_limit() {
 
 #[test]
 fn missing_channels_and_bad_claims_are_explained() {
-    // 不追踪光线的画法固定在关，不会因为玩家要了就说开着。
-    let mut plain = samples::layered_without_rays();
+    // 不追踪光线的画法停在关，不会因为玩家要了就说开着。
+    let mut plain = samples::lite(Tier::Medium);
     plain.request = plain.request.with(Item::VoxelReflection, Level::High);
     let r = *plain.report().get(Item::VoxelReflection);
-    let off = Some(Reason::Fixed(Level::Off));
+    let off = Some(Reason::Pack(Channel::Geometry));
     assert_eq!((r.effective, r.reason), (Level::Off, off));
 
     let outside = samples::external_linear_and_depth().report();
@@ -214,6 +214,15 @@ fn the_renderer_reports_what_is_really_installed() {
     assert_eq!(used(&r), Some(Level::Off));
     r.voxels().unwrap().0.set_held_lights([lamp()]);
     assert_eq!(used(&r), Some(Level::Top));
+    // 反射和灯影各自要网格，谁开着就留着，最后一个关掉才撤。
+    let off = Request::preset(Tier::Low);
+    for item in [Item::VoxelReflection, Item::LampShadows] {
+        r.set_quality_request(Some(off.with(item, Level::High)));
+        assert!(r.grid_writer().is_some(), "{item:?}");
+        assert_eq!(r.quality_report().get(item).used, Some(Level::High));
+        r.set_quality_request(Some(off));
+        assert!(r.grid_writer().is_none(), "{item:?}");
+    }
     let own = Request::preset(Tier::Top).with(Item::Shadows, Level::Low);
     r.set_quality_request(Some(own));
     assert_eq!(r.quality_request(), own);

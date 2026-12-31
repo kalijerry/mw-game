@@ -1,5 +1,6 @@
 //! 渲染器持有的那一份网格：要用时才建，装配入口经 [`GridWriter`] 写入。
 use super::{Material, ShapeBox, Tracing, UploadStats, VoxelGrid, CELLS};
+use crate::caps::Item;
 use crate::origin::Origin;
 use crate::voxel::VoxelRenderer;
 use crate::Renderer;
@@ -124,15 +125,20 @@ impl Renderer {
     }
 
     /// 倒影在体素网格里找多远、多细。步数为 0 时不找，也不建网格。
-    /// `None` 按光影档位。
+    /// `None` 按画质请求里体素反射和灯光遮挡两项。
     pub fn set_tracing(&mut self, tracing: impl Into<Option<Tracing>>) {
         self.tracing = tracing.into();
     }
 
     /// 现在用的步进参数。
     pub(crate) fn tracing(&self) -> Tracing {
-        let tier = || self.voxel.as_ref().map(|v| v.tier().detail().tracing);
-        self.tracing.or_else(tier).unwrap_or(Tracing::OFF)
+        let asked = || {
+            let items = [Item::VoxelReflection, Item::LampShadows];
+            let [mirror, lamps] = items.map(|item| self.quality_level(item));
+            Tracing::composed(mirror, lamps)
+        };
+        let own = || self.voxel.as_ref().map(|_| asked());
+        self.tracing.or_else(own).unwrap_or(Tracing::OFF)
     }
 }
 

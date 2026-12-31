@@ -5,11 +5,12 @@ struct Tracing {
     reach: f32,
     rough: f32, // 更粗糙的面不找
     turn: f32,  // 第几组方向，0 不散开
-    rays: f32,
+    rays: f32, // 0 时不映倒影，只给灯查遮挡
     lamps: f32, // 没有阴影图的灯，每个像素最多给几盏查遮挡
     stable_reflection: f32, // 静止场景的实验性反射采样调度
 }
 @group(1) @binding(6) var<uniform> tracing: Tracing;
+fn mirrors() -> bool { return tracing.steps > 0. && tracing.rays > 0.; }
 @group(1) @binding(7) var<storage, read> grid_slots: array<GridSlot>;
 @group(1) @binding(8) var<storage, read> grid_cells: array<u32>;
 @group(1) @binding(9) var<storage, read> grid_materials: array<vec4<u32>>;

@@ -95,7 +95,7 @@ impl Renderer {
                     v.poll_visibility(&s.device);
                     v.prepare_clear(&s.device, read);
                     v.water_grid(self.grid.as_ref());
-                    v.prepare_movers(eye, tracing.steps > 0);
+                    v.prepare_movers(eye, tracing.reflects());
                     v.prepare_water(&s.device, encoder, read, view, eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");

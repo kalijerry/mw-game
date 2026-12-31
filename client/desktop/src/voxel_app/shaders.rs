@@ -218,7 +218,7 @@ impl Play {
 
     /// 按过 F3+J 后写明全局光照现在开没开。
     pub(super) fn tell_light_flip(&mut self) {
-        let setting = self.vui.ui.ui.settings.global_light;
+        let setting = crate::global_light::wanted(&self.vui.ui.ui.settings);
         let Some(gpu) = self.gpu.as_wgpu_mut() else {
             return;
         };

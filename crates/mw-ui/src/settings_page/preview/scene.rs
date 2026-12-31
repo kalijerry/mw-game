@@ -1,6 +1,7 @@
 //! 固定机位的河岸示意图，只使用设置页的绘制命令。
 
 use crate::draw::{Color, Corners, DrawList, GradientDir, Rect};
+use crate::settings::picture::{QualityItem, QualityLevel};
 use crate::settings::{Field, GroundCover, ParticleDensity, Settings, ShaderTier};
 
 #[derive(Clone, Copy)]
@@ -29,7 +30,7 @@ impl Scene {
         Self {
             tier: s.shaders,
             glow: s.glow && s.shaders.needs_smoothing(),
-            bounce: s.global_light && matches!(s.shaders, ShaderTier::High | ShaderTier::Top),
+            bounce: s.quality_level(QualityItem::IndirectLight) != QualityLevel::Off,
             fog: s.improved_fog,
             blur: s.shaders == ShaderTier::Top && s.shows_depth_blur(),
             cover: s.shown_cover(),
