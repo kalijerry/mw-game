@@ -6,6 +6,8 @@ import re
 import stat
 from tempfile import TemporaryDirectory
 
+from .progress import counted
+
 _STUBS = (b'mw-world-save 2\nlayout manifest\n', b'mw-world-save 3\nlayout manifest\n')
 _IMMUTABLE = re.compile(r'(?:r\.-?[0-9]+\.-?[0-9]+\.-?[0-9]+\.[0-9]+\.mwr|'
                         r'city\.-?[0-9]+\.-?[0-9]+\.mwc)\Z')
@@ -50,11 +52,10 @@ def deduplicate_worlds(stage, hashes):
     if not (_generational(base) and _generational(world)):
         return 0, 0
     count, size = 0, 0
+    candidates = [(name, expected) for name, expected in hashes.items() if _IMMUTABLE.fullmatch(name)]
     with TemporaryDirectory(prefix='.region-links-', dir=stage) as temp:
         candidate = Path(temp) / 'region'
-        for name, expected in hashes.items():
-            if not _IMMUTABLE.fullmatch(name):
-                continue
+        for name, expected in counted(candidates, len(candidates), '核对只读区域', 65, 65):
             source, dest = base / name, world / name
             if _link_like(source) or _link_like(dest) or not source.is_file():
                 continue
