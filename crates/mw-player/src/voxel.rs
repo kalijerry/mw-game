@@ -91,6 +91,18 @@ pub trait Bend {
 pub trait VoxelView {
     fn medium(&self, cell: CellVec) -> Medium;
 
+    /// 附着空间锚点在第 `tick`、`tick + 1` 步的外层样本。
+    /// 宿主核对局部格仍在后用 [`mw_physics::pendulum::space_anchor`] 换算。
+    /// 空间或锚点消失时返回 `None`，身体会安全解绳。
+    fn rope_anchors(
+        &self,
+        _key: u32,
+        _local: DVec3,
+        _tick: u64,
+    ) -> Option<[mw_physics::InertialState; 2]> {
+        None
+    }
+
     /// 踩在这一格上的手感。
     fn surface(&self, _cell: CellVec) -> Surface {
         Surface::Plain
