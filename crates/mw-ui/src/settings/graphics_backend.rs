@@ -76,11 +76,15 @@ impl GraphicsBackend {
 }
 
 impl Settings {
+    pub(crate) fn native_pipeline_active(&self) -> bool {
+        self.active_backend.as_deref().map(str::trim) == Some("Vulkan (native)")
+    }
+
     /// 分组标题只显示已初始化的图形接口，不能由下一次启动的偏好推断。
     pub(crate) fn active_backend_label(&self) -> Option<String> {
         let backend = match self.active_backend.as_deref()?.trim() {
             "" => return None,
-            "Vulkan (native)" => tr("settings.val.backend_native_pipeline"),
+            "Vulkan (native)" => tr("settings.backend.native_pipeline"),
             "Metal (native)" => tr("settings.val.backend_native_metal"),
             "Metal (wgpu)" => tr("settings.backend.wgpu_metal"),
             name => name.to_owned(),
