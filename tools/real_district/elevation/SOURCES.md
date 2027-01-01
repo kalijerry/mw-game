@@ -6,6 +6,8 @@ FR `fr_topography` — © Institut national de l’information géographique et 
 
 FR `fr_apur` — © Atelier parisien d’urbanisme (Apur), Emprises bâties (Paris). 采用公开建筑轮廓的 `H_MED`，即航测地表与地面相减后得到的屋面中位相对高度。快照日期见离线核对报告。保留数据署名与 ODbL 许可。[数据集](https://www.apur.org/fr/open-data-cartes/open-data/emprises-baties-paris-metropole-une-lecture-tissu-urbain) · [字段与测绘说明](https://www.apur.org/open_data/EMPRISE_BATIE_OD.pdf) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 
+FR `fr_ign_lidar_hd` — © Institut national de l’information géographique et forestière (IGN), MNH LiDAR HD. 巴黎选区的航测为 2023 年 3 月，栅格发行日期为 2025 年 6 月 6 日。由地表及地面栅格相减后发布半米相对高度，用于估算主体屋面。[数据集](https://www.data.gouv.fr/datasets/mnh-lidar-hd) · [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+
 DE `de_city_roof_heights` — Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin, Geoportal Berlin, Gebäudehöhen (Umweltatlas) 2022。建筑轮廓与屋脊高度经离线筛选。[数据集](https://gdi.berlin.de/geonetwork/srv/api/records/d8b0505d-f1a8-433b-a8e0-867f106cecb3) · [Datenlizenz Deutschland Zero 2.0](https://www.govdata.de/dl-de/zero-2-0)
 
 US `us_city_footprints` — New York City Office of Technology and Innovation, Building Footprints，查询快照日期见离线核对报告。建筑轮廓与屋顶离地高度经离线筛选，英尺转换为米。[数据集](https://data.cityofnewyork.us/City-Government/Building-Footprints/5zhs-2jue/about_data) · [开放数据发布政策](https://www.nyc.gov/content/dam/nycgov/opendata/downloads/open-data-coordinators/NYC_OpenData_TechnicalStandardsManual.pdf#page=6)

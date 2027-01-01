@@ -36,6 +36,13 @@ def fetch_sources(args):
         fetch_paris(args.cache, slug)
 
 
+def fetch_paris_lidar(args):
+    from .paris_lidar import fetch
+
+    for slug in args.slugs:
+        fetch(args.cache, slug, catalog.load(slug)['center'])
+
+
 def show_lidar_tiles(args):
     fetch_indices(args.cache)
     for slug in args.slugs:
@@ -100,9 +107,15 @@ def recheck(args):
                    for row in prior['buildings'] if row['method'] == 'footprint_width'}
         if pending != {key: (row['fingerprint'], row['height_m']) for key, row in expected.items()}:
             raise ValueError(f'待核轮廓与上一轮审计不符 {slug}')
-        added, attempt = {}, {}
+        added, attempt, second_attempt = {}, {}, {}
         if slug in PARIS and args.paris:
             added, attempt = review_paris(args.paris, slug, spec['center'], data['buildings'], prior)
+        if slug in PARIS and args.paris_lidar:
+            from .paris_lidar import review_lidar as review_paris_lidar
+
+            roof, second_attempt = review_paris_lidar(
+                args.paris_lidar, slug, spec['center'], data['buildings'], prior)
+            added = roof | added
         if (slug in HK_SITES and args.hk_lidar
                 and (args.hk_lidar / f'{slug}-cedd.json').is_file()):
             from .hk_levels import corroborate
@@ -117,16 +130,23 @@ def recheck(args):
                            snapshot_sha256=attempt.get('snapshot_sha256'),
                            retrieved_utc=attempt.get('retrieved_utc'),
                            cadastre_sha256=attempt.get('cadastre_sha256'),
-                           plots={key: audit_row(row, added.get(key), attempt.get('plots', {}).get(key))
+                           lidar_control=second_attempt.get('control'),
+                           lidar_snapshot_sha256=second_attempt.get('snapshot_sha256'),
+                           lidar_retrieved_utc=second_attempt.get('retrieved_utc'),
+                           plots={key: audit_row(row, added.get(key), attempt.get('plots', {}).get(key),
+                                                 second_attempt.get('plots', {}).get(key))
                                   for key, row in expected.items()})
     save(args.output / 'recheck.json', dict(baseline_sha256=file_hash(args.baseline), sites=audit))
     export_csv(args.output / 'recheck.csv', audit)
 
 
-def audit_row(prior, correction, attempt):
+def audit_row(prior, correction, attempt, second_attempt):
+    selected = attempt or second_attempt or dict(reason='no_new_verified_source')
+    if second_attempt and correction and correction['reference'].startswith('fr_ign_lidar_hd@'):
+        selected = second_attempt
     return dict(prior, status='accepted' if correction else 'retained',
                 new_height_m=max(3, round(correction['height_m'])) if correction else prior['height_m'],
-                correction=correction, attempt=attempt or dict(reason='no_new_verified_source'))
+                correction=correction, attempt=selected, paris_lidar_check=second_attempt)
 
 
 def export_csv(path, audit):
@@ -157,6 +177,10 @@ def main():
     fetch.add_argument('cache', type=Path)
     fetch.add_argument('slugs', nargs='+', choices=sorted(PARIS))
     fetch.set_defaults(run=fetch_sources)
+    paris_lidar = commands.add_parser('fetch-paris-lidar', help='锁定巴黎半米相对高度栅格')
+    paris_lidar.add_argument('cache', type=Path)
+    paris_lidar.add_argument('slugs', nargs='+', choices=sorted(PARIS))
+    paris_lidar.set_defaults(run=fetch_paris_lidar)
     for name, help_text, action in (
             ('list-lidar', '更新瓦片索引并列出官方瓦片下载地址', show_lidar_tiles),
             ('lock-lidar', '锁定已下载的激光雷达档案', lock_lidar)):
@@ -168,6 +192,7 @@ def main():
     for option in ('baseline', 'previous-work', 'tiles', 'output'):
         run.add_argument(f'--{option}', type=Path, required=True)
     run.add_argument('--paris', type=Path)
+    run.add_argument('--paris-lidar', type=Path)
     run.add_argument('--hk-lidar', type=Path)
     run.add_argument('--hk-cadastre', type=Path)
     run.set_defaults(run=recheck)
