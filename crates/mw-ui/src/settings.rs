@@ -40,7 +40,9 @@ pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
-pub use picture::{CameraPrefs, LensPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides};
+pub use picture::{
+    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides,
+};
 pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
 pub use sim_distance::{
@@ -109,6 +111,8 @@ pub struct Settings {
     pub camera: CameraPrefs,
     /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
     pub optics: OpticalLensPrefs,
+    /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
+    pub look: LookPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
     pub graphics_backend: GraphicsBackend,
     /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
@@ -236,6 +240,7 @@ impl Default for Settings {
             lens: LensPrefs::default(),
             camera: CameraPrefs::default(),
             optics: OpticalLensPrefs::default(),
+            look: LookPrefs::default(),
             graphics_backend: GraphicsBackend::Auto,
             active_backend: None,
             backend_override: false,

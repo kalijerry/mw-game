@@ -22,6 +22,7 @@ mod picture_blur;
 mod picture_camera;
 mod picture_cells;
 mod picture_cinema;
+mod picture_look;
 mod picture_optics;
 mod picture_run;
 mod picture_ui;
@@ -35,6 +36,8 @@ mod tabs;
 mod picture_camera_tests;
 #[cfg(test)]
 mod picture_cinema_tests;
+#[cfg(test)]
+mod picture_look_tests;
 #[cfg(test)]
 mod picture_optics_tests;
 #[cfg(test)]

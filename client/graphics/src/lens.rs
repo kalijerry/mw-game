@@ -20,6 +20,10 @@ mod report;
 mod slots;
 
 pub use crate::optics::Optics;
+pub use crate::post::look::{
+    CubeLut, CubeLutError, HdrMode, LookParams, LookPreset, LookPresetId, LookSettings,
+    MAX_LUT_BYTES, MAX_LUT_DIM, PRESETS as LOOK_PRESETS,
+};
 pub use basic::{Basic, Metering, SPECS};
 pub use bokeh::Bokeh;
 pub use inputs::{LensGpu, LensInputs, SkySource};
@@ -39,6 +43,8 @@ pub struct LensSettings {
     pub optical: crate::optics::OpticalLens,
     /// 光圈形状与离焦透射率，光学镜头开启时生效。
     pub bokeh: Bokeh,
+    /// 独立画面风格（Look）、浦肯野暗视偏移、雾化泛光、HDR/CAS/颗粒与 LUT 强度。
+    pub look: LookSettings,
     /// 镜头质量，只改采样成本，不改强度。
     pub quality: Level,
 }
@@ -50,6 +56,7 @@ impl Default for LensSettings {
             optics: Optics::default(),
             optical: crate::optics::OpticalLens::default(),
             bokeh: Bokeh::default(),
+            look: LookSettings::default(),
             quality: Level::Top,
         }
     }

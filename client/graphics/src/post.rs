@@ -6,6 +6,7 @@ use crate::targets::{self, WIDE};
 use wgpu::*;
 
 pub(crate) mod blur;
+pub(crate) mod look;
 mod parts;
 pub(crate) mod warp;
 pub(crate) use parts::fill;
@@ -69,6 +70,7 @@ struct Glow {
 }
 
 pub struct Post {
+    window: TextureFormat,
     layout: BindGroupLayout,
     sampler: Sampler,
     look: Buffer,
@@ -85,10 +87,18 @@ pub struct Post {
     adapted: bool,
     /// 这个世界测过光没有，曝光锁定时据此保持原值。
     measured: bool,
+    last_look: Look,
+    last_gain: f32,
+    saved_lut: Option<look::CubeLut>,
+    lut_dirty: bool,
+    lut_revision: u64,
+    extra_glow: bool,
     /// 景深，打开时才建。
     pub(crate) blur: Option<blur::Blur>,
     /// 光学镜头畸变/鱼眼/TAA 重建，启用光学镜头时才建。
     pub(crate) warp: Option<warp::Warp>,
+    /// 画面风格与 3D LUT 增强合成，非中性时才建。
+    pub(crate) look_pass: Option<look::LookPass>,
 }
 
 pub(crate) const SOURCE: &str = concat!(
@@ -159,6 +169,7 @@ impl Post {
         let exposure = one("exposure", EXPOSURE);
         init_exposure(queue, &exposure);
         Self {
+            window,
             sampler: device.create_sampler(&SamplerDescriptor {
                 mag_filter: FilterMode::Linear,
                 min_filter: FilterMode::Linear,
@@ -181,10 +192,40 @@ impl Post {
             glow: None,
             adapted: false,
             measured: false,
+            last_look: Look::default(),
+            last_gain: 1.0,
+            saved_lut: None,
+            lut_dirty: false,
+            lut_revision: 0,
+            extra_glow: false,
             blur: None,
             warp: None,
+            look_pass: None,
             layout,
         }
+    }
+
+    /// 缓存 3D LUT；在下一帧需要 `LookPass` 时按需上传，`None` 恢复单位表。
+    #[cfg(test)]
+    pub fn set_cube_lut(&mut self, lut: Option<look::CubeLut>) {
+        if lut.is_none() && self.saved_lut.is_none() {
+            return;
+        }
+        self.saved_lut = lut;
+        self.lut_dirty = true;
+        self.lut_revision = self.lut_revision.wrapping_add(1);
+    }
+
+    pub(crate) fn sync_cube_lut(&mut self, rev: u64, lut: Option<&look::CubeLut>) {
+        if self.lut_revision != rev {
+            self.saved_lut = lut.cloned();
+            self.lut_dirty = true;
+            self.lut_revision = rev;
+        }
+    }
+
+    pub(crate) fn set_extra_glow(&mut self, on: bool) {
+        self.extra_glow = on;
     }
 
     /// 1×1 的曝光值。超分读上一帧的就够。

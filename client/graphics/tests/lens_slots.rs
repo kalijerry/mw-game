@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use wgpu::*;
 
-const KEYS: [&str; 21] = [
+const KEYS: [&str; 22] = [
     "exposure_compensation",
     "glow_strength",
     "depth_of_field",
@@ -23,6 +23,7 @@ const KEYS: [&str; 21] = [
     "camera_metering",
     "camera_nd_filter",
     "camera_cpl_filter",
+    "look_style",
     "flare",
     "ghosts",
     "light_spots",

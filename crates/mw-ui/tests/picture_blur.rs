@@ -38,7 +38,7 @@ fn bokeh_controls_follow_the_lens_without_changing_quality() {
     let before = menu.settings.shaders;
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
-    press(&mut menu, Key::Down, 7);
+    press(&mut menu, Key::Down, 8);
     press(&mut menu, Key::Enter, 1);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 1);
