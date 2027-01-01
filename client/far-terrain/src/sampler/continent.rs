@@ -2,7 +2,7 @@
 
 use super::{FarTerrain, Palette, Registry, WorldGen};
 use mw_world::Coord;
-use mw_worldgen::landscape::{Definition, Recipe};
+use mw_worldgen::landscape::{Definition, Recipe, SurfaceMode};
 
 pub(super) struct Profile {
     digest: u64,
@@ -77,6 +77,12 @@ impl FarTerrain {
             let water = bed < m.sea;
             let cover = if water {
                 "base:water"
+            } else if m.surface_mode == SurfaceMode::Basic {
+                if bed > m.sea + r.relief * 3 / 4 {
+                    "base:stone"
+                } else {
+                    "base:dirt"
+                }
             } else if bed >= m.sea + r.snow_line {
                 "base:snow"
             } else if bed <= m.sea + 1 {
