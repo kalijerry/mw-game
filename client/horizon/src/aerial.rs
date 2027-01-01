@@ -16,7 +16,7 @@ pub struct Aerial {
     /// 四子连续，依次为西北、东北、西南、东南。空表撤下高空。
     pub links: Vec<u32>,
     /// 槽号（0..3584）与 34×34 取样，内层 32×32 列中心，边缘外扩一列。
-    /// 颜色为显示编码，末通道为离海高度，0 是水面。
+    /// 颜色为显示编码。末通道为离海高度，超过 64 格后压缩，0 表示海面。
     pub tiles: Vec<(u32, Vec<[u8; 4]>)>,
 }
 
@@ -175,13 +175,13 @@ impl Pages {
 
     pub fn uniform(&self, origin: [i64; 2], sea: f32, eye_y: f32) -> [f32; 4] {
         let Some([x, z]) = self.center else {
-            return [0.; 4];
+            return [0., 0., sea, 0.];
         };
         // 中心与渲染原点都对齐到 4096，先在整数域相减，射线始终在局部空间求交。
         let x = x.saturating_sub(origin[0]);
         let z = z.saturating_sub(origin[1]);
         if x.abs_diff(0).max(z.abs_diff(0)) > ROOT as u64 || eye_y <= sea + 4096. {
-            return [0.; 4];
+            return [0., 0., sea, 0.];
         }
         [x as f32, z as f32, sea, 1.]
     }

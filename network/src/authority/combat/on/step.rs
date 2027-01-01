@@ -215,7 +215,9 @@ fn advance_in(
             if sim.is_none_or(|range| range.contains(spawn_chunk)) {
                 let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
                 // 仍消耗本轮序号和间隔，避免卡在同一只敌怪，挡住后面的中立生物。
-                let id = if peaceful && crate::authority::combat::is_hostile(plan.kind) {
+                let serial = combat.host.view().spawn_counter;
+                let denied = peaceful || !wildlife.canopy_allows(terrain, plan.feet, serial);
+                let id = if denied && crate::authority::combat::is_hostile(plan.kind) {
                     None
                 } else {
                     wildlife.spawn_with(plan.kind, pos_mm, plan.residency)

@@ -1,12 +1,13 @@
 //! 稀疏装甲损伤与舱室进水观察器：不触碰 `armor_draw*`，只读 `Fleet::armor_state` 与 `status`。
 
+use super::flood_water::{interior, surface, WaterTile};
 use super::{ArmorFxCue, ArmorFxKind, NavalFxCue, NavalFxHost, NavalFxKind};
 use crate::spaces::draw::placement;
 use crate::spaces::fleet::Yard;
 use glam::{DVec3, Vec3};
 use mw_fleet::{ArmorState, SeamId};
 use mw_scene::voxel::Placement;
-use mw_space_store::{SpaceKey, Spaces};
+use mw_space_store::{Snapshot, SpaceKey, Spaces};
 use mw_world::Registry;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,17 +27,20 @@ pub(super) struct ArmorSeen {
     last_severed: BTreeSet<SeamId>,
 }
 
+/// 上次算船舱时的方块快照和舱内空格子。
+type Hold = (Snapshot, Vec<([i32; 3], bool)>);
+
 #[derive(Default)]
 pub(super) struct FloodSeen {
     last_pct: f32,
     lap_cd: f32,
+    /// 上次算舱室时的方块和结果，方块没动过就不重算。
+    hold: Option<Hold>,
 }
 
-#[derive(Clone, Copy)]
 pub(super) struct FloodVisual {
     pub(super) place: Placement,
-    pub(super) lo: [i32; 3],
-    pub(super) hi: [i32; 3],
+    pub(super) water: Vec<WaterTile>,
     pub(super) pct: f32,
     pub(super) seed: u32,
 }
@@ -90,7 +94,7 @@ impl NavalFxHost {
             };
             let place = placement(&pose);
             self.observe_armor_one(yard, spaces, key, place);
-            self.observe_flood_one(yard, key, place, dt);
+            self.observe_flood_one(yard, spaces, key, place, dt);
         }
     }
 
@@ -182,7 +186,14 @@ impl NavalFxHost {
         }
     }
 
-    fn observe_flood_one(&mut self, yard: &Yard, key: SpaceKey, place: Placement, dt: f32) {
+    fn observe_flood_one(
+        &mut self,
+        yard: &Yard,
+        spaces: &Spaces,
+        key: SpaceKey,
+        place: Placement,
+        dt: f32,
+    ) {
         let Some(status) = yard.fleet.status(key) else {
             return;
         };
@@ -197,28 +208,43 @@ impl NavalFxHost {
             0.0
         };
         let pct = tel_pct.max(raw_pct).clamp(0.0, 1.0);
-        let Some((lo, hi)) = yard.fleet.bounds(key) else {
+        let Some(space) = spaces.get(key) else {
             return;
         };
-        if pct >= FLOOD_VISIBLE_MIN {
-            self.flood_visuals.push(FloodVisual {
-                place,
-                lo,
-                hi,
-                pct,
-                seed: key.0,
-            });
-        }
-        let mid_local = DVec3::new(
-            (lo[0] + hi[0] + 1) as f64 * 0.5,
-            lo[1] as f64 + (hi[1] - lo[1] + 1) as f64 * f64::from(pct.clamp(0.1, 0.85)),
-            (lo[2] + hi[2] + 1) as f64 * 0.5,
-        );
-        let at = (place.at + place.turn * mid_local).to_array();
         let entry = self.flood_seen.entry(key).or_default();
         let prev = entry.last_pct;
         entry.last_pct = pct;
         entry.lap_cd = (entry.lap_cd - dt).max(0.0);
+        if pct < FLOOD_VISIBLE_MIN {
+            return;
+        }
+        let now = space.snapshot();
+        if !entry.hold.as_ref().is_some_and(|(was, _)| was.same(&now)) {
+            let solid: Vec<[i32; 3]> = space
+                .cells()
+                .iter()
+                .map(|(p, _)| [p.x as i32, p.y as i32, p.z as i32])
+                .collect();
+            entry.hold = Some((now, interior(&solid)));
+        }
+        let water = entry
+            .hold
+            .as_ref()
+            .map_or_else(Vec::new, |(_, cells)| surface(cells, pct));
+        // 没有围得住水的舱（船板、散架的残骸）就什么都不画，也不溅水。
+        if water.is_empty() {
+            return;
+        }
+        let sum = water
+            .iter()
+            .fold(DVec3::ZERO, |sum, t| sum + cell_world(place, t.cell));
+        let at = (sum / water.len() as f64).to_array();
+        self.flood_visuals.push(FloodVisual {
+            place,
+            water,
+            pct,
+            seed: key.0,
+        });
 
         let started = prev < FLOOD_RUSH_START && pct >= FLOOD_RUSH_START;
         let surged = pct - prev >= FLOOD_RUSH_DELTA;

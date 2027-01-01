@@ -128,6 +128,9 @@ impl Stage for CaveFloraStage {
     }
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+        if crate::woodland::active(ctx).is_some() {
+            return crate::woodland::caves(ctx, chunk, &self.cave);
+        }
         let (ox, oy, oz) = chunk.origin();
         if oy >= TOP || oy + SIZE <= 3 {
             return;

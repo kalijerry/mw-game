@@ -12,8 +12,10 @@ from shapely import affinity, union_all
 from shapely.geometry import shape, box
 from shapely.ops import unary_union
 
+from ..build.progress import counted, status
 from .acquire import HALF_WORLD, verify
-from .extent import CONTEXT_HALO, LEGACY, field
+from .extent import CONTEXT_HALO, LEGACY, city_scale, field
+from ..build.world import scratch_path
 from .height_context_geometry import district_window, height_context_for
 
 
@@ -65,6 +67,11 @@ def relief(images, cx, cy, scale, dimensions=LEGACY):
     z = (mercantile.xy_bounds(first.x, y0, first.z).top - cy) * 256 / span
     xpad = (width / 2 + margin) * 256 / (span * scale)
     zpad = (depth / 2 + margin) * 256 / (span * scale)
+    scratch = scratch_path.get()
+    if city_scale(dimensions) and scratch is not None:
+        from .relief_grid import sample
+        return sample(Image.fromarray(mosaic), (x-xpad,z-zpad,x+xpad,z+zpad),
+                      dimensions, margin, scratch / 'height.f32')
     scene = Image.fromarray(mosaic).resize((width + 2 * margin, depth + 2 * margin),
                                           Image.Resampling.BILINEAR,
                                           box=(x-xpad, z-zpad, x+xpad, z+zpad))
@@ -89,7 +96,8 @@ def extract(cache, center, manifest, *, height_context=False):
     halo = window.buffer(CONTEXT_HALO, join_style='mitre')
     road_window = window.buffer(8, join_style='mitre') if expanded else window
     context_buildings, owned = defaultdict(list), []
-    for tile, raw in verify(cache, center, manifest):
+    inputs = verify(cache, center, manifest)
+    for tile, raw in counted(inputs, len(manifest['files']), '提取地图图块', 25, 28):
         if tile.z == 13:
             images[tile] = raw
             continue
@@ -152,6 +160,7 @@ def extract(cache, center, manifest, *, height_context=False):
                         roads.append({'kind': kind, 'class': cls, 'subclass': sub,
                                       'line': points(segment), 'bridge': props.get('brunnel') == 'bridge'})
     merge = (lambda pieces: union_all(pieces, grid_size=0.001)) if expanded else unary_union
+    status('合并跨图块的建筑、水面与地形', 28)
     plots = []
     for h, pieces in sorted(buildings.items(), reverse=True):
         for p in parts(merge(pieces), 'Polygon'):

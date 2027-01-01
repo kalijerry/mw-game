@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 /// 装配版本 1 预设生成器目录所需的注册表映射与覆盖记录。
 pub(super) struct PresetDeps {
+    pub(super) landscape: Option<mw_worldgen::landscape::Definition>,
     pub(super) palette: Palette,
     pub(super) hamlet_ids: BTreeMap<&'static str, BlockId>,
     pub(super) site_ids: BTreeMap<&'static str, BlockId>,
@@ -23,6 +24,7 @@ pub(super) struct PresetDeps {
 /// `deep_continuation` 无条件识别（不依赖实验开关状态），避免既有存档无法打开。
 pub(super) fn build_catalog(deps: PresetDeps) -> Result<GeneratorCatalog<WorldGen>> {
     let PresetDeps {
+        landscape,
         palette,
         hamlet_ids,
         site_ids,
@@ -84,6 +86,16 @@ pub(super) fn build_catalog(deps: PresetDeps) -> Result<GeneratorCatalog<WorldGe
                 Ok(WorldGen::deep_continuation(seed, palette.clone()))
             }
             mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
+            other if other.contains(":presets/") => {
+                let def = landscape
+                    .as_ref()
+                    .filter(|d| d.id == other)
+                    .ok_or("缺少已校验的地形定义")?;
+                let world = WorldGen::mountains(seed, palette.clone(), def)?;
+                Ok(mw_hamlet::dress(world, preset, |n| {
+                    hamlet_ids.get(n).copied()
+                }))
+            }
             other => custom_or_vista(seed, palette.clone(), other),
         })
         .map_err(anyhow::Error::msg)?;

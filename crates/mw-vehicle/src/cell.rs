@@ -38,6 +38,12 @@ pub enum Part {
     Burner,
     /// 陀螺仪，把机身往水平方向扶。
     Gyro,
+    /// 默认关闭的水密外舱口，开合只切换孔口流量，不破坏舱室拓扑。
+    Hatch,
+    /// 一格容积的刚性水密压载舱，按实际充水量增加质量。
+    Ballast,
+    /// 压载泵，由 [`crate::World::supply_pumps`] 供电。
+    Pump,
 }
 
 /// 载具里的一格。
@@ -76,9 +82,14 @@ impl Cell {
             Part::Wing | Part::Fin => (0.15, 0.80, false),
             Part::Propeller(_) => (0.20, 0.60, false),
             Part::Wheel => (0.60, 0.90, false),
-            Part::Block | Part::Engine | Part::Motor | Part::Burner | Part::Gyro => {
-                (1.0, 1.05, true)
-            }
+            Part::Block
+            | Part::Engine
+            | Part::Motor
+            | Part::Burner
+            | Part::Gyro
+            | Part::Hatch
+            | Part::Ballast
+            | Part::Pump => (1.0, 1.05, true),
         };
         Self {
             mass,

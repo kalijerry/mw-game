@@ -50,6 +50,9 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
     s.cave.encode(&mut w);
     s.random.encode(&mut w);
     s.composters.encode(&mut w);
+    if let Some(state) = &s.structural {
+        state.encode(&mut w);
+    }
     w.finish()
 }
 
@@ -108,6 +111,9 @@ pub fn decode_v1(bytes: &[u8]) -> Result<PhysicsState, String> {
             COMPOSTER_TAG if !seen_composter => {
                 seen_composter = true;
                 s.composters.decode_section(&mut r)?;
+            }
+            crate::structural::TAG if s.structural.is_none() => {
+                s.structural = Some(crate::structural::Structural::decode(&mut r)?);
             }
             _ if first => s.flood = Flood::decode_with_kind(tag, &mut r)?,
             _ => return Err("物理存档存在多余字节".into()),

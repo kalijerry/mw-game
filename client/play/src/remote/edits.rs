@@ -48,6 +48,8 @@ pub(crate) struct Edits {
     ended: Vec<(NonZeroU64, bool)>,
     /// 服务端给的远景取样参数：种子、生成器版本、是否超平坦。
     pub(crate) far: Option<(i64, u32, bool)>,
+    /// 完整的权威地形定义及接收时计算的缓存摘要。
+    pub(crate) landscape: Option<(std::sync::Arc<mw_worldgen::landscape::Definition>, u64)>,
 }
 
 /// 没人取走时不让它一直长。
@@ -125,8 +127,21 @@ impl VoxelGame {
 
     /// 记下服务端给的世界种子，远处地形和俯视地图靠它。
     pub fn set_remote_far(&mut self, far: Option<(i64, u32, bool)>) {
+        self.set_remote_far_landscape(far, None);
+    }
+
+    /// 原子切换远景种子和完整地形快照，旧会话的配方不能留到下一次握手。
+    pub fn set_remote_far_landscape(
+        &mut self,
+        far: Option<(i64, u32, bool)>,
+        landscape: Option<std::sync::Arc<mw_worldgen::landscape::Definition>>,
+    ) {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.far = far;
+            edits.landscape = far.and(landscape).map(|d| {
+                let digest = d.digest();
+                (d, digest)
+            });
         }
     }
 

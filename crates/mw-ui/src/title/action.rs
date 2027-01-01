@@ -203,6 +203,8 @@ pub enum TitleAction {
         /// 新建世界选定的模式、难度、极限、奖励箱与世界预设选项。
         world_options: super::WorldOptionsSelection,
     },
+    /// 重新读取地形包目录，完成后由宿主调用 Title::set_landscapes。
+    ReloadLandscapes,
     /// 载入最近一次游玩的世界。
     Continue,
     /// 现搭并进入一个功能试玩场景。

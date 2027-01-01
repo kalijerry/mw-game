@@ -13,6 +13,7 @@ impl TitleScene {
         }
         let now = Instant::now();
         self.poll_worlds();
+        self.poll_landscapes();
         self.tick_sfx();
         self.listen_lan();
         let seconds = self.start.elapsed().as_secs_f32();
@@ -94,11 +95,13 @@ impl TitleScene {
                                 edition,
                                 (gamerules, world_options),
                             ) {
-                                Some(new) => launch = Some(new),
-                                None => self.push_toast(
-                                    mw_ui::i18n::tr("desk.title.seed_out_of_range"),
-                                    NoticeLevel::Error,
-                                ),
+                                Ok(new) => launch = Some(new),
+                                Err(msg) => self.push_toast(msg, NoticeLevel::Error),
+                            }
+                        }
+                        TitleAction::ReloadLandscapes => {
+                            if self.landscapes.is_none() {
+                                self.landscapes = create::scan(&mut self.title);
                             }
                         }
                         TitleAction::Continue => launch = Some(Launch::Continue),

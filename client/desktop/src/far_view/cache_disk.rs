@@ -13,11 +13,11 @@ use std::time::SystemTime;
 const GROUPS: u64 = 128;
 const WAYS: u64 = 4;
 const PAYLOAD: usize = SIDE * SIDE * BYTES;
-const HEADER: usize = 52;
+const HEADER: usize = 61;
 const CHECKSUM: usize = 8;
 const FILE_BYTES: usize = HEADER + PAYLOAD + CHECKSUM;
 // 修改原始地表取样语义或编码时递增，包括自然小村、树和颜色的变动。
-const FORMAT: &[u8; 8] = b"MWHZN\x01\0\0";
+const FORMAT: &[u8; 8] = b"MWHZN\x02\0\0";
 
 #[derive(Clone, Copy)]
 pub(super) struct Key {
@@ -25,6 +25,7 @@ pub(super) struct Key {
     version: u32,
     flat: bool,
     colors: u64,
+    definition: Option<u64>,
 }
 
 impl Key {
@@ -34,7 +35,13 @@ impl Key {
             version,
             flat,
             colors,
+            definition: None,
         }
+    }
+
+    pub(super) fn with_definition(mut self, definition: Option<u64>) -> Self {
+        self.definition = definition;
+        self
     }
 
     fn header(self, at: [Coord; 2]) -> [u8; HEADER] {
@@ -48,7 +55,11 @@ impl Key {
         header[30..38].copy_from_slice(&at[0].to_le_bytes());
         header[38..46].copy_from_slice(&at[1].to_le_bytes());
         header[46..50].copy_from_slice(&CELL.to_le_bytes());
-        header[50..].copy_from_slice(&(SIDE as u16).to_le_bytes());
+        header[50..52].copy_from_slice(&(SIDE as u16).to_le_bytes());
+        if let Some(digest) = self.definition {
+            header[52] = 1;
+            header[53..].copy_from_slice(&digest.to_le_bytes());
+        }
         header
     }
 }

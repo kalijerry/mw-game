@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "平缓山海",
+  "description": "在缓坡上铺设八分之一格的薄表层，沿山脚寻找村庄。",
+  "surface_mode": "smooth",
+  "settlements": true,
+  "sea": 62,
+  "coast_warp": 90,
+  "hydrology_version": 1,
+  "ecology_version": 1,
+  "continents": [
+    {"id": "ranges:continents/crest", "weight": 4},
+    {"id": "ranges:continents/inlet", "weight": 3},
+    {"id": "ranges:continents/spires", "weight": 3}
+  ]
+}

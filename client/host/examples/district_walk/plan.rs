@@ -1,4 +1,5 @@
 //! 有界寻路。原生碰撞盒用于生成候选落脚点，运动验证仍须逐刻经过。
+use super::distance::GoalDistances;
 use super::{Bounds, Door, Stop};
 use mw_player::collide::{any_solid, body_liquid, cell_boxes, supported};
 use mw_player::{Aabb, CellVec, PlayerConfig, VoxelView};
@@ -30,7 +31,7 @@ pub(super) struct Planner<'a, V> {
     cfg: &'a PlayerConfig,
     bounds: Bounds,
     goals: HashMap<Stop, Vec<Door>>,
-    distance: Option<Vec<u16>>,
+    distance: Option<GoalDistances>,
     unusable: Vec<Value>,
     search_limit: bool,
     columns: HashMap<(Coord, Coord, Coord), Vec<Stop>>,
@@ -71,57 +72,27 @@ impl<'a, V: VoxelView> Planner<'a, V> {
             }
         }
         if bounds != Bounds::LEGACY && !planner.goals.is_empty() {
-            planner.distance = Some(planner.goal_distances());
+            planner.distance = Some(GoalDistances::new(
+                planner.goals.keys().map(|at| [at.x, at.z]),
+            ));
         }
         planner
     }
 
-    fn row_width(&self) -> usize {
-        (self.bounds.x_max - self.bounds.x_min) as usize
-    }
-
-    fn index(&self, at: Stop) -> usize {
-        (at.z - self.bounds.z_min) as usize * self.row_width() + (at.x - self.bounds.x_min) as usize
-    }
-
-    fn goal_distances(&self) -> Vec<u16> {
-        // 每格到最近门外落脚点的曼哈顿距离，不计高度及障碍，是移动代价的下界。
-        let width = self.row_width();
-        let mut distance = vec![u16::MAX; self.bounds.area()];
-        for &goal in self.goals.keys() {
-            distance[self.index(goal)] = 0;
-        }
-        for row in distance.chunks_exact_mut(width) {
-            for x in 1..width {
-                row[x] = row[x].min(row[x - 1].saturating_add(1));
-            }
-            for x in (0..width - 1).rev() {
-                row[x] = row[x].min(row[x + 1].saturating_add(1));
-            }
-        }
-        for i in width..distance.len() {
-            distance[i] = distance[i].min(distance[i - width].saturating_add(1));
-        }
-        for i in (0..distance.len() - width).rev() {
-            distance[i] = distance[i].min(distance[i + width].saturating_add(1));
-        }
-        distance
-    }
-
-    fn priority(&self, at: Stop, cost: u32) -> (u32, Reverse<u32>, Stop) {
+    fn priority(&self, at: Stop, cost: u32) -> (u64, Reverse<u32>, Stop) {
         let estimate = self
             .distance
             .as_ref()
-            .map_or(0, |d| u32::from(d[self.index(at)]) * 10);
-        (cost + estimate, Reverse(cost), at)
+            .map_or(0, |d| d.estimate([at.x, at.z]));
+        (u64::from(cost) + estimate, Reverse(cost), at)
     }
 
     pub(super) fn search_limit(&self) -> bool {
         self.search_limit
     }
 
-    pub(super) fn unusable(&self) -> &[Value] {
-        &self.unusable
+    pub(super) fn into_unusable(self) -> Vec<Value> {
+        self.unusable
     }
 
     fn nearby(&mut self, x: Coord, z: Coord, y_mm: i64) -> Vec<Stop> {
@@ -161,7 +132,7 @@ impl<'a, V: VoxelView> Planner<'a, V> {
         let mut queue = BinaryHeap::from([Reverse(self.priority(start, 0))]);
         let mut visited = HashMap::from([(start, (0_u32, start))]);
         let visit_limit = if self.distance.is_some() {
-            self.bounds.area().clamp(MAX_VISITED, 500_000)
+            self.bounds.area().clamp(MAX_VISITED as u128, 500_000) as usize
         } else {
             MAX_VISITED
         };

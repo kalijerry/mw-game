@@ -1,9 +1,13 @@
 //! 服务端的流浪商人调度：受 `doTraderSpawning` 门控，定期携两只饰毯驮兽到访并按期离场。
 
+mod spot;
+
+use super::ground::Ground;
 use super::{ActorOp, ActorsRead, Wildlife};
 use crate::authority::state::AuthorityState;
+use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::dimension::DimensionId;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use mw_behavior::Cell;
 use mw_coord::Coord;
 use mw_runtime::{ActorPose, ActorSpec, Residency};
@@ -15,6 +19,9 @@ use mw_village::{
 use mw_world::environment::DEFAULT_DAY_MS;
 use mw_world::sim_range::SimRange;
 use mw_world::ChunkPos;
+
+/// 附近没有干地时隔多久再找一次。
+const RETRY_MS: u64 = 30_000;
 
 pub(super) const WANDERING_SPEC: ActorSpec = ActorSpec {
     half_width_mm: WANDERER_HALF_WIDTH_MM,
@@ -119,7 +126,23 @@ impl AuthorityState {
         let visit_idx = self.wildlife.village.state.wandering.visit_index;
         let book = OfferBook::from_json(WANDERING_OFFERS_JSON)
             .map_err(|e| anyhow::anyhow!("wandering offers: {e:?}"))?;
-        let plan = plan_spawn(seed, visit_idx, player_cell, now_ms, DEFAULT_DAY_MS, &book);
+        let mut plan = plan_spawn(seed, visit_idx, player_cell, now_ms, DEFAULT_DAY_MS, &book);
+        // 玩家在海上或半空时不能照搬脚位高度，挪到干地上；附近没有就过一会儿再来。
+        let (_, terrain) = self
+            .dim
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("terrain unavailable")?;
+        let ground = Ground::new(&terrain.chunks, &self.catalog.block_table);
+        let cells = |p: [Coord; 3]| ground.block(p).map(|id| ground.cell(p, id));
+        let Some(trader_cell) = spot::dry_spot(&cells, plan.trader_cell) else {
+            self.wildlife.village.state.wandering.next_spawn_ms = now_ms.saturating_add(RETRY_MS);
+            return Ok(());
+        };
+        plan.trader_cell = trader_cell;
+        plan.escort_cells = plan
+            .escort_cells
+            .map(|want| spot::dry_spot(&cells, want).unwrap_or(trader_cell));
         let to_mm = |c: [Coord; 3]| {
             [
                 c[0].saturating_mul(1_000).saturating_add(500),

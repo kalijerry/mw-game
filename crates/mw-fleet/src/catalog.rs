@@ -45,13 +45,19 @@ pub const ENVELOPE: &str = "base:vehicle_envelope";
 pub const BURNER: &str = "base:vehicle_burner";
 /// 陀螺仪。
 pub const GYRO: &str = "base:vehicle_gyro";
+/// 连通压载舱。部件质量为干重，水重由载具物理另计。
+pub const BALLAST: &str = "base:vehicle_ballast";
+/// 压载泵。
+pub const PUMP: &str = "base:vehicle_pump";
+/// 活动水密舱口。
+pub const HATCH: &str = "base:vehicle_hatch";
 
 /// 载具坐标里“上”和“前”在 `mw_vehicle::DIRS` 里的次序。
 const UP: u8 = 2;
 const AHEAD: u8 = 5;
 
 /// 部件的质量和耐撞，数值与原型一致。
-const PARTS: [(&str, Cell); 11] = [
+const PARTS: [(&str, Cell); 14] = [
     (CORE, Cell::block(0.5, 96.0)),
     (WHEEL, Cell::part(0.6, 96.0, Part::Wheel)),
     (ENGINE, Cell::part(1.5, 96.0, Part::Engine)),
@@ -63,6 +69,9 @@ const PARTS: [(&str, Cell); 11] = [
     (ENVELOPE, Cell::part(0.04, 14.4, Part::Envelope)),
     (BURNER, Cell::part(0.8, 96.0, Part::Burner)),
     (GYRO, Cell::part(1.0, 112.0, Part::Gyro)),
+    (BALLAST, Cell::part(0.75, 100.0, Part::Ballast)),
+    (PUMP, Cell::part(0.5, 100.0, Part::Pump)),
+    (HATCH, Cell::part(1.0, 100.0, Part::Hatch)),
 ];
 
 /// 每种方块的载具属性，进游戏时算一次。

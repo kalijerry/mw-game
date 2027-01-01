@@ -122,16 +122,14 @@ fn setting_the_time_of_day_leaves_a_burning_furnace_alone() {
 }
 
 #[test]
-fn creative_has_its_own_inventory() {
+fn creative_and_survival_share_one_inventory() {
     let mut w = world(7);
     let b = &mut w.bench;
     b.hold("stone", 7).unwrap();
     creative(b);
-    b.until("创造模式是另一套背包", |b| b.count("stone") == 0)
-        .unwrap();
+    b.beats(20).unwrap();
+    assert_eq!(b.count("stone"), 7, "切到创造背包不换");
     ok(b, "/gamemode survival");
-    b.until("切回生存拿回原来的背包", |b| {
-        b.count("stone") == 7
-    })
-    .unwrap();
+    b.beats(20).unwrap();
+    assert_eq!(b.count("stone"), 7, "切回生存背包不变");
 }

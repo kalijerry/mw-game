@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "rain": 75,
+  "snow_line": 360,
+  "vegetation": 52,
+  "palette": "ranges:palettes/upland"
+}

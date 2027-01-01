@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, Context, Result};
 use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
-use mw_world::Registry;
+use mw_world::{BlockDef, BlockRegistry, Registry};
 use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::versioning::DEFAULT_PRESET;
 use mw_worldgen::{
@@ -18,9 +18,28 @@ fn pick_preset_spawn(wg: &WorldGen) -> Result<([i64; 3], String)> {
 
 /// 按预设定出生点和要记下的保底方块。超平坦、固定地图和景观的出生点是固定的；
 /// 自定义地形预设使用各自的真实生成器搜点。
-pub(super) fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> {
+pub(super) fn pick_spawn(
+    seed: i64,
+    preset: &str,
+    landscape: Option<&mw_worldgen::landscape::Definition>,
+) -> Result<([i64; 3], String)> {
     let mut scratch = Registry::new();
     let palette = Palette::register(&mut scratch).map_err(anyhow::Error::msg)?;
+    if let Some(def) = landscape {
+        let palette = palette
+            .with_loose_layers(&mut scratch)
+            .map_err(anyhow::Error::msg)?;
+        for name in mw_hamlet::BLOCKS.into_iter().skip(1) {
+            if scratch.lookup(name).is_none() {
+                scratch
+                    .register(BlockDef::solid(name, 1))
+                    .map_err(anyhow::Error::msg)?;
+            }
+        }
+        let wg = WorldGen::mountains(seed, palette, def).map_err(anyhow::Error::msg)?;
+        let wg = mw_hamlet::dress(wg, preset, |n| scratch.lookup(n));
+        return pick_preset_spawn(&wg);
+    }
     let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));
     match preset {
         FLAT_PRESET | mw_packs::expedition::EXPEDITION_PRESET | SKYBLOCK_PRESET => {

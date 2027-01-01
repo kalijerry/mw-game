@@ -146,9 +146,12 @@ fn end_to_end_g3_base_building_loop_survives_save_and_reload() {
     let crate::World { bench, dir, _tmp } = w;
     bench.close(&dir).unwrap();
     let b = &mut Stepper::open(&dir, view()).unwrap();
-    let furnace = b.block_id("base:furnace");
-    b.until("熔炉还在", |b| b.game.block(fpos) == Some(furnace))
-        .unwrap();
+    // 存档时炉子还在烧，读回来是发光的那个方块。
+    let furnace = [b.block_id("base:furnace"), b.block_id("base:furnace_lit")];
+    b.until("熔炉还在", |b| {
+        b.game.block(fpos).is_some_and(|id| furnace.contains(&id))
+    })
+    .unwrap();
     output(b, fpos);
     assert_eq!(held(b, relic, "torch"), 4);
     // 空手死不出遗物箱，先拿一支火把。

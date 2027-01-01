@@ -34,6 +34,7 @@ mod guess;
 mod heading;
 mod helm;
 mod hull;
+mod hydraulics;
 mod launch;
 mod lead;
 mod loose;
@@ -62,8 +63,9 @@ pub use armor_view::{ArmorView, SeamMark};
 pub use bodies::orphans;
 pub use catalog::{
     aggregate_cargo_mass, armor_cell_input, armor_material_for_block, cargo_delta_for_cell,
-    shape_volume_fraction, strip_orientation_from_def, CargoMassSource, Catalog, BURNER, CORE,
-    ENGINE, ENVELOPE, FIN, GYRO, HULL_PLATES, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
+    shape_volume_fraction, strip_orientation_from_def, CargoMassSource, Catalog, BALLAST, BURNER,
+    CORE, ENGINE, ENVELOPE, FIN, GYRO, HATCH, HULL_PLATES, MOTOR, PROPELLER, PUMP, ROTOR, WHEEL,
+    WING,
 };
 pub use catch::catches;
 pub use deploy::Kit;
@@ -75,7 +77,7 @@ pub use heading::Heading;
 pub use helm::{coarse, HelmAsk, HelmTell, MOST_TURNS};
 pub use hull::{dry_cells, DryMap};
 pub use lead::Scene;
-pub use loose::{LOOSE_CELLS, LOOSE_MOST};
+pub use loose::{CollapseBody, CollapseImpact, LOOSE_CELLS, LOOSE_MOST};
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use note::{decode_note, extract_hydro, HydroNote, VehicleNote, NOTE_VERSION};
@@ -97,6 +99,6 @@ pub use mw_physics::{
 };
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
 pub use mw_vehicle::{
-    Controls, DeckContactReport, ForceCenter, OriginAndCenter, PhysicalCenters, RingDeck, Status,
-    Tune, VehicleTelemetry,
+    BallastControl, BallastStatus, Controls, DeckContactReport, ForceCenter, OriginAndCenter,
+    PhysicalCenters, RingDeck, Status, Tune, VehicleTelemetry,
 };

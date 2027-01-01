@@ -191,7 +191,8 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
     fn replaceable(&self, c: CellVec) -> bool {
         self.world.block(pos(c)).is_some_and(|id| {
             let def = self.registry.def(id);
-            id == mw_world::AIR || def.is_none_or(|d| !d.solid && (d.liquid || d.break_ms == 0))
+            id == mw_world::AIR
+                || def.is_none_or(|d| (!d.solid && d.liquid) || d.replace_on_place())
         })
     }
 

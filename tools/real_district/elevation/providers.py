@@ -14,6 +14,8 @@ HK = ('https://portal.csdi.gov.hk/server/rest/services/common/'
 NY = ('https://services6.arcgis.com/yG5s3afENB5iO9fj/arcgis/rest/services/'
       'BUILDING_view/FeatureServer/0/query')
 FR = 'https://data.geopf.fr/wfs'
+PARIS = ('https://carto2.apur.org/apur/rest/services/OPENDATA/'
+         'EMPRISE_BATIE_PARIS/MapServer/0/query')
 DE = 'https://gdi.berlin.de/services/wfs/ua_gebaeudehoehen'
 SOURCES = {'hk': 'hk_cadastre', 'us': 'us_city_footprints',
            'fr': 'fr_topography', 'de': 'de_city_roof_heights'}
@@ -31,10 +33,11 @@ class Feature:
 def query(region, center, offset=0):
     west, south, east, north = bounds(center)
     bbox = ','.join(f'{coordinate:.8f}' for coordinate in (west, south, east, north))
-    if region in {'hk', 'us'}:
+    if region in {'hk', 'us', 'fr_apur'}:
         endpoint, fields, order = {
             'hk': (HK, 'BuildingCSUID,BaseHeight,TopHeight,Storeys,Status', 'OBJECTID'),
             'us': (NY, 'DOITT_ID,HEIGHT_ROOF,LAST_STATUS_TYPE,FEATURE_CODE', 'OBJECTID'),
+            'fr_apur': (PARIS, 'objectid,n_sq_eb,h_med,h_min,h_max,b_dalle', 'objectid'),
         }[region]
         params = dict(f='geojson', where='1=1', geometry=bbox, geometryType='esriGeometryEnvelope',
                       spatialRel='esriSpatialRelIntersects', inSR=4326, outSR=4326,
@@ -68,6 +71,10 @@ def attributes(region, props):
         height = props['hauteur'] if accuracy is not None and 0 < accuracy <= 5 else None
         active = props['etat_de_l_objet'] == 'En service'
         return props['cleabs'], active, height, props['nombre_d_etages']
+    if region == 'fr_apur':
+        lower, height, upper = (numeric(props[field]) for field in ('h_min', 'h_med', 'h_max'))
+        ordered = all(value is not None for value in (lower, height, upper)) and lower <= height <= upper
+        return props['n_sq_eb'], True, height if ordered else None, None
     if region == 'de':
         return f"{props['gml_id']}:{props['gisid']}", True, props['hoehe'], None
     roof = numeric(props['HEIGHT_ROOF'])

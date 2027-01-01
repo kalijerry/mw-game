@@ -1,10 +1,10 @@
-//! 致谢页：基于 [`TextMeasure`] 真实测宽折行、顶部分段切换「致谢名单 / 开源许可」与裁切滚动。
+//! 致谢页：基于 [`crate::measure::TextMeasure`] 真实测宽折行、顶部分段切换「致谢名单 / 开源许可」与裁切滚动。
 
-use crate::draw::{FontStyle, Rect};
+use super::text::wrap_measured;
+use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::measure::{FallbackMeasure, TextMeasure};
+use crate::measure::FallbackMeasure;
 use crate::theme::PAD;
-use crate::tokens::FONT_BODY;
 use crate::ui_audio::UiSound;
 
 mod draw;
@@ -38,29 +38,6 @@ fn plain(s: &str) -> String {
     }
     out.push_str(rest);
     out.replace('`', "")
-}
-
-/// 经 [`TextMeasure`] 真实测宽折行；英文尽量在空格处断开。
-fn wrap_measured(text: &str, width: f32, measure: &dyn TextMeasure) -> Vec<String> {
-    let mut lines = Vec::new();
-    let (mut line, mut used) = (String::new(), 0.0);
-    let mut buf = [0u8; 4];
-    for c in text.chars() {
-        let cw = measure.width(c.encode_utf8(&mut buf), FontStyle::Regular, FONT_BODY);
-        if used + cw > width && !line.is_empty() {
-            let cut = match line.rfind(' ') {
-                Some(i) if c.is_ascii() && c != ' ' && i > 0 => i + 1,
-                _ => line.len(),
-            };
-            let tail = line.split_off(cut);
-            used = measure.width(&tail, FontStyle::Regular, FONT_BODY);
-            lines.push(std::mem::replace(&mut line, tail));
-        }
-        line.push(c);
-        used += cw;
-    }
-    lines.push(line);
-    lines
 }
 
 /// 文档转成排好版的行。一级标题由面板标题代替。

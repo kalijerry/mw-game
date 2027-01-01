@@ -3,10 +3,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
+from ..build.progress import tracking
 from ..production import catalog, delivery, jobs
+from ..production.budget import check_resources, workers
 from ..production.storage import batch, code, digest, read, verified, write
-from ..regions.acquire import fetch, filename, tiles
-from ..regions.extent import validate
+from ..regions.acquire import coverage, fetch, filename, tiles
+from ..regions.extent import city_scale, validate
 
 
 @dataclass(frozen=True)
@@ -26,7 +28,8 @@ class Project:
             if not path.is_file():
                 raise ValueError(f'找不到程序 {path}')
         return SimpleNamespace(game=self.game, bridge=self.bridge, work=self.root/'work',
-                               cache=self.root/'tiles', patches=None, tier='high', timeout=360,
+                               cache=self.root/'tiles', patches=None, tier='high',
+                               timeout=900 if max(self.extent)>2048 else 360,
                                selection=None)
 
 
@@ -40,6 +43,34 @@ def choices():
     return options
 
 
+def selection_id(name, center, gain, extent):
+    identity = [name, list(center), gain]
+    if tuple(extent) != (500,500):
+        identity.append(list(extent))
+    return 'zz_local' + digest(identity)[:18]
+
+
+def saved_area(root, slug):
+    if not code(slug).startswith('zz_local'):
+        raise ValueError('需要本地选区标识')
+    spec = catalog.load(slug, root/'selections'/(slug+'.json'))
+    center = tuple(spec['center'])
+    extent = validate(spec.get('extent_m', (500,500)))
+    coverage(center, extent)
+    if spec['gain'] != .5 or selection_id(spec['name'],center,spec['gain'],extent) != slug:
+        raise ValueError('选区名称、坐标或高差与记录不符')
+    return spec['name'],center,extent
+
+
+def history(root):
+    paths = (root/'selections').glob('zz_local*.json')
+    for path in sorted(paths,key=lambda p:p.stat().st_mtime_ns,reverse=True):
+        try:
+            yield saved_area(root, path.stem)
+        except (KeyError, ValueError, TypeError, OSError):
+            continue
+
+
 def select_area(args, project):
     name = project.name.strip()
     lat, lon = project.center
@@ -49,10 +80,8 @@ def select_area(args, project):
         raise ValueError('请检查地名、纬度（±80°）、经度（±179°）和高差比例（0 到 1）')
     center = [lat,lon]
     extent = list(validate(project.extent))
-    identity = [name,center,project.gain]
-    if extent != [500,500]:
-        identity.append(extent)
-    slug = 'zz_local' + digest(identity)[:18]
+    coverage(center, extent)
+    slug = selection_id(name,center,project.gain,extent)
     path = args.work.parent/'selections'/(slug+'.json')
     args.selection = path
     if path.exists():
@@ -61,6 +90,9 @@ def select_area(args, project):
                 or spec.get('extent_m',[500,500]) != extent):
             raise ValueError('本地选区与历史坐标不符')
     else:
+        if city_scale(extent):
+            args.work.parent.mkdir(parents=True, exist_ok=True)
+            check_resources(args.work.parent, extent)
         request = (center,extent) if max(extent)>500 else (center,)
         if not project.online:
             missing = sum(not (args.cache/filename(t,u)).is_file() for t,u in tiles(*request))
@@ -73,6 +105,7 @@ def select_area(args, project):
             spec['extent_m'] = extent
         path.parent.mkdir(parents=True, exist_ok=True)
         write(path,spec)
+        args.fetched = True
     return slug
 
 
@@ -105,13 +138,21 @@ class Review:
 
 
 def generate(project, update):
+    with tracking(update):
+        return _generate(project, update)
+
+
+def _generate(project, update):
     args = project.options()
     args.progress = update
     update('准备选区并获取缺失图块' if project.online else '准备本地选区', 5)
     slug = select_area(args, project) if project.center is not None else code(project.slug)
     args.heights = project.root/'heights'/(slug+'.json')
     spec = jobs.current(args, slug)
-    if project.online:
+    extent = spec.get('extent_m', (500,500))
+    if city_scale(extent):
+        args.timeout = max(900, 300 + extent[0]*extent[1]//50_000)
+    if project.online and not getattr(args, 'fetched', False):
         update('补齐缺少的图块', 10)
         catalog.sync(args.cache,spec)
     update('核对图块和来源', 15)
@@ -119,11 +160,13 @@ def generate(project, update):
         catalog.check_inputs(args.cache, spec)
     except FileNotFoundError as error:
         raise ValueError('本机缺少图块，请允许下载后重试') from error
-    update('按实际范围提取道路、建筑与高程', 25)
+    update(f'准备 {workers(extent)} 个分块进程，提取地图与高程' if city_scale(extent)
+           else '按实际范围提取道路、建筑与高程', 25)
     data = Path(jobs.build(args, slug, spec)['data'])
     gate(data)
     update('离屏拍摄街景、俯视和夜景', 68)
     shots = jobs.shots(args, slug, spec)
+    update('核对画面尺寸、内容和制作凭据', 88)
     result = Review(slug,args,data,Path(shots['evidence']),shots['review_token'])
     result.images()
     update('等待逐图复核', 90)

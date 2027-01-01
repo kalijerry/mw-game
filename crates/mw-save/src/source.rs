@@ -28,10 +28,15 @@ impl<S: ChunkSource, T: ChunkStore> SavedSource<S, T> {
 
 impl<S: ChunkSource, T: ChunkStore> ChunkSource for SavedSource<S, T> {
     fn generate(&self, pos: ChunkPos) -> Chunk {
-        let saved = self.with_store(|s| s.get(pos));
-        match saved {
-            Ok(Some(chunk)) => chunk,
-            _ => self.generator.generate(pos),
+        let saved = self.with_store(|s| match s.get(pos) {
+            Ok(Some(chunk)) => Some(chunk),
+            _ if s.owns_base(pos) => Some(Chunk::default()),
+            _ => None,
+        });
+        if let Some(chunk) = saved {
+            chunk
+        } else {
+            self.generator.generate(pos)
         }
     }
 }

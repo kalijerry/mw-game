@@ -65,6 +65,7 @@ fn changed_seed_version_preset_and_colors_miss_the_existing_sample() {
         Key::new((42, 2, false), 1),
         Key::new((42, 1, true), 1),
         Key::new((42, 1, false), 2),
+        Key::new((42, 1, false), 1).with_definition(Some(0)),
     ] {
         let other = open(root.path(), key, ORIGIN);
         assert_eq!(other.sample(x, z, || fresh), fresh);

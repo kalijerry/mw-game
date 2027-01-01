@@ -129,7 +129,7 @@ impl PhysicsState {
                 let changed =
                     self.fluid
                         .step_in(cells, self.fluid_steps, FLUID_BUDGET, active_chunks);
-                self.observe(cells, &changed);
+                self.observe_changes(cells, &changed, true);
                 // 灌进去的是源，本身不必再查；只有碰到别类流体的格子交给流动规则。
                 for p in self.flood.step_in(cells, self.fluid_steps, active_chunks) {
                     self.fluid.notify(cells, p, self.fluid_steps);

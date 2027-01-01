@@ -101,7 +101,8 @@ pub(in crate::voxel_app::loading) fn prepare_one(
             (preset, gamerules.as_deref(), world_options.as_deref()),
         )?;
     }
-    let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
+    let (mut game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
+    game.bind_city_horizon(hosted.host.dir());
     if is_cancelled(cancel) {
         return Ok(None);
     }

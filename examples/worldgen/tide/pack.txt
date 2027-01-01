@@ -1,0 +1,4 @@
+id = tide
+format_version = 1
+description = 潮汐石林
+categories = worldgen_overrides

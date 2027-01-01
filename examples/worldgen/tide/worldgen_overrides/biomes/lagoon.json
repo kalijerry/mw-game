@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "rain": 47,
+  "snow_line": 550,
+  "vegetation": 14,
+  "palette": "tide:palettes/sun"
+}

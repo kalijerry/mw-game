@@ -176,6 +176,9 @@ impl Stage for DecorStage {
     }
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+        if let Some(forest) = crate::woodland::active(ctx) {
+            return forest.understory(ctx, chunk);
+        }
         let (ox, oy, oz) = chunk.origin();
         if ctx
             .height
@@ -196,7 +199,15 @@ impl Stage for DecorStage {
                 let ground = chunk.get(x, h, z);
                 let (top, _) = biome.ground(p);
                 // 沙滩、雪线以上和水下不放（芦苇另算）。
-                if h > SEA_LEVEL + 1 && ground == Some(top) && h < 118 {
+                let plant = if let Some(c) = ctx.height.land_column(x, z) {
+                    if below(hash.rotate_left(32), 100) >= u64::from(c.vegetation) {
+                        continue;
+                    }
+                    ground == Some(c.top)
+                } else {
+                    h > SEA_LEVEL + 1 && ground == Some(top) && h < 118
+                };
+                if plant {
                     if biome == Biome::RedSand {
                         cactus(ctx, chunk, (x, h, z), hash);
                     }

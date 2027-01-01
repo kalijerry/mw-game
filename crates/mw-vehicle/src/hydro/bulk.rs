@@ -113,7 +113,7 @@ impl HydroCells {
 
 /// 累加全部实心格。
 pub(super) fn solids(f: &Frame, tree: &Tree<HydroCell, Solids>, total: &mut Total) {
-    let ext = total.ext;
+    let ext = total.bound(f);
     // 两个回调都要改合计，用 RefCell 轮流借。
     let total = std::cell::RefCell::new(total);
     tree.walk(
@@ -133,7 +133,7 @@ pub(super) fn solids(f: &Frame, tree: &Tree<HydroCell, Solids>, total: &mut Tota
         },
         |c, level| {
             let p = f.out(c.at);
-            total.borrow_mut().solid(f, c, p, level.depth(f, p));
+            total.borrow_mut().solid(f, c, p, level.level(f, p));
         },
     );
 }
@@ -178,8 +178,17 @@ fn wet(
         }
     }
     if max + total.ext > total.draft + CLOSE {
+        let waves = f.water().waves.as_ref();
         for c in &tree.items[node.items.clone()] {
-            let d = level.depth(f, f.out(c.at));
+            let p = f.out(c.at);
+            if let (Some(w), super::tree::Level::At(h)) = (waves, level) {
+                // 同组中只有接近船底的点有机会刷新吃水极值。
+                if (h - p.y) * f.water().normal.y + w.amplitude() as f32 + total.ext <= total.draft
+                {
+                    continue;
+                }
+            }
+            let d = level.depth(f, p);
             total.draft = total.draft.max(d + total.ext);
         }
     }
@@ -187,7 +196,7 @@ fn wet(
 
 /// 累加一个舱的空格，返回没在水下的体积。
 pub(super) fn room(f: &Frame, tree: &Tree<Vector, Air>, total: &mut Total) -> f32 {
-    let ext = total.ext;
+    let ext = total.bound(f);
     let state = std::cell::RefCell::new((total, 0.0f32));
     tree.walk(
         f,
@@ -208,7 +217,7 @@ pub(super) fn room(f: &Frame, tree: &Tree<Vector, Air>, total: &mut Total) -> f3
         |&at, level| {
             let p = f.out(at);
             let (total, sub) = &mut *state.borrow_mut();
-            *sub += total.room(f, at, p, level.depth(f, p));
+            *sub += total.room(f, at, p, level.level(f, p));
         },
     );
     state.into_inner().1

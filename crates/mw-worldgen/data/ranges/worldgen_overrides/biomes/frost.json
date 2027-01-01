@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "rain": 88,
+  "snow_line": 270,
+  "vegetation": 24,
+  "palette": "ranges:palettes/shore"
+}

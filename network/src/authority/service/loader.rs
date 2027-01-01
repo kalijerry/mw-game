@@ -47,6 +47,14 @@ pub(in crate::authority) struct Loader {
 }
 
 impl Loader {
+    /// 居民入住复用实际生成村庄的高度源与大陆缓存。
+    pub(in crate::authority) fn mountain_height(
+        &self,
+    ) -> Option<&dyn mw_worldgen::terrain::HeightSource> {
+        let height = self.generator.as_ref()?.height.as_ref();
+        height.mountains().map(|_| height)
+    }
+
     pub(in crate::authority) fn open(dir: PathBuf) -> Result<Self> {
         Self::open_dim(dir, None, true)
     }
@@ -132,6 +140,22 @@ impl Loader {
         }
         let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, &registry)
             .map_err(anyhow::Error::msg)?;
+        let landscape = if def.is_none() {
+            mw_worldgen::versioning::read_landscape(&meta.records).map_err(anyhow::Error::msg)?
+        } else {
+            None
+        };
+        // 旧世界没有松散表层的名字，仅平缓预设把它们纳入续生成映射。
+        let palette = if landscape
+            .as_ref()
+            .is_some_and(|d| d.surface_mode == mw_worldgen::landscape::SurfaceMode::Smooth)
+        {
+            palette
+                .with_loose_layers(&mut original)
+                .map_err(anyhow::Error::msg)?
+        } else {
+            palette
+        };
         let mut remap = Vec::new();
         for i in 0..original.len() {
             let name = &original
@@ -156,6 +180,7 @@ impl Loader {
         let home_ores = mw_worldgen::home_ores::HOME_ORE_BLOCKS.map(|n| original.lookup(n));
         let flat_palette = palette.clone();
         let catalog = presets::build_catalog(presets::PresetDeps {
+            landscape,
             palette,
             hamlet_ids,
             site_ids,

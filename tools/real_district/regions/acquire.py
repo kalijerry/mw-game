@@ -1,5 +1,5 @@
 """仅显式联网时获取选区快照。离线制作对每个文件重新核对摘要。"""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from hashlib import sha256
 import math
 from pathlib import Path
@@ -8,11 +8,26 @@ from urllib.request import Request, urlopen
 
 import mercantile
 
+from ..build.progress import counted
 from .extent import CONTEXT_HALO, LEGACY, RELIEF_HALO, field, validate
 
 VECTOR = 'https://tiles.openfreemap.org/planet/20261227_080001_pt/{z}/{x}/{y}.pbf'
 RELIEF = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 HALF_WORLD = mercantile.xy_bounds(0, 0, 0).right
+
+
+def coverage(center, extent):
+    """局部投影不允许包含两个重复经度，极区还需预留取图外缘。"""
+    width, depth = field(extent)
+    lat, lon = center
+    if not (-80 <= lat <= 80 and -179 <= lon <= 179):
+        raise ValueError('选区中心超出支持范围')
+    scale = math.cos(math.radians(lat))
+    y = mercantile.xy(lon, lat)[1]
+    # 保留最粗一级完整图块，避免跨日期变更线后重复取得同一块。
+    if (width + 2*CONTEXT_HALO > 2*HALF_WORLD*scale*(1-1/8192)
+            or depth + 2*CONTEXT_HALO > 2*(HALF_WORLD-abs(y))*scale):
+        raise ValueError('选区和取样外缘超出地图投影范围，请缩小选区')
 
 
 def projected_tiles(center, width, depth, zoom):
@@ -35,6 +50,7 @@ def projected_tiles(center, width, depth, zoom):
 
 def tiles(center, extent=None):
     dimensions = LEGACY if extent is None else field(extent)
+    coverage(center, dimensions)
     lat, lon = center
     dy = 305 / 111320
     dx = dy / math.cos(math.radians(lat))
@@ -52,7 +68,7 @@ def filename(t, url):
     return f'{t.z}-{t.x}-{t.y}{Path(url).suffix}'
 
 
-def fetch(root, center, extent=None):
+def fetch(root, center, extent=None, *, stage=(5, 10)):
     if extent is not None:
         extent = validate(extent)
     root.mkdir(parents=True, exist_ok=True)
@@ -74,7 +90,12 @@ def fetch(root, center, extent=None):
         return dict(file=path.name, url=url, size=len(raw), sha256=sha256(raw).hexdigest())
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        files = list(pool.map(get, tiles(center, extent)))
+        requested = list(tiles(center, extent))
+        # 按完成次序显示进度，按固定的图块顺序落盘。
+        pending = {pool.submit(get, req): i for i, req in enumerate(requested)}
+        files = [None]*len(requested)
+        for future in counted(as_completed(pending), len(requested), '获取选区图块', *stage):
+            files[pending[future]] = future.result()
     result = dict(center=list(center), files=files)
     if extent is not None:
         result['extent_m'] = list(extent)
@@ -83,10 +104,10 @@ def fetch(root, center, extent=None):
 
 def verify(root, center, manifest):
     extent = validate(manifest['extent_m']) if 'extent_m' in manifest else None
-    expected = list(tiles(center, extent))
-    if manifest['center'] != list(center) or len(manifest['files']) != len(expected):
+    expected = tiles(center, extent)
+    if manifest['center'] != list(center):
         raise ValueError('中心或快照数量不一致')
-    for (tile, url), row in zip(expected, manifest['files']):
+    for (tile, url), row in zip(expected, manifest['files'], strict=True):
         name = filename(tile, url)
         raw = (root / name).read_bytes()
         if row != dict(file=name, url=url, size=len(raw), sha256=sha256(raw).hexdigest()):

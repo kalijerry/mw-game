@@ -5,6 +5,7 @@ use super::draw::{hash_unit, Draw, Tiles};
 use super::Burst;
 use crate::VoxelGame;
 use glam::{DVec3, Quat, Vec3};
+use mw_player::{cell_at, Medium, VoxelView, WorldView};
 use mw_scene::voxel::{held, ChunkMesh};
 use std::collections::BTreeMap;
 use std::f32::consts::TAU;
@@ -93,36 +94,44 @@ impl Draw {
         }
     }
 
-    pub(super) fn flood_visual(&mut self, v: &FloodVisual, clock: f32) {
-        let span_x = (v.hi[0] - v.lo[0] + 1).max(1) as f64;
-        let span_y = (v.hi[1] - v.lo[1] + 1).max(1) as f64;
-        let span_z = (v.hi[2] - v.lo[2] + 1).max(1) as f64;
-        let water_y =
-            v.lo[1] as f64 + 0.25 + (span_y - 0.35).max(0.2) * f64::from(v.pct.clamp(0.08, 0.9));
-        let count = (6.0 + v.pct * 10.0).round().clamp(6.0, 16.0) as u64;
-        for i in 0..count {
-            let fx = hash_unit(u64::from(v.seed), i * 7 + 1) as f64;
-            let fz = hash_unit(u64::from(v.seed), i * 7 + 2) as f64;
-            let bob = ((clock * 2.1 + i as f32 * 0.73).sin() * 0.14) as f64;
+    /// 舱里的水面。`wet` 说明主世界那一点本来就是水，沉到水下的舱不用再画一层。
+    pub(super) fn flood_visual(
+        &mut self,
+        v: &FloodVisual,
+        clock: f32,
+        wet: &dyn Fn(DVec3) -> bool,
+    ) {
+        let turn = v.place.turn;
+        // 翻扣或侧躺的船，跟着船身转的水面只会露馅。
+        if (turn * DVec3::Y).y < 0.7 {
+            return;
+        }
+        let tilt = turn.as_quat();
+        for t in &v.water {
+            let [x, y, z] = t.cell;
+            let phase = (x * 3 + z * 5) as f32 * 0.6;
+            let ripple = (clock * 2.1 + phase).sin() * 0.025;
             let local = DVec3::new(
-                v.lo[0] as f64 + 0.35 + fx * (span_x - 0.7).max(0.1),
-                water_y + bob,
-                v.lo[2] as f64 + 0.35 + fz * (span_z - 0.7).max(0.1),
+                f64::from(x) + 0.5,
+                f64::from(y) + f64::from(t.height + ripple),
+                f64::from(z) + 0.5,
             );
-            let world = v.place.at + v.place.turn * local;
-            let tile = if i % 3 == 0 {
-                self.t.foam
-            } else {
-                self.t.water
-            };
-            let sz = 0.22 + v.pct * 0.28;
-            self.block(
-                world,
-                Vec3::new(sz * 1.6, 0.18, sz * 1.6),
-                v.place.turn.as_quat(),
-                tile,
-                false,
-            );
+            let at = v.place.at + turn * local;
+            if wet(at) {
+                continue;
+            }
+            self.block(at, Vec3::new(1.0, 0.06, 1.0), tilt, self.t.water, false);
+            let seed = u64::from(v.seed);
+            let which = (x as u64).wrapping_mul(31).wrapping_add(z as u64);
+            if t.wall && hash_unit(seed, which) < 0.15 + v.pct * 0.25 {
+                let off = DVec3::new(
+                    f64::from(hash_unit(seed, which + 1) - 0.5) * 0.6,
+                    0.04,
+                    f64::from(hash_unit(seed, which + 2) - 0.5) * 0.6,
+                );
+                let size = Vec3::new(0.26, 0.03, 0.18);
+                self.block(at + turn * off, size, tilt, self.t.foam, false);
+            }
         }
     }
 }
@@ -147,7 +156,7 @@ impl VoxelGame {
         let t = Tiles {
             fire: tile("base:lava", "base:iron_block"),
             foam: tile("base:cloth_white", "base:iron_block"),
-            water: tile("base:blue_ice", "base:iron_block"),
+            water: tile("base:water", "base:iron_block"),
             smoke: tile("base:cobble", "base:iron_block"),
             scorch: tile("base:coal_block", "base:gun_barrel"),
             steel: tile("base:iron_block", "base:gun_barrel"),
@@ -162,8 +171,10 @@ impl VoxelGame {
         for b in &fx.bursts {
             draw.burst(b);
         }
+        let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
+        let wet = |p: DVec3| world.medium(cell_at(p)) == Medium::Liquid;
         for v in &fx.flood_visuals {
-            draw.flood_visual(v, fx.clock);
+            draw.flood_visual(v, fx.clock, &wet);
         }
         draw.chunks.into_values().collect()
     }

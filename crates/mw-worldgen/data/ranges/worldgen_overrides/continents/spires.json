@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "shape": "karst",
+  "size": 8192,
+  "relief": 320,
+  "erosion": 65,
+  "spacing": 240,
+  "biome": "ranges:biomes/mist"
+}

@@ -123,6 +123,13 @@ fn read_category(
         if metadata.is_dir() {
             read_category(root, &checked, category, &id, entries)?;
         } else {
+            if category == ResourceCategory::WorldgenOverrides {
+                ensure!(
+                    metadata.len() <= mw_worldgen::landscape::MAX_FILE_BYTES as u64,
+                    "worldgen resource '{}' exceeds 64 KiB",
+                    checked.display()
+                );
+            }
             entries.push(DataPackEntry {
                 category,
                 id,

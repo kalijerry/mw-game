@@ -1,6 +1,7 @@
 //! 一个维度里的全部区域：给每辆载具挑一片，再把每件事转给它所在的那片。
 mod armor;
 mod env;
+mod hydraulics;
 mod moves;
 
 pub(crate) use env::RegionEnv;
@@ -180,6 +181,10 @@ impl Regions {
         for r in self.all.values_mut() {
             r.physics.set_dimension(dim.clone());
         }
+    }
+
+    pub fn controls(&self, b: Body) -> Option<Controls> {
+        self.of(b)?.physics.controls(b.craft)
     }
 
     pub fn hold_flood_volumes(&self, b: Body) -> Vec<f32> {

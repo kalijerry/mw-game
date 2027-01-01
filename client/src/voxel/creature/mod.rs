@@ -4,6 +4,7 @@
 //! 六张贴图的驻留槽，拼成 [`CreatureSkin`]；画法与玩家形象共用同一种盒子。
 
 mod beasts;
+mod caravan;
 pub mod herd;
 mod models;
 pub mod pack;
@@ -45,13 +46,15 @@ pub enum Species {
     Glider,
     Wanderer,
     Archer,
+    Trader,
+    PackBeast,
     /// 材质包里的野生动物，值是它在 [`CreatureBook`] 里的序号。
     Wild(u16),
 }
 
 impl Species {
     /// 内置造型的种类。
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::Hound,
         Self::Dairy,
         Self::Mount,
@@ -63,6 +66,8 @@ impl Species {
         Self::Glider,
         Self::Wanderer,
         Self::Archer,
+        Self::Trader,
+        Self::PackBeast,
     ];
 
     /// 内置种类在 [`Self::ALL`] 中的固定下标；野生动物返回 `None`。
@@ -84,6 +89,8 @@ impl Species {
             Self::Glider => "glider",
             Self::Wanderer => "wanderer",
             Self::Archer => "archer",
+            Self::Trader => "wandering_trader",
+            Self::PackBeast => "pack_beast",
             Self::Wild(_) => "",
         }
     }
@@ -102,6 +109,8 @@ impl Species {
             "base:mob_blinker" => Some(Self::Blinker),
             "base:mob_wanderer" => Some(Self::Wanderer),
             "base:mob_wanderer_ranged" => Some(Self::Archer),
+            "base:wandering_trader" => Some(Self::Trader),
+            "base:pack_beast" => Some(Self::PackBeast),
             _ => None,
         }
     }
@@ -119,6 +128,8 @@ impl Species {
             Self::Glider => "glider",
             Self::Wanderer => "wanderer",
             Self::Archer => "archer",
+            Self::Trader => "wandering_trader",
+            Self::PackBeast => "pack_beast",
             Self::Wild(_) => "",
         };
         TILE_SLOTS.map(|slot| format!("base:creature_{set}_{slot}"))

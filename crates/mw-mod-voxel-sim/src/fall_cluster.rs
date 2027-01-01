@@ -104,17 +104,28 @@ pub(crate) struct CollectedCluster {
     pub(crate) overflow: Vec<Key>,
 }
 
-struct ClusterBounds {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ClusterBounds {
     lo: [Coord; 3],
     hi: [Coord; 3],
 }
 
 impl ClusterBounds {
-    fn single(p: Pos) -> Self {
+    pub(crate) fn single(p: Pos) -> Self {
         Self { lo: p, hi: p }
     }
 
-    fn try_extend(&mut self, p: Pos) -> bool {
+    /// 包围盒向外多看一格（承重搜索还读取相邻的锚点与空格）。
+    pub(crate) fn touches_chunk(&self, chunk: Pos) -> bool {
+        (0..3).all(|i| {
+            let size = mw_world::coord(mw_world::CHUNK_SIZE);
+            let lo = self.lo[i].saturating_sub(1).div_euclid(size);
+            let hi = self.hi[i].saturating_add(1).div_euclid(size);
+            (lo..=hi).contains(&chunk[i])
+        })
+    }
+
+    pub(crate) fn try_extend(&mut self, p: Pos) -> bool {
         let lo = [0, 1, 2].map(|i| self.lo[i].min(p[i]));
         let hi = [0, 1, 2].map(|i| self.hi[i].max(p[i]));
         let mut vol: i64 = 1;

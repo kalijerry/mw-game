@@ -4382,6 +4382,8 @@ version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

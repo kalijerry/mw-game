@@ -1,7 +1,7 @@
 """从实际路网和入口布置普通街区，不套用其他地点的地标。"""
-from heapq import nsmallest
 from math import atan2, degrees, floor, hypot
 
+from ..regions.nearby import nearest_walks
 from ..regions.pipeline import clear, inside
 
 
@@ -12,8 +12,7 @@ def view(eye, target):
 
 def street(world):
     # 从中心附近的通行路面寻找连续视廊，优先选择人行道和两侧有立面的街道。
-    candidates = nsmallest(320, ((x*x+z*z, x, z) for (x,z), k in world.roads.items()
-                                if k == 'walk' and clear(world,x,world.ground(x,z)+1,z)))
+    candidates = nearest_walks(world, clear, 320)
     best = None
     for _, x, z in candidates[:320:5]:
         y = world.ground(x,z) + 2

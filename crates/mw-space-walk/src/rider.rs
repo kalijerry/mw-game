@@ -2,7 +2,7 @@
 use crate::convert::{between, camera, d3, f3, p3, OUTSIDE};
 use crate::ground::{distance, landing, outside_landing};
 use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
-use crate::push::{push, Home};
+use crate::push::{push, stop_at, Home};
 use crate::view::SpaceView;
 use glam::Vec3;
 use mw_motion::Quat;
@@ -153,6 +153,9 @@ impl Rider {
             self.here = n.placed;
         }
         let mut out = Outcome::default();
+        if self.current.is_none() && player.body.flying && !player.body.noclip {
+            self.stop_at(player, nearby, outside, registry);
+        }
         let landing = landing(self, player, nearby, registry);
         let grounded = player.body.on_ground;
         let list: Vec<Candidate<SpaceKey>> = nearby

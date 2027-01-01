@@ -64,7 +64,11 @@ fn high_read(page: HighPage, col: vec2<f32>) -> vec4<f32> {
     let slot = page.slot - 1u;
     let base = vec2<f32>(vec2(slot % 60u, slot / 60u) * 34u + 1u);
     let xy = base + clamp(col, vec2(-0.5), vec2(32.5));
-    return textureSampleLevel(high_tiles, band_linear, xy / 2040., 0.);
+    let texel = textureSampleLevel(high_tiles, band_linear, xy / 2040., 0.);
+    // 与高空色图写入端对应。低地保留逐格精度，山地恢复到实际高度后再求坡度。
+    let h = texel.a * 255.;
+    let upper = max(0., h - 64.);
+    return vec4(texel.rgb, h + upper * upper / 12.);
 }
 
 struct HighSample { rgb: vec3<f32>, slope: vec2<f32> }
@@ -84,7 +88,7 @@ fn high_sample(page: HighPage, p: vec2<f32>, dir: vec3<f32>, pixel: f32) -> High
     let t = 0.36 * smoothstep(0.25, 1.2, width);
     let avg = sample.rgb * (1. - s - t) + 0.5 * (s * (a.rgb + b.rgb) + t * (c.rgb + d.rgb));
     let slope = axis * (a.a - b.a) + right * (c.a - d.a);
-    return HighSample(avg, slope * (255. / page.stride));
+    return HighSample(avg, slope / page.stride);
 }
 
 fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
@@ -119,12 +123,42 @@ struct HorizonHit { hit: Ground, outside: bool }
 // 原有近地视图，穿出高度场之后接三层外圈。
 fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
     if (u.field.w < -100000.) { return HorizonHit(missed(), true); }
-    let hit = trace(at, size, fill);
+    var hit = trace(at, size, fill);
     let reach = u.detail.x * u.field.z;
-    if (hit.found && hit.flat_distance <= reach) { return HorizonHit(hit, false); }
+    if (hit.found && hit.flat_distance <= reach) {
+        // 从高处看，细场出口可能正穿过雪山或海岸。提前过渡到同一位置的首圈地色。
+        let dir = view_ray(at, size);
+        let clear = smoothstep(640., 2050., u.eye.y - u.aerial.z) * smoothstep(0.03, 0.46, -dir.y);
+        if (clear > 0. && u.rings.w > 0. && hit.flat_distance > 512. && (fill || !hit.wet)) {
+            let edge = join_distance(normalize(dir.xz), reach);
+            let k = smoothstep(max(512., edge - 540.), max(513., edge), hit.flat_distance);
+            if (k > 0.) {
+                let band_color = band(hit.at.xz, 0);
+                let rgb = vec3(max(band_color.r, 0.125), band_color.gb);
+                if (hit.wet) {
+                    hit.albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3(2.2));
+                    hit.wet = false;
+                }
+                hit.albedo = mix(hit.albedo, pow(rgb, vec3(2.2)), clear * k);
+                hit.normal = normalize(mix(hit.normal, vec3(0., 1., 0.), clear * k * 0.6));
+            }
+        }
+        return HorizonHit(hit, false);
+    }
     if (u.rings.w > 0.) { return HorizonHit(beyond(view_ray(at, size), reach, !fill), true); }
     if (fill) { return HorizonHit(hit, true); }
     return HorizonHit(open_sea(at, size, reach), true);
+}
+
+// 高空图层接管前，垂直距离可能已经超过整段雾程。朝下看时只压缩远景
+// 的绘制深度和雾距，保留真实交点供水下折射与坡度计算。贴地和水平视线不变。
+fn flight_distance(hit: Ground) -> f32 {
+    let down = (u.eye.y - hit.at.y) / max(hit.distance, 1.);
+    let k = smoothstep(640., 2400., u.eye.y - u.aerial.z) * smoothstep(0.03, 0.46, down);
+    let keep = max(512., u.eye.w + 1.);
+    let excess = max(0., hit.distance - keep);
+    let span = max(128., 0.4 * u.fog.y - keep);
+    return hit.distance - k * excess * excess / (span + excess);
 }
 
 fn horizon_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {

@@ -33,6 +33,7 @@ mod frame;
 mod gravity;
 mod math;
 pub mod medium;
+pub mod pendulum;
 mod registry;
 mod registry_defaults;
 mod registry_drop_defaults;

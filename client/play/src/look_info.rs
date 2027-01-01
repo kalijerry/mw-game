@@ -169,7 +169,15 @@ impl VoxelGame {
     ) -> Option<LookInfo> {
         let hit = self.hit_actor(eye, dir, reach)?;
         let (title, rows) = self.actor_name_and_rows(hit.id, &hit.kind_name);
-        Some(compose(title, None, &hit.kind_name, rows, expand))
+        let icon = self.actor_icon(&hit.kind_name);
+        Some(compose(title, icon, &hit.kind_name, rows, expand))
+    }
+
+    /// 面板图标用这种生物的召唤卵；没有召唤卵的种类留空。
+    fn actor_icon(&self, kind: &str) -> Option<u32> {
+        let egg = format!("spawn_egg_{}", kind.strip_prefix("base:")?);
+        let items = &self.dim.simulation.state().base.items;
+        items.id(&egg).map(|id| id.0)
     }
 
     /// 生物给玩家看的名字（准星面板和地图标签用同一个）。

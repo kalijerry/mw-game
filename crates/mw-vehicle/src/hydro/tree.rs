@@ -188,21 +188,35 @@ fn level_of(f: &Frame, lo: Vector, hi: Vector) -> Level {
 impl Level {
     /// 外面坐标 `p` 处的有符号水深。
     pub fn depth(self, f: &Frame, p: Vector) -> f32 {
+        self.level(f, p)
+            .map_or(f32::NEG_INFINITY, |level| f.water().depth_at(p, level))
+    }
+
+    pub fn level(self, f: &Frame, p: Vector) -> Option<f32> {
         match self {
-            Self::Mixed => f.water().depth(p),
-            Self::Dry => f32::NEG_INFINITY,
-            Self::At(level) => (level - p.y) * f.water().normal.y,
+            Self::Mixed => f.water().level_at(p),
+            Self::Dry => None,
+            Self::At(level) => Some(level),
         }
     }
 
     /// 局部包围盒里各点水深的最小值和最大值。
     pub fn range(self, f: &Frame, lo: Vector, hi: Vector) -> (f32, f32) {
-        let mid = self.depth(f, f.out((lo + hi) * 0.5));
+        let p = f.out((lo + hi) * 0.5);
+        let mid = self.level(f, p).map_or(f32::NEG_INFINITY, |level| {
+            (level - p.y) * f.water().normal.y
+        });
         if !mid.is_finite() {
             return (mid, mid);
         }
         let grow = f.un_turn(Vector::Y * f.water().normal.y).abs();
-        let span = grow.dot((hi - lo) * 0.5);
+        // 按整组波幅包络剔除，不能拿几个角的瞬时高度代替块内波峰。
+        let amplitude = f
+            .water()
+            .waves
+            .as_ref()
+            .map_or(0.0, |w| w.amplitude() as f32);
+        let span = grow.dot((hi - lo) * 0.5) + amplitude;
         (mid - span, mid + span)
     }
 }

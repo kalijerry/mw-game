@@ -4,6 +4,7 @@ import re
 
 from .bundle import ordinary_file
 from .checksum import native_checksum
+from .city import BASE, HORIZON, REGION_NAME, check_city
 
 _MANIFEST = re.compile(r'save\.([1-9][0-9]*)\.manifest')
 _META = re.compile(r'world\.([1-9][0-9]*)\.txt')
@@ -28,12 +29,15 @@ def _line(lines, prefix):
     return text[len(prefix) + 1:]
 
 
-def _read(root, files, name):
+def _read(root, files, name, *, limit=None):
     path = root / name
     if name not in files:
         raise ValueError(f'原生存档缺少 {name}')
     ordinary_file(path)
-    data = path.read_bytes()
+    with path.open('rb') as stream:
+        data = stream.read() if limit is None else stream.read(limit + 1)
+    if limit is not None and len(data) > limit:
+        raise ValueError(f'原生文件超出格式长度 {name}')
     if sha256(data).hexdigest() != files[name]:
         raise ValueError(f'原生文件与封存不符 {path}')
     return data
@@ -41,8 +45,10 @@ def _read(root, files, name):
 
 def _metadata(data, info):
     lines = iter(data.decode('utf-8').splitlines())
-    if next(lines, '') != 'mw-world-save 4':
+    header = next(lines, '')
+    if header not in ('mw-world-save 4', 'mw-world-save 5'):
         raise ValueError('原生世界元数据版本不符')
+    city = header == 'mw-world-save 5'
     _integer(_line(lines, 'seed'), signed=True)
     spawn = [_integer(coord, signed=True) for coord in _line(lines, 'spawn').split(' ')]
     if len(spawn) != 3 or spawn != info['spawn']:
@@ -73,6 +79,15 @@ def _metadata(data, info):
             or records.get('district.version') != info['version']
             or records.get('world.name') != info['name']):
         raise ValueError('存档缺少本地宿主标记，或街区身份与交付记录不符')
+    if city:
+        palette = tuple(records.get('world.city.palette', '').split())
+        if (records.get('world.city') != '1' or 'world.bounds' not in records or palette[:len(BASE)] != BASE
+                or len(palette) > 128 or not set(palette) <= set(names)):
+            raise ValueError('缺少有效的城市配方版本、边界或材质表')
+        return expected, palette
+    if 'world.city' in records:
+        raise ValueError('旧版原生世界不能引用城市配方')
+    return None
 
 
 def _reference(parts, generation):
@@ -101,9 +116,12 @@ def _reference(parts, generation):
 
 def check_native(world, files, info):
     manifests = []
+    has_city = False
     for filename in files:
         if found := _MANIFEST.fullmatch(filename):
             manifests.append((_integer(found[1]), filename))
+        elif filename == HORIZON or REGION_NAME.fullmatch(filename):
+            has_city = True
         elif filename not in _SIDECARS and not any(
                 pattern.fullmatch(filename) for pattern in (_META, _REGION, _DOMAIN)):
             raise ValueError(f'未知世界文件 {filename}')
@@ -126,7 +144,7 @@ def check_native(world, files, info):
     if _line(lines, 'algo') != 'fast64':
         raise ValueError('原生清单算法无效')
 
-    entries, deltas = {}, {}
+    entries, deltas, city = {}, {}, None
     for line in lines:
         kind, identity, filename, size, checksum, file_gen = _reference(line.split(' '), generation)
         key = kind, identity
@@ -142,7 +160,13 @@ def check_native(world, files, info):
         if len(data) != size or native_checksum(data, len(checksum)) != checksum:
             raise ValueError(f'原生文件大小或校验和不符 {filename}')
         if kind == 'meta':
-            _metadata(data, info)
+            city = _metadata(data, info)
     regions = {key for kind, key in entries if kind == 'region'}
-    if ('meta', '') not in entries or not regions or not deltas.keys() <= regions:
+    if ('meta', '') not in entries or (city is None and not regions) or not deltas.keys() <= regions:
         raise ValueError('原生清单缺少元数据或基础区域')
+    if city is not None:
+        bounds, palette = city
+        check_city(world, files, bounds, palette,
+                   lambda name, *, limit: _read(world, files, name, limit=limit))
+    elif has_city:
+        raise ValueError('旧版原生世界不能包含城市配方或远景')

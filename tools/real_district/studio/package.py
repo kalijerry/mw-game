@@ -22,12 +22,13 @@ def main():
                 '--name','MW-District-Studio','--distpath',str(temp/'dist'),
                 '--workpath',str(temp/'work'),'--specpath',str(temp),
                 '--add-binary',f'{args.bridge.resolve()}:.','--exclude-module','tools',
+                '--hidden-import','contextvars','--hidden-import','ctypes',
                 '--hidden-import','PIL.ImageTk','--hidden-import','PIL.ImageStat',
                 '--hidden-import','PIL.ImageFilter','--hidden-import','PIL.ImageOps',
                 '--hidden-import','PIL.ImageDraw','--hidden-import','PIL.ImageFont',
                 '--hidden-import','zipfile','--hidden-import','unicodedata',
                 '--hidden-import','shapely.affinity','--hidden-import','shapely.ops',
-                '--hidden-import','shapely.geometry','--hidden-import','concurrent.futures.process',
+                '--hidden-import','shapely.geometry','--hidden-import','shapely.strtree','--hidden-import','concurrent.futures.process',
                 '--hidden-import','tkinter.filedialog','--hidden-import','tkinter.ttk','--hidden-import','tkinter.font',
                 '--hidden-import','importlib.metadata','--hidden-import','urllib.request']
         for package in ('numpy','shapely','mercantile','mapbox_vector_tile','PIL'):

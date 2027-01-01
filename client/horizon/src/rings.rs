@@ -35,6 +35,16 @@ impl RingSampler {
         expired: impl Fn() -> bool,
         mut column: impl FnMut(i64, i64) -> (f32, Option<[u8; 3]>),
     ) -> Option<Rings> {
+        self.sample_tiered(center, expired, |x, z, _| column(x, z))
+    }
+
+    /// 与窗口中每个取样点一起传递其覆盖的格片边长，供极远区域选择概览。
+    pub fn sample_tiered(
+        &mut self,
+        center: [i64; 2],
+        expired: impl Fn() -> bool,
+        mut column: impl FnMut(i64, i64, i64) -> (f32, Option<[u8; 3]>),
+    ) -> Option<Rings> {
         let center = ring_center(center);
         let side = SIDE as i64;
         let mut samples = Vec::with_capacity(AREA * STEPS.len());
@@ -58,7 +68,7 @@ impl RingSampler {
                         .unwrap_or_else(|| {
                             let at = |i: usize, n| center[i].saturating_add((n - side / 2) * step);
                             // 每格独立编码。新进入的山峰不能改变重叠区域的高度精度。
-                            let (y, color) = column(at(0, x), at(1, z));
+                            let (y, color) = column(at(0, x), at(1, z), step);
                             let c = |v: u8| f16::from_f32(f32::from(v) / 255.).to_bits();
                             let height = f16::from_f32(y).to_bits();
                             match color {

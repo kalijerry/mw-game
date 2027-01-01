@@ -21,6 +21,7 @@ impl Body {
             self.flying = false;
         }
         if self.flying {
+            self.release_rope();
             self.stop_gliding();
             return self.fly_step(v, c, yaw, i, dt);
         }
@@ -38,12 +39,15 @@ impl Body {
         let swims = self.in_liquid && !self.in_lava;
         self.update_posture(v, c, i, swims, self.head_in_liquid);
 
+        let (s, co) = yaw.sin_cos();
+        let raw = Vec3::new(s, 0.0, -co) * i.forward + Vec3::new(co, 0.0, s) * i.right;
+        if self.rope.is_some() && self.swing(v, c, raw, i, dt, &mut rep) {
+            return rep;
+        }
+
         let body_box = self.aabb(c);
         let cobweb = in_cobweb(v, &body_box);
         let bubble = bubble_at(v, &body_box);
-
-        let (s, co) = yaw.sin_cos();
-        let raw = Vec3::new(s, 0.0, -co) * i.forward + Vec3::new(co, 0.0, s) * i.right;
         let amount = raw.length().min(1.0);
         let wish = Vec2::new(raw.x, raw.z).normalize_or_zero();
         let moving = amount > 1e-3;

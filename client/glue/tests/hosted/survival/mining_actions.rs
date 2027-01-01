@@ -8,6 +8,16 @@ use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
 use mw_ui::slots::Region;
 use mw_world::AIR;
 
+/// 掉落带一点确定性初速从原方块里弹出来：刚看到时还在这一格里，高度只会往上。
+pub(super) fn popped_from(pos: [f64; 3], at: mw_world::BlockPos) {
+    let [x, y, z] = [at.x as f64, at.y as f64, at.z as f64];
+    assert!(
+        (x..=x + 1.0).contains(&pos[0]) && (z..=z + 1.0).contains(&pos[2]),
+        "掉落在原方块位置：{pos:?}"
+    );
+    assert!((y + 0.35..=y + 1.0).contains(&pos[1]), "高度：{pos:?}");
+}
+
 /// 地上唯一一堆的（物品编号，件数，位置）。
 fn only_drop(b: &Stepper) -> (u32, u32, [f64; 3]) {
     let drops: Vec<_> = b.game.loose_items().collect();
@@ -37,12 +47,7 @@ fn breaking_stone_gives_cobble_wears_the_pick_and_removes_the_block() {
     let (item, count, pos) = only_drop(b);
     assert_eq!(item, b.items.id("cobble").unwrap().0);
     assert_eq!(count, 1);
-    assert_eq!(
-        (pos[0], pos[2]),
-        (at.x as f64 + 0.5, at.z as f64 + 0.5),
-        "掉落在原方块位置"
-    );
-    assert!((pos[1] - (at.y as f64 + 0.5)).abs() < 0.15);
+    popped_from(pos, at);
 }
 
 /// 发一条拾取请求，返回结论的键。

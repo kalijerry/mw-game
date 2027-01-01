@@ -7,9 +7,6 @@ impl Decks {
     /// 上次以来载具和大环的方块变化。
     pub(super) fn take_deltas(&mut self) -> Vec<Delta> {
         self.prune_enemies();
-        if let Some(yard) = &self.yard {
-            yard.fleet.write_notes(&mut self.spaces);
-        }
         let keys: Vec<SpaceKey> = self
             .spaces
             .iter()
@@ -31,11 +28,17 @@ impl Decks {
             still
         });
         for key in keys {
+            let fresh = !self.known.contains_key(&key);
+            // 只有首次交接的 Put 需要附加数据。现有载具在完整存档时统一写入当前状态。
+            if fresh {
+                if let Some(yard) = &self.yard {
+                    yard.fleet.write_note(&mut self.spaces, key);
+                }
+            }
             let Some(space) = self.spaces.get_mut(key) else {
                 continue;
             };
             let changes = space.take_changes();
-            let fresh = !self.known.contains_key(&key);
             if fresh {
                 out.push(Delta::Put(key, space.note().to_vec(), space.cells()));
                 self.known.insert(key, BlockLog::new(self.stamp));

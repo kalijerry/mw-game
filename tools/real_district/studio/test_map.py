@@ -35,7 +35,10 @@ class Selection(TestCase):
         self.assertEqual(moved.extent,area.extent)
         self.assertEqual(self.view.drag((85,112),(85,112),moved).extent,area.extent)
         self.assertTrue(self.view.drag((0,0),(800,250),area).valid)
-        self.assertFalse(self.view.scale(-3,(0,0)).drag((0,0),(800,250),area).valid)
+        self.assertTrue(self.view.scale(-3,(0,0)).drag((0,0),(800,250),area).valid)
+        wide = self.view.scale(-5,(0,0)).drag((0,0),(800,250),area)
+        self.assertGreater(wide.extent[0],16_384)
+        self.assertTrue(wide.valid)
         self.assertFalse(self.view.drag((10,20),(10,150),area).valid)
 
     def test_name_search_does_not_send_query(self):

@@ -103,7 +103,7 @@ pub(crate) fn extract_state(ext: &[u8]) -> Result<Option<(f32, Vec<BreachedHold>
 }
 
 fn find_state_span(ext: &[u8]) -> Result<Option<(usize, usize)>, String> {
-    let Some(pos) = ext.windows(STATE_TAG.len()).position(|w| w == STATE_TAG) else {
+    let Some(pos) = crate::note::extensions::position(ext, STATE_TAG) else {
         return Ok(None);
     };
     let len_start = pos + STATE_TAG.len();

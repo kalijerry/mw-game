@@ -60,6 +60,9 @@ fn column(ctx: &GenCtx, clay_field: &Layer, x: Coord, z: Coord, h: Coord) -> Col
 /// 从高处往下看到的第一层：返回 `(y, 方块)`，水面和冰面算在内，树木和植物不算。
 /// 和 [`TerrainStage`] 用同一套规则，远景之类不必生成区块就能取到。
 pub fn top_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
+    if let Some(c) = ctx.height.land_column(x, z) {
+        return (c.level, c.cover);
+    }
     let c = column(ctx, &clay_field(), x, z, ctx.height.surface(ctx.seed, x, z));
     if c.h >= SEA_LEVEL {
         (c.h, c.top)
@@ -72,6 +75,9 @@ pub fn top_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
 
 /// 这一列水底的地面：最高实心方块的 y 和它是什么。
 pub fn bed_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
+    if let Some(c) = ctx.height.land_column(x, z) {
+        return (c.bed, c.top);
+    }
     let c = column(ctx, &clay_field(), x, z, ctx.height.surface(ctx.seed, x, z));
     (c.h, c.top)
 }
@@ -85,6 +91,9 @@ impl Stage for TerrainStage {
     }
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+        if ctx.height.mountains().is_some() {
+            return crate::mountains::fill_chunk(ctx, chunk);
+        }
         let (ox, oy, oz) = chunk.origin();
         let p = ctx.palette;
         if oy + SIZE <= 1 {
@@ -192,6 +201,9 @@ impl Stage for OreStage {
                 let y = ctx.height.surface(ctx.seed, x, z);
                 chunk.set(x, y, z, block);
             }
+        }
+        if crate::woodland::active(ctx).is_some() {
+            crate::woodland::deposits(ctx, chunk);
         }
     }
 }

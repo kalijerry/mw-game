@@ -97,7 +97,7 @@ impl OptionsModal {
             draw_button(out, next, ">", btn);
         }
 
-        if opts.hardcore {
+        if self.show_hardcore_note(opts, p) {
             let chip = Rect::new(
                 p.x + PAD,
                 p.bottom() - PAD - 60.0,

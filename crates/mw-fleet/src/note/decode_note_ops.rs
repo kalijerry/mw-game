@@ -59,6 +59,7 @@ pub fn decode_note(bytes: &[u8]) -> Result<Option<VehicleNote>, String> {
         flood: Vec::with_capacity(flood_len),
         heat: 0.0,
         breached: Vec::new(),
+        ..Memory::default()
     };
     for _ in 0..flood_len {
         let f = f32::from_bits(r.u32()?);
@@ -90,6 +91,7 @@ pub fn decode_note(bytes: &[u8]) -> Result<Option<VehicleNote>, String> {
     } else {
         Vec::new()
     };
+    memory.hydraulics = hydraulics::read(&extensions)?;
     if let Some((heat, breached)) = state::extract_state(&extensions)? {
         (memory.heat, memory.breached) = (heat, breached);
     }

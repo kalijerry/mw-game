@@ -71,7 +71,7 @@ impl RemoteChunkSource {
     }
 
     pub(crate) fn land(&self) -> Option<FarLand> {
-        *self.land.read().ok()?
+        self.land.read().ok()?.clone()
     }
 
     /// 更新缓存中的远端权威区块副本，供后续卸载重载时立即命中。

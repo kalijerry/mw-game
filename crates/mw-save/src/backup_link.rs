@@ -98,10 +98,11 @@ impl Frozen {
             unsynced: Vec::new(),
         };
         // 先保留请求时的候选文件，昂贵的选代校验放在后台，只读这个私有目录。
+        let city = crate::city::CityFiles::new(dir);
         for file in files(dir)? {
             let src = dir.join(&file);
             let dst = job.temp.join(&file);
-            if generational && crate::generation::is_managed(&file) {
+            if (generational && crate::generation::is_managed(&file)) || city.contains(&file) {
                 if link(&src, &dst).is_ok() {
                     continue;
                 }

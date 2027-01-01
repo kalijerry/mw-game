@@ -57,7 +57,7 @@ impl Fleet {
     fn spin(&self, b: &Berth, id: Body) -> Vec<Moving> {
         let wheels = self.physics.wheels(id).iter();
         let wheels = wheels.map(|w| wheel(b, w.cell, (w.droop, w.steer), w.roll));
-        let controls = self.physics.memory(id).unwrap_or_default().controls;
+        let controls = self.physics.controls(id).unwrap_or_default();
         let grid = self.physics.grid(id).into_iter().flat_map(|g| g.iter());
         let blades = grid.filter_map(|(cell, c)| blade(b, cell, c.part, &controls));
         wheels.chain(blades).collect()

@@ -1,7 +1,15 @@
 """确定性批次阶段。已有目录只读校验，失败不覆盖旧版。"""
+from contextlib import ExitStack
+
 from PIL import Image, ImageStat
 
+from ..build.progress import status
 from ..build.offscreen import render
+from ..build.stage_storage import deduplicate_worlds
+from ..build.world import scratch_path
+from .budget import check_resources, workers
+from .block_lock import writer
+from ..regions.extent import city_scale
 from ..regions.pipeline import finish, prepare
 from . import catalog, checks
 from .profile import generate
@@ -41,9 +49,20 @@ def build(args, slug, spec):
     cached = has_stage(dest, key)
     if not cached:
         scene = catalog.scene_for(slug, spec)
-        with publish(dest) as tmp:
+        with publish(dest) as tmp, ExitStack() as resources:
+            extent = spec.get('extent_m', (500, 500))
+            check_resources(tmp.parent, extent)
+            blocks = folder / 'blocks' if city_scale(extent) else None
+            if blocks is not None:
+                resources.enter_context(writer(folder))
+            token = scratch_path.set(tmp.parent)
+            resources.callback(scratch_path.reset, token)
+
             def generate_world(data, heights, gain):
-                return generate(data, heights, spec)
+                generated = generate(data, heights, spec, blocks=blocks, workers=workers(extent))
+                resources.callback(generated[0].close)
+                return generated
+
             progress = getattr(args,'progress',None)
             world, doors, data, spawn = prepare(args.bridge, tmp, scene, spec, args.cache,
                                                 generator=generate_world,progress=progress)
@@ -59,6 +78,9 @@ def build(args, slug, spec):
             checks.audit(tmp, args.bridge, world, doors, info)
             if key != build_id(args, slug, current(args, slug))[1]:
                 raise ValueError('制作过程中输入已变化')
+            status('核对可复用的只读区域', 65)
+            deduplicate_worlds(tmp, info['files'])
+            status('校验文件并封存制作结果', 66)
             seal(tmp, key)
     info = read(dest / 'result.json')
     return dict(cached=cached, data=str(dest), edits=info['edits'], entries=info['entries'])
@@ -99,6 +121,7 @@ def shots(args, slug, spec):
         with publish(dest) as tmp:
             render(args.game, data / 'world', tmp, [], [], args.tier, poses=poses,
                    schedule=schedule, timeout=args.timeout)
+            status('检查三张离屏图是否清晰完整', 87)
             rows = inspect_images(tmp, schedule)
             write(tmp / 'capture.json', dict(views=poses, images=rows, game=file_hash(args.game), tier=args.tier))
             if tag != shots_id(args, slug, current(args, slug))[2]:

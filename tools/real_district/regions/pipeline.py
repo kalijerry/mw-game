@@ -3,13 +3,18 @@ from collections import deque
 from math import floor, isfinite
 from pathlib import Path
 
+import numpy as np
+
 from .. import edits
-from ..build import native
+from ..build import horizon, native
+from ..build.entrance_records import write_entrances
+from ..build.progress import status
 from ..build.__main__ import digest, index, read, write
 from ..build.preview import draw
 from ..build.world import PALETTE
 from .heights import resolve
 from .terrain import make
+from .nearby import nearest_walks
 from .vectors import extract
 
 
@@ -45,9 +50,10 @@ def inside(w, x, z):
 def route(w, doors, origin=None):
     """检查从路面到门内一格的离散可达性。与物理控制器实走分开报告。"""
     if origin is None:
-        start = min((x*x+z*z, x, z) for (x, z), kind in w.roads.items()
-                    if kind == 'walk' and clear(w, x, w.ground(x, z)+1, z))
-        _, x, z = start
+        starts = nearest_walks(w, clear, 1)
+        if not starts:
+            raise ValueError('没有可用的步行出生位置')
+        _, x, z = starts[0]
         origin = x, w.ground(x, z)+1, z
     if not clear(w, *origin):
         raise ValueError('出生位置无净空')
@@ -76,30 +82,46 @@ def route(w, doors, origin=None):
 
 def prepare(bridge, folder, scene, manifest, cache, *, generator=make, progress=None):
     data, heights = extract(cache, scene.CENTER, manifest, height_context=True)
+    try:
+        world, doors, lamps, report = populate(data, heights, manifest, generator, progress)
+    finally:
+        if isinstance(heights, np.memmap):
+            heights._mmap.close()
+    return save_base(bridge, folder, scene, manifest, world, doors, lamps, data, report, progress)
+
+
+def populate(data, heights, manifest, generator, progress):
     if progress:
         progress(f'核对 {len(data["buildings"]):,} 个建筑轮廓和楼高', 29)
     data['buildings'], report = resolve(data['buildings'], manifest, context=data.pop('height_context'))
     if progress:
         progress(f'生成 {heights.shape[1]} × {heights.shape[0]} 格地形、街道和建筑', 34)
-    world, doors, lamps = generator(data, heights, manifest['gain'])
+    return (*generator(data, heights, manifest['gain']), report)
+
+
+def save_base(bridge, folder, scene, manifest, world, doors, lamps, data, report, progress):
     start = getattr(scene, 'START', None)
     origin = None
     if start is not None:
         x, z = start
         origin = x, world.ground(x, z) + 1, z
+    status('定位出生点与可达入口', 42)
     spawn, access = route(world, doors, origin)
+    status(f'核对 {len(world.tiles):,} 个区块柱的内容', 43)
     columns = world.hashes()
     world.version = digest([manifest, PALETTE, columns])
     if progress:
         progress(f'写入 {len(columns):,} 个原生区块柱', 44)
     folder.mkdir(parents=True)
-    native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME)
+    native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME,
+                city=horizon.enabled(world.bounds))
     write(folder / 'inputs.json', manifest)
-    write(folder / 'entrances.json', doors)
+    write_entrances(folder, doors)
     write(folder / 'height-report.json', report)
     write(folder / 'base-info.json', dict(version=world.version, columns=columns, spawn=spawn,
                                          access=access, lamps=lamps, footprints=len(data['buildings']),
                                          estimated=report['summary']['estimated']))
+    status('绘制自动底图预览', 50)
     draw(world, folder / 'base.png')
     return world, doors, data, spawn
 
@@ -140,8 +162,10 @@ def finish(bridge, folder, scene, world, doors, data, spawn, patch=None):
         if not supplemental.is_file():
             raise ValueError('缺少补充高度来源说明')
         notices += b'\n\n' + supplemental.read_bytes()
-    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME)
+    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME,
+                city=horizon.enabled(world.bounds))
     (folder / 'world' / 'SOURCE.txt').write_bytes(notices)
+    status('绘制精修预览并登记改动', 58)
     draw(world, folder / 'final.png')
     write(folder / 'patch.json', patch)
     info = dict(name=scene.NAME, version=world.version, edits=len(patch['changes']), dirty=len(changed),

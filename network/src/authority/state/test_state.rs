@@ -121,6 +121,7 @@ impl AuthorityState {
                 void_y: crate::save_read::DEFAULT_VOID_Y,
                 world_seed: 0,
                 world_info: (0, 1, "standard".into()),
+                fixed_mountains: None,
                 srv_world: ServerWorldState::default(),
                 started: Default::default(),
             },

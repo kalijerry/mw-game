@@ -21,6 +21,20 @@ impl CreatePage {
             return (vec![], false);
         }
         if self.options_modal.open {
+            if matches!(
+                ev,
+                UiEvent::Press {
+                    button: Button::Left,
+                    ..
+                }
+            ) && self
+                .options_modal
+                .reload_button(self.size)
+                .is_some_and(|r| r.contains(self.pointer.0, self.pointer.1))
+            {
+                self.sounds.push(UiSound::Click);
+                return (vec![TitleAction::ReloadLandscapes], false);
+            }
             self.options_modal.event(
                 self.size,
                 self.pointer,
@@ -69,7 +83,6 @@ impl CreatePage {
                     }
                 }
                 _ => {
-                    self.sounds.push(UiSound::Click);
                     return (self.create(), false);
                 }
             },
@@ -86,7 +99,6 @@ impl CreatePage {
                 let (create, back) = self.buttons();
                 let (x, y) = self.pointer;
                 if create.contains(x, y) {
-                    self.sounds.push(UiSound::Click);
                     return (self.create(), false);
                 }
                 if back.contains(x, y) {

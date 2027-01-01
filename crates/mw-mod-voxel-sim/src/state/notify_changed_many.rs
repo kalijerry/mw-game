@@ -13,6 +13,9 @@ impl PhysicsState {
 
     /// 区块载入：排队更新会变化的流体，并补查接缝两侧的遇水转化。
     pub fn notify_chunk(&mut self, view: &dyn PhysicsRead, chunk: Pos) {
+        if let Some(s) = &mut self.structural {
+            s.loaded(chunk);
+        }
         let cells = Cells::new(view);
         self.fluid.notify_chunk(&cells, chunk, self.fluid_steps);
         crate::water_contact::enqueue_chunk_seams(&mut self.fall.support, &cells, chunk, true);
@@ -20,6 +23,9 @@ impl PhysicsState {
 
     /// 区块卸载：丢弃其中的待查项。
     pub fn forget_chunks(&mut self, chunks: &[Pos]) {
+        if let Some(s) = &mut self.structural {
+            s.unloaded(chunks);
+        }
         let chunks: BTreeSet<Pos> = chunks.iter().copied().collect();
         let inside = |p: Pos| chunks.contains(&p.map(|c| c.div_euclid(coord(CHUNK_SIZE))));
         self.fluid.due.retain(|(_, p)| !inside(*p));
@@ -55,6 +61,9 @@ impl PhysicsState {
         sorted.sort_unstable();
         sorted.dedup();
         for chunk in sorted {
+            if let Some(s) = &mut self.structural {
+                s.loaded(chunk);
+            }
             self.fluid.notify_chunk(&cells, chunk, self.fluid_steps);
             // 本块的粉末在下方逐格排队，只需唤醒已载入邻块里的粉末。
             crate::water_contact::enqueue_chunk_seams(&mut self.fall.support, &cells, chunk, false);

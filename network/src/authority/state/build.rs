@@ -28,6 +28,7 @@ pub(in crate::authority) fn build_state(
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
+    store.validate_base_files()?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     crate::authority::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
     let custom = cfg.server_packs.clone();
@@ -165,6 +166,15 @@ pub(in crate::authority) fn build_state(
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
+    if mw_worldgen::versioning::read_landscape(&save.meta.records)
+        .map_err(anyhow::Error::msg)?
+        .as_ref()
+        .is_some_and(mw_worldgen::woodland::enabled)
+    {
+        wildlife
+            .ecology_mut()
+            .bind_canopy(save.meta.seed, &block_names);
+    }
     let void_y = crate::save_read::parse_void_y(&save.meta.records)?;
     let mut state = AuthorityState {
         dim: {
@@ -216,6 +226,7 @@ pub(in crate::authority) fn build_state(
             void_y,
             world_seed: save.meta.seed as u64,
             world_info: (save.meta.seed, pin.version, pin.preset),
+            fixed_mountains: crate::authority::hamlets::fixed_mountains(&save.meta, regional)?,
             srv_world: ServerWorldState::load(&packs.plan, &mut store, &save.meta.records)?,
             started: clock,
         },

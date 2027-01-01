@@ -280,6 +280,8 @@ pub(super) fn try_spawn_one(wildlife: &mut Wildlife, args: SpawnArgs<'_>) -> Opt
         if want_night {
             let spec = &NIGHT_MOBS[(mix64(h ^ 2) as usize) % NIGHT_MOBS.len()];
             if can_spawn_mob_spec(spec, sky, block, args.peaceful) {
+                let clear = wildlife.canopy_allows(args.terrain, [x, y, z], counter);
+                clear.then_some(())?;
                 let id = wildlife.spawn_with(spec.kind, pos_mm, Residency::Ephemeral)?;
                 wildlife.ecology_mut().adopt(id, spec.kind, args.now_ms);
                 return Some(id);
