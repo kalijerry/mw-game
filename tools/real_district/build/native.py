@@ -3,41 +3,90 @@ import json
 import struct
 import subprocess
 
-from .world import PALETTE
+from .world import HEIGHT, PALETTE
 
 LEGACY_BOUNDS = (-250, -250, 250, 250)
+TILE_SIZE = 256 * HEIGHT
+
+
+def packed_column(tile):
+    if len(tile) != TILE_SIZE:
+        raise ValueError("体素柱长度异常")
+    data = bytes(tile)
+    dictionary = {}
+    indices = bytearray(256)
+    for i, start in enumerate(range(0, TILE_SIZE, HEIGHT)):
+        pillar = data[start:start + HEIGHT]
+        indices[i] = dictionary.setdefault(pillar, len(dictionary))
+    prefixes = [pillar.rstrip(b'\0') for pillar in dictionary]
+    if 256 + 2 * len(prefixes) + sum(map(len, prefixes)) >= TILE_SIZE:
+        return b'\0\0' + data
+    encoded = bytearray(struct.pack('<H', len(prefixes)))
+    encoded.extend(indices)
+    for prefix in prefixes:
+        encoded.extend(struct.pack('<H', len(prefix)))
+        encoded.extend(prefix)
+    return encoded
 
 
 def save(exe, directory, world, spawn, changed, previous="-", name=None):
-    command = [exe, "import", directory, previous, world.version, *map(str, spawn)]
+    command = [exe, "import-packed", directory, previous, world.version, *map(str, spawn)]
     if name is not None:
         command.append(name)
     bounds = tuple(getattr(world, "bounds", LEGACY_BOUNDS))
     if bounds != LEGACY_BOUNDS:
         command.extend(["--bounds", *map(str, bounds)])
+    coords = (tuple(map(int, key.split('_'))) for key in changed)
+    # 按存档区域发送整组柱，顺序访问磁盘缓存并尽量一次写完同一区域。
+    coords = sorted(coords, key=lambda p: (p[1] // 8, p[0] // 8, p[1], p[0]))
+    wide = bounds[2] - bounds[0] > 4096 or bounds[3] - bounds[1] > 4096
+    header = struct.Struct('<hh' if wide else '<bb')
     with subprocess.Popen(command, stdin=subprocess.PIPE,
+                          bufsize=256 * 1024,
                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
         with child.stdin as pipe:
             pipe.write((" ".join("base:" + name for name in PALETTE.values()) + "\n").encode())
-            for key in sorted(changed):
-                x, z = map(int, key.split("_"))
-                pipe.write(struct.pack("bb", x, z))
-                pipe.write(world.tiles[x, z])
+            last = payload = None
+            for x, z in coords:
+                tile = world.tiles[x, z]
+                if tile != last:
+                    last = bytes(tile)
+                    payload = packed_column(last)
+                pipe.write(header.pack(x, z))
+                pipe.write(payload)
         if child.wait():
             raise RuntimeError("原生建档失败，未发布")
+
+
+def _blocks(lines):
+    materials = {"base:" + value: name for name, value in PALETTE.items()}
+    blocks = []
+    for line in lines:
+        x, y, z, material = line.split()
+        if material not in materials:
+            raise ValueError(f"精修材质未登记 {material} @ {x} {y} {z}")
+        blocks.append([int(x), int(y), int(z), materials[material]])
+    return blocks
 
 
 def snapshot(exe, directory, bounds):
     command = [exe, "export", directory, *map(str, bounds)]
     lines = subprocess.check_output(command, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).decode().splitlines()
-    materials = {"base:" + value: name for name, value in PALETTE.items()}
-    blocks = []
-    for line in lines[1:]:
-        x, y, z, material = line.split()
-        if material not in materials:
-            raise ValueError(f"精修材质未登记 {material} @ {x} {y} {z}")
-        blocks.append([int(x), int(y), int(z), materials[material]])
-    return dict(version=lines[0], blocks=blocks)
+    return dict(version=lines[0], blocks=_blocks(lines[1:]))
+
+
+def snapshots(exe, directory, boxes):
+    boxes = [' '.join(map(str, box)) for box in boxes]
+    if not boxes:
+        return []
+    command = [exe, "export-batch", directory]
+    output = subprocess.check_output(command, input='\n'.join(boxes).encode(),
+                                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    version, _, data = output.decode().partition('\n')
+    groups = data.split('@\n')
+    if groups[0] or len(groups) != len(boxes) + 1:
+        raise ValueError("原生批量导出段数不符")
+    return [dict(version=version, blocks=_blocks(group.splitlines())) for group in groups[1:]]
 
 
 if __name__ == "__main__":

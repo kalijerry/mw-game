@@ -17,7 +17,8 @@ mod plan;
 mod travel;
 
 const RETRIES: usize = 12;
-const MAX_DOORS: usize = 65_536;
+const EXACT_DISTANCE_AREA: usize = 4_194_304;
+const LARGE_DOOR_BATCH: usize = 1024;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 struct Stop {
@@ -54,8 +55,7 @@ struct Door {
 
 fn read_doors(input: &mut impl BufRead, bounds: Bounds) -> Result<Vec<Door>> {
     let mut doors = Vec::new();
-    for (line_idx, line) in input.lines().enumerate() {
-        ensure!(line_idx < MAX_DOORS, "入口数超过实走上限");
+    for line in input.lines() {
         let line = line?;
         let values: Vec<i64> = line
             .split_whitespace()
@@ -150,7 +150,7 @@ pub(super) fn run(dir: &Path, input: &mut impl BufRead) -> Result<()> {
     let meta = read_world_meta(dir)?;
     validate_save_metadata(dir, &meta)?;
     let bounds = Bounds::from_meta(&meta)?;
-    let doors = read_doors(input, bounds)?;
+    let mut doors = read_doors(input, bounds)?;
     ensure!(meta.records.contains_key(super::KEY), "来源不是街区存档");
     ensure!(
         meta.records
@@ -187,33 +187,51 @@ pub(super) fn run(dir: &Path, input: &mut impl BufRead) -> Result<()> {
         "出生点缺少实际支撑或净空 @ {:?}",
         spawn.feet()
     );
-    let mut planner = plan::Planner::new(&view, &cfg, &doors, bounds);
+    let batch_size = if bounds.area() > EXACT_DISTANCE_AREA || doors.len() > 65_536 {
+        doors.sort_by_key(|door| {
+            let [x, z] = door.outside_xz;
+            x.abs_diff(spawn.x) + z.abs_diff(spawn.z)
+        });
+        LARGE_DOOR_BATCH
+    } else {
+        doors.len()
+    };
     let mut banned = HashSet::new();
     let mut failures = Vec::new();
+    let mut unusable = Vec::new();
+    let mut search_limit = false;
     let mut out = io::stdout().lock();
-    for _ in 0..RETRIES {
-        let Some(path) = planner.search(spawn, &banned) else {
-            break;
-        };
-        match travel::walk(&view, &cfg, spawn, &path) {
-            Ok(mut evidence) => {
-                blocks.check()?;
-                evidence["retries"] = json!(failures);
-                writeln!(out, "{evidence}")?;
-                return Ok(());
-            }
-            Err((edge, evidence)) => {
-                banned.insert(edge);
-                failures.push(evidence);
+    for candidates in doors.chunks(batch_size) {
+        let mut planner = plan::Planner::new(&view, &cfg, candidates, bounds);
+        while failures.len() < RETRIES {
+            let Some(path) = planner.search(spawn, &banned) else {
+                break;
+            };
+            match travel::walk(&view, &cfg, spawn, &path) {
+                Ok(mut evidence) => {
+                    blocks.check()?;
+                    evidence["retries"] = json!(failures);
+                    writeln!(out, "{evidence}")?;
+                    return Ok(());
+                }
+                Err((edge, evidence)) => {
+                    banned.insert(edge);
+                    failures.push(evidence);
+                }
             }
         }
+        search_limit |= planner.search_limit();
+        unusable.extend(planner.into_unusable());
+        blocks.check()?;
+        if failures.len() >= RETRIES {
+            break;
+        }
     }
-    blocks.check()?;
     writeln!(
         out,
         "{}",
         json!({"ok": false, "reason": "no_walk", "spawn": spawn.feet().to_array(),
-        "retries": failures, "unusable_entries": planner.unusable(), "search_limit": planner.search_limit()})
+        "retries": failures, "unusable_entries": unusable, "search_limit": search_limit})
     )?;
     anyhow::bail!("原生实走无法到达任一门内")
 }
