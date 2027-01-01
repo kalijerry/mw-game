@@ -5,6 +5,7 @@ from ..build import native
 from ..build.__main__ import write
 from ..regions.pipeline import clear
 from .storage import index
+from .walk import verify
 
 
 def gate(scene, info, world, doors, original, strict):
@@ -31,7 +32,7 @@ def openings(world, doors):
 
 
 def audit(folder, bridge, world, doors, info):
-    door = next(d for d in doors if d['id'] == info['access']['door'])
+    walk, door = verify(bridge, folder / 'world', doors, info['spawn'])
     x, y, z = door['x'], door['y'], door['z']
     points = [info['spawn'], (x, y, z), (x-door['dx'], y, z-door['dz'])]
     for x, y, z in points:
@@ -41,4 +42,4 @@ def audit(folder, bridge, world, doors, info):
     if index(folder / 'world') != info['files']:
         raise ValueError('存档读回时文件变动')
     write(folder / 'audit.json', dict(readback=points, clear_entries=len(openings(world, doors)),
-                                      access=info['access'], version=world.version))
+                                      access=info['access'], version=world.version, walk=walk))
