@@ -149,6 +149,14 @@ def recheck(args):
                 args, new_source, slug, spec['center'], data['buildings'], prior)
             if building_audit:
                 added, attempt = building_rows, building_audit
+        gb_attempt = {}
+        if args.gb_lidar:
+            from .gb_lidar import SITES as GB_SITES
+            from .gb_review import review as review_gb
+
+            if slug in GB_SITES:
+                added, gb_attempt = review_gb(args.gb_lidar, slug, spec['center'], data['buildings'], prior)
+                attempt = gb_attempt
         if added.keys() & previous.keys() or not added.keys() <= expected.keys():
             raise ValueError(f'新增证据越出上轮回退范围 {slug}')
         compatible(slug, spec, data, prior, previous, added)
@@ -163,6 +171,7 @@ def recheck(args):
                            lidar_snapshot_sha256=second_attempt.get('snapshot_sha256'),
                            lidar_retrieved_utc=second_attempt.get('retrieved_utc'),
                            osm_source=levels[1] if levels_attempt else None,
+                           gb_lidar={k: v for k, v in gb_attempt.items() if k != 'plots'} or None,
                            plots={key: audit_row(row, added.get(key), attempt.get('plots', {}).get(key),
                                                  second_attempt.get('plots', {}).get(key),
                                                  levels_attempt.get(key))
@@ -264,6 +273,7 @@ def main():
     run.add_argument('--hk-cadastre', type=Path)
     run.add_argument('--building-records', type=Path)
     run.add_argument('--taipei', type=Path)
+    run.add_argument('--gb-lidar', type=Path)
     run.set_defaults(run=recheck)
     args = parser.parse_args()
     if getattr(args, 'hk_lidar', None) and not args.hk_cadastre:
