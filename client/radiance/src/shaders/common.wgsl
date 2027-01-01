@@ -12,6 +12,7 @@ struct Frame {
     sun_color: vec4<f32>,
     sky: array<vec4<f32>, 9>, // 天光球谐系数
     limits: vec4<u32>,        // x 受光贴图缩小几倍，y 一条射线最多走几步，z 历史可用，w 更新天光表
+    gi: vec4<u32>,            // x 每点方向数（0 原档），y 颜色溢出百分数，z 多次反弹
 }
 @group(0) @binding(0) var<uniform> u: Frame;
 

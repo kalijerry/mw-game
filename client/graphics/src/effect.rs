@@ -92,6 +92,8 @@ pub struct GeometryInputs<'a> {
     pub material: &'a TextureView,
     /// 太阳、月亮和天空这一刻各来多少光。打光、间接光和远景都用它，颜色才一致。
     pub daylight: &'a Daylight,
+    /// 内置画法的间接光增强设置，跟随每帧输入，无须重新装卸附加通道。
+    pub gi: Option<crate::voxel::gi::Sampling>,
     /// 同 [`SceneInputs::grid`]。
     pub grid: Option<&'a VoxelGrid>,
     /// 天空加云的环境贴图（逐级抹糊），横竖排法见 `shaders/top/mirror.wgsl`。

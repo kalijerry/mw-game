@@ -10,35 +10,10 @@ use mw_ui::settings::picture::{
 use mw_ui::settings::Settings;
 
 mod clouds;
+mod gi;
+mod quality_map;
 mod tape;
-
-fn item(item: QualityItem) -> caps::Item {
-    use caps::Item as To;
-    use QualityItem as From;
-    match item {
-        From::Shadows => To::Shadows,
-        From::CloudsFog => To::CloudsFog,
-        From::Water => To::Water,
-        From::MaterialDetail => To::MaterialDetail,
-        From::VoxelRange => To::VoxelRange,
-        From::VoxelReflection => To::VoxelReflection,
-        From::LampShadows => To::LampShadows,
-        From::IndirectLight => To::IndirectLight,
-        From::HandLight => To::HandLight,
-        From::ActorShadows => To::ActorShadows,
-    }
-}
-
-fn level(level: QualityLevel) -> caps::Level {
-    match level {
-        QualityLevel::Off => caps::Level::Off,
-        QualityLevel::Low => caps::Level::Low,
-        QualityLevel::Medium => caps::Level::Medium,
-        QualityLevel::High => caps::Level::High,
-        QualityLevel::Top => caps::Level::Top,
-        QualityLevel::Cinema => caps::Level::Cinema,
-    }
-}
+use quality_map::{item, level};
 
 fn camera(c: &CameraPrefs) -> camera_opt::CameraExposure {
     camera_opt::CameraExposure {
@@ -256,6 +231,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
     sky::apply(gpu, settings.shown_sky());
     stage(gpu, settings, tier, forced);
+    gi::sync(gpu, (!forced).then_some(settings.gi));
     materials::sync(gpu, (!forced).then_some(settings.materials));
     gpu.set_photo_histogram(settings.camera.photo_histogram)?;
     let mut camera = settings.camera.clone();
@@ -276,6 +252,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
 
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
+    gi::sync(gpu, None);
     materials::sync(gpu, None);
     gpu.set_cube_lut(None);
     let _ = gpu.set_photo_histogram(false);

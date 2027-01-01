@@ -16,6 +16,8 @@ pub enum Sub {
     Camera,
     /// 影视天气云。
     Clouds,
+    /// 间接光与遮蔽。
+    Gi,
     /// 独立七段调色台。
     Grade,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
@@ -45,6 +47,8 @@ pub enum Group {
     Camera,
     /// 影视天气云。
     Clouds,
+    /// 间接光与遮蔽。
+    Gi,
     /// 独立七段调色台。
     Grade,
     /// 全部画面风格项。
@@ -86,6 +90,8 @@ pub enum Knob {
     Camera(super::picture_camera::CameraKnob),
     /// 云形与散射。
     Clouds(super::picture_clouds::CloudKnob),
+    /// 间接光与遮蔽。
+    Gi(super::picture_gi::GiKnob),
     /// 独立七段调色台。
     Grade(super::picture_grade::GradeKnob),
     /// 画面风格控件。
@@ -256,6 +262,7 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
                     || s.quality_level(QualityItem::CloudsFog) != QualityLevel::Cinema)
                     .then_some("picture.lock.clouds")
             }),
+        Pic::Knob(Knob::Gi(l)) => super::picture_gi::lock_key(l, s),
         Pic::Knob(Knob::Look(l)) => super::picture_look::lock_key(l, s),
         Pic::Knob(Knob::Materials(l)) => super::picture_materials::lock_key(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::lock_key(o, s),

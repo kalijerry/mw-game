@@ -200,6 +200,11 @@ impl VoxelGrid {
         self.revision = self.revision.wrapping_add(1);
     }
 
+    /// 网格重建和已驻留近景的编辑版本。远景排队、首次加载和重复上传不清空间接光。
+    pub fn lighting_revision(&self) -> [u64; 2] {
+        [self.serial, self.lighting_revision]
+    }
+
     /// 体素反射历史用两项区分重建与内容变化。
     pub(crate) fn reflection_revision(&self) -> [u64; 2] {
         [self.serial, self.revision]
