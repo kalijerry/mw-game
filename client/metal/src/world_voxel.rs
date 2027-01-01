@@ -65,6 +65,14 @@ impl WorldVoxelStore {
         })
     }
 
+    pub(crate) fn clear_meshes(&mut self) {
+        self.chunks.clear();
+    }
+
+    pub(crate) fn has_mesh(&self, key: [Coord; 3]) -> bool {
+        self.chunks.contains_key(&key)
+    }
+
     /// 上传并替换当前方块纹理数组。
     pub(crate) fn set_tiles(
         &mut self,

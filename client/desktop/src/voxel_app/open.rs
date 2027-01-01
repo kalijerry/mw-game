@@ -33,6 +33,7 @@ impl Play {
         crate::trace::entered();
         let (hotbar_presets, preset_note) = crate::storage::load_hotbar_presets();
         let mut play = Self {
+            feed: Default::default(),
             window,
             gui,
             gpu,

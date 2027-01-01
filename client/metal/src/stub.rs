@@ -115,6 +115,12 @@ impl Backend {
         match *self {}
     }
 
+    pub(crate) fn clear_scene_meshes(&mut self) {}
+
+    pub(crate) fn has_scene_mesh(&self, _key: [i64; 3]) -> bool {
+        false
+    }
+
     pub(crate) fn upload_chunk_mesh(&mut self, _mesh: &mw_scene::voxel::ChunkMesh) -> bool {
         match *self {}
     }

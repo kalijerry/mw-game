@@ -51,14 +51,11 @@ impl Play {
         self.gpu.sync_top_effects(&self.game);
         self.tell_light_flip();
         timed("upload", || {
-            self.gpu.upload_world_frame(&mut self.game, &mut out)
-        });
-        sync_chunk_diag(
-            &mut self.game,
-            self.net.as_ref(),
-            self.gpu.as_mut(),
-            &out.meshes,
-        );
+            self.feed
+                .upload(self.gpu.as_mut(), &mut self.game, &mut out, |g, h, m| {
+                    sync_chunk_diag(g, self.net.as_ref(), h, m)
+                })
+        })?;
         self.on_life(&out, dt);
         #[cfg(feature = "trials")]
         self.step_tour(std::time::Duration::from_secs_f32(dt));
@@ -76,8 +73,14 @@ impl Play {
         self.gpu.set_time_of_day(self.overlay.clock.fraction());
         self.hold_weather();
         timed("weather", || {
-            self.gpu
-                .update_weather(&mut self.weather, &self.game, out.camera.eye, dt)
+            let w = self
+                .weather
+                .step(&self.game, &out.environment, out.camera.eye, dt);
+            self.feed.weather = Some(mw_scene::voxel::sky::Weather {
+                rain: w.rain,
+                ..w.now
+            });
+            self.gpu.update_weather(&self.weather, &w, out.camera.eye);
         });
         let stats = self.game.stats();
         self.sync_overlay();
@@ -229,7 +232,18 @@ impl Play {
             ..frame
         };
         let draw_res = timed("render", || {
-            self.gpu.draw_window(&frame, &ctx, full, shot.as_deref())
+            self.feed.draw(
+                self.gpu.as_mut(),
+                &out,
+                &frame,
+                dt,
+                crate::render_host::WindowDraw {
+                    ctx: &ctx,
+                    full,
+                    shot: shot.as_deref(),
+                    targets: None,
+                },
+            )
         });
         if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
             crate::agent::after_shot_draw(path, pre, &Err(e.clone()));

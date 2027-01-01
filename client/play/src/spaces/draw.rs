@@ -5,7 +5,7 @@ use crate::game::VoxelGame;
 use glam::{DQuat, DVec3, Vec3};
 use mw_landmark::detail;
 use mw_motion::Pose;
-use mw_scene::voxel::{ChunkMesh, Placement, RingBend, SpaceId};
+use mw_scene::voxel::{ChunkMesh, Placement, SpaceId};
 use mw_space_store::SpaceKey;
 use mw_stream::{mesh_part, SlotMap};
 use mw_world::{coord, delta3, ChunkMesher, ChunkPos, GreedyMesher, Light, LodMesher, World};
@@ -19,26 +19,7 @@ const NOTICE: u8 = 2;
 /// 每帧最多几辆载具换档。
 const SWAPS: u8 = 2;
 
-/// 一个空间这一帧的画面。
-pub struct SpaceFrame {
-    pub id: SpaceId,
-    pub place: Placement,
-    /// 和上一帧接不上，这一帧不算运动。
-    pub cut: bool,
-    /// 太远或融进雾里，这一帧不画；网格留在渲染器上。
-    pub hidden: bool,
-    /// 弯成大环的空间给出尺寸，平直的为 `None`。
-    pub bend: Option<RingBend>,
-    pub meshes: Vec<ChunkMesh>,
-    pub removed: Vec<[i32; 3]>,
-}
-
-/// 全部空间这一帧的画面。先去掉 `gone`，再处理 `frames`。
-#[derive(Default)]
-pub struct SpaceDraws {
-    pub gone: Vec<SpaceId>,
-    pub frames: Vec<SpaceFrame>,
-}
+pub use mw_scene::delivery::{SpaceDraws, SpaceFrame};
 
 /// 渲染器上已有的一个空间。
 struct Drawn {

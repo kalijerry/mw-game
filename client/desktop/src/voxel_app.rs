@@ -79,6 +79,7 @@ mod vehicles;
 pub(crate) mod wire;
 
 pub(crate) struct Play {
+    feed: crate::render_host::Feed,
     pub(crate) window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Box<dyn RenderHost>,

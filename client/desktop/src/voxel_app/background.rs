@@ -198,13 +198,11 @@ impl Play {
         let mut out = self.update_frame(&input, dt);
         self.forward_remote_edit();
         self.forward_remote_claims();
-        self.gpu.upload_world_frame(&mut self.game, &mut out);
-        sync_chunk_diag(
-            &mut self.game,
-            self.net.as_ref(),
-            self.gpu.as_mut(),
-            &out.meshes,
-        );
+        self.feed.skip();
+        self.feed
+            .upload(self.gpu.as_mut(), &mut self.game, &mut out, |g, h, m| {
+                sync_chunk_diag(g, self.net.as_ref(), h, m)
+            })?;
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);

@@ -3,7 +3,6 @@
 //! 以及附着空间、旋转线框与移动实体实例。
 
 use super::metal_host::MetalHost;
-use super::RenderHost;
 use glam::{DMat4, DVec3, Vec3};
 use mw_metal::hand::{HandDraw, HandImage, HandLight, HandVertex};
 use mw_metal::{FogConfig, GpuInfoSnapshot};
@@ -89,7 +88,7 @@ impl MetalHost {
             window_size: safe_size,
             last_stats: mw_metal::FrameStats::default(),
             last_draw_times: super::HostDrawTimes::default(),
-            tiles_source: None,
+            tiles: None,
             pending_textures: egui::TexturesDelta::default(),
             quality: super::metal_host_quality::MetalQualityState::default(),
         })
@@ -132,40 +131,6 @@ impl MetalHost {
 
     pub(super) fn fx_clear_world_residuals(&mut self) {
         self.renderer.clear_world_residuals();
-    }
-
-    pub(super) fn fx_upload_world_frame(
-        &mut self,
-        game: &mut VoxelGame,
-        out: &mut FrameOutput,
-    ) -> bool {
-        self.follow(out.camera.eye);
-        let removed: Vec<[Coord; 3]> = out.removed.drain(..).collect();
-        crate::probe::timed("upload.chunks", || {
-            self.upload_chunks(&removed, &out.meshes)
-        });
-
-        let sight = self.fog_end;
-        let spaces = game.space_draws(out.camera.eye, sight);
-        let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
-        for id in spaces.gone {
-            self.renderer.remove_space(id);
-        }
-        for s in spaces.frames {
-            for k in &s.removed {
-                self.renderer.remove_space_chunk(s.id, k.map(Coord::from));
-            }
-            if let Some(ring) = s.bend {
-                self.renderer.bend_space(s.id, ring);
-            }
-            self.renderer.upload_space(s.id, &s.meshes);
-            if s.hidden {
-                self.renderer.hide_space(s.id);
-            } else {
-                self.renderer.place_space(s.id, s.place, s.cut);
-            }
-        }
-        news
     }
 
     pub(super) fn fx_update_particles(

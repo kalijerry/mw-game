@@ -2,9 +2,7 @@
 //!
 //! 从 `metal_host.rs` 拆出，保持公共宿主适配文件精简（`<= 300` 行）。
 
-use glam::DVec3;
 use mw_metal::{Renderer, SubmergedState, WeatherState};
-use mw_play::VoxelGame;
 use mw_scene::voxel::submerged::Submerged;
 
 /// 将 `RenderOrigin` 区块原点折叠到 `[0, 32)` 供 `RainCover` 模 32 索引对齐。
@@ -41,12 +39,9 @@ pub(super) fn map_submerged(over: Option<Submerged>, eye_y: f32, in_lava: bool) 
 /// 推进天气过渡、同步天空覆盖色、云钟及 `RainCover` 高度/雪位图到 Metal 渲染器。
 pub(super) fn update_weather(
     renderer: &mut Renderer,
-    weather: &mut crate::voxel_view::WeatherView,
-    game: &VoxelGame,
-    eye: DVec3,
-    dt: f32,
+    weather: &crate::voxel_view::WeatherView,
+    step: &crate::voxel_view::WeatherStep,
 ) {
-    let step = weather.step(game, eye, dt);
     let state = WeatherState {
         gloom: step.now.gloom,
         rain: step.rain,

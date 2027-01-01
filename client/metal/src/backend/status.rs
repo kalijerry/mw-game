@@ -53,6 +53,15 @@ impl Backend {
         self.framegen.gaps_ms()
     }
 
+    pub(crate) fn clear_scene_meshes(&mut self) {
+        self.world_voxels.clear_meshes();
+        self.attached.clear_spaces();
+    }
+
+    pub(crate) fn has_scene_mesh(&self, key: [i64; 3]) -> bool {
+        self.world_voxels.has_mesh(key)
+    }
+
     pub(crate) fn chunk_count(&self) -> usize {
         self.voxels.chunk_count()
     }

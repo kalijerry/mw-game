@@ -50,6 +50,7 @@ pub(super) struct LoadingRequest {
 }
 
 pub struct LoadingScene {
+    feed: crate::render_host::Feed,
     shell: Shell,
     screen: LoadingScreen,
     coord: LoadingCoordinator,
@@ -100,6 +101,7 @@ impl LoadingScene {
         shell.window.request_redraw();
         Self {
             shell,
+            feed: Default::default(),
             screen: LoadingScreen::new(kind, phase),
             coord,
             settings,
@@ -194,6 +196,7 @@ impl LoadingScene {
             p.radius_h,
             p.settings.thread_auto,
         );
+        play.feed = self.feed;
         play.moving = crate::moving::Moving::stocked(p.rigs);
         if let Some(shelf) = self.hand {
             play.hand = crate::hand::Hand::with_shelf(shelf);

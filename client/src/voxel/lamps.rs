@@ -13,7 +13,7 @@ const APART: usize = 2;
 const OUT: f32 = 0.65;
 
 /// 一盏灯。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Lamp {
     /// 区块内局部坐标（相对所在区块的 (0, 0, 0) 角）。一般在方块中心；整格的灯嵌在墙里、地里时挪到露出来的那一面外边，见 `shown_sides`。
     pub at: [f32; 3],

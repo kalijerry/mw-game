@@ -8,11 +8,11 @@ use mw_scene::voxel::Frustum;
 /// 近裁剪面，方块。
 pub const NEAR: f32 = 0.035;
 /// 没给远裁剪面时的默认值，方块。
-pub const FAR: f32 = 220.;
+pub const FAR: f32 = mw_scene::scene::DEFAULT_FAR;
 /// 最高档的远裁剪面，方块：远景画在加载范围之外，也要写深度。
 pub const DISTANT: f32 = 4000.;
 /// 一帧里视点移动超过这么远就当作传送，丢掉历史。
-const JUMP: f64 = 8.;
+const JUMP: f64 = mw_scene::scene::CAMERA_JUMP;
 
 /// 一帧的镜头参数。
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -20,7 +20,9 @@ struct RawInside {
 }
 
 /// Ground that takes rain in instead of holding it on top.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Soaks {
     /// Rain stays on the surface and gathers in puddles.
@@ -53,7 +55,7 @@ impl TryFrom<String> for Tint {
 }
 
 /// What light meets inside a see-through block.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, Deserialize)]
 pub struct Inside {
     /// Display colour of white light after one block of it.
     pub tint: [u8; 3],

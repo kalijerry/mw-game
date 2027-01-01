@@ -1,6 +1,6 @@
 //! 原生 Metal 离屏渲染附件与相机抖动/重投影历史管理。
 use glam::{DMat4, DVec3, Mat4, Vec2, Vec3};
-use mw_scene::scene::Frame;
+use mw_scene::scene::{fovy, Frame, CAMERA_JUMP, DEFAULT_FAR};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
@@ -11,11 +11,6 @@ use crate::origin::RenderOrigin;
 
 /// 近裁剪面（与 `mw-graphics` 保持一致，深度范围 near=0, far=1）。
 pub(crate) const NEAR: f32 = 0.035;
-/// 默认远裁剪面。
-pub(crate) const DEFAULT_FAR: f32 = 220.0;
-/// 相邻帧移动距离超过此阈值视为传送并重置时域历史。
-const JUMP_THRESHOLD: f64 = 8.0;
-
 /// 场景渲染与超分管线使用的原生 Metal 离屏纹理集合。
 pub(crate) struct Targets {
     pub(crate) render_size: [u32; 2],
@@ -142,7 +137,7 @@ impl CameraHistory {
         enable_jitter: bool,
     ) -> CameraStep {
         let aspect = output_size[0].max(1) as f32 / output_size[1].max(1) as f32;
-        let fovy_rad = compute_fovy(frame.fov, aspect);
+        let fovy_rad = fovy(frame.fov, aspect);
         let far = if frame.far > 0.0 {
             frame.far
         } else {
@@ -182,7 +177,7 @@ impl CameraHistory {
 
         let kept = self
             .prev
-            .filter(|p| p.eye_world.distance(frame.eye) <= JUMP_THRESHOLD);
+            .filter(|p| p.eye_world.distance(frame.eye) <= CAMERA_JUMP);
         let (prev_unjittered_vp, prev_sky_vp, reset, delta_time) = match kept {
             Some(p) => {
                 let dt = (frame.seconds - p.seconds).clamp(1.0 / 240.0, 0.25);
@@ -227,14 +222,6 @@ impl CameraHistory {
             reset,
             delta_time,
         }
-    }
-}
-
-fn compute_fovy(fov_degrees: f32, aspect: f32) -> f32 {
-    if fov_degrees > 0.0 {
-        fov_degrees.clamp(30.0, 120.0).to_radians()
-    } else {
-        2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan()
     }
 }
 

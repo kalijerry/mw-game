@@ -9,12 +9,9 @@ use glam::DVec3;
 use mw_graphics::{Renderer, UpscaleMethod, WindowRenderer};
 use mw_net::DigMark;
 use mw_play::{FrameOutput, FxEvent, VoxelGame};
-use mw_scene::{
-    scene::Frame,
-    voxel::{actors::ActorRenderInstance, ChunkMesh},
-};
+use mw_scene::{scene::Frame, voxel::actors::ActorRenderInstance};
 use mw_telemetry::GpuInfo;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -22,11 +19,16 @@ use std::{
 use winit::window::Window;
 
 /// 持有 `mw_graphics::Renderer` 的 `wgpu` 渲染宿主适配器。
-pub(crate) struct WgpuHost(WindowRenderer, bool, UpscaleMethod);
+pub(crate) struct WgpuHost(
+    pub(super) WindowRenderer,
+    bool,
+    UpscaleMethod,
+    pub(super) Option<(u64, mw_scene::delivery::materials::TileSet)>,
+);
 
 impl WgpuHost {
     pub(crate) fn new(renderer: WindowRenderer, overridden: bool, startup: UpscaleMethod) -> Self {
-        Self(renderer, overridden, startup)
+        Self(renderer, overridden, startup, None)
     }
 }
 
@@ -63,19 +65,6 @@ impl RenderHost for WgpuHost {
     fn set_fog_range(&mut self, near: f32, far: f32) {
         if let Some((voxels, _)) = self.0.voxels() {
             voxels.fog = [near, far];
-        }
-    }
-
-    fn follow(&mut self, eye: DVec3) {
-        self.0.follow(eye);
-    }
-
-    fn upload_chunks(&mut self, removed: &[[Coord; 3]], meshes: &[ChunkMesh]) {
-        if let Some((voxels, device)) = self.0.voxels() {
-            for &key in removed {
-                voxels.remove(key);
-            }
-            voxels.upload(device, meshes);
         }
     }
 
@@ -178,18 +167,13 @@ impl RenderHost for WgpuHost {
         self.0.shutter_dimension(game.active_dimension().as_str());
         crate::top_effects::sync(&mut self.0, game);
     }
-    fn upload_world_frame(&mut self, game: &mut VoxelGame, out: &mut FrameOutput) -> bool {
-        crate::voxel_view::upload(&mut self.0, game, out)
-    }
-
     fn update_weather(
         &mut self,
-        weather: &mut crate::voxel_view::WeatherView,
-        game: &VoxelGame,
+        weather: &crate::voxel_view::WeatherView,
+        step: &crate::voxel_view::WeatherStep,
         eye: DVec3,
-        dt: f32,
     ) {
-        weather.update(&mut self.0, game, eye, dt);
+        weather.apply_step(&mut self.0, step, eye);
     }
 
     fn update_particles(

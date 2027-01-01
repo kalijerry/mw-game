@@ -2,11 +2,10 @@
 
 use super::desktop::{DesktopExtra, RunCtx};
 use crate::tool_world::ToolWorld;
-use crate::voxel_view as view;
 use glam::{Mat4, Vec3};
 use mw_play::bench::{
     cache::{copy_dir_recursive, drop_dir_cache, warm_dir_cache, TempDir},
-    probe::{all_targets_ready, is_clipping, playable_ready, verify_controls, DT},
+    probe::{all_targets_ready, is_clipping, playable_ready, verify_controls_with, DT},
     stats::peak_rss_kib,
     EnterSample, RunFailure,
 };
@@ -54,22 +53,13 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         None => ToolWorld::create(rc.models, rc.cfg.seed, rc.scfg.clone())?,
         Some(_) => ToolWorld::open_in(rc.models, run_dir.path(), rc.scfg.clone())?,
     };
-    let gpu = rc
-        .shell
-        .gpu
-        .as_wgpu_mut()
-        .ok_or_else(|| "桌面基准当前仅支持 wgpu 后端".to_string())?;
-    let _ = view::enable(
-        gpu,
-        &world.game.tile_blocks(),
-        &world.game.tile_names(),
-        rc.tier,
-    )?;
-    view::fit_fog(gpu, rc.cfg.radius_h);
+    let mut feed = crate::render_host::Feed::default();
+    rc.shell.gpu.open_bench(&world.game, rc.tier)?;
+    rc.shell.gpu.fit_fog(rc.cfg.radius_h);
     let egui_ctx = rc.shell.gui.egui_ctx().clone();
     let far = (rc.cfg.radius_h as f32 * 16.0 * 1.5).max(220.0);
     let aspect = rc.cfg.resolution[0] as f32 / rc.cfg.resolution[1] as f32;
-    let fovy = 2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan();
+    let fovy = mw_scene::scene::fovy(0., aspect);
     let mut non_empty_keys: HashSet<[Coord; 3]> = HashSet::new();
     let (mut playable_collision_us, mut playable_us) = (None, None);
     let (mut targets, mut edit_persisted) = (Vec::new(), None);
@@ -79,18 +69,18 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         }
         let step_t0 = Instant::now();
         let mut out = world.frame(&FrameInput::default(), DT);
-        for key in &out.removed {
-            non_empty_keys.remove(key);
-        }
-        for m in &out.meshes {
-            if !m.opaque.is_empty() || !m.translucent.is_empty() {
-                non_empty_keys.insert(m.key.map(|v| v as Coord));
-            }
-        }
-        rc.shell.gpu.upload_world_frame(&mut world.game, &mut out);
-        if let Some(gpu) = rc.shell.gpu.as_wgpu_mut() {
-            view::set_environment(gpu, &out.environment);
-        }
+        track(&mut non_empty_keys, &out);
+        feed.upload(
+            rc.shell.gpu.as_mut(),
+            &mut world.game,
+            &mut out,
+            |_, _, _| {},
+        )?;
+        let env = &out.environment;
+        rc.shell
+            .gpu
+            .set_time_of_day((env.phase_ms as f64 / env.day_length_ms.max(1) as f64) as f32);
+        rc.shell.gpu.bench_sky(env);
         let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
         let full = egui_ctx.run_ui(raw, |_| {});
         let forward = world.game.player().look.direction();
@@ -106,7 +96,22 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             fov: 0.0,
             far,
         };
-        rc.shell.gpu.draw(&frame, &egui_ctx, full, None)?;
+        let vp = Mat4::perspective_rh(fovy, aspect, 0.035, far)
+            * Mat4::look_to_rh(out.camera.eye.as_vec3(), forward, Vec3::Y);
+        let frustum = Frustum::from_view_proj(vp);
+        let keys: Vec<_> = non_empty_keys.iter().copied().collect();
+        let receipt = feed.draw(
+            rc.shell.gpu.as_mut(),
+            &out,
+            &frame,
+            DT,
+            crate::render_host::WindowDraw {
+                ctx: &egui_ctx,
+                full,
+                shot: None,
+                targets: Some((&keys, &frustum)),
+            },
+        )?;
         extra
             .input_to_present_us
             .push(step_t0.elapsed().as_micros() as u64);
@@ -116,24 +121,12 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         if is_clipping(&world.game) {
             extra.clip_events += 1;
         }
-        let vp = Mat4::perspective_rh(fovy, aspect, 0.035, far)
-            * Mat4::look_to_rh(out.camera.eye.as_vec3(), forward, Vec3::Y);
-        let frustum = Frustum::from_view_proj(vp);
-        let (uploaded_ok, drawn_ok, uploaded_count) =
-            match rc.shell.gpu.as_wgpu_mut().and_then(|gpu| gpu.voxels()) {
-                Some((v, _)) => {
-                    let keys: Vec<[Coord; 3]> = non_empty_keys.iter().copied().collect();
-                    (
-                        keys.iter().all(|&k| v.has_uploaded_chunk(k.map(i64::from))),
-                        v.all_drawn_or_culled(
-                            &keys.iter().map(|k| k.map(i64::from)).collect::<Vec<_>>(),
-                            &frustum,
-                        ),
-                        v.uploaded_chunk_count(),
-                    )
-                }
-                None => (false, false, 0),
-            };
+        let coverage = receipt.coverage.ok_or("当前后端未提供区块可见性回执")?;
+        let (uploaded_ok, drawn_ok, uploaded_count) = (
+            coverage.all_uploaded,
+            coverage.all_drawn_or_culled,
+            coverage.resident,
+        );
         extra.uploaded_peak = extra.uploaded_peak.max(uploaded_count);
         if playable_collision_us.is_none() && playable_ready(&world.game) && uploaded_ok {
             playable_collision_us = Some(t0.elapsed().as_micros() as u64);
@@ -141,8 +134,14 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             if let Some((_, pos, expected)) = rc.master {
                 edit_persisted = Some(world.game.block(pos) == Some(expected));
             }
-            verify_controls(&mut world.game)?;
+            feed.skip();
+            verify_controls_with(&mut world.game, &mut |g, out| {
+                track(&mut non_empty_keys, out);
+                feed.upload(rc.shell.gpu.as_mut(), g, out, |_, _, _| {})
+            })?;
             playable_us = Some(t0.elapsed().as_micros() as u64);
+            // 操作探针又推进并上传了若干批。必须用随后一次绘制的回执判定就绪。
+            continue;
         }
         if playable_us.is_some() {
             let (ok, loaded, meshed) = all_targets_ready(&world.game, &targets);
@@ -160,6 +159,19 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
                     edit_persisted,
                 });
             }
+        }
+    }
+}
+
+fn track(non_empty_keys: &mut HashSet<[Coord; 3]>, out: &mw_play::FrameOutput) {
+    for key in &out.removed {
+        non_empty_keys.remove(key);
+    }
+    for m in &out.meshes {
+        if !m.opaque.is_empty() || !m.translucent.is_empty() {
+            non_empty_keys.insert(m.key);
+        } else {
+            non_empty_keys.remove(&m.key);
         }
     }
 }

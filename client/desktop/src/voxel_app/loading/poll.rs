@@ -182,7 +182,7 @@ impl LoadingScene {
             }
             LoadStep::PrepareChunks => {
                 if let Some(p) = self.prepared.as_mut() {
-                    let (mut update, r, enter) = match &p.hosted {
+                    let (update, r, enter) = match &p.hosted {
                         Some(h) => {
                             let step = self.warm.step(&mut p.game, &h.session);
                             (step.update, step.progress, step.enter)
@@ -193,19 +193,24 @@ impl LoadingScene {
                             (update, r, r.ready)
                         }
                     };
-                    self.shell.gpu.follow(p.game.player().camera().eye);
-                    let removed: Vec<[mw_world::Coord; 3]> =
-                        update.removed.drain(..).map(|k| k.map(i64::from)).collect();
-                    crate::probe::timed("load.chunks.upload", || {
-                        self.shell.gpu.upload_chunks(&removed, &update.meshes)
-                    });
+                    let eye = p.game.player().camera().eye;
+                    let idle = update.meshes.is_empty() && update.removed.is_empty();
+                    let changes = mw_scene::delivery::Changes {
+                        liquids: (!update.meshes.is_empty()).then(|| p.game.liquid_tiles()),
+                        meshes: update.meshes,
+                        removed: update.removed,
+                        ..Default::default()
+                    };
                     let session = p.hosted.as_ref().map(|h| &h.session);
-                    sync_chunk_diag(
-                        &mut p.game,
-                        session,
-                        self.shell.gpu.as_mut(),
-                        &update.meshes,
-                    );
+                    crate::probe::timed("load.chunks.upload", || {
+                        self.feed.deliver(
+                            self.shell.gpu.as_mut(),
+                            &mut p.game,
+                            eye,
+                            changes,
+                            |g, h, m| sync_chunk_diag(g, session, h, m),
+                        )
+                    })?;
                     self.coord.on_chunk_progress(r.done, r.total);
                     if enter && p.rigs.done() {
                         if let (Some(prepared), Some(gpu)) =
@@ -221,7 +226,7 @@ impl LoadingScene {
                         return Ok(Some(LoadingOutcome::Ready));
                     }
                     // 复用渲染器时着色器可能立刻就绪。只借没有网格上传和卸载的空帧继续预排。
-                    if update.meshes.is_empty() && removed.is_empty() {
+                    if idle {
                         self.warm.glyphs.step(self.shell.gui.egui_ctx());
                     }
                 }

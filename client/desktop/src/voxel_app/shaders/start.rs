@@ -12,8 +12,7 @@ use std::thread::JoinHandle;
 
 struct TilesPrepared {
     source: u64,
-    size: u32,
-    layers: Vec<Vec<u8>>,
+    tiles: mw_scene::delivery::materials::TileSet,
     colors: BlockColors,
     log: Vec<String>,
 }
@@ -76,8 +75,7 @@ impl Shaders {
                         let colors = BlockColors::from_tiles(&blocks, &set);
                         Ok(TilesPrepared {
                             source,
-                            size: set.size,
-                            layers: set.layers,
+                            tiles: set,
                             colors,
                             log,
                         })
@@ -148,7 +146,7 @@ impl Starting {
         gpu: &mut dyn RenderHost,
         game: &VoxelGame,
     ) -> Result<Shaders, String> {
-        let Some(wgpu) = gpu.as_wgpu_mut() else {
+        if gpu.as_wgpu_mut().is_none() {
             if let Some(BuildTask::Tiles(thread)) = self.task {
                 let made = thread
                     .join()
@@ -157,7 +155,7 @@ impl Starting {
                     eprintln!("{line}");
                 }
                 crate::block_colors::publish(made.colors);
-                gpu.set_world_tiles(made.source, made.size, made.layers)?;
+                gpu.set_world_tiles(made.source, made.tiles)?;
             }
             let settled = if gpu.capabilities().shader_tiers {
                 let got = super::settle_host(gpu, named(self.asked));
@@ -175,11 +173,14 @@ impl Starting {
                 unavailable: false,
             });
         };
+        let wgpu = gpu.as_wgpu_mut().expect("checked above");
+        let mut tiles = None;
         match self.task {
             Some(BuildTask::Wgpu(thread)) => {
-                let made = thread
+                let mut made = thread
                     .join()
                     .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
+                tiles = made.tiles.take();
                 for line in view::install(wgpu, made)? {
                     eprintln!("{line}");
                 }
@@ -210,11 +211,15 @@ impl Starting {
             }
         }
         let settled = (got != self.asked).then(|| named(got));
+        let roomy = held(wgpu);
+        if let Some((source, set)) = tiles {
+            gpu.set_world_tiles(source, set)?;
+        }
         Ok(Shaders {
             setting: self.setting,
             forced: self.forced,
             settled,
-            roomy: held(wgpu),
+            roomy,
             auto: Default::default(),
             warned: false,
             unavailable: false,

@@ -90,7 +90,7 @@ pub fn fog_amount(distance: f32, start: f32, end: f32) -> f32 {
 }
 
 /// 影响画面的天气，各项都能取中间值，换天气时可以慢慢过渡。
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Weather {
     /// 天光扣减，0..=1。
     pub gloom: f32,

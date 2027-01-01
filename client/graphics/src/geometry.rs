@@ -44,15 +44,7 @@ impl Lit {
     }
 }
 
-/// 垂直视野（弧度）：设置里给了角度就用它（限制在 30 到 120 度），
-/// 没给（0）沿用旧的按宽高比取的默认值。
-pub fn fovy(fov_degrees: f32, aspect: f32) -> f32 {
-    if fov_degrees > 0. {
-        fov_degrees.clamp(30., 120.).to_radians()
-    } else {
-        2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan()
-    }
-}
+pub use mw_scene::scene::fovy;
 
 impl Camera {
     /// `view` 是绘制用的视图投影矩阵，以视点为原点。
