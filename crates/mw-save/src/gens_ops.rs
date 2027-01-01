@@ -32,9 +32,7 @@ impl DirStore {
     ) -> Result<Self, SaveError> {
         let dir = dir.into();
         let mut store = Self::open(&dir, registry)?;
-        if let Some(city) = &store.city {
-            city.validate_files()?;
-        }
+        store.validate_base_files()?;
         if let Some(g) = store.gens.as_mut() {
             if let Err(e) = g.store.cleanup_orphans() {
                 store.problems.push(format!("清理孤儿文件失败：{e}"));

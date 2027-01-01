@@ -161,6 +161,13 @@ impl DirStore {
         &self.dir
     }
 
+    /// 核对不可变底图的区域覆盖与文件长度。区块数据仍在按需加载时校验。
+    pub fn validate_base_files(&self) -> Result<(), SaveError> {
+        self.city
+            .as_ref()
+            .map_or(Ok(()), |city| city.validate_files())
+    }
+
     pub(crate) fn note_problem(&mut self, text: String) {
         self.problems.push(text);
     }
