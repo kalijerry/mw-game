@@ -236,10 +236,9 @@ def polish(world, doors, data):
         x, z = route[0]
         street = x + 0.5, levels[0] + 2.6, z + 0.5, _yaw(route[0], route[min(18, len(route) - 1)]), 8
     hill = _view(world, (-111, 86), (46, -89), -8)
-    x, z = -168, 139
-    horizon = max(world.surface.values(), default=93)
+    bridge_ground = world.surface.get((3, -56), 58)
     views = {"street": street, "hill": hill,
-             "above": (x + 0.5, horizon + 96, z + 0.5, _yaw((x, z), (16, -59)), -41)}
+             "above": (35.5, bridge_ground + 42.5, -75.5, -122, -42.6)}
     if spans:
         bx, bz = min(spans, key=lambda cell: ((cell[0] - 3) ** 2 + (cell[1] + 56) ** 2, cell))
         views["bridge"] = _view(world, (bx - 18, bz), (bx, bz), 12, _WALK | {"road"})

@@ -24,6 +24,7 @@ class HillsideTests(TestCase):
         self.assertEqual(world.get(3, 52, -67), "air")
         self.assertEqual(world.get(3, 56, -61), "gray")
         self.assertGreater(views["above"][1], views["street"][1])
+        self.assertEqual(views["above"][1], world.ground(3, -56) + 42.5)
         self.assertEqual(world.surface[3, -47] - world.surface[3, -67], 5)
 
     def test_bridge_retains_four_free_road_cells_below_deck(self):
