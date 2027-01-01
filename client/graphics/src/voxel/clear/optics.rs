@@ -1,4 +1,4 @@
-//! 参数放入介质表中薄片不读取的第零项，透明通道和染色图共用布局。
+//! 光学参数放在介质表的第二行，与各层静态系数分开更新。
 use super::{media, VoxelRenderer};
 use crate::voxel::pack::Tier;
 
@@ -54,10 +54,16 @@ impl VoxelRenderer {
         self.glass = next;
     }
 
-    pub(in crate::voxel) fn optical_media(&self) -> [[f32; 4]; media::MOST + 1] {
-        let mut items = self.surfaces.media();
-        items[0] = self.glass.values(self.tier());
-        items
+    pub(in crate::voxel) fn sync_glass_optics(&mut self, device: &wgpu::Device) {
+        let values = self.glass.values(self.tier());
+        if self.glass_sent != values {
+            self.queue.write_buffer(
+                self.surfaces.media(device),
+                media::OPTICS_OFFSET,
+                bytemuck::bytes_of(&values),
+            );
+            self.glass_sent = values;
+        }
     }
 }
 

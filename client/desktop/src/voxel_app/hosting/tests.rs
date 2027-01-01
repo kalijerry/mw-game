@@ -50,8 +50,10 @@ fn old_worlds_are_refused_and_new_ones_are_created() {
     mw_network::authority::create_world(&dir, 5).unwrap();
     assert_eq!(route(&dir), Route::Old);
     // 列表里照实标明。
-    let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
-    let health = crate::storage::to_world_entry(tmp.path(), summary).health;
+    let health = mw_save::manage::list_worlds_with(tmp.path(), crate::storage::to_world_entry)
+        .unwrap()
+        .remove(0)
+        .health;
     assert_eq!(health, mw_ui::WorldHealthBadge::OldSinglePlayer);
     // 打不开就是打不开，旁边不多出东西，原来的文件不动。
     let before = std::fs::read(dir.join("world.txt")).unwrap();

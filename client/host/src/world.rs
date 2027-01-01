@@ -7,7 +7,12 @@ const RECORD: &str = "local_host";
 
 /// 这个世界是否归本地宿主。读不出元数据时算不是。
 pub fn is_hosted(dir: &Path) -> bool {
-    mw_save::read_world_meta(dir).is_ok_and(|m| m.records.contains_key(RECORD))
+    mw_save::read_world_meta(dir).is_ok_and(|m| hosted_meta(&m))
+}
+
+/// 从已经读取的世界记录识别本地宿主标记。
+pub fn hosted_meta(meta: &mw_save::WorldMeta) -> bool {
+    meta.records.contains_key(RECORD)
 }
 
 /// 把一个刚建好的世界交给本地宿主。世界必须没有打开。

@@ -1,12 +1,10 @@
 //! 阳光透过玻璃和冰以后剩下的颜色：从太阳方向画的一张图，和近处阴影图同一个投影、一起重画，画好抄进缓冲给打光读。
 //! 会转动、移动的结构上的玻璃还不染色，只投边框的影子。
 //! 着色器在 `shaders/top/stained.wgsl`。附近没有这些方块时不建图，绑一小段空缓冲。
-use super::clear::media;
 use super::pipeline_set::VERTICES;
 use super::shadow::Shadow;
 use super::spaces::PLACE_BINDING;
 use super::VoxelRenderer;
-use bytemuck::bytes_of;
 use wgpu::*;
 mod ready_stained;
 
@@ -55,7 +53,11 @@ impl Layout {
                     BufferBindingType::Storage { read_only: true },
                 ),
                 entry(PLACE_BINDING, both, uniform),
-                entry(MEDIA_BINDING, both, uniform),
+                entry(
+                    MEDIA_BINDING,
+                    ShaderStages::FRAGMENT,
+                    BufferBindingType::Storage { read_only: true },
+                ),
                 BindGroupLayoutEntry {
                     binding: STILL_BINDING,
                     visibility: ShaderStages::FRAGMENT,
@@ -136,7 +138,6 @@ pub(super) fn pipeline(
 pub(super) struct Stained {
     /// 打光时读的那份。
     pub shown: Buffer,
-    table: Buffer,
     /// 太阳看到的颜色，和画它时的第 2 组；范围里有过玻璃才有。
     drawn: Option<([Texture; MAPS as usize], BindGroup)>,
 }
@@ -145,12 +146,6 @@ impl Stained {
     pub fn new(device: &Device) -> Self {
         Self {
             shown: storage(device, 1),
-            table: device.create_buffer(&BufferDescriptor {
-                label: Some("stained media"),
-                size: std::mem::size_of::<media::Table>() as u64,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }),
             drawn: None,
         }
     }

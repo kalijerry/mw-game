@@ -72,6 +72,8 @@ pub(super) struct LampMaps {
     whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
+    pub ray_heights: Option<[f32; 2]>,
+    pub ray_lights: crate::ray_lamps::cube_cache::Lights,
     /// 和灯影绑在同一组。
     pub stained: Stained,
     roster: Roster,
@@ -100,6 +102,7 @@ impl VoxelRenderer {
     ) {
         let tier = self.tier();
         let wanted = self.effects.has(Effects::LAMP) && self.effects.has(Effects::SHADOW);
+        let ray_enabled = lamp_rays && self.active().light_rays.is_some();
         if movers_on {
             self.dynamic.split_clusters();
             self.unseen.split_clusters();
@@ -126,6 +129,8 @@ impl VoxelRenderer {
             static_lamps: bins::Table::zeroed(),
         };
         maps.beams = None;
+        maps.ray_heights = None;
+        maps.ray_lights = Default::default();
         if self.effects.has(Effects::LAMP) {
             if let Some((area, mut table)) = lighting::gather(
                 self.origin,
@@ -134,6 +139,12 @@ impl VoxelRenderer {
                 &mut self.spaces,
             ) {
                 block.local = area;
+                if ray_enabled {
+                    maps.ray_heights = table.long_ray_heights();
+                    if crate::ray_lamps::cube_mode() {
+                        maps.ray_lights = table.ray_lights();
+                    }
+                }
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(
                         tier,
@@ -248,6 +259,15 @@ impl VoxelRenderer {
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
         let active = bins::active(&block.more);
+        if ray_enabled {
+            let heights = block.more[..active]
+                .iter()
+                .filter(|lamp| lamp.at[3] >= 11.)
+                .map(|lamp| lamp.at[1]);
+            maps.ray_heights = crate::ray_lamps::height_range(
+                maps.ray_heights.into_iter().flatten().chain(heights),
+            );
+        }
         block.static_lamps = bins::Table::build(eye, &block.more[..active]);
         bins::record(&block.static_lamps, active);
         block.upload(&self.queue, &maps.lamps);

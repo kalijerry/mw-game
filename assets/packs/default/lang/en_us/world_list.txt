@@ -1,0 +1,2 @@
+ui.title.reading_worlds = Reading saved worlds
+ui.title.worlds_failed = Could not read saved worlds

@@ -67,6 +67,7 @@ mod plume;
 mod quads;
 mod rain;
 mod range_alloc;
+mod ray_lamps;
 mod rebase;
 mod reflection_history;
 pub mod scene_quality;
@@ -167,6 +168,7 @@ pub struct VoxelRenderer {
     clear: Option<clear::Clear>,
     clear_failed: bool,
     glass: GlassOptics,
+    glass_sent: [f32; 4],
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。

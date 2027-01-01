@@ -1,7 +1,7 @@
 // 用透光面上的局部曲率估计光束截面。玻璃只在倒角附近弯折，冰面还有低频起伏。
 // 染色图的空通道按最大值混合，重叠层不重复放大。0 保留给完全关闭。
 fn focus_at(uv: vec2<f32>, glass: bool) -> vec2<f32> {
-    let gain = select(media.items[0].w, media.items[0].z, glass);
+    let gain = select(media.optics.w, media.optics.z, glass);
     if gain <= 0. { return vec2(0.); }
     let p = fract(uv) - 0.5;
     let edge = max(abs(p.x), abs(p.y));

@@ -10,6 +10,8 @@ use crate::voxel::{batch, indirect_buffer, Globals, VoxelRenderer};
 use glam::{Mat4, Vec2, Vec3};
 use wgpu::*;
 
+mod clip;
+
 /// 画一张倒影用的相机。
 #[derive(Clone, Copy, Default)]
 pub(crate) struct PlanarCamera {
@@ -30,6 +32,7 @@ pub(super) struct Looking {
     indirect: Option<GrowBuffer>,
     geometry: Geometry,
     camera: PlanarCamera,
+    scissor: Option<[u32; 4]>,
     color: TextureView,
     depth: TextureView,
 }
@@ -88,6 +91,7 @@ impl Looking {
                 .then(|| indirect_buffer(device, "planar indirect", 1024)),
             geometry: Geometry::new(device, &v.layouts, size, depth.clone(), false, false),
             camera: PlanarCamera::default(),
+            scissor: None,
             color,
             depth,
         }
@@ -121,6 +125,7 @@ impl Looking {
         let mut cut = rays;
         let size = self.size();
         let edge = cut_at(eye, height);
+        self.scissor = clip::scissor(&rays, size, eye.y, edge, v.pack.is_builtin());
         cut.corner[3] = edge;
         cut.planes[2] = 2. * (height - eye.y);
         cut.right[3] = 1. / size[0] as f32;
@@ -168,6 +173,10 @@ impl Looking {
             })),
             ..Default::default()
         });
+        // 清除仍覆盖整张贴图。只裁内置的倒影几何，独立补画的物体不受影响。
+        if let Some([x, y, w, h]) = self.scissor {
+            pass.set_scissor_rect(x, y, w, h);
+        }
         v.bind_solid(&mut pass, solid);
         pass.set_bind_group(0, &self.group, &[]);
         let args = self.indirect.as_ref().map(|b| b.buffer());
@@ -200,6 +209,10 @@ impl Looking {
             depth_stencil_attachment: depth(None),
             ..Default::default()
         });
+        // 几何未写入处的深度是 1，原有打光深度测试也不会通过。
+        if let Some([x, y, w, h]) = self.scissor {
+            pass.set_scissor_rect(x, y, w, h);
+        }
         pass.set_pipeline(light);
         pass.set_bind_group(0, &self.group, &[]);
         pass.set_bind_group(1, &self.geometry.group, &[]);

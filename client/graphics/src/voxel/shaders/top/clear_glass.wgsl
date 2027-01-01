@@ -42,7 +42,7 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     let leave_at = min(select(ahead + 1., first_exit, first_exit > ahead + 0.003 * ahead), floor_at);
     let straight = max(leave_at - ahead, 0.) * stretch;
     let bent = refract(dir, n, INTO_GLASS);
-    let optics = media.items[0];
+    let optics = media.optics;
     let full = nearest && optics.x > 1.5 && far < 80.;
     var exit_ray = ExitRay(straight * c / max(-dot(bent, n), 0.1), dir);
     if full && first_exit > ahead + 0.003 * ahead && first_exit <= floor_at {

@@ -89,56 +89,41 @@ fn update_display_name(world_dir: &Path, display_name: &str) -> Result<(), SaveE
     set_record(world_dir, RECORD_DISPLAY_NAME, display_name)
 }
 
-fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveError> {
-    let meta_path = dir.join("world.txt");
-    let has_meta = meta_path.try_exists()?;
+fn summarize_world<T>(
+    dir: &Path,
+    slug: &str,
+    project: &impl Fn(WorldSummary, Option<&crate::WorldMeta>, Vec<String>) -> T,
+) -> Result<Option<T>, SaveError> {
+    let has_meta = dir.join("world.txt").try_exists()?;
     let corrupt = scan_corrupt(dir)?;
     if !has_meta && corrupt.is_empty() {
         return Ok(None);
     }
-    let backup_count = list_backups(dir)?.len();
-    if !has_meta {
-        return Ok(Some(WorldSummary {
-            slug: slug.to_owned(),
-            display_name: slug.to_owned(),
-            seed: None,
-            spawn: None,
-            health: WorldHealth::MetaCorrupt("缺少 world.txt".into()),
-            backup_count,
-        }));
-    }
-    let parsed = crate::gens_ops::read_world_meta(dir);
-    match parsed {
-        Ok(meta) => {
-            let display_name = meta
-                .records
-                .get(RECORD_DISPLAY_NAME)
-                .filter(|s| !s.trim().is_empty())
-                .cloned()
-                .unwrap_or_else(|| slug.to_owned());
-            let health = if corrupt.is_empty() {
-                WorldHealth::Ok
-            } else {
-                WorldHealth::HasCorrupt(corrupt)
-            };
-            Ok(Some(WorldSummary {
-                slug: slug.to_owned(),
-                display_name,
-                seed: Some(meta.seed),
-                spawn: meta.spawn,
-                health,
-                backup_count,
-            }))
-        }
-        Err(e) => Ok(Some(WorldSummary {
-            slug: slug.to_owned(),
-            display_name: slug.to_owned(),
-            seed: None,
-            spawn: None,
-            health: WorldHealth::MetaCorrupt(e.to_string()),
-            backup_count,
-        })),
-    }
+    let backups = list_backups(dir)?;
+    let parsed = if has_meta {
+        crate::gens_ops::read_world_meta(dir).map_err(|e| e.to_string())
+    } else {
+        Err("缺少 world.txt".to_owned())
+    };
+    let (meta, health) = match parsed {
+        Err(e) => (None, WorldHealth::MetaCorrupt(e)),
+        Ok(m) if corrupt.is_empty() => (Some(m), WorldHealth::Ok),
+        Ok(m) => (Some(m), WorldHealth::HasCorrupt(corrupt)),
+    };
+    let meta = meta.as_ref();
+    let summary = WorldSummary {
+        slug: slug.to_owned(),
+        display_name: meta
+            .and_then(|m| m.records.get(RECORD_DISPLAY_NAME))
+            .filter(|s| !s.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| slug.to_owned()),
+        seed: meta.map(|m| m.seed),
+        spawn: meta.and_then(|m| m.spawn),
+        health,
+        backup_count: backups.len(),
+    };
+    Ok(Some(project(summary, meta, backups)))
 }
 
 /// 列出 `root` 下的所有世界存档摘要，按 `slug` 升序排列。
@@ -147,6 +132,15 @@ fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveE
 /// 元数据损坏或含 `.corrupt` 的世界会被显式标记在 [`WorldSummary::health`] 中。
 /// 若 `root` 不存在则返回空列表。
 pub fn list_worlds(root: &Path) -> Result<Vec<WorldSummary>, SaveError> {
+    list_worlds_with(root, |summary, _, _| summary)
+}
+
+/// 列表需要额外字段时，复用生成摘要时已校验的元数据与备份列表。
+/// 逐个投影，避免保留所有世界的完整记录。损坏或缺失的元数据传入 None。
+pub fn list_worlds_with<T>(
+    root: &Path,
+    project: impl Fn(WorldSummary, Option<&crate::WorldMeta>, Vec<String>) -> T,
+) -> Result<Vec<T>, SaveError> {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -165,12 +159,12 @@ pub fn list_worlds(root: &Path) -> Result<Vec<WorldSummary>, SaveError> {
         if validate_slug(slug).is_err() {
             continue;
         }
-        if let Some(summary) = summarize_world(&entry.path(), slug)? {
-            worlds.push(summary);
+        if let Some(item) = summarize_world(&entry.path(), slug, &project)? {
+            worlds.push((slug.to_owned(), item));
         }
     }
-    worlds.sort_by(|a, b| a.slug.cmp(&b.slug));
-    Ok(worlds)
+    worlds.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(worlds.into_iter().map(|(_, item)| item).collect())
 }
 
 /// 重命名世界目录，并可选原子更新 `world.txt` 中的 [`RECORD_DISPLAY_NAME`]。

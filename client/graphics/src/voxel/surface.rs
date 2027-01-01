@@ -48,17 +48,14 @@ pub struct Surface {
     pub soaks: Soaks,
     /// 半透明方块里面的介质。
     pub inside: Option<Inside>,
-    /// 介质的编号，建材质数组时给，见 `clear/media.rs`；0 是没有。
-    pub medium: u8,
     /// 颜色图是一整块手画贴图，放进图集而不是三页贴图层，见 `voxel/atlas.rs`。
     pub atlas: bool,
 }
 
 impl Surface {
-    /// 与 medium_of、is_glass 一致。渗水和透光也占用这些位，按实际写入细节图的值判断。
+    /// 与透明体着色器使用同一份散射标记。
     pub(super) fn needs_ice(&self) -> bool {
-        let packed = thin_and_level(self);
-        packed & 8 != 0 && packed >> 4 != 0 && packed & 15 != 15
+        self.inside.is_some_and(|i| i.cloudy != 0)
     }
 
     pub fn new(map: Option<Vec<u8>>, texel: u32, blocks: u32, glow: Glow) -> Self {
@@ -78,7 +75,6 @@ impl Surface {
             translucency: (glow.translucency.clamp(0., 1.) * 255.).round() as u8,
             soaks: glow.soaks,
             inside: glow.inside,
-            medium: 0,
             atlas: false,
             normals: Vec::new(),
             family: 0,
@@ -118,7 +114,7 @@ pub struct SurfaceMips {
 pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
     let thin = thin_and_level(surface);
     if surface.map.is_empty() {
-        let kind = if surface.medium == 0 {
+        let kind = if surface.inside.is_none() {
             kind(surface.soaks)
         } else {
             0.
@@ -126,7 +122,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
         return plain(thin, kind, size);
     }
     let mut texels = texels(surface, cover, size);
-    if surface.medium == 0 && surface.soaks != Soaks::No {
+    if surface.inside.is_none() && surface.soaks != Soaks::No {
         // 渗水的面都不是金属，这一格改记它是哪一种。
         texels
             .iter_mut()
@@ -148,7 +144,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
         // 只在首次合并画上去的像素时估算细纹。放大的同一像素、渗水面和介质沿用原值。
         let scale = if side == size / surface.texel.max(1)
             && surface.soaks == Soaks::No
-            && surface.medium == 0
+            && surface.inside.is_none()
         {
             DEPTH * side as f32 / surface.blocks.max(1) as f32
         } else {

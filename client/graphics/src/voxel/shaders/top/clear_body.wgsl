@@ -90,7 +90,7 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, near
     let straight = max(leave_at - ahead, 0.) * stretch;
     // 光进了冰走得更陡，斜着看时路程比直线短。
     let bent = refract(dir, n, INTO_ICE);
-    let full = nearest && media.items[0].x > 1.5 && far < 80.;
+    let full = nearest && media.optics.x > 1.5 && far < 80.;
     var exit_ray = ExitRay(straight * c / max(-dot(bent, i.normal), 0.1), dir);
     if full && first_exit > ahead + 0.003 * ahead && first_exit <= floor_at {
         exit_ray = solid_exit(i, dir, bent, straight, exit_ray.path, INTO_ICE);

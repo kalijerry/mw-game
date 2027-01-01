@@ -1,21 +1,15 @@
-//! 透明方块里面是什么：每种介质吸多少光、多浑浊。编号记在细节图里，数值放进一张小表。
+//! 玻璃本体与日光染色共用一张只读表。按顶点使用的分页层号直接寻址。
+use crate::voxel::layers::{pages, PAGE};
 use crate::voxel::surface::Surface;
-use bytemuck::{Pod, Zeroable};
 use mw_scene::voxel::glow::Inside;
+use wgpu::util::{BufferInitDescriptor, DeviceExt};
+use wgpu::{Buffer, BufferUsages, Device};
 
-/// 细节图只留了 4 位给编号，0 是没有写 `inside` 的薄片。
-pub const MOST: usize = 15;
-/// 一格里最多挡掉这么多，再高对数会发散。
+/// 吸收与散射均非负。负散射专指薄片，和全白、全透明的玻璃分开。
+const PANE: [f32; 4] = [0., 0., 0., -1.];
 const LEAST_LEFT: f32 = 0.002;
-
-/// 着色器里的 `Media`。
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-pub struct Table {
-    pub liquids: [u32; 4],
-    /// 每格吸收多少（红绿蓝）和散射多少，第 0 项存透明体参数。
-    pub items: [[f32; 4]; MOST + 1],
-}
+const HEADER_ROWS: usize = 2;
+pub(super) const OPTICS_OFFSET: u64 = std::mem::size_of::<[f32; 4]>() as u64;
 
 /// 一格厚的 `inside` 换成每格的吸收和散射系数。
 fn coefficients(inside: Inside) -> [f32; 4] {
@@ -25,61 +19,92 @@ fn coefficients(inside: Inside) -> [f32; 4] {
     [r, g, b, lost(1. - f32::from(inside.cloudy) / 255.)]
 }
 
-/// 给每层材质写上介质编号，返回各编号的系数。第 16 种起当作普通薄片。
-pub fn number<'a>(surfaces: impl Iterator<Item = &'a mut Surface>) -> [[f32; 4]; MOST + 1] {
-    let mut seen: Vec<Inside> = Vec::new();
-    for surface in surfaces {
-        let Some(inside) = surface.inside else {
-            continue;
-        };
-        let known = seen.iter().position(|s| *s == inside);
-        let at = known.or_else(|| {
-            (seen.len() < MOST).then(|| {
-                seen.push(inside);
-                seen.len() - 1
-            })
-        });
-        surface.medium = at.map_or(0, |at| at as u8 + 1);
+/// 前两行是液体层号和光学设置。只写到最后一个有介质的层，页间空位和普通薄片相同。
+fn rows(layers: &[(Surface, Vec<u8>)], per_page: usize) -> Vec<[f32; 4]> {
+    let mut rows = vec![[0.; 4]; HEADER_ROWS + 1];
+    rows[HEADER_ROWS] = PANE;
+    for (page, group) in pages(layers, per_page).into_iter().enumerate() {
+        for (i, (surface, _)) in group.iter().enumerate() {
+            if let Some(inside) = surface.inside {
+                let at = HEADER_ROWS + page * PAGE + i;
+                rows.resize(at + 1, PANE);
+                rows[at] = coefficients(inside);
+            }
+        }
     }
-    let mut items = [[0.; 4]; MOST + 1];
-    for (item, inside) in items[1..].iter_mut().zip(seen) {
-        *item = coefficients(inside);
-    }
-    items
+    rows
+}
+
+pub fn upload(device: &Device, layers: &[(Surface, Vec<u8>)], per_page: usize) -> Buffer {
+    let data = rows(layers, per_page);
+    device.create_buffer_init(&BufferInitDescriptor {
+        label: Some("transparent media by tile"),
+        contents: bytemuck::cast_slice(&data),
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::voxel::layers::{ATLAS, PAGES};
 
-    fn of(tint: [u8; 3], cloudy: u8) -> Surface {
-        Surface {
-            inside: Some(Inside { tint, cloudy }),
-            ..Surface::default()
-        }
+    fn layer(tint: [u8; 3], cloudy: u8) -> (Surface, Vec<u8>) {
+        let inside = Some(Inside { tint, cloudy });
+        (
+            Surface {
+                inside,
+                ..Default::default()
+            },
+            Vec::new(),
+        )
     }
 
     #[test]
-    fn equal_media_share_a_number_and_plain_panes_have_none() {
-        let mut all = [
-            of([200, 230, 255], 20),
-            Surface::default(),
-            of([10, 20, 255], 0),
-            of([200, 230, 255], 20),
+    fn panes_and_glass_stay_distinct_across_short_pages() {
+        let mut layers = vec![
+            layer([255; 3], 0),
+            Default::default(),
+            layer([40, 64, 255], 1),
+            layer([255; 3], 0),
+            layer([10, 255, 80], 0),
+            Default::default(),
         ];
-        let items = number(all.iter_mut());
-        assert_eq!(all.each_ref().map(|s| s.medium), [1, 0, 2, 1]);
-        // 蓝色全留下，红色吸得最多。
-        assert!(items[1][0] > items[1][1] && items[1][1] > items[1][2]);
-        assert!(items[1][2].abs() < 1e-6);
-        assert_eq!(items[2][3], 0.);
+        let table = rows(&layers, 2);
+        assert_eq!(table[..HEADER_ROWS], [[0.; 4]; 2]);
+        let data = &table[HEADER_ROWS..];
+        assert_eq!(data[0], [0.; 4]);
+        assert!(data[1..PAGE].iter().all(|x| *x == PANE));
+        assert!(data[PAGE][3] > 0.);
+        assert_eq!(data[PAGE + 1], data[0]);
+        assert_eq!(data.len(), 2 * PAGE + 1);
+        layers.reverse();
+        let reversed = &rows(&layers, 2)[HEADER_ROWS..];
+        assert_eq!(reversed[1], data[2 * PAGE]);
+        assert_eq!(reversed[PAGE + 1], data[PAGE]);
+        assert_eq!(reversed[2 * PAGE + 1], data[0]);
+        assert_eq!(rows(&[], 2).len(), HEADER_ROWS + 1);
     }
 
     #[test]
-    fn media_past_the_limit_are_drawn_as_panes() {
-        let mut many: Vec<_> = (0..20).map(|k| of([k * 10, 0, 0], 0)).collect();
-        number(many.iter_mut());
-        assert_eq!(many[14].medium, 15);
-        assert!(many[15..].iter().all(|s| s.medium == 0));
+    fn distinct_media_fit_every_resident_layer() {
+        let layers: Vec<_> = (0..ATLAS)
+            .map(|i| {
+                layer(
+                    [(i / 128 + 16) as u8, (i % 128 + 32) as u8, 255],
+                    (i % 2) as u8,
+                )
+            })
+            .collect();
+        let data = &rows(&layers, PAGE)[HEADER_ROWS..];
+        assert_eq!(data.len(), PAGES * PAGE);
+        for (i, m) in data.iter().enumerate() {
+            let r = (i / 128 + 16) as f32 / 255.;
+            let g = (i % 128 + 32) as f32 / 255.;
+            assert!((m[0] + 2.2 * r.ln()).abs() < 1e-5);
+            assert!((m[1] + 2.2 * g.ln()).abs() < 1e-5);
+            assert_eq!(m[2], 0.);
+            assert_eq!(m[3] > 0., i % 2 == 1);
+        }
     }
 }

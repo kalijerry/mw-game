@@ -18,11 +18,10 @@ struct SurfaceStore {
     size: u32,
     per_page: usize,
     layers: Vec<(Surface, Vec<u8>)>,
-    /// 各种介质的系数，按编号排。
-    media: [[f32; 4]; media::MOST + 1],
+    media: std::sync::OnceLock<Buffer>,
 }
 
-/// 介质编号分配完再按显卡实际页长建表。顶点里的各页仍按 PAGE 间隔排号。
+/// 按显卡实际页长建表。顶点里的各页仍按 PAGE 间隔排号。
 pub(super) struct IceLayers([Vec<bool>; PAGES]);
 
 impl IceLayers {
@@ -104,9 +103,10 @@ impl Surfaces {
         Traced::new(grid, &self.tiles, movers)
     }
 
-    /// 各种介质的系数，按编号排。
-    pub fn media(&self) -> [[f32; 4]; media::MOST + 1] {
-        self.store.media
+    pub fn media(&self, device: &Device) -> &Buffer {
+        self.store
+            .media
+            .get_or_init(|| media::upload(device, &self.store.layers, self.store.per_page))
     }
 
     pub fn group(&self) -> Option<&BindGroup> {
@@ -218,7 +218,7 @@ impl TileArray {
 impl SurfaceStore {
     fn new(set: &TileSet, per_page: usize) -> Self {
         let plain = Surface::default();
-        let mut layers: Vec<_> = set
+        let layers = set
             .layers
             .iter()
             .enumerate()
@@ -233,7 +233,7 @@ impl SurfaceStore {
             })
             .collect();
         Self {
-            media: media::number(layers.iter_mut().map(|(surface, _)| surface)),
+            media: Default::default(),
             size: set.size,
             per_page,
             layers,
@@ -250,7 +250,7 @@ mod tests {
     use mw_scene::voxel::MeshPart;
 
     #[test]
-    fn ice_follows_the_packed_material_across_pages_and_replacements() {
+    fn ice_follows_the_medium_across_pages_and_replacements() {
         let mut set = TileSet::placeholder(4);
         set.surfaces = vec![Surface::default(); 4];
         let glass = Inside {
@@ -259,7 +259,7 @@ mod tests {
         };
         set.surfaces[1].inside = Some(glass);
         set.surfaces[2].inside = Some(Inside { cloudy: 1, ..glass });
-        // 透光和渗水位组合后也会进入着色器的冰分支。
+        // 透光和渗水的薄片没有介质，不能当作冰。
         set.surfaces[3].soaks = Soaks::Turf;
         set.surfaces[3].translucency = 128;
         let layers = layers::dedupe(&set, 4).table.paged(2);
@@ -267,7 +267,7 @@ mod tests {
         assert!(!ice.contains(layers.layer(0)));
         assert!(!ice.contains(layers.layer(1)));
         assert!(ice.contains(layers.layer(2)));
-        assert!(ice.contains(layers.layer(3)));
+        assert!(!ice.contains(layers.layer(3)));
         assert!(ice.contains(2) && ice.contains(u16::MAX));
 
         let mut part = MeshPart::default();

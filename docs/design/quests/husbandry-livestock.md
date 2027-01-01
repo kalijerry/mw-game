@@ -11,11 +11,11 @@
 | husbandry:milk | 第一桶奶 | husbandry:fence | 持有 牛奶 ×2 | 饲料 ×8 |
 | husbandry:egg | 捡蛋 | husbandry:fence | 持有 鸡蛋 ×4 | 饲料 ×4 |
 | husbandry:fleece | 剪绒 | husbandry:fence | 持有 绒毛 ×2 | 饲料 ×8 |
-| husbandry:meat | 出栏 | husbandry:fence | 持有 raw_meat ×4 | 饲料 ×8 |
+| husbandry:meat | 出栏 | husbandry:fence | 持有 生肉 ×4 | 饲料 ×8 |
 | husbandry:herd_milk | 奶品供货（可选） | husbandry:milk、husbandry:stock_feed | 交付 牛奶 ×16 | 饲料 ×16 |
 | husbandry:herd_egg | 鲜蛋供货（可选） | husbandry:egg、husbandry:stock_feed | 交付 鸡蛋 ×24 | 饲料 ×16 |
 | husbandry:herd_fleece | 绒毛供货（可选） | husbandry:fleece、husbandry:stock_feed | 交付 绒毛 ×16 | 饲料 ×16 |
-| husbandry:cooked_egg | 煎蛋 | husbandry:egg | 持有 cooked_egg ×4 | 饲料 ×4 |
+| husbandry:cooked_egg | 煎蛋 | husbandry:egg | 持有 煎蛋 ×4 | 饲料 ×4 |
 | husbandry:spinner | 纺车 | husbandry:fleece | 放置 spinner ×1 | 绒毛 ×2 |
 | husbandry:roast | 烤肉备粮（可选） | husbandry:meat | 交付 烤肉 ×16 | 饲料 ×16 |
 | husbandry:feed_mix | 配合饲料 | husbandry:stock_feed | 持有 feed_mix ×16 | 植物纤维 ×8 |

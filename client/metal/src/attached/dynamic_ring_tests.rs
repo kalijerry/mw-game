@@ -228,7 +228,7 @@ fn motion_vector_nonzero_on_move_and_zero_on_count_or_origin_change() {
             cloud_params: [0.0; 4],
         };
         let uniforms = SceneUniforms::build(&step, 1.0, sky, FogConfig::default(), &env);
-        let pass_desc = crate::backend::make_scene_pass_for_test(&targets);
+        let pass_desc = crate::backend::make_scene_pass_for_test(&targets, true, false);
         let cmd = dev.queue.commandBuffer().expect("cmd");
         let enc = cmd
             .renderCommandEncoderWithDescriptor(&pass_desc)
