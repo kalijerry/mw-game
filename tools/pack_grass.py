@@ -14,19 +14,20 @@ import math
 from PIL import Image
 
 from pack_biomes import GRASS
-from pack_palette import RAMPS, filled, h, muted, ramp
+from pack_nature import quiet
+from pack_palette import RAMPS, filled, h, ramp
 
-ROOT = 0.4  # how much of its color a blade keeps at the root
-TIP = 1.1  # how much brighter a blade's tip is than the rest
-FAR = 0.86  # brightness of a blade's far half
+ROOT = 0.62  # how much of its color a blade keeps at the root
+TIP = 1.03  # how much brighter a blade's tip is than the rest
+FAR = 0.92  # brightness of a blade's far half
 SPAN = 32  # design units across a sheet, two blocks of 16
 # Ground family: ramp from root to tip, shared with the ground tile where one ramp fits. `meadow` is gray, the client tints it.
 COVER = {
-    "meadow": ramp("#6e6e6e", "#8c8c8c", "#aaaaaa", "#cacaca", "#ececec"),
+    "meadow": ramp("#929292", "#a4a4a4", "#b6b6b6", "#c8c8c8", "#d8d8d8"),
     "fresh": GRASS["blossom"],
-    "deep": muted(ramp("#304a2e", "#406038", "#547842", "#6c9050", "#8cac66"), 0.8),
+    "deep": quiet(ramp("#304a2e", "#406038", "#547842", "#6c9050", "#8cac66"), 0.6, 0.75),
     "lush": GRASS["rain"],
-    "straw": ramp("#767040", "#949050", "#b2ac66", "#ccc680", "#e4dea0"),
+    "straw": ramp("#8a8156", "#9d9465", "#b0a775", "#c2b987", "#d1c99b"),
 }
 # Which family covers a ground block, and how much of it (0 to 1).
 GROUNDS = {
