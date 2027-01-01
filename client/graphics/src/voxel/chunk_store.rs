@@ -7,6 +7,7 @@ use super::movers::Which;
 use super::quads::quads;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
+use super::upload_trace::{Phase, UploadTrace};
 use super::water::Liquids;
 use super::VoxelRenderer;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
@@ -69,17 +70,21 @@ fn upload_part(
     queue: &Queue,
     part: &MeshPart,
     (liquids, layers): (&Liquids, &LayerTable),
+    trace: &mut UploadTrace,
 ) -> Option<Slice> {
-    if part.is_empty() || !part.is_valid() {
-        return None;
-    }
-    let mut faces: Vec<[u32; 4]> = quads(part).collect();
-    sort_translucent_quads(&mut faces, part, liquids, layers);
+    let faces = trace.measure(Phase::Prepare, || {
+        if part.is_empty() || !part.is_valid() {
+            return None;
+        }
+        let mut faces: Vec<[u32; 4]> = quads(part).collect();
+        sort_translucent_quads(&mut faces, part, liquids, layers);
+        Some(faces)
+    })?;
     let vertices = faces
         .as_flattened()
         .iter()
         .map(|&i| &part.vertices[i as usize]);
-    arena.alloc_vertices(device, queue, layers, vertices)
+    arena.alloc_vertices(device, queue, layers, vertices, trace)
 }
 
 /// 不透明部分先按面朝向排好再上传。
@@ -89,13 +94,13 @@ fn upload_opaque(
     queue: &Queue,
     part: &MeshPart,
     layers: &LayerTable,
+    trace: &mut UploadTrace,
 ) -> Option<(Slice, FaceGroups)> {
-    if part.is_empty() || !part.is_valid() {
-        return None;
-    }
-    let (order, faces) = facing::arrange(part);
+    let (order, faces) = trace.measure(Phase::Prepare, || {
+        (!part.is_empty() && part.is_valid()).then(|| facing::arrange(part))
+    })?;
     let vertices = order.iter().map(|&i| &part.vertices[i as usize]);
-    let slice = arena.alloc_vertices(device, queue, layers, vertices)?;
+    let slice = arena.alloc_vertices(device, queue, layers, vertices, trace)?;
     Some((slice, faces))
 }
 
@@ -124,6 +129,7 @@ impl VoxelRenderer {
 
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        let mut trace = UploadTrace::new(!meshes.is_empty());
         for m in meshes {
             let Some(key) = self.origin.try_chunk(m.key) else {
                 continue;
@@ -132,26 +138,40 @@ impl VoxelRenderer {
             if old.is_some_and(|c| c.revision == m.revision) {
                 continue;
             }
+            let start = trace.mesh_start();
             let cast_before = old.is_some_and(GpuChunk::sun_caster);
             if let Some(c) = old {
-                release([&mut self.arena, &mut self.translucent_arena], c);
+                trace.measure(Phase::Release, || {
+                    release([&mut self.arena, &mut self.translucent_arena], c)
+                });
             }
-            self.water.levels.learn(key, &m.translucent);
-            let chunk = self.store(device, m);
+            trace.measure(Phase::Water, || {
+                self.water.levels.learn(key, &m.translucent)
+            });
+            let chunk = self.store(device, m, &mut trace);
             // 拆成空区块或只剩水面时，旧影子仍须抹去。
             if cast_before || chunk.sun_caster() {
                 self.shadow_changed(ChunkChange::Uploaded(key));
             }
             self.chunks.insert(key, chunk);
+            trace.mesh_finished(start, m);
         }
+        trace.finish();
     }
 
     /// 把一个区块的网格放进大缓冲，还没有登记进任何区块表。
-    pub(super) fn store(&mut self, device: &Device, m: &ChunkMesh) -> GpuChunk {
-        self.water.liquids.learn(&m.translucent, &self.layers);
+    pub(super) fn store(
+        &mut self,
+        device: &Device,
+        m: &ChunkMesh,
+        trace: &mut UploadTrace,
+    ) -> GpuChunk {
+        trace.measure(Phase::Water, || {
+            self.water.liquids.learn(&m.translucent, &self.layers)
+        });
         let (queue, layers) = (&self.queue, &self.layers);
         let (opaque, faces) =
-            upload_opaque(&mut self.arena, device, queue, &m.opaque, layers).unzip();
+            upload_opaque(&mut self.arena, device, queue, &m.opaque, layers, trace).unzip();
         GpuChunk {
             revision: m.revision,
             opaque,
@@ -162,11 +182,13 @@ impl VoxelRenderer {
                 queue,
                 &m.translucent,
                 (&self.water.liquids, layers),
+                trace,
             ),
-            sheets: self
-                .water
-                .liquids
-                .sort(&m.translucent, layers, &self.surfaces.ice),
+            sheets: trace.measure(Phase::Water, || {
+                self.water
+                    .liquids
+                    .sort(&m.translucent, layers, &self.surfaces.ice)
+            }),
             lamps: m.lamps.clone(),
         }
     }
