@@ -3,6 +3,7 @@
 use super::layout::{label, Geometry};
 use super::picture::{lock_key, note_key};
 use super::picture_cells::name;
+use super::picture_grade::wheel;
 use super::picture_values::{choices, knob_value, range};
 use super::sections::EffectBadge;
 use super::*;
@@ -28,6 +29,7 @@ fn value_text(pic: Pic, s: &Settings) -> String {
         Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
         Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
         Knob::Camera(c) => super::picture_camera::value_text(c, s),
+        Knob::Grade(g) => g.format(v),
         Knob::Look(l) => super::picture_look::value_text(l, s),
         Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
         _ => format!("{}%", (v * 100.0).round()),
@@ -83,25 +85,46 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Denied);
                 return Outcome::None;
             }
-            self.picture.drag = Some(k);
-            let bar = Self::slider(cell);
-            self.slide_knob(k, (at.0 - bar.x) / bar.w, s)
+            let on_wheel = wheel(k, cell).is_some_and(|w| at.0 < w.inset(cell).x);
+            self.picture.drag = Some((k, on_wheel));
+            self.adjust_knob(k, on_wheel, cell, at, s)
         } else {
             false
         };
         outcome(changed)
     }
 
-    pub(super) fn drag_knob(&mut self, g: &Geometry, k: Knob, x: f32, s: &mut Settings) -> Outcome {
+    fn adjust_knob(
+        &mut self,
+        k: Knob,
+        on_wheel: bool,
+        mut r: Rect,
+        at: (f32, f32),
+        s: &mut Settings,
+    ) -> bool {
+        if let Some(w) = wheel(k, r) {
+            if on_wheel {
+                return w.set(at, &mut s.look.grade);
+            }
+            r = w.inset(r);
+        }
+        let bar = Self::slider(r);
+        self.slide_knob(k, (at.0 - bar.x) / bar.w, s)
+    }
+
+    pub(super) fn drag_knob(
+        &mut self,
+        g: &Geometry,
+        (k, on_wheel): (Knob, bool),
+        at: (f32, f32),
+        s: &mut Settings,
+    ) -> Outcome {
         let entries = self.entries(s);
         let cell = entries
             .iter()
             .position(|e| *e == Entry::Cell(Cell::Pic(Pic::Knob(k))))
             .and_then(|i| self.cell_rect_in(g, &entries, i));
-        outcome(cell.is_some_and(|cell| {
-            let bar = Self::slider(cell);
-            self.slide_knob(k, (x - bar.x) / bar.w, s)
-        }))
+        outcome(cell.is_some_and(|cell| self.adjust_knob(k, on_wheel, cell, at, s)))
     }
 
     pub(super) fn activate_pic(&mut self, pic: Pic, s: &mut Settings) -> Outcome {
@@ -167,6 +190,13 @@ impl SettingsPage {
         };
         out.fill_rounded(r, corners, bg);
         out.frame_rounded(r, corners, tokens.border_subtle, 1.0);
+        let r = match pic {
+            Pic::Knob(k) => wheel(k, r).map_or(r, |w| {
+                w.draw(out, &s.look.grade);
+                w.inset(r)
+            }),
+            _ => r,
+        };
         let name_color = if locked {
             tokens.text_disabled
         } else {

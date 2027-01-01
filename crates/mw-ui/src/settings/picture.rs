@@ -6,6 +6,7 @@
 
 mod camera;
 mod cinema;
+mod grade;
 mod lens;
 mod look;
 mod optics_lens;
@@ -15,6 +16,7 @@ pub mod sample;
 
 pub use camera::{CameraPrefs, ExposureMode, MeterMode};
 pub use cinema::PictureAxis;
+pub use grade::GradePrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
 pub use optics_lens::{

@@ -16,6 +16,8 @@ pub enum Sub {
     Cinema,
     /// 物理相机曝光三角、测光与滤镜。
     Camera,
+    /// 独立七段调色台。
+    Grade,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     Look,
     /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
@@ -33,6 +35,8 @@ pub enum Group {
     Lens,
     /// 全部物理相机项。
     Camera,
+    /// 独立七段调色台。
+    Grade,
     /// 全部画面风格项。
     Look,
     /// 全部光学镜头预设项。
@@ -62,6 +66,8 @@ pub enum Knob {
     Optics(LensItem),
     /// 物理相机控件。
     Camera(super::picture_camera::CameraKnob),
+    /// 独立七段调色台。
+    Grade(super::picture_grade::GradeKnob),
     /// 画面风格控件。
     Look(super::picture_look::LookKnob),
     /// 光学镜头预设控件。
@@ -126,7 +132,8 @@ impl Baseline {
 #[derive(Debug, Default)]
 pub(super) struct PictureState {
     pub(super) sub: Option<Sub>,
-    pub(super) drag: Option<Knob>,
+    /// 拖动的控件及起点是否落在二维色轮区。
+    pub(super) drag: Option<(Knob, bool)>,
     pub(super) base: Option<Baseline>,
     /// 当前光影包和设备额外缺的项。
     pub(super) lacks: Vec<(QualityItem, ItemLock)>,
@@ -177,6 +184,15 @@ fn lite_limit(i: QualityItem) -> QualityLevel {
 
 /// 能调但要说明的情况：选的级别超过了轻量画法的上限。
 pub(super) fn note_key(pic: Pic, s: &Settings) -> Option<&'static str> {
+    if matches!(pic, Pic::Open(Sub::Grade) | Pic::Knob(Knob::Grade(_)))
+        && s.shader_pack == BUILTIN_PACK
+        && matches!(
+            s.shaders,
+            ShaderTier::Basic | ShaderTier::Low | ShaderTier::Medium
+        )
+    {
+        return Some("picture.status.grade_linear");
+    }
     let Pic::Item(i) = pic else {
         return None;
     };
