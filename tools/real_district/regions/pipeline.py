@@ -7,6 +7,7 @@ import numpy as np
 
 from .. import edits
 from ..build import native
+from ..build.entrance_records import write_entrances
 from ..build.progress import status
 from ..build.__main__ import digest, index, read, write
 from ..build.preview import draw
@@ -114,7 +115,7 @@ def save_base(bridge, folder, scene, manifest, world, doors, lamps, data, report
     folder.mkdir(parents=True)
     native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME)
     write(folder / 'inputs.json', manifest)
-    write(folder / 'entrances.json', doors)
+    write_entrances(folder, doors)
     write(folder / 'height-report.json', report)
     write(folder / 'base-info.json', dict(version=world.version, columns=columns, spawn=spawn,
                                          access=access, lamps=lamps, footprints=len(data['buildings']),

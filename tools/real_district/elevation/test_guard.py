@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from ..build.entrance_records import write_entrances
 from ..production.storage import file_hash, read, write
 from .guard import guard
 
@@ -50,6 +51,12 @@ class GuardTest(unittest.TestCase):
         write(path, [dict(id='a')])
         self.assertEqual(self.check(), {})
         self.assertEqual(read(self.dest / 'evidence/fr.json'), read(self.file))
+
+    def test_reads_compressed_candidate_against_legacy_baseline(self):
+        folder = self.root / '1'
+        (folder / 'entrances.json').unlink()
+        write_entrances(folder, [dict(id='a')])
+        self.assertEqual(self.check(), {})
 
     def test_incompatible_inputs_do_not_publish(self):
         for field, value in [('footprint_sha256', 'elsewhere'), ('reference', 'changed')]:

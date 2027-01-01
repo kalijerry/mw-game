@@ -6,13 +6,15 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import struct
-from zlib import compress, decompress
+from zlib import compress, compressobj, decompress, decompressobj, error as CompressionError
 
+from ..build.entrance_records import json_bytes
 from ..build.world import HEIGHT
 from .terrain_tiles import TerrainTiles
 
 TAIL = struct.Struct('<Q32s')
 TILE_BYTES = 16 * 16 * HEIGHT
+COMPRESSED_META = b'\0MWZ1'
 
 
 def path_for(folder, core):
@@ -31,6 +33,29 @@ def _hash_prefix(stream, length):
     return digest.digest()
 
 
+def _metadata(core, columns, doors, lamps):
+    yield b'{"core":' + json_bytes(core)
+    yield b',"columns":' + json_bytes(columns)
+    yield b',"lamps":' + json_bytes(lamps) + b',"doors":['
+    for i, door in enumerate(doors):
+        if i:
+            yield b','
+        yield json_bytes(door)
+    yield b']}'
+
+
+def _write_metadata(stream, core, columns, doors, lamps):
+    start = stream.tell()
+    if not doors and len(columns) < 8:
+        return stream.write(b''.join(_metadata(core, columns, doors, lamps)))
+    stream.write(COMPRESSED_META)
+    encoder = compressobj(level=1)
+    for part in _metadata(core, columns, doors, lamps):
+        stream.write(encoder.compress(part))
+    stream.write(encoder.flush())
+    return stream.tell() - start
+
+
 def save(path, staged, core, world, doors, lamps):
     columns = []
     xmin, zmin, xmax, zmax = core
@@ -42,13 +67,11 @@ def save(path, staged, core, world, doors, lamps):
             packed = compress(tile, 1)
             columns.append([x, z, stream.tell(), len(packed), sha256(tile).hexdigest()])
             stream.write(packed)
-        metadata = json.dumps(dict(core=core, columns=columns, doors=doors, lamps=lamps),
-                              ensure_ascii=False, separators=(',', ':')).encode()
-        stream.write(metadata)
+        length = _write_metadata(stream, core, columns, doors, lamps)
         size = stream.tell()
         digest = _hash_prefix(stream, size)
         stream.seek(size)
-        stream.write(TAIL.pack(len(metadata), digest))
+        stream.write(TAIL.pack(length, digest))
     staged.replace(path)
 
 
@@ -70,7 +93,13 @@ def _check(path, core):
         if not (0 < length <= end) or _hash_prefix(stream, end) != expected:
             raise ValueError('地块缓存校验失败')
         stream.seek(end - length)
-        info = json.loads(stream.read(length))
+        metadata = stream.read(length)
+    if metadata.startswith(COMPRESSED_META):
+        decoder = decompressobj()
+        metadata = decoder.decompress(metadata[len(COMPRESSED_META):])
+        if not decoder.eof or decoder.unused_data:
+            raise ValueError('地块压缩记录不完整')
+    info = json.loads(metadata)
     if tuple(info['core']) != core:
         raise ValueError('地块缓存范围不一致')
     xmin, zmin, xmax, zmax = core
@@ -96,7 +125,7 @@ def _check(path, core):
 def load(path, core):
     try:
         return _check(path, core)
-    except (OSError, ValueError, struct.error, KeyError, TypeError):
+    except (OSError, ValueError, struct.error, KeyError, TypeError, CompressionError):
         return None
 
 

@@ -2,6 +2,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
+from ..build.entrance_records import iter_entrances
 from ..production.storage import code, file_hash, publish, read, write
 
 
@@ -15,7 +16,12 @@ def indexed(rows, key):
 def inventory(site):
     root = Path(site['data'])
     plots = indexed(read(root / 'height-report.json')['buildings'], 'id')
-    doors = indexed(read(root / 'entrances.json'), 'id').keys()
+    doors = set()
+    for door in iter_entrances(root):
+        key = door['id']
+        if key in doors:
+            raise ValueError('重复的 id')
+        doors.add(key)
     if not doors <= plots.keys():
         raise ValueError('入口缺少对应建筑')
     return plots, doors
