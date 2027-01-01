@@ -4,12 +4,10 @@ use mw_local_host::{create, NewWorldSpec};
 use mw_network::save_read::{block_registry, validate_save_metadata};
 use mw_save::{read_world_meta, ChunkStore, DirStore};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, AIR, CHUNK_VOLUME};
-use std::io::{self, BufRead};
+use std::io::{self, BufRead, Read};
 use std::path::Path;
 
 const KEY: &str = "district.version";
-// 与存档区域和 Python 发送顺序对齐，只用于决定分批刷盘时机。
-const REGION_COLUMNS: Coord = 8;
 const BATCH_BYTES: usize = 64 * 1024 * 1024;
 
 mod district_bounds;
@@ -18,11 +16,18 @@ mod district_export;
 mod district_walk;
 
 use district_bounds::Bounds;
-use district_columns::Columns;
+use district_columns::{Columns, SeenColumns, REGION_COLUMNS};
+
+fn read_request_line(input: &mut impl BufRead, line: &mut String, limit: u64) -> Result<bool> {
+    line.clear();
+    let count = input.take(limit + 1).read_line(line)? as u64;
+    ensure!(count <= limit, "输入行过长");
+    Ok(count > 0)
+}
 
 fn palette(input: &mut impl BufRead, registry: &dyn BlockRegistry) -> Result<Vec<BlockId>> {
     let mut line = String::new();
-    input.read_line(&mut line)?;
+    read_request_line(input, &mut line, 64 * 1024)?;
     let ids: Vec<_> = line
         .split_whitespace()
         .map(|name| {
@@ -57,7 +62,15 @@ fn write_column(
             .filter(|&slot| !edge || (cy > 4 && slot == 0))
         {
             let id = *ids.get(usize::from(slot)).context("调色板索引越界")?;
-            if cy <= 4 || id != AIR || (update && store.get(pos)?.is_some()) {
+            let needed = cy <= 4 || id != AIR;
+            let changed = if update {
+                store
+                    .get(pos)?
+                    .map_or(needed, |old| old.uniform() != Some(id))
+            } else {
+                needed
+            };
+            if changed {
                 store.put(pos, &Chunk::filled(id));
                 bytes += 64;
             }
@@ -146,20 +159,14 @@ fn build(dir: &Path, args: &[String], input: &mut impl BufRead, packed: bool) ->
     );
     let cx_range = bounds.x_chunks();
     let cz_range = bounds.z_chunks();
-    let width = cx_range.clone().count();
-    let mut seen = vec![false; bounds.column_count()];
+    let mut seen = SeenColumns::default();
     let mut imported = 0;
-    let mut data = Columns::new(bounds.wide_columns(), packed);
+    let mut data = Columns::new(bounds.column_width(), packed);
     let mut last_region = None;
     let mut batch_bytes = 0;
     while let Some([cx, cz]) = data.position(input)? {
         ensure!(
-            cx_range.contains(&cx) && cz_range.contains(&cz),
-            "重复或错位的区块柱"
-        );
-        let index = (cz - cz_range.start()) as usize * width + (cx - cx_range.start()) as usize;
-        ensure!(
-            !std::mem::replace(&mut seen[index], true),
+            cx_range.contains(&cx) && cz_range.contains(&cz) && seen.insert(cx, cz)?,
             "重复或错位的区块柱"
         );
         imported += 1;
@@ -173,7 +180,7 @@ fn build(dir: &Path, args: &[String], input: &mut impl BufRead, packed: bool) ->
         data.read(input, ids.len())?;
         batch_bytes += write_column(&mut store, cx, cz, &data, &ids, update, bounds)?;
     }
-    ensure!(update || imported == seen.len(), "街区有缺块");
+    ensure!(update || imported == bounds.column_count(), "街区有缺块");
     for dy in [-1, 0, 1] {
         let point = BlockPos::new(x, y + dy, z);
         let block = store
@@ -223,10 +230,11 @@ fn main() -> Result<()> {
             &mut io::BufReader::with_capacity(256 * 1024, io::stdin().lock()),
             args[0] == "import-packed",
         ),
-        "export" if args.len() == 8 => district_export::run(dir, [args[2..].join(" ")], false),
+        "export" if args.len() == 8 => {
+            district_export::run(dir, &mut args[2..].join(" ").as_bytes(), false)
+        }
         "export-batch" if args.len() == 2 => {
-            let boxes = io::stdin().lock().lines().collect::<io::Result<Vec<_>>>()?;
-            district_export::run(dir, boxes, true)
+            district_export::run(dir, &mut io::stdin().lock(), true)
         }
         "walk" if args.len() == 2 => district_walk::run(dir, &mut io::stdin().lock()),
         _ => anyhow::bail!("未知的制作操作"),

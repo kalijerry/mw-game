@@ -1,11 +1,13 @@
 //! 复用同一个只读存档，按顺序输出各个编辑区。批量使用 @ 行标记每段边界。
 
-use super::{Bounds, KEY};
+use super::district_columns::REGION_COLUMNS;
+use super::{read_request_line, Bounds, KEY};
 use anyhow::{ensure, Context, Result};
 use mw_network::save_read::{block_registry, validate_save_metadata};
+use mw_save::generation::{DirIo, GenStore};
 use mw_save::{read_world_meta, ChunkStore, DirStore};
 use mw_world::{BlockPos, ChunkPos, Coord, AIR};
-use std::io::{self, Write};
+use std::io::{self, BufRead, Write};
 use std::path::Path;
 
 fn selection(line: &str, bounds: Bounds) -> Result<[Coord; 6]> {
@@ -28,29 +30,34 @@ fn selection(line: &str, bounds: Bounds) -> Result<[Coord; 6]> {
     Ok(selection)
 }
 
-fn write_box(
+fn write_row(
     store: &mut DirStore,
     names: &[String],
     [x0, y0, z0, x1, y1, z1]: [Coord; 6],
+    cz: Coord,
+    columns: impl Iterator<Item = Coord>,
     out: &mut impl Write,
 ) -> Result<()> {
-    let (cx0, cy0, cy1) = (x0 >> 4, y0 >> 4, y1 >> 4);
-    for cz in (z0 >> 4)..=(z1 >> 4) {
-        let mut row = Vec::new();
-        for cx in cx0..=(x1 >> 4) {
-            let mut column = Vec::new();
-            for cy in cy0..=cy1 {
-                let chunk = store.get(ChunkPos::new(cx, cy, cz))?;
-                ensure!(chunk.is_some() || cy > 4, "地面区块缺失");
-                if let Some(chunk) = chunk {
-                    column.push((cy, chunk));
-                }
+    let (cy0, cy1) = (y0 >> 4, y1 >> 4);
+    let mut row = Vec::new();
+    for cx in columns {
+        let mut column = Vec::new();
+        for cy in cy0..=cy1 {
+            let chunk = store.get(ChunkPos::new(cx, cy, cz))?;
+            ensure!(chunk.is_some() || cy > 4, "地面区块缺失");
+            if let Some(chunk) = chunk.filter(|chunk| !chunk.is_empty()) {
+                column.push((cy, chunk));
             }
-            row.push(column);
         }
-        for z in z0.max(cz * 16)..=z1.min(cz * 16 + 15) {
-            for x in x0..=x1 {
-                for (cy, chunk) in &row[((x >> 4) - cx0) as usize] {
+        if !column.is_empty() {
+            row.try_reserve(1)?;
+            row.push((cx, column));
+        }
+    }
+    for z in z0.max(cz * 16)..=z1.min(cz * 16 + 15) {
+        for (cx, column) in &row {
+            for x in x0.max(cx * 16)..=x1.min(cx * 16 + 15) {
+                for (cy, chunk) in column {
                     for y in y0.max(cy * 16)..=y1.min(cy * 16 + 15) {
                         let id = chunk.get(BlockPos::new(x, y, z).local());
                         if id != AIR {
@@ -65,24 +72,105 @@ fn write_box(
     Ok(())
 }
 
-pub(super) fn run(dir: &Path, boxes: impl IntoIterator<Item = String>, batch: bool) -> Result<()> {
+fn write_box(
+    store: &mut DirStore,
+    names: &[String],
+    bounds: [Coord; 6],
+    upper_regions: Option<&[[Coord; 3]]>,
+    out: &mut impl Write,
+) -> Result<()> {
+    let [cx0, cy0, cz0, cx1, cy1, cz1] = bounds.map(|v| v >> 4);
+    let Some(regions) = upper_regions else {
+        for cz in cz0..=cz1 {
+            write_row(store, names, bounds, cz, cx0..=cx1, out)?;
+        }
+        return Ok(());
+    };
+    // 老区块格式可能没有高层空气区块。只从实际存档区域查找高层格子。
+    let region_of = |v: Coord| v.div_euclid(REGION_COLUMNS);
+    let mut strips = Vec::new();
+    for &[rx, ry, rz] in regions {
+        if (region_of(cx0)..=region_of(cx1)).contains(&rx)
+            && (region_of(cy0)..=region_of(cy1)).contains(&ry)
+            && (region_of(cz0)..=region_of(cz1)).contains(&rz)
+        {
+            strips.try_reserve(1)?;
+            strips.push((rz, rx));
+        }
+    }
+    strips.sort_unstable();
+    strips.dedup();
+    for strip in strips.chunk_by(|a, b| a.0 == b.0) {
+        let z = strip[0].0 * REGION_COLUMNS;
+        for cz in cz0.max(z)..=cz1.min(z + REGION_COLUMNS - 1) {
+            let columns = strip.iter().flat_map(|&(_, rx)| {
+                let x = rx * REGION_COLUMNS;
+                cx0.max(x)..=cx1.min(x + REGION_COLUMNS - 1)
+            });
+            write_row(store, names, bounds, cz, columns, out)?;
+        }
+    }
+    Ok(())
+}
+
+fn upper_region_index(dir: &Path, generational: bool) -> Result<Vec<[Coord; 3]>> {
+    if generational {
+        let save = GenStore::open(DirIo::open_readonly(dir)?)?;
+        let manifest = save.manifest().context("存档缺少清单")?;
+        let mut regions = Vec::new();
+        regions.try_reserve_exact(manifest.regions.len())?;
+        regions.extend(manifest.regions.keys().copied());
+        return Ok(regions);
+    }
+    let mut regions = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let name = entry?.file_name();
+        let Some(body) = name
+            .to_str()
+            .and_then(|s| s.strip_prefix("r."))
+            .and_then(|s| s.strip_suffix(".mwr"))
+        else {
+            continue;
+        };
+        let mut fields = body.split('.');
+        let mut take = || fields.next()?.parse::<Coord>().ok();
+        if let (Some(x), Some(y), Some(z)) = (take(), take(), take()) {
+            if fields.next().is_none() {
+                regions.try_reserve(1)?;
+                regions.push([x, y, z]);
+            }
+        }
+    }
+    Ok(regions)
+}
+
+pub(super) fn run(dir: &Path, boxes: &mut impl BufRead, batch: bool) -> Result<()> {
     let _lock = mw_migrate::SaveLock::acquire(dir)?;
     let meta = read_world_meta(dir)?;
     validate_save_metadata(dir, &meta)?;
     let bounds = Bounds::from_meta(&meta)?;
-    let boxes = boxes
-        .into_iter()
-        .map(|line| selection(&line, bounds))
-        .collect::<Result<Vec<_>>>()?;
     let registry = block_registry(meta.names.names().iter().map(String::as_str))?;
     let mut store = DirStore::open_readonly(dir, &registry)?;
     let mut out = io::BufWriter::new(io::stdout().lock());
     writeln!(out, "{}", meta.records.get(KEY).context("缺少底图版本")?)?;
-    for selection in boxes {
+    let mut upper = None;
+    let mut line = String::new();
+    while read_request_line(boxes, &mut line, 1024)? {
         if batch {
             writeln!(out, "@")?;
         }
-        write_box(&mut store, meta.names.names(), selection, &mut out)?;
+        let selection = selection(&line, bounds)?;
+        let [cx0, cy0, cz0, cx1, _, cz1] = selection.map(|v| v >> 4);
+        let area = u128::from(cx1.abs_diff(cx0) + 1) * u128::from(cz1.abs_diff(cz0) + 1);
+        let regions = if cy0 > 4 && area > 1024 {
+            if upper.is_none() {
+                upper = Some(upper_region_index(dir, store.is_generational())?);
+            }
+            upper.as_deref()
+        } else {
+            None
+        };
+        write_box(&mut store, meta.names.names(), selection, regions, &mut out)?;
     }
     ensure!(
         store.problems().is_empty() && !store.fell_back(),

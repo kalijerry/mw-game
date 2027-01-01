@@ -15,6 +15,70 @@ from tools.real_district.production.walk import verify
 
 @skipUnless(environ.get('MW_DISTRICT_BRIDGE'), '需要已编译的原生街区桥')
 class NativeBoundsTest(TestCase):
+    def test_non_centered_city_reads_both_sides_and_walks(self):
+        bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
+        bounds = (-8457, -1, 8460, 2)
+        x0, z0, x1, z1 = bounds
+        pillar = bytes([0]) * 63 + CODES['stone'] + bytes(HEIGHT - 64)
+        tile = pillar * 256
+        tiles = {(x, z): tile for x in range(x0 // 16, (x1 - 1) // 16 + 1)
+                 for z in range(z0 // 16, (z1 - 1) // 16 + 1)}
+        for x, z in [(x0, z0), (x1 - 1, z1 - 1)]:
+            mark = bytearray(tile)
+            mark[((z % 16) * 16 + x % 16) * HEIGHT + 203] = CODES['metal'][0]
+            tiles[x // 16, z // 16] = mark
+        world = SimpleNamespace(bounds=bounds, tiles=tiles, version='city')
+        spawn = (x0, 64, 0)
+        door = dict(id='door', x=x1 - 2, y=64, z=0, dx=-1, dz=0, interior=[[x1 - 1, 0]])
+        boxes = [[x, 63, z, x, 64, z] for x, z in [(x0, z0), (x1 - 1, z1 - 1)]]
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp, 'base')
+            native.save(bridge, base, world, spawn, (f'{x}_{z}' for x, z in tiles))
+            self.assertEqual(native.snapshots(bridge, base, boxes),
+                             [dict(version='city', blocks=[[x, 63, z, 'stone']])
+                              for x, _, z, *_ in boxes])
+            self.assertEqual(native.snapshot(bridge, base, [x0, 200, z0, x1 - 1, 205, z1 - 1])['blocks'],
+                             [[x0, 203, z0, 'metal'], [x1 - 1, 203, z1 - 1, 'metal']])
+            walk, matched = verify(bridge, base, [door], spawn)
+            self.assertEqual(matched, door)
+            self.assertEqual(walk['steps'], x1 - x0 - 1)
+
+    def test_far_coordinates_support_update_and_export(self):
+        bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
+        x, z = 1_049_000, -1_049_000
+        bounds = (x, z, x + 1, z + 1)
+        pillar = bytes(63) + CODES['stone'] + bytes(HEIGHT - 64)
+        tile = bytearray(pillar * 256)
+        marker = ((z % 16) * 16 + x % 16) * HEIGHT + 202
+        tile[marker] = CODES['metal'][0]
+        tiles = {(x // 16, z // 16): tile}
+        world = SimpleNamespace(bounds=bounds, tiles=tiles, version='far')
+        key = f'{x // 16}_{z // 16}'
+        spawn, box = (x, 64, z), [x, 201, z, x, 203, z]
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp, 'base')
+            native.save(bridge, base, world, spawn, [key])
+            self.assertEqual(native.snapshot(bridge, base, box)['blocks'], [[x, 202, z, 'metal']])
+            update = Path(tmp, 'update')
+            tile[marker] = 0
+            native.save(bridge, update, world, spawn, [key], previous='base')
+            self.assertEqual(native.snapshot(bridge, update, box)['blocks'], [])
+            self.assertEqual(native.snapshot(bridge, base, box)['blocks'], [[x, 202, z, 'metal']])
+
+    def test_huge_empty_extent_rejects_missing_columns_without_preallocation(self):
+        bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
+        palette = (' '.join(f'base:{name}' for name in PALETTE.values()) + '\n').encode()
+        with TemporaryDirectory() as tmp:
+            args = [bridge, 'import-packed', Path(tmp, 'huge'), '-', 'v', '0', '64', '0',
+                    '--bounds', '-100000000000', '-100000000000', '100000000000', '100000000000']
+            result = subprocess.run(args, input=palette, capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('街区有缺块', result.stderr.decode())
+            args[-1] = '100000000001'
+            result = subprocess.run(args, input=palette, capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('超出世界坐标范围', result.stderr.decode())
+
     def test_walk_accepts_large_door_catalog_and_preserves_index(self):
         bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
         blank = bytes(256 * HEIGHT)

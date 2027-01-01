@@ -1,18 +1,47 @@
 //! 柱输入的旧稠密格式与压缩格式。固定长度的缓冲在各柱之间复用。
 //!
-//! 柱头是有符号区块 x、z，窄场地各一字节，宽场地各两字节（小端）。旧载荷按 z、x、y
+//! 柱头是有符号区块 x、z。根据场地区块坐标能否装入 i8、i16，采用各一、二或八字节
+//! 的小端编码。旧载荷按 z、x、y
 //! 排列，每格一个调色板编号。压缩载荷先发小端 u16 字典项数，0 表示随后发旧载荷。
 //! 非零时先发 256 个字典下标，再按下标发送每项的 u16 小端长度和体素前缀，剩余补空气。
 
 use anyhow::{ensure, Result};
 use mw_world::Coord;
+use std::collections::HashMap;
 use std::io::BufRead;
 
 pub(super) const HEIGHT: usize = 384;
 const PILLARS: usize = 256;
+pub(super) const REGION_COLUMNS: Coord = 8;
+
+pub(super) enum ColumnWidth {
+    Byte,
+    Short,
+    World,
+}
+
+#[derive(Default)]
+pub(super) struct SeenColumns(HashMap<(Coord, Coord), u64>);
+
+impl SeenColumns {
+    pub(super) fn insert(&mut self, cx: Coord, cz: Coord) -> Result<bool> {
+        let region = (cx.div_euclid(REGION_COLUMNS), cz.div_euclid(REGION_COLUMNS));
+        let index = cx.rem_euclid(REGION_COLUMNS) + REGION_COLUMNS * cz.rem_euclid(REGION_COLUMNS);
+        let bit = 1_u64 << index;
+        if let Some(mask) = self.0.get_mut(&region) {
+            let new = *mask & bit == 0;
+            *mask |= bit;
+            Ok(new)
+        } else {
+            self.0.try_reserve(1)?;
+            self.0.insert(region, bit);
+            Ok(true)
+        }
+    }
+}
 
 pub(super) struct Columns {
-    wide: bool,
+    width: ColumnWidth,
     packed: bool,
     data: Vec<[u8; HEIGHT]>,
     count: usize,
@@ -21,9 +50,9 @@ pub(super) struct Columns {
 }
 
 impl Columns {
-    pub(super) fn new(wide: bool, packed: bool) -> Self {
+    pub(super) fn new(width: ColumnWidth, packed: bool) -> Self {
         Self {
-            wide,
+            width,
             packed,
             data: vec![[0; HEIGHT]; PILLARS],
             count: PILLARS,
@@ -36,17 +65,25 @@ impl Columns {
         if input.fill_buf()?.is_empty() {
             return Ok(None);
         }
-        let pos = if self.wide {
-            let mut header = [0; 4];
-            input.read_exact(&mut header)?;
-            [
-                Coord::from(i16::from_le_bytes([header[0], header[1]])),
-                Coord::from(i16::from_le_bytes([header[2], header[3]])),
-            ]
-        } else {
-            let mut header = [0; 2];
-            input.read_exact(&mut header)?;
-            header.map(|v| Coord::from(v as i8))
+        let pos = match self.width {
+            ColumnWidth::Byte => {
+                let mut header = [0; 2];
+                input.read_exact(&mut header)?;
+                header.map(|v| Coord::from(v as i8))
+            }
+            ColumnWidth::Short => {
+                let mut header = [0; 4];
+                input.read_exact(&mut header)?;
+                [
+                    Coord::from(i16::from_le_bytes([header[0], header[1]])),
+                    Coord::from(i16::from_le_bytes([header[2], header[3]])),
+                ]
+            }
+            ColumnWidth::World => {
+                let mut header = [[0; 8]; 2];
+                input.read_exact(header.as_flattened_mut())?;
+                header.map(Coord::from_le_bytes)
+            }
         };
         Ok(Some(pos))
     }

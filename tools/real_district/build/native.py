@@ -30,6 +30,17 @@ def packed_column(tile):
     return encoded
 
 
+def column_header(bounds):
+    xmin, zmin, xmax, zmax = bounds
+    lo = min(xmin, zmin) // 16
+    hi = (max(xmax, zmax) - 1) // 16
+    if -128 <= lo and hi <= 127:
+        return struct.Struct('<bb')
+    if -32768 <= lo and hi <= 32767:
+        return struct.Struct('<hh')
+    return struct.Struct('<qq')
+
+
 def save(exe, directory, world, spawn, changed, previous="-", name=None):
     command = [exe, "import-packed", directory, previous, world.version, *map(str, spawn)]
     if name is not None:
@@ -40,8 +51,7 @@ def save(exe, directory, world, spawn, changed, previous="-", name=None):
     coords = (tuple(map(int, key.split('_'))) for key in changed)
     # 按存档区域发送整组柱，顺序访问磁盘缓存并尽量一次写完同一区域。
     coords = sorted(coords, key=lambda p: (p[1] // 8, p[0] // 8, p[1], p[0]))
-    wide = bounds[2] - bounds[0] > 4096 or bounds[3] - bounds[1] > 4096
-    header = struct.Struct('<hh' if wide else '<bb')
+    header = column_header(bounds)
     with subprocess.Popen(command, stdin=subprocess.PIPE,
                           bufsize=256 * 1024,
                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
