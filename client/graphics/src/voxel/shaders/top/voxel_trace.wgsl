@@ -295,5 +295,5 @@ const METAL_ROUGH = 0.4; // 不知道它有多光滑，按磨砂算
 fn metal_seen(c: vec3<f32>, n: vec3<f32>, dir: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32> {
     let around = surrounding(n, lit, ao);
     let far = outside(reflect(dir, n), METAL_ROUGH);
-    return min(c * 1.7, vec3(1.)) * mix(around, far, lit.x * lit.x * ao);
+    return min(c * 1.7, vec3(1.)) * mix(around, far, sky_reach(lit.x) * ao);
 }

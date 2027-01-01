@@ -3,13 +3,12 @@
 
 fn plain_tone(c: vec3<f32>) -> vec3<f32> {
     let v = sqrt(1.0 - exp(-c * 1.25));
-    return mix(vec3<f32>(dot(v, vec3<f32>(0.30, 0.59, 0.11))), v, 1.16);
+    return mix(vec3<f32>(dot(v, vec3<f32>(0.30, 0.59, 0.11))), v, 1.08);
 }
 
 fn plain_grade(c: vec3<f32>) -> vec3<f32> {
-    let grey = dot(c, vec3<f32>(0.30, 0.59, 0.11));
-    let v = clamp(mix(vec3<f32>(grey), c, 1.08), vec3<f32>(0.0), vec3<f32>(1.0));
-    return mix(v, v * v * (3.0 - 2.0 * v), 0.22);
+    let v = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+    return mix(v, v * v * (3.0 - 2.0 * v), 0.10);
 }
 
 fn shade_plain(hit: Ground) -> vec4<f32> {

@@ -67,10 +67,10 @@ fn film() -> bool { return look.film > 0.5; }
 
 // 最高档的曲线：y = x^A / (x^AD · B + C)。中灰 0.18 落到 0.155，暗部有趾，8 才顶到白。
 // 系数由“0.18 对应 0.155”和“8 对应 1”两个条件解出，改 A、AD 要一起重算。
-const CURVE_A = 1.6;
-const CURVE_AD = 1.552;
-const CURVE_B = 1.091526;
-const CURVE_C = 0.338808;
+const CURVE_A = 1.42;
+const CURVE_AD = 1.3774;
+const CURVE_B = 1.066127;
+const CURVE_C = 0.464672;
 
 fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     // 先向灰靠一点再分通道压缩，很亮的颜色会自然发白，不会卡在一个纯色上。

@@ -62,9 +62,9 @@ impl DayCycle {
         let day = smooth(-0.12, 0.25, h);
         let dusk = (1. - smooth(0., 0.35, h.abs())) * smooth(-0.3, -0.05, h);
         let night_top = [0.008, 0.015, 0.05];
-        let day_top = [0.12, 0.30, 0.70];
+        let day_top = [0.26, 0.39, 0.56];
         let night_low = [0.02, 0.03, 0.08];
-        let day_low = [0.55, 0.72, 0.92];
+        let day_low = [0.56, 0.66, 0.77];
         let warm = [0.95, 0.45, 0.25];
         let zenith = mix(night_top, day_top, day);
         let horizon = mix(mix(night_low, day_low, day), warm, dusk * 0.6);
@@ -156,8 +156,8 @@ impl SkyState {
             sky.storm = w.storm;
             sky.dusk *= 1. - sky.overcast * 0.9;
             let day = smooth(-0.12, 0.25, sky.sun_dir[1]) * 0.9 + 0.1;
-            let low = mix([0.54, 0.58, 0.63], [0.30, 0.33, 0.38], w.storm).map(|v| v * day);
-            let top = mix([0.36, 0.40, 0.46], [0.17, 0.19, 0.24], w.storm).map(|v| v * day);
+            let low = mix([0.47, 0.56, 0.63], [0.30, 0.33, 0.38], w.storm).map(|v| v * day);
+            let top = mix([0.31, 0.41, 0.49], [0.17, 0.19, 0.24], w.storm).map(|v| v * day);
             let dim = (1. - w.gloom * 0.45) * dark;
             sky.zenith = mix(sky.zenith, top, tint).map(|v| v * dim);
             sky.horizon = mix(sky.horizon, low, tint).map(|v| v * dim);
