@@ -1,6 +1,6 @@
 //! `mw-lab` 注册清单与会话状态机的跨模块接线与不变量测试。
 
-use mw_lab::{EXPERIMENTS, Experiment, Session};
+use mw_lab::{Experiment, Session, EXPERIMENTS};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
