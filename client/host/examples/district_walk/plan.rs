@@ -50,7 +50,7 @@ impl<'a, V: VoxelView> Planner<'a, V> {
                 .into_iter()
                 .find(|&at| !standable(view, cfg, at));
             if let Some(at) = bad.or_else(|| {
-                outside.is_empty().then(|| Stop {
+                outside.is_empty().then_some(Stop {
                     x,
                     z,
                     ..door.threshold
