@@ -205,15 +205,16 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
 
 // 阴天这条视线上的光柱有多亮。`lit` 是走过的这一段里照到几成。
 fn rain_shafts(ray: Ray, lit: f32) -> f32 {
-    if day.cloud.w <= 0. { return 0.; }
+    // 近处没有雨柱积分区间。避免常量与运行时指数相减的舍入误差传入开方。
+    if day.cloud.w <= 0. || ray.reach <= AIR_SHAFT_NEAR { return 0.; }
     let dir = ray.dir;
     // 雨从云底一直落到地面，光柱在雨里也看得见，不靠低处的雾。
     let fall = min(ray.reach, max(CLOUD_LOW - g.eye_time.y, 1.) / max(dir.y, 0.02));
     // 再按这一段占整条光柱多少打折：山谷前面有光柱，近处的东西挡在光柱中间时，也不会比它背后的雾还亮。
-    let spanned = AIR_SHAFT_FADE * (exp(-AIR_SHAFT_NEAR / AIR_SHAFT_FADE) - exp(-max(ray.reach, AIR_SHAFT_NEAR) / AIR_SHAFT_FADE));
+    let spanned = AIR_SHAFT_FADE * (exp(-AIR_SHAFT_NEAR / AIR_SHAFT_FADE) - exp(-ray.reach / AIR_SHAFT_FADE));
     // 整片都照到的地方收住，不亮成一堵白墙；近处山谷前面的光柱之间也飘着雨雾，不会黑成一道竖条。
     let lean = max(mix(lit, max(lit, 0.3), 1. - smoothstep(140., 300., ray.reach)) - 0.12, 0.);
-    let rain = day.cloud.w * (1. - exp(-0.0016 * fall)) * (1. - exp(-SHAFT_GAIN * lean)) * sqrt(min(spanned / AIR_SHAFT_SPAN, 1.));
+    let rain = day.cloud.w * (1. - exp(-0.0016 * fall)) * (1. - exp(-SHAFT_GAIN * lean)) * sqrt(clamp(spanned / AIR_SHAFT_SPAN, 0., 1.));
     // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(dot(dir, g.sun.xyz), 0.65), 8.), 0.6);
     // 仰头看时光柱只剩短短一截，留着就成了天上一条条断开的亮带。
