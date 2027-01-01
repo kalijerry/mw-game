@@ -32,10 +32,10 @@ fn lamp_cube_blocked(id: u32, start: vec3<f32>, d: vec3<f32>, reach: f32, lamp: 
         return false;
     }
     // 只在穿过格子内部时使用。守住边缘和端点，避免和旧步进的取样产生歧义。
-    let from = vec3<f32>(voxel) - o;
+    let offset = vec3<f32>(voxel) - o;
     let inverse = 1. / d;
-    let a = (from + 0.03) * inverse;
-    let b = (from + 0.97) * inverse;
+    let a = (offset + 0.03) * inverse;
+    let b = (offset + 0.97) * inverse;
     let low = min(a, b);
     let high = max(a, b);
     let near = max(low.x, max(low.y, low.z));
