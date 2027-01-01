@@ -2,7 +2,6 @@
 use mw_graphics::framegen::{Extrapolator, FrameGenerator, GenerateInputs};
 use wgpu::*;
 
-#[path = "framegen_disocclusion/edge.rs"]
 mod edge;
 
 const SIZE: Extent3d = Extent3d {
