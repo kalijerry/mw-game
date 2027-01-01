@@ -66,3 +66,40 @@ fn the_client_and_the_server_register_the_same_blocks() {
         .collect();
     assert!(report.is_empty(), "两边登记不一致：\n{}", report.join("\n"));
 }
+
+#[test]
+fn cave_biome_blocks_are_registered_and_resolved_on_both_sides() {
+    use mw_worldgen::cave_ecology_blocks::{lookup_cave_ecology_blocks, CAVE_ECOLOGY_BLOCK_SPECS};
+
+    let client = mw_play::default_blocks().unwrap();
+    let server = mw_network::authority::block_definitions().unwrap();
+
+    for (side, reg) in [("client", &client), ("server", server)] {
+        let eco = lookup_cave_ecology_blocks(reg);
+        assert!(eco.pack_ice.is_some(), "{side}: 缺少 base:pack_ice");
+        for spec in &CAVE_ECOLOGY_BLOCK_SPECS {
+            let id = reg
+                .lookup(spec.id)
+                .unwrap_or_else(|| panic!("{side}: 缺少 {}", spec.id));
+            let def = reg.def(id).expect("valid block id");
+            let want_translucent = matches!(spec.short_name, "icicle" | "brittle_ice");
+            assert_eq!(def.solid, spec.solid, "{side}: {} solid", spec.id);
+            assert_eq!(def.opaque, spec.opaque, "{side}: {} opaque", spec.id);
+            assert_eq!(
+                def.translucent, want_translucent,
+                "{side}: {} translucent",
+                spec.id
+            );
+            assert_eq!(def.break_ms, spec.break_ms, "{side}: {} break_ms", spec.id);
+            assert_eq!(def.emission, spec.emission, "{side}: {} emission", spec.id);
+            assert_eq!(
+                def.emission_color, spec.emission_color,
+                "{side}: {} emission_color",
+                spec.id
+            );
+            let h = def.harvest.expect("cave biome block harvest requirement");
+            assert_eq!(h.kind, spec.tool, "{side}: {} tool", spec.id);
+            assert_eq!(h.min_tier, spec.min_tier, "{side}: {} min_tier", spec.id);
+        }
+    }
+}

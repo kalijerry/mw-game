@@ -1,0 +1,12 @@
+{
+  "base:glow_vine": {
+    "light": {
+      "color": "#ffc855",
+      "level": 10
+    },
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "leaf_vine"
+  }
+}

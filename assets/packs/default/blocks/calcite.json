@@ -1,0 +1,8 @@
+{
+  "base:calcite": {
+    "faces": {
+      "all": "marble"
+    },
+    "model": "faces"
+  }
+}

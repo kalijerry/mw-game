@@ -1,0 +1,8 @@
+{
+  "base:moss_layer": {
+    "faces": {
+      "all": "moss_stone"
+    },
+    "model": "faces"
+  }
+}

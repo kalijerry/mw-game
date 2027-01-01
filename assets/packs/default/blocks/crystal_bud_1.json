@@ -1,0 +1,11 @@
+{
+  "base:crystal_bud_1": {
+    "light": {
+      "color": "#b678ff",
+      "level": 3
+    },
+    "model": "cross",
+    "render": "cutout",
+    "texture": "glow_fern"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "base:echo_catalyst": {
+    "faces": {
+      "all": "deco_crystal_lamp"
+    },
+    "light": {
+      "color": "#33eedd",
+      "level": 6
+    },
+    "model": "faces"
+  }
+}

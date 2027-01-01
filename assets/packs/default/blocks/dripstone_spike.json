@@ -1,0 +1,8 @@
+{
+  "base:dripstone_spike": {
+    "faces": {
+      "all": "limestone"
+    },
+    "model": "faces"
+  }
+}
