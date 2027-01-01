@@ -73,6 +73,7 @@ pub(super) struct LampMaps {
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
     pub ray_heights: Option<[f32; 2]>,
+    pub ray_lights: crate::ray_lamps::cube_cache::Lights,
     /// 和灯影绑在同一组。
     pub stained: Stained,
     roster: Roster,
@@ -129,6 +130,7 @@ impl VoxelRenderer {
         };
         maps.beams = None;
         maps.ray_heights = None;
+        maps.ray_lights = Default::default();
         if self.effects.has(Effects::LAMP) {
             if let Some((area, mut table)) = lighting::gather(
                 self.origin,
@@ -139,6 +141,9 @@ impl VoxelRenderer {
                 block.local = area;
                 if ray_enabled {
                     maps.ray_heights = table.long_ray_heights();
+                    if crate::ray_lamps::cube_mode() {
+                        maps.ray_lights = table.ray_lights();
+                    }
                 }
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(

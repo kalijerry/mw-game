@@ -253,6 +253,7 @@ impl Layouts {
                     light: light.map(wait).transpose()?,
                     light_rays: light_rays.and_then(|job| {
                         wait(job)
+                            .and_then(std::convert::identity)
                             .map_err(|error| {
                                 eprintln!("硬件灯光查询管线不可用，沿用体素步进（{error}）");
                             })

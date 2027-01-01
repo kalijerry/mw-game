@@ -51,7 +51,11 @@ fn cells(blocker: u32) -> [u32; CELLS] {
 
 fn renderer() -> Renderer {
     let compat = std::env::var_os("MW_RAY_FIXTURE_COMPAT").is_some();
-    let mut renderer = Renderer::offscreen([480, 270], compat).unwrap();
+    let width = std::env::var("MW_RAY_FIXTURE_WIDTH")
+        .ok()
+        .and_then(|width| width.parse().ok())
+        .unwrap_or(480);
+    let mut renderer = Renderer::offscreen([width, width * 9 / 16], compat).unwrap();
     renderer.keep_offscreen_target();
     renderer.time_of_day = 0.;
     let mut tiles = TileSet::placeholder(4);
@@ -143,6 +147,14 @@ fn wall(blocker: u32) -> [u32; CELLS] {
     chunk
 }
 
+fn long_lights(r: &mut Renderer, shift: f64) {
+    r.voxels().unwrap().0.set_local_lights(&lamps([
+        [6.75 + shift, 2.125, 12.25],
+        [7.375 + shift, 2.5, 9.375],
+        [5.25 + shift, 2.375, 6.125],
+    ]));
+}
+
 fn frame(x: f64) -> Frame<'static> {
     Frame {
         up: Vec3::Y,
@@ -193,19 +205,18 @@ fn local_lamp_visibility_same_scene() {
     r.grid_writer().unwrap().set(CHUNK, &cells(0));
     shot(&mut r, 2., Some(&folder.join("moved.png")));
 
-    let mut samples =
-        String::from("phase,frame,cpu_wall_ms,gpu_total_ms,gpu_light_ms,gpu_ray_build_ms\n");
+    let mut samples = String::from(
+        "phase,frame,cpu_wall_ms,gpu_total_ms,gpu_light_ms,gpu_ray_build_ms,gpu_ray_cache_ms\n",
+    );
     profile(&mut r, "short", &mut samples);
-    r.voxels().unwrap().0.set_local_lights(&lamps([
-        [6.75, 2.125, 12.25],
-        [7.375, 2.5, 9.375],
-        [5.25, 2.375, 6.125],
-    ]));
+    long_lights(&mut r, 0.);
     shot(&mut r, -7., Some(&folder.join("long-open.png")));
     profile(&mut r, "long-open", &mut samples);
     r.grid_writer().unwrap().set(CHUNK, &wall(cell(1, 0, 0)));
     profile(&mut r, "long-wall", &mut samples);
     shot(&mut r, -7., Some(&folder.join("long-wall.png")));
+    profile(&mut r, "long-moving", &mut samples);
+    long_lights(&mut r, 0.);
     r.grid_writer()
         .unwrap()
         .set(CHUNK, &wall(cell(3, 0, 0) | LEAFY));
@@ -218,7 +229,13 @@ fn local_lamp_visibility_same_scene() {
 }
 
 fn profile(r: &mut Renderer, name: &str, samples: &mut String) {
+    if std::env::var_os("MW_RAY_FIXTURE_IMAGES_ONLY").is_some() {
+        return;
+    }
     for i in 0..36 {
+        if name == "long-moving" {
+            long_lights(r, 0.025 * f64::from(i));
+        }
         let _ = r.take_gpu_timings();
         let t = Instant::now();
         shot(r, -7., None);
@@ -231,9 +248,13 @@ fn profile(r: &mut Renderer, name: &str, samples: &mut String) {
                     .iter()
                     .find(|s| s.name == "lamp ray build")
                     .map_or(0., |s| s.ms);
+                let cache = steps
+                    .iter()
+                    .find(|s| s.name == "lamp ray cache")
+                    .map_or(0., |s| s.ms);
                 writeln!(
                     samples,
-                    "{name},{i},{wall:.6},{gpu:.6},{light:.6},{build:.6}"
+                    "{name},{i},{wall:.6},{gpu:.6},{light:.6},{build:.6},{cache:.6}"
                 )
                 .unwrap();
             }

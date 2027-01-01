@@ -99,16 +99,40 @@ impl VoxelRenderer {
             .zip(self.layouts.light_rays.as_ref())
             .filter(|_| hits.is_none() && test.is_none())
             .and_then(|(pipeline, layout)| {
-                let heights = shadow.lamps.as_ref()?.ray_heights?;
+                let lamps = shadow.lamps.as_ref()?;
+                let heights = lamps.ray_heights?;
+                if layout.cube.is_some() && lamps.ray_lights.is_empty() {
+                    return None;
+                }
                 let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
                 let [x, y, z, _] = self.globals_now.eye_time;
                 let eye = glam::Vec3::new(x, y, z);
                 let (group, submitted) =
                     rays.group(device, encoder, &layout.group, eye, heights)?;
+                let scene = group.clone();
                 if let Some(t) = timer.filter(|_| submitted) {
                     t.mark(encoder, "lamp ray build");
                 }
-                Some((pipeline, group.clone()))
+                let group = if let Some(layout) = &layout.cube {
+                    let cache = rays.lamp_cache.get_or_insert_with(|| {
+                        crate::ray_lamps::cube_cache::Cache::new(device, layout)
+                    });
+                    let recorded = cache.update(
+                        &self.queue,
+                        encoder,
+                        layout,
+                        &scene,
+                        lamps.ray_lights,
+                        submitted,
+                    );
+                    if let Some(t) = timer.filter(|_| recorded) {
+                        t.mark(encoder, "lamp ray cache");
+                    }
+                    cache.sample.clone()
+                } else {
+                    scene
+                };
+                Some((pipeline, group))
             });
         let fresh = self.read_geometry(device, indirect, grid.as_deref());
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {

@@ -57,8 +57,8 @@ fn lamp_ray_status(start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>
     return MET_LIMIT;
 }
 
-fn lamp_visibility(local: bool, start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>) -> Met {
-    let status = lamp_ray_status(start, dir, reach, lamp, local);
+fn lamp_visibility(id: u32, start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>) -> Met {
+    let status = lamp_ray_status(start, dir, reach, lamp, id != 0u);
     if status != MET_LIMIT {
         return Met(status, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u, 0., false);
     }

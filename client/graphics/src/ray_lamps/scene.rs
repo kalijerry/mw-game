@@ -24,6 +24,7 @@ pub(crate) struct Scene {
     wall_heights: u128,
     unit: Option<Blas>,
     group: Option<BindGroup>,
+    pub(crate) lamp_cache: Option<super::cube_cache::Cache>,
     failed: bool,
     reported: bool,
 }

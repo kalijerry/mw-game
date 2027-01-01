@@ -2,6 +2,7 @@
 use crate::upscale::{self, Method, Source};
 use wgpu::*;
 
+pub(crate) mod cube_cache;
 mod scene;
 pub(crate) use scene::{occlusion_changed, Scene};
 
@@ -11,6 +12,10 @@ const INSTANCES: u32 = 5 * 5 * 5 * 64;
 
 pub(crate) fn enabled(device: &Device) -> bool {
     device.features().contains(QUERY) && device.limits().max_bind_groups >= BIND_GROUPS
+}
+
+pub(crate) fn cube_mode() -> bool {
+    std::env::var_os("MW_LAMP_RAY_QUERY").is_some_and(|v| v == "cache")
 }
 
 pub(crate) fn height_range(heights: impl IntoIterator<Item = f32>) -> Option<[f32; 2]> {
@@ -25,7 +30,7 @@ pub(crate) fn open_device(
     method: Method,
     compat: bool,
 ) -> Result<(Device, Queue, Source), RequestDeviceError> {
-    if std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "1") {
+    if std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "1" && v != "cache") {
         return upscale::open_device(adapter, base, method);
     }
     let info = adapter.get_info();
