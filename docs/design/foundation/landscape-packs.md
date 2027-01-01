@@ -87,3 +87,19 @@ cargo test --locked -p mw-cheats --test datapack_reload
 ```
 
 第一条覆盖两套样例、建档列表、逆序装入、修改参数、移除文件和失败回滚。第二条复核通用数据包重载规则。
+
+## 建档、开服和迁移
+
+单机从新建世界的地形列表选择「山海大陆」或已安装的预设。选择后若包发生变化，需要刷新并重新选择，服务端会核对标识和摘要。空岛与固定地图不接受地形包。
+
+独立服务端可在首次创建世界前向 `server.txt` 添加以下设置。留空保留默认地形。使用外置样例时可将值换成 `tide:presets/bay`，并让 `MW_WORLDGEN_PACKS` 指向含有 `tide` 目录的父目录。
+
+```text
+landscape = ranges:presets/grand
+```
+
+建档时保存种子、生成器版本、预设 ID、展开全部引用的 JSON 及内容摘要。重开时只读存档快照，修改配置、更新或移除地形包均不会改变旧世界。缺快照、版本不支持或摘要不符时须恢复有效的存档备份。原有默认预设沿用历史取值规则。
+
+开启 `share_seed` 时，支持地形包的客户端收到生成器版本、种子、摘要和不超过 64 KiB 的快照，校验成功后才可重建远景。关闭后不下发种子和配方。默认和超平坦世界的进服字段编码保持不变。
+
+使用 `cargo test --locked --manifest-path network/Cargo.toml --test continent_restore --test preset_spawn` 核对本地与独立服务器的建档、联机和续生成。

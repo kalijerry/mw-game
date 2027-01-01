@@ -116,6 +116,8 @@ async fn pin_the_selected_pack_before_opening_new_terrain() -> Result<()> {
     let spec = NewWorldSpec::new(42)
         .with_world_options_text(&options.encode_text())
         .map_err(anyhow::Error::msg)?;
+    let damaged = tmp.path().join("damaged");
+    create_world_with(&damaged, &spec)?;
     let local = tmp.path().join("local");
     let server = tmp.path().join("server");
     let [x, y, z] = create_world_with(&local, &spec)?;
@@ -124,6 +126,9 @@ async fn pin_the_selected_pack_before_opening_new_terrain() -> Result<()> {
         ..NewWorldSpec::new(42)
     };
     assert_eq!(create_world_with(&server, &dedicated)?, [x, y, z]);
+    let mut conflict = NewWorldSpec::expedition(42);
+    conflict.world_options = spec.world_options.clone();
+    assert!(create_world_with(&tmp.path().join("fixed"), &conflict).is_err());
     let pos = BlockPos::new(x + 32, y - 1, z).chunk();
     let baseline = read(&local, false, Some(&def), pos).await?;
     let records = mw_save::read_world_meta(&server)?.records;
@@ -152,5 +157,13 @@ async fn pin_the_selected_pack_before_opening_new_terrain() -> Result<()> {
     assert!(baseline.iter().eq(resumed.iter()));
     let private = read(&local, true, None, pos).await?;
     assert!(baseline.iter().eq(private.iter()));
+
+    // 直接破坏离线档，确保实际加载入口也拒绝无效定义。
+    mw_save::manage::set_record(&damaged, LANDSCAPE_DIGEST, "bad")?;
+    let grants =
+        AuthorityGrants::for_owner(&TICKET, "player", [BlockPos::new(x, y, z).chunk()].into())?;
+    let result = AuthorityService::open(AuthorityConfig::from_saved(&damaged, grants));
+    let error = result.err().context("损坏的预设仍能开服")?;
+    assert!(format!("{error:#}").contains("摘要"), "{error:#}");
     Ok(())
 }
