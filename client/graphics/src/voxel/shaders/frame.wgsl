@@ -23,6 +23,7 @@ struct Globals {
     // 镜头旁边的载具占的范围，里面没有云：世界到以它正中为原点的坐标，和半边长，w 为 0 时没有。
     cabin: mat4x4<f32>,
     cabin_half: vec4<f32>,
+    water_optics: vec4<f32>, // x 作用半径，y 分项开关，z 保留，w 镜头上方水位
     physical: vec4<f32>,    // 自动法线、金属、散射、精细视差
     rain_surface: vec4<f32>, // 增强、积水覆盖、波纹乘降雨量、近处雨遮有效
 }

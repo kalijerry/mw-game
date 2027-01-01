@@ -168,7 +168,8 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     var sum = selected.sum;
     for (var j = 0; j < PICKED; j++) {
         if gain[j] <= 0. { continue; }
-        let lamp = near.more[which[j]];
+        var lamp = near.more[which[j]];
+        lamp.color = pool_energy(lamp.color, world, face, lamp.at.xyz);
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         let d = length(to);
         let dir = to / max(d, 1e-3);

@@ -53,10 +53,6 @@ const REED_LOW = 2.2;
 const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
-// 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
-const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
-// 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
-const SLOPE_AHEAD = 1.5;
 // 天边烧红时四面都是红霞，背阴处的光乘上它。
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
 const NIGHT_LEAF = vec3(0.34, 0.42, 0.50); // 月光下草叶的颜色和亮度
@@ -125,15 +121,6 @@ fn filmed(at: vec3<f32>) -> f32 {
     let local = at + (g.eye_time.xyz - eye);
     let low = puff(base, local, 1, 2) * 0.6 + puff(base, local, 5, 4) * 0.4;
     return mix(0.12, 1.6, smoothstep(0.42, 0.58, low)) * sun_share;
-}
-
-// 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；
-// 高到云里，脚下也没有地面能反光。
-fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
-    let part = day.cloud.w * (1. - under_clouds()) * sky * sky * (1. - abs(face.y))
-        * (1. - smoothstep(CLOUD_LOW - 80., CLOUD_LOW - 20., p.y));
-    if part <= 0.01 { return vec3(0.); }
-    return day.main_light.rgb * ground_shade(p) * SLOPE_BOUNCE * (part * air_unshaded(p + face * SLOPE_AHEAD));
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
@@ -243,10 +230,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     var c = material_ambient(skin, v, around, mirror, canopy) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
-    var visibility = 0.;
-    if sun.r + sun.b > 1e-5 && (face_sun > 0. || lit.w > 0.) {
-        visibility = sunlit(shadow_place(world, face), world);
-    }
+    let incident = pool_sun(world, face, face_sun, sun, lit.w);
+    let visibility = incident.w;
     // 保留半影里的原始权重。完全挡住的直射光不用再查云影、彩玻璃或算材质。
     if visibility > 0. {
         let beam = dusk_beam(sun) * visibility * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
@@ -254,7 +239,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;
         if lens.planes.z != 0. { plain.rough = max(plain.rough, 0.86 * (1. - skin.metal)); }
-        var direct = material_direct(plain, v, g.sun.xyz, beam);
+        var direct = material_direct(plain, v, incident.xyz, beam);
         // 夜里曝光高，干石头的月光反射有上限，积水和金属可以更亮。
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         if dull > 0. { direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull); }
@@ -289,6 +274,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;
+    if wet_on(WET_POOLS) { c += skin.albedo * ao * puddle_bounce(world, face, length(to)); }
     if near.area.w > 0. {
         c += local_lights(skin, v, to, face) * ao;
     }

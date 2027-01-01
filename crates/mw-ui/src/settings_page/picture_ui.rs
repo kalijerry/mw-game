@@ -27,7 +27,10 @@ fn value_text(pic: Pic, s: &Settings) -> String {
     match k {
         Knob::Exposure => format!("{v:+.2} EV"),
         Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
-        Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
+        Knob::Focus
+        | Knob::Water(super::picture_water::WaterKnob::Optics(
+            super::picture_water_optics::Optic::Range,
+        )) => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
         Knob::Camera(c) => super::picture_camera::value_text(c, s),
         Knob::Clouds(l) => super::picture_clouds::value_text(l, s),
         Knob::Grade(g) => g.format(v),

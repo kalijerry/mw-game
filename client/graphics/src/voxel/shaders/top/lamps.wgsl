@@ -245,8 +245,9 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
         if (lamp.side.w > 257. || lamp.side.w < 0.) && dot(center, lamp.side.xyz) > 0.05 { continue; }
-        let bright = lamp_bright(lamp, d);
+        var bright = lamp_bright(lamp, d);
         if bright < 1e-4 { continue; }
+        bright *= lamp_crossing(world, face, lamp.at.xyz);
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         // 灯影图的投影原点仍在板心，整块板共用一次可见性查询。
         light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - center));

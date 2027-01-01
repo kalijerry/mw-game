@@ -270,9 +270,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
         &settings.look,
         film,
     ));
-    if let Some((v, _)) = gpu.voxels() {
-        v.set_water_profiles(settings.water.profiles, settings.water.parallax);
-    }
+    water::sync(gpu, settings.water);
     gpu.apply_scene_quality()
 }
 
@@ -298,3 +296,4 @@ mod optics_tests;
 mod sky;
 #[cfg(test)]
 mod tests;
+mod water;
