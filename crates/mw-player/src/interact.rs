@@ -1,7 +1,7 @@
 use crate::cell::CellVec;
 use crate::collide::Aabb;
 use crate::ray::Hit;
-use crate::voxel::VoxelView;
+use crate::voxel::{Medium, VoxelView};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UseAction {
@@ -27,8 +27,9 @@ pub fn right_click<V: VoxelView + ?Sized>(
     if !holds_block || hit.normal == CellVec::ZERO {
         return None;
     }
-    // 对着花草放方块：直接替换它，不是放在它旁边。信号线、火把这类不能顶掉的，照样贴着放。
-    let cell = if v.selectable(hit.cell) && v.replaceable(hit.cell) {
+    // 射线能命中实心松散层和可点选的花草。二者都允许同格替换，信号线和火把仍贴面放置。
+    let hit_block = v.medium(hit.cell) == Medium::Solid || v.selectable(hit.cell);
+    let cell = if hit_block && v.replaceable(hit.cell) {
         hit.cell
     } else {
         hit.adjacent()
