@@ -52,6 +52,7 @@ impl Settings {
         for pack in self.parked_packs.values_mut() {
             pack.water.clamp();
         }
+        self.materials.clamp();
         if self.shader_pack.is_empty() {
             self.shader_pack = BUILTIN_PACK.to_owned();
         }

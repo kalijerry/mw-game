@@ -32,6 +32,7 @@ fn value_text(pic: Pic, s: &Settings) -> String {
         Knob::Clouds(l) => super::picture_clouds::value_text(l, s),
         Knob::Grade(g) => g.format(v),
         Knob::Look(l) => super::picture_look::value_text(l, s),
+        Knob::Materials(l) => super::picture_materials::value_text(l, s),
         Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
         _ => format!("{}%", (v * 100.0).round()),
     }

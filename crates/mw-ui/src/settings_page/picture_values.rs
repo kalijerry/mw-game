@@ -17,6 +17,7 @@ pub(super) const fn range(k: Knob) -> Option<(f32, f32, f32)> {
         Knob::Clouds(l) => super::picture_clouds::range(l),
         Knob::Grade(g) => g.range(),
         Knob::Look(l) => super::picture_look::range(l),
+        Knob::Materials(l) => super::picture_materials::range(l),
         Knob::OpticsLens(o) => super::picture_optics::range(o),
         Knob::Water(w) => super::picture_water::range(w),
     }
@@ -37,6 +38,7 @@ pub(super) fn knob_value(k: Knob, s: &Settings) -> f32 {
         Knob::Clouds(l) => super::picture_clouds::knob_value(l, s),
         Knob::Grade(g) => g.value(&s.look.grade),
         Knob::Look(l) => super::picture_look::knob_value(l, s),
+        Knob::Materials(l) => super::picture_materials::knob_value(l, s),
         Knob::OpticsLens(o) => super::picture_optics::knob_value(o, s),
         Knob::Water(w) => super::picture_water::knob_value(w, s),
         Knob::Style | Knob::Quality | Knob::Depth => 0.0,
@@ -59,6 +61,7 @@ pub(super) fn set_knob(k: Knob, v: f32, s: &mut Settings) {
         Knob::Clouds(l) => super::picture_clouds::set_knob(l, v, s),
         Knob::Grade(g) => g.set(&mut s.look.grade, v as i16),
         Knob::Look(l) => super::picture_look::set_knob(l, v, s),
+        Knob::Materials(l) => super::picture_materials::set_knob(l, v, s),
         Knob::OpticsLens(o) => super::picture_optics::set_knob(o, v, s),
         Knob::Water(w) => super::picture_water::set_knob(w, v, s),
         Knob::Style | Knob::Quality | Knob::Depth => {}
@@ -133,6 +136,7 @@ pub(super) fn choices(pic: Pic, s: &Settings) -> Option<(&'static [&'static str]
         Pic::Knob(Knob::Clouds(l)) => super::picture_clouds::choices(l, s),
         Pic::Knob(Knob::Grade(g)) => g.choices(&s.look.grade),
         Pic::Knob(Knob::Look(l)) => super::picture_look::choices(l, s),
+        Pic::Knob(Knob::Materials(l)) => super::picture_materials::choices(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choices(o, s),
         Pic::Knob(Knob::Water(w)) => super::picture_water::choices(w, s),
         _ => None,
@@ -149,6 +153,7 @@ pub(super) fn choose(pic: Pic, n: usize, s: &mut Settings) {
         Pic::Knob(Knob::Clouds(l)) => super::picture_clouds::choose(l, n, s),
         Pic::Knob(Knob::Grade(g)) => g.set(&mut s.look.grade, n as i16),
         Pic::Knob(Knob::Look(l)) => super::picture_look::choose(l, n, s),
+        Pic::Knob(Knob::Materials(l)) => super::picture_materials::choose(l, n, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choose(o, n, s),
         Pic::Knob(Knob::Water(w)) => super::picture_water::choose(w, n, s),
         _ => {}
@@ -173,6 +178,7 @@ pub(super) fn reset(group: Group, s: &mut Settings) {
         Group::Clouds => super::picture_clouds::reset(s),
         Group::Grade => s.look.grade = Default::default(),
         Group::Look => super::picture_look::reset(s),
+        Group::Materials => super::picture_materials::reset(s),
         Group::Optics => super::picture_optics::reset(s),
         Group::Water => super::picture_water::reset(s),
     }

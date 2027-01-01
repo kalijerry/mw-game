@@ -10,6 +10,7 @@ mod clouds;
 mod grade;
 mod lens;
 mod look;
+mod materials;
 mod optics_lens;
 mod pack;
 mod quality;
@@ -22,6 +23,7 @@ pub use clouds::CloudPrefs;
 pub use grade::GradePrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
+pub use materials::MaterialPrefs;
 pub use optics_lens::{
     FisheyeCrop, FisheyeKind, LensCoating, OpticalDesign, OpticalLensPrefs, WarpRecon,
 };
@@ -47,6 +49,7 @@ pub struct PictureSnapshot {
     optics: OpticalLensPrefs,
     look: LookPrefs,
     water: WaterPrefs,
+    materials: MaterialPrefs,
 }
 
 impl Settings {
@@ -114,6 +117,7 @@ impl Settings {
             optics: self.optics.clone(),
             look: self.look.clone(),
             water: self.water,
+            materials: self.materials,
         }
     }
 
@@ -131,6 +135,7 @@ impl Settings {
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
         self.water = saved.water;
+        self.materials = saved.materials;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

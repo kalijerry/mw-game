@@ -99,7 +99,9 @@ fn splash(i: u32, corner: vec2<f32>) -> Drop {
     let age = fract(turn);
     let size = 0.03 + 0.10 * age;
     let at = vec3(p.x + corner.x * size, low + 0.02 + far * 0.002, p.z + corner.y * size);
-    return Drop(on_film(at), corner, (1. - age) * (1. - smoothstep(7., 12., far)), 1.);
+    // 增强材质的积水已按雨滴扰动法线，水花只补很薄的一层亮边。
+    let gain = select(1., 0.22 * g.rain_surface.z, g.rain_surface.x > 0.);
+    return Drop(on_film(at), corner, (1. - age) * (1. - smoothstep(7., 12., far)) * gain, 1.);
 }
 
 fn flake_at(i: u32) -> vec3<f32> {

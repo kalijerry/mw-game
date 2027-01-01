@@ -74,6 +74,8 @@ impl VoxelRenderer {
         }
         let cabin = self.spaces.cabin();
         let (fog_rgb, fog_range) = self.fog(sky.fog, self.environment.fog_range(self.fog));
+        let active = self.enhanced_materials();
+        let (physical, rain_surface) = self.material_state.frame(active, seconds, &mut sky.wet);
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
@@ -109,6 +111,8 @@ impl VoxelRenderer {
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
             cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),
+            physical,
+            rain_surface,
             cabin_half: cabin.map_or([0.; 4], |c| c.1.extend(1.).to_array()),
         };
         self.globals_now = globals;

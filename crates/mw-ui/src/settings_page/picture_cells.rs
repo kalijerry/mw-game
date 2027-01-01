@@ -69,6 +69,7 @@ impl Sub {
             Self::Clouds => super::picture_clouds::CLOUDS_CELLS,
             Self::Grade => super::picture_grade::CELLS,
             Self::Look => super::picture_look::LOOK_CELLS,
+            Self::Materials => super::picture_materials::MATERIALS_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
             Self::Water => super::picture_water::WATER_CELLS,
         }
@@ -82,6 +83,9 @@ impl Pic {
             return Some(key);
         }
         if let Some(key) = super::picture_camera::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_materials::header(self) {
             return Some(key);
         }
         if let Self::Knob(Knob::Grade(g)) = self {
@@ -120,6 +124,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Clouds) => "open_clouds",
         Pic::Open(Sub::Grade) => "open_grade",
         Pic::Open(Sub::Look) => "open_look",
+        Pic::Open(Sub::Materials) => "open_materials",
         Pic::Open(Sub::Optics) => "open_optics",
         Pic::Open(Sub::Water) => "open_water",
         Pic::Back => "back",
@@ -132,6 +137,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Clouds) => "reset_clouds",
         Pic::Reset(Group::Grade) => "reset_grade",
         Pic::Reset(Group::Look) => "reset_look",
+        Pic::Reset(Group::Materials) => "reset_materials",
         Pic::Reset(Group::Optics) => "reset_optics",
         Pic::Reset(Group::Water) => "reset_water",
         Pic::Item(i) => match i {
@@ -169,6 +175,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
             Knob::Clouds(l) => super::picture_clouds::name(l),
             Knob::Grade(g) => g.name,
             Knob::Look(l) => super::picture_look::name(l),
+            Knob::Materials(l) => super::picture_materials::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
             Knob::Water(w) => super::picture_water::name(w),
         },

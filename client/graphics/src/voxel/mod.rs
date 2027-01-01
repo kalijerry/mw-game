@@ -43,6 +43,7 @@ pub mod layers;
 pub mod lighting;
 mod lite_light;
 mod lite_water;
+pub mod materials;
 mod mirror;
 pub(crate) mod monitor;
 mod motion;
@@ -132,6 +133,8 @@ struct Globals {
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
     cabin_half: [f32; 4],
+    physical: [f32; 4],
+    rain_surface: [f32; 4],
 }
 
 pub struct VoxelRenderer {
@@ -147,6 +150,7 @@ pub struct VoxelRenderer {
     globals: Buffer,
     /// 这一帧写进 `globals` 的内容。
     globals_now: Globals,
+    material_state: materials::State,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,
     /// 最高档的天空和主光，第 0 组的其余几项。
