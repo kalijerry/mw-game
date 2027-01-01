@@ -35,11 +35,14 @@ impl super::create::CreatePage {
 #[derive(Default)]
 pub(super) struct OptionsModal {
     pub(super) open: bool,
+    pub(super) landscapes: Vec<super::LandscapeChoice>,
+    pub(super) landscape_page: usize,
 }
 
 impl OptionsModal {
     pub(super) fn reset(&mut self) {
         self.open = false;
+        self.landscape_page = 0;
     }
 
     pub(super) fn panel_rect(&self, size: (f32, f32)) -> Rect {
@@ -53,6 +56,10 @@ impl OptionsModal {
             w,
             h,
         )
+    }
+
+    pub(super) fn show_hardcore_note(&self, opts: &WorldOptionsSelection, panel: Rect) -> bool {
+        opts.hardcore && (!self.has_landscapes(opts) || panel.h >= 380.0)
     }
 
     pub(super) fn mode_rect(&self, size: (f32, f32)) -> Rect {
@@ -124,6 +131,12 @@ impl OptionsModal {
         (reset, done)
     }
 
+    pub(super) fn reload_button(&self, size: (f32, f32)) -> Option<Rect> {
+        let (reset, done) = self.footer_btns(size);
+        let width = (done.x - reset.right() - 16.0).min(140.0);
+        (width >= 72.0).then(|| Rect::new(reset.right() + 8.0, reset.y, width, reset.h))
+    }
+
     pub(super) fn event(
         &mut self,
         size: (f32, f32),
@@ -133,6 +146,9 @@ impl OptionsModal {
         sounds: &mut Vec<UiSound>,
     ) {
         match *ev {
+            UiEvent::Key(key @ (Key::Left | Key::Right)) => {
+                self.step_preset(key == Key::Right, opts, sounds);
+            }
             UiEvent::Key(Key::Escape | Key::Enter) => {
                 self.open = false;
                 sounds.push(UiSound::Back);
@@ -150,6 +166,7 @@ impl OptionsModal {
                 }
                 if reset.contains(x, y) {
                     *opts = WorldOptionsSelection::default();
+                    self.landscape_page = 0;
                     sounds.push(UiSound::Tab);
                     return;
                 }
@@ -191,13 +208,27 @@ impl OptionsModal {
                 }
                 let preset_r = self.preset_rect(size);
                 if preset_r.contains(x, y) {
-                    if let Some(idx) = segment_rects(preset_r, 5)
+                    let count =
+                        WorldPresetChoice::ALL.len() + usize::from(self.has_landscapes(opts));
+                    if let Some(idx) = segment_rects(preset_r, count)
                         .iter()
                         .position(|r| x >= r.x && x < r.right())
                     {
-                        opts.preset = WorldPresetChoice::ALL[idx];
-                        sounds.push(UiSound::Tab);
+                        if let Some(&preset) = WorldPresetChoice::ALL.get(idx) {
+                            opts.landscape = None;
+                            opts.preset = preset;
+                            sounds.push(UiSound::Tab);
+                        } else if opts.landscape.is_some() {
+                            return;
+                        } else if let Some(i) = self.landscapes.iter().position(|l| l.available) {
+                            self.pick_landscape(i, opts, sounds);
+                        } else {
+                            sounds.push(UiSound::Denied);
+                        }
                     }
+                    return;
+                }
+                if self.landscape_click(size, pointer, opts, sounds) {
                     return;
                 }
                 if opts.preset == WorldPresetChoice::Flat {

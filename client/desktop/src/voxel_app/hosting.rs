@@ -115,19 +115,7 @@ pub(super) fn create_with_options(
     if let Some(rules) = gamerules.filter(|g| !g.is_default()) {
         spec = spec.with_gamerules_text(&rules.encode_text())?;
     }
-    if let Some(opts) = world_options.filter(|o| !o.is_default()) {
-        spec = spec.with_world_options_text(&opts.encode_text())?;
-        if preset.is_none() || preset == Some(mw_play::FLAT_PRESET) {
-            if let Some(parsed) = &spec.world_options {
-                spec.preset = parsed.preset_string();
-            }
-        }
-    }
-    if let Some(preset) = preset {
-        if spec.preset == "standard" {
-            spec.preset = preset.to_owned();
-        }
-    }
+    let spec = crate::world_options::with_world_options(spec, preset, world_options)?;
     mw_local_host::create(dir, &spec)
 }
 

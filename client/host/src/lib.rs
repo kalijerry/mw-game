@@ -25,6 +25,9 @@ pub use invite::{InviteRecord, DEFAULT_INVITE_TTL_MS, DEFAULT_INVITE_USES};
 pub use lan::{is_lan, lan_address, LanOptions, DEFAULT_PORT};
 /// 在空目录里建一个按种子生成的新世界，返回出生点。开发工具开临时世界用。
 pub use mw_network::authority::create_world;
+pub use mw_network::authority::datapack::{
+    discover as discover_landscapes, discover_default as default_landscapes,
+};
 pub use mw_network::authority::NewWorldSpec;
 pub use world::{hosted_meta, is_hosted, mark_hosted};
 

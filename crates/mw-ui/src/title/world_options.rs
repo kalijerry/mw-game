@@ -189,13 +189,15 @@ impl FlatLayersSelection {
 }
 
 /// 建档页的世界选项状态。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldOptionsSelection {
     pub mode: CreateModeChoice,
     pub difficulty: DifficultyChoice,
     pub hardcore: bool,
     pub bonus_chest: bool,
     pub preset: WorldPresetChoice,
+    /// 选中的地形包预设，不保留显示下标或本地化文字。
+    pub landscape: Option<super::LandscapeSelection>,
     pub flat_layers: FlatLayersSelection,
     pub single_biome_idx: usize,
 }
@@ -208,6 +210,7 @@ impl Default for WorldOptionsSelection {
             hardcore: false,
             bonus_chest: false,
             preset: WorldPresetChoice::Standard,
+            landscape: None,
             flat_layers: FlatLayersSelection::default(),
             single_biome_idx: 0,
         }
@@ -217,8 +220,8 @@ impl Default for WorldOptionsSelection {
 impl WorldOptionsSelection {
     /// 是否仍为全默认取值。
     #[must_use]
-    pub fn is_default(self) -> bool {
-        self == Self::default()
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
     }
 
     /// 切换极限硬核开关；开启时锁定困难难度与生存模式。
@@ -246,13 +249,13 @@ impl WorldOptionsSelection {
 
     /// 当前选中的单一群系短名。
     #[must_use]
-    pub fn biome_slug(self) -> &'static str {
+    pub fn biome_slug(&self) -> &'static str {
         BIOME_SLUGS[self.single_biome_idx.min(BIOME_SLUGS.len() - 1)]
     }
 
     /// 编码为与 `mw_cheats::WorldOptions::decode_text` 严格兼容的文本。
     #[must_use]
-    pub fn encode_text(self) -> String {
+    pub fn encode_text(&self) -> String {
         let diff = if self.hardcore {
             DifficultyChoice::Hard
         } else {
@@ -263,10 +266,17 @@ impl WorldOptionsSelection {
         } else {
             self.mode
         };
-        format!(
+        let mut text = format!(
             "difficulty={};hardcore={};mode={};bonus_chest={};bonus_placed=0;preset={};flat={};biome={}",
             diff.word(), u8::from(self.hardcore), mode.word(), u8::from(self.bonus_chest),
             self.preset.word(), self.flat_layers.encode(), self.biome_slug(),
-        )
+        );
+        if let Some(selected) = &self.landscape {
+            text.push_str(&format!(
+                ";landscape={};landscape_digest={:016x}",
+                selected.id, selected.digest
+            ));
+        }
+        text
     }
 }

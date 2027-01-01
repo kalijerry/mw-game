@@ -27,6 +27,7 @@ mod credits;
 mod draw;
 mod gamerules;
 mod hero;
+mod landscapes;
 mod manage;
 mod manage_draw;
 mod manage_focus;
@@ -37,23 +38,23 @@ mod nav;
 mod pad;
 #[cfg(test)]
 mod polish_tests;
+mod text;
 mod trials;
 mod trials_draw;
 mod world_options;
-
 pub use action::{
     ConnectMode, EditionChoice, PackSelection, TitleAction, TrialGroup, WorldProfileKind,
 };
-pub use crash_banner::CrashBanner;
-pub use credits::CreditsPage;
 pub use gamerules::{
     GameruleGroup, GameruleKind, GameruleSelection, GameruleSpec, GameruleValue, GAMERULE_SPECS,
 };
+pub use landscapes::{LandscapeChoice, LandscapeSelection};
 pub use manage_types::{WorldEntry, WorldHealthBadge};
 pub use world_options::{
     CreateModeChoice, DifficultyChoice, FlatLayersSelection, WorldOptionsSelection,
     WorldPresetChoice, BIOME_SLUGS,
 };
+pub use {crash_banner::CrashBanner, credits::CreditsPage};
 
 use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};

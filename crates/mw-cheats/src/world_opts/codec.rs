@@ -1,6 +1,6 @@
 //! 超平坦层配置、`WorldOptions` 文本/二进制编解码与极限阵亡玩家集合编解码。
 
-use super::{is_valid_token, WorldOptions, WorldPresetKind};
+use super::{is_valid_token, LandscapeSelection, WorldOptions, WorldPresetKind};
 use crate::{Difficulty, GameMode};
 use std::collections::BTreeSet;
 
@@ -102,13 +102,36 @@ pub fn decode_flat_layers(raw: &str) -> Result<Vec<FlatLayer>, String> {
     Ok(out)
 }
 
+// 只检查建档文本的形状。实际目录、定义与摘要匹配由权威宿主核实。
+fn landscape_selection(id: &str, digest: &str) -> Result<LandscapeSelection, String> {
+    let valid = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-');
+    let (pack, path) = id.split_once(":presets/").ok_or("bad landscape id")?;
+    if id.len() > 128
+        || pack.is_empty()
+        || pack.len() > 64
+        || !pack.bytes().all(valid)
+        || path
+            .split('/')
+            .any(|s| matches!(s, "" | "." | "..") || !s.bytes().all(|b| valid(b) || b == b'.'))
+    {
+        return Err(format!("bad landscape id: {id}"));
+    }
+    if digest.len() != 16 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("bad landscape digest".to_owned());
+    }
+    Ok(LandscapeSelection {
+        id: id.to_owned(),
+        digest: u64::from_str_radix(digest, 16).map_err(|_| "bad landscape digest")?,
+    })
+}
+
 impl WorldOptions {
     /// 编码为规范键值对文本，供 `WorldMeta.records` 使用。
     #[must_use]
     pub fn encode_text(&self) -> String {
         let flat = encode_flat_layers(&self.flat_layers)
             .unwrap_or_else(|_| "bedrock*1,stone*60,dirt*3,grass*1".to_owned());
-        format!(
+        let mut text = format!(
             "difficulty={};hardcore={};mode={};bonus_chest={};bonus_placed={};preset={};flat={};biome={}",
             self.effective_difficulty().word(),
             u8::from(self.hardcore),
@@ -118,12 +141,20 @@ impl WorldOptions {
             self.preset.word(),
             flat,
             self.single_biome,
-        )
+        );
+        if let Some(selected) = &self.landscape {
+            text.push_str(&format!(
+                ";landscape={};landscape_digest={:016x}",
+                selected.id, selected.digest
+            ));
+        }
+        text
     }
 
     /// 从 [`Self::encode_text`] 文本解码并强制执行极限难度锁定不变量。
     pub fn decode_text(text: &str) -> Result<Self, String> {
         let mut opts = Self::default();
+        let (mut id, mut digest) = (None, None);
         for part in text.split(';').filter(|p| !p.trim().is_empty()) {
             let (k, v) = part
                 .split_once('=')
@@ -149,6 +180,11 @@ impl WorldOptions {
                     opts.preset = WorldPresetKind::from_word(v.trim())
                         .ok_or_else(|| format!("bad world preset: {v}"))?;
                 }
+                "landscape" if id.is_none() => id = Some(v),
+                "landscape_digest" if digest.is_none() => digest = Some(v),
+                "landscape" | "landscape_digest" => {
+                    return Err(format!("duplicate world option: {k}"))
+                }
                 "flat" => opts.flat_layers = decode_flat_layers(v.trim())?,
                 "biome" => {
                     let biome = v.trim().to_ascii_lowercase();
@@ -160,6 +196,13 @@ impl WorldOptions {
                 other => return Err(format!("unknown world option key: {other}")),
             }
         }
+        opts.landscape = match (id, digest) {
+            (None, None) => None,
+            (Some(id), Some(digest)) if opts.preset == WorldPresetKind::Standard => {
+                Some(landscape_selection(id, digest)?)
+            }
+            _ => return Err("incomplete or conflicting landscape selection".into()),
+        };
         if opts.hardcore {
             opts.difficulty = Difficulty::Hard;
         }
