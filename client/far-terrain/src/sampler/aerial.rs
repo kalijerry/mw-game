@@ -35,6 +35,12 @@ impl FarTerrain {
                 "base:grass" => GRASS,
                 "base:sand" => [213, 192, 133],
                 "base:red_sand" => [188, 102, 63],
+                "base:dirt" => [130, 98, 69],
+                "base:gravel" => [151, 143, 124],
+                "base:limestone" => [188, 187, 168],
+                "base:deep_stone" => [88, 86, 91],
+                "base:sandstone" => [193, 166, 124],
+                "base:moss_stone" => [103, 119, 86],
                 _ if c.water => water(Biome::Riverbank, c.level - c.bed),
                 _ => [149, 146, 135],
             };

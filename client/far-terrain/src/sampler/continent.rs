@@ -2,7 +2,12 @@
 
 use super::{FarTerrain, Palette, Registry, WorldGen};
 use mw_world::Coord;
-use mw_worldgen::landscape::Definition;
+use mw_worldgen::landscape::{Definition, Recipe};
+
+pub(super) struct Profile {
+    digest: u64,
+    recipes: Box<[Recipe]>,
+}
 
 /// 一个地貌样本的基底、水面或冰面及实际取样精度。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,7 +18,7 @@ pub struct LandSample<'a> {
     pub bed: Coord,
     /// 水体或冰层的顶部，干地等于基底高度。
     pub level: Coord,
-    /// 表面方块注册名。概览层只区分海洋、平原和山体。
+    /// 表面方块注册名。概览层使用所在大陆的雪线、表土与岩层。
     pub cover: &'a str,
     /// 开放水面，冰面不计入。
     pub water: bool,
@@ -34,13 +39,16 @@ impl FarTerrain {
             gen,
             names,
             flat: false,
-            definition: Some(definition.digest()),
+            definition: Some(Profile {
+                digest: definition.digest(),
+                recipes: definition.recipes.clone().into_boxed_slice(),
+            }),
         })
     }
 
     /// 仅山海大陆携带完整定义摘要。
     pub fn definition_digest(&self) -> Option<u64> {
-        self.definition
+        self.definition.as_ref().map(|p| p.digest)
     }
 
     /// 当前世界海面格，内陆水位由各列给出。
@@ -64,14 +72,19 @@ impl FarTerrain {
         let center = |v: Coord| v.saturating_add(step / 2 - v.rem_euclid(step));
         let at = [center(x), center(z)];
         if step >= 128 {
-            let bed = m.atlas().overview(at[0], at[1]);
+            let (bed, index) = m.atlas().overview_with_recipe(at[0], at[1]);
+            let r = &self.definition.as_ref()?.recipes[index];
             let water = bed < m.sea;
             let cover = if water {
                 "base:water"
-            } else if bed > m.sea + 100 {
-                "base:stone"
+            } else if bed >= m.sea + r.snow_line {
+                "base:snow"
+            } else if bed <= m.sea + 1 {
+                "base:sand"
+            } else if bed > m.sea + r.relief * 3 / 4 {
+                r.rock.as_str()
             } else {
-                "base:grass"
+                r.surface.as_str()
             };
             return Some(LandSample {
                 at,

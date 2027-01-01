@@ -95,6 +95,35 @@ fn distant_flight_does_not_expand_every_drainage_graph() {
 }
 
 #[test]
+fn coarse_colors_follow_snow_line_and_materials_without_routing() {
+    let mut def = landscape::builtin();
+    let natural = FarTerrain::mountains(42, 1, &def).unwrap();
+    for recipe in &mut def.recipes {
+        recipe.snow_line = 2048;
+        recipe.surface = "base:red_sand".into();
+        recipe.rock = "base:moss_stone".into();
+    }
+    let dry = FarTerrain::mountains(42, 1, &def).unwrap();
+    let mut seen = [false; 3];
+    for x in (-9000..5000).step_by(128) {
+        for z in (-3000..3000).step_by(128) {
+            let first = natural.land_sample(x, z, 128).unwrap();
+            let second = dry.land_sample(x, z, 128).unwrap();
+            let [r, g, b, _] = natural.aerial_step(x, z, 128);
+            if first.cover == "base:snow" {
+                assert!(r > 210 && b > 230 && g > r);
+                assert_ne!(second.cover, first.cover);
+                seen[0] = true;
+            }
+            seen[1] |= second.cover == "base:red_sand";
+            seen[2] |= second.cover == "base:moss_stone";
+        }
+    }
+    assert_eq!(seen, [true; 3]);
+    assert_eq!(natural.cached_regions() + dry.cached_regions(), 0);
+}
+
+#[test]
 fn world_switch_keeps_the_seed_but_invalidates_the_definition() {
     let mut d = landscape::builtin();
     let old = FarTerrain::mountains(-5, 1, &d).unwrap();

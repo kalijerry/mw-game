@@ -222,18 +222,24 @@ impl Atlas {
     /// 估计侵蚀前的海拔，只用于高空概览和决定加密范围。
     /// 不访问大陆缓存或计算河湖。交接带、水面与可站立位置必须用 [Self::column]。
     pub fn overview(&self, x: Coord, z: Coord) -> Coord {
+        self.overview_with_recipe(x, z).0
+    }
+
+    /// 高空概览的估计高程与所属大陆的配方下标。两者来自同一次区域定位。
+    pub fn overview_with_recipe(&self, x: Coord, z: Coord) -> (Coord, usize) {
         let (key, local) = self.locate(x, z);
         let seed = hash2_versioned(3, self.seed, 0x1100, key[0], key[1]) as i64;
-        let r = self.recipes[self.choose(key)];
+        let recipe = self.choose(key);
+        let r = self.recipes[recipe];
         let floor = relief::ocean(self.seed, x, z);
         if local.iter().any(|v| v.abs() * 2 >= r.size) {
-            return relief::absolute(self.sea, floor);
+            return (relief::absolute(self.sea, floor), recipe);
         }
         let [u, v] = Plan::grid(seed, local, r.size);
         let extent = CELLS as Coord * relief::UNIT;
         let axis = |p| (p - extent / 2) * r.size / extent;
         let bed = relief::bed(seed, r, axis(u), axis(v));
-        relief::absolute(self.sea, bed.max(floor))
+        (relief::absolute(self.sea, bed.max(floor)), recipe)
     }
 
     /// 采样世界列，独立于区块边长、视距和调用次序。

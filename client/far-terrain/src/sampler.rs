@@ -23,7 +23,7 @@ pub struct FarTerrain {
     names: Registry,
     /// 超平坦：到处是同一高度的草地，没有树。
     flat: bool,
-    definition: Option<u64>,
+    definition: Option<continent::Profile>,
 }
 
 impl FarTerrain {
