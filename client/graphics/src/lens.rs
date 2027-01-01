@@ -33,6 +33,8 @@ pub struct LensSettings {
     pub basic: Basic,
     /// 眩光、鬼影和光斑这组。
     pub optics: Optics,
+    /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
+    pub optical: crate::optics::OpticalLens,
     /// 镜头质量，只改采样成本，不改强度。
     pub quality: Level,
 }
@@ -42,6 +44,7 @@ impl Default for LensSettings {
         Self {
             basic: Basic::default(),
             optics: Optics::default(),
+            optical: crate::optics::OpticalLens::default(),
             quality: Level::Top,
         }
     }

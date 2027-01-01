@@ -1,10 +1,10 @@
 //! 画质单项覆盖和镜头偏好交给渲染器。没改过任何项时，画面和只选整档完全一样。
 
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::{camera_opt, caps, lens, optics::Optics, DepthBlur, Renderer};
+use mw_graphics::{camera_opt, caps, lens, optics, optics::Optics, DepthBlur, Renderer};
 use mw_ui::settings::picture::{
-    preset_level, CameraPrefs, DepthMode, ExposureMode, MeterMode, QualityItem, QualityLevel,
-    ShownLens,
+    preset_level, CameraPrefs, DepthMode, ExposureMode, FisheyeCrop, FisheyeKind, LensCoating,
+    MeterMode, OpticalLensPrefs, QualityItem, QualityLevel, ShownLens, WarpRecon,
 };
 use mw_ui::settings::Settings;
 
@@ -66,6 +66,43 @@ fn camera(c: &CameraPrefs) -> camera_opt::CameraExposure {
     .clamped()
 }
 
+fn optical_lens(o: &OpticalLensPrefs) -> optics::OpticalLens {
+    use optics::lenses as g;
+    g::OpticalLens {
+        enabled: o.enabled,
+        preset_id: o.preset_id,
+        design: g::OpticalDesign::from_index(o.design.index() as u8),
+        coating: match o.coating {
+            LensCoating::Uncoated => g::LensCoating::Uncoated,
+            LensCoating::SingleWarm => g::LensCoating::SingleWarm,
+            LensCoating::MultiNeutral => g::LensCoating::MultiNeutral,
+            LensCoating::CinemaCyan => g::LensCoating::CinemaCyan,
+            LensCoating::FluoriteLowCa => g::LensCoating::FluoriteLowCa,
+        },
+        blades: o.blades,
+        distortion_strength: o.distortion_strength,
+        distortion_k1: o.distortion_k1,
+        distortion_k2: o.distortion_k2,
+        mustache_k3: o.mustache_k3,
+        lateral_ca: o.lateral_ca,
+        fisheye: match o.fisheye {
+            FisheyeKind::None => g::FisheyeKind::None,
+            FisheyeKind::Equidistant => g::FisheyeKind::Equidistant,
+            FisheyeKind::Orthographic => g::FisheyeKind::Orthographic,
+        },
+        fisheye_crop: match o.fisheye_crop {
+            FisheyeCrop::FillCorners => g::FisheyeCrop::FillCorners,
+            FisheyeCrop::MatchWidth => g::FisheyeCrop::MatchWidth,
+        },
+        recon: match o.recon {
+            WarpRecon::Auto => g::WarpRecon::Auto,
+            WarpRecon::FinalStretch => g::WarpRecon::FinalStretch,
+            WarpRecon::TaaJitter => g::WarpRecon::TaaJitter,
+        },
+    }
+    .clamped()
+}
+
 /// 玩家单独改过的项套在 `tier` 的预设上。没改过，或档位由启动参数临时指定时为 `None`。
 fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Request> {
     let own = QualityItem::ALL
@@ -79,7 +116,12 @@ fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Reques
 
 /// 要渲染的镜头值。原有的光晕和景深开关在默认样式下走原来的画法，
 /// 这里给中性值；`film` 是基础档以上的画法，原有景深只在它们上面生效。
-fn lens_settings(shown: &ShownLens, cam: &CameraPrefs, film: bool) -> lens::LensSettings {
+fn lens_settings(
+    shown: &ShownLens,
+    cam: &CameraPrefs,
+    opt: &OpticalLensPrefs,
+    film: bool,
+) -> lens::LensSettings {
     let p = &shown.prefs;
     let glow = shown.glow_strength;
     let plain = shown.depth_of_field == DepthMode::Background
@@ -112,6 +154,7 @@ fn lens_settings(shown: &ShownLens, cam: &CameraPrefs, film: bool) -> lens::Lens
             haze_glare: p.haze_glare,
             point_spread: p.point_spread,
         },
+        optical: optical_lens(opt),
         quality: level(p.lens_quality),
     }
 }
@@ -130,6 +173,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
         &settings.camera,
+        &settings.shown_optics(),
         film,
     ));
     gpu.apply_scene_quality()
@@ -145,5 +189,7 @@ pub(super) fn clear(gpu: &mut Renderer) {
 mod camera_tests;
 #[cfg(test)]
 mod cinema_tests;
+#[cfg(test)]
+mod optics_tests;
 #[cfg(test)]
 mod tests;
