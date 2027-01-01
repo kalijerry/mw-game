@@ -20,6 +20,7 @@ fn contact(to: vec3<f32>, v: vec3<f32>, n: vec3<f32>, ahead: f32, at: vec2<f32>)
     let slide = fract(a * 7. + 0.75487767 * tracing.turn);
     let start = to + n * (0.004 + 0.0015 * ahead);
     var open = 0.;
+    var free = 0.;
     for (var i = 0; i < CONTACT_SLICES; i++) {
         let phi = 3.14159265 * (f32(i) + turn) / f32(CONTACT_SLICES);
         let way = vec2(cos(phi), sin(phi));
@@ -40,6 +41,8 @@ fn contact(to: vec3<f32>, v: vec3<f32>, n: vec3<f32>, ahead: f32, at: vec2<f32>)
                 let q = vec2<i32>(at + way * sign * max(wide * t * t, f32(k) + 1.));
                 if any(q < vec2(0)) || any(q >= vec2<i32>(size)) { break; }
                 let there = from_eye((vec2<f32>(q) + 0.5) / size, textureLoad(depth_map, q, 0)) - start;
+                // 增强模式忽略本平面和背面的点。大斜角时深度斜率不应形成假地平线。
+                if g.origin.y == 2 && dot(there, n) <= 0. { continue; }
                 let d = length(there);
                 // 越远越不算，前景里离得远的东西不会在背后的墙上投一圈黑边。
                 let near = 1. - smoothstep(far * 0.4, far, d);
@@ -51,7 +54,10 @@ fn contact(to: vec3<f32>, v: vec3<f32>, n: vec3<f32>, ahead: f32, at: vec2<f32>)
         let high = min(acos(clamp(edge.y, -1., 1.)), lean + 1.5707963);
         let bend = sin(lean);
         let base = cos(lean);
+        // 切面完全敞开时，上下界为 lean ± π/2，积分可直接约成下式。
+        if g.origin.y == 2 { free += part * (base + lean * bend); }
         open += part * 0.25 * (2. * base + 2. * (low + high) * bend - cos(2. * low - lean) - cos(2. * high - lean));
     }
+    if g.origin.y == 2 { return clamp(open / max(free, 1e-4), CONTACT_LEAST, 1.); }
     return clamp(open / f32(CONTACT_SLICES), CONTACT_LEAST, 1.);
 }

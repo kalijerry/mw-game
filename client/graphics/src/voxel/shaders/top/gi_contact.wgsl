@@ -6,7 +6,9 @@ fn gi_screen(to: vec3<f32>, n: vec3<f32>, ahead: f32, at: vec2<f32>) -> f32 {
     let radius = min(unit * CONTACT_REACH, size.y * CONTACT_WIDE);
     if radius < 2. { return 1.; }
     let start = to + n * (0.004 + 0.0015 * ahead);
-    let turn = fract(dot(floor(at), vec2(0.375, 0.625)) + tracing.turn * 0.618034);
+    // 单帧用小角度抖动打散等距纹理，跨帧才旋转整组方向。
+    let jitter = fract(52.982919 * fract(dot(at, vec2(0.06711056, 0.00583715))));
+    let turn = fract(tracing.turn * 0.618034) + 0.03 * (jitter - 0.5);
     let angle = turn * 6.2831853;
     var delta = vec2(cos(angle), sin(angle));
     var shade = 0.;

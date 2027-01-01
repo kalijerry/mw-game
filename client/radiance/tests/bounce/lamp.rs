@@ -3,7 +3,7 @@
 use crate::lab::{floor, mean, Lab};
 
 /// 封顶的白屋子，远墙前挂一盏灯，光级一格降一级。
-fn room(on: bool) -> impl Fn(usize, usize, usize) -> (u16, u8, u8) {
+pub(super) fn room(on: bool) -> impl Fn(usize, usize, usize) -> (u16, u8, u8) {
     move |x, y, z| {
         let shell = [0, 7].contains(&y) || [1, 14].contains(&x) || [1, 14].contains(&z);
         let away = x.abs_diff(8) + y.abs_diff(4) + z.abs_diff(12);

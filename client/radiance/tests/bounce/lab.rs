@@ -3,6 +3,7 @@
 use glam::Vec3;
 use mw_graphics::effect::{GeometryInputs, SceneEffect};
 use mw_graphics::grid::{cell, Material, CELLS};
+use mw_graphics::voxel::gi::{Sampling, Settings};
 use mw_graphics::voxel::pack::ShaderPack;
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
@@ -106,6 +107,10 @@ pub fn floor(a: f32, b: f32) -> ChunkMesh {
 
 impl Lab {
     pub fn new(floor: ChunkMesh) -> Option<Self> {
+        Self::configured(floor, None)
+    }
+
+    pub fn configured(floor: ChunkMesh, sampling: Option<Sampling>) -> Option<Self> {
         let mut gpu = Renderer::offscreen(SIZE, false).ok()?;
         let mut tiles = TileSet::placeholder(4);
         let texels = (tiles.size * tiles.size) as usize;
@@ -115,6 +120,14 @@ impl Lab {
         gpu.keep_offscreen_target();
         gpu.time_of_day = 0.42;
         let (v, device) = gpu.voxels().expect("区块");
+        if let Some(sampling) = sampling {
+            v.set_gi_settings(Settings {
+                enabled: Some(true),
+                sampling,
+                ..Default::default()
+            });
+        }
+        assert_eq!(v.gi_sampling(), sampling);
         v.upload(device, &[floor]);
         let copy = Arc::default();
         let theirs = Arc::clone(&copy);
@@ -161,8 +174,12 @@ impl Lab {
 
     /// 画一帧，返回受光贴图。
     pub fn frame(&mut self) -> Vec<[f32; 3]> {
+        self.frame_at(8.)
+    }
+
+    pub fn frame_at(&mut self, x: f32) -> Vec<[f32; 3]> {
         let frame = Frame {
-            eye: Vec3::new(8., 5., 3.).into(),
+            eye: Vec3::new(x, 5., 3.).into(),
             forward: Vec3::new(0., -0.6, 0.8),
             up: Vec3::Y,
             seconds: 1.,

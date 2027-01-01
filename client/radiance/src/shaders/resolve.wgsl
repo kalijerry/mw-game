@@ -85,7 +85,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let found = gather(s);
     let now = found.light;
-    let old = before(s.at);
+    // 增强档关闭联合降噪时只插值当前探针，不再读取屏幕历史。旧档保持原有混合。
+    var old = vec4(0.);
+    if u.gi.x == 0u { old = before(s.at); }
     var light = now.rgb / max(now.a, 1e-4);
     if (old.a > 0.0) {
         let past = old.rgb / old.a;
