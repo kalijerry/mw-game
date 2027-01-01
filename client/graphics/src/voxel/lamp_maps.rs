@@ -101,6 +101,7 @@ impl VoxelRenderer {
     ) {
         let tier = self.tier();
         let wanted = self.effects.has(Effects::LAMP) && self.effects.has(Effects::SHADOW);
+        let ray_enabled = lamp_rays && self.active().light_rays.is_some();
         if movers_on {
             self.dynamic.split_clusters();
             self.unseen.split_clusters();
@@ -136,6 +137,7 @@ impl VoxelRenderer {
                 &mut self.spaces,
             ) {
                 block.local = area;
+                maps.ray_lamps = ray_enabled && table.has_long_rays();
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(
                         tier,
@@ -250,7 +252,7 @@ impl VoxelRenderer {
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
         let active = bins::active(&block.more);
-        maps.ray_lamps = lamp_rays && (active > 0 || block.local[3] > 0.);
+        maps.ray_lamps |= ray_enabled && block.more[..active].iter().any(|lamp| lamp.at[3] >= 11.);
         block.static_lamps = bins::Table::build(eye, &block.more[..active]);
         bins::record(&block.static_lamps, active);
         block.upload(&self.queue, &maps.lamps);

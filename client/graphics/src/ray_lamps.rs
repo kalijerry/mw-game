@@ -3,7 +3,7 @@ use crate::upscale::{self, Method, Source};
 use wgpu::*;
 
 mod scene;
-pub(crate) use scene::Scene;
+pub(crate) use scene::{occlusion_changed, Scene};
 
 const QUERY: Features = Features::EXPERIMENTAL_RAY_QUERY;
 const BIND_GROUPS: u32 = 5;

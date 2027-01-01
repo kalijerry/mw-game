@@ -1,4 +1,5 @@
 //! 固定渲染场景覆盖灯光查询、体素网格修订和资源缺口。按需保存逐帧证据。
+use std::fmt::Write;
 use std::path::Path;
 use std::time::Instant;
 
@@ -52,23 +53,6 @@ fn renderer() -> Renderer {
     let mut renderer = Renderer::offscreen([480, 270], compat).unwrap();
     renderer.keep_offscreen_target();
     renderer.time_of_day = 0.;
-    let lights = [
-        (-7.375, 6.75, 7.625),
-        (-3.625, 6.25, 9.375),
-        (-10.25, 7.375, 5.5),
-    ];
-    let lamps: Vec<_> = lights
-        .into_iter()
-        .enumerate()
-        .map(|(i, (x, y, z))| LocalLight {
-            id: i as u64,
-            at: DVec3::new(x, y, z),
-            color: Vec3::new(1., 0.5, 0.25),
-            intensity: 24.,
-            range: 24.,
-            beam: Beam::Point,
-        })
-        .collect();
     let mut tiles = TileSet::placeholder(4);
     for (i, texel) in tiles.layers[2].chunks_exact_mut(4).enumerate() {
         if i % 16 < 8 {
@@ -91,7 +75,11 @@ fn renderer() -> Renderer {
         ..floor.clone()
     };
     v.upload(device, &[floor, east]);
-    v.set_local_lights(&lamps);
+    v.set_local_lights(&lamps([
+        [-7.375, 6.75, 7.625],
+        [-3.625, 6.25, 9.375],
+        [-10.25, 7.375, 5.5],
+    ]));
 
     let stone = Material {
         tiles: [1; 6],
@@ -121,6 +109,27 @@ fn renderer() -> Renderer {
     );
     grid.set([0; 3], &cells(0));
     renderer
+}
+
+fn lamps(positions: [[f64; 3]; 3]) -> [LocalLight; 3] {
+    std::array::from_fn(|i| LocalLight {
+        id: i as u64,
+        at: DVec3::from_array(positions[i]),
+        color: Vec3::new(1., 0.5, 0.25),
+        intensity: 24.,
+        range: 32.,
+        beam: Beam::Point,
+    })
+}
+
+fn wall(blocker: u32) -> [u32; CELLS] {
+    let mut chunk = cells(0);
+    for z in 4..13 {
+        for y in 1..4 {
+            chunk[14 + 16 * z + 256 * y] = blocker;
+        }
+    }
+    chunk
 }
 
 fn frame(x: f64) -> Frame<'static> {
@@ -173,20 +182,50 @@ fn local_lamp_visibility_same_scene() {
     r.grid_writer().unwrap().set(CHUNK, &cells(0));
     shot(&mut r, 2., Some(&folder.join("moved.png")));
 
-    let mut samples = String::from("frame,cpu_wall_ms,gpu_total_ms,gpu_light_ms\n");
-    for i in 0..48 {
+    let mut samples =
+        String::from("phase,frame,cpu_wall_ms,gpu_total_ms,gpu_light_ms,gpu_ray_build_ms\n");
+    profile(&mut r, "short", &mut samples);
+    r.voxels().unwrap().0.set_local_lights(&lamps([
+        [6.75, 2.125, 12.25],
+        [7.375, 2.5, 9.375],
+        [5.25, 2.375, 6.125],
+    ]));
+    shot(&mut r, -7., Some(&folder.join("long-open.png")));
+    profile(&mut r, "long-open", &mut samples);
+    r.grid_writer().unwrap().set(CHUNK, &wall(cell(1, 0, 0)));
+    profile(&mut r, "long-wall", &mut samples);
+    shot(&mut r, -7., Some(&folder.join("long-wall.png")));
+    r.grid_writer()
+        .unwrap()
+        .set(CHUNK, &wall(cell(3, 0, 0) | LEAFY));
+    shot(&mut r, -7., Some(&folder.join("long-cutout.png")));
+    r.grid_writer()
+        .unwrap()
+        .set(CHUNK, &wall(cell(2, 0, 0) | SHAPED));
+    shot(&mut r, -7., Some(&folder.join("long-shape.png")));
+    std::fs::write(folder.join("frames.csv"), samples).unwrap();
+}
+
+fn profile(r: &mut Renderer, name: &str, samples: &mut String) {
+    for i in 0..36 {
         let _ = r.take_gpu_timings();
         let t = Instant::now();
-        shot(&mut r, -7., None);
-        let (_, device) = r.voxels().unwrap();
-        device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+        shot(r, -7., None);
+        r.wait_idle().unwrap();
         let wall = t.elapsed().as_secs_f64() * 1000.;
-        if i >= 16 {
+        if i == 0 || i >= 12 {
             if let Some((gpu, steps)) = r.take_gpu_timings() {
                 let light = steps.iter().find(|s| s.name == "light").unwrap().ms;
-                samples += &format!("{i},{wall:.6},{gpu:.6},{light:.6}\n");
+                let build = steps
+                    .iter()
+                    .find(|s| s.name == "lamp ray build")
+                    .map_or(0., |s| s.ms);
+                writeln!(
+                    samples,
+                    "{name},{i},{wall:.6},{gpu:.6},{light:.6},{build:.6}"
+                )
+                .unwrap();
             }
         }
     }
-    std::fs::write(folder.join("frames.csv"), samples).unwrap();
 }

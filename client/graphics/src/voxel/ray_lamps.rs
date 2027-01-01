@@ -57,22 +57,13 @@ impl Layout {
     pub fn pipeline(&self, device: &Device, pack: &ShaderPack, output: Output) -> RenderPipeline {
         let source = clear::pipelines::source(device, &pack.source, false);
         // 仅主画面的打光管线换遮挡入口。其他通道仍编译原来的 WGSL。
-        let source = source
-            .replace(
-                "let met = walk_grid_visibility(eye_to + side,",
-                "let met = lamp_ray_visibility(false, eye_to + side,",
-            )
-            .replace(
-                "let hit = walk_grid_visibility(start, aim /",
-                "let hit = lamp_ray_visibility(true, start, aim /",
-            );
-        let source = format!(
-            "enable wgpu_ray_query;\n{source}\n{}",
-            include_str!("ray_lamps/visibility.wgsl")
+        let source = source.replace(
+            include_str!("shaders/top/lamp_visibility.wgsl"),
+            include_str!("ray_lamps/visibility.wgsl"),
         );
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("hardware lamp visibility"),
-            source: ShaderSource::Wgsl(source.into()),
+            source: ShaderSource::Wgsl(format!("enable wgpu_ray_query;\n{source}").into()),
         });
         deferred::light_pipeline(device, &module, &self.pipeline, output)
     }

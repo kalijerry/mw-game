@@ -171,6 +171,9 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
+        let previous = self.uploads.slots.get(at);
+        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        let mut ray_changed = !already_loaded;
         let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
             stats.write(queue, buffer, first, new);
             if let Some(bricks) = self
@@ -191,9 +194,13 @@ impl VoxelGrid {
                     stats.write(queue, buffer, first, words);
                 });
             }
+            if self.ray_lamps.is_some() && !ray_changed {
+                ray_changed = crate::ray_lamps::occlusion_changed(old, new);
+            }
         });
-        let previous = self.uploads.slots.get(at);
-        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        if let Some(rays) = self.ray_lamps.as_mut().filter(|_| ray_changed) {
+            rays.replace(self.held[at], chunk, cells);
+        }
         if material_changed || !already_loaded {
             let (filled, mask) = summary(cells);
             self.uploads

@@ -61,13 +61,14 @@ impl Scene {
         encoder: &mut CommandEncoder,
         layout: &BindGroupLayout,
         eye: Vec3,
-    ) -> Option<&BindGroup> {
+    ) -> Option<(&BindGroup, bool)> {
         if self.failed || !eye.is_finite() || eye.abs().max_element() > 32768. {
             return None;
         }
         let centre = eye
             .to_array()
             .map(|v| (v.floor() as i32).div_euclid(2 * EDGE) * 2);
+        let mut submitted = false;
         if self.dirty || self.centre != Some(centre) {
             mw_trace::zone!("draw.scene.ray-lighting.build");
             self.centre = Some(centre);
@@ -76,6 +77,7 @@ impl Scene {
                 Ok(Some((tlas, cube, group))) => {
                     let entry = cube.as_ref().map(Cube::entry);
                     encoder.build_acceleration_structures(entry.iter(), [&tlas]);
+                    submitted = true;
                     if let Some(cube) = cube {
                         self.unit = Some(cube.blas);
                     }
@@ -92,7 +94,7 @@ impl Scene {
                 }
             }
         }
-        self.group.as_ref()
+        self.group.as_ref().map(|group| (group, submitted))
     }
 
     fn build(
@@ -186,11 +188,21 @@ fn endpoints(bits: u16) -> [[i32; 3]; 2] {
     [0, 6].map(|corner| [0, 2, 4].map(|axis| i32::from((bits >> (axis + corner)) & 3)))
 }
 
+pub(crate) fn occlusion_changed(old: &[u32], new: &[u32]) -> bool {
+    old.iter()
+        .zip(new)
+        .any(|(&a, &b)| can_block(a) != can_block(b))
+}
+
+fn can_block(cell: u32) -> bool {
+    occupied(cell) && (cell & SHAPED) != LAMP_ONLY
+}
+
 fn blockers(cells: &[u32; CELLS]) -> [u16; 64] {
     let mut boxes = [EMPTY; 64];
     for (i, &cell) in cells.iter().enumerate() {
         // 小灯体沿着找灯的射线一直被旧步进忽略。其他表面用整格包住，包括盒子和镂空贴图。
-        if occupied(cell) && (cell & SHAPED) != LAMP_ONLY {
+        if can_block(cell) {
             let [x, y, z] = [(i % 4) as i32, (i / 256 % 4) as i32, (i / 16 % 4) as i32];
             let at = i % 16 / 4 + i / 64 % 4 * 4 + i / 1024 * 16;
             let mut bounds = 0;

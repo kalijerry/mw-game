@@ -59,7 +59,11 @@ impl VoxelRenderer {
     pub(crate) fn draw_light(
         &self,
         device: &Device,
-        (indirect, mut grid): (Option<&TextureView>, Option<&mut VoxelGrid>),
+        (indirect, mut grid, timer): (
+            Option<&TextureView>,
+            Option<&mut VoxelGrid>,
+            Option<&GpuTimer>,
+        ),
         mut rays: crate::view::Rays,
         encoder: &mut CommandEncoder,
         color: &TextureView,
@@ -99,9 +103,11 @@ impl VoxelRenderer {
                 let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
                 let [x, y, z, _] = self.globals_now.eye_time;
                 let eye = glam::Vec3::new(x, y, z);
-                rays.group(device, encoder, &layout.group, eye)
-                    .cloned()
-                    .map(|group| (pipeline, group))
+                let (group, submitted) = rays.group(device, encoder, &layout.group, eye)?;
+                if let Some(t) = timer.filter(|_| submitted) {
+                    t.mark(encoder, "lamp ray build");
+                }
+                Some((pipeline, group.clone()))
             });
         let fresh = self.read_geometry(device, indirect, grid.as_deref());
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {

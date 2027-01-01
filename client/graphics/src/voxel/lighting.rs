@@ -152,6 +152,12 @@ pub(super) struct Table {
     smoke: [[f32; 4]; 8],
 }
 
+impl Table {
+    pub(super) fn has_long_rays(&self) -> bool {
+        self.sources.iter().any(|lamp| lamp.at[3] >= 12.)
+    }
+}
+
 pub(super) fn gather(
     origin: Origin,
     eye: Vec3,

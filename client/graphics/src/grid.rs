@@ -249,9 +249,6 @@ impl VoxelGrid {
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
         let at = slot(chunk);
-        if let Some(rays) = &mut self.ray_lamps {
-            rays.replace(self.held[at as usize], chunk, cells);
-        }
         self.update_cells(queue, at as usize, chunk, cells);
         self.flush_slots_if_unbatched(queue);
     }
