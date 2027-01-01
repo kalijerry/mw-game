@@ -18,27 +18,48 @@ impl Bounds {
     }
 }
 
-#[derive(PartialEq, Eq)]
 pub(super) struct Cover {
     pub(super) boxes: Vec<Bounds>,
     pub(super) walls: u16,
+    solid: [u64; 64],
+}
+
+impl Cover {
+    pub(super) fn solid(&self, [x, y, z]: [usize; 3]) -> bool {
+        let (brick, local) = slot(x, y, z);
+        self.solid[brick] & (1 << local) != 0
+    }
 }
 
 pub(super) fn can_block(cell: u32) -> bool {
     occupied(cell) && (cell & SHAPED) != LAMP_ONLY
 }
 
+pub(super) fn solid(cell: u32) -> bool {
+    occupied(cell) && cell & SHAPED == 0
+}
+
+fn slot(x: usize, y: usize, z: usize) -> (usize, usize) {
+    (
+        x / 4 + z / 4 * 4 + y / 4 * 16,
+        x % 4 + z % 4 * 4 + y % 4 * 16,
+    )
+}
+
 pub(super) fn cover(cells: &[u32; CELLS]) -> Cover {
     let mut bricks = [0u64; 64];
-    for (i, _) in cells
+    let mut solids = [0u64; 64];
+    for (i, &cell) in cells
         .iter()
         .enumerate()
         .filter(|(_, cell)| can_block(**cell))
     {
         let [x, y, z] = [i % 16, i / 256, i / 16 % 16];
-        let brick = x / 4 + z / 4 * 4 + y / 4 * 16;
-        let local = x % 4 + z % 4 * 4 + y % 4 * 16;
+        let (brick, local) = slot(x, y, z);
         bricks[brick] |= 1u64 << local;
+        if solid(cell) {
+            solids[brick] |= 1u64 << local;
+        }
     }
     let mut tight = Vec::new();
     let mut coarse = Vec::new();
@@ -70,7 +91,11 @@ pub(super) fn cover(cells: &[u32; CELLS]) -> Cover {
     } else {
         coarse
     };
-    Cover { boxes, walls }
+    Cover {
+        boxes,
+        walls,
+        solid: solids,
+    }
 }
 
 fn enclosing(bits: u64) -> Bounds {

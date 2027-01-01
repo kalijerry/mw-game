@@ -8,8 +8,9 @@ use wgpu::*;
 
 mod brick;
 mod cover;
+mod gate;
 use brick::Mesh;
-use cover::{Cover, MAX_BOXES, can_block, cover};
+use cover::{Cover, MAX_BOXES, can_block, cover, solid};
 
 type GridKey = [i32; 3];
 const RADIUS: i32 = 2;
@@ -56,10 +57,16 @@ impl Scene {
         let cover = cover(cells);
         if cover.boxes.is_empty() {
             self.remove(key);
-        } else if self.chunks.get(&key).is_none_or(|old| old.cover != cover) {
-            self.chunks.insert(key, Chunk { cover, blas: None });
-            self.changed(key);
+            return;
         }
+        if let Some(old) = self.chunks.get_mut(&key) {
+            if old.cover.boxes == cover.boxes {
+                old.cover = cover;
+                return;
+            }
+        }
+        self.chunks.insert(key, Chunk { cover, blas: None });
+        self.changed(key);
     }
 
     pub(crate) fn remove(&mut self, key: GridKey) {
@@ -74,6 +81,22 @@ impl Scene {
                 .zip(c)
                 .all(|(k, at)| k.abs_diff(at) <= RADIUS as u32)
         });
+    }
+
+    /// 仅在局部至少两盏中程灯隔着连续实心屏障时准备方向缓存。
+    pub(crate) fn worth_caching(&self, eye: Vec3, lights: super::cube_cache::Lights) -> bool {
+        if self.failed || lights.count() < 2 || !eye.is_finite() || eye.abs().max_element() > 32768.
+        {
+            return false;
+        }
+        gate::enough_walls(eye.to_array(), lights.positions(), |voxel| {
+            let key = voxel.map(|v| v.div_euclid(EDGE));
+            self.chunks.get(&key).is_some_and(|chunk| {
+                chunk
+                    .cover
+                    .solid(voxel.map(|v| v.rem_euclid(EDGE) as usize))
+            })
+        })
     }
 
     pub(crate) fn group(
@@ -266,5 +289,5 @@ fn height_mask(low: i32, high: i32) -> u128 {
 pub(crate) fn occlusion_changed(old: &[u32], new: &[u32]) -> bool {
     old.iter()
         .zip(new)
-        .any(|(&a, &b)| can_block(a) != can_block(b))
+        .any(|(&a, &b)| can_block(a) != can_block(b) || solid(a) != solid(b))
 }

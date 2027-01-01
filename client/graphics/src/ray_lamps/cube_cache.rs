@@ -22,12 +22,20 @@ impl Lights {
         packed
     }
 
-    fn count(self) -> u32 {
+    pub(super) fn count(self) -> u32 {
         self.ids.iter().take_while(|&&id| id != 0).count() as u32
     }
 
     pub(crate) fn is_empty(self) -> bool {
         self.ids[0] == 0
+    }
+
+    pub(super) fn positions(&self) -> impl Iterator<Item = [f32; 4]> + '_ {
+        self.ids
+            .iter()
+            .zip(self.lamps)
+            .take_while(|(id, _)| **id != 0)
+            .map(|(_, lamp)| lamp)
     }
 }
 
