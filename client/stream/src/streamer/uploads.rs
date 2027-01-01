@@ -9,9 +9,12 @@ const MAX_PENDING: usize = 128;
 const PENDING_HIGH_WATER: usize = 4 * BYTES_PER_FRAME;
 const OLDEST_EVERY: u8 = 8;
 
+type RankedUpload = ((bool, bool, u64, u64), ChunkPos);
+
 #[derive(Default)]
 pub(super) struct UploadQueue {
     pending: HashMap<ChunkPos, ReadyMesh>,
+    order: Vec<RankedUpload>,
     bytes: usize,
     frames: u8,
 }
@@ -80,22 +83,30 @@ impl UploadQueue {
         !self.is_empty() && self.frames == OLDEST_EVERY - 1
     }
 
-    fn ordered(&self, priority: motion::ViewPriority) -> Vec<ChunkPos> {
+    /// 只有一个候选时直接返回坐标，多项才计算排序键。
+    fn prepare_order(
+        &self,
+        priority: motion::ViewPriority,
+        order: &mut Vec<RankedUpload>,
+    ) -> Option<ChunkPos> {
+        if self.len() < 2 {
+            return self.pending.keys().next().copied();
+        }
         let oldest = self
             .oldest_due()
             .then(|| self.pending.values().map(|entry| entry.revision).min())
             .flatten();
-        let mut order: Vec<_> = self.pending.keys().copied().collect();
-        order.sort_unstable_by_key(|pos| {
-            let entry = &self.pending[pos];
-            (
+        order.extend(self.pending.iter().map(|(&pos, entry)| {
+            let key = (
                 Some(entry.revision) != oldest,
                 !entry.interactive,
-                priority.distance(*pos),
+                priority.distance(pos),
                 entry.revision,
-            )
-        });
-        order
+            );
+            (key, pos)
+        }));
+        order.sort_unstable_by_key(|&(key, _)| key);
+        None
     }
 
     fn finish_frame(&mut self) {
@@ -143,10 +154,19 @@ impl ChunkStreamer {
     }
 
     pub(super) fn send_uploads(&mut self, out: &mut StreamUpdate, group_committed: bool) {
+        if self.uploads.is_empty() {
+            self.uploads.finish_frame();
+            return;
+        }
         let mut count = out.meshes.len();
         let mut bytes: usize = out.meshes.iter().map(mesh_bytes).sum();
         let mut sent = group_committed;
-        for pos in self.uploads.ordered(self.view_priority()) {
+        let mut order = std::mem::take(&mut self.uploads.order);
+        let single = self.uploads.prepare_order(self.view_priority(), &mut order);
+        for pos in single
+            .into_iter()
+            .chain(order.drain(..).map(|(_, pos)| pos))
+        {
             let entry = &self.uploads.pending[&pos];
             if self.latest.get(&pos) != Some(&entry.revision) {
                 self.uploads.remove(pos);
@@ -174,6 +194,7 @@ impl ChunkStreamer {
             bytes += entry.bytes;
             self.show(pos, entry.mesh, out);
         }
+        self.uploads.order = order;
         self.uploads.finish_frame();
     }
 }
