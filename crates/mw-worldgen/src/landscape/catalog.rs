@@ -61,6 +61,7 @@ struct Preset {
     coast_warp: u32,
     #[serde(default)]
     hydrology_version: u8,
+    #[serde(default)]
     ecology_version: u8,
     continents: Vec<Choice>,
 }
