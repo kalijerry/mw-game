@@ -2,6 +2,7 @@
 from math import floor, isfinite
 
 from ..build import native
+from ..build.progress import status
 from ..build.__main__ import write
 from ..regions.pipeline import clear, inside
 from .storage import index
@@ -39,15 +40,25 @@ def border_probes(world):
         result.extend([(-251,0),(250,0)])
     if bottom>250:
         result.extend([(0,-251),(0,250)])
+    # 跨越旧的有符号单字节柱坐标时，抽查接缝两侧及两个方向。
+    for edge in (-2048, 2048):
+        for offset in (edge-1,edge):
+            if right>2048:
+                result.append((offset,0))
+            if bottom>2048:
+                result.append((0,offset))
     return list(dict.fromkeys(result))
 
 
 def check_borders(world, bridge, path):
     probes = []
+    boxes = []
     for x,z in border_probes(world):
         y = world.ground(x,z)
-        low, high = max(0,y-2),min(383,y+2)
-        actual = native.snapshot(bridge,path,(x,low,z,x,high,z))
+        boxes.append((x,max(0,y-2),z,x,min(383,y+2),z))
+    snapshots = native.snapshots(bridge,path,boxes)
+    for (x,low,z,_,high,_), actual in zip(boxes,snapshots,strict=True):
+        y = world.ground(x,z)
         expected = [[x,h,z,world.get(x,h,z)] for h in range(low,high+1) if world.get(x,h,z)!='air']
         if actual['version'] != world.version or actual['blocks'] != expected or not expected:
             raise ValueError(f'原生场地边缘读回不一致 {(x,z)}')
@@ -57,10 +68,12 @@ def check_borders(world, bridge, path):
 
 def audit(folder, bridge, world, doors, info):
     walk, door = verify(bridge, folder / 'world', doors, info['spawn'])
+    status('实走通过，正在核对出生点、入口和跨块接缝', 64)
     x, y, z = door['x'], door['y'], door['z']
     points = [info['spawn'], (x, y, z), (x-door['dx'], y, z-door['dz'])]
-    for x, y, z in points:
-        check = native.snapshot(bridge, folder / 'world', (x, y-1, z, x, y+1, z))
+    boxes = [(x, y-1, z, x, y+1, z) for x,y,z in points]
+    checks = native.snapshots(bridge, folder / 'world', boxes)
+    for (x,y,z), check in zip(points, checks, strict=True):
         if check['version'] != world.version or check['blocks'] != [[x, y-1, z, world.get(x, y-1, z)]]:
             raise ValueError(f'落盘后地板或净空不一致 {(x,y,z)}')
     probes = check_borders(world,bridge,folder/'world')

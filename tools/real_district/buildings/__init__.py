@@ -4,6 +4,7 @@ from math import ceil, isfinite
 from statistics import median
 from zlib import crc32
 
+from ..build.progress import counted
 from .columns import paint
 from .facades import candidates, decorate
 
@@ -138,7 +139,8 @@ def generate(world, data, *, bounds=None):
         bounds = world.bounds
     plots = []
     claimed = set()
-    for building in sorted(data["buildings"], key=lambda building: building["id"]):
+    ordered = sorted(data["buildings"], key=lambda building: building["id"])
+    for building in counted(ordered, len(ordered), '分配建筑用地', 36, 37):
         cells = _cells(building["ring"], bounds)
         for hole in building.get("holes", ()):
             cells.difference_update(_cells(hole, bounds))
@@ -152,7 +154,7 @@ def generate(world, data, *, bounds=None):
     if getattr(world, 'paint_profile', None):
         plots.sort(key=lambda p: (p[0]["ring"][0][1] // 128, p[0]["ring"][0][0] // 128))
     entrances = []
-    for building, cells in plots:
+    for building, cells in counted(plots, len(plots), '生成建筑与入口', 37, 42):
         faces = _faces(cells)
         interior = {cell for cell, normals in faces.items() if not normals}
         span, count, source = height_plan(building)

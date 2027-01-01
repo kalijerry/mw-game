@@ -7,6 +7,7 @@ from math import ceil
 import numpy as np
 from shapely.geometry import LineString
 
+from ..build.progress import counted
 from .vectors import areas
 
 WIDTHS = {'motorway': 6, 'trunk': 5, 'primary': 5, 'secondary': 4, 'tertiary': 3.5,
@@ -145,7 +146,7 @@ def enough_water(spans):
 def road_shapes(rows, river):
     """按来源顺序给出路肩、车道和铁路。铁路最后填空位。"""
     rails = []
-    for row in rows:
+    for row in counted(rows, len(rows), '铺设路网', 34, 36):
         kind, sub, bridge = row['kind'], row['subclass'], row['bridge']
         line = LineString(row['line'])
         if kind == 'rail':

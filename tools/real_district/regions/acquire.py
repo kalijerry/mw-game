@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 
 import mercantile
 
+from ..build.progress import counted
 from .extent import CONTEXT_HALO, LEGACY, RELIEF_HALO, field, validate
 
 VECTOR = 'https://tiles.openfreemap.org/planet/20261227_080001_pt/{z}/{x}/{y}.pbf'
@@ -52,7 +53,7 @@ def filename(t, url):
     return f'{t.z}-{t.x}-{t.y}{Path(url).suffix}'
 
 
-def fetch(root, center, extent=None):
+def fetch(root, center, extent=None, *, stage=(5, 10)):
     if extent is not None:
         extent = validate(extent)
     root.mkdir(parents=True, exist_ok=True)
@@ -74,7 +75,8 @@ def fetch(root, center, extent=None):
         return dict(file=path.name, url=url, size=len(raw), sha256=sha256(raw).hexdigest())
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        files = list(pool.map(get, tiles(center, extent)))
+        requested = list(tiles(center, extent))
+        files = list(counted(pool.map(get, requested), len(requested), '获取选区图块', *stage))
     result = dict(center=list(center), files=files)
     if extent is not None:
         result['extent_m'] = list(extent)

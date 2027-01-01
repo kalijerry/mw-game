@@ -6,6 +6,11 @@ import shutil
 import subprocess
 import tempfile
 
+if __package__:
+    from .capture_wait import capture
+else:
+    from capture_wait import capture
+
 # 相机实际坐标，偏航以正北为零，俯仰向上为正。
 VIEWS = {
     "crossing": (13.5, 65.6, 17.5, -24, 10),
@@ -46,8 +51,9 @@ def render(game, world, output, views, hours, tier="high", *, poses=VIEWS, sched
         profile.mkdir()
         env.update(APPDATA=str(profile), LOCALAPPDATA=str(profile))
         command = [str(game), "--snapshot", str(output / "district.png"), "--" + tier]
-        subprocess.run(command, env=env, cwd=game.parent, check=True, timeout=timeout,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        paths = [output / f"district-{row.split()[0]}.png" for row in rows]
+        capture(command, paths, timeout, env=env, cwd=game.parent,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         for row in rows:
             image = output / f"district-{row.split()[0]}.png"
             with image.open("rb") as png:

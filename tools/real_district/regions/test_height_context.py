@@ -32,7 +32,7 @@ class ContextTest(TestCase):
         self.assertEqual(rows['right']['context_status'], 'incomplete_footprint')
         self.assertEqual(rows['left']['context_footprint']['short_side_m'], 9)
         self.assertEqual(district_window(dict(extent_m=[100, 502])).bounds, (-50, -251, 50, 251))
-        for bad in ([100, 3], [100, 4098], [4096, 4096], [True, 4], None):
+        for bad in ([100, 3], [100, 16386], [16386, 4096], [True, 4], None):
             with self.assertRaises(ValueError):
                 district_window(dict(extent_m=bad))
 

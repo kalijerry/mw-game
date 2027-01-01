@@ -12,6 +12,7 @@ from shapely import affinity, union_all
 from shapely.geometry import shape, box
 from shapely.ops import unary_union
 
+from ..build.progress import counted, status
 from .acquire import HALF_WORLD, verify
 from .extent import CONTEXT_HALO, LEGACY, field
 from .height_context_geometry import district_window, height_context_for
@@ -89,7 +90,8 @@ def extract(cache, center, manifest, *, height_context=False):
     halo = window.buffer(CONTEXT_HALO, join_style='mitre')
     road_window = window.buffer(8, join_style='mitre') if expanded else window
     context_buildings, owned = defaultdict(list), []
-    for tile, raw in verify(cache, center, manifest):
+    inputs = verify(cache, center, manifest)
+    for tile, raw in counted(inputs, len(manifest['files']), '提取地图图块', 25, 28):
         if tile.z == 13:
             images[tile] = raw
             continue
@@ -152,6 +154,7 @@ def extract(cache, center, manifest, *, height_context=False):
                         roads.append({'kind': kind, 'class': cls, 'subclass': sub,
                                       'line': points(segment), 'bridge': props.get('brunnel') == 'bridge'})
     merge = (lambda pieces: union_all(pieces, grid_size=0.001)) if expanded else unary_union
+    status('合并跨图块的建筑、水面与地形', 28)
     plots = []
     for h, pieces in sorted(buildings.items(), reverse=True):
         for p in parts(merge(pieces), 'Polygon'):
