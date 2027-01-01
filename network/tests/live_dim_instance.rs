@@ -91,6 +91,33 @@ async fn go(up: &Up, op: u64, dim: &str) -> Result<()> {
 }
 
 #[tokio::test]
+async fn mounting_siblings_keeps_their_saved_chunks_separate() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let mut records = DEEP_RECORDS.to_vec();
+    records[0].1 = "expedition:deep expedition:ridge";
+    records.extend([
+        ("dim.expedition-ridge.generator.version", "1"),
+        ("dim.expedition-ridge.generator.preset", "standard"),
+        ("dim.expedition-ridge.spawn", "0 70 0"),
+    ]);
+    let blocks = create_dimension_save(&dir, &records)?;
+    add_dim_ground(&dir, &blocks, "expedition-deep", (3, 1, 0))?;
+    add_dim_ground(&dir, &blocks, "expedition-ridge", (0, 0, 0))?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let up = start(&dir, &id).await?;
+    up.client.fetch_spawn(Mode::Tcp).await?;
+    go(&up, 1, "expedition:deep").await?;
+    assert_eq!(block(&up, &blocks, 930).await?, STONE);
+    go(&up, 2, "expedition:ridge").await?;
+    assert_eq!(block(&up, &blocks, 931).await?, BlockId(0));
+    go(&up, 3, "expedition:deep").await?;
+    assert_eq!(block(&up, &blocks, 932).await?, STONE);
+    up.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
 async fn extra_dimension_has_its_own_world_that_survives_crash_and_boundary() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");

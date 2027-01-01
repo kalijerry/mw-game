@@ -59,7 +59,17 @@ impl Loader {
         generate: bool,
     ) -> Result<Self> {
         let meta = mw_save::read_world_meta(&dir)?;
-        crate::save_read::validate_save_metadata(&dir, &meta)?;
+        Self::from_meta(dir, &meta, def, generate)
+    }
+
+    /// 一次开服挂载多个维度时，共用一致性读取取得的原始名称表与生成器记录。
+    pub(in crate::authority) fn from_meta(
+        dir: PathBuf,
+        meta: &mw_save::WorldMeta,
+        def: Option<&mw_worldgen::dimension::DimensionDef>,
+        generate: bool,
+    ) -> Result<Self> {
+        crate::save_read::validate_save_metadata(&dir, meta)?;
         let registry = names::registry(meta.names.names())?;
         let seed = match def {
             Some(d) => mw_worldgen::dimension::derive_seed(meta.seed, &d.id),
@@ -111,7 +121,7 @@ impl Loader {
                 }
             }
         }
-        let palette = rare::with_pack_ores(&meta, &mut original, palette)?;
+        let palette = rare::with_pack_ores(meta, &mut original, palette)?;
         // 放在稀有矿之后补，免得扩展矿石表连带改了别的预设。
         for name in mw_worldgen::home_ores::HOME_ORE_BLOCKS {
             if original.lookup(name).is_none() && registry.lookup(name).is_some() {

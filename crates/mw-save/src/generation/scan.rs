@@ -1,7 +1,7 @@
 //! 开档时找出最新的完整两代。
 
 use super::io::SaveIo;
-use super::manifest::Manifest;
+use super::manifest::{FileRef, Manifest};
 use super::names;
 use super::store::verify;
 use crate::error::SaveError;
@@ -66,7 +66,7 @@ fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
                     )))
                 }
             })
-            .and_then(|m| complete(io, &m).map(|()| m));
+            .and_then(|m| complete(io, &m, found.first()).map(|()| m));
         match res {
             // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。
             Err(e @ SaveError::Version(_)) => return Err(e),
@@ -92,11 +92,17 @@ fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
 }
 
 /// 清单自身有效，且元数据、状态域校验通过，区域基础文件与增量补丁存在且字节数相符。
-fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
+fn complete(io: &dyn SaveIo, m: &Manifest, checked: Option<&Manifest>) -> Result<(), SaveError> {
     verify(io, &m.meta, true)?;
-    for f in m.domains.values().chain(m.dim_domains.values()) {
-        verify(io, f, true)?;
-    }
+    // 代文件不可覆盖。仅在本轮扫描内复用完整一代中引用完全一致的域，
+    // 包括文件名、字节数、校验算法和校验和。重扫或重新开档都从头校验。
+    let main = m.domains.iter().filter_map(|(key, file)| {
+        (checked.and_then(|prev| prev.domains.get(key)) != Some(file)).then_some(file)
+    });
+    let other = m.dim_domains.iter().filter_map(|(key, file)| {
+        (checked.and_then(|prev| prev.dim_domains.get(key)) != Some(file)).then_some(file)
+    });
+    check_domains(io, &main.chain(other).collect::<Vec<_>>())?;
     for f in m
         .regions
         .values()
@@ -107,4 +113,49 @@ fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
         verify(io, f, false)?;
     }
     Ok(())
+}
+
+fn check_batch(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
+    for file in files {
+        verify(io, file, true)?;
+    }
+    Ok(())
+}
+
+/// 大存档有上万个小文件。把读取分成有界的连续批次，仍按清单顺序报告第一个错误。
+fn check_domains(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
+    use std::thread;
+
+    const MIN_BATCH: usize = 256;
+    if files.len() < 2 * MIN_BATCH {
+        return check_batch(io, files);
+    }
+    let Some(reader) = io.parallel_reader() else {
+        return check_batch(io, files);
+    };
+    let workers = thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(8)
+        .min(files.len() / MIN_BATCH);
+    let batch = files.len().div_ceil(workers);
+    thread::scope(|scope| {
+        let mut jobs = Vec::new();
+        let mut rest = files;
+        while rest.len() > batch {
+            let (part, tail) = rest.split_at(batch);
+            let job = thread::Builder::new()
+                .name("save-check".into())
+                .spawn_scoped(scope, move || check_batch(reader, part));
+            // 线程不足时剩下的文件都由当前线程校验。
+            let Ok(job) = job else { break };
+            jobs.push(job);
+            rest = tail;
+        }
+        let last = check_batch(reader, rest);
+        for job in jobs {
+            job.join()
+                .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
+        }
+        last
+    })
 }

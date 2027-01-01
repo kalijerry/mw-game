@@ -69,7 +69,7 @@ impl Maker {
         let (publish, budget) = self.publish.clone().context("dimension is not mounted")?;
         let reg =
             crate::save_read::block_registry(st.catalog.block_names.iter().map(String::as_str))?;
-        let store = DirStore::open_readonly(&self.dir, &reg)?;
+        let mut store = DirStore::open_readonly(&self.dir, &reg)?;
         ensure!(store.is_generational(), "save cannot hold extra dimensions");
         let meta = store.meta();
         let table = read_table(&meta.records, meta.spawn).map_err(|e| anyhow!(e))?;
@@ -79,7 +79,8 @@ impl Maker {
             spawn: None,
         };
         // 落点只在出生点和授权区里找，新维度两样都没有，这里从地形上挑一处记进维度表。
-        def.spawn = ground_spawn(st, &self.dir, &def, self.regional)?;
+        let loader = Loader::open_dim(self.dir.clone(), Some(&def), self.regional)?;
+        def.spawn = ground_spawn(st, &loader, self.regional)?;
         let host = dim_build::Host {
             positions: &self.positions,
             regional: self.regional,
@@ -90,7 +91,7 @@ impl Maker {
             tables: &self.tables,
         };
         let speed = st.server.srv_world.gamerules.random_tick_speed;
-        let handle = dim_build::mount(st, &def, &self.dir, &host)?;
+        let handle = dim_build::mount(st, &def, &mut store, loader, &host)?;
         st.in_dim(id, |st| {
             st.dim.wildlife.set_random_tick_speed(speed);
             st.enable_loose_bodies()?;
@@ -103,21 +104,20 @@ impl Maker {
 }
 
 /// 原点附近第一处露天的整格地面。
-fn ground_spawn(
-    st: &AuthorityState,
-    dir: &std::path::Path,
-    def: &DimensionDef,
-    regional: bool,
-) -> Result<Option<[i64; 3]>> {
+fn ground_spawn(st: &AuthorityState, loader: &Loader, regional: bool) -> Result<Option<[i64; 3]>> {
     if !regional {
         return Ok(None);
     }
-    let loader = Loader::open_dim(dir.to_path_buf(), Some(def), true)?;
+    // 出生点搜索可能跨多列，用生成器自己的方块表只开一次存档。
+    let mut store = loader.open_store()?;
     let size = mw_world::CHUNK_SIZE as u8;
     for cx in [0, 1, -1, 2, -2, 4, -4, 8, -8] {
         let column = (-4..=12)
             .rev()
-            .map(|cy| Ok((cy, loader.load(ChunkPos::new(coord(cx), coord(cy), 0))?)))
+            .map(|cy| {
+                let pos = ChunkPos::new(coord(cx), coord(cy), 0);
+                Ok((cy, loader.load_in(&mut store, pos)?))
+            })
             .collect::<Result<Vec<_>>>()?;
         for (x, z) in (0..size)
             .step_by(4)
