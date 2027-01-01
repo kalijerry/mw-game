@@ -2,6 +2,7 @@
 //!
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
+pub mod camera_opt;
 pub mod caps;
 mod capture;
 pub use capture::differing_pixels;

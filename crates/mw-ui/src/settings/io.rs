@@ -41,6 +41,7 @@ impl Settings {
             .map(|d| d.trim().to_owned())
             .filter(|d| !d.is_empty());
         self.lens.clamp();
+        self.camera.clamp();
         if self.shader_pack.is_empty() {
             self.shader_pack = BUILTIN_PACK.to_owned();
         }

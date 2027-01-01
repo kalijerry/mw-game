@@ -235,6 +235,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     if HIT_REUSE && depth >= 1. { discard; }
     if standing.depth > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
+    if g.horizon.w > 0. && (pool > 0. || soaked_ground > 0.) { mirror *= mix(1., cpl_reflect(max(dot(skin.n, v), 0.)), max(pool, soaked_ground)); }
     var c = material_ambient(skin, v, around, mirror, canopy) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;

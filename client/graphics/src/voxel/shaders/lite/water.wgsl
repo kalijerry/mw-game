@@ -97,7 +97,8 @@ fn water(i: Out, c: vec3<f32>, alpha: f32, to: vec3<f32>, visibility: f32) -> ve
     var r = reflect(v, n);
     r.y = abs(r.y);
     let graze = 1. - abs(dot(v, n));
-    let mirror = 0.03 + 0.92 * pow(graze, 4.5);
+    let cpl = cpl_reflect(abs(dot(v, n)));
+    let mirror = (0.03 + 0.92 * pow(graze, 4.5)) * cpl;
     var back = vec3(0.);
     if open > 0. {
         back = sky_glow(r);
@@ -115,7 +116,7 @@ fn water(i: Out, c: vec3<f32>, alpha: f32, to: vec3<f32>, visibility: f32) -> ve
     let glint = pow(max(dot(r, g.sun.xyz), 0.), 1100.) * visibility * day * sun_through() * 1.4;
     let night = 1. - smoothstep(-0.1, 0.05, g.sun.y);
     let moon = pow(max(-dot(r, g.sun.xyz), 0.), 900.) * night * max(1. - g.shadow.w * 1.2, 0.) * 0.6;
-    let sparkle = (vec3(1., 0.86, 0.62) * glint + vec3(0.62, 0.76, 1.) * moon) * open;
+    let sparkle = (vec3(1., 0.86, 0.62) * glint + vec3(0.62, 0.76, 1.) * moon) * open * cpl;
     // 反光盖在水上，水盖在水底上。
     let whole = 1. - (1. - cover) * (1. - mirror);
     let colour = (body * cover * (1. - mirror) + back * mirror) / whole;

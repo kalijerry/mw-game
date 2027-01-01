@@ -13,12 +13,22 @@
 @group(0) @binding(5) var light: texture_2d<f32>; // 叠加的线性光，没有时是黑的
 
 struct Look {
-    bloom: f32,    // 光晕强度，0 关闭
-    adapt: f32,    // 这一帧向新曝光靠多少，1 为立刻到位
-    metering: f32, // 0 时曝光恒为 1
-    film: f32,     // 1 是最高档的写法，见 `film_curve`
-    gain: f32,     // 曝光补偿的倍率，1 为不补偿
-    vignette: f32, // 暗角强度，0 关闭
+    bloom: f32,        // 光晕强度，0 关闭
+    adapt: f32,        // 这一帧向新曝光靠多少，1 为立刻到位
+    metering: f32,     // 0 时曝光恒为 1
+    film: f32,         // 1 是最高档的写法，见 `film_curve`
+    gain: f32,         // 曝光倍率，Auto 含补偿与滤镜，手动含滤镜
+    vignette: f32,     // 暗角强度，0 关闭
+    camera_mode: f32,  // 0 Auto, 1 M, 2 P, 3 A, 4 S
+    meter_flags: f32,  // 低 4 位测光模式，16 直方图，32 自动 ISO
+    aperture: f32,     // 光圈 f 值
+    shutter: f32,      // 快门秒
+    iso: f32,          // 感光度
+    auto_iso_max: f32, // 自动 ISO 上限
+    min_shutter: f32,  // 最低快门秒
+    ev_comp: f32,      // 曝光补偿（档）
+    nd_cpl_stops: f32, // 滤镜减光（档）
+    pad0: f32,
 }
 
 override to_linear: bool = false;
@@ -127,21 +137,34 @@ fn bright(c: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn meter(i: Out) -> @location(0) vec4<f32> {
-    var level = 0.;
-    var weight = 0.;
-    for (var y = 0; y < 8; y++) {
-        for (var x = 0; x < 8; x++) {
-            let uv = (vec2(f32(x), f32(y)) + 0.5) / 8.;
-            // 画面中间更要紧。
-            let w = 1.2 - length(uv - 0.5);
-            level += textureSampleLevel(image, smooth_sampler, uv, 0.).a * w;
-            weight += w;
+    if look.camera_mode < 0.5 && look.meter_flags < 0.5 {
+        var level = 0.;
+        var weight = 0.;
+        for (var y = 0; y < 8; y++) {
+            for (var x = 0; x < 8; x++) {
+                let uv = (vec2(f32(x), f32(y)) + 0.5) / 8.;
+                // 画面中间更要紧。
+                let w = 1.2 - length(uv - 0.5);
+                level += textureSampleLevel(image, smooth_sampler, uv, 0.).a * w;
+                weight += w;
+            }
         }
+        let average = exp2(level / weight);
+        var wanted = clamp(pow(MIDDLE / average, RECOVER), DARKEST, LIGHTEST);
+        if film() { wanted = clamp(pow(FILM_MIDDLE / average, FILM_RECOVER), FILM_DARKEST, FILM_LIGHTEST); }
+        return vec4(mix(1., wanted, look.metering), 0., 0., look.adapt);
     }
-    let average = exp2(level / weight);
-    var wanted = clamp(pow(MIDDLE / average, RECOVER), DARKEST, LIGHTEST);
-    if film() { wanted = clamp(pow(FILM_MIDDLE / average, FILM_RECOVER), FILM_DARKEST, FILM_LIGHTEST); }
-    return vec4(mix(1., wanted, look.metering), 0., 0., look.adapt);
+    let flags = u32(look.meter_flags + 0.5);
+    let cam_mode = u32(look.camera_mode + 0.5);
+    let average = meter_average(flags & 15u, (flags & 16u) != 0u);
+    if cam_mode == 0u {
+        var wanted = clamp(pow(MIDDLE / average, RECOVER), DARKEST, LIGHTEST);
+        if film() { wanted = clamp(pow(FILM_MIDDLE / average, FILM_RECOVER), FILM_DARKEST, FILM_LIGHTEST); }
+        return vec4(mix(1., wanted, look.metering), 0., 0., look.adapt);
+    }
+    let auto_iso = (flags & 32u) != 0u;
+    let adapt = select(look.adapt, 1., cam_mode == 1u && !auto_iso);
+    return vec4(solve_camera(average, cam_mode, auto_iso), 0., 0., adapt);
 }
 
 @fragment fn finish(i: Out) -> @location(0) vec4<f32> {

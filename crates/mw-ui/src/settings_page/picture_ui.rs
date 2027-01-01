@@ -27,6 +27,7 @@ fn value_text(pic: Pic, s: &Settings) -> String {
         Knob::Exposure => format!("{v:+.2} EV"),
         Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
         Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
+        Knob::Camera(c) => super::picture_camera::value_text(c, s),
         _ => format!("{}%", (v * 100.0).round()),
     }
 }

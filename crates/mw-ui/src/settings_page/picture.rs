@@ -14,6 +14,8 @@ pub enum Sub {
     Lens,
     /// 第六档「影视」及四轴扩展入口。
     Cinema,
+    /// 物理相机曝光三角、测光与滤镜。
+    Camera,
 }
 
 /// 分组还原的范围。
@@ -25,6 +27,8 @@ pub enum Group {
     Light,
     /// 全部镜头项。
     Lens,
+    /// 全部物理相机项。
+    Camera,
 }
 
 /// 镜头控件。
@@ -48,6 +52,8 @@ pub enum Knob {
     Blur,
     /// 眩光类各项。
     Optics(LensItem),
+    /// 物理相机控件。
+    Camera(super::picture_camera::CameraKnob),
 }
 
 /// 子页控件与入口。
@@ -180,6 +186,7 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
             Some("picture.lock.comfort")
         }
         Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),
+        Pic::Knob(Knob::Camera(c)) => super::picture_camera::lock_key(c, s),
         Pic::Apply | Pic::Undo if !state.dirty(s) => Some("picture.lock.clean"),
         _ => None,
     }

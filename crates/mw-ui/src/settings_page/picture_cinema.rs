@@ -12,6 +12,7 @@ use crate::settings::Field;
 #[allow(dead_code)]
 pub(super) const EXTRA_SUBS: &[Sub] = &[
     // 主题子页入口按名称排序插在此处。
+    Sub::Camera,
     Sub::Cinema,
 ];
 
@@ -25,6 +26,7 @@ pub(super) const CINEMA_CELLS: &[Cell] = &[
     Cell::Pic(Pic::Open(Sub::Quality)),
     Cell::Pic(Pic::Open(Sub::Lens)),
     // 后续子单（#7202–#7217）的入口或控件按名称排序插在此处。
+    Cell::Pic(Pic::Open(Sub::Camera)),
 ];
 
 /// 插在「影视」子页或扩展控件前面的分区标题键（勿匹配主画面页已有的入口，避免影响主画面页分节）。
@@ -36,6 +38,7 @@ pub(super) const fn header(pic: Pic) -> Option<&'static str> {
 /// 「影视」子页与扩展入口在语言表里的控件名；不是这里管的返回 `None`。
 pub(super) const fn name(pic: Pic) -> Option<&'static str> {
     match pic {
+        Pic::Open(Sub::Camera) => Some("open_camera"),
         Pic::Open(Sub::Cinema) => Some("open_cinema"),
         _ => None,
     }

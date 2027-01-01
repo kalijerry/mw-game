@@ -192,6 +192,8 @@ pub struct VoxelRenderer {
     shadow_on: bool,
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
     pub hand_lamp: [f64; 4],
+    /// 圆偏振镜参数：`0.0` 为关闭，`1.0..=2.0` 为 `1.0 + sin²(θ)`，经 `g.horizon.w` 传给水与湿地着色器。
+    polarizer: f32,
     local_lights: Vec<lighting::LocalLight>,
     held_lights: Vec<lighting::LocalLight>,
     moving_lights: Vec<lighting::LocalLight>,

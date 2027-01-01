@@ -7,7 +7,7 @@ fn every_shader_the_renderer_builds_is_valid() {
     let mut all: Vec<(String, String)> = [
         ("scene", include_str!("scene.wgsl")),
         ("blit", include_str!("blit.wgsl")),
-        ("post", include_str!("post.wgsl")),
+        ("post", crate::post::SOURCE),
         ("post/blur", include_str!("post/blur.wgsl")),
         (
             "glass_backdrop/blur",

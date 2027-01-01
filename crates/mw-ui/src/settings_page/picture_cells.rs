@@ -64,6 +64,7 @@ impl Sub {
             Self::Quality => QUALITY_CELLS,
             Self::Lens => LENS_CELLS,
             Self::Cinema => super::picture_cinema::CINEMA_CELLS,
+            Self::Camera => super::picture_camera::CAMERA_CELLS,
         }
     }
 }
@@ -72,6 +73,9 @@ impl Pic {
     /// 插在这个控件前面的分区标题键。
     pub(super) const fn header(self) -> Option<&'static str> {
         if let Some(key) = super::picture_cinema::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_camera::header(self) {
             return Some(key);
         }
         match self {
@@ -94,12 +98,14 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Quality) => "open_quality",
         Pic::Open(Sub::Lens) => "open_lens",
         Pic::Open(Sub::Cinema) => "open_cinema",
+        Pic::Open(Sub::Camera) => "open_camera",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",
         Pic::Reset(Group::Surface) => "reset_surface",
         Pic::Reset(Group::Light) => "reset_light",
         Pic::Reset(Group::Lens) => "reset_lens",
+        Pic::Reset(Group::Camera) => "reset_camera",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
             QualityItem::CloudsFog => "clouds_fog",
@@ -130,6 +136,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
                 LensItem::HazeGlare => "haze_glare",
                 LensItem::PointSpread => "point_spread",
             },
+            Knob::Camera(c) => super::picture_camera::name(c),
         },
     }
 }

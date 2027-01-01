@@ -21,6 +21,10 @@ const PREPARE: [&str; 4] = [
 ];
 
 impl VoxelRenderer {
+    pub(crate) fn set_polarizer(&mut self, value: f32) {
+        self.polarizer = value;
+    }
+
     /// Writes per-frame uniforms and picks all chunks inside the view without truncation.
     /// 剔除用不抖动的矩阵，画面静止时选择结果才能沿用。
     pub(crate) fn prepare(
@@ -83,7 +87,7 @@ impl VoxelRenderer {
                 view.mip_bias,
             ],
             zenith: f(sky.zenith, sky.dusk),
-            horizon: f(sky.horizon, 0.),
+            horizon: f(sky.horizon, self.polarizer),
             light_vp: light[0].to_cols_array(),
             shadow: [
                 f32::from(self.shadow_on),

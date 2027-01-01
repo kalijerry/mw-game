@@ -56,7 +56,7 @@ fn glitter(s: Slope, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
     let c = max(v.y, 0.);
     let seen = 0.5 * c + 0.5 * sqrt(c * c + 0.637 * var_);
     let h2 = h.y * h.y;
-    return p * fresnel(dot(v, h)) / (4. * h2 * h2 * max(seen, 1e-3));
+    return p * fresnel(dot(v, h)) * cpl_reflect(dot(v, h)) / (4. * h2 * h2 * max(seen, 1e-3));
 }
 
 // 细浪里分给小波面的一份，其余仍然抹匀，单个闪点才有大小。

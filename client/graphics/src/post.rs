@@ -41,6 +41,8 @@ pub struct Look {
     pub locked: bool,
     /// 暗角，0 到 1。
     pub vignette: f32,
+    /// 物理相机曝光三角、测光模式、直方图与滤镜。
+    pub camera: crate::camera_opt::CameraExposure,
 }
 
 impl Default for Look {
@@ -52,6 +54,7 @@ impl Default for Look {
             exposure: 0.,
             locked: false,
             vignette: 0.,
+            camera: crate::camera_opt::CameraExposure::default(),
         }
     }
 }
@@ -85,9 +88,17 @@ pub struct Post {
     pub(crate) blur: Option<blur::Blur>,
 }
 
+pub(crate) const SOURCE: &str = concat!(
+    include_str!("post.wgsl"),
+    include_str!("post/camera_meter.wgsl")
+);
+
 impl Post {
     pub fn new(device: &Device, queue: &Queue, window: TextureFormat) -> Self {
-        let module = device.create_shader_module(include_wgsl!("post.wgsl"));
+        let module = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("post"),
+            source: ShaderSource::Wgsl(SOURCE.into()),
+        });
         let layout = layout(device);
         let pipelines = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some("post"),
@@ -152,7 +163,7 @@ impl Post {
             }),
             look: device.create_buffer(&BufferDescriptor {
                 label: Some("look"),
-                size: 32,
+                size: 64,
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),

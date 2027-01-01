@@ -18,6 +18,7 @@ mod layout;
 mod minimap_rows;
 mod nav;
 mod picture;
+mod picture_camera;
 mod picture_cells;
 mod picture_cinema;
 mod picture_run;
@@ -29,6 +30,8 @@ mod segmented;
 mod tabs;
 
 #[cfg(test)]
+mod picture_camera_tests;
+#[cfg(test)]
 mod picture_cinema_tests;
 #[cfg(test)]
 mod picture_tests;
@@ -39,6 +42,8 @@ use layout::{build_rows, geometry, is_audio_tab, label, FormRow, Geometry, BAR_W
 #[cfg(test)]
 use picture::{Group, ItemLock};
 pub use picture::{Knob, Pic, Sub};
+#[cfg(test)]
+use picture_camera::CameraKnob;
 pub use tabs::{Cell, TABS};
 
 /// 设置页中的一个实际条目：静态控件或声音页动态列出的输出设备选项。
