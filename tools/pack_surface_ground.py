@@ -73,7 +73,7 @@ def soil(depth, smooth, wet=0.0):
     return kind
 
 
-def ripples(depth, smooth, glint=6):
+def ripples(depth, smooth, glint=6, shine=200):
     """Wind ripples of sand, two to a block, bent so that they do not look ruled. The slope is spread over
     many tiny steps: the renderer draws the wall of every step, and a tall one would show as a line."""
     def kind(tile):
@@ -83,12 +83,12 @@ def ripples(depth, smooth, glint=6):
         def pixel(x, y):
             bend = 5 * vnoise_f(x * k, y * k, 941, 8) + 2 * vnoise_f(x * k, y * k, 942, 4)
             crest = 0.5 + 0.5 * math.sin((y * k + bend) * math.tau / 8)
-            return 200 if shiny(x, y) else smooth + 20 * crest, 0, 0, FACE - depth * (1 - crest)
+            return shine if shiny(x, y) else smooth + 20 * crest, 0, 0, FACE - depth * (1 - crest)
         return art.paint(pixel)
     return kind
 
 
-def drifts(depth, smooth, glint=9):
+def drifts(depth, smooth, glint=9, shine=220):
     """Soft mounds of snow, or the uneven cast of concrete."""
     def kind(tile):
         art, k = Art(tile), 16 / tile.width
@@ -97,7 +97,7 @@ def drifts(depth, smooth, glint=9):
         def pixel(x, y):
             v = 0.75 * vnoise_f(x * k, y * k, 947, 4) + 0.25 * vnoise_f(x * k, y * k, 948, 2)
             up = max(0, min(1, v * 1.6 - 0.3))
-            return 220 if shiny(x, y) else smooth + 24 * up, 0, 0, FACE - depth * (1 - up)
+            return shine if shiny(x, y) else smooth + 24 * up, 0, 0, FACE - depth * (1 - up)
         return art.paint(pixel)
     return kind
 
