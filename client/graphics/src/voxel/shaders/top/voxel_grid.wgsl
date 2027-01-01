@@ -19,3 +19,17 @@ fn grid_uv(p: vec3<f32>, face: u32) -> vec2<f32> {
         default: { return p.xz; }
     }
 }
+
+// 远景不再采样单格贴图或细小盒子，用材质的平均色避免远处闪烁。
+fn distant_hit(cell: u32, v: vec3<i32>, side: vec3<f32>, hit: vec3<f32>, visibility: bool, miss: Met) -> Met {
+    let id = cell & 0xffffu;
+    if id == 0u { return miss; }
+    let m = grid_materials[id].x;
+    let glow = (m >> 24u) & 15u;
+    if visibility && glow != 0u { return miss; }
+    return Met(MET_BLOCK, v, side, hit, unpack4x8unorm(m).rgb, glow, f32(m >> 28u) / 15., miss.unsure);
+}
+
+fn same_subbrick(v: vec3<i32>, lamp: vec3<i32>) -> bool {
+    return all(((v ^ lamp) & vec3(-2)) == vec3(0));
+}

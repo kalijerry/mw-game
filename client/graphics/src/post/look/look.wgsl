@@ -1,6 +1,6 @@
 // 单遍合成增强：复用已有光晕金字塔（绝不叠两遍泛光）与曝光贴图，
 // 依次执行雾化泛光、浦肯野暗视偏移、自适应锐化（CAS）、统一色调映射（SDR/HDR）、
-// 9 项 Look 调色、3D `.cube` LUT、亮度加权胶片颗粒与暗角。
+// 映射前后三段调色、9 项 Look 调色、3D `.cube` LUT、输出 CDL、亮度加权胶片颗粒与暗角。
 @group(0) @binding(0) var image: texture_2d<f32>;
 @group(0) @binding(1) var smooth_sampler: sampler;
 @group(0) @binding(2) var<uniform> params: LookParams;
@@ -38,6 +38,7 @@ struct LookParams {
     lut_inv_g: f32,
     lut_inv_b: f32,
     pad7: f32,
+    grade: Grade,
 }
 
 override to_linear: bool = false;
@@ -149,7 +150,9 @@ fn apply_grade(base: vec3<f32>) -> vec3<f32> {
         let wt = -sqrt(amp) * (0.2 * params.cas_sharpness);
         lin = max((lin + (n + s + e + w) * wt) / max(1.0 + 4.0 * wt, 0.25), vec3(0.0));
     }
-    let base_disp = tonemap_display(lin);
+    let mask = u32(params.grade.balance.w);
+    let mapped = tonemap_display(grade_scene(lin, mask));
+    let base_disp = grade_display(mapped, mask);
     var out_c = base_disp;
     if params.look_strength > 0.0 {
         out_c = mix(base_disp, apply_grade(base_disp), params.look_strength);
@@ -163,6 +166,7 @@ fn apply_grade(base: vec3<f32>) -> vec3<f32> {
         let lut_c = textureSampleLevel(lut_tex, smooth_sampler, uvw, 0.0).rgb;
         out_c = mix(out_c, lut_c, params.lut_strength);
     }
+    if (mask & 64u) != 0u { out_c = grade_cdl(out_c); }
     let at = vec2<u32>(i.clip.xy);
     let tri = noise(at, 1u) + noise(at, 2u) - 1.0;
     let dither = select(0.0, tri / 255.0, is_film);

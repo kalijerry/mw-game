@@ -1,6 +1,7 @@
 //! 物理相机设置子页：M/P/A/S 曝光三角、6 种测光与直方图曝光、ND 与圆偏振滤镜。
 
 use super::picture::{Group, Knob, Pic};
+use super::picture_shutter;
 use super::tabs::Cell;
 use crate::i18n::tr;
 use crate::settings::picture::{CameraPrefs, ExposureMode, MeterMode};
@@ -15,6 +16,7 @@ pub enum CameraKnob {
     Aperture,
     /// 快门速度。
     Shutter,
+    Integration,
     /// 感光度 ISO。
     Iso,
     /// 自动 ISO 开关。
@@ -58,6 +60,7 @@ pub(super) const CAMERA_CELLS: &[Cell] = &[
     cam(CameraKnob::NdStops),
     cam(CameraKnob::CplEnabled),
     cam(CameraKnob::CplAngle),
+    cam(CameraKnob::Integration),
 ];
 
 const EXPOSURE_MODES: [ExposureMode; 5] = [
@@ -99,6 +102,7 @@ const BOOL_KEYS: [&str; 2] = ["picture.camera.off", "picture.camera.on"];
 /// 物理相机子页内部的分区标题（不匹配主画面页已有入口）。
 pub(super) const fn header(pic: Pic) -> Option<&'static str> {
     match pic {
+        Pic::Knob(Knob::Camera(CameraKnob::Integration)) => Some("picture.group.shutter"),
         Pic::Knob(Knob::Camera(CameraKnob::ExposureMode)) => Some("picture.group.camera_exposure"),
         Pic::Knob(Knob::Camera(CameraKnob::MeterMode)) => Some("picture.group.camera_metering"),
         Pic::Knob(Knob::Camera(CameraKnob::NdStops)) => Some("picture.group.camera_filters"),
@@ -112,6 +116,7 @@ pub(super) const fn name(k: CameraKnob) -> &'static str {
         CameraKnob::ExposureMode => "camera_mode",
         CameraKnob::Aperture => "camera_aperture",
         CameraKnob::Shutter => "camera_shutter",
+        CameraKnob::Integration => "shutter_mode",
         CameraKnob::Iso => "camera_iso",
         CameraKnob::AutoIso => "camera_auto_iso",
         CameraKnob::AutoIsoMax => "camera_auto_iso_max",
@@ -127,6 +132,7 @@ pub(super) const fn name(k: CameraKnob) -> &'static str {
 /// 控件不可用时的原因键。
 pub(super) const fn lock_key(k: CameraKnob, s: &Settings) -> Option<&'static str> {
     match k {
+        CameraKnob::Integration if s.accessibility.comfort => Some("picture.lock.comfort"),
         CameraKnob::AutoIsoMax if !s.camera.auto_iso => Some("picture.lock.needs_auto_iso"),
         CameraKnob::CplAngle if !s.camera.cpl_enabled => Some("picture.lock.needs_cpl"),
         _ => None,
@@ -140,6 +146,7 @@ pub(super) const fn range(k: CameraKnob) -> Option<(f32, f32, f32)> {
         | CameraKnob::AutoIso
         | CameraKnob::MeterMode
         | CameraKnob::HistogramMetering
+        | CameraKnob::Integration
         | CameraKnob::CplEnabled => None,
         CameraKnob::Aperture => Some((0.0, 5.0, 0.25)),
         CameraKnob::Shutter => Some((-13.0, 5.0, 0.5)),
@@ -185,6 +192,7 @@ pub(super) fn set_knob(k: CameraKnob, v: f32, s: &mut Settings) {
 pub(super) fn choices(k: CameraKnob, s: &Settings) -> Option<(&'static [&'static str], usize)> {
     let prefs = &s.camera;
     match k {
+        CameraKnob::Integration => Some(picture_shutter::choices(prefs.integration)),
         CameraKnob::ExposureMode => Some((
             &EXPOSURE_KEYS,
             EXPOSURE_MODES
@@ -210,6 +218,7 @@ pub(super) fn choices(k: CameraKnob, s: &Settings) -> Option<(&'static [&'static
 pub(super) fn choose(k: CameraKnob, n: usize, s: &mut Settings) {
     let c = &mut s.camera;
     match k {
+        CameraKnob::Integration => c.integration = picture_shutter::mode(n),
         CameraKnob::ExposureMode => c.exposure_mode = EXPOSURE_MODES[n.min(4)],
         CameraKnob::MeterMode => c.meter_mode = METER_MODES[n.min(5)],
         CameraKnob::AutoIso => c.auto_iso = n > 0,

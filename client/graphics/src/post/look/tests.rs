@@ -25,7 +25,7 @@ fn half_from_f32(v: f32) -> u16 {
     }
 }
 
-fn render_rgb(
+pub(in crate::post) fn render_rgb(
     post: &mut Post,
     s: &Screen,
     look: crate::post::Look,

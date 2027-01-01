@@ -163,28 +163,29 @@ impl Post {
                 self.lut_dirty = false;
             }
         }
-        let mut draw_into = |post: &Self, to: &TextureView| match (&post.look_pass, &post.glow) {
-            (Some(pass), Some(glow)) => pass.draw(
-                device,
-                queue,
-                encoder,
-                (
-                    color,
-                    &glow.views[glow.lead],
-                    &post.exposure_view,
-                    light.unwrap_or(&post.blank),
+        let mut draw_into =
+            |post: &mut Self, to: &TextureView| match (&mut post.look_pass, &post.glow) {
+                (Some(pass), Some(glow)) => pass.draw(
+                    device,
+                    queue,
+                    encoder,
+                    (
+                        color,
+                        &glow.views[glow.lead],
+                        &post.exposure_view,
+                        light.unwrap_or(&post.blank),
+                    ),
+                    to,
+                    (
+                        post.last_look.bloom,
+                        post.last_look.film,
+                        post.last_gain,
+                        post.last_look.vignette,
+                    ),
+                    look_ext,
                 ),
-                to,
-                (
-                    post.last_look.bloom,
-                    post.last_look.film,
-                    post.last_gain,
-                    post.last_look.vignette,
-                ),
-                look_ext,
-            ),
-            _ => post.compose(device, encoder, (color, to), light),
-        };
+                _ => post.compose(device, encoder, (color, to), light),
+            };
         if optical.warp_active() {
             if self.warp.is_none() {
                 self.warp = Some(warp::Warp::new(device, self.window));

@@ -1,16 +1,22 @@
 //! `LookPass` 管线与 3D LUT 贴图管理。仅在 [`super::LookSettings::is_neutral`] 为假时按需创建。
 
 use super::{CubeLut, LookSettings};
+use crate::post::grade::{GradeSettings, Uniform};
 use crate::post::parts::fill;
 use wgpu::*;
 
 /// 供 `shader_catalog_tests` 校验的着色器源码。
-pub(crate) const SOURCE: &str = include_str!("look.wgsl");
+pub(crate) const SOURCE: &str = concat!(
+    include_str!("look.wgsl"),
+    include_str!("../grade/grade.wgsl")
+);
+const GRADE_OFFSET: u64 = 112;
 
 pub(crate) struct LookPass {
     layout: BindGroupLayout,
     sampler: Sampler,
     params: Buffer,
+    previous: Option<GradeSettings>,
     pipeline: RenderPipeline,
     lut_view: TextureView,
     lut_domain: ([f32; 3], [f32; 3]),
@@ -116,7 +122,7 @@ impl LookPass {
             }),
             params: device.create_buffer(&BufferDescriptor {
                 label: Some("post_look_params"),
-                size: 112,
+                size: GRADE_OFFSET + size_of::<Uniform>() as u64,
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
@@ -124,6 +130,7 @@ impl LookPass {
             lut_view,
             lut_domain: ([0.0; 3], [1.0; 3]),
             custom_lut: false,
+            previous: None,
         }
     }
 
@@ -145,7 +152,7 @@ impl LookPass {
 
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
-        &self,
+        &mut self,
         device: &Device,
         queue: &Queue,
         encoder: &mut CommandEncoder,
@@ -156,6 +163,14 @@ impl LookPass {
     ) {
         let (bloom, film, gain, vignette) = base;
         let s = settings.clamped();
+        if self.previous != Some(s.grade) {
+            queue.write_buffer(
+                &self.params,
+                GRADE_OFFSET,
+                bytemuck::cast_slice(&s.grade.uniform()),
+            );
+            self.previous = Some(s.grade);
+        }
         let p = s.effective_params();
         let (dmin, dmax) = self.lut_domain;
         let inv = [
@@ -168,7 +183,12 @@ impl LookPass {
             f32::from(u8::from(film)),
             gain,
             vignette.clamp(0.0, 1.0),
-            s.strength,
+            // 单独启用调色台时，九项风格参数若全为恒等值，直接跳过风格混合。
+            if p == super::LookParams::NEUTRAL {
+                0.
+            } else {
+                s.strength
+            },
             s.purkinje,
             s.bloomy_fog,
             s.hdr_mode.as_f32(),

@@ -6,7 +6,8 @@ struct WaveTable {
     lost: array<vec4<f32>, 9>,   // 每一级缩小图里四张图各自丢掉的坡度方差，单个方向
     starts: array<vec4<f32>, 4>, // xy 四张波形图、zw 前两份水底光斑网在渲染原点处走到一张图的哪里
     liquids: vec4<u32>,          // 哪些贴图层是液体，用来认出水的侧面；没有的填最大值
-    iced: vec4<u32>,             // x：视野里透明的面只有冰时为 1
+    flags: vec4<u32>,            // x 只有冰，y 影视水面，z 视差
+    profiles: array<WaterProfile, 3>,
 }
 @group(2) @binding(1) var behind_color: texture_2d<f32>;
 @group(2) @binding(2) var behind_depth: texture_depth_2d;
@@ -28,6 +29,7 @@ const MOON_GLINT = 0.04;
 
 struct Slope {
     at: vec2<f32>,
+    height: f32, // 用于浪尖白沫的长波高度
     rest: f32, // 这次取样看不清的坡度方差，单个方向
 }
 
@@ -36,11 +38,6 @@ struct Slope {
 fn water_of(i: Water) -> vec4<f32> {
     let w = water_at(i.world);
     return vec4(select(w.x, max(w.x, CLEAR_SIDE), abs(i.facing.y) < 0.5), w.yzw);
-}
-
-fn extinct_of(i: Water) -> vec3<f32> {
-    let w = water_of(i);
-    return extinct_in(w.x, tone_of(w.yzw));
 }
 
 // 主光照到水面的辐照度。`main_light` 是白色方块的亮度，乘回圆周率。
@@ -99,14 +96,6 @@ fn grain(at: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
 
-// 一段 `path` 格长的水自己的亮度是 `water_glow` 乘 `filled_in`。
-// 深不见底时有多亮。要查阴影，一个像素算一次就够。
-fn water_glow(i: Water) -> vec3<f32> {
-    let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
-    let w = water_of(i);
-    return deep_glow(w.x, tone_of(w.yzw), lit);
-}
-
 struct WaterSeen {
     @location(0) color: vec4<f32>,
     @location(1) light: vec4<f32>, // 几何贴图的受光那一层，雾要用
@@ -122,7 +111,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     // 以水面朝外的方向为 y 的坐标系，竖直的侧面和水平的水面用同一套算法。
     let up = i.facing;
     let pressed = i.wet == 2u && up.y > 0.5; // 压在冰或玻璃底下的顶面
-    let iced = pressed && wave_table.iced.x != 0u;
+    let iced = pressed && wave_table.flags.x != 0u;
     // 会动的格子可以倾斜，所以要投影到水面里再归一。
     let side = normalize(select(vec3(1., 0., 0.) - up * up.x, vec3(up.z, 0., -up.x), abs(up.y) < 0.5));
     let frame = mat3x3<f32>(side, up, cross(side, up));
@@ -145,10 +134,11 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     // 先从背景里扣掉水面这一段天色，最后再加回来。
     let fade = sky_blend(to);
     let veil = water_veil(fade);
+    let profile = profile_at(i.world, sea, i.flow);
     if v.y <= 0. {
         // 水和冰折射得差不多，从水里看不到这层界面。
         if pressed { discard; }
-        let c = water_from_below(i, frame, to, place, major, minor, veil);
+        let c = water_from_below(i, frame, to, place, major, minor, veil, profile);
         return WaterSeen(vec4(mix(c, fade.rgb, fade.a), 1.), vec4(i.light, 0., 0.));
     }
     // 关掉水面效果时只剩平的、不反光的水体；远处和掠射角按距离自适应降采样，width 会自动放大保住预滤波。
@@ -165,9 +155,14 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let rain = rain_on(i);
     let size = liveliness(i.world.y);
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
-    let calm = select(vec4(STILL), chop(size, sea) * gusts(rain, size, sea), i.wet == 1u);
+    let wind = select(vec4(STILL), chop(size, sea) * gusts(rain, size, sea), i.wet == 1u);
+    let calm = wind_waves(wind, profile, i.wet == 1u);
     var band: WaveBand;
-    if taps > 0 { band = wave_band(width, calm, i.flow); }
+    if taps > 0 { band = wave_band(width, calm, i.flow, profile); }
+    var sample_at = place;
+    var height = 0.;
+    let exposed = wave_table.flags.y != 0u && i.wet == 1u;
+    if exposed { sample_at += crest_offset(place, v, far, width, calm, band); }
     let sun_share = smoothstep(0.35, 0.95, i.light.x);
     let sunny = sun_share > 0. && day.main_light.r + day.main_light.b > 1e-5;
     let spread = light_spread();
@@ -191,9 +186,10 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let tilts = select(2, 4, taps == 1);
     let dither = select(0., speck, taps <= 2);
     for (var k = 0; k < taps; k++) {
-        let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
+        let at = sample_at + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = running(at, width, calm, i.flow, band);
-        if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
+        height += s.height;
+        if rain > 0. { s = pelted(s, i.near.xz + at - sample_at, far, width, rain); }
         leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread, sea); }
         // 看不清的起伏也会把倒影抬高：在几档坡度上各看一次天。
@@ -272,7 +268,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let look_cap = select(select(LOOKS, 2, far >= 24.), 1, iced || far >= 64.);
     let looks = select(clamp(taps, 1, look_cap), 0, below.a > 0.);
     var base: Refraction;
-    if looks > 0 { base = refraction_at(i, v, to, veil); }
+    if looks > 0 { base = refraction_at(i, v, to, veil, profile); }
     for (var k = 0; k < looks; k++) {
         var lean = mean;
         if looks > 1 {
@@ -286,7 +282,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
 
     var c = mix(under, mirrored, shine);
     if !lively { c = plain_water(i, c); }
-    let foam = select(0., froth(mean, width, i.flow), lively);
+    var foam = select(0., froth(mean, width, i.flow), lively);
+    if exposed { foam = broken_crests(profile, height / f32(max(taps, 1)), width, foam, mean); }
     if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {
         let sun_on = sunlit(shadow_place(i.world, up), i.world);

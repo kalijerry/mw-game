@@ -4,6 +4,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use glam::{DVec3, Vec3};
+use mw_graphics::caps::{Item, Level};
 use mw_graphics::grid::{cell, Material, ShapeBox, Tracing, CELLS, LEAFY, SHAPED};
 use mw_graphics::voxel::lighting::{Beam, LocalLight};
 use mw_graphics::voxel::pack::ShaderPack;
@@ -62,6 +63,13 @@ fn renderer() -> Renderer {
     renderer
         .enable_voxels(&tiles, &ShaderPack::builtin_top())
         .unwrap();
+    let coarse = std::env::var_os("MW_RAY_FIXTURE_LOD").is_some();
+    if coarse {
+        let request = renderer
+            .quality_request()
+            .with(Item::VoxelRange, Level::High);
+        renderer.set_quality_request(Some(request));
+    }
     renderer.set_tracing(Tracing {
         rays: 0,
         steps: 96,
@@ -87,6 +95,9 @@ fn renderer() -> Renderer {
         ..Default::default()
     };
     let mut grid = renderer.grid_writer().unwrap();
+    if coarse {
+        assert_ne!(grid.range().outer, 0, "离屏设备无法启用粗砖");
+    }
     grid.set_shaped_materials(
         vec![
             Material::default(),
