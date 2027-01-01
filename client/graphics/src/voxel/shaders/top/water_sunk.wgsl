@@ -13,9 +13,8 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
     let surface = planar.sunk.x;
     let light = planar.sunk.yz;
     let here = water_at(g.eye_time.xyz);
-    let sea = here.x;
-    let tone = tone_of(here.yzw);
-    let extinct = extinct_in(sea, tone);
+    let medium = water_medium(here, profile_at(g.eye_time.xyz, here.x, vec2(0.)));
+    let extinct = medium.extinct;
     // 没有画出水面的地方（加载范围之外）也只算到水面为止。
     var path = min(far, 160.);
     if dir.y > 1e-3 { path = min(path, (surface - g.eye_time.y) / dir.y); }
@@ -54,5 +53,5 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
     let rest = exp(-extinct * reach) - exp(-extinct * path);
     let low = max(surface - (g.eye_time.y + dir.y * reach), 0.);
     glow += rest / extinct * (around + sun * 0.8) * exp(-extinct * low);
-    return vec4(seen * exp(-extinct * path) + scatter_in(sea, tone) * glow, 1.);
+    return vec4(seen * exp(-extinct * path) + medium.scatter * glow, 1.);
 }

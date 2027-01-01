@@ -26,6 +26,7 @@ mod picture_optics;
 mod picture_run;
 mod picture_ui;
 mod picture_values;
+mod picture_water;
 mod preview;
 mod sections;
 mod segmented;

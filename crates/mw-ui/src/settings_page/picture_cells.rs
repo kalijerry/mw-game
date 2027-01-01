@@ -67,6 +67,7 @@ impl Sub {
             Self::Camera => super::picture_camera::CAMERA_CELLS,
             Self::Look => super::picture_look::LOOK_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
+            Self::Water => super::picture_water::WATER_CELLS,
         }
     }
 }
@@ -84,6 +85,9 @@ impl Pic {
             return Some(key);
         }
         if let Some(key) = super::picture_optics::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_water::header(self) {
             return Some(key);
         }
         match self {
@@ -109,6 +113,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Camera) => "open_camera",
         Pic::Open(Sub::Look) => "open_look",
         Pic::Open(Sub::Optics) => "open_optics",
+        Pic::Open(Sub::Water) => "open_water",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",
@@ -118,6 +123,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Camera) => "reset_camera",
         Pic::Reset(Group::Look) => "reset_look",
         Pic::Reset(Group::Optics) => "reset_optics",
+        Pic::Reset(Group::Water) => "reset_water",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
             QualityItem::CloudsFog => "clouds_fog",
@@ -151,6 +157,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
             Knob::Camera(c) => super::picture_camera::name(c),
             Knob::Look(l) => super::picture_look::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
+            Knob::Water(w) => super::picture_water::name(w),
         },
     }
 }
