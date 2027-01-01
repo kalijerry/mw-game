@@ -67,6 +67,7 @@ impl Sub {
             Self::Cinema => super::picture_cinema::CINEMA_CELLS,
             Self::Camera => super::picture_camera::CAMERA_CELLS,
             Self::Clouds => super::picture_clouds::CLOUDS_CELLS,
+            Self::Gi => super::picture_gi::CELLS,
             Self::Grade => super::picture_grade::CELLS,
             Self::Look => super::picture_look::LOOK_CELLS,
             Self::Materials => super::picture_materials::MATERIALS_CELLS,
@@ -88,6 +89,9 @@ impl Pic {
             return Some(key);
         }
         if let Some(key) = super::picture_camera::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_gi::header(self) {
             return Some(key);
         }
         if let Some(key) = super::picture_materials::header(self) {
@@ -128,6 +132,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Cinema) => "open_cinema",
         Pic::Open(Sub::Camera) => "open_camera",
         Pic::Open(Sub::Clouds) => "open_clouds",
+        Pic::Open(Sub::Gi) => "open_gi",
         Pic::Open(Sub::Grade) => "open_grade",
         Pic::Open(Sub::Look) => "open_look",
         Pic::Open(Sub::Materials) => "open_materials",
@@ -135,6 +140,8 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Sky) => "open_sky",
         Pic::Open(Sub::Tape) => "open_tape",
         Pic::Open(Sub::Water) => "open_water",
+        Pic::Tabs => "pages",
+        Pic::Compare => "compare",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",
@@ -143,6 +150,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Lens) => "reset_lens",
         Pic::Reset(Group::Camera) => "reset_camera",
         Pic::Reset(Group::Clouds) => "reset_clouds",
+        Pic::Reset(Group::Gi) => "reset_gi",
         Pic::Reset(Group::Grade) => "reset_grade",
         Pic::Reset(Group::Look) => "reset_look",
         Pic::Reset(Group::Materials) => "reset_materials",
@@ -183,6 +191,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
             },
             Knob::Camera(c) => super::picture_camera::name(c),
             Knob::Clouds(l) => super::picture_clouds::name(l),
+            Knob::Gi(k) => super::picture_gi::name(k),
             Knob::Grade(g) => g.name,
             Knob::Look(l) => super::picture_look::name(l),
             Knob::Materials(l) => super::picture_materials::name(l),

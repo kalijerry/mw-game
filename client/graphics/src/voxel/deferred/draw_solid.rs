@@ -49,6 +49,7 @@ impl VoxelRenderer {
             light,
             material,
             daylight: self.daylight()?,
+            gi: self.gi_sampling(),
             grid,
             sky_mirror: &self.shadow.as_ref()?.clouds.mirror()?.whole,
         })

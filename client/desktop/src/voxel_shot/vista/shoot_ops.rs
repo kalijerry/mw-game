@@ -90,7 +90,7 @@ pub fn shoot(
         let clouds = std::env::var("MW_CLOUDS").ok().and_then(|v| v.parse().ok());
         voxels.set_cloud_clock(clouds.unwrap_or(at.clouds), true);
         if let Some(sky) = voxels.sky_override.as_mut() {
-            let [dust, heaps, veils] = at.mood;
+            let [dust, heaps, veils] = super::take::mood().unwrap_or(at.mood);
             sky.mood = Mood {
                 dust,
                 heaps,

@@ -3,6 +3,7 @@ use super::Space;
 use crate::voxel::arena::Arena;
 use crate::voxel::batch::{self, BatchPlan};
 use crate::voxel::chunk_store::release;
+use crate::voxel::upload_trace::UploadTrace;
 use crate::voxel::VoxelRenderer;
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::{ChunkMesh, Placement, RingBend, SpaceId};
@@ -108,7 +109,7 @@ impl VoxelRenderer {
                 old_clear = usize::from(old.translucent.is_some());
                 release([&mut self.arena, &mut self.translucent_arena], old);
             }
-            let chunk = self.store(device, m);
+            let chunk = self.store(device, m, &mut UploadTrace::default());
             let new_clear = usize::from(chunk.translucent.is_some());
             if let Some(space) = self.spaces.all.get_mut(&id) {
                 space.translucent_chunks = space.translucent_chunks - old_clear + new_clear;

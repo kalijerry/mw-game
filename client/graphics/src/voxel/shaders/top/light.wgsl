@@ -1,32 +1,3 @@
-// 最高档第二步：按几何贴图给每个像素打一次光，写线性亮度。
-@group(1) @binding(0) var albedo_map: texture_2d<f32>;
-@group(1) @binding(1) var shape_map: texture_2d<f32>;
-@group(1) @binding(2) var light_map: texture_2d<f32>;
-@group(1) @binding(3) var material_map: texture_2d<f32>;
-@group(1) @binding(4) var depth_map: texture_depth_2d;
-
-// 从相机出发、不带世界坐标的镜头参数：离世界原点很远时也不丢精度。
-struct Lens {
-    corner: vec4<f32>, // 画面左上角方向，沿视线前进一格时的位移
-    right: vec4<f32>,  // 横穿整幅画面的位移
-    down: vec4<f32>,
-    planes: vec4<f32>, // xy 近远裁剪面，z 倒影中真实视点高出多少（平时为 0），w 有间接光输入时为 1
-}
-@group(0) @binding(1) var<uniform> lens: Lens;
-
-// 像素看到的点，相对相机。
-fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
-    return eye_ray(uv) * ahead_of(depth);
-}
-
-fn eye_ray(uv: vec2<f32>) -> vec3<f32> {
-    return lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y;
-}
-
-// 深度换算成沿视线方向的格数。
-fn ahead_of(depth: f32) -> f32 {
-    return lens.planes.x * lens.planes.y / (lens.planes.y - depth * (lens.planes.y - lens.planes.x));
-}
 
 // 深度取 1：深度测试只放过画了东西的像素。
 @vertex fn light_vs(@builtin(vertex_index) k: u32) -> @builtin(position) vec4<f32> {
@@ -53,10 +24,6 @@ const REED_LOW = 2.2;
 const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
-// 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
-const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
-// 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
-const SLOPE_AHEAD = 1.5;
 // 天边烧红时四面都是红霞，背阴处的光乘上它。
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
 const NIGHT_LEAF = vec3(0.34, 0.42, 0.50); // 月光下草叶的颜色和亮度
@@ -127,15 +94,6 @@ fn filmed(at: vec3<f32>) -> f32 {
     return mix(0.12, 1.6, smoothstep(0.42, 0.58, low)) * sun_share;
 }
 
-// 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；
-// 高到云里，脚下也没有地面能反光。
-fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
-    let part = day.cloud.w * (1. - under_clouds()) * sky * sky * (1. - abs(face.y))
-        * (1. - smoothstep(CLOUD_LOW - 80., CLOUD_LOW - 20., p.y));
-    if part <= 0.01 { return vec3(0.); }
-    return day.main_light.rgb * ground_shade(p) * SLOPE_BOUNCE * (part * air_unshaded(p + face * SLOPE_AHEAD));
-}
-
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     sun_pixel = at.xy;
     let p = vec2<i32>(at.xy);
@@ -198,7 +156,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
                 let up = max(face.y, 0.);
                 untraced = sky * mix(0.5, 1., up) + day.main_light.rgb * EARTH * (max(g.sun.y, 0.) * GROUND_GLOW * (0.65 - 0.35 * face.y));
             }
-            from_sky = untraced * lit.x * lit.x * (1. - traced.a);
+            from_sky = untraced * sky_reach(lit.x) * (1. - traced.a);
         }
         if traced.a > 0. {
             let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
@@ -207,13 +165,15 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     // 顶点带来的遮蔽只有四级、只管一格；光追算过大处以后它只留一半，近处交给逐像素的。
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
+    // 增强模式下开关探针不改变直射和反射采用的顶点遮蔽。
+    if g.origin.y != 0 { ao = sqrt(shape.z); }
     // 接触遮蔽只会取较暗的一项，到下限后再采样也不会变暗。
-    if lit.w <= 0. && ao > CONTACT_LEAST { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
+    if lit.w <= 0. && ao > CONTACT_LEAST { ao = min(ao, gi_contact(to, v, face, ahead, at.xy)); }
     let canopy = canopied(skin);
+    ao = airy(ao, lit.x);
     if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
-    var crown = 1.;
-    var canopy_leak = vec3(0.);
+    var crown = 1.; var canopy_leak = vec3(0.);
     if canopy > 0. {
         crown = mix(1., crowned(face, to), canopy);
         canopy_leak = max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao * crown);
@@ -243,10 +203,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     var c = material_ambient(skin, v, around, mirror, canopy) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
-    var visibility = 0.;
-    if sun.r + sun.b > 1e-5 && (face_sun > 0. || lit.w > 0.) {
-        visibility = sunlit(shadow_place(world, face), world);
-    }
+    let incident = pool_sun(world, face, face_sun, sun, lit.w);
+    let visibility = incident.w;
     // 保留半影里的原始权重。完全挡住的直射光不用再查云影、彩玻璃或算材质。
     if visibility > 0. {
         let beam = dusk_beam(sun) * visibility * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
@@ -254,7 +212,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;
         if lens.planes.z != 0. { plain.rough = max(plain.rough, 0.86 * (1. - skin.metal)); }
-        var direct = material_direct(plain, v, g.sun.xyz, beam);
+        var direct = material_direct(plain, v, incident.xyz, beam);
         // 夜里曝光高，干石头的月光反射有上限，积水和金属可以更亮。
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         if dull > 0. { direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull); }
@@ -289,6 +247,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;
+    if wet_on(WET_POOLS) { c += skin.albedo * ao * puddle_bounce(world, face, length(to)); }
     if near.area.w > 0. {
         c += local_lights(skin, v, to, face) * ao;
     }

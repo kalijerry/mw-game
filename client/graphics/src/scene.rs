@@ -69,6 +69,7 @@ impl Renderer {
             }
         }
         self.draw_peek(encoder, target, lens.far);
+        self.draw_histogram(encoder, target);
         if let Some(v) = &mut self.voxel {
             v.finish_frame();
         }
@@ -83,7 +84,8 @@ impl Renderer {
             voxels: self.voxel.as_ref().map(|v| v.recipe()),
         };
         let offscreen = s.present_mode().is_none();
-        self.stage.keep_scene = self.voxel.as_ref().is_some_and(|v| v.reads_scene());
+        self.stage.keep_scene =
+            self.photo.enabled || self.voxel.as_ref().is_some_and(|v| v.reads_scene());
         let ready = self
             .stage
             .advance(&s.device, &s.queue, &s.upscalers, recipe, offscreen);

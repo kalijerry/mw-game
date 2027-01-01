@@ -99,3 +99,56 @@ fn headless_menu_switches_to_cinema_and_compiles_on_renderer() {
     let (voxels, _) = gpu.voxels().expect("体素渲染器");
     assert_eq!(voxels.tier(), Tier::Cinema, "影视档编译失败会退档");
 }
+
+/// 主菜单用键盘进入设置，分页用方向键，子页入口按实际显示的标题点击。
+pub(super) fn step_first(from: &Settings, page: usize, topic: &str) -> Settings {
+    use mw_ui::{DrawCmd, DrawList};
+    let mut menu = open_settings_with_keyboard(from);
+    for (key, n) in [
+        (Key::Down, 10),
+        (Key::Enter, 1),
+        (Key::Down, 1),
+        (Key::Right, page),
+    ] {
+        for _ in 0..n {
+            menu.event(&UiEvent::Key(key));
+        }
+    }
+    let title = mw_ui::i18n::tr(&format!("picture.name.open_{topic}"));
+    let y = (0..16)
+        .find_map(|_| {
+            let mut list = DrawList::default();
+            menu.draw(&mut list);
+            let row = list.cmds.iter().find_map(|cmd| match cmd {
+                DrawCmd::Text { y, text, .. } if text.starts_with(&title) && *y < 560. => Some(*y),
+                _ => None,
+            });
+            if row.is_none() {
+                menu.event(&UiEvent::Key(Key::Down));
+            }
+            row
+        })
+        .unwrap_or_else(|| panic!("找不到画面入口 {title}"));
+    menu.event(&UiEvent::Move {
+        x: 220.,
+        y: y + 24.,
+    });
+    menu.event(&UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    });
+    menu.event(&UiEvent::Release {
+        button: Button::Left,
+    });
+    // 跳过返回、重置、应用和撤销。
+    for _ in 0..4 {
+        menu.event(&UiEvent::Key(Key::Down));
+    }
+    menu.event(&UiEvent::Key(Key::Right))
+        .into_iter()
+        .find_map(|act| match act {
+            UiAction::SettingsChanged(next) => Some(*next),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("{title} 未返回画面调整"))
+}

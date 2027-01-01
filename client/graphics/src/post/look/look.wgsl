@@ -43,10 +43,10 @@ struct LookParams {
 
 override to_linear: bool = false;
 
-const CURVE_A = 1.6;
-const CURVE_AD = 1.552;
-const CURVE_B = 1.091526;
-const CURVE_C = 0.338808;
+const CURVE_A = 1.42;
+const CURVE_AD = 1.3774;
+const CURVE_B = 1.066127;
+const CURVE_C = 0.464672;
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
 

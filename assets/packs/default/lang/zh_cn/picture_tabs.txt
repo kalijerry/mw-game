@@ -1,0 +1,13 @@
+picture.page.quality = 画质
+picture.page.camera = 相机与光学
+picture.page.look = 风格调色
+picture.page.tape = 复古滤镜
+picture.name.pages = 画面分页
+picture.desc.pages = 切换画质、物理相机与光学镜头、风格与调色、复古滤镜。切页保留本次调整。
+picture.name.compare = 前后对比
+picture.desc.compare = 在上次应用前后或本次调整前后切换。当前显示的一组设置会保留。
+picture.name.photo_histogram = 拍照亮度直方图
+picture.desc.photo_histogram = 在右上角显示场景亮度。左暗右亮，每格半挡，不影响自动测光。
+picture.photo.off = 关闭
+picture.photo.unavailable = 不可用
+picture.photo.values = 选择 {selected} · 生效 {effective}　{desc}

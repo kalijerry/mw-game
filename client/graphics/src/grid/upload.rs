@@ -137,6 +137,7 @@ impl VoxelGrid {
         uploads.packed_next.resize(end, [0; 4]);
         let next = uploads.packed_next.as_flattened();
         if let Some(diff) = changed_span(uploads.packed.as_flattened(), next) {
+            self.lighting_revision = self.lighting_revision.wrapping_add(1);
             uploads
                 .stats
                 .write(queue, &self.materials, diff.start, &next[diff]);
@@ -194,6 +195,10 @@ impl VoxelGrid {
                 bricks.update(at, cells, |first, words| {
                     stats.write(queue, buffer, first, words);
                 });
+            }
+            // 仅实际改写已驻留格子时清除间接光历史。光级变化也算，不要求遮挡改变。
+            if already_loaded {
+                self.lighting_revision = self.lighting_revision.wrapping_add(1);
             }
             if self.ray_lamps.is_some() && !ray_changed {
                 ray_changed = crate::ray_lamps::occlusion_changed(old, new);

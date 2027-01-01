@@ -73,12 +73,17 @@ impl Mist {
         risen * (1. - smooth(0.45, 0.9, height)) * smooth(-0.2, 0.2, east)
     }
 
+    /// 这一刻空气里看得出几成尘。尘是给晚霞配的，太阳高时大半不显，白天的天是清爽的蓝。
+    pub fn dust(sky: &SkyState) -> f32 {
+        sky.mood.dust * (1. - 0.75 * smooth(0.15, 0.45, sky.sun_dir[1]))
+    }
+
     /// 物理大气下日光不另染金；晴天到处都有的那层随尘加浓，全阴时与 [`Self::of`] 一样。
     pub fn of_air(sky: &SkyState, model: AirModel) -> Self {
         let mut made = Self::of(sky);
         if model == AirModel::Physical {
             let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
-            let dry = 0.0005 + 0.0006 * sky.mood.dust;
+            let dry = 0.0005 + 0.0006 * Self::dust(sky);
             made.even = dry + (0.0004 - dry) * wet + 0.0016 * wet + 0.0012 * storm;
             made.gold = 0.;
         }

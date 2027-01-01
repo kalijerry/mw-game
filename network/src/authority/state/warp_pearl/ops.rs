@@ -14,7 +14,6 @@ use mw_world::{BlockPos, ChunkPos, TicketSource};
 
 impl AuthorityState {
     /// 远程一键召回：触发指定格或其正下方柱内的静滞珍珠（如活板门闭合信号联动）。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn recall_stasis_pearls_at(
         &mut self,
         trigger: BlockPos,

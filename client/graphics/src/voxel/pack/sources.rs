@@ -91,11 +91,13 @@ macro_rules! layered_with {
             "../shaders/top/reflection_history.wgsl",
             "../shaders/top/indirect.wgsl",
             "../shaders/top/contact.wgsl",
+            "../shaders/top/gi_contact.wgsl",
             "../shaders/top/clear.wgsl",
             "../shaders/top/solid.wgsl",
             "../shaders/top/cast.wgsl",
             "../shaders/top/creature.wgsl",
             "../shaders/top/leafage.wgsl",
+            "../shaders/top/puddle_bounce.wgsl",
             "../shaders/top/puddles.wgsl",
             "../shaders/top/flame.wgsl",
             "../shaders/top/panel_light.wgsl",
@@ -105,6 +107,7 @@ macro_rules! layered_with {
             "../shaders/top/lamp_movers.wgsl",
             "../shaders/top/lamp_visibility.wgsl",
             "../shaders/top/local_lights.wgsl",
+            "../shaders/top/gi_depth.wgsl",
             "../shaders/top/light.wgsl",
             "../shaders/top/water_body.wgsl",
             "../shaders/top/water.wgsl",
@@ -135,6 +138,7 @@ macro_rules! layered_with {
             "../shaders/top/air_clouds.wgsl",
             "../shaders/top/air_stained_beams.wgsl",
             "../shaders/top/water_caustic.wgsl",
+            "../shaders/top/water_caustic_rt.wgsl",
             "../shaders/top/water_sunk.wgsl"
         )
     };

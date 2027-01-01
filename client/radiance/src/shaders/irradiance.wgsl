@@ -72,7 +72,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         }
         if (old != NONE) {
             // 这一帧没有射线落到这个朝向时沿用旧值。
-            let keep = select(1.0, kept(frames, STEADY), sum[f].a > 0.0);
+            var keep = select(1.0, kept(frames, STEADY), sum[f].a > 0.0);
+            if u.gi.x > 0u && frames == 1.0 { keep = 0.; }
             light = mix(light, was[old * 6u + f].rgb, keep);
         }
         lit[probe * 6u + f] = vec4<f32>(light, mark * 64.0 + frames);

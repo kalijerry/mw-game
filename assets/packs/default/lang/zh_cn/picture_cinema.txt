@@ -1,8 +1,8 @@
 settings.val.shaders_cinema = 影视
 settings.preview.work_cinema = 独立高规格拍摄档（预留电影级新效果，不改变五档基准）
 picture.level.cinema = 影视
-picture.name.open_cinema = 影视拍摄与总览…
-picture.desc.open_cinema = 第六档「影视」及四轴独立设置入口，默认不影响最低到最高五档。
+picture.name.open_cinema = 画面与拍照…
+picture.desc.open_cinema = 切换画质、物理相机与光学镜头、风格与调色、复古滤镜，查看调整前后的画面。
 picture.group.cinema_axes = 四轴独立设置
 picture.axis.pack = 光影包
 picture.axis.quality = 画质预设

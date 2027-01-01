@@ -7,6 +7,7 @@
 //! avoid thrashing buffer allocations at streaming boundaries.
 use super::layers::LayerTable;
 use super::range_alloc::RangeAlloc;
+use super::upload_trace::{Phase, UploadTrace};
 use crate::memory::PageUse;
 use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use wgpu::*;
@@ -176,19 +177,27 @@ impl Arena {
     }
 
     /// 先确定写入区间，扩页时先提交旧页到新页的复制。
-    fn reserve(&mut self, device: &Device, queue: &Queue, vertex_count: u32) -> Slice {
+    fn reserve(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        vertex_count: u32,
+        trace: &mut UploadTrace,
+    ) -> Slice {
         let (page, base_vertex) = self.pool.alloc_with(vertex_count, |size, old| {
-            let page = device.create_buffer(&BufferDescriptor {
-                label: Some(self.label),
-                size: u64::from(size) * VERTEX_BYTES as u64,
-                usage: BufferUsages::VERTEX | BufferUsages::COPY_DST | BufferUsages::COPY_SRC,
-                mapped_at_creation: false,
+            let page = trace.measure(Phase::CreatePage, || {
+                device.create_buffer(&BufferDescriptor {
+                    label: Some(self.label),
+                    size: u64::from(size) * VERTEX_BYTES as u64,
+                    usage: BufferUsages::VERTEX | BufferUsages::COPY_DST | BufferUsages::COPY_SRC,
+                    mapped_at_creation: false,
+                })
             });
             if let Some(old) = old {
                 // 之前写进旧页的内容排在这次提交之前，之后的写入都进新页。
                 let mut copy = device.create_command_encoder(&Default::default());
                 copy.copy_buffer_to_buffer(old, 0, &page, 0, old.size());
-                queue.submit([copy.finish()]);
+                trace.measure(Phase::GrowSubmit, || queue.submit([copy.finish()]));
             }
             page
         });
@@ -202,7 +211,7 @@ impl Arena {
     /// 已经打包好的合批网格直接写入顶点页。
     pub fn alloc(&mut self, device: &Device, queue: &Queue, vertex_bytes: &[u8]) -> Slice {
         let count = (vertex_bytes.len() / VERTEX_BYTES) as u32;
-        let slice = self.reserve(device, queue, count);
+        let slice = self.reserve(device, queue, count, &mut UploadTrace::default());
         queue.write_buffer(self.pool.get(slice.page), slice.byte_offset(), vertex_bytes);
         slice
     }
@@ -214,16 +223,24 @@ impl Arena {
         queue: &Queue,
         layers: &LayerTable,
         vertices: impl ExactSizeIterator<Item = &'a ChunkVertex>,
+        trace: &mut UploadTrace,
     ) -> Option<Slice> {
         let count = u32::try_from(vertices.len()).expect("单段顶点数超出范围");
         let size = BufferSize::new(u64::from(count) * VERTEX_BYTES as u64)?;
-        let slice = self.reserve(device, queue, count);
+        let slice = self.reserve(device, queue, count, trace);
         let page = self.pool.get(slice.page);
         let offset = slice.byte_offset();
-        if let Some(mut view) = queue.write_buffer_with(page, offset, size) {
-            layers.pack_into(vertices, view.slice(..));
+        let view = trace.measure(Phase::StagingAlloc, || {
+            queue.write_buffer_with(page, offset, size)
+        });
+        if let Some(mut view) = view {
+            trace.measure(Phase::Pack, || layers.pack_into(vertices, view.slice(..)));
+            trace.measure(Phase::StagingWrite, || drop(view));
         } else {
-            queue.write_buffer(page, offset, &layers.pack(vertices));
+            let bytes = trace.measure(Phase::Pack, || layers.pack(vertices));
+            trace.measure(Phase::StagingWrite, || {
+                queue.write_buffer(page, offset, &bytes)
+            });
         }
         Some(slice)
     }

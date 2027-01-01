@@ -39,7 +39,9 @@ fn integration_uses_the_camera_and_respects_comfort() {
     let before = menu.settings.shaders;
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
-    press(&mut menu, Key::Down, 6);
+    press(&mut menu, Key::Down, 1);
+    press(&mut menu, Key::Right, 1);
+    press(&mut menu, Key::Down, 5);
     press(&mut menu, Key::Enter, 1);
     press(&mut menu, Key::Down, 17);
     press(&mut menu, Key::Right, 1);
