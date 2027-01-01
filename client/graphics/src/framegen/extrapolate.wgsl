@@ -98,6 +98,24 @@ fn border(here: vec2<i32>, found: vec2<i32>) -> vec2<i32> {
     return here + dir * hi;
 }
 
+// 快速转头时，原画面外没有可以重投影的颜色。钳在边界会把一整列拉成横条，
+// 直接镜像又会复制清晰的物体。越出越远，就在内侧越宽的范围取平均。
+// 按显示像素计算法线和切线，避免宽屏的上下边和左右边模糊程度不同。
+fn exposed(source: vec2<f32>) -> vec4<f32> {
+    let edge = clamp(source, vec2(0.), vec2(1.));
+    let gap = (edge - source) * p.display;
+    let along = vec2(-gap.y, gap.x) / p.display;
+    let inward = edge - source;
+    let a = edge + inward * 0.125 + along * 0.125;
+    let b = edge + inward * 0.375 - along * 0.25;
+    let c = edge + inward * 0.625 + along * 0.25;
+    let d = edge + inward * 0.875 - along * 0.125;
+    return 0.25 * (textureSampleLevel(color, smooth_sampler, a, 0.)
+                 + textureSampleLevel(color, smooth_sampler, b, 0.)
+                 + textureSampleLevel(color, smooth_sampler, c, 0.)
+                 + textureSampleLevel(color, smooth_sampler, d, 0.));
+}
+
 @fragment fn fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     let uv = at.xy / p.display;
     let size = vec2<f32>(p.render);
@@ -128,13 +146,21 @@ fn border(here: vec2<i32>, found: vec2<i32>) -> vec2<i32> {
         }
         reach *= 2;
     }
-    if farthest == 0u { return textureSampleLevel(color, smooth_sampler, uv, 0.); }
+    if farthest == 0u {
+        // 斜移时倍增搜索可能跨过最后几行，快速转头也可能超过最外一圈。
+        // 只在同位置运动也指向画外时补边。整屏移出或内部没有依据时保留真实帧。
+        let guess = p.ahead * textureLoad(motion, here, 0).xy;
+        let src = uv + guess;
+        if all(abs(guess) < vec2(1.)) && (any(src < vec2(0.)) || any(src > vec2(1.))) {
+            return exposed(src);
+        }
+        return textureSampleLevel(color, smooth_sampler, uv, 0.);
+    }
     candidate = border(here, opposite(here, candidate, reach / 2));
     let shift = p.ahead * unpack2x16float(moved[slot(candidate)]);
     let source = uv + shift;
     if any(source < vec2(0.)) || any(source > vec2(1.)) {
-        // 新移入画面的内容仍沿用边缘颜色，保持条纹连续。
-        return textureSampleLevel(color, smooth_sampler, source, 0.);
+        return exposed(source);
     }
     // 反解 landing 的向下取整。横跨边沿的轴取原像素中心，防止线性采样混回前景。
     // 平行边沿的轴保留子像素相位，细条纹才能连续。
