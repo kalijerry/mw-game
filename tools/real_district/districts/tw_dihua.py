@@ -108,6 +108,74 @@ def _details(world, faces, protected):
     return emitters, {"canopy_cells": bays, "lamps": len(emitters), "textile_windows": textiles}
 
 
+def _market_site(world, protected, occupied, cells):
+    for x, z in cells:
+        if (x, z) in protected or (x, z) in occupied or (x, z) in world.roads or (x, z) not in world.surface:
+            return False
+        ground = world.ground(x, z)
+        if world.get(x, ground, z) != "pavement" or not _air(world, x, z, ground + 1, ground + 6):
+            return False
+    return len({world.ground(x, z) for x, z in cells}) == 1
+
+
+def _cloth_market(world, axis, protected):
+    """从已接入人行面的退界中安排可辨识的临时布市棚档。"""
+    colors = ("red", "orange", "green", "blue")
+    lights, layouts = [], []
+    occupied = set()
+    for z in range(-58, 113, 8):
+        if z not in axis:
+            continue
+        for side, setbacks in ((-1, (8, 16)), (1, (8,))):
+            for depth in setbacks:
+                x = axis[z] + side * depth
+                booth = {(x + side * u, z + v) for u in range(5) for v in range(6)}
+                margin = {(x + side * u, z + v) for u in range(-1, 6) for v in range(-1, 7)}
+                if not _market_site(world, protected, occupied, margin):
+                    continue
+                if not _walk_edge(world, x, z + 3, side):
+                    continue
+                ground = world.ground(x, z)
+                color = colors[(z // 8 + depth // 8 - side) % len(colors)]
+                layouts.append((x, z, side, ground, color))
+                occupied.update(booth)
+    for x, z, side, ground, color in layouts:
+        for u in range(5):
+            for v in range(6):
+                a, b = x + side * u, z + v
+                roof = "white" if v in (0, 5) or (v == 2 and u > 0) else color
+                world.paint(a, b, ground + 4, ground + 4, roof)
+                if u == 2 and 0 < v < 5:
+                    world.paint(a, b, ground + 5, ground + 5, color)
+                if u in (0, 4) and v in (0, 5):
+                    world.paint(a, b, ground + 1, ground + 3, "wood")
+                if u == 2 and 0 < v < 5:
+                    world.paint(a, b, ground + 1, ground + 1, "wood")
+                    if v != 3:
+                        textile = _TEXTILE[(v + z // 8) % len(_TEXTILE)]
+                        world.paint(a, b, ground + 2, ground + 2, textile)
+        world.paint(x, z + 2, ground + 3, ground + 3, "light")
+        lights.append((x, ground + 3, z + 2))
+    planters = 0
+    for z in range(-50, 111, 40):
+        if z not in axis:
+            continue
+        x = axis[z] - 24
+        if not any(hypot(x - a, z - b) < 16 for a, b, _, _, _ in layouts):
+            continue
+        bed = {(x + dx, z + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)}
+        if not _market_site(world, protected, occupied, bed):
+            continue
+        ground = world.ground(x, z)
+        for a, b in sorted(bed):
+            world.paint(a, b, ground + 1, ground + 1, "soil" if (a, b) == (x, z) else "brick")
+            world.paint(a, b, ground + 3, ground + 4, "leaves")
+        world.paint(x, z, ground + 2, ground + 3, "wood")
+        world.paint(x, z, ground + 5, ground + 5, "leaves")
+        planters += 1
+    return lights, planters
+
+
 def _ray(world, eye, point):
     target = tuple(coordinate + 0.5 for coordinate in point)
     steps = max(1, ceil(hypot(*(b - a for a, b in zip(eye, target))) * 3))
@@ -123,8 +191,8 @@ def _pose(eye, target, pitch):
     return (*eye, round(yaw, 1), pitch)
 
 
-def _views(world, lamps, axis):
-    focus = min(lamps, key=lambda p: (abs(p[2] - 42), p))
+def _views(world, lamps, axis, market):
+    focus = min(market or lamps, key=lambda p: (abs(p[2] - 42), p))
     nearby = [p for p in lamps if hypot(p[0] - focus[0], p[2] - focus[2]) <= 32]
     candidates = []
     for (x, z), kind in sorted(world.roads.items()):
@@ -144,7 +212,7 @@ def _views(world, lamps, axis):
     alternatives = [row for row in candidates if hypot(row[-1][0] - night[0], row[-1][2] - night[2]) >= 4]
     street = max(alternatives or candidates, key=lambda row: (row[2], row[0], row[1], row[3]))[-1]
     roof = focus[0], focus[1] + 1, focus[2]
-    ridge = [(x, y + 1, z) for x, y, z in nearby]
+    ridge = [(x, y + 1, z) for x, y, z in nearby if not market or (x, y, z) in market]
     above = []
     for dx, dz in ((24, 28), (-24, 28), (24, -28), (-24, -28), (0, 38), (0, -38)):
         x, z = focus[0] + dx, focus[2] + dz
@@ -167,4 +235,6 @@ def polish(world, doors, data):
     axis = _axis(data["roads"])
     protected = _protected(doors)
     lamps, report = _details(world, _frontages(world, axis, protected), protected)
-    return {**_views(world, lamps, axis), "report": report}
+    market, planters = _cloth_market(world, axis, protected)
+    report.update(market_stalls=len(market), tree_planters=planters)
+    return {**_views(world, market + lamps, axis, market), "report": report}

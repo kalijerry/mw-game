@@ -43,6 +43,24 @@ class DihuaTests(TestCase):
                 self.assertEqual(self.world.get(self.door["x"] + dx, y, 37),
                                  "concrete" if not dx and y == 68 else "air")
 
+    def test_market_uses_only_clear_setbacks_and_keeps_sidewalk_access(self):
+        market = World()
+        market.roads.update(self.world.roads)
+        market.surface.update(self.world.surface)
+        for x, z in market.surface:
+            market.paint(x, z, 64, 64, "pavement")
+        axis = tw_dihua._axis([self.road])
+        blocked = {(axis[30] - dx, z) for dx in range(7, 14) for z in range(29, 37)}
+        lights, planters = tw_dihua._cloth_market(market, axis, blocked)
+        self.assertGreater(len(lights), 3)
+        self.assertLessEqual(planters, 5)
+        for x, y, z in lights:
+            self.assertEqual(market.get(x, y, z), "light")
+            self.assertIn(market.get(x, y + 1, z), {"red", "orange", "green", "blue"})
+        for x, z in blocked | market.roads.keys():
+            for y in range(65, 70):
+                self.assertEqual(market.get(x, y, z), "air")
+
     def test_parallel_or_perpendicular_unrelated_segments_do_not_select_the_street(self):
         invalid = [{"kind": "road", "line": [[30, -40], [44, 75]]},
                    {"kind": "road", "line": [[-50, 0], [50, 0]]}]
