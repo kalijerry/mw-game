@@ -52,19 +52,12 @@ pub use sim_distance::{
 };
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
+use io::{default_one, default_true};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_one() -> u32 {
-    1
 }
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
@@ -104,10 +97,18 @@ pub struct Settings {
     pub lens: LensPrefs,
     /// 物理相机曝光三角、测光与光学滤镜偏好。
     pub camera: CameraPrefs,
+    /// 当前光影包的天气云参数。
+    pub clouds: picture::CloudPrefs,
     /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     pub look: LookPrefs,
+    /// 天文夜空、日月和晨昏拉长。
+    pub sky: picture::SkyPrefs,
+    /// 物理材质与雨水效果。
+    pub materials: picture::MaterialPrefs,
+    /// 复古摄像机独立保存，不随画质预设改变。
+    pub tape: picture::TapePrefs,
     /// 当前光影包的影视水面参数。
     pub water: WaterPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
@@ -238,8 +239,12 @@ impl Default for Settings {
             parked_packs: BTreeMap::new(),
             lens: LensPrefs::default(),
             camera: CameraPrefs::default(),
+            clouds: Default::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
+            sky: picture::SkyPrefs::default(),
+            materials: Default::default(),
+            tape: Default::default(),
             water: WaterPrefs::default(),
             graphics_backend: GraphicsBackend::Auto,
             lamp_ray_query: false,

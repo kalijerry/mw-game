@@ -25,6 +25,10 @@ pollster = "0.4"
 png = "0.17"
 wgpu-ffx = "0.1.0"
 
+[dev-dependencies]
+# 离屏射线查询样例使用生产区块网格。
+mw-world = { path = "../../crates/mw-world" }
+
 [target.'cfg(windows)'.dependencies]
 # 固定变体的寄存器布局与通用超分调度代码一同升级。
 wgpu-ffx-shaders-spv = "=0.1.0"

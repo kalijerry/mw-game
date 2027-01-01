@@ -14,9 +14,13 @@ pub(super) const fn range(k: Knob) -> Option<(f32, f32, f32)> {
         // 0 是自动对焦画面中间。
         Knob::Focus => Some((0.0, 128.0, 1.0)),
         Knob::Camera(c) => super::picture_camera::range(c),
+        Knob::Clouds(l) => super::picture_clouds::range(l),
         Knob::Grade(g) => g.range(),
         Knob::Look(l) => super::picture_look::range(l),
+        Knob::Materials(l) => super::picture_materials::range(l),
+        Knob::Tape(t) => super::picture_analog::range(t),
         Knob::OpticsLens(o) => super::picture_optics::range(o),
+        Knob::Sky(k) => k.range(),
         Knob::Water(w) => super::picture_water::range(w),
     }
 }
@@ -33,9 +37,13 @@ pub(super) fn knob_value(k: Knob, s: &Settings) -> f32 {
         Knob::Blur => lens.blur_amount,
         Knob::Optics(i) => *lens.strength_mut(i),
         Knob::Camera(c) => super::picture_camera::knob_value(c, s),
+        Knob::Clouds(l) => super::picture_clouds::knob_value(l, s),
         Knob::Grade(g) => g.value(&s.look.grade),
         Knob::Look(l) => super::picture_look::knob_value(l, s),
+        Knob::Materials(l) => super::picture_materials::knob_value(l, s),
+        Knob::Tape(t) => super::picture_analog::knob_value(t, s),
         Knob::OpticsLens(o) => super::picture_optics::knob_value(o, s),
+        Knob::Sky(k) => k.value(&s.sky),
         Knob::Water(w) => super::picture_water::knob_value(w, s),
         Knob::Style | Knob::Quality | Knob::Depth => 0.0,
     }
@@ -54,9 +62,13 @@ pub(super) fn set_knob(k: Knob, v: f32, s: &mut Settings) {
         Knob::Blur => s.lens.blur_amount = v,
         Knob::Optics(i) => *s.lens.strength_mut(i) = v,
         Knob::Camera(c) => super::picture_camera::set_knob(c, v, s),
+        Knob::Clouds(l) => super::picture_clouds::set_knob(l, v, s),
         Knob::Grade(g) => g.set(&mut s.look.grade, v as i16),
         Knob::Look(l) => super::picture_look::set_knob(l, v, s),
+        Knob::Materials(l) => super::picture_materials::set_knob(l, v, s),
+        Knob::Tape(t) => super::picture_analog::set_knob(t, v, s),
         Knob::OpticsLens(o) => super::picture_optics::set_knob(o, v, s),
+        Knob::Sky(k) => k.set(v, &mut s.sky),
         Knob::Water(w) => super::picture_water::set_knob(w, v, s),
         Knob::Style | Knob::Quality | Knob::Depth => {}
     }
@@ -127,9 +139,13 @@ pub(super) fn choices(pic: Pic, s: &Settings) -> Option<(&'static [&'static str]
             },
         )),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::choices(c, s),
+        Pic::Knob(Knob::Clouds(l)) => super::picture_clouds::choices(l, s),
         Pic::Knob(Knob::Grade(g)) => g.choices(&s.look.grade),
         Pic::Knob(Knob::Look(l)) => super::picture_look::choices(l, s),
+        Pic::Knob(Knob::Materials(l)) => super::picture_materials::choices(l, s),
+        Pic::Knob(Knob::Tape(t)) => super::picture_analog::choices(t, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choices(o, s),
+        Pic::Knob(Knob::Sky(k)) => k.choices(&s.sky),
         Pic::Knob(Knob::Water(w)) => super::picture_water::choices(w, s),
         _ => None,
     }
@@ -142,9 +158,13 @@ pub(super) fn choose(pic: Pic, n: usize, s: &mut Settings) {
         Pic::Knob(Knob::Style) => s.set_lens_style(STYLES[n.min(3)]),
         Pic::Knob(Knob::Depth) => s.set_depth_mode(DEPTHS[n.min(2)]),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::choose(c, n, s),
+        Pic::Knob(Knob::Clouds(l)) => super::picture_clouds::choose(l, n, s),
         Pic::Knob(Knob::Grade(g)) => g.set(&mut s.look.grade, n as i16),
         Pic::Knob(Knob::Look(l)) => super::picture_look::choose(l, n, s),
+        Pic::Knob(Knob::Materials(l)) => super::picture_materials::choose(l, n, s),
+        Pic::Knob(Knob::Tape(t)) => super::picture_analog::set_knob(t, n as f32, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choose(o, n, s),
+        Pic::Knob(Knob::Sky(k)) => k.choose(n, &mut s.sky),
         Pic::Knob(Knob::Water(w)) => super::picture_water::choose(w, n, s),
         _ => {}
     }
@@ -165,9 +185,13 @@ pub(super) fn reset(group: Group, s: &mut Settings) {
             s.depth_blur = fresh.depth_blur;
         }
         Group::Camera => super::picture_camera::reset(s),
+        Group::Clouds => super::picture_clouds::reset(s),
         Group::Grade => s.look.grade = Default::default(),
         Group::Look => super::picture_look::reset(s),
+        Group::Materials => super::picture_materials::reset(s),
+        Group::Tape => s.tape = fresh.tape,
         Group::Optics => super::picture_optics::reset(s),
+        Group::Sky => s.sky = Default::default(),
         Group::Water => super::picture_water::reset(s),
     }
 }

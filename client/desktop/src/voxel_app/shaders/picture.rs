@@ -9,6 +9,9 @@ use mw_ui::settings::picture::{
 };
 use mw_ui::settings::Settings;
 
+mod clouds;
+mod tape;
+
 fn item(item: QualityItem) -> caps::Item {
     use caps::Item as To;
     use QualityItem as From;
@@ -252,10 +255,14 @@ pub(super) fn stage(gpu: &mut Renderer, settings: &Settings, tier: Tier, forced:
 pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Result<bool, String> {
     let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
+    sky::apply(gpu, settings.shown_sky());
     stage(gpu, settings, tier, forced);
+    materials::sync(gpu, (!forced).then_some(settings.materials));
     let mut camera = settings.camera.clone();
     camera.integration = settings.shown_shutter();
     sync_cube_lut(gpu, &settings.look.lut_path);
+    clouds::sync(gpu, settings.clouds);
+    tape::sync(gpu, settings);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
         &camera,
@@ -272,7 +279,10 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
 /// 快速光栅不带任何覆盖和镜头效果，存着的选择不动。
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
+    materials::sync(gpu, None);
     gpu.set_cube_lut(None);
+    sky::apply(gpu, Default::default());
+    gpu.set_tape(Default::default());
     gpu.set_lens_settings(Default::default());
 }
 
@@ -282,7 +292,9 @@ mod camera_tests;
 mod cinema_tests;
 #[cfg(test)]
 mod look_tests;
+mod materials;
 #[cfg(test)]
 mod optics_tests;
+mod sky;
 #[cfg(test)]
 mod tests;

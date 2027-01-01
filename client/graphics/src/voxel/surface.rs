@@ -30,6 +30,10 @@ const FINE_LEVEL: u32 = 6;
 pub struct Surface {
     /// 与颜色图同尺寸的材质图，原样的四个通道；没有时为空。
     pub map: Vec<u8>,
+    /// 切线空间法线，透明像素回退到高度梯度。
+    pub normals: Vec<u8>,
+    /// 材质分组，见 materials::channels。
+    pub family: u8,
     /// 画上去的一个像素占这张图几个像素（小贴图放大后大于 1）。
     pub texel: u32,
     /// 原图画的是连续的起伏，不是一格一格的像素画，见 [`FINE_ART`]。
@@ -76,6 +80,8 @@ impl Surface {
             inside: glow.inside,
             medium: 0,
             atlas: false,
+            normals: Vec::new(),
+            family: 0,
             map,
         }
     }
@@ -199,7 +205,13 @@ fn texels(s: &Surface, cover: &[u8], size: u32) -> Vec<Texel> {
             let (left, right) = (height(-1, 0), height(1, 0));
             let (top, bottom) = (height(0, -1), height(0, 1));
             let slope = |a: f32, b: f32| (a - b) / (2. * width);
-            let normal = unit([slope(left, right), slope(top, bottom), 1.]);
+            let normal = match s.normals.get(here..here + 4) {
+                Some(p) if p[3] > 0 => {
+                    let unpack = |b: u8| (f32::from(b) - 128.) / 127.;
+                    unit([unpack(p[0]), unpack(p[1]), unpack(p[2]).max(0.01)])
+                }
+                _ => unit([slope(left, right), slope(top, bottom), 1.]),
+            };
             // 周围八个像素各挡住多少天空：仰角正弦的平方。
             let blocked_by = |h: f32, away: f32| {
                 let up = (h - own).max(0.);

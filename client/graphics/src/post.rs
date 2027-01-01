@@ -5,6 +5,7 @@ use crate::pipeline::Output;
 use crate::targets::{self, WIDE};
 use wgpu::*;
 
+pub(crate) mod analog;
 pub(crate) mod blur;
 pub(crate) mod grade;
 pub(crate) mod look;

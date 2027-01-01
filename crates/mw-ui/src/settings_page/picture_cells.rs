@@ -66,9 +66,13 @@ impl Sub {
             Self::Lens => LENS_CELLS,
             Self::Cinema => super::picture_cinema::CINEMA_CELLS,
             Self::Camera => super::picture_camera::CAMERA_CELLS,
+            Self::Clouds => super::picture_clouds::CLOUDS_CELLS,
             Self::Grade => super::picture_grade::CELLS,
             Self::Look => super::picture_look::LOOK_CELLS,
+            Self::Materials => super::picture_materials::MATERIALS_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
+            Self::Sky => super::picture_sky::CELLS,
+            Self::Tape => super::picture_analog::CELLS,
             Self::Water => super::picture_water::WATER_CELLS,
         }
     }
@@ -80,7 +84,13 @@ impl Pic {
         if let Some(key) = super::picture_cinema::header(self) {
             return Some(key);
         }
+        if let Some(key) = super::picture_analog::header(self) {
+            return Some(key);
+        }
         if let Some(key) = super::picture_camera::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_materials::header(self) {
             return Some(key);
         }
         if let Self::Knob(Knob::Grade(g)) = self {
@@ -101,6 +111,7 @@ impl Pic {
             Self::Knob(Knob::Style) => Some("picture.group.lens"),
             Self::Knob(Knob::Depth) => Some("picture.group.depth"),
             Self::Knob(Knob::Optics(LensItem::Flare)) => Some("picture.group.optics"),
+            Self::Knob(Knob::Sky(k)) => k.header(),
             _ => None,
         }
     }
@@ -116,9 +127,13 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Lens) => "open_lens",
         Pic::Open(Sub::Cinema) => "open_cinema",
         Pic::Open(Sub::Camera) => "open_camera",
+        Pic::Open(Sub::Clouds) => "open_clouds",
         Pic::Open(Sub::Grade) => "open_grade",
         Pic::Open(Sub::Look) => "open_look",
+        Pic::Open(Sub::Materials) => "open_materials",
         Pic::Open(Sub::Optics) => "open_optics",
+        Pic::Open(Sub::Sky) => "open_sky",
+        Pic::Open(Sub::Tape) => "open_tape",
         Pic::Open(Sub::Water) => "open_water",
         Pic::Back => "back",
         Pic::Apply => "apply",
@@ -127,9 +142,13 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Light) => "reset_light",
         Pic::Reset(Group::Lens) => "reset_lens",
         Pic::Reset(Group::Camera) => "reset_camera",
+        Pic::Reset(Group::Clouds) => "reset_clouds",
         Pic::Reset(Group::Grade) => "reset_grade",
         Pic::Reset(Group::Look) => "reset_look",
+        Pic::Reset(Group::Materials) => "reset_materials",
         Pic::Reset(Group::Optics) => "reset_optics",
+        Pic::Reset(Group::Sky) => "reset_sky",
+        Pic::Reset(Group::Tape) => "reset_tape",
         Pic::Reset(Group::Water) => "reset_water",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
@@ -163,9 +182,13 @@ pub(super) fn name(pic: Pic) -> &'static str {
                 LensItem::PointSpread => "point_spread",
             },
             Knob::Camera(c) => super::picture_camera::name(c),
+            Knob::Clouds(l) => super::picture_clouds::name(l),
             Knob::Grade(g) => g.name,
             Knob::Look(l) => super::picture_look::name(l),
+            Knob::Materials(l) => super::picture_materials::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
+            Knob::Sky(k) => k.name(),
+            Knob::Tape(k) => super::picture_analog::name(k),
             Knob::Water(w) => super::picture_water::name(w),
         },
     }

@@ -13,7 +13,12 @@ const CLOUD_THICK = 0.055;
 
 // 云的图案每次取噪声时在平面上怎么转、多大、飘多快，由 clouds/grains.rs 列出；名字和次序有测试核对。
 struct Grain { across: vec4<f32>, along: vec4<f32> } // xy 是两个方向的系数，z 是相位
-@group(3) @binding(9) var<uniform> cloud_grains: array<Grain, 27>;
+struct CloudGrains {
+    lines: array<Grain, 27>,
+    shape: vec4<f32>, // 云量、平展度、高度、边缘侵蚀
+    sampling: vec4<f32>, // 最远距离（零为原画法）、散射阶数、彩光、保留的棋盘颜色
+}
+@group(3) @binding(9) var<uniform> cloud_grains: CloudGrains;
 const GRAIN_COVER_WIDE = 0;
 const GRAIN_COVER_SMALL = 1;
 const GRAIN_BODY = 2;
@@ -44,7 +49,7 @@ const GRAIN_MID_PUFF = 26;
 
 // 平面上一点在第 k 种图案里的噪声坐标，已经算上飘移。
 fn grain_at(k: i32, p: vec2<f32>) -> vec2<f32> {
-    let q = cloud_grains[k];
+    let q = cloud_grains.lines[k];
     return vec2(dot(q.across.xy, p) + q.across.z, dot(q.along.xy, p) + q.along.z);
 }
 

@@ -1,5 +1,6 @@
 //! 最高档的天空和主光：按 mw-scene 的大气模型算出这一刻的光，写进着色器读的数据块，
 //! 并把天空画成一张全景贴图。日月方向每帧跟着走；颜色和全景在方向或天气变了一点以上才重算。着色器在 `shaders/top/`。
+use super::sky_astro::{moon_gain, Astronomy};
 use super::VoxelRenderer;
 use block::Block;
 use glam::Vec3;
@@ -33,6 +34,8 @@ pub(super) struct Heavens {
     painter: Option<Painter>,
     /// 物理大气的全景管线，选了它且是最高档时才建。
     physical: Option<Painter>,
+    pub(super) astronomy: Astronomy,
+    with_phases: bool,
     wanted: AirModel,
     /// 最高档画不画分层的新云。
     layered_sky: bool,
@@ -109,6 +112,8 @@ impl Heavens {
             }),
             painter: None,
             physical: None,
+            astronomy: Astronomy::default(),
+            with_phases: false,
             wanted: AirModel::default(),
             layered_sky: false,
             now: None,
@@ -140,7 +145,15 @@ impl Heavens {
         sky: &SkyState,
         env: &EnvironmentPack,
         top: bool,
+        astro: Option<Astronomy>,
     ) -> SkyState {
+        let adjusted = astro.map(|p| p.stretch(*sky));
+        let sky = adjusted.as_ref().unwrap_or(sky);
+        if self.with_phases != astro.is_some() {
+            self.with_phases = astro.is_some();
+            self.now = None;
+        }
+        let gain = astro.map_or(1., |_| moon_gain(sky.mood.moon));
         let model = if top && self.physical.is_some() {
             self.wanted
         } else {
@@ -160,13 +173,13 @@ impl Heavens {
             .is_some_and(|(old, day, old_env)| day.model == model && near(old, old_env))
         {
             mw_trace::zone!("draw.scene.daylight");
-            self.now = Some((*sky, Daylight::of_air(sky, model), *env));
+            self.now = Some((*sky, Daylight::of_air_with_moon(sky, model, gain), *env));
             self.stale = true;
         }
         // 太阳一格一格地挪，云上的亮处和光柱就会一顿一顿，所以方向每帧都换。
         if let Some((_, day, active_env)) = &mut self.now {
             day.turn(sky.sun_dir.into());
-            let block = Block::new(day, sky, active_env, top && self.layered_sky);
+            let block = Block::new(day, sky, active_env, top && self.layered_sky, astro, gain);
             queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         }
         let Some((_, day, _)) = &self.now else {

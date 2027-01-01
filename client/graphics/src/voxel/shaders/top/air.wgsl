@@ -2,7 +2,6 @@
 // 半分辨率沿视线一步步走，再放大。草叶这类细东西的轮廓因此是清楚的。
 // 深度和天光取自打光通道的同一组贴图。
 @group(2) @binding(0) var air_half: texture_2d<f32>;
-
 // 天空那边低处的雾算到这么远。
 const AIR_REACH = 1500.;
 // 雨幕从地面起多厚，平着看最多隔着多少格。
@@ -17,7 +16,6 @@ const SHAFT_GAIN = 3.; // 光柱多快亮到顶
 fn air_sunlit(p: vec3<f32>) -> f32 {
     return max(cloud_gap(p), 0.14 * day.cloud.w * under_clouds()) * air_unshaded(p);
 }
-
 // 同上，只看地形和树挡不挡，不管云。
 fn air_unshaded(p: vec3<f32>) -> f32 {
     if g.shadow.x < 0.5 { return 1.; }
@@ -43,7 +41,6 @@ fn air_jitter(c: vec2<i32>) -> f32 {
     let k = ((a & 1u) << 3u) | ((x.y & 1u) << 2u) | (a & 2u) | ((x.y & 2u) >> 1u);
     return (f32(k) + 0.5) / 16.;
 }
-
 // 空气里的 `p` 露天几成：体素网格里每格存着天光，进屋几格就暗下来，屋里不会有室外的雾。
 // 没有网格或还没写进来时用 `there`，视线尽头那个面的天光。
 fn air_open(p: vec3<f32>, there: f32) -> f32 {
@@ -52,7 +49,6 @@ fn air_open(p: vec3<f32>, there: f32) -> f32 {
     if tracing.steps > 0. && !grid_waiting(v) { sky = f32((grid_cell(v) >> 16u) & 15u) / 15.; }
     return sky * sky * sky * sky;
 }
-
 // 往上散开的一层雾，从最浓的高度累加到 `y`，相当于多少格最浓的雾。
 fn layer_below(y: f32, deep: f32) -> f32 { let h = y - day.mist.z; return select(deep * (1. - exp(-h / deep)), h, h < 0.); }
 // 这一层在从高度 `low` 出发、一共升高 `rise` 的光线上平均有多浓，最浓处为 1。
@@ -98,13 +94,11 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
 fn air_clear(ray: Ray, low: f32) -> f32 {
     return exp(-(ray.even + layers_along(ray, low) * ray.thin) * ray.reach);
 }
-
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
 fn slit(p: vec3<f32>) -> f32 {
     let at = shade_place(p);
     return smoothstep(0.42, 0.62, flat_grain(GRAIN_SLIT, at, 0.6).r * 0.6 + flat_grain(GRAIN_SLIT_FINE, at, 0.2).r * 0.4);
 }
-
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。
 struct AirGlow { around: vec3<f32>, shaded: vec3<f32>, beam: vec3<f32> }
 
@@ -117,12 +111,10 @@ const NEAR_MIST = vec2(0.23, 14.); // 晨雾近处也隔着薄层：最多盖住
 const LOW_MIST = 0.4; // 太阳低的阴天，雾另外亮这么多。
 const VALLEY_MIST = 0.9; // 云洞下的山谷里，雾比天边的乌云亮这么多。
 const RUDDY_HAZE = vec3(0.76, 0.44, 0.27); // 天边烧红时低空的霾另乘的颜色。
-
 // 只留亮度，换成微微偏暖的白。
 fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
     return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.06, 1., 0.93), part);
 }
-
 // `sky` 是这里露天几成，`open` 是这条光线融进天空几成。
 fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     // 四面的天光，加上从正前方透过来的，远处才接得上地平线。
@@ -166,7 +158,8 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     if physical() { glow = scatter_glow(glow, dir, 1., ray.open, gas_part(ray, g.eye_time.y)); }
     let grey = day.cloud.w;
     let jitter = air_jitter(cell);
-    var light = 0.;
+    let stained = cloud_grains.sampling.z > 0.5 && g.shadow.x > 0.5 && arrayLength(&stained_map) >= 4u;
+    var light = vec3(0.);
     var around = 0.;
     var shaded = 0.;
     var total = 1e-6;
@@ -189,7 +182,9 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         let skylit = air_open(q, there);
         let bare = air_unshaded(q);
         let seen = bare * max(cloud_gap(q), 0.14 * grey * under_clouds()) * smoothstep(0., 0.2, skylit);
-        light += share * seen;
+        let direct = share * seen;
+        if stained && direct > 0. { light += direct * stained_beam(q, thick); }
+        else { light += vec3(direct); }
         around += share * skylit * bare;
         shaded += share * skylit * (1. - bare);
         if grey > 0. && away > 30. {
@@ -276,11 +271,19 @@ fn sample_air(at: vec2<f32>, depth: f32, here: f32) -> vec4<f32> {
     var clear = air_clear(ray, g.eye_time.y) * (1. - near_veil(here, depth));
     var haze = air.rgb * (1. - clear);
     if physical() { let v = physical_cover(ray, g.eye_time.y, air.rgb); haze = v.rgb; clear = v.a; }
-    // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
-    let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
-    let mist = haze + shaft * rain_shafts(ray, air.a);
+    var mist = haze;
+    if day.cloud.w > 0. && ray.reach > AIR_SHAFT_NEAR {
+        // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
+        let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
+        mist += shaft * rain_shafts(ray, air.a);
+    }
     if depth >= 1. { return vec4(mist, clear); } // 天空像素上的云已经画好了。
-    // 加载范围之外的远景不经过打光通道，没有融进过天空，升高后在这里补上；几何贴图在那里是空的。
+    if ray.reach > 38. && ray.open < 1. && day.sun.y > 0.55 && day.cloud.w < 0.35 && day.weather.x < 0.2 {
+        let distant = smoothstep(38., 105., ray.reach) * (1. - smoothstep(0.5, 1., ray.open)); // 近处和天际交接不收雾
+        let dry = clear_day() * (1. - smoothstep(0.02, 0.2, day.weather.x));
+        mist -= haze * (0.12 * dry * distant * smoothstep(0.01, 0.13, air_luma(haze)));
+    }
+    // 加载范围之外的远景不经过打光通道，升高后在这里补上融入天空；几何贴图在那里是空的。
     var gone = 0.;
     if all(textureLoad(albedo_map, p, 0) == vec4(0.)) {
         let d = length(to);

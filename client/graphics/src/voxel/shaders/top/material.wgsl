@@ -128,6 +128,7 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
         // 一半按整丛算，一半按这片叶子自己的朝向算，画面里仍分得出一片片叶子。
         let blade = shown * max(nl, 0.) + through * max(-nl, 0.);
         body = mix(blade, clump, 0.6);
+        if g.physical.z > 0. { body = thin_scatter(s, body, through, nl, ahead); }
     }
     // 正对着太阳看透光的叶子时，两个方向正好相反。
     let mid = v + l;

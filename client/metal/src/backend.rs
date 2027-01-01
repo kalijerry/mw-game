@@ -195,6 +195,7 @@ impl Backend {
     pub(crate) fn remove_frame_generator(&mut self) {
         self.frame_interpolation = false;
         self.last_interpolated = false;
+        self.targets.has_prev_display = false;
         self.framegen.remove();
         let _ = self.rebuild_targets_and_fx();
     }

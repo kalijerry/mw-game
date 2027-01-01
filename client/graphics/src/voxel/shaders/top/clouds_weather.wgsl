@@ -1,5 +1,5 @@
 // 新云层的开关和天气分布。开关只在最高档打开；关着时别的文件不进这些分支，也不多取贴图。
-fn layered_sky() -> bool { return day.air.y > 0.5; }
+fn layered_sky() -> bool { return day.air.y > 0.5 || styled_clouds(); }
 
 // 当前这一处的天气：x 云量偏移 -1..1；y 类型，0 层状扁平，0.5 普通积云，1 高耸。
 var<private> sky_weather: vec2<f32> = vec2(0., 0.5);
@@ -8,6 +8,7 @@ var<private> sky_weather: vec2<f32> = vec2(0., 0.5);
 fn weather_at(p: vec2<f32>) -> vec2<f32> {
     let amount = smoothstep(0.36, 0.66, flat_grain(GRAIN_WEATHER_AMOUNT, p, 0.15).r) * 2. - 1.;
     let kind = smoothstep(0.34, 0.68, flat_grain(GRAIN_WEATHER_KIND, p, 0.55).r);
+    if styled_clouds() { return style_weather(amount, mix(kind, 1., 0.6 * day.weather.x)); }
     return vec2(amount, mix(kind, 1., 0.6 * day.weather.x));
 }
 
@@ -37,5 +38,6 @@ fn weather_along(at: vec3<f32>, dir: vec3<f32>, away: f32) {
 // 当地的云顶高度系数：扁的地方压到三成五，高耸的地方再长一成五。当天已经又低又长时取更扁的。
 fn weather_top(base: f32, slab: f32) -> f32 {
     let kind = mix(0.35, 1., smoothstep(0., 0.5, sky_weather.y)) * mix(1., 1.15, smoothstep(0.5, 1., sky_weather.y));
+    if styled_clouds() { return min(base * cloud_grains.shape.z * min(mix(1., 0.24, slab), min(kind, 1.)) * max(kind, 1.), 1.); }
     return min(base * min(mix(1., 0.24, slab), min(kind, 1.)) * max(kind, 1.), 1.);
 }

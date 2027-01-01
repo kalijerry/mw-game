@@ -44,6 +44,7 @@ pub struct LensOutput {
 pub struct LensRack {
     /// 现在的设置。
     pub settings: LensSettings,
+    pub(crate) tape: crate::post::analog::Tape,
     pub(crate) cube_lut: Option<crate::post::look::CubeLut>,
     pub(crate) lut_revision: u64,
     passes: [Option<Box<dyn LensPass>>; 3],

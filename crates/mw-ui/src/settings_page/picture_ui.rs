@@ -29,9 +29,13 @@ fn value_text(pic: Pic, s: &Settings) -> String {
         Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
         Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
         Knob::Camera(c) => super::picture_camera::value_text(c, s),
+        Knob::Clouds(l) => super::picture_clouds::value_text(l, s),
         Knob::Grade(g) => g.format(v),
         Knob::Look(l) => super::picture_look::value_text(l, s),
+        Knob::Materials(l) => super::picture_materials::value_text(l, s),
+        Knob::Tape(t) => super::picture_analog::value_text(t, s),
         Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
+        Knob::Sky(k) => k.text(v),
         _ => format!("{}%", (v * 100.0).round()),
     }
 }

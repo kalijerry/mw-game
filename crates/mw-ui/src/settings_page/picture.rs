@@ -16,12 +16,20 @@ pub enum Sub {
     Cinema,
     /// 物理相机曝光三角、测光与滤镜。
     Camera,
+    /// 影视天气云。
+    Clouds,
     /// 独立七段调色台。
     Grade,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     Look,
+    /// 物理材质与雨水。
+    Materials,
     /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
     Optics,
+    /// 天文夜空。
+    Sky,
+    /// 复古摄像机。
+    Tape,
     /// 影视水体。
     Water,
 }
@@ -37,12 +45,20 @@ pub enum Group {
     Lens,
     /// 全部物理相机项。
     Camera,
+    /// 影视天气云。
+    Clouds,
     /// 独立七段调色台。
     Grade,
     /// 全部画面风格项。
     Look,
+    /// 物理材质与雨水。
+    Materials,
     /// 全部光学镜头预设项。
     Optics,
+    /// 天文夜空。
+    Sky,
+    /// 复古摄像机。
+    Tape,
     /// 影视水体。
     Water,
 }
@@ -70,12 +86,20 @@ pub enum Knob {
     Optics(LensItem),
     /// 物理相机控件。
     Camera(super::picture_camera::CameraKnob),
+    /// 云形与散射。
+    Clouds(super::picture_clouds::CloudKnob),
     /// 独立七段调色台。
     Grade(super::picture_grade::GradeKnob),
     /// 画面风格控件。
     Look(super::picture_look::LookKnob),
+    /// 物理材质与雨水。
+    Materials(super::picture_materials::MaterialKnob),
     /// 光学镜头预设控件。
     OpticsLens(super::picture_optics::OpticsKnob),
+    /// 天文夜空控件。
+    Sky(super::picture_sky::SkyKnob),
+    /// 复古摄像机参数。
+    Tape(super::picture_analog::TapeKnob),
     /// 水面与水色。
     Water(super::picture_water::WaterKnob),
 }
@@ -190,6 +214,9 @@ fn lite_limit(i: QualityItem) -> QualityLevel {
 
 /// 能调但要说明的情况：选的级别超过了轻量画法的上限。
 pub(super) fn note_key(pic: Pic, s: &Settings) -> Option<&'static str> {
+    if let Pic::Knob(Knob::Sky(k)) = pic {
+        return k.note(s);
+    }
     if matches!(pic, Pic::Open(Sub::Grade) | Pic::Knob(Knob::Grade(_)))
         && s.shader_pack == BUILTIN_PACK
         && matches!(
@@ -214,6 +241,9 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
             ItemLock::PackLacks => "picture.lock.pack_lacks",
             ItemLock::DeviceLacks => "picture.lock.device_lacks",
         }),
+        Pic::Knob(Knob::Tape(
+            super::picture_analog::TapeKnob::Interlace | super::picture_analog::TapeKnob::Dropout,
+        )) if s.accessibility.comfort => Some("picture.lock.comfort"),
         Pic::Knob(Knob::Depth | Knob::Focus | Knob::Blur | Knob::Optics(_))
             if s.accessibility.comfort =>
         {
@@ -221,7 +251,15 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
         }
         Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::lock_key(c, s),
+        Pic::Knob(Knob::Clouds(_)) => lock_key(state, Pic::Item(QualityItem::CloudsFog), s)
+            .or_else(|| {
+                (lite(s)
+                    || s.shaders == ShaderTier::Basic
+                    || s.quality_level(QualityItem::CloudsFog) != QualityLevel::Cinema)
+                    .then_some("picture.lock.clouds")
+            }),
         Pic::Knob(Knob::Look(l)) => super::picture_look::lock_key(l, s),
+        Pic::Knob(Knob::Materials(l)) => super::picture_materials::lock_key(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::lock_key(o, s),
         Pic::Knob(Knob::Water(_)) => {
             lock_key(state, Pic::Item(QualityItem::Water), s).or_else(|| {
