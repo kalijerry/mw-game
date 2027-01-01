@@ -22,7 +22,7 @@ def main():
                 '--name','MW-District-Studio','--distpath',str(temp/'dist'),
                 '--workpath',str(temp/'work'),'--specpath',str(temp),
                 '--add-binary',f'{args.bridge.resolve()}:.','--exclude-module','tools',
-                '--hidden-import','contextvars','--hidden-import','ctypes',
+                '--hidden-import','contextvars','--hidden-import','ctypes','--hidden-import','concurrent.futures.thread',
                 '--hidden-import','PIL.ImageTk','--hidden-import','PIL.ImageStat',
                 '--hidden-import','PIL.ImageFilter','--hidden-import','PIL.ImageOps',
                 '--hidden-import','PIL.ImageDraw','--hidden-import','PIL.ImageFont',
@@ -36,7 +36,7 @@ def main():
         for dist in ('numpy','shapely','mercantile','mapbox-vector-tile','pillow'):
             spec += ['--copy-metadata',dist]
         for name in ('production','studio','regions','build','buildings','districts','edits','furniture',
-                     'importer','atlas'):
+                     'importer','atlas','publication'):
             directory = root/name
             if not directory.exists():
                 cli.error(f'制作工具不完整 {directory}')
