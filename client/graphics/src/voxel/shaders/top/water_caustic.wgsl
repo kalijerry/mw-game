@@ -11,6 +11,8 @@ const CAUSTIC_GAIN = 0.8;
 const CAUSTIC_FADE = 0.10;
 // 离水面这么近时光还没聚起来，亮度不变。
 const CAUSTIC_START = 0.05;
+// 近场光斑使用固定半径的阴影取样。
+const CAUSTIC_SHADOW_TAPS = 8;
 
 // `start` 是渲染原点落在这张网的哪里，接上它，换原点时网不跳。
 fn net_at(p: vec2<f32>, start: vec2<f32>, wide: f32, width: f32) -> f32 {
@@ -51,9 +53,24 @@ fn caustic_on(at: vec3<f32>, deep: f32, light: vec2<f32>, width: f32) -> f32 {
     let up = vec3(0., 1., 0.);
     let sun = day.main_light.rgb * max(g.sun.y, 0.) * smoothstep(0.35, 0.95, light.x);
     if deep <= CAUSTIC_START || sun.g <= 1e-5 { return 1.; }
-    let lit = sun.g * sunlit(shadow_place(at, up), at) * cloud_shade(at);
+    let lit = sun.g * caustic_shadow(shadow_place(at, up), at) * cloud_shade(at);
     if lit == 0. { return 1.; }
     let share = lit / (lit + surrounding(up, vec4(light, 0., 0.), 1.).g + 1e-5);
     let way = sun_in_water();
     return 1. + share * (caustic(at.xz + way.xz / way.y * deep, deep, width) - 1.);
+}
+
+fn caustic_shadow(s: vec3<f32>, world: vec3<f32>) -> f32 {
+    if g.shadow.x < 0.5 { return 1.; }
+    // 水下视角和近远阴影交界保留完整软影。
+    if is_sunk() || shadow_edge(s) > 0. { return sunlit(s, world); }
+    // 光斑只调制折射中的直射光。近场使用窄半径，省去遮挡深度搜索，
+    // 代价是宽半影可能变窄，细小遮挡可能少取到。
+    let turn = sun_turn();
+    var lit = 0.;
+    for (var k = 0; k < CAUSTIC_SHADOW_TAPS; k++) {
+        let delta = sun_spot(k, CAUSTIC_SHADOW_TAPS, turn) * (SUN_NARROW * g.shadow.y);
+        lit += textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy + delta, s.z);
+    }
+    return lit / f32(CAUSTIC_SHADOW_TAPS);
 }

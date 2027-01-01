@@ -34,7 +34,7 @@ fn mended(p: vec2<i32>, seen: vec2<f32>) -> vec2<f32> {
 
 fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen {
     let medium = medium_of(i.tile);
-    let glass = medium > 0u && is_glass(i.tile);
+    let glass = medium.w == 0.;
     // 玻璃的颜色按厚度算，用不到贴图。取贴图要在丢弃像素之前，否则边上的级别不对。
     var shown = vec4(0.);
     if !glass { shown = tile_color(i.uv, i.tile); }
@@ -54,18 +54,19 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     // marks 为 Rg16Float（相对误差约 0.0005），异色玻璃贴面交界处须留容差，避免像素级翻转。
     let r_slack = 0.0015 * ahead + 0.001;
     if (ahead < mark.r - r_slack) != nearest { discard; }
-    if medium > 0u && !front { discard; }
+    if medium.w >= 0. && !front { discard; }
     // 边框已经当实心的画过了。
     if glass && frame_seen(i.uv, i.tile, wide).z > 0. { discard; }
 
     var s: Slab;
     if glass {
-        s = glass_body(i, media.items[medium].rgb, mark.x, nearest, ux, uy);
-    } else if medium > 0u {
-        s = ice_body(i, shown, media.items[medium], mark, vec4(x, far_x), vec4(y, far_y));
+        s = glass_body(i, medium.rgb, mark.x, nearest, ux, uy);
+    } else if medium.w >= 0. {
+        s = ice_body(i, shown, medium, mark, nearest, vec4(x, far_x), vec4(y, far_y));
     } else {
         s = pane(i, shown, i.normal);
     }
+    if front { s = wet_slab(i, s); }
     // 不能按颜色留光时，最近的一层把后面读出来自己乘，有色玻璃照样染色；再远的几层只按亮度留。 // 单源
     if nearest { s = Slab(s.add + s.left * textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb, vec3(0.)); } // 单源
     // 加载范围的边缘融进天空；后面的东西自己已经融过了。大环比地形融得晚，见 spaces.rs 的 CLEAR。
@@ -87,8 +88,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
 // 冰面的天光和方块光，雾要用；深度由管线一起写。
 @fragment fn settle_fs(i: Thick, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     let medium = medium_of(i.tile);
-    if !front || medium == 0u { discard; }
     // 玻璃透亮的地方看到的是后面，雾和景深也按后面算。边框早已写过深度。
-    if is_glass(i.tile) { discard; }
+    if !front || medium.w <= 0. { discard; }
     return vec4(i.light.xy, 0., 0.);
 }

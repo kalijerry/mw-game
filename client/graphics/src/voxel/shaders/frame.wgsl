@@ -8,7 +8,7 @@ struct Globals {
     fog: vec4<f32>,         // w 效果开关，见 effects.rs
     range: vec4<f32>,       // x 雾起点，y 雾终点，z 颜色写法：0 显示空间，1 目标是 sRGB，2 线性亮度，w 贴图层级偏移
     zenith: vec4<f32>,      // w 晨昏强度 0..1
-    horizon: vec4<f32>,
+    horizon: vec4<f32>,     // w 圆偏振镜：0 关闭，1..=2 为 1 + sin²(θ)
     light_vp: mat4x4<f32>,
     shadow: vec4<f32>,      // x 为 1 时阴影图有效，y 纹素边长，z 覆盖半径（格），w 阴天的程度 0..1
     // 远处的阴影图，只有高档有；字段含义同上，w 是露天地面的湿润 0..1。
@@ -23,6 +23,8 @@ struct Globals {
     // 镜头旁边的载具占的范围，里面没有云：世界到以它正中为原点的坐标，和半边长，w 为 0 时没有。
     cabin: mat4x4<f32>,
     cabin_half: vec4<f32>,
+    physical: vec4<f32>,    // 自动法线、金属、散射、精细视差
+    rain_surface: vec4<f32>, // 增强、积水覆盖、波纹乘降雨量、近处雨遮有效
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 
@@ -56,6 +58,20 @@ fn on(effect: u32) -> bool {
 fn held_level(world: vec3<f32>) -> f32 {
     if g.held.w <= 0. { return 0.; }
     return clamp(g.held.w - distance(world, g.held.xyz) / 15., 0., 1.);
+}
+
+// 圆偏振镜（C-PL）按入射余弦与角度衰减水面/湿地偏振反光；关闭时（g.horizon.w <= 0）恒返回 1。
+fn cpl_reflect(cos_theta: f32) -> f32 {
+    if g.horizon.w <= 0. { return 1.; }
+    let c = clamp(cos_theta, 0., 1.);
+    let n2 = 1.333;
+    let cos_t = sqrt(max(1. - (1. - c * c) / (n2 * n2), 0.));
+    let rs = (c - n2 * cos_t) / max(c + n2 * cos_t, 1e-4);
+    let rp = (cos_t - n2 * c) / max(cos_t + n2 * c, 1e-4);
+    let rs2 = rs * rs;
+    let rp2 = rp * rp;
+    let pol = clamp((rs2 - rp2) / max(rs2 + rp2, 1e-5), 0., 1.);
+    return 1. - 0.92 * clamp(g.horizon.w - 1., 0., 1.) * pol;
 }
 
 // 太阳能透过云照下来多少。

@@ -12,6 +12,8 @@ const PATIENCE: Duration = Duration::from_millis(100);
 
 #[derive(Default)]
 pub struct Backlog {
+    /// 实验设备和移动端先确认积压，避免在取下一张窗口画面时长时间等待。
+    pub(super) pace_acquire: bool,
     /// 还没确认画完的最近两帧，旧的在前。
     frames: Mutex<[Option<SubmissionIndex>; 2]>,
     /// 显卡丢失的原因，只记第一次。
@@ -20,10 +22,17 @@ pub struct Backlog {
 
 impl Backlog {
     /// 从现在起记下 `device` 丢失的原因。
-    pub fn watch(device: &Device) -> Self {
-        let backlog = Self::default();
+    pub fn watch(device: &Device, windowed: bool) -> Self {
+        let queries = windowed && crate::ray_lamps::enabled(device);
+        let backlog = Self {
+            pace_acquire: cfg!(target_os = "android") || queries,
+            ..Self::default()
+        };
         let lost = backlog.lost.clone();
         device.set_device_lost_callback(move |reason, message| {
+            if queries && matches!(reason, wgpu::DeviceLostReason::Unknown) {
+                crate::ray_lamps::lost_window_device();
+            }
             let _ = lost.set(format!("{reason:?} {message}"));
         });
         backlog

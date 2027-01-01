@@ -46,6 +46,7 @@ fn occlusion_args(now: Current) -> Vec<String> {
         ShaderTier::Medium => Some("--medium"),
         ShaderTier::High => Some("--high"),
         ShaderTier::Top => Some("--top"),
+        ShaderTier::Cinema => Some("--cinema"),
     };
     args.extend(tier.map(str::to_owned));
     if now.glow && tier.is_some() {

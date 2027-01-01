@@ -18,6 +18,7 @@ pub(super) fn map_tier(tier: Tier) -> HostShaderTier {
         Tier::Medium => HostShaderTier::Medium,
         Tier::High => HostShaderTier::High,
         Tier::Top => HostShaderTier::Top,
+        Tier::Cinema => HostShaderTier::Cinema,
     }
 }
 

@@ -1,0 +1,26 @@
+// 各种取样次数，影视档（第六档）。初期与最高档一致，后续子单（#7209–#7217）只改这里，不碰 steps_top.wgsl。
+const CLOUD_STEPS = 56;      // 云图里一条视线走几步
+const CLOUD_SUN_STEPS = 5;   // 云里每个亮处朝太阳走几步
+const CLOUD_SUN_GROW = 2.;   // 每一步是前一步的几倍
+const CLOUD_DRIFT = 1.;      // 1 是每帧把起点再错开一点，消细纹；步数少时一错一大截，云会逐帧跳，写 0
+const AIR_STEPS = 24;        // 雾和光束
+const BEAM_STEPS = 8;       // 侧看聚光时，只在光锥内部采几次
+const BEAM_TRACE = 1;       // 网格可用时从光束内向灯心查一次遮挡
+const SUN_SEARCH = 12;       // 太阳影子：估计离遮挡物多远
+const SUN_TAPS = 16;         // 太阳影子：柔化边缘
+const CONTACT_SLICES = 2;    // 墙角的暗处：看几个方向
+const CONTACT_STEPS = 4;     // 每个方向看几步
+const SEEK_STEPS = 36;       // 在画面里找地面和金属的倒影
+const SOAKED_RAYS = 2.;      // 湿透的地面一个像素找几条，取平均
+const ECHO_STEPS = 40;       // 在画面里找水面的倒影
+const TAPS_WAVE = 8;         // 水面的波纹
+const PLANAR_STEPS = 8.;     // 在倒影画面里对准波面
+const GLASS_STEPS = 48;      // 在画面里找玻璃的倒影
+const ICE_STEPS = 96;        // 在画面里找冰的倒影
+const GROUND_GLOW = 0.;      // 没有光追时补多少地面反上来的光，0 不补
+const SMOOTH_STEPS = 72.;     // 高清贴图的凹凸：视线最多走几步，多数几步就停
+const SMOOTH_SUN_STEPS = 12.; // 高清贴图的凹凸：朝太阳走几步
+const LAMP_SEARCH = 8;       // 灯影：估计离遮挡物多远
+const LAMP_TAPS = 16;        // 灯影：柔化边缘
+const AIR_CELLS = 4;         // 雾每几格见方错开一轮起点，放大时取多一格见方
+const BUMPS = 1;             // 贴图的凹凸看得出高低，0 只留明暗

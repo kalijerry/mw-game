@@ -1,0 +1,12 @@
+picture.group.glass = 玻璃与冰
+picture.glass.simple = 简化
+picture.glass.full = 双界面
+picture.lock.glass = 先启用透明体光学。随档仅在影视开启。
+picture.name.glass_mode = 透明体光学
+picture.desc.glass_mode = 随档仅在影视开启。简化只偏移最近层，双界面还校正侧面及水后光路。关闭保留基础材质。
+picture.name.glass_reflection = 玻璃反射率
+picture.desc.glass_reflection = 从清透窗口调到近镜面。斜视时反射增强。
+picture.name.glass_focus = 玻璃焦散
+picture.desc.glass_focus = 调节透过玻璃倒角的阳光聚焦，零值保留彩色阴影。
+picture.name.ice_focus = 冰面焦散
+picture.desc.ice_focus = 调节冰面起伏形成的光斑，不改变玻璃和雾的亮度。

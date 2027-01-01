@@ -28,6 +28,7 @@ const QUALITY_CELLS: &[Cell] = &[
     Cell::Field(Field::Particles),
     Cell::Pic(Pic::Reset(Group::Surface)),
     item(QualityItem::IndirectLight),
+    item(QualityItem::VoxelRange),
     item(QualityItem::VoxelReflection),
     item(QualityItem::LampShadows),
     item(QualityItem::HandLight),
@@ -63,6 +64,16 @@ impl Sub {
         match self {
             Self::Quality => QUALITY_CELLS,
             Self::Lens => LENS_CELLS,
+            Self::Cinema => super::picture_cinema::CINEMA_CELLS,
+            Self::Camera => super::picture_camera::CAMERA_CELLS,
+            Self::Clouds => super::picture_clouds::CLOUDS_CELLS,
+            Self::Grade => super::picture_grade::CELLS,
+            Self::Look => super::picture_look::LOOK_CELLS,
+            Self::Materials => super::picture_materials::MATERIALS_CELLS,
+            Self::Optics => super::picture_optics::OPTICS_CELLS,
+            Self::Sky => super::picture_sky::CELLS,
+            Self::Tape => super::picture_analog::CELLS,
+            Self::Water => super::picture_water::WATER_CELLS,
         }
     }
 }
@@ -70,12 +81,37 @@ impl Sub {
 impl Pic {
     /// 插在这个控件前面的分区标题键。
     pub(super) const fn header(self) -> Option<&'static str> {
+        if let Some(key) = super::picture_cinema::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_analog::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_camera::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_materials::header(self) {
+            return Some(key);
+        }
+        if let Self::Knob(Knob::Grade(g)) = self {
+            return g.header();
+        }
+        if let Some(key) = super::picture_look::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_optics::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_water::header(self) {
+            return Some(key);
+        }
         match self {
             Self::Item(QualityItem::Shadows) => Some("picture.group.surface"),
             Self::Item(QualityItem::IndirectLight) => Some("picture.group.light"),
             Self::Knob(Knob::Style) => Some("picture.group.lens"),
             Self::Knob(Knob::Depth) => Some("picture.group.depth"),
             Self::Knob(Knob::Optics(LensItem::Flare)) => Some("picture.group.optics"),
+            Self::Knob(Knob::Sky(k)) => k.header(),
             _ => None,
         }
     }
@@ -83,20 +119,43 @@ impl Pic {
 
 /// 语言键里用的控件名。
 pub(super) fn name(pic: Pic) -> &'static str {
+    if let Some(found) = super::picture_cinema::name(pic) {
+        return found;
+    }
     match pic {
         Pic::Open(Sub::Quality) => "open_quality",
         Pic::Open(Sub::Lens) => "open_lens",
+        Pic::Open(Sub::Cinema) => "open_cinema",
+        Pic::Open(Sub::Camera) => "open_camera",
+        Pic::Open(Sub::Clouds) => "open_clouds",
+        Pic::Open(Sub::Grade) => "open_grade",
+        Pic::Open(Sub::Look) => "open_look",
+        Pic::Open(Sub::Materials) => "open_materials",
+        Pic::Open(Sub::Optics) => "open_optics",
+        Pic::Open(Sub::Sky) => "open_sky",
+        Pic::Open(Sub::Tape) => "open_tape",
+        Pic::Open(Sub::Water) => "open_water",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",
         Pic::Reset(Group::Surface) => "reset_surface",
         Pic::Reset(Group::Light) => "reset_light",
         Pic::Reset(Group::Lens) => "reset_lens",
+        Pic::Reset(Group::Camera) => "reset_camera",
+        Pic::Reset(Group::Clouds) => "reset_clouds",
+        Pic::Reset(Group::Grade) => "reset_grade",
+        Pic::Reset(Group::Look) => "reset_look",
+        Pic::Reset(Group::Materials) => "reset_materials",
+        Pic::Reset(Group::Optics) => "reset_optics",
+        Pic::Reset(Group::Sky) => "reset_sky",
+        Pic::Reset(Group::Tape) => "reset_tape",
+        Pic::Reset(Group::Water) => "reset_water",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
             QualityItem::CloudsFog => "clouds_fog",
             QualityItem::Water => "water",
             QualityItem::MaterialDetail => "material_detail",
+            QualityItem::VoxelRange => "voxel_range",
             QualityItem::VoxelReflection => "voxel_reflection",
             QualityItem::LampShadows => "lamp_shadows",
             QualityItem::IndirectLight => "indirect_light",
@@ -122,6 +181,15 @@ pub(super) fn name(pic: Pic) -> &'static str {
                 LensItem::HazeGlare => "haze_glare",
                 LensItem::PointSpread => "point_spread",
             },
+            Knob::Camera(c) => super::picture_camera::name(c),
+            Knob::Clouds(l) => super::picture_clouds::name(l),
+            Knob::Grade(g) => g.name,
+            Knob::Look(l) => super::picture_look::name(l),
+            Knob::Materials(l) => super::picture_materials::name(l),
+            Knob::OpticsLens(k) => super::picture_optics::name(k),
+            Knob::Sky(k) => k.name(),
+            Knob::Tape(k) => super::picture_analog::name(k),
+            Knob::Water(w) => super::picture_water::name(w),
         },
     }
 }

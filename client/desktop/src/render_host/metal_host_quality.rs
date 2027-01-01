@@ -26,6 +26,7 @@ pub(super) fn map_tier_to_metal(tier: HostShaderTier) -> Tier {
         HostShaderTier::Medium => Tier::Medium,
         HostShaderTier::High => Tier::High,
         HostShaderTier::Top => Tier::Top,
+        HostShaderTier::Cinema => Tier::Cinema,
     }
 }
 
@@ -36,6 +37,7 @@ pub(super) fn map_tier_from_metal(tier: Tier) -> HostShaderTier {
         Tier::Medium => HostShaderTier::Medium,
         Tier::High => HostShaderTier::High,
         Tier::Top => HostShaderTier::Top,
+        Tier::Cinema => HostShaderTier::Cinema,
     }
 }
 

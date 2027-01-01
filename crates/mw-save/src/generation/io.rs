@@ -10,6 +10,10 @@ use std::path::PathBuf;
 /// 持久性约定：`write_file` 之后内容只在 `fsync_file` 后才保证落盘；
 /// `rename`、`remove` 之后目录项变化只在 `fsync_dir` 后才保证落盘。
 pub trait SaveIo {
+    /// 支持多个线程同时读同一份存档时才提供。故障注入等实现仍按顺序读。
+    fn parallel_reader(&self) -> Option<&(dyn SaveIo + Sync)> {
+        None
+    }
     /// 列出目录里的全部文件名。
     fn list(&self) -> Result<Vec<String>, SaveError>;
     /// 读整个文件。
@@ -33,6 +37,9 @@ pub trait SaveIo {
 }
 
 impl<T: SaveIo> SaveIo for &mut T {
+    fn parallel_reader(&self) -> Option<&(dyn SaveIo + Sync)> {
+        (**self).parallel_reader()
+    }
     fn list(&self) -> Result<Vec<String>, SaveError> {
         (**self).list()
     }
@@ -106,6 +113,10 @@ impl DirIo {
 }
 
 impl SaveIo for DirIo {
+    fn parallel_reader(&self) -> Option<&(dyn SaveIo + Sync)> {
+        Some(self)
+    }
+
     fn list(&self) -> Result<Vec<String>, SaveError> {
         let mut out = Vec::new();
         for e in fs::read_dir(&self.dir)? {

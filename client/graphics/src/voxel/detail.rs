@@ -21,13 +21,13 @@ impl Tier {
         match self {
             Self::Baseline | Self::Low | Self::Medium => 0,
             Self::High => 3,
-            Self::Top => 4,
+            Self::Top | Self::Cinema => 4,
         }
     }
 
     /// 冰和玻璃在画面里找不找倒影，与 `shaders/top/steps_*.wgsl` 的 `ICE_STEPS`、`GLASS_STEPS` 一致。
     pub(super) fn seeks_in_clear(self) -> bool {
-        matches!(self, Self::High | Self::Top)
+        matches!(self, Self::High | Self::Top | Self::Cinema)
     }
 
     /// 这一档画多细。除了 `cloud_shrink`，只有分层画法用得上。
@@ -38,7 +38,7 @@ impl Tier {
             tracing: Tracing::default(),
         };
         match self {
-            Self::Top => top,
+            Self::Top | Self::Cinema => top,
             Self::Low => Detail {
                 cloud_shrink: 5,
                 planar: 0.,

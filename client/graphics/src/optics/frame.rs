@@ -22,7 +22,7 @@ impl Cost {
             Level::Off | Level::Low => (8, 8, 3, 16),
             Level::Medium => (16, 4, 3, 24),
             Level::High => (32, 4, 4, 28),
-            Level::Top => (32, 4, 4, 32),
+            Level::Top | Level::Cinema => (32, 4, 4, 32),
         };
         Self {
             visibility_samples,

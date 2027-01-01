@@ -53,6 +53,7 @@ impl Plan {
         let matrix = has("--matrix");
         let quick = matrix && has("--quick");
         let tier = [
+            ("--cinema", Tier::Cinema),
             ("--top", Tier::Top),
             ("--high", Tier::High),
             ("--medium", Tier::Medium),

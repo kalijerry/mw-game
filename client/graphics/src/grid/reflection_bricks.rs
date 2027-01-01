@@ -4,12 +4,14 @@ use std::{ffi::OsStr, sync::OnceLock};
 use wgpu::{Device, Limits};
 
 const WORDS: usize = 16;
+#[cfg(test)]
 const FIRST_WORD: usize = ((SLOTS * CELL_BYTES + bricks::BYTES) / 4) as usize;
 pub(super) const BYTES: u64 = SLOTS * WORDS as u64 * 4;
 
 type Mask = [u32; WORDS];
 
 pub(super) struct ReflectionBricks {
+    first: usize,
     sent: Vec<Mask>,
 }
 
@@ -34,9 +36,10 @@ fn allowed(requested: bool, sparse: bool, limits: &Limits) -> bool {
 }
 
 impl ReflectionBricks {
-    pub(super) fn for_device(device: &Device) -> Option<Self> {
+    pub(super) fn for_device(device: &Device, slots: usize) -> Option<Self> {
         reflection_bricks_enabled(device).then(|| Self {
-            sent: vec![[0; WORDS]; SLOTS as usize],
+            first: slots * (CELLS + (bricks::BYTES / SLOTS / 4) as usize),
+            sent: vec![[0; WORDS]; slots],
         })
     }
 
@@ -49,7 +52,7 @@ impl ReflectionBricks {
         let next = mask(cells);
         let sent = &mut self.sent[at];
         if let Some(diff) = changed_span(sent, &next) {
-            send(FIRST_WORD + at * WORDS + diff.start, &next[diff.clone()]);
+            send(self.first + at * WORDS + diff.start, &next[diff.clone()]);
             sent[diff.clone()].copy_from_slice(&next[diff]);
         }
     }
@@ -157,6 +160,7 @@ mod tests {
     #[test]
     fn changing_last_material_updates_the_coarse_byte_even_if_shape_remains() {
         let mut masks = ReflectionBricks {
+            first: FIRST_WORD,
             sent: vec![[0; WORDS]],
         };
         let mut cells = [0; CELLS];
@@ -173,6 +177,7 @@ mod tests {
     #[test]
     fn reused_slot_clears_stale_bricks_without_reuploading_unchanged_words() {
         let mut masks = ReflectionBricks {
+            first: FIRST_WORD,
             sent: vec![[0; WORDS]; 2],
         };
         let mut cells = [0; CELLS];

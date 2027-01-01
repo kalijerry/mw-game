@@ -9,6 +9,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
         Tier::Medium,
         Tier::High,
         Tier::Top,
+        Tier::Cinema,
     ]
     .into_iter()
     .map(ShaderPack::builtin_for)
@@ -21,6 +22,18 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             all.push((format!("{} 计数，双源 {dual}", pack.origin), counted));
             let compiled = pack.compiled(dual);
             if pack.caps().deferred {
+                for cache in [false, true] {
+                    let source = super::ray_lamps::install(
+                        &compiled,
+                        include_str!("shaders/top/lamp_visibility.wgsl"),
+                        cache,
+                    )
+                    .expect("应能安装硬件灯影变体");
+                    all.push((
+                        format!("{} 硬件灯影，缓存 {cache}，双源 {dual}", pack.origin),
+                        source,
+                    ));
+                }
                 let sparse = super::clear::pipelines::sparse_source(compiled.clone(), false);
                 assert!(sparse.contains("fn walk_grid_sparse_visibility("));
                 assert!(sparse.contains("return walk_grid_sparse_visibility("));
@@ -40,11 +53,16 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
     all.extend(
         [
             ("frame", frame),
+            ("lamp directions", crate::ray_lamps::cube_cache::SOURCE),
             // 这两张只在高、最高档单项调低时换进去。
             ("steps_low", include_str!("shaders/top/steps_low.wgsl")),
             (
                 "steps_medium",
                 include_str!("shaders/top/steps_medium.wgsl"),
+            ),
+            (
+                "steps_cinema",
+                include_str!("shaders/top/steps_cinema.wgsl"),
             ),
             ("heavens", super::heavens::SHADER),
             ("heavens physical", super::heavens::PHYSICAL_SHADER),

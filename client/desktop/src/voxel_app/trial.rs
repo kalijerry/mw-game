@@ -143,7 +143,10 @@ impl Play {
         if let Some(view) = trial.view() {
             self.stand_at_view(&view);
         }
-        let top = self.gpu.active_tier() == crate::render_host::HostShaderTier::Top;
+        let top = matches!(
+            self.gpu.active_tier(),
+            crate::render_host::HostShaderTier::Top | crate::render_host::HostShaderTier::Cinema
+        );
         if trial.top_tier && !top {
             let text = mw_ui::i18n::tr("desk.trial.no_top");
             self.set_notice(text.clone());

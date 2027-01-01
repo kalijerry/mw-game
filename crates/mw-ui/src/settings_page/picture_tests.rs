@@ -67,8 +67,8 @@ fn group_reset_and_reselecting_the_preset_drop_overrides() {
     click(&mut page, &mut s, reset, 0.5);
     assert!(s.custom_items().is_empty());
     click(&mut page, &mut s, SHADOWS, 0.1);
-    // 点当前档位那一段也会重置单项。
-    click(&mut page, &mut s, Cell::Field(Field::Shaders), 0.7);
+    // 点当前档位那一段也会重置单项（6 档中「高」位于下标 3，中心约 0.58）。
+    click(&mut page, &mut s, Cell::Field(Field::Shaders), 0.58);
     assert_eq!(s.shaders, ShaderTier::High);
     assert!(s.custom_items().is_empty());
 }

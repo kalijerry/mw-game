@@ -39,7 +39,9 @@ impl VoxelRenderer {
         self.moving_lights.clear();
         self.sky_override = None;
         self.cloud_clock = Default::default();
+        self.forget_cloud_history();
         self.rain = rain::Rain::default();
+        self.material_state.reset();
         self.energy = Default::default();
         self.plumes = Default::default();
         self.particles = Default::default();

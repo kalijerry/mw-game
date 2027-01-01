@@ -1,0 +1,2 @@
+ui.title.reading_worlds = 正在读取存档
+ui.title.worlds_failed = 存档列表读取失败

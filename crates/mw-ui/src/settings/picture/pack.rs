@@ -1,7 +1,7 @@
 //! 光影包的稳定标识和各包寄存的画质选择。
 
 use super::super::{Settings, ShaderTier};
-use super::QualityOverrides;
+use super::{QualityOverrides, WaterPrefs};
 use serde::{Deserialize, Serialize};
 
 /// 随游戏附带的光影包。标识写成“来源:名字”，同名不同来源互不相认。
@@ -13,8 +13,12 @@ pub const BUILTIN_PACK: &str = "builtin:standard";
 pub struct ParkedPack {
     /// 预设。
     pub preset: ShaderTier,
+    /// 该光影包的天气云参数。
+    pub clouds: super::CloudPrefs,
     /// 单项覆盖。
     pub quality: QualityOverrides,
+    /// 影视水面参数。
+    pub water: WaterPrefs,
     /// 全局光照开关。
     pub global_light: bool,
 }
@@ -23,7 +27,9 @@ impl Default for ParkedPack {
     fn default() -> Self {
         Self {
             preset: ShaderTier::default(),
+            clouds: Default::default(),
             quality: QualityOverrides::new(),
+            water: WaterPrefs::default(),
             global_light: true,
         }
     }
@@ -41,7 +47,9 @@ impl Settings {
             ..ParkedPack::default()
         });
         let previous = ParkedPack {
+            clouds: std::mem::replace(&mut self.clouds, next.clouds),
             preset: self.shaders,
+            water: std::mem::replace(&mut self.water, next.water),
             quality: std::mem::replace(&mut self.quality, next.quality),
             global_light: std::mem::replace(&mut self.global_light, next.global_light),
         };

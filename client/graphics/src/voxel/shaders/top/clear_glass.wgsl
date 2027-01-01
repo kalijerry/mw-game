@@ -26,7 +26,7 @@ fn lit_clear(i: Thick, world: vec3<f32>, needed: f32) -> Lit {
     return Lit(around, sun);
 }
 
-// 不做折射：平的玻璃看出去几乎不变形，按画面去挪，后面的细框会撕开或变成两条。
+// 远层只吸收。侧面校正只在有可靠背面时用，简化模式走平板解。
 // `nearest`：最靠近眼睛的那块，只有它在画面里找倒影，后面的只映天。
 fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: vec2<f32>, uv_y: vec2<f32>) -> Slab {
     let far = length(i.near);
@@ -42,11 +42,20 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     let leave_at = min(select(ahead + 1., first_exit, first_exit > ahead + 0.003 * ahead), floor_at);
     let straight = max(leave_at - ahead, 0.) * stretch;
     let bent = refract(dir, n, INTO_GLASS);
-    let path = straight * c / max(-dot(bent, n), 0.1);
+    let optics = media.optics;
+    let full = nearest && optics.x > 1.5 && far < 80.;
+    var exit_ray = ExitRay(straight * c / max(-dot(bent, n), 0.1), dir);
+    if full && first_exit > ahead + 0.003 * ahead && first_exit <= floor_at {
+        exit_ray = solid_exit(i, dir, bent, straight, exit_ray.path, INTO_GLASS);
+    }
+    let path = exit_ray.path;
     let tinted = exp(-soak * GLASS_DEEP * (1. - exp(-max(path, GLASS_LEAST) / GLASS_DEEP)));
 
     let m = 1. - c;
-    let shine = min(GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m, GLASS_VEIL);
+    var shine = min(GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m, GLASS_VEIL);
+    if optics.x > 0. {
+        shine = optics.y + (1. - optics.y) * min(m * m * m * m * m, GLASS_VEIL);
+    }
     let r = reflect(dir, n);
     let open = smoothstep(0.1, 0.8, i.light.x);
     var echo = Echo(vec3(0.), 0., 0., vec3(0.));
@@ -58,8 +67,23 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     // 正对着玻璃时反光最弱，也正是照得见自己的时候，不按反光强弱省掉。
     if nearest { mirrored = with_self(mirrored, i.near + n * 0.02, r, echo); }
 
-    let left = tinted * (1. - shine);
+    var left = tinted * (1. - shine);
     var add = mirrored * shine;
+    // 只挪动透射背景，表面高光仍按当前像素叠加。
+    if nearest && optics.x > 0.5 && far < 80. && shine < 0.995 && path >= 0.001 {
+        let leave = i.near + bent * path;
+        let keep = smoothstep(0.05, 0.4, c) * (1. - smoothstep(45., 80., far));
+        var moved: vec3<f32>;
+        if full {
+            moved = solid_view(i, leave, exit_ray.dir, floor_at, 0., keep);
+        } else {
+            let beyond = clamp((floor_at - leave_at) * stretch, 0., 400.);
+            moved = through_ice(i, leave, beyond, dir, 0., keep);
+        }
+        let corrected = shifted_slab(i, Slab(add, left), moved);
+        add = corrected.add;
+        left = corrected.left;
+    }
     // 高光是一格格的反光，跟着天色走，叠在后面的东西上，不挡住它。远得一个像素盖住几格时淡掉。
     let px = max(length(uv_x), length(uv_y)) * 16.;
     let glint = tile_grad(i.uv, i.tile, uv_x, uv_y) * (1. - smoothstep(0.8, 2.5, px));

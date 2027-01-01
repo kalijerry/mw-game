@@ -24,6 +24,8 @@ pub struct Pack {
     textures: HashMap<String, Image>,
     /// Surface maps by the name of their color texture.
     surfaces: HashMap<String, Image>,
+    normals: HashMap<String, Image>,
+    masks: BTreeSet<String>,
     colormaps: HashMap<String, Image>,
 }
 
@@ -230,6 +232,17 @@ impl PackStack {
             .rev()
             .find(|p| p.textures.contains_key(name));
         owner?.surfaces.get(name)
+    }
+
+    pub(super) fn normal_and_mask(&self, name: &str) -> (Option<&Image>, bool) {
+        let owner = self
+            .packs
+            .iter()
+            .rev()
+            .find(|p| p.textures.contains_key(name));
+        owner.map_or((None, false), |p| {
+            (p.normals.get(name), p.masks.contains(name))
+        })
     }
 
     /// Every block that is in effect.

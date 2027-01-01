@@ -5,6 +5,7 @@ mod compose;
 mod frame;
 mod highlights;
 mod kit;
+pub mod lenses;
 mod point;
 mod pyramid;
 mod star;
@@ -14,6 +15,7 @@ mod wide;
 use crate::caps::{Channel, Channels};
 use crate::lens::{LensSpec, Slot};
 use crate::Renderer;
+pub use lenses::OpticalLens;
 
 #[cfg(test)]
 pub(crate) use kit::shader_sources;
@@ -97,7 +99,7 @@ const fn spec(key: &'static str, needs: Channels) -> LensSpec {
 }
 
 /// 这一组各项的说明。
-pub const SPECS: [LensSpec; 8] = [
+pub const SPECS: [LensSpec; 10] = [
     LensSpec {
         on: |s| s.optics.flare > 0.,
         ..spec("flare", SKY)
@@ -129,5 +131,15 @@ pub const SPECS: [LensSpec; 8] = [
     LensSpec {
         on: |s| s.optics.point_spread > 0.,
         ..spec("point_spread", BRIGHT)
+    },
+    LensSpec {
+        on: |s| s.optical.enabled,
+        ready: true,
+        ..LensSpec::planned("optical_lens_preset", BRIGHT)
+    },
+    LensSpec {
+        on: |s| s.optical.warp_active(),
+        ready: true,
+        ..LensSpec::planned("optical_warp", BRIGHT)
     },
 ];

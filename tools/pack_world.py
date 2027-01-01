@@ -3,6 +3,7 @@ loam topsoil, a shrub, a crystal seed and a planter bed. Block names match
 `docs/design/world/content.md`. Surfaces are untinted, with clearly different top
 faces; their sides reuse the dirt texture. Deterministic pixel art on the 16 px tile."""
 from pack_flats import flats
+from pack_nature import DARK_LEAF, LEAF, PALE_LEAF, species
 from pack_palette import RAMPS, TILE, blend, centered, fbm, h, new_tile, pick, ramp, vnoise
 
 SURFACES = ("highland", "riverbank", "wetland", "gravel_flat", "snow_ridge", "dry_steppe", "boreal")
@@ -10,8 +11,6 @@ TREES = ("birch", "pine", "steam")
 BIRCH = ramp("#5a5560", "#8a8590", "#c4c0c4", "#e4e2e0", "#f6f4f0")
 PINE = ramp("#2a1c1e", "#44281f", "#63392a", "#82503a", "#a06c4c")
 STEAM = ramp("#2a3a40", "#3d5560", "#587480", "#7e9aa4", "#b0c8ce")
-NEEDLE = ramp("#1a2c26", "#263f35", "#35523f", "#4a6a4a", "#6a8a5a")
-GRAVEL = ramp("#4a4c58", "#666874", "#868892", "#a4a6ae", "#c4c6cc")
 
 
 def _put(img, x, y, color):
@@ -31,29 +30,14 @@ def _tuft(img, x, y, colors, tall=False):
         _put(img, x, y - 2, colors[4])
 
 
-def _pebble(img, x, y, colors):
-    _stamp(img, x, y, ((0, 0, 4), (1, 0, 3), (0, 1, 2), (1, 1, 1)), colors)
-
-
 def surface_tiles():
-    rb, sr, bo = (new_tile() for _ in range(3))
+    sr = new_tile()
     for y in range(TILE):
         for x in range(TILE):
-            rip = 0.09 if (y + int(vnoise(x, y, 604, 4) * 2)) % 4 == 0 else -0.05 if y % 4 == 2 else 0.0
-            rb.putpixel((x, y), pick(RAMPS["sand"], 0.56 + rip + centered(vnoise(x, y, 605, 4), 0.26) + centered(h(x, y, 606), 0.14)))
             drift = (x + y * 2 + int(vnoise(x, y, 609, 4) * 2.2)) % 8
             sv = 0.72 + (0.14 if drift < 2 else -0.22 if drift == 4 else -0.08 if drift == 5 else 0.0)
             sr.putpixel((x, y), RAMPS["snow"][4] if h(x, y, 610) > 0.96 else pick(RAMPS["snow"], sv + centered(h(x, y, 611), 0.1)))
-            bo.putpixel((x, y), pick(NEEDLE, 0.40 + centered(vnoise(x, y, 615, 4), 0.36) + centered(vnoise(x, y, 616, 2), 0.26) + centered(h(x, y, 617), 0.16)))
-    for x, y in ((3, 5), (10, 12)):
-        _tuft(rb, x, y, RAMPS["leaf"])
-    for x, y in ((12, 4), (5, 11), (1, 14)):
-        _pebble(rb, x, y, GRAVEL)
-    for x, y in ((2, 2), (8, 5), (12, 9), (4, 12), (10, 14)):
-        _stamp(bo, x, y, ((0, 0, 3), (1, 0, 4), (2, 1, 2)), RAMPS["bark"])
-    _stamp(bo, 6, 10, ((0, 0, 2), (1, 1, 3)), RAMPS["wood"])
-    _stamp(bo, 13, 3, ((0, 1, 3), (1, 0, 2)), RAMPS["wood"])
-    return {f"biome_surface_{n}": t for n, t in (("riverbank", rb), ("snow_ridge", sr), ("boreal", bo))} | flats(TILE)
+    return {"biome_surface_snow_ridge": sr} | flats(TILE)
 
 
 def _birch_side(seed):
@@ -108,44 +92,13 @@ def _cut_end_crisp(rind, heart, seed):
     return img
 
 
-_LEAF_SHAPES = {
-    "birch": ((0, 0, 3), (1, 0, 4), (0, 1, 2), (1, 1, 1), (2, 1, 2)),
-    "pine": ((0, 0, 2), (1, 0, 3), (-1, 1, 1), (0, 1, 2), (1, 1, 1), (0, 2, 0)),
-    "steam": ((0, 0, 3), (1, 0, 3), (2, 0, 2), (0, 1, 2), (1, 1, 1), (2, 1, 0), (1, 2, 1)),
-}
-
-
-def _leaves(kind):
-    """Organic overlapping pixel-art leaf clusters on neutral gray with clean cutout gaps."""
-    img = new_tile()
-    seed = {"birch": 631, "pine": 641, "steam": 651}[kind]
-    shift = {"birch": 0, "pine": -1, "steam": -1}[kind]
-    shape = _LEAF_SHAPES[kind]
-    count = {"birch": 46, "pine": 52, "steam": 48}[kind]
-    for i in range(count):
-        cx = int(h(i, 0, seed) * TILE)
-        cy = int(h(i, 1, seed) * TILE)
-        lift = 1 if i > count * 0.65 else 0
-        for dx, dy, tone in shape:
-            if h(i, dx + dy * 4, seed + 2) < 0.08:
-                continue
-            idx = max(0, min(4, tone + shift + lift))
-            _put(img, cx + dx, cy + dy, RAMPS["gray_tint"][idx])
-    # Punch crisp small cutout gaps where dense clusters overlap
-    for y in range(TILE):
-        for x in range(TILE):
-            if img.getpixel((x, y))[3] > 0 and vnoise(x, y, seed + 3, 2) < 0.20 and h(x, y, seed + 4) < 0.36:
-                img.putpixel((x, y), (0, 0, 0, 0))
-    return img
-
-
 def tree_tiles():
     tiles = {}
     for i, (name, colors) in enumerate((("birch", BIRCH), ("pine", PINE), ("steam", STEAM))):
         seed = 621 + i * 3
         tiles[f"log_{name}_side"] = _birch_side(seed) if name == "birch" else _bark_plates(colors, seed)
         tiles[f"log_{name}_top"] = _cut_end_crisp(colors, RAMPS["wood"], seed + 7)
-        tiles[f"leaves_{name}"] = _leaves(name)
+        tiles[f"leaves_{name}"] = species(TILE, {"birch": PALE_LEAF, "pine": DARK_LEAF, "steam": LEAF}[name], seed)
     return tiles
 
 

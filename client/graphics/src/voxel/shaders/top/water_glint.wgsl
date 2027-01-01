@@ -56,7 +56,7 @@ fn glitter(s: Slope, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
     let c = max(v.y, 0.);
     let seen = 0.5 * c + 0.5 * sqrt(c * c + 0.637 * var_);
     let h2 = h.y * h.y;
-    return p * fresnel(dot(v, h)) / (4. * h2 * h2 * max(seen, 1e-3));
+    return p * fresnel(dot(v, h)) * cpl_reflect(dot(v, h)) / (4. * h2 * h2 * max(seen, 1e-3));
 }
 
 // 细浪里分给小波面的一份，其余仍然抹匀，单个闪点才有大小。
@@ -89,7 +89,7 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
     // 小波面随浪转动，浪越短转得越快。
     let turn = 6.2831853 * a + g.eye_time.w * min(sqrt(20. / size), 7.) * (0.6 + 0.8 * b);
     let lean = sqrt(-2. * log(max(b, 1e-5)) * s.rest * FACET);
-    let own = Slope(s.at + lean * vec2(cos(turn), sin(turn)), s.rest * (1. - FACET));
+    let own = Slope(s.at + lean * vec2(cos(turn), sin(turn)), s.height, s.rest * (1. - FACET));
     return dot_ * glitter(own, v, l, spread);
 }
 

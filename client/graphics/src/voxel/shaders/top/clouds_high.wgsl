@@ -37,12 +37,13 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     // 薄云稍透些，云缝里的蓝天和低处的积云更容易分辨。
     let open = (1. - day.cloud.w) * mix(1., 0.90, clear_day());
     let steep = abs(dir.y);
-    if steep < 0.01 || open < 0.02 { return vec4(0.); }
+    if steep < select(0.01, 0.0001, styled_clouds()) || open < 0.02 { return vec4(0.); }
     let sun = cloud_sun() * sheet_light();
     // 金色的傍晚薄一些，露出蓝天，积云才是主角。
     let veils = (day.weather.z - 0.5) * 0.36 - 0.07 * golden();
     // 丝状云：顺着风拉得很长，薄得透光。
     let up = max((1700. - at.y) / dir.y, 1.);
+    if styled_clouds() && (up <= 1. || up >= cloud_grains.sampling.x) { return vec4(0.); }
     let w = at.xz + dir.xz * up;
     let bend = flat_grain(GRAIN_BEND, w, 0.55).r;
     // 高处的风一处一个方向：先把平面横着风向揉弯，丝才会打弯、分叉，不是一根根平行的直条。
@@ -52,7 +53,8 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     var wisp = smoothstep(0.38, 0.95, hair.r * 0.60 + thread.r * 0.32 + thread.g * 0.08 + veils * 0.6) * smoothstep(0.35, 0.65, bend);
     // 丝状云的浓淡也跟着天气分布。
     if layered_sky() && wisp > 0. { wisp *= mix(0.4, 1.3, weather_at(w).x * 0.5 + 0.5); }
-    let far = exp(-up / 16000.) * smoothstep(0.01, 0.08, steep) * open * select(0., sheet_near(1700., at.y), up > 1.);
+    var far = exp(-up / 16000.) * smoothstep(0.01, 0.08, steep) * open * select(0., sheet_near(1700., at.y), up > 1.);
+    if styled_clouds() { far = style_fade(up) * open * select(0., sheet_near(1700., at.y), up > 1.); }
     let thin = (1. - exp(-wisp * 0.8)) * far;
     var out = vec4((sun * cloud_glow(0.1, c) * 0.9 + above * 0.4) * thin, thin);
     cloud_pace = vec2(1., 3.) * thin / up;
@@ -103,6 +105,7 @@ fn cloud_glow(depth: f32, c: f32) -> f32 {
     // 只散射一次的光只在薄薄的边上，加亮它就是给云描金边，云腹不变。
     var strength = 1. + 0.8 * side * day.sun_light.w;
     let fade = mix(low, 0.18, day.moon_light.w * (1. - day.cloud.w));
+    if styled_clouds() { return style_glow(depth, c, strength, fade); }
     for (var k = 0; k < 4; k++) {
         // 向前的一瓣给出对着太阳的亮边，向后的一瓣让背着太阳的云不发黑。
         let phase = mix(lobe(c, -0.35 * sharp), min(lobe(c, 0.82 * sharp), 9.), 0.55);

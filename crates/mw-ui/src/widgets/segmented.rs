@@ -15,8 +15,8 @@ pub use draw_segmented_ops::draw_segmented;
 
 /// 分段器推荐最少选项数。
 pub const SEGMENT_MIN: usize = 2;
-/// 分段器推荐最多选项数。
-pub const SEGMENT_MAX: usize = 5;
+/// 分段器最多选项数（覆盖 ADR 0019 的六档预设）。
+pub const SEGMENT_MAX: usize = 6;
 
 /// 分段选择器状态与高亮滑块动画通道。
 #[derive(Clone, Copy, Debug, PartialEq)]

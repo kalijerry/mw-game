@@ -283,6 +283,7 @@ impl Title {
                 ..
             } => self.activate(self.hit()),
             UiEvent::Key(Key::Enter) if self.focus.is_some() => self.activate(self.focus),
+            UiEvent::Key(Key::Enter) if !self.manage.list_ready() => vec![],
             UiEvent::Key(Key::Enter) if self.has_save => {
                 self.sounds.push(UiSound::Click);
                 vec![TitleAction::Continue]

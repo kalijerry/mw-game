@@ -84,6 +84,7 @@ pub(crate) fn tier_key(tier: Tier) -> &'static str {
         Tier::Medium => "medium",
         Tier::High => "high",
         Tier::Top => "top",
+        Tier::Cinema => "cinema",
     }
 }
 
