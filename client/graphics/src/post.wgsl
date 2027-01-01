@@ -81,8 +81,8 @@ fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     // 最高通道过肩后整体压缩，保留高光梯度和通道比例。
     let peak = max(rgb.r, max(rgb.g, rgb.b));
     let over = max(peak - 0.90, 0.);
-    let kept = over / (1. + over / (1. - 0.90));
-    return clamp(rgb * (1. - (over - kept) / max(peak, 1e-4)), vec3(0.), vec3(1.));
+    let reduction = over * over / ((0.10 + over) * max(peak, 0.90));
+    return clamp(rgb * (1. - reduction), vec3(0.), vec3(1.));
 }
 
 fn noise(p: vec2<u32>, k: u32) -> f32 {

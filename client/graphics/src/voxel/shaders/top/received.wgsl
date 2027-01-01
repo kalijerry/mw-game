@@ -42,18 +42,19 @@ fn received(world: vec3<f32>, n: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32
 
 // 只在有足够太阳和露天天光时修正晴天画面。
 fn daylight_open(sky: f32) -> f32 {
+    if sky <= 0.48 || g.sun.y <= 0.38 || day.haze.w <= 0.45 || day.cloud.w >= 0.55 { return 0.; }
     let sun = smoothstep(0.38, 0.68, g.sun.y) * smoothstep(0.45, 0.85, day.haze.w);
     let clears = 1. - smoothstep(0.05, 0.55, day.cloud.w);
     return sun * clears * smoothstep(0.48, 0.86, sky);
 }
 
 // 竖直糙面仍能看到上半球，也会收到地表散回来的暖光。
-fn daylight_side(ambient: vec3<f32>, s: Skin, face: vec3<f32>, sky: f32) -> vec3<f32> {
-    let wall = 1. - smoothstep(0.15, 0.65, abs(face.y));
-    let back = 1. - smoothstep(-0.20, 0.22, dot(face, g.sun.xyz));
+fn daylight_side(ambient: vec3<f32>, s: Skin, up: f32, facing: f32, sky: f32, open: f32) -> vec3<f32> {
+    if open <= 0. || s.thin > 0. || abs(up) >= 0.65 || facing >= 0.22 || s.rough <= 0.40 || s.metal >= 1. { return ambient; }
+    let wall = 1. - smoothstep(0.15, 0.65, abs(up));
+    let back = 1. - smoothstep(-0.20, 0.22, facing);
     let matte = smoothstep(0.40, 0.74, s.rough) * (1. - s.metal);
-    let amount = daylight_open(sky) * wall * back * matte;
-    if amount <= 0. || s.thin > 0. { return ambient; }
+    let amount = open * wall * back * matte;
     // 只补当前天空与间接光的缺额。后续仍乘接触遮蔽与顶点遮蔽。
     let diffuse = sky_on(vec3(0., 1., 0.)) * 0.48 * sky * sky;
     let ground = day.main_light.rgb * EARTH * (0.36 * g.sun.y * sky * sky);
@@ -64,11 +65,13 @@ fn daylight_side(ambient: vec3<f32>, s: Skin, face: vec3<f32>, sky: f32) -> vec3
 }
 
 // 压低晴天草皮和非树冠绿叶的过强绿色，按线性亮度保留贴图的明暗。
-fn daylight_grass(s: Skin, turf: f32, kind: u32, up: f32, sky: f32) -> vec3<f32> {
+fn daylight_grass(s: Skin, turf: f32, kind: u32, up: f32, open: f32) -> vec3<f32> {
     let c = s.albedo;
-    let green = smoothstep(0.12, 0.55, 1. - max(c.r, c.b) / max(c.g, 1e-4));
+    if open <= 0. { return c; }
     let lawn = max(turf, select(0., 1., kind == TURF)) * smoothstep(0.40, 0.85, up);
     let blade = smoothstep(0.05, 0.35, s.thin) * (1. - smoothstep(0.93, 0.99, s.rough));
-    let amount = daylight_open(sky) * green * max(lawn * 0.27, blade * 0.18);
-    return mix(c, vec3(bright_of(c)), amount);
+    let cover = max(lawn * 0.27, blade * 0.18);
+    if cover <= 0. { return c; }
+    let green = smoothstep(0.12, 0.55, 1. - max(c.r, c.b) / max(c.g, 1e-4));
+    return mix(c, vec3(bright_of(c)), open * green * cover);
 }
