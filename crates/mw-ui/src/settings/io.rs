@@ -42,8 +42,18 @@ impl Settings {
             .filter(|d| !d.is_empty());
         self.lens.clamp();
         self.camera.clamp();
+        self.clouds.clamp();
+        for pack in self.parked_packs.values_mut() {
+            pack.clouds.clamp();
+        }
         self.optics.clamp();
         self.look.clamp();
+        self.sky.clamp();
+        self.water.clamp();
+        for pack in self.parked_packs.values_mut() {
+            pack.water.clamp();
+        }
+        self.materials.clamp();
         if self.shader_pack.is_empty() {
             self.shader_pack = BUILTIN_PACK.to_owned();
         }

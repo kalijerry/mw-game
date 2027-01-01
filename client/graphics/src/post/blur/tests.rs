@@ -39,6 +39,16 @@ fn shoot_with(
     (open, closest): ([f32; 2], f32),
     slip: u32,
 ) -> Option<[Vec<[f32; 2]>; 2]> {
+    shoot_lens(left, right, (open, closest), slip, None)
+}
+
+fn shoot_lens(
+    left: f32,
+    right: f32,
+    (open, closest): ([f32; 2], f32),
+    slip: u32,
+    lens: Option<&crate::lens::LensSettings>,
+) -> Option<[Vec<[f32; 2]>; 2]> {
     let size = [SIDE, SIDE];
     let s = Screen::open(None, size, false, Method::General).ok()?;
     let device = &s.device;
@@ -122,7 +132,11 @@ fn shoot_with(
         size,
         delta_ms: 16.,
     };
-    let result = Blur::new(device, Detail::BEST).draw(device, &s.queue, &mut encoder, &shot);
+    let mut blur = Blur::new(device, Detail::BEST);
+    if let Some(settings) = lens {
+        blur.set_lens(&s.queue, settings);
+    }
+    let result = blur.draw(device, &s.queue, &mut encoder, &shot);
     let row = u64::from(SIDE) * 8;
     let buffer = device.create_buffer(&BufferDescriptor {
         label: None,
@@ -256,4 +270,21 @@ fn the_soft_layer_is_capped() {
     assert_eq!(d.size([1920, 1080]), [960, 540]);
     assert_eq!(d.size([3840, 2160]), [1280, 720]);
     assert_eq!(d.size([1, 1]), [1, 1]);
+}
+
+#[test]
+fn a_shaped_aperture_keeps_the_subject_clear_in_background_mode() {
+    let mut settings = crate::lens::LensSettings::default();
+    settings.optical.enabled = true;
+    settings.optical.preset_id = 6;
+    settings.bokeh.axial = 1.;
+    settings.bokeh.rim = 1.;
+    let Some([before, after]) = shoot_lens(FAR, 1., ([1., 0.], 0.), 0, Some(&settings)) else {
+        return;
+    };
+    let edge = EDGE as usize;
+    assert!(contrast(&after[40..120], 0) < contrast(&before[40..120], 0));
+    for (a, b) in before[edge..].iter().zip(&after[edge..]) {
+        assert!((a[0] - b[0]).abs() < 0.002 && (a[1] - b[1]).abs() < 0.002);
+    }
 }

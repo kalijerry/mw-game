@@ -42,15 +42,17 @@ var<private> mid_nearness: f32;
 fn mid_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>, steps: i32, sun_steps: i32, jitter: f32) -> vec4<f32> {
     mid_nearness = 0.;
     let steep = abs(dir.y);
-    if steep < 0.01 { return vec4(0.); }
+    if steep < select(0.01, 0.0001, styled_clouds()) { return vec4(0.); }
     let base = mid_base();
     let a = (base - at.y) / dir.y;
     let b = (base + MID_TALL - at.y) / dir.y;
     let near = max(min(a, b), 0.);
-    let far = min(max(a, b), near + 1600.);
-    if far <= near || near > 9000. { return vec4(0.); }
+    var far = min(max(a, b), near + 1600.);
+    if styled_clouds() { far = style_span(near, max(a, b), 1600.); }
+    if far <= near || (near > 9000. && !styled_clouds()) { return vec4(0.); }
     // 穿过去的一刻淡出，不会闪一下。
-    let seen = exp(-near / 8000.) * smoothstep(0.01, 0.09, steep) * sheet_near(base + 0.5 * MID_TALL, at.y);
+    var seen = exp(-near / 8000.) * smoothstep(0.01, 0.09, steep) * sheet_near(base + 0.5 * MID_TALL, at.y);
+    if styled_clouds() { seen = style_fade(near) * sheet_near(base + 0.5 * MID_TALL, at.y); }
     if seen <= 0. { return vec4(0.); }
     let amount = weather_at(at.xz + dir.xz * mix(near, far, 0.5)).x;
     let stride = (far - near) / f32(steps);

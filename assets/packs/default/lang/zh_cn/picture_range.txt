@@ -1,0 +1,7 @@
+picture.name.voxel_range = 体素范围
+picture.desc.voxel_range = 近景宽度 / 远距半径（格）。关闭时保留原网格。仅追踪已加载的区块，增大范围会占用更多显存。
+picture.range.low = 64/128
+picture.range.medium = 128/128
+picture.range.high = 128/256
+picture.range.top = 256/256
+picture.range.cinema = 256/512

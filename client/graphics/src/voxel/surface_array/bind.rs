@@ -10,7 +10,7 @@ impl SurfaceStore {
         device: &Device,
         queue: &Queue,
         layout: &BindGroupLayout,
-        (tiles, movers): (&TileArray, &Buffer),
+        (tiles, movers, table): (&TileArray, &Buffer, &Table),
         [material, detail]: [[Texture; PAGES]; 2],
     ) -> BindGroup {
         for (n, layers) in pages(&self.layers, self.per_page).into_iter().enumerate() {
@@ -29,6 +29,7 @@ impl SurfaceStore {
         let mut entries = tiles.entries();
         entries.extend(bound(MATERIAL, &material));
         entries.extend(bound(DETAIL, &detail));
+        entries.push(table.binding());
         entries.push(BindGroupEntry {
             binding: super::super::movers::BINDING,
             resource: movers.as_entire_binding(),
@@ -92,5 +93,15 @@ impl SurfaceStore {
                 },
             );
         }
+    }
+}
+
+impl Surfaces {
+    pub fn write_cover(&mut self, queue: &Queue, cover: &mw_scene::voxel::rain::RainCover) -> bool {
+        let Some(table) = &mut self.table else {
+            return false;
+        };
+        table.update(queue, cover);
+        true
     }
 }

@@ -89,7 +89,7 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
     // 小波面随浪转动，浪越短转得越快。
     let turn = 6.2831853 * a + g.eye_time.w * min(sqrt(20. / size), 7.) * (0.6 + 0.8 * b);
     let lean = sqrt(-2. * log(max(b, 1e-5)) * s.rest * FACET);
-    let own = Slope(s.at + lean * vec2(cos(turn), sin(turn)), s.rest * (1. - FACET));
+    let own = Slope(s.at + lean * vec2(cos(turn), sin(turn)), s.height, s.rest * (1. - FACET));
     return dot_ * glitter(own, v, l, spread);
 }
 

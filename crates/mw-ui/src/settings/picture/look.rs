@@ -122,6 +122,7 @@ impl LookCustomPrefs {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LookPrefs {
+    pub grade: super::GradePrefs,
     pub preset: LookPresetId,
     pub strength: f32,
     pub custom: LookCustomPrefs,
@@ -137,6 +138,7 @@ pub struct LookPrefs {
 impl Default for LookPrefs {
     fn default() -> Self {
         Self {
+            grade: Default::default(),
             preset: LookPresetId::Natural,
             strength: 1.0,
             custom: LookCustomPrefs::default(),
@@ -164,6 +166,7 @@ impl LookPrefs {
             && self.cas_sharpness <= 1e-4
             && self.film_grain <= 1e-4
             && self.lut_strength <= 1e-4
+            && self.grade.is_neutral()
     }
 
     pub(in super::super) fn clamp(&mut self) {
@@ -176,6 +179,7 @@ impl LookPrefs {
         };
         self.strength = fin(self.strength, 0.0, 1.0, 1.0);
         self.custom.clamp();
+        self.grade.clamp();
         self.purkinje = fin(self.purkinje, 0.0, 1.0, 0.0);
         self.bloomy_fog = fin(self.bloomy_fog, 0.0, 1.0, 0.0);
         self.cas_sharpness = fin(self.cas_sharpness, 0.0, 1.0, 0.0);

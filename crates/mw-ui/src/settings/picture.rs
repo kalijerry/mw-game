@@ -6,22 +6,33 @@
 
 mod camera;
 mod cinema;
+mod clouds;
+mod grade;
 mod lens;
 mod look;
+mod materials;
 mod optics_lens;
 mod pack;
 mod quality;
 pub mod sample;
+mod sky;
+mod water;
 
-pub use camera::{CameraPrefs, ExposureMode, MeterMode};
+pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
+pub use clouds::CloudPrefs;
+pub use grade::GradePrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
+pub use materials::MaterialPrefs;
 pub use optics_lens::{
     FisheyeCrop, FisheyeKind, LensCoating, OpticalDesign, OpticalLensPrefs, WarpRecon,
 };
 pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
+pub use sky::{SkyDisc, SkyPrefs};
+
+pub use water::WaterPrefs;
 
 use super::{Settings, ShaderTier};
 
@@ -36,8 +47,12 @@ pub struct PictureSnapshot {
     depth_blur: bool,
     lens: LensPrefs,
     camera: CameraPrefs,
+    clouds: CloudPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
+    sky: SkyPrefs,
+    water: WaterPrefs,
+    materials: MaterialPrefs,
 }
 
 impl Settings {
@@ -101,8 +116,12 @@ impl Settings {
             depth_blur: self.depth_blur,
             lens: self.lens.clone(),
             camera: self.camera.clone(),
+            clouds: self.clouds,
             optics: self.optics.clone(),
             look: self.look.clone(),
+            sky: self.sky,
+            water: self.water,
+            materials: self.materials,
         }
     }
 
@@ -116,8 +135,12 @@ impl Settings {
         self.depth_blur = saved.depth_blur;
         self.lens = saved.lens.clone();
         self.camera = saved.camera.clone();
+        self.clouds = saved.clouds;
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.sky = saved.sky;
+        self.water = saved.water;
+        self.materials = saved.materials;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

@@ -1,0 +1,7 @@
+picture.group.blur = Depth of field and bokeh
+picture.name.blur_roundness = Aperture roundness
+picture.desc.blur_roundness = Enable depth of field in Lens settings. Lower values reveal the corners of the aperture blades in out-of-focus highlights.
+picture.name.blur_rim = Bokeh rim brightness
+picture.desc.blur_rim = Negative values soften the edge. Positive values form a bright ring. Zero keeps the lens profile.
+picture.name.blur_axial = Axial chromatic aberration
+picture.desc.blur_axial = Tint the edges of defocused highlights purple in front and green behind the focus plane. Zero removes the tint.

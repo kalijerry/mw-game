@@ -17,7 +17,7 @@ const TIERS: [Tier; 6] = [
 ];
 
 /// 照决策单独写出的预设，每列一档。
-const PRESETS: [(&str, [&str; 6]); 9] = [
+const PRESETS: [(&str, [&str; 6]); 10] = [
     ("shadows", ["off", "low", "medium", "high", "top", "cinema"]),
     (
         "clouds_fog",
@@ -28,6 +28,7 @@ const PRESETS: [(&str, [&str; 6]); 9] = [
         "material_detail",
         ["off", "low", "medium", "high", "top", "cinema"],
     ),
+    ("voxel_range", ["off", "off", "off", "off", "off", "cinema"]),
     (
         "voxel_reflection",
         ["off", "off", "off", "high", "top", "cinema"],

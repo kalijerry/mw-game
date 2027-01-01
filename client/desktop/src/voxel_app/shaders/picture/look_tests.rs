@@ -107,3 +107,30 @@ fn headless_menu_syncs_look_and_validates_cube_lut() {
     let valid = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
     assert!(gpu.load_cube_lut_from_str(valid).is_ok());
 }
+
+#[test]
+fn grade_channels_mapped_one_to_one_without_changing_look_or_quality() {
+    let mut settings = Settings::default();
+    let mut grade = settings.look.grade;
+    grade.basic[3] = 60;
+    grade.zones[1] = [70, 25];
+    grade.hsl[7] = [-45, 30, 70];
+    grade.levels[1][3] = 190;
+    grade.curve[2] = 18;
+    grade.split[0] = [280, 50];
+    grade.cdl[2][1] = 40;
+    grade.saturation = 50;
+    settings.look.grade = grade;
+    let mapped = look_settings(&settings.look);
+    assert_eq!(mapped.grade.enabled, grade.enabled);
+    assert_eq!(mapped.grade.basic, grade.basic);
+    assert_eq!(mapped.grade.zones, grade.zones);
+    assert_eq!(mapped.grade.hsl, grade.hsl);
+    assert_eq!(mapped.grade.levels, grade.levels);
+    assert_eq!(mapped.grade.curve, grade.curve);
+    assert_eq!(mapped.grade.split, grade.split);
+    assert_eq!(mapped.grade.cdl, grade.cdl);
+    assert_eq!(mapped.grade.saturation, grade.saturation);
+    assert!(!mapped.is_neutral());
+    assert_eq!(mapped.preset, lens::LookPresetId::Natural);
+}
