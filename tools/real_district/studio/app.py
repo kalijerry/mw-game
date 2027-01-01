@@ -71,6 +71,7 @@ class Studio:
         self.accept.config(state='normal' if idle and locked else 'disabled')
         self.heights.config(state='normal' if idle and locked else 'disabled')
         self.publish.config(state='normal' if idle and all(self.checks) else 'disabled')
+        self.share.config(state='normal' if idle and locked and all(self.checks) else 'disabled')
         self.open.config(state='normal' if idle and self.output else 'disabled')
 
     def settings(self):
@@ -238,6 +239,22 @@ class Studio:
             return
         self.work(lambda update:workflow.finish(self.review,self.checks,target,update),
                   self.published, '准备交付街区', 90)
+
+    def export_map(self):
+        if not messagebox.askokcancel('导出公开地图包',
+                '将公开世界名称、选区坐标、生成图层和精修记录。请确认自制内容可公开使用。\n'
+                '工坊会联网核对高程图块来源，只在本地打包，不会上传或改动游戏存档。',
+                parent=self.root):
+            return
+        self.work(lambda update: workflow.export_map(self.review, self.checks, update),
+                  self.exported, '准备公开地图包', 0)
+
+    def exported(self, path):
+        self.output = path
+        self.status('已导出公开地图包，尚未上传', 100)
+        messagebox.showinfo('地图包已就绪',
+            f'已生成试玩存档、署名、许可清单、离线重建资料和校验值。\n请复核后再公开。\n\n{path}',
+            parent=self.root)
 
     def published(self, path):
         self.output = path

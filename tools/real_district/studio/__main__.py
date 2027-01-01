@@ -27,6 +27,8 @@ def main():
             app.select()
             root.update_idletasks()
             assert not app.slug and str(app.publish['state']) == 'disabled'
+            from tools.real_district.publication.archive import TAG
+            assert TAG and str(app.share['state']) == 'disabled'
             from tools.real_district.studio.picker import Picker
             from tools.real_district.atlas import render
             from tools.real_district.studio import places
