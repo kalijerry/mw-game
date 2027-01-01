@@ -180,6 +180,10 @@ fn cinema_shadows_respect_boxes_and_transmission() {
     assert!(frame > 0 && frame < half);
     let glass = cell(1, 0, 0) | LEAFY | LAMP_GLASS;
     let red = shot(&mut r, glass);
+    assert!(red != plain, "透光必须保留彩玻璃的颜色");
+    let clear = shot(&mut r, 0);
+    assert_eq!(darker(&clear), 0, "移除细节后须恢复原先的区块摘要");
+    let red = shot(&mut r, glass);
     r.voxels().unwrap().0.set_lamp_style(LampStyle {
         saturation: 0,
         ..Default::default()
