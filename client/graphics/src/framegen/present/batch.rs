@@ -259,10 +259,10 @@ mod tests {
             for _ in 1..laid {
                 assert!(batch.can_lay_next());
             }
-            shared.waiting.store(true, Ordering::Release);
+            assert!(!shared.gate.request());
             assert!(!batch.can_lay_next());
             assert_eq!(pass.try_recv(), Ok(()));
-            shared.waiting.store(false, Ordering::Release);
+            shared.gate.clear();
             // 主线程已消费许可，旧批次仍不能恢复铺图，也不能提前复用贴图。
             assert!(!batch.can_lay_next());
             assert!(free.try_recv().is_err());
