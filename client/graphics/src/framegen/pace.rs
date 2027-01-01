@@ -1,5 +1,10 @@
 //! 什么时候值得生成、生成帧隔多久送出。只看真实帧到达的时刻，不碰显卡，也不等待。
+mod recovery;
+#[cfg(test)]
+mod scenarios;
+
 use super::{Mode, State};
+use recovery::Recovery;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -14,11 +19,6 @@ const TOO_SLOW: f64 = 1. / 50.;
 /// 停止后，平均间隔短过它（真实帧超过 56）才恢复，免得在边界上来回跳。
 /// 不设在 60 以上，否则限到 60 帧时永远恢复不了。
 const FAST_ENOUGH: f64 = 1. / 56.;
-/// 开了不到这么久就停，算这台机器撑不住：垂直同步下多送的画面会占掉真实帧的位置，
-/// 真实帧掉一半，停下后又回满，不拦就会反复开关。
-const SHORT: Duration = Duration::from_secs(5);
-/// 撑不住后先等这么久再试，每再失败一次翻倍。
-const RETRY: (Duration, Duration) = (Duration::from_secs(10), Duration::from_secs(600));
 /// 屏幕有上限时只送到它的这么多。留一点空，垂直同步才不会反过来卡住真实帧。
 const ROOM: f64 = 0.95;
 /// 生成帧提前这么久送出：等待总会略微睡过头。
@@ -29,11 +29,7 @@ const EARLY: f64 = 0.0002;
 pub struct Pace {
     last: Option<Instant>,
     gaps: VecDeque<f64>,
-    on: bool,
-    /// 这一次是什么时候打开的。
-    since: Option<Instant>,
-    /// 到这个时刻之前不再打开，以及下次失败后要等多久。
-    retry: Option<(Instant, Duration)>,
+    recovery: Recovery,
     pub mode: Mode,
     /// 每秒最多能显示多少帧（垂直同步下是屏幕刷新率），`None` 不限。
     pub limit: Option<u32>,
@@ -45,28 +41,26 @@ pub struct Pace {
 impl Pace {
     /// 记一张真实帧，返回这一帧可生成的张数。`steady` 为假表示画面不连续（传送、换画质）。
     pub fn arrive(&mut self, now: Instant, steady: bool, capacity: usize) -> usize {
-        self.state = self.judge(now, steady);
+        self.note(now, steady);
+        let mean = self.mean();
+        let spare = self.limit.map_or(capacity as f64, |hz| {
+            (f64::from(hz) * ROOM * mean - 1.).clamp(0., capacity as f64)
+        });
+        self.state = self.judge(now, mean, spare);
         if self.state != State::Running {
             self.owed = 0.;
             return 0;
         }
-        self.room(capacity)
-    }
-
-    /// 真实帧一张不少地送，空位够才插：每张真实帧分到的空位不足一个时攒着，隔几帧插一张。
-    fn room(&mut self, capacity: usize) -> usize {
-        let Some(hz) = self.limit else {
-            return capacity;
-        };
-        let spare = (f64::from(hz) * ROOM * self.mean() - 1.).clamp(0., capacity as f64);
-        if spare == 0. {
-            (self.owed, self.state) = (0., State::Full);
-            return 0;
-        }
+        // 真实帧一张不少地送，刷新空位不足一张时攒到下一帧。
         self.owed += spare;
         let due = (self.owed.floor() as usize).min(capacity);
         self.owed -= due as f64;
-        due
+        if self.mode == Mode::Always {
+            due
+        } else {
+            // 恢复期不用的整数配额直接丢弃，不能积成下一帧的负担。
+            self.recovery.budget(now, due)
+        }
     }
 
     /// 最近一张真实帧的判断。
@@ -74,7 +68,7 @@ impl Pace {
         self.state
     }
 
-    fn judge(&mut self, now: Instant, steady: bool) -> State {
+    fn note(&mut self, now: Instant, steady: bool) {
         let gap = self.last.replace(now).map(|l| now - l);
         match gap {
             Some(gap) if steady && (gap < HITCH || self.mode == Mode::Always) => {
@@ -85,47 +79,39 @@ impl Pace {
             }
             _ => self.gaps.clear(),
         }
-        let mean = self.mean();
-        let limit = if self.on { TOO_SLOW } else { FAST_ENOUGH };
-        // 刚断开时先不改开关，只是这几帧不生成。
+    }
+
+    fn judge(&mut self, now: Instant, mean: f64, spare: f64) -> State {
+        if self.mode != Mode::Auto || self.gaps.len() < ENOUGH {
+            self.recovery.interrupt();
+        }
         if self.mode == Mode::Paused {
-            // 叫停不算撑不住，恢复时马上能开。
-            (self.on, self.since) = (false, None);
             return State::Paused;
         }
         if self.gaps.len() < ENOUGH {
             return State::Starting;
         }
+        if spare == 0. {
+            self.recovery.interrupt();
+            return State::Full;
+        }
         if self.mode == Mode::Always {
             return State::Running;
         }
-        let fast = mean <= limit;
-        self.switch(now, fast);
-        match (self.on, fast) {
-            (true, _) => State::Running,
-            (false, true) => State::Struggling,
-            (false, false) => State::Slow,
+        let recent = self.gaps[self.gaps.len() - 1];
+        let limit = if self.recovery.active() {
+            TOO_SLOW
+        } else {
+            FAST_ENOUGH
+        };
+        if mean > limit {
+            self.recovery.slow(now);
+            State::Slow
+        } else if self.recovery.ready(now, mean, recent, spare) {
+            State::Running
+        } else {
+            State::Struggling
         }
-    }
-
-    fn switch(&mut self, now: Instant, want: bool) {
-        match (self.on, want) {
-            (false, true) => {
-                if self.retry.is_some_and(|(until, _)| now < until) {
-                    return;
-                }
-                self.since = Some(now);
-            }
-            (true, false) => {
-                let short = self.since.is_some_and(|at| now - at < SHORT);
-                self.retry = short.then(|| {
-                    let wait = self.retry.map_or(RETRY.0, |(_, next)| next);
-                    (now + wait, (wait * 2).min(RETRY.1))
-                });
-            }
-            _ => return,
-        }
-        self.on = want;
     }
 
     fn mean(&self) -> f64 {
