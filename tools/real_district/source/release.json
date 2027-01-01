@@ -1,0 +1,16 @@
+{
+  "version": "JP-13113-2025-v5",
+  "filename": "13113_shibuya-ku_pref_2025_citygml_1_op.zip",
+  "url": "https://assets.cms.plateau.reearth.io/assets/fd/21cbf7-ee57-42bb-a445-ea9c46f8c1b3/13113_shibuya-ku_pref_2025_citygml_1_op.zip",
+  "catalog": "https://www.geospatial.jp/ckan/dataset/plateau-13113-shibuya-ku-2025",
+  "catalog_published": "2026-03-16",
+  "catalog_updated": "2026-04-03",
+  "maintainer": "MLIT Urban Bureau, International and Digital Policy Division",
+  "rights_holder": "13113",
+  "license": "PDL-1.0",
+  "license_url": "https://www.mlit.go.jp/plateau/site-policy/",
+  "attribution": "依据国土交通省 Project PLATEAU 3D 城市模型（13113，2025 年度）加工制作",
+  "bytes": 649325272,
+  "sha256": "47e097f74316ab5e5b6274c32ac251b12de7e5a5adea09501557ccd9ef29dd63",
+  "service_commitment": false
+}
