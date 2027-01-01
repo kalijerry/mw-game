@@ -12,6 +12,8 @@ use std::path::Path;
 const HEIGHT: usize = 384;
 const KEY: &str = "district.version";
 
+mod district_walk;
+
 fn palette(input: &mut impl BufRead, registry: &dyn BlockRegistry) -> Result<Vec<BlockId>> {
     let mut line = String::new();
     input.read_line(&mut line)?;
@@ -204,11 +206,12 @@ fn export(dir: &Path, args: &[String]) -> Result<()> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    ensure!(args.len() >= 2, "district import|export 新目录 参数…");
+    ensure!(args.len() >= 2, "district import|export|walk 目录 参数…");
     let dir = Path::new(&args[1]);
     match args[0].as_str() {
         "import" => build(dir, &args[2..], &mut io::stdin().lock()),
         "export" => export(dir, &args[2..]),
+        "walk" if args.len() == 2 => district_walk::run(dir, &mut io::stdin().lock()),
         _ => anyhow::bail!("未知的制作操作"),
     }
 }

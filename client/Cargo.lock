@@ -2667,14 +2667,17 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "glam 0.29.3",
  "mw-accounts",
  "mw-journal",
  "mw-migrate",
  "mw-net",
  "mw-network",
+ "mw-player",
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "serde_json",
  "tempfile",
  "tokio",
 ]

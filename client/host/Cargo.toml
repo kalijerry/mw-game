@@ -18,5 +18,8 @@ mw-world = { path = "../../crates/mw-world" }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [dev-dependencies]
+glam.workspace = true
 mw-journal = { path = "../../crates/mw-journal" }
+mw-player = { path = "../../crates/mw-player" }
+serde_json.workspace = true
 tempfile = "3"

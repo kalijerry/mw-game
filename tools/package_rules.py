@@ -209,7 +209,7 @@ TEST_ONLY = {
         "mw-circuit", "mw-factory-host", "mw-items", "mw-logistics", "mw-player-db", "mw-player-store",
         "mw-session", "mw-signal", "mw-zone",
     },
-    "mw-local-host": {"mw-journal", "tempfile"},
+    "mw-local-host": {"glam", "mw-journal", "mw-player", "serde_json", "tempfile"},
     "mw-machine": {"glam", "mw-industry", "mw-player"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
     "mw-magic": {"mw-content", "serde_json"},
