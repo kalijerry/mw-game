@@ -17,7 +17,6 @@ impl TitleScene {
         if let Some(note) = storage::save_settings(self.title.settings()).unwrap_or_else(Some) {
             self.push_toast(note, mw_ui::NoticeLevel::Warning);
         }
-        self.refresh_worlds();
     }
 
     /// 推进标题页的混音器冷却、设备重连计时与界面纯视觉动效时钟。

@@ -1,9 +1,7 @@
 //! 画质与镜头子页：控件清单、读写设置值、禁用原因和撤销基准。只改设置值，应用到画面由桌面做。
 
-use crate::settings::picture::{
-    LensItem, PictureSnapshot, QualityItem, QualityLevel, BUILTIN_PACK,
-};
-use crate::settings::{GroundCover, ParticleDensity, Settings, ShaderTier};
+use crate::settings::picture::{LensItem, QualityItem, QualityLevel, BUILTIN_PACK};
+use crate::settings::{Settings, ShaderTier};
 
 /// 子页。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,6 +113,8 @@ pub enum Knob {
 pub enum Pic {
     /// 从画面页打开子页。
     Open(Sub),
+    Tabs,
+    Compare,
     /// 返回画面页。
     Back,
     /// 保留本次改动，作为新的撤销基准。
@@ -142,25 +142,17 @@ pub enum ItemLock {
 
 /// 撤销基准。植被和粒子不在画面快照里，单独记。
 #[derive(Clone, Debug)]
-pub(super) struct Baseline {
-    picture: PictureSnapshot,
-    cover: GroundCover,
-    particles: ParticleDensity,
-}
+pub(super) struct Baseline(Box<Settings>);
 
 impl Baseline {
     pub(super) fn of(s: &Settings) -> Self {
-        Self {
-            picture: s.picture_snapshot(),
-            cover: s.ground_cover,
-            particles: s.particles,
-        }
+        Self(Box::new(s.clone()))
     }
 
     pub(super) fn restore(&self, s: &mut Settings) {
-        s.restore_picture(&self.picture);
-        s.ground_cover = self.cover;
-        s.particles = self.particles;
+        s.restore_picture(&self.0.picture_snapshot());
+        s.ground_cover = self.0.ground_cover;
+        s.particles = self.0.particles;
     }
 }
 
@@ -171,6 +163,9 @@ pub(super) struct PictureState {
     /// 拖动的控件及起点是否落在二维色轮区。
     pub(super) drag: Option<(Knob, bool)>,
     pub(super) base: Option<Baseline>,
+    pub(super) comparison: Option<Baseline>,
+    pub(super) section: usize,
+    pub(super) nested: bool,
     /// 当前光影包和设备额外缺的项。
     pub(super) lacks: Vec<(QualityItem, ItemLock)>,
 }
@@ -181,19 +176,22 @@ impl PictureState {
         self.sub = None;
         self.drag = None;
         self.base = None;
+        self.comparison = None;
+        self.section = 0;
+        self.nested = false;
     }
 
-    /// 打开撤销基准时的设置。
-    pub(super) fn before(&self, s: &Settings) -> Option<Settings> {
-        self.base.as_ref().map(|b| {
-            let mut old = s.clone();
-            b.restore(&mut old);
-            old
-        })
+    /// 只在建立基准时拷贝一次，绘制每个控件时直接借用。
+    pub(super) fn before(&self) -> Option<&Settings> {
+        self.base.as_ref().map(|b| b.0.as_ref())
     }
 
     pub(super) fn dirty(&self, s: &Settings) -> bool {
-        self.before(s).is_some_and(|old| old != *s)
+        self.before().is_some_and(|b| {
+            b.ground_cover != s.ground_cover
+                || b.particles != s.particles
+                || (b != s && b.picture_snapshot() != s.picture_snapshot())
+        })
     }
 
     pub(super) fn item_lock(&self, i: QualityItem) -> Option<ItemLock> {
@@ -210,7 +208,7 @@ fn lite(s: &Settings) -> bool {
 }
 
 /// 轻量画法里这一项最高到哪一级。和渲染端的能力清单一致。
-fn lite_limit(i: QualityItem) -> QualityLevel {
+pub(super) fn lite_limit(i: QualityItem) -> QualityLevel {
     use QualityItem as I;
     match i {
         I::Shadows | I::CloudsFog | I::Water => QualityLevel::Medium,
@@ -276,6 +274,7 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
                     .then_some("picture.lock.water")
             })
         }
+        Pic::Compare if state.comparison.is_none() && !state.dirty(s) => Some("picture.lock.clean"),
         Pic::Apply | Pic::Undo if !state.dirty(s) => Some("picture.lock.clean"),
         _ => None,
     }

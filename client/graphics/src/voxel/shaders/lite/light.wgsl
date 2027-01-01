@@ -10,34 +10,34 @@ var<private> lite_pixel: vec2<f32>;
 fn direct_sun(facing: f32, sky: f32) -> vec3<f32> {
     // 太阳贴近地平线时逐渐收掉直射光，正好接上阴影图停用的角度。
     let height = smoothstep(0.05, 0.16, g.sun.y);
-    let low = max(g.zenith.w, 1. - smoothstep(0.12, 0.5, g.sun.y));
-    let colour = mix(vec3(1.95, 1.72, 1.36), vec3(2.55, 1.28, 0.52), low);
+    let low = max(g.zenith.w, 1. - smoothstep(0.06, 0.36, g.sun.y));
+    let colour = mix(vec3(0.74, 0.65, 0.51), vec3(1.25, 0.64, 0.20), low);
     return colour * facing * height * g.sun.w * sun_through() * smoothstep(0.35, 0.95, sky);
 }
 
 // 方块光 `block`（0..1）是什么颜色、多亮：近处偏黄，越远越红。
 fn lamp_colour(block: f32) -> vec3<f32> {
-    if !on(FX_LAMP) { return vec3(1.0, 0.86, 0.68) * block * block; }
+    if !on(FX_LAMP) { return vec3(0.7, 0.60, 0.48) * block * block; }
     // 灯旁边亮，往外很快暗下去，屋里才有明暗。
     let b3 = block * block * block;
     let b = b3 * (0.35 + 0.65 * block * block);
-    return vec3(2.5, 1.48, 0.68) * vec3(b, b * mix(1., block, 0.35), b * mix(1., block, 0.8));
+    return vec3(1.75, 0.95, 0.40) * vec3(b, b * mix(1., block, 0.35), b * mix(1., block, 0.8));
 }
 
 // 天光与灯光。`side` 是面朝天空的程度，`block` 是方块光 0..1，`ao` 是遮蔽。
 // 影子里只剩这部分，偏蓝，和暖色的阳光拉开。
 fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
     let above = to_linear(mix(g.horizon.rgb, g.zenith.rgb, 0.6));
-    let dusk = vec3(0.30, 0.19, 0.30);
-    let day = mix(above * 1.05 + vec3(0.09, 0.10, 0.12), dusk, g.zenith.w * 0.55)
-        + vec3(0.13, 0.145, 0.16) * g.shadow.w;
+    let dusk = vec3(0.11, 0.075, 0.05);
+    let day = mix(above * 0.6 + vec3(0.085, 0.083, 0.082), dusk, g.zenith.w * 0.55)
+        + vec3(0.045, 0.042, 0.038) * g.shadow.w;
     // 晒亮的地面把一点暖光返到侧面和底面。
-    let bounce = vec3(0.13, 0.105, 0.075) * (1. - side) * smoothstep(0.05, 0.4, g.sun.y) * sun_through();
+    let bounce = vec3(0.20, 0.165, 0.115) * (1. - side) * smoothstep(0.05, 0.4, g.sun.y) * sun_through();
     let night = vec3(0.028, 0.050, 0.112);
-    let open = sky * sky;
+    let open = sky_reach(sky);
     let sky_light = ((day * side + bounce) * g.sun.w + night * side) * open;
-    // 墙角暗得干脆一些；灯光绕得过去，少压一点。
-    let shut = ao * mix(ao, 1., 0.55);
+    // 屋里和洞里墙角暗得干脆一些；露天的散光从四面来，草根和墙脚少压一点。灯光绕得过去，也少压。
+    let shut = mix(ao * mix(ao, 1., 0.55), mix(ao, 1., 0.2), smoothstep(0.4, 0.9, sky));
     return (sky_light + vec3(0.006, 0.007, 0.010)) * shut + lamp_colour(block) * mix(shut, 1., 0.25);
 }
 
@@ -62,11 +62,10 @@ fn lit_surface(i: Out, tex: vec4<f32>, visibility: f32) -> vec3<f32> {
     return to_linear(tex.rgb) * light * glow;
 }
 
-// 颜色分级，在显示空间里做：略提饱和，暗部压一点、亮部抬一点。天空和地面都过这一步。
+// 颜色分级，在显示空间里做：暗部压一点、亮部抬一点，饱和不动。天空和地面都过这一步。
 fn grade(c: vec3<f32>) -> vec3<f32> {
-    let grey = dot(c, vec3(0.30, 0.59, 0.11));
-    let v = clamp(mix(vec3(grey), c, 1.08), vec3(0.), vec3(1.));
-    return mix(v, v * v * (3. - 2. * v), 0.22);
+    let v = clamp(c, vec3(0.), vec3(1.));
+    return mix(v, v * v * (3. - 2. * v), 0.10);
 }
 
 // 按距离融进天色。远处全部融掉；近处另有一层薄霭，清晨、傍晚和阴天更浓，洞里和屋里没有。

@@ -12,6 +12,7 @@ impl TitleScene {
             return Ok(Some(Launch::Trial(id)));
         }
         let now = Instant::now();
+        self.poll_worlds();
         self.tick_sfx();
         self.listen_lan();
         let seconds = self.start.elapsed().as_secs_f32();

@@ -42,6 +42,7 @@ fn mouse_operates_optics_presets_custom_locks_comfort_and_roundtrip() {
     let (mut page, mut s) = (SettingsPage::default(), Settings::default());
     let before = s.clone();
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)), 0.5);
+    click(&mut page, &mut s, Cell::Pic(Pic::Tabs), 0.375);
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Optics)), 0.5);
     assert_eq!(page.picture.sub, Some(Sub::Optics));
 
@@ -131,6 +132,7 @@ fn keyboard_navigates_to_optics_and_enables_lens() {
         page.event(narrow, (0.0, 0.0), &UiEvent::Key(Key::Enter), s);
     };
     enter(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)));
+    enter(&mut page, &mut s, Cell::Pic(Pic::Tabs));
     enter(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Optics)));
     assert_eq!(page.picture.sub, Some(Sub::Optics));
     let enabled_cell = Cell::Pic(Pic::Knob(Knob::OpticsLens(OpticsKnob::Enabled)));

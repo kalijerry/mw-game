@@ -12,7 +12,7 @@ fn table_value(at: u32) -> u32 { return values[at]; }
 
 // 命中点收到的天光和再次反弹的光，取上一帧的第 0 级探针；那里没有探针时按格子的天光等级 `sky` 算。
 fn bounced(x: vec3<f32>, normal: vec3<f32>, sky: f32) -> vec3<f32> {
-    if (u.limits.z == 0u || (u.gi.x != 0u && u.gi.z == 0u)) { return sky_on(normal) * sky * sky; }
+    if (u.limits.z == 0u || (u.gi.x != 0u && u.gi.z == 0u)) { return sky_on(normal) * sky_reach(sky); }
     let v = vec3<i32>(floor(x + normal * 0.5));
     let key = probe_key(v);
     var slot = home(key);
@@ -30,7 +30,7 @@ fn bounced(x: vec3<f32>, normal: vec3<f32>, sky: f32) -> vec3<f32> {
         }
         slot = (slot + 1u) & (TABLE - 1u);
     }
-    return sky_on(normal) * sky * sky;
+    return sky_on(normal) * sky_reach(sky);
 }
 
 fn face_of(n: vec3<f32>) -> u32 {
@@ -51,7 +51,7 @@ fn lamp_light(block: f32) -> vec3<f32> {
 fn open_sky(from_cell: vec3<i32>, end: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
     let there = vec3<i32>(floor(end));
     let sky = light_in(select(from_cell, there, written(there >> vec3<u32>(4u)))).x;
-    return sky_from(dir) * sky * sky;
+    return sky_from(dir) * sky_reach(sky);
 }
 
 // 射线碰到的面往回照多亮：它收到的阳光、天光、灯光和上一帧弹来的光，乘上它自己的颜色。

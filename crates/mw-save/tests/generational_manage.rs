@@ -141,3 +141,23 @@ fn restoring_a_generation_recovers_player_files_and_keeps_the_pre_restore_copy()
         assert_eq!(fs::read_to_string(path).unwrap(), format!("new {name}"));
     }
 }
+
+#[test]
+fn listing_reuses_validated_metadata_and_reports_unreadable_worlds() {
+    let root = root("details");
+    let dir = world(&root, "b");
+    create_backup(&dir, 7, 3).unwrap();
+    let broken = root.join("a");
+    fs::create_dir(&broken).unwrap();
+    fs::write(broken.join("world.txt"), [0xff]).unwrap();
+    let entries = mw_save::manage::list_worlds_with(&root, |summary, meta, backups| {
+        assert_eq!(summary.backup_count, backups.len());
+        assert_eq!(summary.seed, meta.map(|m| m.seed));
+        (summary, backups)
+    })
+    .unwrap();
+    assert_eq!(entries.len(), 2);
+    assert!(matches!(entries[0].0.health, WorldHealth::MetaCorrupt(_)));
+    assert_eq!(entries[1].0.seed, Some(21));
+    assert_eq!(entries[1].1, ["b.7"]);
+}

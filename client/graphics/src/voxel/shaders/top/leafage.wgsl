@@ -6,7 +6,7 @@ const CANOPY_ROOM = vec3(1.6, 1.7, 1.1);
 // 阴天漏进树冠深处的散光是头顶天光的几倍，叶子之间来回反射也算在内。
 const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
 // 团块最暗处还剩几成光。
-const CLUMP_DARK = 0.3;
+const CLUMP_DARK = 0.42;
 // 远处的树冠挖掉几成。
 const FAR_GAPS = 0.27;
 // 远处树冠的顶面比正侧面亮这么多倍。

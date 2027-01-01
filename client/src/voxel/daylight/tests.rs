@@ -11,7 +11,8 @@ fn noon_is_about_one_and_the_sky_fills_shadows_with_blue() {
     assert!((0.9..1.3).contains(&luma(noon.main.light)), "{noon:?}");
     let up = noon.sky_on(Vec3::Y);
     assert!(up.z > 1.5 * up.x, "{up}");
-    assert!((0.05..0.35).contains(&luma(up)), "{up}");
+    // 晴天正午，散光约是直射光的两成到五成：再少影子发黑，再多就没有影子了。
+    assert!((0.2..0.5).contains(&luma(up)), "{up}");
     // 朝下的面只有地面反光。
     assert!(luma(noon.sky_on(-Vec3::Y)) > 0.05);
 }
@@ -72,10 +73,10 @@ fn clouds_hide_the_sun_but_not_all_light() {
     assert!(luma(storm.main.light) < 0.3 * luma(clear.main.light));
     let up = grey.sky_on(Vec3::Y);
     assert!(luma(up) > 0.15, "{up}");
-    // 阴天偏青蓝，但比晴天的蓝天灰得多。
+    // 阴天偏青蓝，但不比晴天的蓝天更蓝。晴天另有云和薄霭的白光，两边差得不多。
     let blue = |c: Vec3| c.z / c.x - 1.;
     let open = clear.sky_on(Vec3::Y);
-    assert!(blue(up) < 0.6 * blue(open), "{up} {open}");
+    assert!(blue(up) < blue(open), "{up} {open}");
 }
 
 #[test]

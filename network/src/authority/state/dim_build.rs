@@ -11,7 +11,6 @@ use mw_save::{DirStore, StateStore};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::{Arc, RwLock};
 
 /// 建实例用的、不随维度变化的材料。
@@ -74,17 +73,19 @@ impl AuthorityState {
 pub(super) fn attach(
     st: &mut AuthorityState,
     defs: &[DimensionDef],
-    dir: &Path,
+    store: &mut DirStore,
+    meta: &mw_save::WorldMeta,
     host: Host<'_>,
 ) -> Result<BTreeMap<DimensionId, DimHandle>> {
     let regional = host.regional;
     let mut handles = BTreeMap::new();
     if regional {
-        let main = Loader::open(dir.to_path_buf())?;
+        let main = Loader::from_meta(store.dir().to_path_buf(), meta, None, true)?;
         st.route.loaders.insert(DimensionId::main(), Arc::new(main));
     }
     for def in defs.iter().filter(|d| !d.id.is_main()) {
-        handles.insert(def.id.clone(), mount(st, def, dir, &host)?);
+        let loader = Loader::from_meta(store.dir().to_path_buf(), meta, Some(def), regional)?;
+        handles.insert(def.id.clone(), mount(st, def, store, loader, &host)?);
     }
     if regional {
         // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
@@ -105,16 +106,13 @@ pub(super) fn attach(
 pub(super) fn mount(
     st: &mut AuthorityState,
     def: &DimensionDef,
-    dir: &Path,
+    store: &mut DirStore,
+    loader: Loader,
     host: &Host<'_>,
 ) -> Result<DimHandle> {
-    let slot = build_slot(st, def, dir, host)?;
+    let slot = build_slot(st, def, store, host)?;
     let pubs = Arc::clone(&slot.publications);
-    let loader = Arc::new(Loader::open_dim(
-        dir.to_path_buf(),
-        Some(def),
-        host.regional,
-    )?);
+    let loader = Arc::new(loader);
     if let Some(spawn) = def.spawn {
         st.route.dim_spawns.insert(def.id.clone(), spawn);
     }
@@ -132,7 +130,7 @@ pub(super) fn mount(
 fn build_slot(
     st: &AuthorityState,
     def: &DimensionDef,
-    dir: &Path,
+    store: &mut DirStore,
     host: &Host<'_>,
 ) -> Result<DimensionState> {
     let drop_field = crate::authority::drop_field::ServerDropField::with_table(Arc::clone(
@@ -169,7 +167,6 @@ fn build_slot(
         })
         .map_err(|e| anyhow!("dimension {} world build {e:?}", def.id.as_str()))?;
     let reg = crate::save_read::block_registry(st.catalog.block_names.iter().map(String::as_str))?;
-    let mut store = DirStore::open_readonly(dir, &reg)?;
     let slug = def.id.file_slug();
     let saved = store.in_dimension(&slug, |s| s.read_state("runtime-meta"))?;
     if saved.is_some() {

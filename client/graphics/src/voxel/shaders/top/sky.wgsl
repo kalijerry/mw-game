@@ -38,6 +38,11 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     if physical() { rich = mix(rich, 0.86, smoothstep(0.55, 0.95, 1. - real.b / max(max(real.r, real.g), 1e-5))); }
     var open = max(mix(vec3(level), real, rich), vec3(0.)) * day.blush.rgb;
     if physical() { open = soft_glow(open); }
+    // 白天贴着地平线的那圈尘霭会把天边和远山都染成灰褐，往蓝灰收；太阳四周照旧是暖的。
+    if physical() {
+        let away = 1. - smoothstep(0.80, 0.99, dot(dir, day.sun.xyz));
+        open = mix(open, dot(open, vec3(0.2126, 0.7152, 0.0722)) * DAY_BLUE, DAY_CLEAN * blue_day() * away * (1. - smoothstep(0.05, 0.45, up))) * mix(1., DAY_BRIGHT, blue_day() * away);
+    }
     // 太阳沉下去以后眼睛看暗处偏蓝，天边不留棕红，也不泛灰绿。
     var cool = 1. - smoothstep(-0.13, -0.02, day.sun.y);
     // 物理大气在日落后自己有紫带和地影，留到快入夜再换成夜色。
@@ -49,6 +54,14 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
+
+// 晴朗的白天，太阳离开地平线二十来度以后是 1；清晨、黄昏、阴天和夜里是 0。
+fn blue_day() -> f32 { return smoothstep(0.14, 0.42, day.sun.y) * (1. - day.cloud.w); }
+
+// 白天天边的颜色，亮度为 1，以及收过去几成。
+const DAY_BLUE = vec3(0.72, 1.01, 1.72);
+const DAY_CLEAN = 0.6;
+const DAY_BRIGHT = 1.35; // 白天整片天再亮这么多倍，雾和远山跟着一起淡。
 
 // 高太阳的晴昼。与 mw-scene 的 mist.rs 同一条曲线。
 fn clear_day() -> f32 {

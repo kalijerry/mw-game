@@ -116,6 +116,7 @@ impl VoxelRenderer {
             cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),
             physical,
             rain_surface,
+            water_optics: self.water_optics(),
             cabin_half: cabin.map_or([0.; 4], |c| c.1.extend(1.).to_array()),
         };
         self.globals_now = globals;

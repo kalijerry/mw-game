@@ -1,10 +1,20 @@
 //! 开档时找出最新的完整两代。
 
 use super::io::SaveIo;
-use super::manifest::Manifest;
+use super::manifest::{FileRef, Manifest};
 use super::names;
 use super::store::verify;
 use crate::error::SaveError;
+use std::sync::OnceLock;
+
+type Scheduler = fn(usize, &(dyn Fn(usize) + Sync));
+static SCHEDULER: OnceLock<Scheduler> = OnceLock::new();
+
+/// 宿主启动时可登记一次只读校验批次的调度方法。未登记时顺序校验。
+/// 调度器在返回前调用各批次（下标从零开始），漏调的批次由存档层补齐。
+pub fn set_scan_scheduler(schedule: Scheduler) {
+    let _ = SCHEDULER.set(schedule);
+}
 
 /// 和提交撞上时最多重扫这么多次。
 const RESCANS: usize = 16;
@@ -66,7 +76,7 @@ fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
                     )))
                 }
             })
-            .and_then(|m| complete(io, &m).map(|()| m));
+            .and_then(|m| complete(io, &m, found.first()).map(|()| m));
         match res {
             // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。
             Err(e @ SaveError::Version(_)) => return Err(e),
@@ -92,11 +102,17 @@ fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
 }
 
 /// 清单自身有效，且元数据、状态域校验通过，区域基础文件与增量补丁存在且字节数相符。
-fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
+fn complete(io: &dyn SaveIo, m: &Manifest, checked: Option<&Manifest>) -> Result<(), SaveError> {
     verify(io, &m.meta, true)?;
-    for f in m.domains.values().chain(m.dim_domains.values()) {
-        verify(io, f, true)?;
-    }
+    // 代文件不可覆盖。仅在本轮扫描内复用完整一代中引用完全一致的域，
+    // 包括文件名、字节数、校验算法和校验和。重扫或重新开档都从头校验。
+    let main = m.domains.iter().filter_map(|(key, file)| {
+        (checked.and_then(|prev| prev.domains.get(key)) != Some(file)).then_some(file)
+    });
+    let other = m.dim_domains.iter().filter_map(|(key, file)| {
+        (checked.and_then(|prev| prev.dim_domains.get(key)) != Some(file)).then_some(file)
+    });
+    check_domains(io, &main.chain(other).collect::<Vec<_>>())?;
     for f in m
         .regions
         .values()
@@ -105,6 +121,40 @@ fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
         .chain(m.dim_region_deltas.values().flatten())
     {
         verify(io, f, false)?;
+    }
+    Ok(())
+}
+
+fn check_batch(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
+    for file in files {
+        verify(io, file, true)?;
+    }
+    Ok(())
+}
+
+/// 大存档有上万个小文件。把读取分成有界的连续批次，仍按清单顺序报告第一个错误。
+fn check_domains(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
+    const MIN_BATCH: usize = 256;
+    if files.len() < 2 * MIN_BATCH {
+        return check_batch(io, files);
+    }
+    let (Some(schedule), Some(reader)) = (SCHEDULER.get(), io.parallel_reader()) else {
+        return check_batch(io, files);
+    };
+    let count = (files.len() / MIN_BATCH).min(8);
+    let batches: Vec<_> = files
+        .chunks(files.len().div_ceil(count))
+        .map(|part| (part, OnceLock::new()))
+        .collect();
+    schedule(batches.len(), &|i| {
+        if let Some((part, result)) = batches.get(i) {
+            let _ = result.get_or_init(|| check_batch(reader, part));
+        }
+    });
+    for (part, result) in batches {
+        result
+            .into_inner()
+            .unwrap_or_else(|| check_batch(reader, part))?;
     }
     Ok(())
 }

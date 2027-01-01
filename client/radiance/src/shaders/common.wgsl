@@ -86,6 +86,9 @@ fn world_at(pixel: vec2<f32>, depth: f32) -> vec3<f32> {
     return p.xyz / p.w + u.eye.xyz;
 }
 
+// 天光 `sky`（0..1）照到这里几成，和打光着色器的 `sky_reach` 是同一条公式。
+fn sky_reach(sky: f32) -> f32 { return sky * sky * (1.8 - 0.8 * sky); }
+
 // 天光落在朝 `n` 的白面上的亮度，和打光着色器的 `sky_on` 是同一条公式。
 fn sky_on(n: vec3<f32>) -> vec3<f32> {
     return max(sky_bands(n, 1.0, 1.0), vec3<f32>(0.0));

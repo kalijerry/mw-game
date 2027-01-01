@@ -43,6 +43,8 @@ fn tape_can_be_tuned_without_switching_quality() {
     let original = menu.settings.picture_snapshot();
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
+    press(&mut menu, Key::Down, 1);
+    press(&mut menu, Key::Right, 3);
     click(&mut menu, "open_tape", 340.);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 6);

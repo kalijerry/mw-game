@@ -55,6 +55,7 @@ impl Title {
         let _ = draw_hero_emblem(out, rail, compact);
         self.crash.draw_banner(out);
 
+        let message = self.manage.list_message();
         let primary_idx = if self.has_save { 1 } else { 0 };
         let tokens = out.look.tokens();
         for (i, key) in ITEMS.iter().enumerate() {
@@ -118,10 +119,16 @@ impl Title {
                     crate::draw::label_last_hint(out, UiRole::Button, || title_text);
                 }
             } else {
-                draw_button(out, r, &crate::i18n::tr(key), &opts);
+                let label = crate::i18n::tr(key);
+                let text = if i == 1 {
+                    message.as_deref().unwrap_or(&label)
+                } else {
+                    &label
+                };
+                draw_button(out, r, text, &opts);
             }
         }
-        if !self.has_save && !compact {
+        if !self.has_save && message.is_none() && !compact {
             let hint_y = self.row(ITEMS.len() - 1).bottom() + 10.0;
             if hint_y + FONT_CAPTION < self.credits_rect().y - 6.0 {
                 out.styled_text(

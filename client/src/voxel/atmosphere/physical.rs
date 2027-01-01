@@ -27,7 +27,8 @@ pub const NARROW_SHARE: f32 = 0.6;
 
 /// 这一刻尘的倍数 `k`：随天气连续变，尘最重的日子涨得更快，太阳才会发红；清晨更浓。
 pub fn dust_amount(sky: &SkyState) -> f32 {
-    0.32 + (1.7 + 1.5 * sky.mood.dust * sky.mood.dust) * sky.mood.dust + 0.15 * Mist::morning(sky)
+    let dust = Mist::dust(sky);
+    0.32 + (1.7 + 1.5 * dust * dust) * dust + 0.15 * Mist::morning(sky)
 }
 
 /// 尘的相函数，整个球面上积分为 1。

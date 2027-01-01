@@ -12,7 +12,13 @@ impl SettingsPage {
     pub fn back(&mut self) -> bool {
         let open = self.picture.sub.is_some();
         if open {
-            self.picture.close();
+            if self.picture.nested {
+                self.picture.sub = Some(super::Sub::Cinema);
+                self.picture.nested = false;
+                self.picture.drag = None;
+            } else {
+                self.picture.close();
+            }
             self.scroll_px = 0.0;
             self.focus = None;
             self.hovered = None;
@@ -45,8 +51,9 @@ impl SettingsPage {
         let before = s.clone();
         match pic {
             Pic::Open(sub) => {
+                self.picture.nested = self.picture.sub == Some(super::Sub::Cinema);
                 self.picture.sub = Some(sub);
-                self.picture.base = Some(Baseline::of(s));
+                self.picture.base.get_or_insert_with(|| Baseline::of(s));
                 self.scroll_px = 0.0;
                 self.focus = None;
                 self.hovered = None;
@@ -54,8 +61,29 @@ impl SettingsPage {
             Pic::Back => {
                 self.back();
             }
-            Pic::Apply => self.picture.base = Some(Baseline::of(s)),
+            Pic::Tabs => {
+                self.picture.section =
+                    (self.picture.section as isize + delta).rem_euclid(4) as usize;
+                self.scroll_px = 0.;
+                self.hovered = None;
+            }
+            Pic::Compare => {
+                let now = Baseline::of(s);
+                if let Some(snapshot) = self
+                    .picture
+                    .comparison
+                    .as_ref()
+                    .or(self.picture.base.as_ref())
+                {
+                    snapshot.restore(s);
+                }
+                self.picture.comparison = Some(now);
+            }
+            Pic::Apply => {
+                self.picture.comparison = self.picture.base.replace(Baseline::of(s));
+            }
             Pic::Undo => {
+                self.picture.comparison = None;
                 if let Some(base) = &self.picture.base {
                     base.restore(s);
                 }
@@ -77,6 +105,9 @@ impl SettingsPage {
                 }
             }
         }
+        if *s != before && !matches!(pic, Pic::Compare) {
+            self.picture.comparison = None;
+        }
         self.sounds.push(UiSound::Click);
         *s != before
     }
@@ -91,6 +122,7 @@ impl SettingsPage {
         choose(pic, n, s);
         let changed = *s != before;
         if changed {
+            self.picture.comparison = None;
             self.sounds.push(UiSound::Tab);
         }
         changed
@@ -98,6 +130,9 @@ impl SettingsPage {
 
     /// 把滑条拖到 0..=1 的位置。返回设置是否变了。
     pub(super) fn slide_knob(&mut self, k: Knob, t: f32, s: &mut Settings) -> bool {
+        if lock_key(&self.picture, Pic::Knob(k), s).is_some() {
+            return false;
+        }
         let Some((lo, hi, _)) = range(k) else {
             return false;
         };
@@ -105,6 +140,7 @@ impl SettingsPage {
         set_knob(k, lo + t.clamp(0.0, 1.0) * (hi - lo), s);
         let changed = *s != before;
         if changed {
+            self.picture.comparison = None;
             self.sounds.push(UiSound::Tick);
         }
         changed

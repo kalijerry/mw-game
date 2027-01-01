@@ -2,10 +2,13 @@
 //!
 //! 全程只使用整数游戏毫秒（`self.world.now_ms()`），零墙钟、零线程；世界坐标使用 64 位 `Coord`。
 
+mod intent;
 mod ops;
 #[cfg(test)]
 mod tests;
 mod view;
+
+pub(in crate::authority) use intent::{run_intent, SYSTEM};
 
 use self::view::{chunk_of_f64, ChunkTerrainView};
 use super::AuthorityState;
@@ -52,7 +55,6 @@ pub(in crate::authority) struct WarpPearlHost {
 
 impl AuthorityState {
     /// 权威端投掷一颗跃迁珍珠：校验冷却、扣除库存（创造模式豁免）并签发临时加载票。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn throw_warp_pearl(
         &mut self,
         player: PlayerId,

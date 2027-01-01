@@ -1,9 +1,4 @@
-//! 第六档「影视」入口子页与后续子单（#7202–#7217）的统一登记位置。
-//!
-//! 后续子单新增自己的 `settings_page/picture_<主题>.rs` 与
-//! `assets/packs/default/lang/{zh_cn,en_us}/picture_<主题>.txt` 后，
-//! 在本文件按名称排序插入入口、分节标题或名字映射即可；#7218 合入后统一整理为四个分页。
-
+//! 画面设置。所有主题入口在同一处登记，按分页筛选。切换分页保留同一份撤销基准。
 use super::picture::{Pic, Sub};
 use super::tabs::Cell;
 use crate::settings::Field;
@@ -29,12 +24,13 @@ pub(super) const EXTRA_SUBS: &[Sub] = &[
 /// 并支持应用、撤销与返回，不干扰最低到最高五档默认画面。
 pub(super) const CINEMA_CELLS: &[Cell] = &[
     Cell::Field(Field::Shaders),
+    Cell::Pic(Pic::Tabs),
     Cell::Pic(Pic::Back),
     Cell::Pic(Pic::Apply),
     Cell::Pic(Pic::Undo),
     Cell::Pic(Pic::Open(Sub::Quality)),
     Cell::Pic(Pic::Open(Sub::Lens)),
-    // 后续子单（#7202–#7217）的入口或控件按名称排序插在此处。
+    // 新画质主题按名称插入，自动显示在第一页。
     Cell::Pic(Pic::Open(Sub::Camera)),
     Cell::Pic(Pic::Open(Sub::Clouds)),
     Cell::Pic(Pic::Open(Sub::Gi)),
@@ -69,4 +65,22 @@ pub(super) const fn name(pic: Pic) -> Option<&'static str> {
         Pic::Open(Sub::Water) => Some("open_water"),
         _ => None,
     }
+}
+
+pub(super) const PAGES: &[&str] = &[
+    "picture.page.quality",
+    "picture.page.camera",
+    "picture.page.look",
+    "picture.page.tape",
+];
+
+pub(super) fn visible(cell: Cell, section: usize) -> bool {
+    let page = match cell {
+        Cell::Pic(Pic::Open(Sub::Camera | Sub::Lens | Sub::Optics)) => 1,
+        Cell::Pic(Pic::Open(Sub::Grade | Sub::Look)) => 2,
+        Cell::Pic(Pic::Open(Sub::Tape)) => 3,
+        Cell::Pic(Pic::Open(_)) => 0,
+        _ => return true,
+    };
+    page == section
 }

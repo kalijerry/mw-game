@@ -16,7 +16,7 @@ const RING: f32 = 0.16;
 const RING_SPLAY: f32 = 0.85;
 const RING_TALL: [f32; 2] = [0.5, 0.82];
 /// 高草外圈有几片。
-const RING_BLADES: u32 = 3;
+const RING_BLADES: u32 = 2;
 
 /// 两格高的植物：`pos` 上方一格空着时画整株并返回 `true`，否则不画，由调用方照一格高画。
 pub(crate) fn mesh_tall(

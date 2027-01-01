@@ -87,19 +87,19 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
     };
     let float = TextureSampleType::Float { filterable: true };
     let uniform = buffer(BufferBindingType::Uniform);
-    let origins = buffer(BufferBindingType::Storage { read_only: true });
+    let read = buffer(BufferBindingType::Storage { read_only: true });
     let sampler = BindingType::Sampler(SamplerBindingType::Filtering);
     let both = ShaderStages::VERTEX_FRAGMENT;
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("clear"),
         entries: &[
-            entry(0, ShaderStages::VERTEX, origins),
+            entry(0, ShaderStages::VERTEX, read),
             entry(1, ShaderStages::FRAGMENT, texture(float)),
             entry(2, ShaderStages::FRAGMENT, texture(TextureSampleType::Depth)),
             entry(4, ShaderStages::FRAGMENT, sampler),
             entry(PLACE_BINDING, both, uniform),
             entry(MARKS_BINDING, ShaderStages::FRAGMENT, texture(float)),
-            entry(MEDIA_BINDING, both, uniform),
+            entry(MEDIA_BINDING, both, read),
         ],
     })
 }

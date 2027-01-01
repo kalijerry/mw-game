@@ -4,11 +4,11 @@ import math
 
 from PIL import Image
 
+import pack_nature as nature
 import pack_ore_clumps
 from pack_palette import RAMPS, TILE, blend, centered, even_wood, h, new_tile, pick, vnoise, vnoise_f
 
 WARM_SPECK = (176, 138, 102, 255)
-PEBBLE = (127, 114, 118, 255)
 
 
 def _tile(color):
@@ -31,10 +31,6 @@ def _rows(*chunks):
     return [r for c in chunks for r in c.split()]
 
 
-_STONE = _rows(
-    "2333332212333222 2222221122222221 1122233333222112 2221112222222222 2222333333322221 3322222222221122 2211222222222222 2222122333332222",
-    "1122222222222112 2222221122222222 3332222222222233 2222222221122222 2222211122222222 2222222222333221 1223333222222212 2222222112222222",
-)
 _RUBBLE = _rows(
     "0443320044320432 0322210432210321 0221100221100000 0000000000044332 4320443320032221 3210332210021100 0000022110000000 0443300000443320",
     "0322104430322210 0211003210211000 0000000000000443 3204443204430322 2103322103210211 0002211002100000 4320000000000432 3210443320430221",
@@ -43,64 +39,21 @@ _BASALT = _rows(
     "2333202333320232 2222102222210221 2221101122210111 1110002221100221 3332023333202332 2221022221102221 2211012221101221 0000022222102210",
     "2333202221102332 2222101111002221 1122102333202211 2221102222101111 2332022221102332 2221012221102221 1110001110001110 0000002221102220",
 )
-_DIRT = _rows(
-    "2322122232212223 2212223221222212 1222221222223212 2232122225222222 2122322212222221 2222223222212322 3221222221222222 2122221223221222",
-    "2222622222212232 2221223222222122 1232222122222221 2222221222322222 2222122223221222 2122322222212232 2212223221222212 2222222122222521",
-)
-_TURF = _rows(
-    "2321233221322321 3222123422213222 2132232232212232 2221322123222132 3222223422232221 2123222232122232 2232122221223212 1222322222232122",
-    "3422221322212322 2221232232222232 2232222221322212 2122321222342221 3221322322222122 2232212223222232 2122234222132221 2223222122223212",
-)
-_FRINGE_HEIGHT = (5, 4, 3, 4, 6, 5, 4, 3, 4, 5, 6, 5, 4, 3, 4, 5)
-_SAND = _rows(
-    "3444333223444332 3333322223333322 2233332222233322 2222222333222222 3322234443322344 3332223333222333 2222222333222223 2222222222222222",
-    "3443322223444332 3333222223333322 2233322222233322 2222222332222222 3322234433222344 3332223333222333 2222222332222223 2222222222222222",
-)
-_GRAVEL = _rows(
-    "4320087603204320 3210065002102100 0003200000000087 7602104320876065 6500003210765000 0043202100000321 0032100006500210 8700003205500004",
-    "6504320100000003 0002100004320876 3200007603210650 2104326500000000 0003210003204320 6500000872103210 5503210650000008 0002100000432076",
-)
 _SNOW = _rows(
     "3333332233333333 3334333333333223 3333333333223333 2233333333333333 3333333433333333 3333333333333322 3332233333333333 3333333433333333",
     "3333333333332233 3322333333333333 3433333333333333 3333333332233333 3333332233333333 3333333333333433 3333333333333322 2233333333333333",
 )
-_LEAVES = _rows(
-    "2343.2342..123.3 1232123210.23421 0120..012012321. ..2342..01201202 2342.2342..01231 1232012320234210 .012..012.12320. 32342.00..0120.2",
-    "112321.2342..343 .012012321.12320 2342..0120..0123 1232023421.23421 0012.12320.12320 .123.0120.2342.. 23421.00..123212 0120.2342.0120.1",
-)
-
-
 def _one(rows, pal): return _art(rows, pal)
 def basalt(): return _one(_BASALT, RAMPS["basalt"])
 def rubble(): return _one(_RUBBLE, RAMPS["slate"])
-def dirt(): return _one(_DIRT, list(RAMPS["soil"]) + [WARM_SPECK, PEBBLE])
-def grass_top(): return _one(_TURF, RAMPS["gray_tint"])
-def sand(): return _one(_SAND, RAMPS["sand"])
-def gravel(): return _one(_GRAVEL, list(RAMPS["slate"]) + list(RAMPS["soil"][1:5]))
+def dirt(): return nature.dirt(TILE)
+def sand(): return nature.sand(TILE)
 def snow(): return _one(_SNOW, list(RAMPS["snow"][:4]) + [(255, 255, 255, 255)])
 
 
-def grass_side_overlay():
-    """Undulating draped grass fringe with bright crest and dark under-lip shadow."""
-    ramp = RAMPS["gray_tint"]
-
-    def color(x, y):
-        top = _FRINGE_HEIGHT[x]
-        if y >= top:
-            return None
-        if y == top - 1:
-            return ramp[0]
-        if y == 0:
-            return ramp[3 if _TURF[0][x] in "234" else 2]
-        return ramp[int(_TURF[y][x])]
-    return _tile(color)
-
-
 def stone(seed=11):
-    """Layered horizontal slate strata with soft beveled patches and crisp bedding cracks."""
-    ox = 0 if seed == 11 else int(h(seed, 1, 17) * TILE)
-    oy = 0 if seed == 11 else int(h(seed, 2, 19) * TILE)
-    return _art(_STONE, RAMPS["slate"], (ox, oy))
+    """The plain rock every ore sits in; another `seed` gives another layout."""
+    return nature.stone(TILE) if seed == 11 else nature.stone(TILE, seed)
 
 
 def red_sand_ramp():
@@ -126,21 +79,8 @@ def water_frames(frames=4, size=TILE):
     return img
 
 
-BARK_RIBS = (0.48, 0.82, 0.64, 0.08, 0.44, 0.76, 0.58, 0.12)
-
-
 def bark(colors, seed):
-    """Organic vertical bark ridges with broken grooves and crisp pixel grain."""
-    colors = even_wood(colors)
-
-    def color(x, y):
-        shift = 1 if vnoise(x, y, seed + 1, 4) > 0.62 else 0
-        col = (x + shift) % 8
-        rib = BARK_RIBS[col]
-        crack = ((y + int(h(x // 2, 1, seed + 2) * 7)) % 7 == 0) and col in (0, 1, 4, 5)
-        v = 0.16 if crack else 0.22 + rib * 0.72 + centered(h(x, y // 3, seed), 0.18)
-        return blend(colors, v)
-    return _tile(color)
+    return nature.bark(TILE, colors, seed)
 
 
 def cut_end(rind, colors, seed):
@@ -163,12 +103,8 @@ def cut_end(rind, colors, seed):
     return _tile(color)
 
 
-def log_side():
-    return bark(RAMPS["bark"], 51)
-
-
 def log_top():
-    return cut_end(RAMPS["bark"], RAMPS["wood"], 55)
+    return cut_end(nature.BARK, RAMPS["wood"], 55)
 
 
 def plank_color(colors, x, y, seed):
@@ -192,23 +128,7 @@ def planks():
 
 
 def leaf_tile(colors, seed, gap=0.27, shift=0.0):
-    """Readable pixel-art leaf clusters with lit top-left faces and clean cutout gaps."""
-    ox, oy = (0, 0) if seed == 71 else (int(h(seed, 1, 73) * TILE), int(h(seed, 2, 74) * TILE))
-    if gap == 0.27 and shift == 0.0:
-        return _art(_LEAVES, colors, (ox, oy))
-
-    def color(x, y):
-        ch = _LEAVES[(y + oy) % TILE][(x + ox) % TILE]
-        if ch == "." and h(x, y, seed + 1) > (1.0 - gap) * 0.4:
-            return None
-        v = (0.5 if ch == "." else int(ch) / 4.0) + shift + centered(h(x, y, seed + 3), 0.16)
-        return pick(colors, v)
-    return _tile(color)
-
-
-def leaves():
-    """Neutral gray leaf clusters with transparent sky gaps, tinted by foliage colormap."""
-    return leaf_tile(RAMPS["gray_tint"], 71)
+    return nature.species(TILE, colors, seed)
 
 
 ORES = {
@@ -251,11 +171,8 @@ def storage(ramp_name, seed, lift=0):
 
 def terrain_tiles():
     tiles = {
-        "stone": stone(), "basalt": basalt(), "rubble": rubble(), "dirt": dirt(),
-        "grass_top": grass_top(), "grass_side_overlay": grass_side_overlay(),
-        "sand": sand(), "gravel": gravel(), "snow": snow(),
-        "log_side": log_side(), "log_top": log_top(), "planks": planks(),
-        "leaves": leaves(),
+        **nature.ground(TILE), "basalt": basalt(), "rubble": rubble(), "snow": snow(),
+        "log_top": log_top(), "planks": planks(),
     }
     for name in ORES:
         tiles["ore_" + name] = ore(name)

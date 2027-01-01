@@ -247,6 +247,7 @@ fn parse_tier(args: &[std::ffi::OsString]) -> Tier {
 /// 桌面程序的入口：按命令行参数进游戏、跑测试工具或截图。
 pub fn main() -> std::process::ExitCode {
     mw_crashdump::run_helper_if_requested();
+    mw_save::generation::set_scan_scheduler(storage::schedule_save_checks);
     let result = run();
     // 报错退出也算走完了退出流程；崩溃和卡死走不到这里。
     #[cfg(feature = "lab")]

@@ -43,6 +43,7 @@ fn mouse_operates_look_presets_custom_locks_and_roundtrip() {
     let before = s.clone();
     let tier_before = s.shaders;
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)), 0.5);
+    click(&mut page, &mut s, Cell::Pic(Pic::Tabs), 0.625);
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Look)), 0.5);
     assert_eq!(page.picture.sub, Some(Sub::Look));
 
@@ -116,6 +117,8 @@ fn keyboard_navigates_to_look_and_steps_preset() {
         page.event(narrow, (0.0, 0.0), &UiEvent::Key(Key::Enter), s);
     };
     enter(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)));
+    enter(&mut page, &mut s, Cell::Pic(Pic::Tabs));
+    page.event(narrow, (0., 0.), &UiEvent::Key(Key::Right), &mut s);
     enter(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Look)));
     assert_eq!(page.picture.sub, Some(Sub::Look));
     let preset_cell = Cell::Pic(Pic::Knob(Knob::Look(LookKnob::Preset)));

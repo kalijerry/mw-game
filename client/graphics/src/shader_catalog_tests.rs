@@ -18,6 +18,7 @@ fn every_shader_the_renderer_builds_is_valid() {
             include_str!("glass_backdrop/blur.wgsl"),
         ),
         ("motion", crate::motion::SOURCE),
+        ("photo", include_str!("photo.wgsl")),
         ("upscale/dilate", include_str!("upscale/dilate.wgsl")),
         (
             "upscale/nss/pre",

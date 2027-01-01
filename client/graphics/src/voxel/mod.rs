@@ -15,6 +15,7 @@ mod breach;
 mod chunk_store;
 mod chunk_table;
 mod clear;
+pub use clear::optics::GlassOptics;
 mod clouds;
 pub mod compose;
 mod crack;
@@ -91,6 +92,7 @@ mod surface_tests;
 mod swap;
 pub mod textures;
 mod water;
+pub use water::WaterOptics;
 
 pub use clouds::WeatherClouds;
 pub(crate) use pipelines::origin_layout;
@@ -136,6 +138,7 @@ struct Globals {
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
     cabin_half: [f32; 4],
+    water_optics: [f32; 4],
     physical: [f32; 4],
     rain_surface: [f32; 4],
 }
@@ -168,6 +171,8 @@ pub struct VoxelRenderer {
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
     clear_failed: bool,
+    glass: GlassOptics,
+    glass_sent: [f32; 4],
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。

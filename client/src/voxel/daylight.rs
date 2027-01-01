@@ -3,7 +3,7 @@
 use super::atmosphere::physical::{dust_amount, PhysicalAir};
 use super::atmosphere::{Atmosphere, Body, GROUND};
 use super::sky::SkyState;
-use super::tint::{blush, enrich, gilded, luma, richness};
+use super::tint::{blush, calmed, enrich, gilded, luma, open_light, richness};
 use glam::Vec3;
 use std::f32::consts::PI;
 
@@ -33,6 +33,9 @@ const THROUGH_CLOUD: f32 = 1.3;
 const THROUGH_STORM: f32 = 0.2;
 /// 全阴时地面平均照到几成漏下来的光，其余被云影盖住。
 const GAPS: f32 = 0.16;
+
+/// 云和薄霭添的散光，朝上的面比朝侧面的多这么几成，朝下的少这么几成。
+const OPEN_TOP: f32 = 0.1;
 
 /// 物理大气固定的补浓倍数。
 const PHYSICAL_RICH: f32 = 1.3;
@@ -134,9 +137,11 @@ impl Daylight {
         } else {
             moon
         };
+        // 月光本来就冷，只把白天的日光往暖白收。
+        let sunny = |c: Vec3| if lead == moon { c } else { calmed(c, dir.y) };
         let main = Body {
             dir: casting(lead.body.dir),
-            light: enrich(lead.ground, rich) * blush * open,
+            light: sunny(enrich(lead.ground, rich) * blush) * open,
         };
         let falling = above(&lead);
         let falling = if lead == moon {
@@ -144,7 +149,7 @@ impl Daylight {
         } else {
             falling
         };
-        let cloud = enrich(falling, rich) * blush;
+        let cloud = sunny(enrich(falling, rich) * blush);
         let bodies = [sun.body, moon.body];
         let fill = if physical.is_some() {
             Vec3::ONE
@@ -178,9 +183,13 @@ impl Daylight {
                 .sum();
             enrich(lit, rich)
         });
+        let mut sky =
+            gather(upper, direct, main, overcast, state.storm, glowing).map(|c| c * blush * fill);
+        let white = open_light(dir.y) * (1. - overcast);
+        sky[0] += white;
+        sky[1] += white * OPEN_TOP;
         Self {
-            sky: gather(upper, direct, main, overcast, state.storm, glowing)
-                .map(|c| c * blush * fill),
+            sky,
             model,
             dust: physical.map_or(0., |(_, k)| k),
             many,
