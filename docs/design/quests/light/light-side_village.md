@@ -53,7 +53,7 @@
 | light:g_kitchen_house | 公共厨房（可选） | light:g_workshop | 放置 stove_hub ×1；放置 桌子 ×3；放置 椅子 ×6 | flour_wheat ×16 |
 | light:g_storehouse | 仓房 | light:g_square | 放置 储物箱 或 chest_iron 或 chest_copper 或 drawer_1 或 drawer_2 或 drawer_4 ×12 | 木板 ×64 |
 | light:s_busy | 生意兴隆 | light:s_farmer、light:s_mason、light:s_smith、light:s_settled | village:traded ×32 | 铁锭 ×24；经验 60 |
-| light:g_farmer | 农人的货 | light:g_neighbour | 持有 小麦 ×32；持有 鸡蛋 ×8；持有 raw_meat ×8 | 小麦种子 ×16 |
+| light:g_farmer | 农人的货 | light:g_neighbour | 持有 小麦 ×32；持有 鸡蛋 ×8；持有 生肉 ×8 | 小麦种子 ×16 |
 | light:g_mason | 石匠的货 | light:g_neighbour | 持有 碎石 ×128；持有 细沙 ×64；持有 黏土 ×32 | 火把 ×32 |
 | light:g_smith | 铁匠的货 | light:g_neighbour | 持有 煤块 ×32；持有 铜矿 ×16 | 木棒 ×32 |
 | light:g_peddler | 行商的货 | light:g_neighbour | 持有 树脂藤 或 红晶 ×8；持有 浆果 ×32 | 储物箱 ×2 |
