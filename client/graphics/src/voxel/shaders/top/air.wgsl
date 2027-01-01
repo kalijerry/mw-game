@@ -278,9 +278,12 @@ fn sample_air(at: vec2<f32>, depth: f32, here: f32) -> vec4<f32> {
     if physical() { let v = physical_cover(ray, g.eye_time.y, air.rgb); haze = v.rgb; clear = v.a; }
     // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
     let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
-    let mist = haze + shaft * rain_shafts(ray, air.a);
+    var mist = haze + shaft * rain_shafts(ray, air.a);
     if depth >= 1. { return vec4(mist, clear); } // 天空像素上的云已经画好了。
-    // 加载范围之外的远景不经过打光通道，没有融进过天空，升高后在这里补上；几何贴图在那里是空的。
+    let distant = smoothstep(38., 105., ray.reach) * (1. - smoothstep(0.5, 1., ray.open)); // 近处和天际交接不收雾
+    let dry = clear_day() * (1. - smoothstep(0.02, 0.2, day.weather.x));
+    mist -= haze * (0.12 * dry * distant * smoothstep(0.01, 0.13, air_luma(haze)));
+    // 加载范围之外的远景不经过打光通道，升高后在这里补上融入天空；几何贴图在那里是空的。
     var gone = 0.;
     if all(textureLoad(albedo_map, p, 0) == vec4(0.)) {
         let d = length(to);
