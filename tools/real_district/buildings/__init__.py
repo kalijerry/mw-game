@@ -17,14 +17,15 @@ STYLES = (
 )
 
 
-def _cells(ring, low, high):
+def _cells(ring, bounds):
     if len(ring) < 3:
         return set()
+    xmin, zmin, xmax, zmax = bounds
     edges = list(zip(ring, [*ring[1:], ring[0]]))
     cells = set()
     z_values = [point[1] for point in ring]
-    for z in range(max(low, ceil(min(z_values) - 0.5)),
-                   min(high, ceil(max(z_values) - 0.5))):
+    for z in range(max(zmin, ceil(min(z_values) - 0.5)),
+                   min(zmax, ceil(max(z_values) - 0.5))):
         row = z + 0.5
         crossings = sorted(
             ax + (bx - ax) * (row - az) / (bz - az)
@@ -32,8 +33,8 @@ def _cells(ring, low, high):
             if min(az, bz) <= row < max(az, bz)
         )
         for left, right in zip(crossings[::2], crossings[1::2]):
-            cells.update((x, z) for x in range(max(low, ceil(left - 0.5)),
-                                               min(high, ceil(right - 0.5))))
+            cells.update((x, z) for x in range(max(xmin, ceil(left - 0.5)),
+                                               min(xmax, ceil(right - 0.5))))
     return cells
 
 
@@ -72,18 +73,19 @@ def _stairs(interior):
     return ()
 
 
-def _approach(world, claimed, x, z, dx, dz):
+def _approach(world, bounds, claimed, x, z, dx, dz):
     """沿入口法线寻找相邻步道，并核对三格宽的进门地面。"""
     center = (x + dx, z + dz)
-    if not all(world.low <= c < world.high for c in center):
+    xmin, zmin, xmax, zmax = bounds
+    if not (xmin <= center[0] < xmax and zmin <= center[1] < zmax):
         return None
     datum = world.ground(*center)
     previous = datum
     for distance in range(1, 7):
         cells = [(x + distance * dx - shift * dz, z + distance * dz + shift * dx)
                  for shift in (-1, 0, 1)]
-        if any(cell in claimed or not all(world.low <= c < world.high for c in cell)
-               or world.roads.get(cell) == "road" for cell in cells):
+        if any((a, b) in claimed or not (xmin <= a < xmax and zmin <= b < zmax)
+               or world.roads.get((a, b)) == "road" for a, b in cells):
             return None
         grades = [world.ground(*cell) for cell in cells]
         if (max(grades) - min(grades) > 1
@@ -95,7 +97,7 @@ def _approach(world, claimed, x, z, dx, dz):
     return None
 
 
-def _entry(world, claimed, faces, interior):
+def _entry(world, bounds, claimed, faces, interior):
     choices = []
     for (x, z), normals in faces.items():
         for dx, dz in normals:
@@ -103,7 +105,7 @@ def _entry(world, claimed, faces, interior):
             if not all((dx, dz) in faces.get(cell, ()) and
                        (cell[0] - dx, cell[1] - dz) in interior for cell in opening):
                 continue
-            prospect = _approach(world, claimed, x, z, dx, dz)
+            prospect = _approach(world, bounds, claimed, x, z, dx, dz)
             if prospect:
                 distance, datum = prospect
                 choices.append((x * x + z * z, distance, x, z, dx, dz, datum, opening))
@@ -165,15 +167,17 @@ def _paint(world, cells, faces, roof_cells, floor_y, roof, opening, stairs, styl
                 world.paint(x, z, roof + 1, roof + 1, frame)
 
 
-def generate(world, data):
+def generate(world, data, *, bounds=None):
     """创建建筑外壳，返回按距中心排序的入口及净空。"""
+    if bounds is None:
+        bounds = world.bounds
     plots = []
     claimed = set()
     for building in sorted(data["buildings"], key=lambda building: building["id"]):
-        cells = _cells(building["ring"], world.low, world.high) - claimed
+        cells = _cells(building["ring"], bounds)
         for hole in building.get("holes", ()):
-            cells.difference_update(_cells(hole, world.low, world.high))
-        cells.difference_update(world.roads)
+            cells.difference_update(_cells(hole, bounds))
+        cells = {cell for cell in cells if cell not in claimed and cell not in world.roads}
         if cells:
             plots.append((building, cells))
             claimed.update(cells)
@@ -184,7 +188,7 @@ def generate(world, data):
         faces = _faces(cells)
         interior = {cell for cell, normals in faces.items() if not normals}
         span, count, source = height_plan(building)
-        entry = _entry(world, claimed, faces, interior) if span >= 4 else None
+        entry = _entry(world, bounds, claimed, faces, interior) if span >= 4 else None
         boundary = [cell for cell, normals in faces.items() if normals]
         datum = entry[6] if entry else round(median(world.ground(*cell) for cell in boundary))
         roof = min(datum + span, 383)
@@ -199,7 +203,7 @@ def generate(world, data):
         floor_y = [datum + (span * level + count - 1) // count for level in range(count)]
         roof_cells = cells
         if count > 1 and building.get("roof_ring"):
-            roof_cells = (_cells(building["roof_ring"], world.low, world.high) & cells) or cells
+            roof_cells = (_cells(building["roof_ring"], bounds) & cells) or cells
         opening = ()
         stairs = ()
         if entry:

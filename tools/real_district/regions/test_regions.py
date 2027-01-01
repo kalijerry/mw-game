@@ -3,11 +3,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
+import numpy as np
+from PIL import Image
+
 from tools.real_district import edits
+from tools.real_district.build.preview import draw
 from tools.real_district.build.world import World
 from tools.real_district.regions.acquire import filename, tiles, verify
 from tools.real_district.regions.pipeline import WorkCopy, route
-from tools.real_district.regions.terrain import polygons, streets
+from tools.real_district.regions.terrain import make, polygons, streets
 
 
 class RegionTest(TestCase):
@@ -37,6 +41,31 @@ class RegionTest(TestCase):
         self.assertIn((5, 0), deck)
         self.assertEqual(roads[5, 0], 'road')
         self.assertEqual(roads[5, 9], 'water')
+
+    def test_rectangle_continues_past_old_boundary_and_clips_both_axes(self):
+        building = dict(id='shop', ring=[(238, 2), (280, 2), (280, 19), (238, 19)], height=12)
+        water = dict(ring=[(310, 24), (362, 24), (362, 48), (310, 48)], holes=[])
+        road = dict(line=[(-400, -4), (400, -4)], kind='road', subclass='', bridge=False)
+        road['class'] = 'minor'
+        data = dict(extent_m=[704, 80], buildings=[building], roads=[road], green=[], water=[water])
+        world, doors, _ = make(data, np.zeros((80, 704)), 1)
+        self.assertEqual(world.bounds, (-352, -40, 352, 40))
+        self.assertEqual(len(world.surface), 704 * 80)
+        self.assertEqual(len(doors), 1)
+        for x in (249, 250, 351):
+            self.assertEqual(world.get(x, 64, -4), 'asphalt')
+        self.assertEqual(world.get(290, 64, 22), 'grass')
+        for x in (249, 250, 279):
+            self.assertNotEqual(world.get(x, 76, 9), 'air')
+        self.assertEqual(world.get(351, 60, 39), 'water')
+        self.assertEqual(world.get(352, 60, 39), 'air')
+        self.assertEqual(world.get(351, 60, 40), 'air')
+        self.assertNotIn((352, -4), world.roads)
+        with TemporaryDirectory() as tmp:
+            image = Path(tmp) / 'preview.png'
+            draw(world, image)
+            with Image.open(image) as preview:
+                self.assertEqual(preview.size, (704, 80))
 
     def test_undo_and_reapply(self):
         w = World('original')

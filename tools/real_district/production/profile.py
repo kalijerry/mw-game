@@ -3,6 +3,7 @@ from math import hypot
 
 from shapely.geometry import Polygon
 
+from ..regions.extent import LEGACY, field, validate
 from ..regions.terrain import make
 
 
@@ -19,17 +20,25 @@ def generate(data, heights, spec):
     data['reserved'] = sorted(reservations)
     surface = dict(data, buildings=list(plots.values()))
     if 'extent_m' in spec:
-        import numpy as np
-        width,depth = spec['extent_m']
-        surface['extent_m'] = [width,depth]
-        # 原生世界固定 500 格。框内一格一米，框外只保留无建筑的缓坡。
-        x,z = np.arange(500)-250, (np.arange(500)-250)[:,None]
-        dx = np.maximum(0,abs(x+.5)-width/2+.5)
-        dz = np.maximum(0,abs(z+.5)-depth/2+.5)
-        edge = np.clip(1-np.maximum(dx,dz)/32,0,1)
-        sampled = heights[np.clip(z,-depth//2,depth//2-1)+250,
-                          np.clip(x,-width//2,width//2-1)+250]
-        heights = heights[250,250]+(sampled-heights[250,250])*edge
+        extent = validate(spec['extent_m'])
+        surface['extent_m'] = list(extent)
+        if extent != LEGACY and field(extent) == LEGACY:
+            heights = fade_surroundings(heights, *extent)
     if spec.get('elevated'):
         surface['roads'] = [r for r in data['roads'] if not r['bridge'] and r['kind'] != 'rail']
     return make(surface, heights, spec['gain'])
+
+
+def fade_surroundings(heights, width, depth):
+    import numpy as np
+
+    half = LEGACY[0] // 2
+    x = np.arange(LEGACY[0]) - half
+    z = (np.arange(LEGACY[1]) - half)[:, None]
+    dx = np.maximum(0, abs(x + .5) - width / 2 + .5)
+    dz = np.maximum(0, abs(z + .5) - depth / 2 + .5)
+    fade = np.clip(1 - np.maximum(dx, dz) / 32, 0, 1)
+    sampled = heights[np.clip(z, -depth // 2, depth // 2 - 1) + half,
+                      np.clip(x, -width // 2, width // 2 - 1) + half]
+    center = heights[half, half]
+    return center + (sampled - center) * fade

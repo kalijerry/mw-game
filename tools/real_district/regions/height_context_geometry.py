@@ -4,19 +4,12 @@ from dataclasses import dataclass
 from shapely import STRtree, set_precision, union_all
 from shapely.geometry import Polygon, box
 
+from .extent import LEGACY, bounds
 from .height_evidence import geometry_digest, metres
 
 
-CONTEXT_HALO = 240
-
-
 def district_window(manifest):
-    extent = manifest.get('extent_m', [500, 500])
-    if (not isinstance(extent, (tuple, list)) or len(extent) != 2
-            or any(type(side) is not int or not 2 <= side <= 500 or side % 2 for side in extent)):
-        raise ValueError('东西宽和南北长须为 2 至 500 米的偶数')
-    x, z = (side // 2 for side in extent)
-    return box(-x, -z, x, z)
+    return box(*bounds(manifest.get('extent_m', LEGACY)))
 
 
 def polygons(geometry):

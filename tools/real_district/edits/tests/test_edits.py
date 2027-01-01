@@ -3,6 +3,7 @@ import json
 import unittest
 
 from tools.real_district import edits
+from tools.real_district.build.world import World
 
 
 class Corner:
@@ -98,3 +99,15 @@ class DistrictEditsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             edits.apply(world, self.patch)
         self.assertEqual(world.cells, newer)
+
+    def test_apply_preflight_uses_rectangular_bounds(self):
+        world = World('2025', bounds=(-40, -352, 40, 352))
+        inside = (2, 3, 300)
+        invalid = [(40, 0, 0), (0, 0, 352), (20, 384, 300)]
+        for cell in invalid:
+            patch = edits.diff('2025', {}, {inside: 'stone', cell: 'stone'})
+            with self.subTest(cell=cell), self.assertRaisesRegex(ValueError, 'outside world'):
+                edits.apply(world, patch)
+            self.assertFalse(world.tiles)
+        self.assertEqual(edits.apply(world, edits.diff('2025', {}, {inside: 'stone'})), 1)
+        self.assertEqual(world.get(*inside), 'stone')
