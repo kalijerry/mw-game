@@ -1,28 +1,39 @@
-//! 把当前体素网格里可能遮光的 4³ 小块放进实验加速结构。
+//! 把当前体素网格里的遮挡盒按区块组织进实验加速结构。
 use std::collections::BTreeMap;
 
-use crate::grid::{occupied, CELLS, LAMP_ONLY, SHAPED};
+use crate::grid::CELLS;
 use glam::Vec3;
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::*;
 
 mod brick;
-use brick::Cube;
+mod cover;
+use brick::Mesh;
+use cover::{Cover, MAX_BOXES, can_block, cover};
 
 type GridKey = [i32; 3];
 const RADIUS: i32 = 2;
 const EDGE: i32 = 16;
-// GPU 局部坐标下覆盖步进的取样偏移及浮点舍入。射线只用这些盒子判定能否提前结束。
-const PAD: f32 = 1. / 32.;
-const EMPTY: u16 = u16::MAX;
+pub(super) const INSTANCES: u32 = ((2 * RADIUS + 1) as u32).pow(3);
+pub(super) const BLAS_PRIMITIVES: u32 = MAX_BOXES as u32 * 12;
+
+struct Chunk {
+    cover: Cover,
+    blas: Option<Blas>,
+}
+
+struct Build {
+    tlas: Tlas,
+    group: BindGroup,
+    meshes: Vec<(GridKey, Mesh)>,
+}
 
 #[derive(Default)]
 pub(crate) struct Scene {
-    boxes: BTreeMap<GridKey, [u16; 64]>,
+    chunks: BTreeMap<GridKey, Chunk>,
     centre: Option<GridKey>,
     dirty: bool,
     wall_heights: u128,
-    unit: Option<Blas>,
     group: Option<BindGroup>,
     pub(crate) lamp_cache: Option<super::cube_cache::Cache>,
     failed: bool,
@@ -39,16 +50,17 @@ impl Scene {
         if let Some(old) = previous.filter(|old| *old != key) {
             self.remove(old);
         }
-        let boxes = blockers(cells);
-        if boxes == [EMPTY; 64] {
+        let cover = cover(cells);
+        if cover.boxes.is_empty() {
             self.remove(key);
-        } else if self.boxes.insert(key, boxes) != Some(boxes) {
+        } else if self.chunks.get(&key).is_none_or(|old| old.cover != cover) {
+            self.chunks.insert(key, Chunk { cover, blas: None });
             self.changed(key);
         }
     }
 
     pub(crate) fn remove(&mut self, key: GridKey) {
-        if self.boxes.remove(&key).is_some() {
+        if self.chunks.remove(&key).is_some() {
             self.changed(key);
         }
     }
@@ -93,12 +105,16 @@ impl Scene {
         if self.group.is_none() {
             mw_trace::zone!("draw.scene.ray-lighting.build");
             match crate::guarded(device, || self.build(device, layout, centre)) {
-                Ok(Some((tlas, cube, group))) => {
-                    let entry = cube.as_ref().map(Cube::entry);
-                    encoder.build_acceleration_structures(entry.iter(), [&tlas]);
+                Ok(Some(Build {
+                    tlas,
+                    group,
+                    meshes,
+                })) => {
+                    let entries: Vec<_> = meshes.iter().map(|(_, mesh)| mesh.entry()).collect();
+                    encoder.build_acceleration_structures(&entries, [&tlas]);
                     submitted = true;
-                    if let Some(cube) = cube {
-                        self.unit = Some(cube.blas);
+                    for (key, mesh) in meshes {
+                        self.chunks.get_mut(&key).expect("区块仍在场景内").blas = Some(mesh.blas);
                     }
                     if !self.reported {
                         eprintln!("硬件灯光查询已进入场景打光");
@@ -117,15 +133,15 @@ impl Scene {
         self.group.as_ref().map(|group| (group, submitted))
     }
 
-    fn active_boxes(&self, centre: GridKey) -> Vec<(GridKey, &[u16; 64])> {
+    fn active_chunks(&self, centre: GridKey) -> Vec<(GridKey, &Chunk)> {
         let spans = centre.map(|v| v - RADIUS..=v + RADIUS);
         let mut chunks = Vec::new();
         for x in spans[0].clone() {
             for y in spans[1].clone() {
                 for z in spans[2].clone() {
                     let key = [x, y, z];
-                    if let Some(boxes) = self.boxes.get(&key) {
-                        chunks.push((key, boxes));
+                    if let Some(chunk) = self.chunks.get(&key) {
+                        chunks.push((key, chunk));
                     }
                 }
             }
@@ -136,67 +152,42 @@ impl Scene {
     fn wall_heights(&self, centre: GridKey) -> u128 {
         let bottom = (centre[1] - RADIUS) * EDGE;
         let mut heights = 0;
-        for (key, boxes) in self.active_boxes(centre) {
+        for (key, chunk) in self.active_chunks(centre) {
             let y = key[1] * EDGE - bottom;
-            for (brick, &bounds) in (0..).zip(boxes).filter(|(_, b)| **b != EMPTY) {
-                let [a, b] = endpoints(bounds);
-                let low = a[1];
-                let high = b[1] + 1;
-                if high - low >= 2 {
-                    let base = y + brick / 16 * 4;
-                    heights |= height_mask(base + low, base + high);
-                }
-            }
+            heights |= u128::from(chunk.cover.walls) << y;
         }
         heights
     }
 
-    fn build(
-        &self,
-        device: &Device,
-        layout: &BindGroupLayout,
-        centre: GridKey,
-    ) -> Option<(Tlas, Option<Cube>, BindGroup)> {
-        let chunks = self.active_boxes(centre);
-        let count = chunks
-            .iter()
-            .flat_map(|(_, boxes)| boxes.iter())
-            .filter(|&&bits| bits != EMPTY)
-            .count() as u32;
-        if count == 0 {
+    fn build(&self, device: &Device, layout: &BindGroupLayout, centre: GridKey) -> Option<Build> {
+        let chunks = self.active_chunks(centre);
+        if chunks.is_empty() {
             return None;
         }
         if mw_trace::recording() {
             static BOXES: mw_trace::Site =
                 mw_trace::Site::new("ray lighting boxes", file!(), line!());
-            mw_trace::plot(&BOXES, f64::from(count));
+            let count: usize = chunks.iter().map(|(_, c)| c.cover.boxes.len()).sum();
+            mw_trace::plot(&BOXES, count as f64);
         }
-        let new_cube = self.unit.is_none().then(|| Cube::new(device));
-        let cube = self
-            .unit
-            .as_ref()
-            .or(new_cube.as_ref().map(|cube| &cube.blas))?;
         let mut tlas = device.create_tlas(&CreateTlasDescriptor {
             label: Some("lamp visibility occupancy"),
-            max_instances: count,
+            max_instances: chunks.len() as u32,
             flags: AccelerationStructureFlags::PREFER_FAST_BUILD,
             update_mode: AccelerationStructureUpdateMode::Build,
         });
-        let mut index = 0;
-        for (key, boxes) in chunks {
-            for (bit, &bounds) in (0..).zip(boxes).filter(|(_, b)| **b != EMPTY) {
-                let [x, y, z] = [bit % 4, bit / 16, bit / 4 % 4];
-                let [low, high] = endpoints(bounds);
-                let at: [f32; 3] = std::array::from_fn(|i| {
-                    (key[i] * EDGE + [x, y, z][i] * 4 + low[i]) as f32 - PAD
-                });
-                let [sx, sy, sz] =
-                    std::array::from_fn(|i| (high[i] - low[i] + 1) as f32 + PAD * 2.);
-                let [x, y, z] = at;
-                let transform = [sx, 0., 0., x, 0., sy, 0., y, 0., 0., sz, z];
-                tlas[index] = Some(TlasInstance::new(cube, transform, 0, 0xff));
-                index += 1;
-            }
+        let mut meshes = Vec::new();
+        for (index, (key, chunk)) in chunks.into_iter().enumerate() {
+            let blas = match &chunk.blas {
+                Some(blas) => blas,
+                None => {
+                    meshes.push((key, Mesh::new(device, &chunk.cover.boxes)));
+                    &meshes.last().unwrap().1.blas
+                }
+            };
+            let [x, y, z] = key.map(|v| (v * EDGE) as f32);
+            let transform = [1., 0., 0., x, 0., 1., 0., y, 0., 0., 1., z];
+            tlas[index] = Some(TlasInstance::new(blas, transform, 0, 0xff));
         }
         let edge = |delta| {
             let [x, y, z] = centre.map(|v| ((v + delta) * EDGE) as f32);
@@ -222,7 +213,11 @@ impl Scene {
                 },
             ],
         });
-        Some((tlas, new_cube, group))
+        Some(Build {
+            tlas,
+            group,
+            meshes,
+        })
     }
 }
 
@@ -230,41 +225,8 @@ fn height_mask(low: i32, high: i32) -> u128 {
     ((1u128 << high) - 1) ^ ((1u128 << low) - 1)
 }
 
-// 4³ 内的局部两角各用 6 位。紧贴占用区域，避免平地和薄墙外面的射线碰到空余空间。
-fn endpoints(bits: u16) -> [[i32; 3]; 2] {
-    [0, 6].map(|corner| [0, 2, 4].map(|axis| i32::from((bits >> (axis + corner)) & 3)))
-}
-
 pub(crate) fn occlusion_changed(old: &[u32], new: &[u32]) -> bool {
     old.iter()
         .zip(new)
         .any(|(&a, &b)| can_block(a) != can_block(b))
-}
-
-fn can_block(cell: u32) -> bool {
-    occupied(cell) && (cell & SHAPED) != LAMP_ONLY
-}
-
-fn blockers(cells: &[u32; CELLS]) -> [u16; 64] {
-    let mut boxes = [EMPTY; 64];
-    for (i, &cell) in cells.iter().enumerate() {
-        // 小灯体沿着找灯的射线一直被旧步进忽略。其他表面用整格包住，包括盒子和镂空贴图。
-        if can_block(cell) {
-            let [x, y, z] = [(i % 4) as i32, (i / 256 % 4) as i32, (i / 16 % 4) as i32];
-            let at = i % 16 / 4 + i / 64 % 4 * 4 + i / 1024 * 16;
-            let mut bounds = 0;
-            let [low, high] = endpoints(boxes[at]);
-            for (axis, p) in [x, y, z].into_iter().enumerate() {
-                let end = if boxes[at] == EMPTY {
-                    p
-                } else {
-                    high[axis].max(p)
-                };
-                bounds |= (low[axis].min(p) as u16) << (axis * 2);
-                bounds |= (end as u16) << (axis * 2 + 6);
-            }
-            boxes[at] = bounds;
-        }
-    }
-    boxes
 }

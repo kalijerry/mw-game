@@ -4,11 +4,11 @@ use wgpu::*;
 
 pub(crate) mod cube_cache;
 mod scene;
-pub(crate) use scene::{occlusion_changed, Scene};
+use scene::{BLAS_PRIMITIVES, INSTANCES};
+pub(crate) use scene::{Scene, occlusion_changed};
 
 const QUERY: Features = Features::EXPERIMENTAL_RAY_QUERY;
 const BIND_GROUPS: u32 = 5;
-const INSTANCES: u32 = 5 * 5 * 5 * 64;
 
 pub(crate) fn enabled(device: &Device) -> bool {
     device.features().contains(QUERY) && device.limits().max_bind_groups >= BIND_GROUPS
@@ -42,7 +42,7 @@ pub(crate) fn open_device(
         && adapter.features().contains(QUERY)
         && limits.max_bind_groups >= BIND_GROUPS
         && limits.max_tlas_instance_count >= INSTANCES
-        && limits.max_blas_primitive_count >= 12
+        && limits.max_blas_primitive_count >= BLAS_PRIMITIVES
         && limits.max_blas_geometry_count >= 1
         && limits.max_acceleration_structures_per_shader_stage >= 1;
     if supported {
@@ -51,7 +51,7 @@ pub(crate) fn open_device(
             required_limits: Limits {
                 max_bind_groups: BIND_GROUPS,
                 max_tlas_instance_count: INSTANCES,
-                max_blas_primitive_count: 12,
+                max_blas_primitive_count: BLAS_PRIMITIVES,
                 max_blas_geometry_count: 1,
                 max_acceleration_structures_per_shader_stage: 1,
                 ..base.required_limits.clone()
