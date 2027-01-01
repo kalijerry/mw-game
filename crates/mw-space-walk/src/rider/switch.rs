@@ -74,6 +74,35 @@ impl Rider {
         }
     }
 
+    /// 在主世界里飞的这一帧，撞上别的空间就停住。
+    pub(super) fn stop_at<R: BlockRegistry>(
+        &self,
+        player: &mut Player,
+        nearby: &[Nearby<'_>],
+        outside: &dyn VoxelView,
+        registry: &R,
+    ) {
+        let Some(from) = self.last else {
+            return;
+        };
+        let home = Home {
+            view: outside,
+            placed: OUTSIDE,
+        };
+        let views: Vec<_> = nearby
+            .iter()
+            .map(|n| (n.view(registry), n.placed))
+            .collect();
+        let others: Vec<Home<'_>> = views
+            .iter()
+            .map(|(view, placed)| Home {
+                view,
+                placed: *placed,
+            })
+            .collect();
+        stop_at(player, &home, &others, glam::DVec3::from(from));
+    }
+
     pub(super) fn shove<R: BlockRegistry>(
         &self,
         player: &mut Player,

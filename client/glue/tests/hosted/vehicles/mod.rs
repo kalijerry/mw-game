@@ -8,6 +8,7 @@ mod dig_cue;
 mod dry_hold;
 mod every_block;
 mod far;
+mod fly_hull;
 mod forge_ring;
 mod kept;
 mod kits;
