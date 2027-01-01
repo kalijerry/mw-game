@@ -23,3 +23,9 @@ fn running(r: &Renderer) -> bool {
         .is_some_and(|v| v.effects.has(Effects::CLOUDS))
         && r.scene_installed(Item::CloudsFog)
 }
+
+impl Level {
+    pub(crate) const fn weather_clouds(self) -> bool {
+        super::CINEMA_ONLY[self as usize].on()
+    }
+}

@@ -1,7 +1,8 @@
 // 每个字装沿 X 相邻的两块 2³ 细砖。格内两位表示空气、整格实心或需查形状。
-const GRID_BRICK_START = GRID_SPAN.x * GRID_SPAN.y * GRID_SPAN.z * 4096;
+
 
 fn walk_grid_sparse_visibility(start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>) -> Met {
+    let brick_start = grid_volume(arrayLength(&grid_slots)) * 4096;
     let base = vec3<i32>(floor(g.eye_time.xyz));
     let o = start + fract(g.eye_time.xyz);
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
@@ -18,14 +19,23 @@ fn walk_grid_sparse_visibility(start: vec3<f32>, dir: vec3<f32>, reach: f32, lam
         let entry = grid_slots[slot];
         let known = all(entry.chunk == chunk);
         var size = 16;
-        if known && entry.filled != 0 {
+        if known && entry.filled < 0 {
+            size = 2;
+            if t > 0. && !same_subbrick(v, lamp) {
+                let id = grid_coarse(v, entry) & 0xffffu;
+                if id != 0u && (grid_materials[id].x & 0xf000000u) == 0u {
+                    met.end = MET_BLOCK;
+                    return met;
+                }
+            }
+        } else if known && entry.filled != 0 {
             let local = v & vec3(15);
             let coarse = local >> vec3<u32>(2u);
             let coarse_bit = u32(coarse.x + coarse.z * 4 + coarse.y * 16);
             size = 4;
             if (entry.mask[coarse_bit >> 5u] & (1u << (coarse_bit & 31u))) != 0u {
                 let word = local.x / 4 + local.z / 2 * 4 + local.y / 2 * 32;
-                let pair = grid_cells[GRID_BRICK_START + slot * 256 + word];
+                let pair = grid_cells[brick_start + slot * 256 + word];
                 let brick = (pair >> (u32(local.x & 2) * 8u)) & 65535u;
                 // 抖动过的终点可能在灯格外。经过灯格之前仍须逐格检查。
                 size = select(2, 1, all(((v ^ lamp) & vec3(-2)) == vec3(0)));

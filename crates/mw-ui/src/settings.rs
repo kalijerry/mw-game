@@ -41,7 +41,7 @@ pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
 pub use picture::{
-    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides,
+    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides, WaterPrefs,
 };
 pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
@@ -50,19 +50,12 @@ pub use sim_distance::{
 };
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
+use io::{default_one, default_true};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_one() -> u32 {
-    1
 }
 
 /// 视距和细节距离的上限（区块）。
@@ -109,10 +102,20 @@ pub struct Settings {
     pub lens: LensPrefs,
     /// 物理相机曝光三角、测光与光学滤镜偏好。
     pub camera: CameraPrefs,
+    /// 当前光影包的天气云参数。
+    pub clouds: picture::CloudPrefs,
     /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     pub look: LookPrefs,
+    /// 天文夜空、日月和晨昏拉长。
+    pub sky: picture::SkyPrefs,
+    /// 物理材质与雨水效果。
+    pub materials: picture::MaterialPrefs,
+    /// 复古摄像机独立保存，不随画质预设改变。
+    pub tape: picture::TapePrefs,
+    /// 当前光影包的影视水面参数。
+    pub water: WaterPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
     pub graphics_backend: GraphicsBackend,
     /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
@@ -239,8 +242,13 @@ impl Default for Settings {
             parked_packs: BTreeMap::new(),
             lens: LensPrefs::default(),
             camera: CameraPrefs::default(),
+            clouds: Default::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
+            sky: picture::SkyPrefs::default(),
+            materials: Default::default(),
+            tape: Default::default(),
+            water: WaterPrefs::default(),
             graphics_backend: GraphicsBackend::Auto,
             active_backend: None,
             backend_override: false,

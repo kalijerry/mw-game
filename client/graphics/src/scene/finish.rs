@@ -3,7 +3,7 @@ use crate::lens::{LensGpu, LensInputs, LensRack, Metering};
 use crate::motion::Movers;
 use crate::post::blur::Detail;
 use crate::post::blur::{Blur, Shot};
-use crate::post::{Look, Shade};
+use crate::post::{shutter, Look, Shade};
 use crate::shading::DepthBlur;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, View, NEAR};
@@ -65,19 +65,22 @@ impl Renderer {
         (upscaled, wide): (bool, bool),
         (delta_ms, frame, view, lens): (f32, &Frame<'_>, &View, &Lens),
     ) {
-        let settings = self.lens.settings;
+        let mut settings = self.lens.settings;
+        // 暂停普通颗粒，保留用户偏好。关闭传感噪声后下一帧自动恢复。
+        if self.lens.tape.replaces_grain() {
+            settings.look.film_grain = 0.;
+        }
         let basic = settings.basic;
         let sky = settings
             .optics
             .any()
             .then(|| self.lens_frame(frame, view, lens));
         let far = lens.far;
+        let quality = self.stage.quality();
         let stage = &mut self.stage;
         let t = &stage.targets;
-        let finished = match &t.temporal {
-            Some(images) if upscaled => Some(&images.result),
-            _ => t.scene.as_ref(),
-        };
+        let temporal = t.temporal.as_ref().filter(|_| upscaled);
+        let finished = temporal.map(|i| &i.result).or(t.scene.as_ref());
         let Some(image) = finished else { return };
         let s = &self.screen;
         let Some(post) = &mut stage.post else {
@@ -88,16 +91,8 @@ impl Renderer {
         };
         let effects = self.voxel.as_ref().map(|v| v.effects).unwrap_or_default();
         let film = self.voxel.as_ref().is_some_and(|v| v.caps().deferred);
-        // 原有的光晕开关算强度 1；镜头里给了强度就按它的。
-        let glow = if basic.glow > 0. {
-            basic.glow
-        } else if self.glow && effects.has(Effects::BLOOM) {
-            1.
-        } else {
-            0.
-        };
         let look = Look {
-            bloom: glow * Look::default().bloom,
+            bloom: Look::glow(basic.glow, self.glow && effects.has(Effects::BLOOM)),
             // 关光晕也照样适应明暗；最高档的明暗差有几百倍，离不开自动曝光。
             metering: effects.has(Effects::EXPOSURE),
             film,
@@ -117,6 +112,18 @@ impl Renderer {
         };
         // 多重采样的深度读不了，这时不做景深。
         let depth = (t.depth.texture.sample_count() == 1).then_some(&t.depth.view);
+        let input = shutter::Input {
+            lens,
+            settings,
+            quality,
+            request: self.quality_request,
+            delta_ms,
+            color: &image.view,
+            motion: temporal.map(|i| &i.motion.view),
+            depth,
+        };
+        let integrated = post.shutter.draw(&s.device, &s.queue, encoder, input);
+        let source = integrated.as_ref().unwrap_or(&image.view);
         let amount = basic.blur_amount.clamp(0., 4.);
         let mut color = None;
         match depth.filter(|_| mode != DepthBlur::Off && amount > 0.) {
@@ -134,11 +141,12 @@ impl Renderer {
                 }
                 if let Some(blur) = post.blur.as_mut() {
                     blur.set_detail(detail);
+                    blur.set_lens(&s.queue, &settings);
                     // 在水里时按水后面的东西对焦：头顶的水面近在眼前，看的却是它映出和透出的东西。
                     // 水里本来就看不远，再虚就什么都看不清了。
                     let sunk = self.voxel.as_ref().and_then(|v| v.depth_behind_water());
                     let shot = Shot {
-                        color: &image.view,
+                        color: source,
                         depth: sunk.as_ref().unwrap_or(depth),
                         far,
                         open: match (&sunk, mode) {
@@ -162,7 +170,7 @@ impl Renderer {
             }
             None => post.blur = None,
         }
-        let color = color.as_ref().unwrap_or(&image.view);
+        let color = color.as_ref().unwrap_or(source);
         post.sync_cube_lut(self.lens.lut_revision, self.lens.cube_lut.as_ref());
         post.set_extra_glow(settings.look.bloomy_fog > 0.0);
         post.meter(&s.device, &s.queue, encoder, color, s.size, look, delta_ms);

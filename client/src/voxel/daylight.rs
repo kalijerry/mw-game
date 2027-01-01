@@ -86,6 +86,11 @@ impl Daylight {
     }
 
     pub fn of_air(state: &SkyState, model: AirModel) -> Self {
+        Self::of_air_with_moon(state, model, 1.)
+    }
+
+    /// 月相先衰减大气外月光。地面、云、天空球谐和主光切换共用同一份光源。
+    pub fn of_air_with_moon(state: &SkyState, model: AirModel, moon_gain: f32) -> Self {
         let physical =
             (model == AirModel::Physical).then(|| (PhysicalAir::shared(), dust_amount(state)));
         let tuned = physical.is_none().then(Atmosphere::shared);
@@ -100,7 +105,12 @@ impl Daylight {
             body: Body { dir, light },
         };
         let sun = shine(dir, SUN);
-        let mut moon = shine(opposite(dir), MOON);
+        let phase = if moon_gain.is_finite() {
+            moon_gain.clamp(0., 1.)
+        } else {
+            1.
+        };
+        let mut moon = shine(opposite(dir), MOON * phase);
         // 夜里的眼睛分不清颜色，低垂的月亮照出来的也是冷光，不发黄发绿。
         let cold = |c: Vec3, gain: f32| MOON * (gain * luma(c) / luma(MOON));
         moon.ground = cold(moon.ground, MOON_GROUND);

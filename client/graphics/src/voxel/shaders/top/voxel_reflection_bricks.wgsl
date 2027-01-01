@@ -1,7 +1,8 @@
 // 细砖区紧接灯光位图。每个字有四个 4³ 小块，各用八位记录里面的 2³ 细砖。
-const GRID_REFLECTION_BRICK_START = GRID_SPAN.x * GRID_SPAN.y * GRID_SPAN.z * (4096 + 256);
+
 
 fn walk_grid_reflection_bricks(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32) -> Met {
+    let brick_start = grid_volume(arrayLength(&grid_slots)) * (4096 + 256);
     let base = vec3<i32>(floor(g.eye_time.xyz));
     let o = start + fract(g.eye_time.xyz);
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
@@ -24,10 +25,16 @@ fn walk_grid_reflection_bricks(start: vec3<f32>, dir: vec3<f32>, wide: f32, reac
         var size = 16;
         if !known || entry.filled == 0 {
             met.unsure = met.unsure || (known && entry.mask.z != 0u);
+        } else if entry.filled < 0 {
+            size = 2;
+            if t > 0. {
+                let hit = distant_hit(grid_coarse(v, entry), v, grid_step_side(each, d, t), o + d * t, false, met);
+                if hit.end == MET_BLOCK { return hit; }
+            }
         } else {
             let coarse = (v & vec3(15)) >> vec3<u32>(2u);
             let bit = u32(coarse.x + coarse.z * 4 + coarse.y * 16);
-            let word = grid_cells[GRID_REFLECTION_BRICK_START + slot * 16 + i32(bit >> 2u)];
+            let word = grid_cells[brick_start + slot * 16 + i32(bit >> 2u)];
             let bricks = (word >> ((bit & 3u) * 8u)) & 255u;
             // 字节是否为空等价于原 4³ 摘要。非空小块仍按逐格边界和预算推进。
             size = select(1, 4, bricks == 0u);

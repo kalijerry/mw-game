@@ -13,6 +13,7 @@ use mw_scene::voxel::vertex::ChunkVertex;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use std::sync::atomic::{AtomicU32, Ordering};
 mod pixels_ops;
+mod range;
 
 // 贴图槽位：地面、挡在画面上方之外的方块、全透明的方块、黑方块。
 const FLOOR: u8 = 1;

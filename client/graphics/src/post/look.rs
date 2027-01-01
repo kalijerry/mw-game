@@ -101,6 +101,7 @@ impl LookParams {
 /// 画面风格与后处理扩展设置。完全独立于画质档位，默认中性且零额外通道开销。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LookSettings {
+    pub grade: super::grade::GradeSettings,
     pub preset: LookPresetId,
     pub strength: f32,
     pub custom: LookParams,
@@ -115,6 +116,7 @@ pub struct LookSettings {
 impl Default for LookSettings {
     fn default() -> Self {
         Self {
+            grade: Default::default(),
             preset: LookPresetId::Natural,
             strength: 1.0,
             custom: LookParams::NEUTRAL,
@@ -138,6 +140,7 @@ impl LookSettings {
             }
         };
         Self {
+            grade: self.grade,
             preset: self.preset,
             strength: fin(self.strength, 0.0, 1.0, 1.0),
             custom: self.custom.clamped(),
@@ -168,8 +171,9 @@ impl LookSettings {
             && s.cas_sharpness <= 1e-4
             && s.film_grain <= 1e-4
             && s.lut_strength <= 1e-4
+            && s.grade.mask() == 0
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
