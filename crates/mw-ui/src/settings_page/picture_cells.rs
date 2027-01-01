@@ -71,6 +71,7 @@ impl Sub {
             Self::Look => super::picture_look::LOOK_CELLS,
             Self::Materials => super::picture_materials::MATERIALS_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
+            Self::Sky => super::picture_sky::CELLS,
             Self::Water => super::picture_water::WATER_CELLS,
         }
     }
@@ -106,6 +107,7 @@ impl Pic {
             Self::Knob(Knob::Style) => Some("picture.group.lens"),
             Self::Knob(Knob::Depth) => Some("picture.group.depth"),
             Self::Knob(Knob::Optics(LensItem::Flare)) => Some("picture.group.optics"),
+            Self::Knob(Knob::Sky(k)) => k.header(),
             _ => None,
         }
     }
@@ -126,6 +128,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Look) => "open_look",
         Pic::Open(Sub::Materials) => "open_materials",
         Pic::Open(Sub::Optics) => "open_optics",
+        Pic::Open(Sub::Sky) => "open_sky",
         Pic::Open(Sub::Water) => "open_water",
         Pic::Back => "back",
         Pic::Apply => "apply",
@@ -139,6 +142,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Look) => "reset_look",
         Pic::Reset(Group::Materials) => "reset_materials",
         Pic::Reset(Group::Optics) => "reset_optics",
+        Pic::Reset(Group::Sky) => "reset_sky",
         Pic::Reset(Group::Water) => "reset_water",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
@@ -177,6 +181,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
             Knob::Look(l) => super::picture_look::name(l),
             Knob::Materials(l) => super::picture_materials::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
+            Knob::Sky(k) => k.name(),
             Knob::Water(w) => super::picture_water::name(w),
         },
     }

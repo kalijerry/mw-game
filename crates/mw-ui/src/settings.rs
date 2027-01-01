@@ -115,6 +115,8 @@ pub struct Settings {
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     pub look: LookPrefs,
+    /// 天文夜空、日月和晨昏拉长。
+    pub sky: picture::SkyPrefs,
     /// 当前光影包的影视水面参数。
     pub water: WaterPrefs,
     /// 物理材质与雨水效果。
@@ -248,6 +250,7 @@ impl Default for Settings {
             clouds: Default::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
+            sky: picture::SkyPrefs::default(),
             water: WaterPrefs::default(),
             materials: Default::default(),
             graphics_backend: GraphicsBackend::Auto,

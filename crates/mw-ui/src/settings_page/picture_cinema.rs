@@ -19,6 +19,7 @@ pub(super) const EXTRA_SUBS: &[Sub] = &[
     Sub::Look,
     Sub::Materials,
     Sub::Optics,
+    Sub::Sky,
     Sub::Water,
 ];
 
@@ -38,6 +39,7 @@ pub(super) const CINEMA_CELLS: &[Cell] = &[
     Cell::Pic(Pic::Open(Sub::Look)),
     Cell::Pic(Pic::Open(Sub::Materials)),
     Cell::Pic(Pic::Open(Sub::Optics)),
+    Cell::Pic(Pic::Open(Sub::Sky)),
     Cell::Pic(Pic::Open(Sub::Water)),
 ];
 
@@ -57,6 +59,7 @@ pub(super) const fn name(pic: Pic) -> Option<&'static str> {
         Pic::Open(Sub::Look) => Some("open_look"),
         Pic::Open(Sub::Materials) => Some("open_materials"),
         Pic::Open(Sub::Optics) => Some("open_optics"),
+        Pic::Open(Sub::Sky) => Some("open_sky"),
         Pic::Open(Sub::Water) => Some("open_water"),
         _ => None,
     }

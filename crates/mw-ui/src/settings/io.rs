@@ -48,6 +48,7 @@ impl Settings {
         }
         self.optics.clamp();
         self.look.clamp();
+        self.sky.clamp();
         self.water.clamp();
         for pack in self.parked_packs.values_mut() {
             pack.water.clamp();

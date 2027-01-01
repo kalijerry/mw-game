@@ -77,6 +77,7 @@ mod shadow_cache;
 #[cfg(test)]
 mod shadow_cache_tests;
 mod shadow_layer;
+pub mod sky_astro;
 mod sky_probe;
 mod spaces;
 mod stained;

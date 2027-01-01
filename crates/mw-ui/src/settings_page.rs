@@ -30,6 +30,7 @@ mod picture_optics;
 mod picture_range;
 mod picture_run;
 mod picture_shutter;
+mod picture_sky;
 mod picture_ui;
 mod picture_values;
 mod picture_water;

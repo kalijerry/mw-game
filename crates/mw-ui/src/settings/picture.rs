@@ -15,6 +15,7 @@ mod optics_lens;
 mod pack;
 mod quality;
 pub mod sample;
+mod sky;
 mod water;
 
 pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
@@ -29,6 +30,7 @@ pub use optics_lens::{
 };
 pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
+pub use sky::{SkyDisc, SkyPrefs};
 
 pub use water::WaterPrefs;
 
@@ -48,6 +50,7 @@ pub struct PictureSnapshot {
     clouds: CloudPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
+    sky: SkyPrefs,
     water: WaterPrefs,
     materials: MaterialPrefs,
 }
@@ -116,6 +119,7 @@ impl Settings {
             clouds: self.clouds,
             optics: self.optics.clone(),
             look: self.look.clone(),
+            sky: self.sky,
             water: self.water,
             materials: self.materials,
         }
@@ -134,6 +138,7 @@ impl Settings {
         self.clouds = saved.clouds;
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.sky = saved.sky;
         self.water = saved.water;
         self.materials = saved.materials;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();

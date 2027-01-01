@@ -254,6 +254,7 @@ pub(super) fn stage(gpu: &mut Renderer, settings: &Settings, tier: Tier, forced:
 pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Result<bool, String> {
     let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
+    sky::apply(gpu, settings.shown_sky());
     stage(gpu, settings, tier, forced);
     materials::sync(gpu, (!forced).then_some(settings.materials));
     let mut camera = settings.camera.clone();
@@ -278,6 +279,7 @@ pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
     materials::sync(gpu, None);
     gpu.set_cube_lut(None);
+    sky::apply(gpu, Default::default());
     gpu.set_lens_settings(Default::default());
 }
 
@@ -290,5 +292,6 @@ mod look_tests;
 mod materials;
 #[cfg(test)]
 mod optics_tests;
+mod sky;
 #[cfg(test)]
 mod tests;
