@@ -137,9 +137,9 @@ def polish(world, doors, data):
     glazing = _front_lights(world, plaza, protected, changes)
     paving = {p for p in plaza if abs(p[0] + 5) <= 25 and abs(p[1]) <= 12}
     y = world.ground(*min(plaza, key=lambda p: (hypot(p[0] + 5, p[1]), p)))
-    target = (-4, y + 2, 0)
-    street = _street(world, plaza, changes, (-30, -1), target)
-    night = _street(world, plaza, changes, (18, 2), (-9, y + 2, 0))
+    # The eastern opening looks down the aisle, with booths on both sides.
+    street = _street(world, plaza, changes, (18, 2), (-9, y + 2, 0))
+    night = street
     for x, z in sorted(paving):
         y0 = world.ground(x, z)
         material = "pavement" if (x // 4 + z // 4) % 4 else "stone"
