@@ -168,6 +168,11 @@ impl FarTerrain {
             return None;
         }
         let ctx = self.gen.ctx();
+        if let Some(forest) = mw_worldgen::woodland::active(&ctx) {
+            return forest
+                .first(&ctx, x, z, size)
+                .map(|s| (s.tree.base_y, s.canopy));
+        }
         let (cx, cz) = (x + size / 2, z + size / 2);
         let ground = ctx.height.surface(ctx.seed, cx, cz);
         let biome = if let Some(m) = ctx.height.mountains() {

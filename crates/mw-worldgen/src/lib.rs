@@ -118,6 +118,7 @@ pub mod vents;
 pub mod versioning;
 pub mod vista;
 pub mod water_tone;
+pub mod woodland;
 pub mod world_biome_catalog_later;
 pub mod world_misc_later;
 pub mod world_region_environments;

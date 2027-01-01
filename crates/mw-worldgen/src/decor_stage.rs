@@ -176,6 +176,9 @@ impl Stage for DecorStage {
     }
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+        if let Some(forest) = crate::woodland::active(ctx) {
+            return forest.understory(ctx, chunk);
+        }
         let (ox, oy, oz) = chunk.origin();
         if ctx
             .height

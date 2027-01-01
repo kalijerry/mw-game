@@ -95,9 +95,11 @@ pub struct Canopy {
     pub leaves: BlockId,
 }
 
-/// 一小块地上有没有树，给远景画廓形用：只掷点，不查坡度和邻列让位，
-/// 整块按同一种生态算。
+/// 远景树形。新版山海用真实树位，旧档维持按地貌掷点的近似。
 pub fn canopy_in(ctx: &GenCtx, biome: Biome, x0: i64, z0: i64, size: i64) -> Option<Canopy> {
+    if let Some(forest) = crate::woodland::active(ctx) {
+        return forest.first(ctx, x0, z0, size).map(|s| s.canopy);
+    }
     let density = ctx
         .height
         .land_column(x0 + size / 2, z0 + size / 2)
@@ -128,6 +130,9 @@ pub fn canopy_in(ctx: &GenCtx, biome: Biome, x0: i64, z0: i64, size: i64) -> Opt
 
 /// 该列是否有树。相邻两列不同时长树：后者让位。
 pub fn tree_at(ctx: &GenCtx, x: i64, z: i64) -> Option<Tree> {
+    if let Some(forest) = crate::woodland::active(ctx) {
+        return forest.first(ctx, x, z, 1).map(|s| s.tree);
+    }
     let t = candidate(ctx, x, z)?;
     let blocked = [(-1, 0), (0, -1), (-1, -1), (1, -1)]
         .iter()
@@ -141,8 +146,10 @@ impl Stage for TreeStage {
     }
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+        if let Some(forest) = crate::woodland::active(ctx) {
+            return forest.plant(ctx, chunk);
+        }
         let (ox, oy, oz) = chunk.origin();
-        // 按旧筛选的闭区间取并集，保留宽树干、跨缝树冠和藤蔓的余量。
         if let Some(map) = ctx.height.mountains() {
             if oy <= map.sea + 2 - BELOW_BASE - SIZE
                 || oy > map.tree_line() + MAX_TRUNK + ABOVE_TRUNK
@@ -170,7 +177,6 @@ impl Stage for TreeStage {
                 let Some(t) = tree_at(ctx, x, z) else {
                     continue;
                 };
-                // 最低的叶层在树干顶下 9 格，最高在顶上 3 格。
                 if t.base_y + t.trunk + ABOVE_TRUNK < oy || t.base_y - BELOW_BASE >= oy + SIZE {
                     continue;
                 }

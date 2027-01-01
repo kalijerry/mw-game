@@ -15,6 +15,7 @@ use std::sync::Arc;
 pub use surface::{register_loose_layers, LooseLayers};
 
 struct Material {
+    rain: u8,
     ground: BlockId,
     rock: BlockId,
     snow: Coord,
@@ -23,6 +24,7 @@ struct Material {
 
 /// 同一世界的山系、气候及注册表映射。
 pub struct Mountains {
+    pub(crate) forest: crate::woodland::Forest,
     pub(crate) atlas: Atlas,
     materials: Vec<Material>,
     palette: Palette,
@@ -46,7 +48,8 @@ pub struct Surface {
     pub biome: Biome,
     /// 该格植被密度百分比，水面、裸岩及雪地为零。
     pub vegetation: u8,
-    soil: u8,
+    pub(crate) rain: u8,
+    pub(crate) soil: u8,
     rock: BlockId,
 }
 
@@ -72,6 +75,7 @@ impl WorldGen {
                 spacing: r.spacing,
             });
             materials.push(Material {
+                rain: r.rain as u8,
                 ground: palette_block(&palette, &r.surface)?,
                 rock: palette_block(&palette, &r.rock)?,
                 snow: definition.sea + r.snow_line,
@@ -79,6 +83,7 @@ impl WorldGen {
             });
         }
         let map = Arc::new(Mountains {
+            forest: crate::woodland::Forest::new(seed, definition),
             atlas: Atlas::new(seed, definition.sea, recipes)?
                 .with_coast_warp(definition.coast_warp)
                 .with_hydrology(definition.hydrology_version)?,
@@ -175,6 +180,7 @@ impl Mountains {
             (top, cover, vegetation)
         };
         Surface {
+            rain: m.rain,
             bed: c.bed,
             top,
             level,
