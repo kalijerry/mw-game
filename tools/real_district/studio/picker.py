@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from ..atlas import ATTRIBUTION
-from . import places, screen
+from . import places, screen, workflow
 from .map_canvas import MapCanvas
 from .viewport import Area
 
@@ -50,12 +50,13 @@ class Picker:
         header = tk.Frame(self.root,bg=screen.INK,padx=19,pady=11)
         header.pack(fill='x')
         screen.label(header,'地图选区',15,'white',True).pack(side='left')
-        screen.label(header,'    /    每格约 1 米    ·    按块生成    ·    最长边 16,384 米',
+        screen.label(header,'    /    每格约 1 米    ·    城市分块并行    ·    按可用资源制作',
                      10,'#bae1cf').pack(side='left')
         self.network = tk.Checkbutton(header,text='允许下载底图和城市索引',fg='white',
                             selectcolor=screen.TEAL,bg=screen.INK,activebackground=screen.INK,
                             activeforeground='white',variable=self.online,command=self.refresh)
         self.network.pack(side='right')
+        screen.button(header,'历史选区',self.history).pack(side='right',padx=8)
         side = tk.Frame(self.root,bg='white',width=284,padx=15,pady=14)
         side.pack(side='left',fill='y')
         side.pack_propagate(False)
@@ -85,10 +86,10 @@ class Picker:
         self.info.pack(fill='x')
         quick = tk.Frame(side,bg='white')
         quick.pack(fill='x',pady=(3,9))
-        for side_m in (500,1000,2000,4000):
+        for side_m in (500,1000,2000,4000,20000):
             title = '500 m' if side_m==500 else f'{side_m//1000} km'
             preset = screen.button(quick,title,lambda n=side_m:self.center_box(n))
-            preset.config(padx=5)
+            preset.config(padx=2)
             preset.pack(side='left',expand=True,fill='x',padx=2)
         self.accept = screen.button(side,'使用选区',lambda:self.confirm(False))
         self.accept.pack(fill='x')
@@ -150,16 +151,37 @@ class Picker:
     def fill(self,rows):
         self.matches = rows
         self.results.delete(0,'end')
-        for title,_,slug in rows:
-            self.results.insert('end',('  街区    ' if slug else '  城市    ')+title)
+        for title,point,slug in rows:
+            if isinstance(point,Area):
+                self.results.insert('end',f'  {title}  ·  {point.label}')
+            else:
+                self.results.insert('end',('  街区    ' if slug else '  城市    ')+title)
 
     def locate(self,_):
         if not self.results.curselection():
             return
         title,center,slug = self.matches[self.results.curselection()[0]]
-        self.favorite,self.name = slug,title.split('  ·  ')[0]
-        self.map.locate(Area(center),None if slug else 14)
+        if isinstance(center,Area):
+            self.favorite,self.name = '',title
+            self.map.locate(center)
+        else:
+            self.favorite,self.name = slug,title.split('  ·  ')[0]
+            self.map.locate(Area(center),None if slug else 14)
         self.choose_mode('box')
+
+    def history(self):
+        self.serial += 1
+        serial = self.serial
+        self.hint.config(text='正在读取已保存的选区…')
+        self.fill([])
+        def load():
+            try:
+                rows = [(n,Area(point,size),'') for n,point,size in workflow.history(self.rootdir)]
+                msg = '选择范围后可复用已完成的分块' if rows else '本地尚无已保存选区'
+            except OSError:
+                rows,msg = [],'无法读取制作目录'
+            self.answers.put((serial,rows,msg))
+        Thread(target=load,daemon=True).start()
 
     def find(self):
         self.serial += 1

@@ -6,7 +6,9 @@ from PIL import Image, ImageStat
 from ..build.progress import status
 from ..build.offscreen import render
 from ..build.world import scratch_path
-from .budget import check_resources
+from .budget import check_resources, workers
+from .block_lock import writer
+from ..regions.extent import city_scale
 from ..regions.pipeline import finish, prepare
 from . import catalog, checks
 from .profile import generate
@@ -47,12 +49,16 @@ def build(args, slug, spec):
     if not cached:
         scene = catalog.scene_for(slug, spec)
         with publish(dest) as tmp, ExitStack() as resources:
-            check_resources(tmp.parent, spec.get('extent_m', (500, 500)))
+            extent = spec.get('extent_m', (500, 500))
+            check_resources(tmp.parent, extent)
+            blocks = folder / 'blocks' if city_scale(extent) else None
+            if blocks is not None:
+                resources.enter_context(writer(folder))
             token = scratch_path.set(tmp.parent)
             resources.callback(scratch_path.reset, token)
 
             def generate_world(data, heights, gain):
-                generated = generate(data, heights, spec)
+                generated = generate(data, heights, spec, blocks=blocks, workers=workers(extent))
                 resources.callback(generated[0].close)
                 return generated
 

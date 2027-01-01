@@ -28,7 +28,7 @@ def main():
                 '--hidden-import','PIL.ImageDraw','--hidden-import','PIL.ImageFont',
                 '--hidden-import','zipfile','--hidden-import','unicodedata',
                 '--hidden-import','shapely.affinity','--hidden-import','shapely.ops',
-                '--hidden-import','shapely.geometry','--hidden-import','concurrent.futures.process',
+                '--hidden-import','shapely.geometry','--hidden-import','shapely.strtree','--hidden-import','concurrent.futures.process',
                 '--hidden-import','tkinter.filedialog','--hidden-import','tkinter.ttk','--hidden-import','tkinter.font',
                 '--hidden-import','importlib.metadata','--hidden-import','urllib.request']
         for package in ('numpy','shapely','mercantile','mapbox_vector_tile','PIL'):

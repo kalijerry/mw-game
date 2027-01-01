@@ -7,7 +7,7 @@ from ..regions.extent import LEGACY, field, validate
 from ..regions.terrain import make
 
 
-def generate(data, heights, spec):
+def generate(data, heights, spec, *, blocks=None, workers=1):
     plots = {p['id']: p for p in data['buildings']}
     reservations = spec.get('reserve', {})
     for key, expected in reservations.items():
@@ -26,6 +26,9 @@ def generate(data, heights, spec):
             heights = fade_surroundings(heights, *extent)
     if spec.get('elevated'):
         surface['roads'] = [r for r in data['roads'] if not r['bridge'] and r['kind'] != 'rail']
+    if blocks is not None:
+        from ..regions import city
+        return city.make(surface, heights, spec['gain'], cache=blocks, workers=workers)
     return make(surface, heights, spec['gain'])
 
 

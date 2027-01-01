@@ -42,11 +42,23 @@ def main():
             report = dict(sites=paths,bridge=str(bridge_path()),map_missing=missing,cities=cities)
             if len(sys.argv) == 4:
                 from tools.real_district.studio import workflow, settings
-                index = app.codes.index(sys.argv[3])
-                app.place.current(index)
-                app.select()
-                plan = settings.project(app.config,app.slug,False,[])
-                review = workflow.generate(plan,app.status)
+                slug = sys.argv[3]
+                if slug.startswith('zz_local'):
+                    from dataclasses import replace
+                    name,center,extent = workflow.saved_area(Path(app.config['root']),slug)
+                    app.place.current(len(app.sites))
+                    app.select()
+                    app.extent = extent
+                    plan = replace(settings.project(app.config,'',False,[name,*center]),extent=extent)
+                else:
+                    app.place.current(app.codes.index(slug))
+                    app.select()
+                    plan = settings.project(app.config,app.slug,False,[])
+                report['progress'] = []
+                def update(text,percent):
+                    app.status(text,percent)
+                    report['progress'].append([text,percent])
+                review = workflow.generate(plan,update)
                 app.ready(review)
                 app.controls()
                 for i in range(3):
@@ -76,4 +88,6 @@ def main():
 
 
 if __name__ == '__main__':
+    from multiprocessing import freeze_support
+    freeze_support()
     sys.exit(main())

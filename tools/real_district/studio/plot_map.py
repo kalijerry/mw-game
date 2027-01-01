@@ -4,6 +4,8 @@ from tkinter import ttk
 
 from PIL import Image, ImageTk
 
+from ..production.storage import read
+
 
 REASONS = {
     'height_disagreement':'周边楼高差异大',
@@ -21,8 +23,9 @@ def location(row, size, field):
 
 def attach(pane,table,by_id,path):
     limit = min(370,max(210,table.winfo_screenwidth()-900))
-    with Image.open(path) as src:
-        field = src.size
+    small = path.with_suffix('.small.png')
+    with Image.open(small if small.is_file() else path) as src:
+        field = read(path.parent/'inputs.json')['extent_m'] if small.is_file() else src.size
         size = tuple(max(1,round(side*limit/max(field))) for side in field)
         photo = ImageTk.PhotoImage(src.resize(size,Image.Resampling.LANCZOS),master=pane)
     preview = tk.Canvas(pane,width=size[0],height=size[1],highlightthickness=0,cursor='crosshair')

@@ -16,7 +16,7 @@ from .viewport import Area, View
 class RangeTest(TestCase):
     def test_rectangular_and_area_budget(self):
         center = (25.0561,121.51)
-        for side in [(1000,1000),(2048,2048),(4096,1024),(4096,4096),(5120,1280),(16384,16384),(540,42)]:
+        for side in [(1000,1000),(2048,2048),(4096,1024),(4096,4096),(5120,1280),(16384,16384),(32768,26000),(4096,16386),(540,42)]:
             area = Area(center,side)
             self.assertTrue(area.valid)
             self.assertIn('GiB',area.cost)
@@ -26,7 +26,7 @@ class RangeTest(TestCase):
             self.assertTrue(0<x<a<850 and 0<y<b<580)
             self.assertEqual(view.drag((x,y),(a,b),area).extent,side)
         self.assertIn('16,384 个区块柱',Area(center,(2048,2048)).cost)
-        for size in [(0,600),(True,2),(900,101),(4096,16386),(16386,500)]:
+        for size in [(0,600),(True,2),(900,101),(100_000_000,4),(500,100_000_000)]:
             self.assertFalse(Area(center,size).valid)
 
     def test_expanded_lock_and_online_sync(self):

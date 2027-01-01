@@ -14,7 +14,8 @@ from shapely.ops import unary_union
 
 from ..build.progress import counted, status
 from .acquire import HALF_WORLD, verify
-from .extent import CONTEXT_HALO, LEGACY, field
+from .extent import CONTEXT_HALO, LEGACY, city_scale, field
+from ..build.world import scratch_path
 from .height_context_geometry import district_window, height_context_for
 
 
@@ -66,6 +67,11 @@ def relief(images, cx, cy, scale, dimensions=LEGACY):
     z = (mercantile.xy_bounds(first.x, y0, first.z).top - cy) * 256 / span
     xpad = (width / 2 + margin) * 256 / (span * scale)
     zpad = (depth / 2 + margin) * 256 / (span * scale)
+    scratch = scratch_path.get()
+    if city_scale(dimensions) and scratch is not None:
+        from .relief_grid import sample
+        return sample(Image.fromarray(mosaic), (x-xpad,z-zpad,x+xpad,z+zpad),
+                      dimensions, margin, scratch / 'height.f32')
     scene = Image.fromarray(mosaic).resize((width + 2 * margin, depth + 2 * margin),
                                           Image.Resampling.BILINEAR,
                                           box=(x-xpad, z-zpad, x+xpad, z+zpad))

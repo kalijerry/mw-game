@@ -3,6 +3,8 @@ from collections import deque
 from math import floor, isfinite
 from pathlib import Path
 
+import numpy as np
+
 from .. import edits
 from ..build import native
 from ..build.progress import status
@@ -79,12 +81,24 @@ def route(w, doors, origin=None):
 
 def prepare(bridge, folder, scene, manifest, cache, *, generator=make, progress=None):
     data, heights = extract(cache, scene.CENTER, manifest, height_context=True)
+    try:
+        world, doors, lamps, report = populate(data, heights, manifest, generator, progress)
+    finally:
+        if isinstance(heights, np.memmap):
+            heights._mmap.close()
+    return save_base(bridge, folder, scene, manifest, world, doors, lamps, data, report, progress)
+
+
+def populate(data, heights, manifest, generator, progress):
     if progress:
         progress(f'核对 {len(data["buildings"]):,} 个建筑轮廓和楼高', 29)
     data['buildings'], report = resolve(data['buildings'], manifest, context=data.pop('height_context'))
     if progress:
         progress(f'生成 {heights.shape[1]} × {heights.shape[0]} 格地形、街道和建筑', 34)
-    world, doors, lamps = generator(data, heights, manifest['gain'])
+    return (*generator(data, heights, manifest['gain']), report)
+
+
+def save_base(bridge, folder, scene, manifest, world, doors, lamps, data, report, progress):
     start = getattr(scene, 'START', None)
     origin = None
     if start is not None:
