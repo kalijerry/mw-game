@@ -75,6 +75,27 @@ fn one_item_moves_one_block_per_period() {
 }
 
 #[test]
+fn a_burning_furnace_still_takes_and_gives() {
+    let items = items();
+    for name in [
+        "base:furnace_lit",
+        "base:blast_furnace_lit",
+        "base:smoker_lit",
+    ] {
+        let mut w = world(&[
+            ([0, 1, 0], "base:hopper_floor", 5),
+            ([0, 0, 0], name, 4),
+            ([0, -1, 0], "base:hopper_floor", 5),
+        ]);
+        put(&mut w, [0, 1, 0], 0, 0, 1);
+        put(&mut w, [0, 0, 0], 3, 0, 1);
+        step_hoppers(&mut w, &[[0, -1, 0], [0, 1, 0]], &items);
+        assert_eq!(count(&w, [0, 0, 0], 0), 1, "{name}");
+        assert_eq!(count(&w, [0, -1, 0], 0), 1, "{name}");
+    }
+}
+
+#[test]
 fn furnace_sides_follow_the_spout() {
     let items = items();
     let mut w = world(&[

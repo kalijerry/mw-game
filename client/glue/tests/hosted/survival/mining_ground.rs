@@ -59,12 +59,7 @@ fn survival_break_always_spawns_on_ground_for_empty_partial_and_full_bag() {
         };
         assert_eq!(item, b.items.id(SLAB).unwrap().0, "{label}");
         assert_eq!(count, 2, "{label}: 双份半砖落在地面");
-        assert_eq!(
-            (pos[0], pos[2]),
-            (at.x as f64 + 0.5, at.z as f64 + 0.5),
-            "{label}"
-        );
-        assert!((pos[1] - (at.y as f64 + 0.5)).abs() < 0.15, "{label}");
+        crate::survival::mining_actions::popped_from(pos, at);
 
         // 延迟期内不可拾取。
         let key = b.net.command(RemoteCmd::Pickup { drop_id: id }).unwrap();
