@@ -42,7 +42,8 @@ pub struct GenerateInputs<'a> {
     pub out_texture: &'a Texture,
     pub render: [u32; 2],
     pub display: [u32; 2],
-    /// 要生成的时刻在 `color` 之后多久，单位是真实帧间隔。
+    /// 在 `color` 之后的外推时长，以运动贴图对应的上一个真实帧间隔为单位。
+    /// 窗口按预测的下一间隔换算，离屏始终按固定间隔等分。
     pub ahead: f32,
     /// 距上一真实帧的毫秒数。
     pub delta_ms: f32,

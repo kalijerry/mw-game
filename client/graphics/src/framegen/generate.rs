@@ -40,6 +40,8 @@ impl Renderer {
         };
         let paced = g.pace.arrive(now, steady, capacity);
         let count = if offscreen { capacity } else { paced };
+        let scene = (!offscreen).then_some(frame.seconds);
+        let scale = g.pace.motion_scale(scene, count);
         g.state = g.pace.state();
         if !steady {
             g.generator.reset();
@@ -66,7 +68,7 @@ impl Renderer {
                 out_texture: &image.texture,
                 render: targets.render,
                 display: targets.display,
-                ahead: (phase + 1) as f32 / (count + 1) as f32,
+                ahead: (phase + 1) as f32 / (count + 1) as f32 * scale,
                 delta_ms,
                 near: crate::view::NEAR,
                 far: lens.far,
