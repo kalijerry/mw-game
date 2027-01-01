@@ -73,13 +73,19 @@ async fn read(
         assert_eq!(land.version, 1);
         assert!(!land.flat);
     }
+    let (_, presence) = client
+        .update_presence(Mode::Tcp, mw_network::authority::PlayerMove::default())
+        .await
+        .context("入场")?;
+    assert_eq!(presence.pose.feet, spawn.feet);
     let blocks =
         mw_network::save_read::block_registry(meta.names.names().iter().map(String::as_str))?;
     let (_, view) = client
         .fetch_chunks(Mode::Tcp, &[(pos, None)], &blocks)
         .await?
         .pop()
-        .context("空回复")??;
+        .context("空回复")?
+        .context("取新区块")?;
     let chunk = view.scene().chunk.clone();
     drop(client);
     if let Some(w) = worker {
