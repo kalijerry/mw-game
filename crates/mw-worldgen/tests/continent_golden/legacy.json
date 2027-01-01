@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "山海大陆",
+  "description": "翻越雪岭与石峰，沿河谷抵达冰川切开的深湾。",
+  "sea": 62,
+  "coast_warp": 90,
+  "id": "ranges:presets/grand",
+  "recipes": [
+    {
+      "id": "ranges:continents/crest", "weight": 4, "shape": "alpine",
+      "size": 8192, "relief": 800, "erosion": 55, "spacing": 800,
+      "biome": "ranges:biomes/spruce", "rain": 75, "snow_line": 360, "vegetation": 52,
+      "palette": "ranges:palettes/upland", "surface": "base:grass", "rock": "base:stone"
+    },
+    {
+      "id": "ranges:continents/inlet", "weight": 3, "shape": "fjord",
+      "size": 8192, "relief": 630, "erosion": 85, "spacing": 640,
+      "biome": "ranges:biomes/frost", "rain": 88, "snow_line": 270, "vegetation": 24,
+      "palette": "ranges:palettes/shore", "surface": "base:grass", "rock": "base:deep_stone"
+    },
+    {
+      "id": "ranges:continents/spires", "weight": 3, "shape": "karst",
+      "size": 8192, "relief": 320, "erosion": 65, "spacing": 240,
+      "biome": "ranges:biomes/mist", "rain": 95, "snow_line": 430, "vegetation": 80,
+      "palette": "ranges:palettes/chalk", "surface": "base:grass", "rock": "base:limestone"
+    }
+  ]
+}
