@@ -43,6 +43,8 @@ fn bokeh_controls_follow_the_lens_without_changing_quality() {
     let before = menu.settings.shaders;
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
+    press(&mut menu, Key::Down, 1);
+    press(&mut menu, Key::Right, 1);
     click(&mut menu, "open_optics", 340.);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 1);

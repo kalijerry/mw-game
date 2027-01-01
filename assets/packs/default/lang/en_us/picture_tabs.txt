@@ -1,0 +1,13 @@
+picture.page.quality = Quality
+picture.page.camera = Camera
+picture.page.look = Colour
+picture.page.tape = Retro
+picture.name.pages = Picture tabs
+picture.desc.pages = Switch between quality, camera and optics, style and grading, and retro filters without losing edits.
+picture.name.compare = Compare before and after
+picture.desc.compare = Swap your edits with the previous picture settings. The visible version stays active.
+picture.name.photo_histogram = Photo histogram
+picture.desc.photo_histogram = Show scene brightness in the upper right, from shadows to highlights. Each bin spans half a stop. Metering stays unchanged.
+picture.photo.off = Off
+picture.photo.unavailable = Unavailable
+picture.photo.values = Selected {selected} · Active {effective}   {desc}

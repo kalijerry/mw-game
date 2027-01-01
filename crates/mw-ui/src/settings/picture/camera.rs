@@ -81,6 +81,8 @@ pub struct CameraPrefs {
     pub meter_mode: MeterMode,
     /// 是否启用直方图截尾测光。
     pub histogram_metering: bool,
+    /// 右上角显示拍照直方图，不改变测光算法。
+    pub photo_histogram: bool,
     /// ND 减光滤镜档数（0–20，0 为关闭）。
     pub nd_stops: u8,
     /// 是否启用圆偏振镜（C-PL）。
@@ -102,6 +104,7 @@ impl Default for CameraPrefs {
             min_shutter: 1.0 / 60.0,
             meter_mode: MeterMode::Evaluative,
             histogram_metering: false,
+            photo_histogram: false,
             nd_stops: 0,
             cpl_enabled: false,
             cpl_angle_deg: 90.0,

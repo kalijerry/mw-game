@@ -34,6 +34,7 @@ mod picture_range;
 mod picture_run;
 mod picture_shutter;
 mod picture_sky;
+mod picture_status;
 mod picture_ui;
 mod picture_values;
 mod picture_water;
@@ -165,6 +166,15 @@ impl SettingsPage {
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
         let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        if let Some(sub) = self.picture.sub {
+            if sub == Sub::Cinema {
+                out.retain(|e| match e {
+                    Entry::Cell(c) => picture_cinema::visible(*c, self.picture.section),
+                    _ => true,
+                });
+            }
+            out.push(Entry::Cell(Cell::Pic(Pic::Compare)));
+        }
         if is_audio_tab(self.tab) {
             out.push(Entry::Device(None));
             for name in &self.audio_devices {

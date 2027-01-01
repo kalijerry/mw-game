@@ -135,6 +135,8 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Sky) => "open_sky",
         Pic::Open(Sub::Tape) => "open_tape",
         Pic::Open(Sub::Water) => "open_water",
+        Pic::Tabs => "pages",
+        Pic::Compare => "compare",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",
