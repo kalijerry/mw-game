@@ -96,23 +96,30 @@ impl VoxelRenderer {
             .active()
             .light_rays
             .as_ref()
-            .zip(self.layouts.light_rays.as_ref())
             .filter(|_| hits.is_none() && test.is_none())
-            .and_then(|(pipeline, layout)| {
+            .and_then(|pending| {
                 let lamps = shadow.lamps.as_ref()?;
                 let heights = lamps.ray_heights?;
                 let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
                 let [x, y, z, _] = self.globals_now.eye_time;
                 let eye = glam::Vec3::new(x, y, z);
-                if layout.cube.as_ref().is_some_and(|cube| {
-                    lamps.ray_lights.is_empty()
-                        || !rays.worth_caching(eye, lamps.ray_lights)
-                        || !rays.prepare_cache(device, cube)
-                }) {
+                if pending.cached() && !rays.worth_caching(eye, lamps.ray_lights) {
                     return None;
                 }
-                let (group, submitted) =
-                    rays.group(device, encoder, &layout.group, eye, heights)?;
+                if !rays.eligible(eye, heights) {
+                    return None;
+                }
+                let ready = pending.get_or_start(device)?;
+                let layout = &ready.layout;
+                rays.use_layout(&layout.group);
+                if layout
+                    .cube
+                    .as_ref()
+                    .is_some_and(|cube| !rays.prepare_cache(device, cube))
+                {
+                    return None;
+                }
+                let (group, submitted) = rays.group(device, encoder)?;
                 let scene = group.clone();
                 if let Some(t) = timer.filter(|_| submitted) {
                     t.mark(encoder, "lamp ray build");
@@ -134,7 +141,7 @@ impl VoxelRenderer {
                 } else {
                     scene
                 };
-                Some((pipeline, group))
+                Some((ready, group))
             });
         let fresh = self.read_geometry(device, indirect, grid.as_deref());
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -156,8 +163,8 @@ impl VoxelRenderer {
             ..Default::default()
         });
         let ordinary = test.map_or(pipeline, |test| &test.pipeline);
-        pass.set_pipeline(if let Some((pipeline, _)) = &ray {
-            pipeline
+        pass.set_pipeline(if let Some((ready, _)) = &ray {
+            &ready.pipeline
         } else {
             hits.map_or(ordinary, |(pipeline, _)| pipeline)
         });

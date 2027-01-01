@@ -122,7 +122,7 @@ impl Layouts {
                     .light_rays
                     .as_ref()
                     .filter(|_| caps.deferred && pack.is_builtin())
-                    .map(|layout| job!(layout.pipeline(device, pack, output)));
+                    .map(|recipe| ray_lamps::Lazy::new(recipe.clone(), pack.clone(), output));
                 let light_hits =
                     (pack.is_builtin() && pack.tier.top_class() && self.hit_fallback.is_some())
                         .then(|| {
@@ -249,14 +249,7 @@ impl Layouts {
                 Ok::<_, String>(PipelineSet {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
-                    light_rays: light_rays.and_then(|job| {
-                        wait(job)
-                            .and_then(std::convert::identity)
-                            .map_err(|error| {
-                                eprintln!("硬件灯光查询管线不可用，沿用体素步进（{error}）");
-                            })
-                            .ok()
-                    }),
+                    light_rays,
                     light_hits: light_hits.and_then(|job| match wait(job) {
                         Ok(pipeline) => Some(pipeline),
                         Err(error) => {

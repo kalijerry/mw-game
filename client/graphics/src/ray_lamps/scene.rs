@@ -37,6 +37,7 @@ pub(crate) struct Scene {
     wall_heights: u128,
     cache_gate: Option<(gate::Key, bool)>,
     group: Option<BindGroup>,
+    group_layout: Option<BindGroupLayout>,
     pub(crate) lamp_cache: Option<super::cube_cache::Cache>,
     failed: bool,
     reported: bool,
@@ -86,16 +87,9 @@ impl Scene {
         });
     }
 
-    pub(crate) fn group(
-        &mut self,
-        device: &Device,
-        encoder: &mut CommandEncoder,
-        layout: &BindGroupLayout,
-        eye: Vec3,
-        heights: [f32; 2],
-    ) -> Option<(&BindGroup, bool)> {
+    pub(crate) fn eligible(&mut self, eye: Vec3, heights: [f32; 2]) -> bool {
         if self.failed || !eye.is_finite() || eye.abs().max_element() > 32768. {
-            return None;
+            return false;
         }
         let centre = eye
             .to_array()
@@ -123,9 +117,25 @@ impl Scene {
         // 仅在附近确实有可能挡住长侧射线的实体或复杂几何时启用完整硬件管线。
         let [lo, hi] = [(heights[0] - 2.).floor(), (heights[1] + 2.).ceil()]
             .map(|y| (y as i32 - bottom).clamp(0, height));
-        if self.wall_heights & height_mask(lo, hi) == 0 {
-            return None;
+        self.wall_heights & height_mask(lo, hi) != 0
+    }
+
+    /// 新布局不能复用旧绑定组或方向缓存。
+    pub(crate) fn use_layout(&mut self, layout: &BindGroupLayout) {
+        if self.group_layout.as_ref() != Some(layout) {
+            self.group_layout = Some(layout.clone());
+            self.group = None;
+            self.lamp_cache = None;
         }
+    }
+
+    pub(crate) fn group(
+        &mut self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+    ) -> Option<(&BindGroup, bool)> {
+        let centre = self.centre?;
+        let layout = self.group_layout.as_ref()?;
         let mut submitted = false;
         if self.group.is_none() {
             mw_trace::zone!("draw.scene.ray-lighting.build");
@@ -160,6 +170,7 @@ impl Scene {
     fn disable(&mut self) {
         self.failed = true;
         self.group = None;
+        self.group_layout = None;
         self.lamp_cache = None;
         self.chunks.clear();
     }

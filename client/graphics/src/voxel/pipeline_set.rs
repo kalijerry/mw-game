@@ -46,7 +46,7 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
-    pub(super) light_rays: Option<RenderPipeline>,
+    pub(super) light_rays: Option<ray_lamps::Lazy>,
     /// 仅主视图符合静止命中复用条件时选用。
     pub light_hits: Option<RenderPipeline>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
@@ -108,7 +108,7 @@ pub(crate) struct Layouts {
     pub(super) wade: BindGroupLayout,
     /// 打光通道的，比 `lighting` 多一组灯影。
     pub(super) lit: PipelineLayout,
-    pub(super) light_rays: Option<ray_lamps::Layout>,
+    light_rays: Option<ray_lamps::Recipe>,
     pub(super) lamps: super::lamp_maps::Layout,
     pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
@@ -158,7 +158,7 @@ impl Layouts {
         let clear = clear_pipelines::layout(device);
         let lamps = super::lamp_maps::Layout::new(device, globals, tiles, origins);
         Self {
-            light_rays: ray_lamps::Layout::new(device, [globals, &geometry, &lamps.maps, &shadow]),
+            light_rays: ray_lamps::Recipe::new(device, [globals, &geometry, &lamps.maps, &shadow]),
             lit: layout(&[
                 Some(globals),
                 Some(&geometry),

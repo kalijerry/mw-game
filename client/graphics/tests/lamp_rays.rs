@@ -13,6 +13,9 @@ use mw_graphics::Renderer;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::{ChunkMesh, ChunkVertex, MeshPart};
 
+#[path = "lamp_rays/warmup.rs"]
+mod warmup;
+
 const CHUNK: [i64; 3] = [-1, 0, 0];
 
 fn floor() -> ChunkMesh {
@@ -226,6 +229,7 @@ fn local_lamp_visibility_same_scene() {
     shot(&mut r, wall_frame(), Some(&folder.join("long-open.png")));
     profile(&mut r, "long-open", &mut samples);
     r.grid_writer().unwrap().set(CHUNK, &wall(cell(1, 0, 0)));
+    warmup::wait_for_hardware(&mut r, &mut samples);
     profile(&mut r, "long-wall", &mut samples);
     shot(&mut r, wall_frame(), Some(&folder.join("long-wall.png")));
     profile(&mut r, "long-moving", &mut samples);

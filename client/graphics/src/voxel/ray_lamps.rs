@@ -4,6 +4,9 @@ use crate::pipeline::Output;
 use crate::ray_lamps::cube_cache;
 use wgpu::*;
 
+mod lazy;
+pub(super) use lazy::{Lazy, Recipe};
+
 #[derive(Clone)]
 pub(super) struct Layout {
     pub group: BindGroupLayout,
@@ -12,11 +15,8 @@ pub(super) struct Layout {
 }
 
 impl Layout {
-    pub fn new(device: &Device, existing: [&BindGroupLayout; 4]) -> Option<Self> {
-        if !crate::ray_lamps::enabled(device) {
-            return None;
-        }
-        match crate::guarded(device, || {
+    fn new(device: &Device, existing: [&BindGroupLayout; 4], cached: bool) -> Result<Self, String> {
+        crate::guarded(device, || {
             let group = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
                 label: Some("ray lighting layout"),
                 entries: &[
@@ -40,8 +40,7 @@ impl Layout {
                     },
                 ],
             });
-            let cube =
-                crate::ray_lamps::cube_mode().then(|| cube_cache::Layout::new(device, &group));
+            let cube = cached.then(|| cube_cache::Layout::new(device, &group));
             let bindings = cube.as_ref().map_or(&group, |layout| &layout.sample);
             let [g, geometry, lamps, shadow] = existing.map(Some);
             let pipeline = device.create_pipeline_layout(&PipelineLayoutDescriptor {
@@ -54,13 +53,7 @@ impl Layout {
                 pipeline,
                 cube,
             }
-        }) {
-            Ok(layout) => Some(layout),
-            Err(error) => {
-                eprintln!("硬件灯光布局不可用，沿用体素步进（{error}）");
-                None
-            }
-        }
+        })
     }
 
     pub fn pipeline(
