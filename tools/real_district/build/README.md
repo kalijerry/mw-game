@@ -50,3 +50,13 @@ cargo test --locked --manifest-path client/Cargo.toml -p mw-local-host --example
 ```
 
 核对负坐标、越界柱、缺块、缓存损坏、原生快照、切回旧版和已有目录保护。正式抽查需再用客户端从出生点过街并步行进入三个室内，提交一次方块修改，退出重进后导出并核对该格。
+
+## 离屏验收
+
+在仓库根运行下面的命令，使用支持厂区截图的客户端。输入是已关闭的独立存档目录，最后一个路径必须是新的出图目录。脚本从副本读取，调用客户端内置的 `--snapshot` 和 `MW_CAMPUS`，不打开游戏窗口、不启用控制探针，不接收桌面键鼠输入。
+
+```sh
+python -B -m tools.real_district.build.offscreen path/to/mw-game versions/play/worlds/jp-shibuya shots
+```
+
+默认依次生成站前、二层窗口、俯视三个机位的正午与午夜 1920 × 1080 图片。可加 `--views crossing --hours 0 --tier medium` 只拍一张。离屏模式仍需要图形设备和可用的显存。它能验证构图、光照和区块加载，不能单独证明玩家能走通或窗口呈现正常。
