@@ -1,5 +1,5 @@
 """七街口的中央日晷、步行缘和地面视角。"""
-from math import atan2, degrees, hypot
+from math import atan2, ceil, degrees, floor, hypot
 
 NAME = "伦敦七街口"
 CENTER = (51.513750, -0.127028)
@@ -116,31 +116,58 @@ def _lights(world, protected, pillar):
     return points
 
 
-def _pose(world, preferred, target):
+def _ray(world, eye, target, allowed):
+    length = max(abs(b - a) for a, b in zip(eye, target))
+    steps = max(1, ceil(length * 8))
+    for step in range(1, steps + 1):
+        fraction = step / steps
+        cell = tuple(floor(a + fraction * (b - a)) for a, b in zip(eye, target))
+        if world.get(*cell) != "air":
+            return cell in allowed
+    return not allowed
+
+
+def _monument_rays(eye, pillar):
+    x, y, z = pillar
+    cx, cz = x + 0.5, z + 0.5
+    depth = hypot(cx - eye[0], cz - eye[2])
+    sx, sz = (cz - eye[2]) / depth, (eye[0] - cx) / depth
+    for height, width in ((1.3, 2.25), (2.7, 1.75), (4.5, 0.9),
+                          (6.1, 0.35), (8.6, 0.35), (11.25, 0.8), (12.8, 0.32)):
+        for side in (-width, 0, width):
+            yield cx + side * sx, y + height, cz + side * sz
+
+
+def _pose(world, preferred, pillar):
+    px, py, pz = pillar
+    radii = (3.2, 3.2, 2.2, 1.5, 0, 0, 0, 0, 0, 1, 1, 0)
+    monument = {(x, py + level, z) for level, radius in enumerate(radii, start=1)
+                for x, z in _disk(px, pz, radius)}
     choices = []
-    for x, z in _disk(*preferred, 10):
+    for x, z in _disk(*preferred, 14):
         street = world.roads.get((x, z))
-        if street not in STREET:
+        distance = hypot(px - x, pz - z)
+        if street not in STREET or not 16 <= distance <= 33:
             continue
         y = world.ground(x, z) + 2
         if not _open(world, x, z, y - 1, y + 1):
             continue
-        tx, ty, tz = target
-        distance = max(abs(tx - x), abs(tz - z))
-        if any(world.get(round(x + (tx - x) * i / distance),
-                         round(y + (ty - y) * i / distance),
-                         round(z + (tz - z) * i / distance)) not in {"air", "glass"}
-               for i in range(2, max(2, distance - 6))):
+        eye = x + 0.5, y + 0.45, z + 0.5
+        if not all(_ray(world, eye, target, monument) for target in _monument_rays(eye, pillar)):
             continue
-        choices.append((street not in WALK, (x - preferred[0]) ** 2 + (z - preferred[1]) ** 2, x, z))
+        dx, dz = (px - x) / distance, (pz - z) / distance
+        # 给主体两边的街角留出前景，避免近处灯柱和斜墙占据画幅。
+        fringe = sum(_ray(world, eye, (eye[0] + dx * depth - dz * side, eye[1],
+                                       eye[2] + dz * depth + dx * side), ())
+                     for depth in (4, 7, 10) for side in (-3.0, -1.5, 1.5, 3.0))
+        choices.append((-fringe, street not in WALK,
+                        (x - preferred[0]) ** 2 + (z - preferred[1]) ** 2, eye))
     if not choices:
         return None
-    _, _, x, z = min(choices)
-    y = world.ground(x, z) + 2
-    tx, ty, tz = target
+    _, _, _, (x, y, z) = min(choices)
+    tx, ty, tz = px + 0.5, py + 6.4, pz + 0.5
     return (x, y, z, round(degrees(atan2(tx - x, z - tz)) % 360, 2),
             round(degrees(atan2(ty - y, hypot(tx - x, tz - z))), 2))
-
 
 def polish(world, doors, data):
     """落实已知的中央地标，在真实街面选取拍摄点。"""
@@ -154,7 +181,7 @@ def polish(world, doors, data):
               "report": {"pillar": pillar, "height": 12, "lights": points,
                          "height_basis": "公开资料约40英尺，按1米体素取整，细部为原创取型"}}
     for name, preferred in (("street", (x + 18, z + 18)), ("night", (x - 17, z - 19))):
-        camera = _pose(world, preferred, (x, y + 6, z))
+        camera = _pose(world, preferred, pillar)
         if camera:
             result[name] = camera
     return result
