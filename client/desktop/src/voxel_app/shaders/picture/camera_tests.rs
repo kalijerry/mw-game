@@ -91,6 +91,7 @@ fn five_baseline_tiers_keep_camera_neutral() {
             &s.shown_lens(),
             &s.camera,
             &s.shown_optics(),
+            &s.look,
             tier != ShaderTier::Basic,
         );
         assert!(mapped.basic.camera.is_neutral());

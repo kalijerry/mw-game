@@ -65,6 +65,7 @@ impl Sub {
             Self::Lens => LENS_CELLS,
             Self::Cinema => super::picture_cinema::CINEMA_CELLS,
             Self::Camera => super::picture_camera::CAMERA_CELLS,
+            Self::Look => super::picture_look::LOOK_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
         }
     }
@@ -77,6 +78,9 @@ impl Pic {
             return Some(key);
         }
         if let Some(key) = super::picture_camera::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_look::header(self) {
             return Some(key);
         }
         if let Some(key) = super::picture_optics::header(self) {
@@ -103,6 +107,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Lens) => "open_lens",
         Pic::Open(Sub::Cinema) => "open_cinema",
         Pic::Open(Sub::Camera) => "open_camera",
+        Pic::Open(Sub::Look) => "open_look",
         Pic::Open(Sub::Optics) => "open_optics",
         Pic::Back => "back",
         Pic::Apply => "apply",
@@ -111,6 +116,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Light) => "reset_light",
         Pic::Reset(Group::Lens) => "reset_lens",
         Pic::Reset(Group::Camera) => "reset_camera",
+        Pic::Reset(Group::Look) => "reset_look",
         Pic::Reset(Group::Optics) => "reset_optics",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
@@ -143,6 +149,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
                 LensItem::PointSpread => "point_spread",
             },
             Knob::Camera(c) => super::picture_camera::name(c),
+            Knob::Look(l) => super::picture_look::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
         },
     }

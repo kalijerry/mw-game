@@ -43,6 +43,7 @@ impl Settings {
         self.lens.clamp();
         self.camera.clamp();
         self.optics.clamp();
+        self.look.clamp();
         if self.shader_pack.is_empty() {
             self.shader_pack = BUILTIN_PACK.to_owned();
         }
