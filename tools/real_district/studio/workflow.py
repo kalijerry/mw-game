@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
+from ..build.progress import tracking
 from ..production import catalog, delivery, jobs
 from ..production.storage import batch, code, digest, read, verified, write
 from ..regions.acquire import fetch, filename, tiles
@@ -26,7 +27,8 @@ class Project:
             if not path.is_file():
                 raise ValueError(f'找不到程序 {path}')
         return SimpleNamespace(game=self.game, bridge=self.bridge, work=self.root/'work',
-                               cache=self.root/'tiles', patches=None, tier='high', timeout=360,
+                               cache=self.root/'tiles', patches=None, tier='high',
+                               timeout=900 if max(self.extent)>2048 else 360,
                                selection=None)
 
 
@@ -73,6 +75,7 @@ def select_area(args, project):
             spec['extent_m'] = extent
         path.parent.mkdir(parents=True, exist_ok=True)
         write(path,spec)
+        args.fetched = True
     return slug
 
 
@@ -105,13 +108,18 @@ class Review:
 
 
 def generate(project, update):
+    with tracking(update):
+        return _generate(project, update)
+
+
+def _generate(project, update):
     args = project.options()
     args.progress = update
     update('准备选区并获取缺失图块' if project.online else '准备本地选区', 5)
     slug = select_area(args, project) if project.center is not None else code(project.slug)
     args.heights = project.root/'heights'/(slug+'.json')
     spec = jobs.current(args, slug)
-    if project.online:
+    if project.online and not getattr(args, 'fetched', False):
         update('补齐缺少的图块', 10)
         catalog.sync(args.cache,spec)
     update('核对图块和来源', 15)
@@ -124,6 +132,7 @@ def generate(project, update):
     gate(data)
     update('离屏拍摄街景、俯视和夜景', 68)
     shots = jobs.shots(args, slug, spec)
+    update('核对画面尺寸、内容和制作凭据', 88)
     result = Review(slug,args,data,Path(shots['evidence']),shots['review_token'])
     result.images()
     update('等待逐图复核', 90)

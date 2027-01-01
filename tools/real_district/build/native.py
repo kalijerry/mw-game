@@ -3,6 +3,7 @@ import json
 import struct
 import subprocess
 
+from .progress import counted, status
 from .world import HEIGHT, PALETTE
 
 LEGACY_BOUNDS = (-250, -250, 250, 250)
@@ -47,13 +48,15 @@ def save(exe, directory, world, spawn, changed, previous="-", name=None):
         with child.stdin as pipe:
             pipe.write((" ".join("base:" + name for name in PALETTE.values()) + "\n").encode())
             last = payload = None
-            for x, z in coords:
+            phase = ('传输原生区块柱', 44, 48) if previous == '-' else ('传输精修柱', 54, 57)
+            for x, z in counted(coords, len(coords), *phase):
                 tile = world.tiles[x, z]
                 if tile != last:
                     last = bytes(tile)
                     payload = packed_column(last)
                 pipe.write(header.pack(x, z))
                 pipe.write(payload)
+        status('等待原生存档写入并读回', 48 if previous == '-' else 57)
         if child.wait():
             raise RuntimeError("原生建档失败，未发布")
 

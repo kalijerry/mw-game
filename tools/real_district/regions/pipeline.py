@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .. import edits
 from ..build import native
+from ..build.progress import status
 from ..build.__main__ import digest, index, read, write
 from ..build.preview import draw
 from ..build.world import PALETTE
@@ -89,7 +90,9 @@ def prepare(bridge, folder, scene, manifest, cache, *, generator=make, progress=
     if start is not None:
         x, z = start
         origin = x, world.ground(x, z) + 1, z
+    status('定位出生点与可达入口', 42)
     spawn, access = route(world, doors, origin)
+    status(f'核对 {len(world.tiles):,} 个区块柱的内容', 43)
     columns = world.hashes()
     world.version = digest([manifest, PALETTE, columns])
     if progress:
@@ -102,6 +105,7 @@ def prepare(bridge, folder, scene, manifest, cache, *, generator=make, progress=
     write(folder / 'base-info.json', dict(version=world.version, columns=columns, spawn=spawn,
                                          access=access, lamps=lamps, footprints=len(data['buildings']),
                                          estimated=report['summary']['estimated']))
+    status('绘制自动底图预览', 50)
     draw(world, folder / 'base.png')
     return world, doors, data, spawn
 
@@ -144,6 +148,7 @@ def finish(bridge, folder, scene, world, doors, data, spawn, patch=None):
         notices += b'\n\n' + supplemental.read_bytes()
     native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME)
     (folder / 'world' / 'SOURCE.txt').write_bytes(notices)
+    status('绘制精修预览并登记改动', 58)
     draw(world, folder / 'final.png')
     write(folder / 'patch.json', patch)
     info = dict(name=scene.NAME, version=world.version, edits=len(patch['changes']), dirty=len(changed),

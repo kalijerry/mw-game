@@ -50,7 +50,7 @@ class Picker:
         header = tk.Frame(self.root,bg=screen.INK,padx=19,pady=11)
         header.pack(fill='x')
         screen.label(header,'地图选区',15,'white',True).pack(side='left')
-        screen.label(header,'    /    每格约 1 米    ·    最长边 4,096 米    ·    面积上限 4.19 km²',
+        screen.label(header,'    /    每格约 1 米    ·    按块生成    ·    最长边 16,384 米',
                      10,'#bae1cf').pack(side='left')
         self.network = tk.Checkbutton(header,text='允许下载底图和城市索引',fg='white',
                             selectcolor=screen.TEAL,bg=screen.INK,activebackground=screen.INK,
@@ -85,10 +85,11 @@ class Picker:
         self.info.pack(fill='x')
         quick = tk.Frame(side,bg='white')
         quick.pack(fill='x',pady=(3,9))
-        for side_m in (500,1000,2000):
+        for side_m in (500,1000,2000,4000):
             title = '500 m' if side_m==500 else f'{side_m//1000} km'
-            screen.button(quick,title,lambda n=side_m:self.center_box(n)).pack(
-                side='left',expand=True,fill='x',padx=2)
+            preset = screen.button(quick,title,lambda n=side_m:self.center_box(n))
+            preset.config(padx=5)
+            preset.pack(side='left',expand=True,fill='x',padx=2)
         self.accept = screen.button(side,'使用选区',lambda:self.confirm(False))
         self.accept.pack(fill='x')
         self.build = screen.button(side,'生成选中的世界',lambda:self.confirm(True),True)
@@ -138,7 +139,7 @@ class Picker:
         elif preset and area == Area(preset[1]):
             msg = '预设街区，保留原有地标和精修。'
         else:
-            note = ('大范围制作更久，另需地形与建筑内存。' if max(area.extent)>500
+            note = ('密集城区会占用更多资源。' if max(area.extent)>500
                     else '按路网生成新街区，可回工坊改名。')
             msg = f'{area.cost}\n{note}'
         self.info.config(text=msg)

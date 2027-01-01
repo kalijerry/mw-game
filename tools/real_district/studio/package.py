@@ -22,6 +22,7 @@ def main():
                 '--name','MW-District-Studio','--distpath',str(temp/'dist'),
                 '--workpath',str(temp/'work'),'--specpath',str(temp),
                 '--add-binary',f'{args.bridge.resolve()}:.','--exclude-module','tools',
+                '--hidden-import','contextvars','--hidden-import','ctypes',
                 '--hidden-import','PIL.ImageTk','--hidden-import','PIL.ImageStat',
                 '--hidden-import','PIL.ImageFilter','--hidden-import','PIL.ImageOps',
                 '--hidden-import','PIL.ImageDraw','--hidden-import','PIL.ImageFont',

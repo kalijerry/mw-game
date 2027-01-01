@@ -3,8 +3,8 @@ from dataclasses import dataclass, replace
 from math import log2
 
 from ..atlas.projection import meters_per_pixel, project, unproject
-from ..build.world import HEIGHT
-from ..regions.extent import field, validate
+from ..production.budget import budget
+from ..regions.extent import validate
 
 FULL = (500,500)
 
@@ -37,10 +37,9 @@ class Area:
     @property
     def cost(self):
         width,depth = self.extent
-        w,h = field(self.extent)
-        columns = 4*((w+31)//32)*((h+31)//32)
-        mib = columns*16*16*HEIGHT/(1024**2)
-        return f'{width*depth/1e6:.3f} km²  ·  体素缓冲约 {mib:.0f} MiB'
+        plan = budget(self.extent)
+        return (f'{width*depth/1e6:.3f} km²  ·  {plan.columns:,} 个区块柱\n'
+                f'预计内存 {plan.memory/2**30:.1f} GiB · 磁盘 {plan.disk/2**30:.1f} GiB')
 
     def fit(self, size):
         mpp = max(n/max(1,d-106) for n,d in zip(self.extent,size))

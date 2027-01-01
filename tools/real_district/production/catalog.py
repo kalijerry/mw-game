@@ -63,7 +63,7 @@ def freeze(args):
 
 def sync(cache, spec):
     extent = spec.get('extent_m',[500,500])
-    result = fetch(cache, spec['center'],extent) if max(extent)>500 else fetch(cache, spec['center'])
+    result = fetch(cache, spec['center'], extent if max(extent)>500 else None, stage=(10, 14))
     if result['files'] != spec['files']:
         raise ValueError('上游文件与锁定版不符，使用已留存的输入或单独制作新版')
     return dict(tiles=len(result['files']))
