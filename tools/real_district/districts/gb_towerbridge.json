@@ -1,0 +1,39 @@
+{
+  "center": [
+    51.5049,
+    -0.07577
+  ],
+  "elevated": false,
+  "files": [
+    {
+      "file": "14-8188-5448.pbf",
+      "sha256": "499d44c46aee210636cd7c72b6a9461504e3662ed084f3deb5325b10e87713fc",
+      "size": 363621,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8188/5448.pbf"
+    },
+    {
+      "file": "13-4094-2724.png",
+      "sha256": "e6e9ca2cc33c409f0667f804f66272959659cd92b355bdca548828b1e8b67aff",
+      "size": 73429,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4094/2724.png"
+    }
+  ],
+  "gain": 0.9,
+  "name": "伦敦塔桥南端",
+  "reserve": {
+    "plot-00076": [
+      44.243,
+      -106.56
+    ],
+    "plot-00077": [
+      11.877,
+      -30.723
+    ],
+    "plot-00102": [
+      44.041,
+      -106.8
+    ]
+  },
+  "schema": 1,
+  "slug": "gb_towerbridge"
+}
