@@ -2,6 +2,9 @@
 use mw_graphics::framegen::{Extrapolator, FrameGenerator, GenerateInputs};
 use wgpu::*;
 
+#[path = "framegen_disocclusion/edge.rs"]
+mod edge;
+
 const SIZE: Extent3d = Extent3d {
     width: 64,
     height: 8,
@@ -255,4 +258,5 @@ fn moving_foreground_reveals_background_in_both_directions() {
         scene(&device, &queue, &mut generator, dx);
     }
     parallax(&device, &queue, &mut generator);
+    edge::pan(&device, &queue, &mut generator);
 }

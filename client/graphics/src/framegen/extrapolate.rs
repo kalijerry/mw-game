@@ -9,7 +9,7 @@
 //!    延伸边沿颜色，保留条纹沿边的采样位置。
 //!
 //! 已知简化：假定整个间隔里运动不变，突然转向时越往后越容易偏；倒影、影子和半透明跟着所在表面走；
-//! 画面边缘露出的部分只能延伸边缘颜色。
+//! 画面外没有真实数据，按越界距离在画面内侧取平均，减轻快速转头时的色条。
 
 use super::{FrameGenerator, GenerateInputs};
 use bytemuck::{Pod, Zeroable};
@@ -213,7 +213,7 @@ impl FrameGenerator for Extrapolator {
                 &[
                     params.clone(),
                     depth,
-                    motion,
+                    motion.clone(),
                     depths.clone(),
                     motions.clone(),
                 ],
@@ -235,6 +235,7 @@ impl FrameGenerator for Extrapolator {
             draw.get_bind_group_layout(0),
             &[
                 params,
+                motion,
                 depths,
                 motions,
                 bound(5, BindingResource::TextureView(i.color)),
