@@ -39,6 +39,8 @@ class ParisTest(unittest.TestCase):
         view = fr.polish(self.world, self.doors, {"roads": self.roads})
         self.assertGreater(view["report"]["fountain_voxels"], 400)
         self.assertEqual(set(view), {"street", "above", "report"})
+        self.assertAlmostEqual(view["street"][1], 62.55)
+        self.assertLess(view["above"][4], -45)
         water = {cell for cell, mat in self.world.cells.items() if mat == "water"}
         self.assertGreater(len(water), 30)
         for x, y, z in water:

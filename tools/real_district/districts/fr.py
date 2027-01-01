@@ -166,9 +166,9 @@ def polish(world, doors, data):
                     and world.roads.get(cell) in {"walk", "plaza", "road"}
                     and all(world.get(cell[0], world.ground(*cell) + h, cell[1]) == "air" for h in (1, 2))]
     x, z = min(camera_cells, key=lambda cell: (hypot(cell[0] + 10, cell[1] + 44), cell)) if camera_cells else (-10, -44)
+    floor = world.ground(x, z) if (x, z) in world.surface else y
     return {
-        "street": _camera((x + 0.5, world.ground(x, z) + 1 if (x, z) in world.surface else y + 1, z + 0.5),
-                          (FOUNTAIN[0], y + 10, FOUNTAIN[1])),
-        "above": _camera((-110, y + 103, -143), (7, y + 6, -70)),
+        "street": _camera((x + 0.5, floor + 2.55, z + 0.5), (FOUNTAIN[0], y + 10, FOUNTAIN[1])),
+        "above": _camera((-3, y + 68, -152), (41, y - 4, -106)),
         "report": {"fountain_voxels": len(fountain), "bridge_edges": bridge},
     }
