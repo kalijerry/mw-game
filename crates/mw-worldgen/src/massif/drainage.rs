@@ -11,6 +11,7 @@ pub(super) struct Node {
     pub spill: Coord,
     pub next: usize,
     pub rain: u32,
+    pub grade: u16,
     ice: u32,
 }
 
@@ -22,6 +23,7 @@ fn route(nodes: &mut [Node], r: Recipe) {
         n.ice = if n.bed >= r.snow_line { 1 } else { 0 };
         if i % SIDE == 0 || i % SIDE == CELLS || i / SIDE == 0 || i / SIDE == CELLS {
             n.next = i;
+            n.grade = 0;
             n.spill = 0;
             front.push(Reverse((0, i)));
         } else {
@@ -59,9 +61,16 @@ fn visit(
     to: usize,
     level: Coord,
 ) {
+    let downstream = nodes[from].grade;
     let n = &mut nodes[to];
     if n.next == usize::MAX {
         n.spill = n.bed.max(level);
+        // 同一溢流等高线内保留出水口方向。路径长度严格小于整张图的节点数。
+        n.grade = if n.spill == level && level > 0 {
+            downstream + 1
+        } else {
+            0
+        };
         n.next = from;
         front.push(Reverse((n.spill, to)));
     }
@@ -102,6 +111,7 @@ pub(super) fn plan(heights: Vec<Coord>, r: Recipe) -> Vec<Node> {
             spill: 0,
             next: 0,
             rain: 0,
+            grade: 0,
             ice: 0,
         })
         .collect();

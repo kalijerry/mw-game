@@ -5,6 +5,8 @@
 
 mod coast;
 mod drainage;
+mod hydrology;
+pub use hydrology::{FlowNode, HydroProbe};
 mod relief;
 mod sample;
 
@@ -87,6 +89,7 @@ pub struct Atlas {
     span: Coord,
     offset: Coord,
     warp: Option<coast::Warp>,
+    water_v1: bool,
     total: u64,
     recipes: Arc<[Recipe]>,
     cache: Arc<RwLock<VecDeque<(Key, Slot)>>>,
@@ -125,6 +128,7 @@ impl Atlas {
             span,
             offset: 0,
             warp: None,
+            water_v1: false,
             total,
             recipes: recipes.into(),
             cache: Arc::default(),
@@ -249,7 +253,7 @@ impl Atlas {
         let plan = slot.get().unwrap();
         let r = self.recipes[plan.recipe];
         let floor = relief::ocean(self.seed, x, z);
-        plan.sample(local, floor, self.sea, r)
+        plan.sample(local, floor, self.sea, r, self.water_v1).0
     }
 
     /// 由近及远搜索原点附近的低地，返回脚下实心格上方的 [x, y, z]。

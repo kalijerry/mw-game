@@ -1,5 +1,6 @@
 //! 在弯曲的局部格网上还原坡面与河槽，所有高度先按相对海面计算。
 
+use super::hydrology::{HydroProbe, HEAD};
 use super::relief::{blend, field, ramp, UNIT};
 use super::{Column, Key, Plan, Recipe, Shape, CELLS, SIDE};
 use mw_world::Coord;
@@ -9,6 +10,7 @@ const Q: i64 = UNIT;
 struct Terrain {
     bed: Coord,
     lake: Option<Coord>,
+    mask: Coord,
     slope: Coord,
 }
 
@@ -27,7 +29,7 @@ impl Plan {
         [map(x, 12), map(z, 13)]
     }
 
-    fn surface(&self, [x, z]: Key, r: Recipe) -> Terrain {
+    fn surface(&self, [x, z]: Key, r: Recipe, water_v1: bool) -> Terrain {
         let index = (z / Q) as usize * SIDE + (x / Q) as usize;
         let [a, b, c, d] = [index, index + 1, index + SIDE, index + SIDE + 1];
         let (u, v) = (x % Q, z % Q);
@@ -47,24 +49,33 @@ impl Plan {
         };
         let mut bed = 0;
         let mut lake = None;
+        let mut mask = 0;
         let (mut lo, mut hi) = (Coord::MAX, Coord::MIN);
         for (i, w) in tri {
             let n = &self.nodes[i];
             lo = lo.min(n.bed);
             hi = hi.max(n.bed);
             bed += w * n.bed;
-            if n.spill > 0 && n.spill > n.bed && r.rain > 0 {
-                lake = Some(n.spill);
+            // 同一三角形分别插值真实湖底和补水掩码。干岸不能贡献虚构的湖面。
+            let wet = n.spill > 0 && n.spill > n.bed && r.rain > 0;
+            mask += w * if wet { n.spill } else { n.bed };
+            if wet && (!water_v1 || w > 0) {
+                lake = Some(if water_v1 {
+                    n.spill.min(lake.unwrap_or(n.spill))
+                } else {
+                    n.spill
+                });
             }
         }
         Terrain {
             bed: (bed + Q / 2).div_euclid(Q),
             lake,
+            mask: (mask + Q / 2).div_euclid(Q),
             slope: (hi - lo) * CELLS as Coord * 100 / r.size,
         }
     }
 
-    fn channels(&self, [x, z]: Key, r: Recipe) -> (i64, Coord) {
+    fn channels(&self, [x, z]: Key, r: Recipe, water_v1: bool) -> (i64, Coord) {
         // 每段只跨一格，影响半径小于半格，因此最多检查九个上游节点。
         let (cx, cz) = ((x + Q / 2) / Q, (z + Q / 2) / Q);
         if cx == 0 || cz == 0 || cx >= CELLS as i64 || cz >= CELLS as i64 {
@@ -90,11 +101,19 @@ impl Plan {
                 // 水面沿河心线下降。合流处按离各支流的距离平滑过渡。
                 let w = flow * flow;
                 weights += w;
-                level += w * blend(n.spill, self.nodes[n.next].spill, t);
+                let next = &self.nodes[n.next];
+                let surface = if water_v1 {
+                    blend(n.head(), next.head(), t)
+                } else {
+                    blend(n.spill, next.spill, t)
+                };
+                level += w * surface;
                 strength = strength.max(flow);
             }
         }
-        (strength, (level + weights / 2) / weights.max(1))
+        let scale = if water_v1 { HEAD } else { 1 };
+        let divisor = (weights * scale).max(1);
+        (strength, (level + divisor / 2) / divisor)
     }
 
     fn detail(&self, [x, z]: Key, r: Recipe, bed: Coord) -> Coord {
@@ -109,7 +128,14 @@ impl Plan {
         grain * (3 + relief * r.relief / (Q * 14)) / Q
     }
 
-    pub(super) fn sample(&self, local: Key, floor: Coord, sea: Coord, r: Recipe) -> Column {
+    pub(super) fn sample(
+        &self,
+        local: Key,
+        floor: Coord,
+        sea: Coord,
+        r: Recipe,
+        water_v1: bool,
+    ) -> (Column, HydroProbe) {
         let absolute = |y| super::relief::absolute(sea, y);
         let mut out = Column {
             bed: absolute(floor),
@@ -122,16 +148,37 @@ impl Plan {
             lake: false,
         };
         if local.iter().any(|v| v.abs() * 2 >= r.size) {
-            return out;
+            return (
+                out,
+                HydroProbe {
+                    raw_bed: out.bed,
+                    smooth_bed: out.bed,
+                    mask_bed: out.bed,
+                    lake_level: None,
+                    channel: None,
+                    detail: 0,
+                },
+            );
         }
         let grid = Self::grid(self.seed, local, r.size);
-        let terrain = self.surface(grid, r);
-        let (flow, channel) = self.channels(grid, r);
-        let mut bed = terrain.bed + self.detail(local, r, terrain.bed);
+        let terrain = self.surface(grid, r, water_v1);
+        let (flow, channel) = self.channels(grid, r, water_v1);
+        let detail = self.detail(local, r, terrain.bed);
+        let shore = terrain.lake.unwrap_or(0);
+        // 河心及湖盆内压掉毛刺，沿干岸平滑恢复，避免噪声凿穿溢流口。
+        let grain = if water_v1 {
+            let margin = (terrain.bed - shore).min(terrain.bed);
+            let weight = ramp(margin, 0, 6 + detail.abs() * 2).min(ramp(flow, Q / 2, 0));
+            detail * weight / Q
+        } else {
+            detail
+        };
+        let raw = terrain.bed + grain;
+        let mut bed = raw;
         let mut water = 0;
         if let Some(level) = terrain.lake {
             // 保留原有洼地深度，让湖岸绕过河谷细节，湖面只取最低溢流口。
-            if terrain.bed < level {
+            if terrain.bed < level && (!water_v1 || terrain.mask >= level) {
                 bed = bed.min(level - 1);
                 water = level;
                 out.lake = true;
@@ -143,10 +190,15 @@ impl Plan {
             if out.lake {
                 bed = bed.min(carved);
             } else {
-                bed = carved;
+                // 河道只能下切。侧谷已经更低时，不得用河床高度垫高两岸。
+                bed = if water_v1 { bed.min(carved) } else { carved };
                 if depth > 0 && channel > 0 {
-                    water = channel;
-                    out.river = true;
+                    water = if water_v1 {
+                        channel.min(bed + depth)
+                    } else {
+                        channel
+                    };
+                    out.river = water > 0;
                 }
             }
         }
@@ -164,6 +216,14 @@ impl Plan {
         } else {
             4
         };
-        out
+        let probe = HydroProbe {
+            raw_bed: absolute(raw.max(floor)),
+            smooth_bed: absolute(terrain.bed.max(floor)),
+            detail,
+            mask_bed: absolute(terrain.mask.max(floor)),
+            lake_level: out.water.filter(|_| out.lake),
+            channel: (flow > 0).then_some(sea + channel),
+        };
+        (out, probe)
     }
 }
