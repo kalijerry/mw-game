@@ -58,6 +58,7 @@ impl LampMaps {
             whole,
             group,
             beams: None,
+            control: [0.; 4],
             stained,
             roster: Roster::default(),
             order: NearFar::default(),

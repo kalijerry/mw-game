@@ -186,6 +186,11 @@ impl VoxelRenderer {
     ) -> [BindGroup; 2] {
         let [color, depth, marks] =
             [&behind.color, &behind.depth, marks].map(|t| t.create_view(&Default::default()));
+        let lamps = self
+            .shadow
+            .as_ref()
+            .and_then(|s| s.lamps.as_ref())
+            .expect("分层玻璃有近灯表");
         // 记距离的那一步不读距离，先拿颜色占着位置。
         [&color, &marks].map(|marks| {
             let entries = [
@@ -199,6 +204,8 @@ impl VoxelRenderer {
                     BindingResource::TextureView(marks),
                 ),
                 (pipelines::MEDIA_BINDING, table.as_entire_binding()),
+                (14, lamps.lamps.as_entire_binding()),
+                (15, BindingResource::TextureView(&lamps.whole)),
             ]
             .map(|(binding, resource)| BindGroupEntry { binding, resource });
             device.create_bind_group(&BindGroupDescriptor {

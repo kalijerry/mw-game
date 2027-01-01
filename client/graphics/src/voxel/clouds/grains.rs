@@ -118,6 +118,7 @@ impl crate::voxel::VoxelRenderer {
 struct Parameters {
     lines: [[Line; 2]; COUNT],
     style: [[f32; 4]; 2],
+    sparks: [[f32; 4]; 4],
 }
 
 pub(super) struct Grains(Buffer);
@@ -135,10 +136,18 @@ impl Grains {
     }
 
     /// `origin` 是渲染原点，单位 4096 格。
-    pub fn write(&self, queue: &Queue, origin: [i64; 2], seconds: f64, style: [[f32; 4]; 2]) {
+    pub fn write(
+        &self,
+        queue: &Queue,
+        origin: [i64; 2],
+        seconds: f64,
+        style: [[f32; 4]; 2],
+        sparks: [[f32; 4]; 4],
+    ) {
         let data = Parameters {
             lines: lines(origin, seconds),
             style,
+            sparks,
         };
         queue.write_buffer(&self.0, 0, bytemuck::bytes_of(&data));
     }

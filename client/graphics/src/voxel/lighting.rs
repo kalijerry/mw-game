@@ -68,7 +68,9 @@ impl VoxelRenderer {
 
     /// 这一帧有没有手持彩灯或会动的灯。
     pub(crate) fn has_glow_lights(&self) -> bool {
-        !self.held_lights.is_empty() || !self.moving_lights.is_empty()
+        !self.held_lights.is_empty()
+            || !self.moving_lights.is_empty()
+            || !self.spark_lights.is_empty()
     }
 }
 
@@ -152,10 +154,10 @@ pub(super) struct Table {
     smoke: [[f32; 4]; 8],
 }
 
-pub(super) fn gather(
+pub(super) fn gather<const N: usize>(
     origin: Origin,
     eye: Vec3,
-    explicit: [&[LocalLight]; 3],
+    explicit: [&[LocalLight]; N],
     spaces: &mut Spaces,
 ) -> Option<([f32; 4], Table)> {
     let mut bins = bins::Builder::new(eye);

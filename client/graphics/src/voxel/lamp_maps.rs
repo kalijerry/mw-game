@@ -25,6 +25,7 @@ mod cube;
 mod mode;
 pub(super) mod movers;
 mod pick;
+pub(super) mod shapes;
 pub(super) use pick::tint;
 
 /// 同时有影子的灯数。与 `EDGE` 都和着色器里的同名常量一致。
@@ -35,7 +36,9 @@ const EDGE: u32 = 256;
 /// 动态偏移要求的对齐。
 const STRIDE: u64 = 256;
 const HEADER: u64 = std::mem::size_of::<Block>() as u64;
-const BYTES: u64 = HEADER + std::mem::size_of::<lighting::Table>() as u64;
+// 只在原有布局末尾追加控制字，保留导入包对静态灯、移动灯与分箱的偏移。
+const CONTROL: u64 = HEADER + std::mem::size_of::<lighting::Table>() as u64;
+const BYTES: u64 = CONTROL + 16;
 const _: () = assert!(BYTES <= 16 * 1024);
 
 #[repr(C)]
@@ -68,8 +71,9 @@ pub(super) struct LampMaps {
     movers: MoverMaps,
     faces: Buffer,
     face_group: BindGroup,
-    lamps: Buffer,
-    whole: TextureView,
+    pub(super) lamps: Buffer,
+    control: [f32; 4],
+    pub(super) whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
     /// 和灯影绑在同一组。
@@ -99,6 +103,7 @@ impl VoxelRenderer {
         timer: Option<&GpuTimer>,
     ) {
         let tier = self.tier();
+        let style = self.active_lamp_style();
         let wanted = self.effects.has(Effects::LAMP) && self.effects.has(Effects::SHADOW);
         if movers_on {
             self.dynamic.split_clusters();
@@ -117,6 +122,11 @@ impl VoxelRenderer {
         let Some(pipeline) = &self.pipelines.lamp_shadow else {
             return;
         };
+        let control = style.map_or([0.; 4], super::LampStyle::control);
+        if control != maps.control {
+            maps.control = control;
+            self.queue.write_buffer(&maps.lamps, CONTROL, bytemuck::bytes_of(&control));
+        }
         let turned = cube::projections();
         let mut block = Block {
             faces: turned.map(|m| m.to_cols_array()),
@@ -130,7 +140,16 @@ impl VoxelRenderer {
             if let Some((area, mut table)) = lighting::gather(
                 self.origin,
                 eye,
-                [&self.local_lights, &self.held_lights, &self.moving_lights],
+                [
+                    self.local_lights.as_slice(),
+                    &self.held_lights,
+                    &self.moving_lights,
+                    if style.is_some() {
+                        &self.spark_lights
+                    } else {
+                        &[]
+                    },
+                ],
                 &mut self.spaces,
             ) {
                 block.local = area;

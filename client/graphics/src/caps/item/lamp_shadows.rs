@@ -16,6 +16,12 @@ pub(super) const SPEC: Spec = Spec {
     running,
 };
 
+impl crate::voxel::pack::Tier {
+    pub(crate) fn detailed_lamps(self) -> bool {
+        super::CINEMA_ONLY[crate::caps::tier_index(self)].on()
+    }
+}
+
 fn running(r: &Renderer) -> bool {
     r.grid.is_some() && r.tracing().steps > 0 && r.tracing().lamps > 0
 }

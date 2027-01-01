@@ -10,6 +10,9 @@ use mw_ui::settings::picture::{
 use mw_ui::settings::Settings;
 
 mod clouds;
+mod lamps;
+mod lut;
+use lut::sync_cube_lut;
 mod tape;
 
 fn item(item: QualityItem) -> caps::Item {
@@ -148,35 +151,6 @@ fn look_settings(l: &LookPrefs) -> lens::LookSettings {
     .clamped()
 }
 
-fn sync_cube_lut(gpu: &mut Renderer, path: &str) {
-    let trimmed = path.trim();
-    if trimmed.is_empty() {
-        gpu.set_cube_lut(None);
-        return;
-    }
-    let loaded = std::fs::metadata(trimmed)
-        .map_err(|e| format!("无法读取 LUT 文件 {trimmed}：{e}"))
-        .and_then(|meta| {
-            let max = lens::MAX_LUT_BYTES as u64;
-            if meta.len() > max {
-                Err(format!("LUT 文件过大：{} 字节（上限 {max}）", meta.len()))
-            } else {
-                std::fs::read_to_string(trimmed).map_err(|e| format!("读取 LUT 文本失败：{e}"))
-            }
-        });
-    match loaded {
-        Ok(text) => {
-            if let Err(err) = gpu.load_cube_lut_from_str(&text) {
-                eprintln!("3D LUT 校验失败，已回退为单位表：{err}");
-            }
-        }
-        Err(err) => {
-            gpu.set_cube_lut(None);
-            eprintln!("3D LUT 加载失败，已回退为单位表：{err}");
-        }
-    }
-}
-
 /// 玩家单独改过的项套在 `tier` 的预设上。没改过，或档位由启动参数临时指定时为 `None`。
 fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Request> {
     let own = QualityItem::ALL
@@ -262,6 +236,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     camera.integration = settings.shown_shutter();
     sync_cube_lut(gpu, &settings.look.lut_path);
     clouds::sync(gpu, settings.clouds);
+    lamps::sync(gpu, settings.shown_lamps());
     tape::sync(gpu, settings);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
@@ -280,6 +255,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
     materials::sync(gpu, None);
+    lamps::sync(gpu, Default::default());
     gpu.set_cube_lut(None);
     sky::apply(gpu, Default::default());
     gpu.set_tape(Default::default());

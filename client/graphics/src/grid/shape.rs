@@ -3,6 +3,11 @@
 
 use super::{Material, MATERIALS};
 
+/// 透明玻璃沿用镂空材质。只有镂空格子解释这一位，盒子仍按连接臂处理。
+pub const LAMP_GLASS: u32 = 1 << 28;
+/// 有火苗的非整格光源。只供局部灯影读取。
+pub const LAMP_FLAME: u32 = 1 << 29;
+
 /// 一种形状最多几个盒子，多的不要。和着色器里的 `SHAPE_BOXES` 一致。
 pub const SHAPE_BOXES: usize = 16;
 
@@ -53,11 +58,21 @@ pub(super) fn pack(
         places.push((out.len() % MATERIALS) as u32 | (count as u32) << 16);
         out.extend(boxes[..count].iter().map(|b| b.packed()));
     }
-    for (slot, material) in out.iter_mut().zip(kept) {
-        if let Some(shape) = material.shape {
-            slot[1] = places.get(usize::from(shape)).copied().unwrap_or(0);
-            slot[2] = 0;
-            slot[3] = 0;
+    let frames = out.len();
+    for (id, material) in kept.iter().enumerate() {
+        let Some(shape) = material.shape else {
+            continue;
+        };
+        let place = places.get(usize::from(shape)).copied().unwrap_or(0);
+        if material.lamp.is_none() {
+            out[id][1..].copy_from_slice(&[place, 0, 0]);
+        } else if place >> 16 != 0 && out.len() < MATERIALS && out.len() - frames < 255 {
+            // 零号空格的末字指向灯框目录；灯色未用的高字节从 1 编号。
+            // 目录满时仍用原有两个反射盒中的暗部，不占用额外绑定。
+            out[0][3] = frames as u32;
+            let key = (out.len() - frames + 1) as u32;
+            out[id][3] |= key << 24;
+            out.push([0, place, 0, 0]);
         }
     }
 }

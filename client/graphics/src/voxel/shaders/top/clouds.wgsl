@@ -203,6 +203,9 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
         let through = exp(-d * stride * CLOUD_THICK);
         let haze = mix(1., exp(-along / 7000.), over);
         let weight = clear * (1. - through) * haze;
+        if cloud_grains.sparks[0].w > 0. {
+            light += spark_cloud(p) * weight;
+        }
         due += weight;
         if due > ease * 0.05 || along - counted > ease * 40. {
             let last = glow;

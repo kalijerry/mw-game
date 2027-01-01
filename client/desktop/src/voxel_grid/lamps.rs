@@ -1,7 +1,7 @@
 //! 灯笼、火把这类不是整格的灯在体素网格里的样子。
 
 use super::table::average;
-use mw_graphics::grid::{LampLook, LampPart};
+use mw_graphics::grid::{LampLook, LampPart, ShapeBox, SHAPE_BOXES};
 use mw_graphics::voxel::textures::TileSet;
 use mw_world::{Aabb, BlockDef, Shape};
 
@@ -40,6 +40,31 @@ pub fn lamp_look(
         }),
         color: average(tiles, usize::from(core)),
     }
+}
+
+/// 灯芯和火苗自身不挡光。多个灯框共用普通形状的 1/32 格几何表。
+pub(super) fn lamp_frame(def: &BlockDef) -> Vec<ShapeBox> {
+    let Shape::Parts(parts) = &def.shape else {
+        return Vec::new();
+    };
+    if !parts.boxes().iter().any(|b| b.glow || b.flame) {
+        return Vec::new();
+    }
+    parts
+        .boxes()
+        .iter()
+        .filter(|b| !b.glow && !b.flame)
+        .take(SHAPE_BOXES)
+        .map(|b| {
+            let Aabb { min, max } = b.tilt.bounds(&b.aabb);
+            ShapeBox {
+                min,
+                max,
+                tiles: [0; 6],
+                arm: None,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]

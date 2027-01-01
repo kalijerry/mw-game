@@ -38,7 +38,9 @@ impl Particles {
 impl VoxelRenderer {
     /// 上传本帧待绘制粒子列表；传空切片则本帧跳过粒子通道。
     pub fn set_particles(&mut self, particles: &[Particle]) {
+        self.spark_lights.clear();
         self.particles.instances.clear();
+        self.collect_sparks(particles);
         self.particles.instances.reserve(particles.len());
         for p in particles {
             let local = self.origin.local(glam::DVec3::from_array(p.pos));
@@ -71,6 +73,7 @@ impl VoxelRenderer {
 
     /// 立即清空待绘制粒子（返回标题或关闭粒子设置时调用）。
     pub fn clear_particles(&mut self) {
+        self.spark_lights.clear();
         self.particles.instances.clear();
     }
 

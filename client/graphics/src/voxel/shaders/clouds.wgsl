@@ -17,6 +17,7 @@ struct CloudGrains {
     lines: array<Grain, 27>,
     shape: vec4<f32>, // 云量、平展度、高度、边缘侵蚀
     sampling: vec4<f32>, // 最远距离（零为原画法）、散射阶数、彩光、保留的棋盘颜色
+    sparks: array<vec4<f32>, 4>, // 两团近处的烟花，各有位置和亮度
 }
 @group(3) @binding(9) var<uniform> cloud_grains: CloudGrains;
 const GRAIN_COVER_WIDE = 0;

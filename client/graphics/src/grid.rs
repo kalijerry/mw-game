@@ -22,7 +22,7 @@ pub use lod::GridRange;
 pub const LOD_SOURCE: &str = include_str!("voxel/shaders/top/voxel_lod.wgsl");
 pub use part::{LampLook, LampPart, LAMP_PARTS};
 pub(crate) use reflection_bricks::reflection_bricks_enabled;
-pub use shape::{ShapeBox, SHAPE_BOXES};
+pub use shape::{ShapeBox, LAMP_FLAME, LAMP_GLASS, SHAPE_BOXES};
 pub use tracing::Tracing;
 pub use upload::UploadStats;
 
@@ -106,14 +106,22 @@ pub fn occupied(cell: u32) -> bool {
 
 /// 区块里的占用格数，和每个 4×4×4 小块有没有东西（下标 `x + z*4 + y*16`）。
 pub fn summary(cells: &[u32; CELLS]) -> (i32, u64) {
+    let (filled, mask, _) = summary_with_lamps(cells);
+    (filled, mask)
+}
+
+fn summary_with_lamps(cells: &[u32; CELLS]) -> (i32, u64, bool) {
     let mut filled = 0;
     let mut mask = 0u64;
-    for (i, _) in cells.iter().enumerate().filter(|(_, &c)| occupied(c)) {
+    let mut detail = false;
+    for (i, &cell) in cells.iter().enumerate().filter(|(_, &c)| occupied(c)) {
+        // SHAPED 与灯具均有 LAMP_ONLY 位，普通叶片不需要灯影的第二次查询。
+        detail |= cell & LAMP_ONLY != 0 || cell & (LEAFY | LAMP_GLASS) == (LEAFY | LAMP_GLASS);
         let (x, z, y) = (i % 16, i / 16 % 16, i / 256);
         filled += 1;
         mask |= 1 << (x / 4 + z / 4 * 4 + y / 4 * 16);
     }
-    (filled, mask)
+    (filled, mask, detail)
 }
 
 /// 区块坐标落在哪个槽位。相距整数个 [`SPAN`] 的区块共用槽位。

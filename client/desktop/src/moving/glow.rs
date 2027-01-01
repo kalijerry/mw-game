@@ -67,6 +67,7 @@ pub(super) struct Glows {
     eye: DVec3,
     found: Vec<Source>,
     lights: Vec<LocalLight>,
+    pub(super) flame_strength: Option<f32>,
 }
 
 impl Glows {
@@ -138,7 +139,8 @@ impl Glows {
         let t = ms as f64 / 1000.;
         // 两个不成整数比的快慢叠在一起，看不出循环。
         let wave = 0.6 * (t * 9.1).sin() + 0.4 * (t * 23.7).sin();
-        let sway = (1. + BURN_SWAY * wave) as f32;
+        let gain = self.flame_strength.map_or(1., f64::from);
+        let sway = (1. + BURN_SWAY * wave * gain) as f32;
         let id = source_id(Kind::Burning, 0);
         self.offer(id, at, BURN_LEVEL, WHITE, sway);
     }
