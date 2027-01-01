@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "name": "潮汐石林",
+  "description": "低矮石林间散落着细沙小湾，沿海岸寻找向内陆延伸的水道。",
+  "sea": 74,
+  "continents": [{"id": "tide:continents/isle", "weight": 1}]
+}

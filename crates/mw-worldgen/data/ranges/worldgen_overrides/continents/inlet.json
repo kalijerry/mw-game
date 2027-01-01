@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "shape": "fjord",
+  "size": 8192,
+  "relief": 630,
+  "erosion": 85,
+  "spacing": 640,
+  "biome": "ranges:biomes/frost"
+}

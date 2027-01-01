@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "shape": "karst",
+  "size": 4096,
+  "relief": 190,
+  "erosion": 73,
+  "spacing": 160,
+  "biome": "tide:biomes/lagoon"
+}

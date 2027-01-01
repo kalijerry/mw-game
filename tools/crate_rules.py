@@ -183,7 +183,7 @@ CRATES = {
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-works": ("crates/mw-works", {"mw-save", "mw-world"}),
     "mw-world": ("crates/mw-world", {"mw-coord"}),
-    "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
+    "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world", "serde", "serde_json"}),
     "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
     "mw-process-window": ("crates/mw-process-window", {"mw-yield"}),
     "mw-radio": ("crates/mw-radio", {"mw-coord"}),

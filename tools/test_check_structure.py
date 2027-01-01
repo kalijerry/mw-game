@@ -90,6 +90,10 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(checks.PACKAGES["mw-genome"][1], {"serde", "serde_json"})
         self.assertEqual(checks.TEST_ONLY.get("mw-genome", set()), set())
 
+    def test_worldgen_pack_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-worldgen"][1],
+                         {"mw-world", "mw-fluidfield", "serde", "serde_json"})
+
     def test_factories_compare_against_reference_only_in_tests(self):
         dep = {"name": "mw-industry", "path": self.root / "crates/mw-industry", "kind": "dev"}
         self.assertIsNone(checks.dependency_error("mw-machine", dep, self.root))

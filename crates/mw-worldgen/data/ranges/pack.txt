@@ -1,0 +1,4 @@
+id = ranges
+format_version = 1
+description = 山海大陆
+categories = worldgen_overrides
