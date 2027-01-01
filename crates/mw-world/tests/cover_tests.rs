@@ -73,8 +73,8 @@ fn each_level_keeps_part_of_the_next_and_off_draws_nothing() {
     let (few, some, all) = (level(1), level(2), level(3));
     assert!(few.is_subset(&some) && some.is_subset(&all));
     assert!(few.len() * 3 < some.len() * 2 && some.len() < all.len());
-    // 一个区块 256 格地面，每格至多三片；丛与丛之间要露出草坪。
-    assert!((128..=600).contains(&all.len()), "{}", all.len());
+    // 一个区块 256 格地面，每格至多两片；丛与丛之间要露出草坪。
+    assert!((64..=300).contains(&all.len()), "{}", all.len());
     assert_eq!(all, level(3), "重建结果不变");
 }
 
@@ -123,7 +123,7 @@ fn a_tall_plant_stands_two_blocks_high_only_with_air_above() {
         let of = m.vertices.iter().filter(|v| v.texture == t);
         of.map(|v| v.pos[1]).fold(0., f32::max)
     };
-    assert_eq!(cards(&m, HIGH).len(), 5, "丛心两片，外圈三片");
+    assert_eq!(cards(&m, HIGH).len(), 4, "丛心两片，外圈两片");
     let high = m.vertices.iter().filter(|v| v.texture == HIGH);
     assert!(
         high.map(|v| v.uv[0].floor()).all(|rank| rank == 4.),
@@ -142,7 +142,7 @@ fn tall_grass_takes_the_sheet_of_its_ground() {
     let (r, mut w) = setup();
     w.set_block(BlockPos::new(8, 4, 8), r.lookup("base:reed").unwrap());
     let m = mesh(&r, &w, 0);
-    assert_eq!((cards(&m, SUITED).len(), cards(&m, HIGH).len()), (5, 0));
+    assert_eq!((cards(&m, SUITED).len(), cards(&m, HIGH).len()), (4, 0));
 }
 
 #[test]

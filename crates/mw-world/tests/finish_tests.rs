@@ -1,5 +1,6 @@
 //! 坡面连草与蓬松树叶的网格规则。
 
+use mw_world::mesh::FLAG_FINE_UV;
 use mw_world::*;
 
 const SIDE: u32 = 10;
@@ -110,7 +111,7 @@ fn cards(m: &MeshData) -> usize {
 }
 
 #[test]
-fn only_exposed_leaves_grow_clumps_and_hidden_leaf_faces_go() {
+fn rim_leaves_grow_clumps_flat_ones_get_a_lining_and_hidden_faces_go() {
     let (w, r) = setup(|w, i| {
         for p in 0..27 {
             at(w, [4 + p % 3, 4 + p / 3 % 3, 4 + p / 9], i.leaves);
@@ -118,14 +119,24 @@ fn only_exposed_leaves_grow_clumps_and_hidden_leaf_faces_go() {
     });
     let (plain, bushy) = (mesh(&w, &r, false), mesh(&w, &r, true));
     assert_eq!(cards(&plain), 0);
-    // 26 个露出的方块各 2 到 4 张，中心那块没有。
-    assert!((52..=104).contains(&cards(&bushy)), "{}", cards(&bushy));
+    // 棱和角上的 20 块各 2 到 4 张；六面正中的只垫一层，中心那块什么都没有。
+    assert!((40..=80).contains(&cards(&bushy)), "{}", cards(&bushy));
     let shell = bushy
         .vertices
         .iter()
         .filter(|v| v.flags & FLAG_CARD != FLAG_CARD);
     let on_shell = |v: &Vertex| v.pos.iter().any(|&c| c == 4. || c == 7.);
-    assert!(shell.clone().count() > 0 && shell.clone().all(on_shell));
+    let (outer, lining): (Vec<&Vertex>, Vec<&Vertex>) = shell.partition(|v| on_shell(v));
+    assert!(!outer.is_empty());
+    assert_eq!(lining.len(), 6 * 4, "六面正中各垫一层");
+    for v in lining {
+        assert_eq!((v.texture, v.flags), (3, FLAG_FINE_UV));
+        assert!(
+            v.pos.iter().any(|c| [4.25, 6.75].contains(c)),
+            "{:?}",
+            v.pos
+        );
+    }
     assert_eq!(bushy, mesh(&w, &r, true), "重建结果不变");
 }
 
@@ -133,17 +144,19 @@ fn only_exposed_leaves_grow_clumps_and_hidden_leaf_faces_go() {
 fn clumps_face_outward_and_stay_within_one_block_of_their_leaf() {
     let (w, r) = setup(|w, i| {
         at(w, [8, 8, 8], i.leaves);
-        for f in Face::ALL.into_iter().filter(|f| *f != Face::PosX) {
+        let open = [Face::PosX, Face::PosY];
+        for f in Face::ALL.into_iter().filter(|f| !open.contains(f)) {
             let p = BlockPos::new(8, 8, 8).neighbor(f);
             at(w, [p.x, p.y, p.z], i.stone);
         }
     });
     let m = mesh(&w, &r, true);
-    assert!((1..=2).contains(&cards(&m)), "只有朝外的一面");
+    assert!((1..=4).contains(&cards(&m)), "只有朝外的一面");
     for q in m.vertices.chunks(4).filter(|q| q[0].flags == FLAG_CARD) {
         let e = |k: usize| [0, 1, 2].map(|a| q[k].pos[a] - q[0].pos[a]);
         let (a, b) = (e(1), e(2));
-        assert!(a[1] * b[2] - a[2] * b[1] > 0., "逆时针的一面朝 +X");
+        let (x, y) = (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2]);
+        assert!(x > 0. || y > 0., "逆时针的一面朝着 +X 或 +Y");
         assert!(q.iter().flat_map(|v| v.pos).all(|c| c > 7. && c < 10.));
     }
 }
