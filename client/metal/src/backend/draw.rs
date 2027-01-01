@@ -25,9 +25,8 @@ impl Backend {
             let temporal = self.metalfx.uses_temporal_jitter();
             let keep_display_history = self.frame_interpolation
                 && (upscale_mode != UpscaleMode::Off || render_size == output_size);
-            let had_prev = self.targets.has_prev_display;
-            let interpolate =
-                keep_display_history && had_prev && self.framegen.should_interpolate();
+            let had_prev = keep_display_history && self.targets.has_prev_display;
+            let interpolate = had_prev && self.framegen.should_interpolate();
             let step = self
                 .history
                 .step(frame, self.origin, render_size, output_size, temporal);
@@ -175,9 +174,8 @@ impl Backend {
                 cmd.presentDrawable(ProtocolObject::from_ref(&**drawable));
             }
             cmd.commit();
-            if keep_display_history {
-                self.targets.has_prev_display = true;
-            }
+            // 普通放大回退时没有写入显示历史，恢复插帧后先用新帧建立历史。
+            self.targets.has_prev_display = keep_display_history;
             self.last_interpolated = interpolated;
             self.framegen.record_frame(t0, interpolated, had_prev);
 
