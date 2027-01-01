@@ -4,12 +4,14 @@
 //! 当前包的预设就是 [`Settings::shaders`]，覆盖在 [`Settings::quality`]；
 //! 换包时整组寄存到 [`Settings::parked_packs`]，换回来原样取出。
 
+mod camera;
 mod cinema;
 mod lens;
 mod pack;
 mod quality;
 pub mod sample;
 
+pub use camera::{CameraPrefs, ExposureMode, MeterMode};
 pub use cinema::PictureAxis;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use pack::{ParkedPack, BUILTIN_PACK};
@@ -27,6 +29,7 @@ pub struct PictureSnapshot {
     glow: bool,
     depth_blur: bool,
     lens: LensPrefs,
+    camera: CameraPrefs,
 }
 
 impl Settings {
@@ -89,6 +92,7 @@ impl Settings {
             glow: self.glow,
             depth_blur: self.depth_blur,
             lens: self.lens.clone(),
+            camera: self.camera.clone(),
         }
     }
 
@@ -101,6 +105,7 @@ impl Settings {
         self.glow = saved.glow;
         self.depth_blur = saved.depth_blur;
         self.lens = saved.lens.clone();
+        self.camera = saved.camera.clone();
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

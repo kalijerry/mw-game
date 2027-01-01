@@ -136,6 +136,7 @@ impl Renderer {
         v.rebase(self.origin);
         v.set_air_model(&s.device, self.air_model);
         v.set_layered_sky(self.layered_sky);
+        v.set_polarizer(self.lens.settings.basic.camera.cpl_uniform());
         self.voxel = Some(*v);
         self.voxel_source = source;
         self.begin_voxel_world();

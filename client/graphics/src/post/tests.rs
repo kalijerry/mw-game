@@ -3,6 +3,7 @@ use super::*;
 use crate::device::Screen;
 use crate::upscale::Method;
 
+mod camera;
 mod lens;
 
 const SIZE: [u32; 2] = [64, 64];
@@ -13,6 +14,20 @@ const PLAIN: Look = Look {
     exposure: 0.,
     locked: false,
     vignette: 0.,
+    camera: crate::camera_opt::CameraExposure {
+        mode: crate::camera_opt::ExposureMode::Auto,
+        aperture: 4.0,
+        shutter: 1.0 / 125.0,
+        iso: 100.0,
+        auto_iso: false,
+        auto_iso_max: 6400.0,
+        min_shutter: 1.0 / 60.0,
+        meter: crate::camera_opt::MeterMode::Evaluative,
+        histogram: false,
+        nd_stops: 0,
+        cpl_enabled: false,
+        cpl_angle_deg: 90.0,
+    },
 };
 
 struct Bench {

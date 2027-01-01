@@ -104,6 +104,7 @@ impl Renderer {
             exposure: basic.exposure,
             locked: basic.metering == Metering::Locked,
             vignette: basic.vignette,
+            camera: basic.camera,
         };
         if s.present_mode().is_none() {
             // 离屏截图只画一两帧，曝光直接到位，结果才可重复。

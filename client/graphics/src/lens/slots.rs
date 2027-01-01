@@ -112,6 +112,9 @@ impl Renderer {
                 settings.optics = Default::default();
             }
         }
+        if let Some(v) = self.voxel.as_mut() {
+            v.set_polarizer(settings.basic.camera.cpl_uniform());
+        }
         self.lens.settings = settings;
     }
 

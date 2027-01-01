@@ -55,14 +55,33 @@ impl Post {
             1.
         };
         let flag = |on: bool| f32::from(u8::from(on));
+        let cam = look.camera.clamped();
+        let ev_comp = look.exposure.clamp(-8., 8.);
+        let filter_stops = cam.filter_stops();
+        let manual_fixed = cam.mode == crate::camera_opt::ExposureMode::Manual && !cam.auto_iso;
+        let gain = if cam.mode == crate::camera_opt::ExposureMode::Auto {
+            (ev_comp - filter_stops).exp2()
+        } else if manual_fixed {
+            (-filter_stops).exp2()
+        } else {
+            1.
+        };
         let values = [
             look.bloom.max(0.),
             adapt,
             flag(look.metering),
             flag(look.film),
-            look.exposure.clamp(-8., 8.).exp2(),
+            gain,
             look.vignette.clamp(0., 1.),
-            0.,
+            cam.mode.as_f32(),
+            cam.meter_flags(),
+            cam.aperture,
+            cam.shutter,
+            cam.iso,
+            cam.auto_iso_max,
+            cam.min_shutter,
+            ev_comp,
+            filter_stops,
             0.,
         ];
         queue.write_buffer(&self.look, 0, bytemuck::cast_slice(&values));

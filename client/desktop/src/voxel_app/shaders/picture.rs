@@ -1,8 +1,11 @@
 //! 画质单项覆盖和镜头偏好交给渲染器。没改过任何项时，画面和只选整档完全一样。
 
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::{caps, lens, optics::Optics, DepthBlur, Renderer};
-use mw_ui::settings::picture::{preset_level, DepthMode, QualityItem, QualityLevel, ShownLens};
+use mw_graphics::{camera_opt, caps, lens, optics::Optics, DepthBlur, Renderer};
+use mw_ui::settings::picture::{
+    preset_level, CameraPrefs, DepthMode, ExposureMode, MeterMode, QualityItem, QualityLevel,
+    ShownLens,
+};
 use mw_ui::settings::Settings;
 
 fn item(item: QualityItem) -> caps::Item {
@@ -32,6 +35,37 @@ fn level(level: QualityLevel) -> caps::Level {
     }
 }
 
+fn camera(c: &CameraPrefs) -> camera_opt::CameraExposure {
+    camera_opt::CameraExposure {
+        mode: match c.exposure_mode {
+            ExposureMode::Auto => camera_opt::ExposureMode::Auto,
+            ExposureMode::Manual => camera_opt::ExposureMode::Manual,
+            ExposureMode::Program => camera_opt::ExposureMode::Program,
+            ExposureMode::Aperture => camera_opt::ExposureMode::Aperture,
+            ExposureMode::Shutter => camera_opt::ExposureMode::Shutter,
+        },
+        aperture: c.aperture,
+        shutter: c.shutter,
+        iso: c.iso,
+        auto_iso: c.auto_iso,
+        auto_iso_max: c.auto_iso_max,
+        min_shutter: c.min_shutter,
+        meter: match c.meter_mode {
+            MeterMode::Evaluative => camera_opt::MeterMode::Evaluative,
+            MeterMode::Average => camera_opt::MeterMode::Average,
+            MeterMode::CenterWeighted => camera_opt::MeterMode::CenterWeighted,
+            MeterMode::Partial => camera_opt::MeterMode::Partial,
+            MeterMode::Spot => camera_opt::MeterMode::Spot,
+            MeterMode::HighlightWeighted => camera_opt::MeterMode::HighlightWeighted,
+        },
+        histogram: c.histogram_metering,
+        nd_stops: c.nd_stops,
+        cpl_enabled: c.cpl_enabled,
+        cpl_angle_deg: c.cpl_angle_deg,
+    }
+    .clamped()
+}
+
 /// 玩家单独改过的项套在 `tier` 的预设上。没改过，或档位由启动参数临时指定时为 `None`。
 fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Request> {
     let own = QualityItem::ALL
@@ -45,7 +79,7 @@ fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Reques
 
 /// 要渲染的镜头值。原有的光晕和景深开关在默认样式下走原来的画法，
 /// 这里给中性值；`film` 是基础档以上的画法，原有景深只在它们上面生效。
-fn lens_settings(shown: &ShownLens, film: bool) -> lens::LensSettings {
+fn lens_settings(shown: &ShownLens, cam: &CameraPrefs, film: bool) -> lens::LensSettings {
     let p = &shown.prefs;
     let glow = shown.glow_strength;
     let plain = shown.depth_of_field == DepthMode::Background
@@ -66,6 +100,7 @@ fn lens_settings(shown: &ShownLens, film: bool) -> lens::LensSettings {
             focus_distance: p.focus_distance,
             blur_amount: p.blur_amount,
             vignette: p.vignette,
+            camera: camera(cam),
         },
         optics: Optics {
             flare: p.flare,
@@ -92,7 +127,11 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
     stage(gpu, settings, tier, forced);
-    gpu.set_lens_settings(lens_settings(&settings.shown_lens(), film));
+    gpu.set_lens_settings(lens_settings(
+        &settings.shown_lens(),
+        &settings.camera,
+        film,
+    ));
     gpu.apply_scene_quality()
 }
 
@@ -102,6 +141,8 @@ pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_lens_settings(Default::default());
 }
 
+#[cfg(test)]
+mod camera_tests;
 #[cfg(test)]
 mod cinema_tests;
 #[cfg(test)]

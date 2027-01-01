@@ -1,5 +1,6 @@
 //! 曝光、光晕、景深、对焦、虚化量和暗角的设置。实现在后处理里。
 use super::{LensSettings, LensSpec};
+use crate::camera_opt::{CameraExposure, ExposureMode, MeterMode};
 use crate::caps::{Channel, Channels};
 use crate::DepthBlur;
 
@@ -30,6 +31,8 @@ pub struct Basic {
     pub blur_amount: f32,
     /// 暗角，0 到 1。
     pub vignette: f32,
+    /// 物理相机曝光三角、测光模式、直方图与 ND/C-PL 滤镜。
+    pub camera: CameraExposure,
 }
 
 impl Default for Basic {
@@ -42,6 +45,7 @@ impl Default for Basic {
             focus_distance: None,
             blur_amount: 1.,
             vignette: 0.,
+            camera: CameraExposure::default(),
         }
     }
 }
@@ -54,7 +58,7 @@ fn blurs(s: &LensSettings) -> bool {
 }
 
 /// 这一组各项的说明。实现见后处理。
-pub const SPECS: [LensSpec; 7] = [
+pub const SPECS: [LensSpec; 11] = [
     LensSpec {
         on: |s| s.basic.exposure != 0.,
         ready: true,
@@ -91,5 +95,25 @@ pub const SPECS: [LensSpec; 7] = [
         on: |s| s.quality != LensSettings::default().quality,
         ready: true,
         ..LensSpec::planned("lens_quality", Channels::NONE)
+    },
+    LensSpec {
+        on: |s| s.basic.camera.mode != ExposureMode::Auto,
+        ready: true,
+        ..LensSpec::planned("camera_exposure", LINEAR)
+    },
+    LensSpec {
+        on: |s| s.basic.camera.meter != MeterMode::Evaluative || s.basic.camera.histogram,
+        ready: true,
+        ..LensSpec::planned("camera_metering", LINEAR)
+    },
+    LensSpec {
+        on: |s| s.basic.camera.nd_stops > 0,
+        ready: true,
+        ..LensSpec::planned("camera_nd_filter", LINEAR)
+    },
+    LensSpec {
+        on: |s| s.basic.camera.cpl_enabled,
+        ready: true,
+        ..LensSpec::planned("camera_cpl_filter", Channels::NONE)
     },
 ];
