@@ -66,6 +66,11 @@ fn page_tree_covers_the_ground_and_leaves_sky_clear() {
         let low = center(&mut r, 300., Vec3::new(0., GROUND, 0.));
         feed.borrow_mut().aerial = Some(update(&links, &[(0, [1, 1, 255, 0])]));
         assert_eq!(low, center(&mut r, 300., Vec3::new(0., GROUND, 0.)));
+        // 低层雾程到 3350 格结束，高空图层到 4096 才开始。中间仍要看见红色地面。
+        for height in [2048., 3350., 4096., 4160.] {
+            let p = center(&mut r, height, Vec3::new(0., GROUND, 0.));
+            assert_eq!(hue(p), 0, "下降到 {height} 时被雾吞掉了 {p:?}");
+        }
     }
 }
 

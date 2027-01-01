@@ -131,6 +131,17 @@ fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
     return HorizonHit(open_sea(at, size, reach), true);
 }
 
+// 高空图层接管前，垂直距离可能已经超过整段雾程。朝下看时只压缩远景
+// 的绘制深度和雾距，保留真实交点供水下折射与坡度计算。贴地和水平视线不变。
+fn flight_distance(hit: Ground) -> f32 {
+    let down = (u.eye.y - hit.at.y) / max(hit.distance, 1.);
+    let k = smoothstep(640., 2400., u.eye.y - u.aerial.z) * smoothstep(0.03, 0.46, down);
+    let keep = max(512., u.eye.w + 1.);
+    let excess = max(0., hit.distance - keep);
+    let span = max(128., 0.4 * u.fog.y - keep);
+    return hit.distance - k * excess * excess / (span + excess);
+}
+
 fn horizon_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
     if (u.aerial.w == 0. || u.eye.y <= u.aerial.z + 4096.) {
         return normal_ground(at, size, fill);
