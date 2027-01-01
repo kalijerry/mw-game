@@ -15,6 +15,7 @@ use wgpu::*;
 mod draw_clear;
 pub(super) mod media;
 mod nearest;
+pub(super) mod optics;
 pub(super) mod pipelines;
 mod soften;
 
@@ -71,6 +72,7 @@ impl VoxelRenderer {
         if self.clear_failed || !self.sheets().clear {
             return;
         }
+        self.sync_glass_optics(device);
         let origins = self.origins.buffer().clone();
         let kept = self.clear.take();
         let mut clear = match kept {

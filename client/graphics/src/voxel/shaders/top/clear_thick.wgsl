@@ -62,7 +62,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     if glass {
         s = glass_body(i, medium.rgb, mark.x, nearest, ux, uy);
     } else if medium.w >= 0. {
-        s = ice_body(i, shown, medium, mark, vec4(x, far_x), vec4(y, far_y));
+        s = ice_body(i, shown, medium, mark, nearest, vec4(x, far_x), vec4(y, far_y));
     } else {
         s = pane(i, shown, i.normal);
     }

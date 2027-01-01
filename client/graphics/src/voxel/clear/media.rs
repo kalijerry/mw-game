@@ -8,6 +8,8 @@ use wgpu::{Buffer, BufferUsages, Device};
 /// 吸收与散射均非负。负散射专指薄片，和全白、全透明的玻璃分开。
 const PANE: [f32; 4] = [0., 0., 0., -1.];
 const LEAST_LEFT: f32 = 0.002;
+const HEADER_ROWS: usize = 2;
+pub(super) const OPTICS_OFFSET: u64 = std::mem::size_of::<[f32; 4]>() as u64;
 
 /// 一格厚的 `inside` 换成每格的吸收和散射系数。
 fn coefficients(inside: Inside) -> [f32; 4] {
@@ -17,13 +19,14 @@ fn coefficients(inside: Inside) -> [f32; 4] {
     [r, g, b, lost(1. - f32::from(inside.cloudy) / 255.)]
 }
 
-/// 首行是液体层号。只写到最后一个有介质的层，页间空位和普通薄片相同。
+/// 前两行是液体层号和光学设置。只写到最后一个有介质的层，页间空位和普通薄片相同。
 fn rows(layers: &[(Surface, Vec<u8>)], per_page: usize) -> Vec<[f32; 4]> {
-    let mut rows = vec![[0.; 4], PANE];
+    let mut rows = vec![[0.; 4]; HEADER_ROWS + 1];
+    rows[HEADER_ROWS] = PANE;
     for (page, group) in pages(layers, per_page).into_iter().enumerate() {
         for (i, (surface, _)) in group.iter().enumerate() {
             if let Some(inside) = surface.inside {
-                let at = 1 + page * PAGE + i;
+                let at = HEADER_ROWS + page * PAGE + i;
                 rows.resize(at + 1, PANE);
                 rows[at] = coefficients(inside);
             }
@@ -67,18 +70,20 @@ mod tests {
             layer([10, 255, 80], 0),
             Default::default(),
         ];
-        let data = rows(&layers, 2);
-        assert_eq!(data[1], [0.; 4]);
-        assert!(data[2..=PAGE].iter().all(|x| *x == PANE));
-        assert!(data[PAGE + 1][3] > 0.);
-        assert_eq!(data[PAGE + 2], data[1]);
-        assert_eq!(data.len(), 2 * PAGE + 2);
+        let table = rows(&layers, 2);
+        assert_eq!(table[..HEADER_ROWS], [[0.; 4]; 2]);
+        let data = &table[HEADER_ROWS..];
+        assert_eq!(data[0], [0.; 4]);
+        assert!(data[1..PAGE].iter().all(|x| *x == PANE));
+        assert!(data[PAGE][3] > 0.);
+        assert_eq!(data[PAGE + 1], data[0]);
+        assert_eq!(data.len(), 2 * PAGE + 1);
         layers.reverse();
-        let reversed = rows(&layers, 2);
-        assert_eq!(reversed[2], data[2 * PAGE + 1]);
-        assert_eq!(reversed[PAGE + 2], data[PAGE + 1]);
-        assert_eq!(reversed[2 * PAGE + 2], data[1]);
-        assert_eq!(rows(&[], 2).len(), 2);
+        let reversed = &rows(&layers, 2)[HEADER_ROWS..];
+        assert_eq!(reversed[1], data[2 * PAGE]);
+        assert_eq!(reversed[PAGE + 1], data[PAGE]);
+        assert_eq!(reversed[2 * PAGE + 1], data[0]);
+        assert_eq!(rows(&[], 2).len(), HEADER_ROWS + 1);
     }
 
     #[test]
@@ -91,9 +96,9 @@ mod tests {
                 )
             })
             .collect();
-        let data = rows(&layers, PAGE);
-        assert_eq!(data.len(), PAGES * PAGE + 1);
-        for (i, m) in data[1..].iter().enumerate() {
+        let data = &rows(&layers, PAGE)[HEADER_ROWS..];
+        assert_eq!(data.len(), PAGES * PAGE);
+        for (i, m) in data.iter().enumerate() {
             let r = (i / 128 + 16) as f32 / 255.;
             let g = (i % 128 + 32) as f32 / 255.;
             assert!((m[0] + 2.2 * r.ln()).abs() < 1e-5);

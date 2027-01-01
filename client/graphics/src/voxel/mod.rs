@@ -15,6 +15,7 @@ mod breach;
 mod chunk_store;
 mod chunk_table;
 mod clear;
+pub use clear::optics::GlassOptics;
 mod clouds;
 pub mod compose;
 mod crack;
@@ -166,6 +167,8 @@ pub struct VoxelRenderer {
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
     clear_failed: bool,
+    glass: GlassOptics,
+    glass_sent: [f32; 4],
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。

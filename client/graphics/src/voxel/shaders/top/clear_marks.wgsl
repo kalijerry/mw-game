@@ -2,6 +2,7 @@
 // 第 2 组另外用到 behind_color、behind_depth 和 wave_sampler，与水面同号，绑的是自己的那份。
 struct Media {
     liquids: vec4<u32>,          // 哪些贴图层是液体
+    optics: vec4<f32>,          // 折射模式、反射率、玻璃和冰的聚光强度
     items: array<vec4<f32>>, // 按分页层号取吸收系数和散射，负散射表示没有介质
 }
 // 红是最近的冰背面、绿是最近的水面，沿视线方向的格数；没有就是一个很大的数。

@@ -1,0 +1,12 @@
+picture.group.glass = Glass and ice
+picture.glass.simple = Simple
+picture.glass.full = Dual surface
+picture.lock.glass = Enable solid optics first. Preset enables it in Cinema only.
+picture.name.glass_mode = Solid optics
+picture.desc.glass_mode = Preset enables this in Cinema only. Simple shifts the nearest layer. Dual surface also corrects side exits and refraction beyond water. Off keeps base materials.
+picture.name.glass_reflection = Glass reflectance
+picture.desc.glass_reflection = Range from clear glass to a mirror. Reflections increase at grazing angles.
+picture.name.glass_focus = Glass caustics
+picture.desc.glass_focus = Adjust sunlight focused by bevelled edges. Zero keeps the transmitted tint.
+picture.name.ice_focus = Ice caustics
+picture.desc.ice_focus = Adjust sunlight focused by uneven ice independently of glass and fog.

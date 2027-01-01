@@ -15,6 +15,10 @@ pub struct MaterialPrefs {
     pub ripples: f32,
     pub soak_seconds: f32,
     pub dry_seconds: f32,
+    pub glass_mode: Option<u8>,
+    pub glass_reflection: f32,
+    pub glass_focus: f32,
+    pub ice_focus: f32,
 }
 
 impl Default for MaterialPrefs {
@@ -30,6 +34,10 @@ impl Default for MaterialPrefs {
             ripples: 1.,
             soak_seconds: 8.,
             dry_seconds: 60.,
+            glass_mode: None,
+            glass_reflection: 0.04,
+            glass_focus: 0.65,
+            ice_focus: 0.8,
         }
     }
 }
@@ -37,6 +45,7 @@ impl Default for MaterialPrefs {
 impl MaterialPrefs {
     pub fn clamp(&mut self) {
         let d = Self::default();
+        self.glass_mode = self.glass_mode.filter(|n| *n <= 2);
         let limit = |v: f32, fallback: f32, lo, hi| {
             if v.is_finite() {
                 v.clamp(lo, hi)
@@ -44,6 +53,9 @@ impl MaterialPrefs {
                 fallback
             }
         };
+        self.glass_reflection = limit(self.glass_reflection, d.glass_reflection, 0., 1.);
+        self.glass_focus = limit(self.glass_focus, d.glass_focus, 0., 2.);
+        self.ice_focus = limit(self.ice_focus, d.ice_focus, 0., 2.);
         self.normals = limit(self.normals, d.normals, 0., 1.);
         self.metals = limit(self.metals, d.metals, 0., 1.);
         self.scatter = limit(self.scatter, d.scatter, 0., 1.);

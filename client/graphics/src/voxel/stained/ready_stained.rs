@@ -5,6 +5,9 @@ use super::*;
 impl VoxelRenderer {
     /// 近处阴影图要重画时备好图和绑定。范围里第一次有玻璃时才建图，建过就一直留着。
     pub(in super::super) fn ready_stained(&mut self, device: &Device) {
+        if self.casters[0].dirty && self.casters[0].casters.has_frames() {
+            self.sync_glass_optics(device);
+        }
         let near = &self.casters[0];
         let Some(shadow) = self.shadow.as_mut().filter(|_| near.dirty) else {
             return;
