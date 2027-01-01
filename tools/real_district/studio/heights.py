@@ -61,8 +61,10 @@ def edit(app):
         key = r['id']
         method = METHODS.get(r['method'],r['method'])
         if r['method'] == 'supplemental_override':
-            method = {'manual_estimate':'栅格估算','floor_count':'外部层数换算'}.get(
+            method = {'manual_estimate':'外部估算','floor_count':'外部层数换算'}.get(
                 r['supplemental_method'],'外部资料')
+            if r.get('evidence',{}).get('reference','').startswith('spatial_bias_v1/'):
+                method = '街区校准估算'
         table.insert('','end',iid=key,values=(key,' / '.join(map(str,r['center'])),r['height_m'] or '—',
                      method,'已修改' if key in original else ''))
     ttk.Label(pane,text='选择轮廓，填写米数与来源。保存后重新生成和实走，旧存档保持不变。').grid(

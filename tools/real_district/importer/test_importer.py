@@ -36,6 +36,16 @@ class ImportTest(TestCase):
         (self.package / 'seal.json').unlink(missing_ok=True)
         self.write(self.package / 'seal.json', dict(key=digest(self.release), files=index(self.package)))
 
+    def test_resealed_selection_cannot_enlarge_a_fixed_world(self):
+        source = self.evidence/'inputs.json'
+        spec = json.loads(source.read_text('utf-8'))
+        spec['extent_m'] = [1200,720]
+        self.write(source,spec)
+        self.seal()
+        with self.assertRaisesRegex(ValueError,'边界'):
+            importer.install(self.package,self.save,'cn_test')
+        self.assertFalse(self.worlds.exists())
+
     def build_pack(self, region_data=b'native-region'):
         version, game, token = '1' * 64, '2' * 64, '3' * 64
         name = 'CN 测试街区'

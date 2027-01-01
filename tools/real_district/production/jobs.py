@@ -44,13 +44,18 @@ def build(args, slug, spec):
         with publish(dest) as tmp:
             def generate_world(data, heights, gain):
                 return generate(data, heights, spec)
+            progress = getattr(args,'progress',None)
             world, doors, data, spawn = prepare(args.bridge, tmp, scene, spec, args.cache,
-                                                generator=generate_world)
+                                                generator=generate_world,progress=progress)
             original = checks.openings(world, doors)
             if not original:
                 raise ValueError('没有可用的临街入口')
+            if progress:
+                progress(f'重放精修并核对 {len(original):,} 个入口', 52)
             info = finish(args.bridge, tmp, scene, world, doors, data, spawn, read(patch) if patch else None)
             checks.gate(scene, info, world, doors, original, len(slug) > 2)
+            if progress:
+                progress('读回场地边缘并用玩家控制器实走', 61)
             checks.audit(tmp, args.bridge, world, doors, info)
             if key != build_id(args, slug, current(args, slug))[1]:
                 raise ValueError('制作过程中输入已变化')

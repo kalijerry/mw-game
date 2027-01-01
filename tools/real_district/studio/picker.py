@@ -50,7 +50,8 @@ class Picker:
         header = tk.Frame(self.root,bg=screen.INK,padx=19,pady=11)
         header.pack(fill='x')
         screen.label(header,'地图选区',15,'white',True).pack(side='left')
-        screen.label(header,'    /    每格约 1 米，长宽最多各 500 米',10,'#bae1cf').pack(side='left')
+        screen.label(header,'    /    每格约 1 米    ·    最长边 4,096 米    ·    面积上限 4.19 km²',
+                     10,'#bae1cf').pack(side='left')
         self.network = tk.Checkbutton(header,text='允许下载底图和城市索引',fg='white',
                             selectcolor=screen.TEAL,bg=screen.INK,activebackground=screen.INK,
                             activeforeground='white',variable=self.online,command=self.refresh)
@@ -82,7 +83,12 @@ class Picker:
         self.summary.pack(fill='x',pady=4)
         self.info = screen.label(side,size=9,color=screen.MUTED,wraplength=245,justify='left',height=3)
         self.info.pack(fill='x')
-        screen.button(side,'以视图中心选取 500 米',self.center_box).pack(fill='x',pady=(3,9))
+        quick = tk.Frame(side,bg='white')
+        quick.pack(fill='x',pady=(3,9))
+        for side_m in (500,1000,2000):
+            title = '500 m' if side_m==500 else f'{side_m//1000} km'
+            screen.button(quick,title,lambda n=side_m:self.center_box(n)).pack(
+                side='left',expand=True,fill='x',padx=2)
         self.accept = screen.button(side,'使用选区',lambda:self.confirm(False))
         self.accept.pack(fill='x')
         self.build = screen.button(side,'生成选中的世界',lambda:self.confirm(True),True)
@@ -118,21 +124,23 @@ class Picker:
     def focus(self):
         self.map.locate(self.map.area if self.map.area.valid else Area(self.map.area.center))
 
-    def center_box(self):
-        self.map.locate(Area(self.map.view.center))
+    def center_box(self,side_m):
+        self.map.locate(Area(self.map.view.center,(side_m,side_m)))
         self.choose_mode('box')
 
     def changed(self,area,visible,ready):
         self.summary.config(text=area.label,fg=screen.TEAL if area.valid else '#ac4327')
         preset = self.app.sites.get(self.favorite)
         if not area.valid:
-            msg = '选区越界。请放大地图再框选，单边最多 500 米。'
+            msg = area.error
         elif not visible:
             msg = '选框已在视野外。请重新框选，或点击定位选框。'
         elif preset and area == Area(preset[1]):
             msg = '预设街区，保留原有地标和精修。'
         else:
-            msg = '新选区按实际路网生成普通街区。可回到工坊修改世界名称。'
+            note = ('大范围制作更久，另需地形与建筑内存。' if max(area.extent)>500
+                    else '按路网生成新街区，可回工坊改名。')
+            msg = f'{area.cost}\n{note}'
         self.info.config(text=msg)
         state = 'normal' if area.valid and visible and ready else 'disabled'
         self.build.config(state=state)

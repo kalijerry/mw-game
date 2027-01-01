@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from ..production import catalog, delivery, jobs
 from ..production.storage import batch, code, digest, read, verified, write
 from ..regions.acquire import fetch, filename, tiles
+from ..regions.extent import validate
 
 
 @dataclass(frozen=True)
@@ -47,9 +48,7 @@ def select_area(args, project):
             or not 0 < project.gain <= 1):
         raise ValueError('请检查地名、纬度（±80°）、经度（±179°）和高差比例（0 到 1）')
     center = [lat,lon]
-    extent = list(project.extent)
-    if len(extent) != 2 or any(type(n) is not int or not 2 <= n <= 500 or n%2 for n in extent):
-        raise ValueError('选区边长应为 2 到 500 米的偶数')
+    extent = list(validate(project.extent))
     identity = [name,center,project.gain]
     if extent != [500,500]:
         identity.append(extent)
@@ -62,9 +61,12 @@ def select_area(args, project):
                 or spec.get('extent_m',[500,500]) != extent):
             raise ValueError('本地选区与历史坐标不符')
     else:
-        if not project.online and any(not (args.cache/filename(t,u)).is_file() for t,u in tiles(center)):
-            raise ValueError('本机缺少该区域的图块，请允许下载后重试')
-        spec = fetch(args.cache,center)
+        request = (center,extent) if max(extent)>500 else (center,)
+        if not project.online:
+            missing = sum(not (args.cache/filename(t,u)).is_file() for t,u in tiles(*request))
+            if missing:
+                raise ValueError(f'本机缺少选区所需的 {missing} 个图块，请允许下载后重试')
+        spec = fetch(args.cache,*request)
         spec.update(schema=1, automatic=True, slug=slug, name=name, gain=project.gain,
                     elevated=False, reserve={})
         if extent != [500,500]:
@@ -104,7 +106,8 @@ class Review:
 
 def generate(project, update):
     args = project.options()
-    update('准备本地选区', 5)
+    args.progress = update
+    update('准备选区并获取缺失图块' if project.online else '准备本地选区', 5)
     slug = select_area(args, project) if project.center is not None else code(project.slug)
     args.heights = project.root/'heights'/(slug+'.json')
     spec = jobs.current(args, slug)
@@ -116,7 +119,7 @@ def generate(project, update):
         catalog.check_inputs(args.cache, spec)
     except FileNotFoundError as error:
         raise ValueError('本机缺少图块，请允许下载后重试') from error
-    update('生成地形与建筑，重放精修并实走', 25)
+    update('按实际范围提取道路、建筑与高程', 25)
     data = Path(jobs.build(args, slug, spec)['data'])
     gate(data)
     update('离屏拍摄街景、俯视和夜景', 68)

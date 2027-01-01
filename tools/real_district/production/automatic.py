@@ -1,7 +1,8 @@
 """从实际路网和入口布置普通街区，不套用其他地点的地标。"""
+from heapq import nsmallest
 from math import atan2, degrees, floor, hypot
 
-from ..regions.pipeline import clear
+from ..regions.pipeline import clear, inside
 
 
 def view(eye, target):
@@ -11,8 +12,8 @@ def view(eye, target):
 
 def street(world):
     # 从中心附近的通行路面寻找连续视廊，优先选择人行道和两侧有立面的街道。
-    candidates = sorted(((x*x+z*z, x, z) for (x,z), k in world.roads.items()
-                         if k == 'walk' and clear(world,x,world.ground(x,z)+1,z)))
+    candidates = nsmallest(320, ((x*x+z*z, x, z) for (x,z), k in world.roads.items()
+                                if k == 'walk' and clear(world,x,world.ground(x,z)+1,z)))
     best = None
     for _, x, z in candidates[:320:5]:
         y = world.ground(x,z) + 2
@@ -38,9 +39,9 @@ def overhead(world, pose):
     x, y, z, *_ = pose
     for dx, dz in ((45,52),(-45,52),(42,-48),(-42,-48),(0,0)):
         a, b = x+dx, z+dz
-        if not (-250 <= a < 250 and -250 <= b < 250):
+        if not inside(world,a,b):
             continue
-        for h in range(75,211,15):
+        for h in range(75,min(211,381-int(y)),15):
             if all(world.get(floor(a),yy,floor(b)) == 'air'
                    for yy in range(int(y+h)-3, int(y+h)+4)):
                 return view((a,y+h,b),(x,y,z))

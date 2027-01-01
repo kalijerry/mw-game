@@ -15,20 +15,21 @@ REASONS = {
 }
 
 
-def location(row, size, side):
-    return tuple((d/side+.5)*size for d in row['center'])
+def location(row, size, field):
+    return tuple((d/side+.5)*pixels for d,side,pixels in zip(row['center'],field,size))
 
 
 def attach(pane,table,by_id,path):
-    size = min(370,max(210,table.winfo_screenwidth()-900))
+    limit = min(370,max(210,table.winfo_screenwidth()-900))
     with Image.open(path) as src:
-        side = src.width
-        photo = ImageTk.PhotoImage(src.resize((size,size),Image.Resampling.LANCZOS),master=pane)
-    preview = tk.Canvas(pane,width=size,height=size,highlightthickness=0,cursor='crosshair')
-    preview.grid(row=0,column=6,rowspan=5,padx=(14,0),sticky='n')
+        field = src.size
+        size = tuple(max(1,round(side*limit/max(field))) for side in field)
+        photo = ImageTk.PhotoImage(src.resize(size,Image.Resampling.LANCZOS),master=pane)
+    preview = tk.Canvas(pane,width=size[0],height=size[1],highlightthickness=0,cursor='crosshair')
+    preview.grid(row=0,column=6,rowspan=5,padx=(14,0))
     preview.photo = photo
     preview.create_image(0,0,image=photo,anchor='nw')
-    points = {k:location(row,size,side) for k,row in by_id.items()}
+    points = {k:location(row,size,field) for k,row in by_id.items()}
     order = table.get_children()
     pending = [k for k in order if by_id[k]['method']=='footprint_width']
     for k in pending:

@@ -37,6 +37,11 @@ def clear(w, x, y, z):
             w.get(x, y, z) == w.get(x, y+1, z) == 'air')
 
 
+def inside(w, x, z):
+    left,top,right,bottom = w.bounds
+    return left <= x < right and top <= z < bottom
+
+
 def route(w, doors, origin=None):
     """检查从路面到门内一格的离散可达性。与物理控制器实走分开报告。"""
     if origin is None:
@@ -50,7 +55,8 @@ def route(w, doors, origin=None):
     for door in doors:
         x, z, dx, dz, y = (door[k] for k in ('x', 'z', 'dx', 'dz', 'y'))
         target = x + dx, z + dz
-        if clear(w, x, y, z) and clear(w, x-dx, y, z-dz) and abs(w.ground(*target)+1-y) <= 1:
+        if (target in w.surface and clear(w, x, y, z) and clear(w, x-dx, y, z-dz)
+                and abs(w.ground(*target)+1-y) <= 1):
             targets[target] = door['id']
     x, _, z = origin
     pending, seen = deque([(x, z, 0)]), {(x, z)}
@@ -68,9 +74,13 @@ def route(w, doors, origin=None):
     raise ValueError('没有可达的临街入口')
 
 
-def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
+def prepare(bridge, folder, scene, manifest, cache, *, generator=make, progress=None):
     data, heights = extract(cache, scene.CENTER, manifest, height_context=True)
+    if progress:
+        progress(f'核对 {len(data["buildings"]):,} 个建筑轮廓和楼高', 29)
     data['buildings'], report = resolve(data['buildings'], manifest, context=data.pop('height_context'))
+    if progress:
+        progress(f'生成 {heights.shape[1]} × {heights.shape[0]} 格地形、街道和建筑', 34)
     world, doors, lamps = generator(data, heights, manifest['gain'])
     start = getattr(scene, 'START', None)
     origin = None
@@ -80,6 +90,8 @@ def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
     spawn, access = route(world, doors, origin)
     columns = world.hashes()
     world.version = digest([manifest, PALETTE, columns])
+    if progress:
+        progress(f'写入 {len(columns):,} 个原生区块柱', 44)
     folder.mkdir(parents=True)
     native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME)
     write(folder / 'inputs.json', manifest)
@@ -95,7 +107,7 @@ def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
 def check_views(world, views):
     for key in ('street', 'above'):
         x, y, z, yaw, pitch = views[key]
-        if not (all(map(isfinite, views[key])) and -250 <= x < 250 and -250 <= z < 250
+        if not (all(map(isfinite, views[key])) and inside(world,x,z)
                 and 0 < y < 384 and -90 <= pitch <= 90):
             raise ValueError(f'机位越界 {key}')
         if world.get(floor(x), floor(y), floor(z)) != 'air':
