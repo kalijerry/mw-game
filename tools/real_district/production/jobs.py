@@ -5,6 +5,7 @@ from PIL import Image, ImageStat
 
 from ..build.progress import status
 from ..build.offscreen import render
+from ..build.stage_storage import deduplicate_worlds
 from ..build.world import scratch_path
 from .budget import check_resources, workers
 from .block_lock import writer
@@ -77,6 +78,8 @@ def build(args, slug, spec):
             checks.audit(tmp, args.bridge, world, doors, info)
             if key != build_id(args, slug, current(args, slug))[1]:
                 raise ValueError('制作过程中输入已变化')
+            status('核对可复用的只读区域', 65)
+            deduplicate_worlds(tmp, info['files'])
             status('校验文件并封存制作结果', 66)
             seal(tmp, key)
     info = read(dest / 'result.json')

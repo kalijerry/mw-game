@@ -10,6 +10,7 @@ import tempfile
 import time
 
 from . import cache, native, world as geometry
+from .entrance_records import entrance_path, write_entrances
 from .world import PALETTE, World
 from .preview import draw
 
@@ -30,14 +31,18 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
+def _file_digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 def index(directory):
     result = {}
     for path in directory.rglob("*"):
         if path.is_symlink():
             raise ValueError("制作目录内不能含符号链接")
         if path.is_file():
-            with path.open("rb") as source:
-                result[path.relative_to(directory).as_posix()] = hashlib.file_digest(source, "sha256").hexdigest()
+            result[path.relative_to(directory).as_posix()] = _file_digest(path)
     if "world.txt" not in result:
         raise ValueError("缺失原生世界")
     return result
@@ -65,7 +70,7 @@ def select(root, name):
     if info["format"] != KEY or not info["published"] or info["files"] != index(saved):
         raise ValueError("只有通过校验的成品可以切换")
     for path, sha in info["documents"].items():
-        if Path(path).name != path or hashlib.sha256((folder / path).read_bytes()).hexdigest() != sha:
+        if Path(path).name != path or _file_digest(folder / path) != sha:
             raise ValueError("发布材料缺失或被修改")
     pointer = root / "district-current.json"
     if pointer.exists() and read(pointer).get("format") != KEY:
@@ -97,11 +102,10 @@ def stage(args, folder):
         changed({}, meta["columns"])
         cache.restore(args.previous / "columns.zip", world, meta["columns"])
         terrain, inputs = meta["terrain"], meta["inputs"]
-        for name in ("facilities.json", "entrances.json"):
-            path = args.previous / name
-            if hashlib.sha256(path.read_bytes()).hexdigest() != meta["documents"][name]:
+        for path in (args.previous / 'facilities.json', entrance_path(args.previous)):
+            if _file_digest(path) != meta["documents"].get(path.name):
                 raise ValueError("底图对象记录已变动")
-            shutil.copyfile(path, folder / name)
+            shutil.copyfile(path, folder / path.name)
     else:
         data = source.load(args.archive, sha256=release["sha256"], version=release["version"])
         print("2/4 按统一标高生成路网、建筑和设施", flush=True)
@@ -112,7 +116,7 @@ def stage(args, folder):
         props = furniture.generate(world, data, doors)
         inputs = dict(source=data["source"], palette=PALETTE, generator=KEY, seed=131132025, height=384, recipe=recipe)
         write(folder / "facilities.json", props)
-        write(folder / "entrances.json", doors)
+        write_entrances(folder, doors)
     hashes = world.hashes()
     world.version = digest([inputs, hashes])
     previous, old = "-", {}
@@ -160,8 +164,7 @@ def stage(args, folder):
             write(folder / "proposal.json", patch)
             write(folder / "route.json", route)
         shutil.copytree(folder / "base", folder / "work" / "worlds" / "jp-shibuya")
-    info["documents"] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                         for p in folder.iterdir() if p.is_file()}
+    info["documents"] = {p.name: _file_digest(p) for p in folder.iterdir() if p.is_file()}
     write(folder / "manifest.json", info)
 
 
