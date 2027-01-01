@@ -195,6 +195,11 @@ pub fn read_saved_pack_config(dir: &std::path::Path) -> PackConfig {
     let Ok(meta) = mw_save::read_world_meta(dir) else {
         return PackConfig::default();
     };
+    saved_pack_config(&meta)
+}
+
+/// 用列表中已校验的同一份元数据预览玩法包。
+pub fn saved_pack_config(meta: &mw_save::WorldMeta) -> PackConfig {
     let Some(raw) = meta
         .records
         .get(mw_pack_host::ACTIVE_KEY)

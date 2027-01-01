@@ -42,7 +42,11 @@ pub fn world_location(slug: &str) -> Result<(PathBuf, PathBuf), String> {
     Ok((parent, dir))
 }
 
-pub(crate) fn to_world_entry(parent: &Path, s: mw_save::manage::WorldSummary) -> mw_ui::WorldEntry {
+pub(crate) fn to_world_entry(
+    s: mw_save::manage::WorldSummary,
+    meta: Option<&mw_save::WorldMeta>,
+    backups: Vec<String>,
+) -> mw_ui::WorldEntry {
     let health = match s.health {
         mw_save::manage::WorldHealth::Ok => mw_ui::WorldHealthBadge::Healthy,
         mw_save::manage::WorldHealth::HasCorrupt(files) => {
@@ -50,47 +54,43 @@ pub(crate) fn to_world_entry(parent: &Path, s: mw_save::manage::WorldSummary) ->
         }
         mw_save::manage::WorldHealth::MetaCorrupt(_) => mw_ui::WorldHealthBadge::MetaCorrupt,
     };
-    let dir = parent.join(&s.slug);
-    let health = if !mw_local_host::is_hosted(&dir) {
+    let health = if meta.is_some_and(|m| !mw_local_host::hosted_meta(m)) {
         mw_ui::WorldHealthBadge::OldSinglePlayer
     } else {
         health
     };
-    let backups = mw_save::backup::list_backups(&dir).unwrap_or_default();
-    let backup_count = backups.len();
+
     mw_ui::WorldEntry {
         slug: s.slug,
         display_name: s.display_name,
         seed: s.seed,
-        light: mw_play::read_saved_pack_config(&dir).edition == mw_play::Edition::Light,
+        light: meta
+            .is_some_and(|m| mw_play::saved_pack_config(m).edition == mw_play::Edition::Light),
         health,
-        backup_count,
+        backup_count: backups.len(),
         backups,
     }
 }
 
 /// 列出标题界面世界管理所需的存档条目（含健康状态与备份），兼容旧版 `voxel-world`。
 /// 没交给本地宿主的旧单机世界标明打不开。
-pub fn world_entries() -> Vec<mw_ui::WorldEntry> {
+pub fn world_entries() -> Result<Vec<mw_ui::WorldEntry>, String> {
     if std::env::var_os("MW_NO_SAVE").is_some() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
-    let Ok(root) = super::directory() else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    let worlds_root = root.join("worlds");
-    if let Ok(list) = mw_save::manage::list_worlds(&worlds_root) {
-        out.extend(list.into_iter().map(|s| to_world_entry(&worlds_root, s)));
+    let root = super::directory()?;
+    let mut out = mw_save::manage::list_worlds_with(&root.join("worlds"), to_world_entry)
+        .map_err(|e| e.to_string())?;
+    match mw_save::manage::list_worlds_with(&root, to_world_entry) {
+        Ok(legacy) => out.extend(
+            legacy
+                .into_iter()
+                .filter(|s| s.slug == "voxel-world" || s.slug.starts_with("voxel-world-copy")),
+        ),
+        Err(e) if out.is_empty() => return Err(e.to_string()),
+        Err(e) => eprintln!("{e}"),
     }
-    if let Ok(list) = mw_save::manage::list_worlds(&root) {
-        out.extend(
-            list.into_iter()
-                .filter(|s| s.slug == "voxel-world" || s.slug.starts_with("voxel-world-copy"))
-                .map(|s| to_world_entry(&root, s)),
-        );
-    }
-    out
+    Ok(out)
 }
 
 /// 复制指定世界到新的唯一标识，返回新世界标识。

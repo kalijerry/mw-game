@@ -27,6 +27,19 @@ impl Title {
         self
     }
 
+    /// 扫描期间不允许继续游戏或操作旧条目。保留当前选择供刷新后恢复。
+    pub fn begin_world_scan(&mut self) -> Option<String> {
+        let selected = self.manage.current().map(|w| w.slug.clone());
+        self.set_worlds(Vec::new());
+        self.manage.list = super::manage::WorldList::Reading(0.);
+        selected
+    }
+
+    /// 扫描异常结束时不把错误显示成空存档。
+    pub fn world_scan_failed(&mut self) {
+        self.manage.list = super::manage::WorldList::Failed;
+    }
+
     /// 更新世界管理列表并同步 `has_save`。
     pub fn set_worlds(&mut self, worlds: Vec<WorldEntry>) {
         self.has_save = !worlds.is_empty();
