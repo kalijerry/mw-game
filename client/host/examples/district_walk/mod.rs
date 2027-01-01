@@ -1,11 +1,12 @@
 //! 只读制作存档。路径规划给出目标点，实际到达由正式玩家控制器判定。
+use super::Bounds;
 use anyhow::{ensure, Context, Result};
 use glam::DVec3;
 use mw_network::authority::block_definitions;
 use mw_network::save_read::{block_registry, validate_save_metadata};
 use mw_player::{PlayerConfig, WorldView};
 use mw_save::{read_world_meta, ChunkStore, DirStore};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, AIR};
 use serde_json::json;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -16,16 +17,17 @@ mod plan;
 mod travel;
 
 const RETRIES: usize = 12;
+const MAX_DOORS: usize = 65_536;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 struct Stop {
-    x: i64,
+    x: Coord,
     y_mm: i64,
-    z: i64,
+    z: Coord,
 }
 
 impl Stop {
-    fn cell(x: i64, y: i64, z: i64) -> Self {
+    fn cell(x: Coord, y: Coord, z: Coord) -> Self {
         Self {
             x,
             y_mm: y * 1000,
@@ -45,32 +47,29 @@ impl Stop {
 #[derive(Clone, Copy)]
 struct Door {
     index: usize,
-    outside_xz: [i64; 2],
+    outside_xz: [Coord; 2],
     threshold: Stop,
     inside: Stop,
 }
 
-fn in_district(x: i64, z: i64) -> bool {
-    (-250..250).contains(&x) && (-250..250).contains(&z)
-}
-
-fn read_doors(input: &mut impl BufRead) -> Result<Vec<Door>> {
+fn read_doors(input: &mut impl BufRead, bounds: Bounds) -> Result<Vec<Door>> {
     let mut doors = Vec::new();
-    for line in input.lines() {
+    for (line_idx, line) in input.lines().enumerate() {
+        ensure!(line_idx < MAX_DOORS, "入口数超过实走上限");
         let line = line?;
         let values: Vec<i64> = line
             .split_whitespace()
             .map(str::parse)
             .collect::<Result<_, _>>()?;
-        let [index, x, y, z, dx, dz]: [i64; 6] =
+        let [index, x, y, z, dx, dz]: [Coord; 6] =
             values.try_into().ok().context("入口需要编号、坐标和门向")?;
         ensure!(
             matches!((dx, dz), (1 | -1, 0) | (0, 1 | -1)),
             "入口门向无效"
         );
-        ensure!(in_district(x, z) && (1..383).contains(&y), "入口越界");
+        ensure!(bounds.contains(x, z) && (1..383).contains(&y), "入口越界");
         let outside_xz = [x + dx, z + dz];
-        if in_district(outside_xz[0], outside_xz[1]) && in_district(x - dx, z - dz) {
+        if bounds.contains(outside_xz[0], outside_xz[1]) && bounds.contains(x - dx, z - dz) {
             doors.push(Door {
                 index: usize::try_from(index)?,
                 outside_xz,
@@ -84,6 +83,7 @@ fn read_doors(input: &mut impl BufRead) -> Result<Vec<Door>> {
 }
 
 struct SavedBlocks {
+    bounds: Bounds,
     store: RefCell<DirStore>,
     chunks: RefCell<HashMap<ChunkPos, Option<Chunk>>>,
     names: Vec<Option<BlockId>>,
@@ -106,7 +106,7 @@ impl SavedBlocks {
 
 impl BlockAccess for SavedBlocks {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        if !in_district(pos.x, pos.z) || !(0..384).contains(&pos.y) {
+        if !self.bounds.contains(pos.x, pos.z) || !(0..384).contains(&pos.y) {
             return None;
         }
         let chunk = pos.chunk();
@@ -146,10 +146,11 @@ impl BlockAccess for SavedBlocks {
 }
 
 pub(super) fn run(dir: &Path, input: &mut impl BufRead) -> Result<()> {
-    let doors = read_doors(input)?;
     let _lock = mw_migrate::SaveLock::acquire(dir)?;
     let meta = read_world_meta(dir)?;
     validate_save_metadata(dir, &meta)?;
+    let bounds = Bounds::from_meta(&meta)?;
+    let doors = read_doors(input, bounds)?;
     ensure!(meta.records.contains_key(super::KEY), "来源不是街区存档");
     ensure!(
         meta.records
@@ -158,7 +159,7 @@ pub(super) fn run(dir: &Path, input: &mut impl BufRead) -> Result<()> {
         "街区预设无效"
     );
     let [x, y, z] = meta.spawn.context("缺少出生点")?;
-    ensure!(in_district(x, z) && (1..383).contains(&y), "出生点越界");
+    ensure!(bounds.contains(x, z) && (1..383).contains(&y), "出生点越界");
     let spawn = Stop::cell(x, y, z);
     let saved = block_registry(meta.names.names().iter().map(String::as_str))?;
     let registry = block_definitions()?;
@@ -168,6 +169,7 @@ pub(super) fn run(dir: &Path, input: &mut impl BufRead) -> Result<()> {
         "不接受已游玩的存档"
     );
     let blocks = SavedBlocks {
+        bounds,
         store: RefCell::new(store),
         chunks: RefCell::new(HashMap::new()),
         names: meta
@@ -185,7 +187,7 @@ pub(super) fn run(dir: &Path, input: &mut impl BufRead) -> Result<()> {
         "出生点缺少实际支撑或净空 @ {:?}",
         spawn.feet()
     );
-    let mut planner = plan::Planner::new(&view, &cfg, &doors);
+    let mut planner = plan::Planner::new(&view, &cfg, &doors, bounds);
     let mut banned = HashSet::new();
     let mut failures = Vec::new();
     let mut out = io::stdout().lock();

@@ -4,12 +4,14 @@ use super::Stop;
 use glam::{DVec3, Vec2};
 use mw_player::collide::cell_boxes;
 use mw_player::{cell_at, CellVec, FrameInput, MoveInput, Player, PlayerConfig, VoxelView};
+use mw_world::Coord;
 use serde_json::{json, Value};
 
 const ARRIVAL: f64 = 0.14;
-const MAX_WALK_SECONDS: f32 = 600.0;
+const MIN_WALK_BUDGET_SECONDS: f32 = 600.0;
+const WALK_BUDGET_SECONDS_PER_STEP: f32 = 1.5;
 
-fn blocked_cells(view: &impl VoxelView, player: &Player, offset: DVec3) -> Vec<[i64; 3]> {
+fn blocked_cells(view: &impl VoxelView, player: &Player, offset: DVec3) -> Vec<[Coord; 3]> {
     let ahead = player.body.aabb(&player.cfg).translated(offset);
     let (lo, hi) = (cell_at(ahead.min - DVec3::Y * 0.5), cell_at(ahead.max));
     let mut hits = Vec::new();
@@ -41,7 +43,9 @@ pub(super) fn walk(
     let mut player = Player::new(spawn.feet(), cfg.clone());
     let dt = 1.0 / cfg.tick_hz;
     let waypoint_budget = (cfg.tick_hz * 2.5) as usize;
-    let tick_budget = (cfg.tick_hz * MAX_WALK_SECONDS) as usize;
+    let route_seconds =
+        (path.stops.len() as f32 * WALK_BUDGET_SECONDS_PER_STEP).max(MIN_WALK_BUDGET_SECONDS);
+    let tick_budget = (cfg.tick_hz * route_seconds) as usize;
     let mut ticks = 0;
     let mut jumps = 0;
     let mut distance = 0.0;
