@@ -13,3 +13,9 @@ GB `gb_lidar_1m` — Contains data supplied by UK Centre for Ecology & Hydrology
 CN `cn_remote_2020` — Wanben Wu (2023). CNBH-10 m: A first Chinese building height at 10 m resolution, April 2023 update, Zenodo. 逐栋从 2020 年遥感栅格的有效内部像元取中位数，所得楼高为估算。[数据集](https://doi.org/10.5281/zenodo.7923866) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 TW `tw_city_permits` — 臺北市建築管理工程處，2026 年 10 月 5 日版《臺北市建築執照套繪圖》。从许可图选取与街区轮廓一致的地上层数。此開放資料依政府資料開放授權條款（Open Government Data License）進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。[資料集](https://data.gov.tw/dataset/151936) · [政府資料開放授權條款](https://data.gov.tw/license)
+
+TW `tw_city_model_2025` — 臺北市政府都市發展局，114 年版全市積木模型。市府歷史圖資展示系統提供免費介接，使用按其頁面公告。離線僅保留成交付物所需的高度數值與原始實體識別，白模幾何只供位置核對，無模型、貼圖或底圖一併發布。[歷史圖資展示系統](https://historygis.udd.gov.taipei/Urban/) · [白模介接文件](https://uddtp.gitbook.io/tpgis/ch6/6.2) · [都市發展局資料開放宣告](https://udd.gov.taipei/article/ngork7d)
+
+HK `hk_roof_agreement` — Lands Department, Government of the Hong Kong Special Administrative Region, via the CSDI Portal, 3D Spatial Data. The Government owns the intellectual property rights in the source data. 统计建筑模型的平面投影及最高、最低点相对高差，再与同部门建筑物图层屋面高度核对。两套表达可能共用测绘成果，模型与图层的相符程度只支持屋面匹配。[数据接口和使用条款](https://portal.csdi.gov.hk/csdi-webpage/apidoc/3d-spatial-data-api)
+
+CN `cn_building_model` — Yecheng Zhang, Huimin Zhao and Ying Long, CMAB，公开处理版本，广东省 `processed_zhusanjiaoyi20220302_all` 切片。读取公开矢量轮廓和米制 `Height` 字段，数值来自估高模型。用旧版独立遥感栅格和底图已有高度核对。[处理版数据](https://doi.org/10.6084/m9.figshare.27992417) · [研究论文](https://doi.org/10.1038/s41597-025-04730-5) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
