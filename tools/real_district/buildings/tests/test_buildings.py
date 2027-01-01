@@ -6,6 +6,7 @@ from tools.real_district.buildings import generate, height_plan
 
 class World:
     low, high = -32, 32
+    bounds = low, low, high, high
 
     def __init__(self, offset=0):
         self.offset = offset

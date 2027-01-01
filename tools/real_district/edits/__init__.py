@@ -1,5 +1,7 @@
 """Compare saved block snapshots and replay explicit, versioned voxel edits."""
 
+from ..build.world import HEIGHT
+
 AIR = "air"
 SCHEMA = 1
 
@@ -112,14 +114,19 @@ def apply(world, patch, reverse=False):
     _validate(patch)
     if getattr(world, "version", patch["base_version"]) != patch["base_version"]:
         raise ValueError("district edit patch base version does not match the world")
+    bounds = getattr(world, "bounds", None)
+    if bounds is None and hasattr(world, "low"):
+        bounds = world.low, world.low, world.high, world.high
     pending = []
     for row in patch["changes"]:
         x, y, z = row["cell"]
         before, after = row["before"], row["after"]
         if reverse:
             before, after = after, before
-        if hasattr(world, "low") and not (world.low <= x < world.high and world.low <= z < world.high):
-            raise ValueError(f"district edit outside world at {(x, y, z)}")
+        if bounds is not None:
+            xmin, zmin, xmax, zmax = bounds
+            if not (xmin <= x < xmax and zmin <= z < zmax and 0 <= y < HEIGHT):
+                raise ValueError(f"district edit outside world at {(x, y, z)}")
         current = world.get(x, y, z)
         if current == after:
             continue

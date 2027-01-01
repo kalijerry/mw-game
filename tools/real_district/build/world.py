@@ -1,4 +1,5 @@
-"""固定全区坐标，16×16 柱按区块对齐。自动与人工阶段共用同一套材质名。"""
+"""全区共用米制坐标，16×16 柱按区块对齐。"""
+from collections.abc import Mapping
 from hashlib import sha256
 
 HEIGHT = 384
@@ -16,24 +17,58 @@ NAMES = tuple(PALETTE)
 CODES = {k: bytes([i]) for i, k in enumerate(NAMES)}
 
 
+class Surface(Mapping):
+    """完整场地每列只存一个标高字节。"""
+    def __init__(self, bounds, heights):
+        self.bounds = bounds
+        self.heights = heights
+
+    def __len__(self):
+        return len(self.heights)
+
+    def __iter__(self):
+        xmin, zmin, xmax, zmax = self.bounds
+        return ((x, z) for z in range(zmin, zmax) for x in range(xmin, xmax))
+
+    def __contains__(self, key):
+        xmin, zmin, xmax, zmax = self.bounds
+        x, z = key
+        return xmin <= x < xmax and zmin <= z < zmax
+
+    def __getitem__(self, key):
+        if key not in self:
+            raise KeyError(key)
+        xmin, zmin, xmax, _ = self.bounds
+        x, z = key
+        return self.heights[(z - zmin) * (xmax - xmin) + x - xmin]
+
+
 class World:
     low, high = -250, 250
 
-    def __init__(self, version="sample"):
+    def __init__(self, version="sample", *, bounds=(-250, -250, 250, 250)):
         self.version = version
+        self.bounds = bounds
+        self.low = min(bounds[:2])
+        self.high = max(bounds[2:])
         self.surface, self.roads, self.tiles = {}, {}, {}
+
+    def contains(self, x, z):
+        xmin, zmin, xmax, zmax = self.bounds
+        return xmin <= x < xmax and zmin <= z < zmax
 
     def ground(self, x, z):
         return self.surface[x, z]
 
     def paint(self, x, z, y0, y1, material):
-        if not (self.low <= x < self.high and self.low <= z < self.high and 0 <= y0 <= y1 < HEIGHT):
+        if not (self.contains(x, z) and 0 <= y0 <= y1 < HEIGHT):
             raise ValueError((x, z, y0, y1, material))
         key = x // 16, z // 16
-        if key not in self.tiles:
-            self.tiles[key] = bytearray(256 * HEIGHT)
+        tile = self.tiles.get(key)
+        if not isinstance(tile, bytearray):
+            tile = self.tiles[key] = bytearray(tile if tile is not None else 256 * HEIGHT)
         start = ((z % 16) * 16 + x % 16) * HEIGHT
-        self.tiles[key][start + y0:start + y1 + 1] = CODES[material] * (y1 - y0 + 1)
+        tile[start + y0:start + y1 + 1] = CODES[material] * (y1 - y0 + 1)
 
     def get(self, x, y, z):
         tile = self.tiles.get((x // 16, z // 16))

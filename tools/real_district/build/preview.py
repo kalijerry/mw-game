@@ -18,15 +18,17 @@ def _chunk(tag, data):
 
 def draw(world, path):
     pixels = bytearray()
-    size = world.high - world.low
-    for z in range(world.low, world.high):
+    xmin, zmin, xmax, zmax = world.bounds
+    colors = tuple(bytes.fromhex(COLORS.get(name, 'afa599')) for name in NAMES)
+    shades = [[bytes(min(255, round(c * (0.85 + min(0.35, (y - 60) / 300)))) for c in color)
+               for y in range(HEIGHT + 1)] for color in colors]
+    for z in range(zmin, zmax):
         pixels.append(0)
-        for x in range(world.low, world.high):
+        for x in range(xmin, xmax):
             offset = ((z % 16) * 16 + x % 16) * HEIGHT
-            column = world.tiles[x // 16, z // 16][offset:offset + HEIGHT].rstrip(b"\0")
-            color = bytes.fromhex(COLORS.get(NAMES[column[-1]], 'afa599'))
-            factor = 0.85 + min(0.35, (len(column) - 60) / 300)
-            pixels.extend(min(255, round(c * factor)) for c in color)
-    header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+            tile = world.tiles.get((x // 16, z // 16), b'')
+            column = tile[offset:offset + HEIGHT].rstrip(b"\0")
+            pixels.extend(shades[column[-1] if column else 0][len(column)])
+    header = struct.pack(">IIBBBBB", xmax - xmin, zmax - zmin, 8, 2, 0, 0, 0)
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", header) +
                      _chunk(b"IDAT", zlib.compress(pixels)) + _chunk(b"IEND", b""))
