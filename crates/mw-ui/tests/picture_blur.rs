@@ -15,8 +15,9 @@ fn click(menu: &mut Menu, name: &str, x: f32) {
         .find_map(|_| {
             let mut list = DrawList::default();
             menu.draw(&mut list);
+            // 底部尚未完整露出的行会被页脚挡住，滚到滑条也能点到时再按下。
             let row = list.cmds.iter().find_map(|c| match c {
-                DrawCmd::Text { y, text, .. } if text.starts_with(&label) && *y < 620. => Some(*y),
+                DrawCmd::Text { y, text, .. } if text.starts_with(&label) && *y < 560. => Some(*y),
                 _ => None,
             });
             if row.is_none() {
