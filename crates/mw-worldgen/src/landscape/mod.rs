@@ -96,8 +96,15 @@ pub struct Definition {
     /// 海岸与内陆共用的水平扭曲强度。零保持原坐标与旧快照的规范字节。
     #[serde(default, skip_serializing_if = "unwarped")]
     pub coast_warp: u32,
+    /// 水系算法版本。省略时原样恢复旧世界的河床和湖岸。
+    #[serde(default, skip_serializing_if = "legacy_water")]
+    pub hydrology_version: u8,
     /// 按定义顺序选择的大陆配方。
     pub recipes: Vec<Recipe>,
+}
+
+fn legacy_water(value: &u8) -> bool {
+    *value == 0
 }
 
 fn unwarped(value: &u32) -> bool {

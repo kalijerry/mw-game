@@ -73,7 +73,8 @@ impl WorldGen {
         }
         let map = Arc::new(Mountains {
             atlas: Atlas::new(seed, definition.sea, recipes)?
-                .with_coast_warp(definition.coast_warp),
+                .with_coast_warp(definition.coast_warp)
+                .with_hydrology(definition.hydrology_version)?,
             materials,
             palette: palette.clone(),
             sea: definition.sea,

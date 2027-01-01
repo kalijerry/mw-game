@@ -5,6 +5,8 @@
 
 mod coast;
 mod drainage;
+mod hydrology;
+pub use hydrology::{FlowNode, HydroProbe};
 mod relief;
 mod sample;
 
@@ -64,6 +66,8 @@ pub struct Column {
     pub river: bool,
     /// 汇水洼地的湖面。
     pub lake: bool,
+    /// 含河道的过水带和接近溢流高度的湖岸，不能作为聚落地基。
+    pub floodway: bool,
 }
 
 const LIMIT: usize = 16;
@@ -87,6 +91,7 @@ pub struct Atlas {
     span: Coord,
     offset: Coord,
     warp: Option<coast::Warp>,
+    water_v1: bool,
     total: u64,
     recipes: Arc<[Recipe]>,
     cache: Arc<RwLock<VecDeque<(Key, Slot)>>>,
@@ -125,6 +130,7 @@ impl Atlas {
             span,
             offset: 0,
             warp: None,
+            water_v1: false,
             total,
             recipes: recipes.into(),
             cache: Arc::default(),
@@ -244,12 +250,11 @@ impl Atlas {
 
     /// 采样世界列，独立于区块边长、视距和调用次序。
     pub fn column(&self, x: Coord, z: Coord) -> Column {
-        let (key, local) = self.locate(x, z);
-        let slot = self.region(key);
-        let plan = slot.get().unwrap();
-        let r = self.recipes[plan.recipe];
-        let floor = relief::ocean(self.seed, x, z);
-        plan.sample(local, floor, self.sea, r)
+        let (column, probe) = self.profile(x, z);
+        if self.water_v1 && column.water.is_none() && probe.channel.is_some() {
+            return self.join_bend(x, z, column);
+        }
+        column
     }
 
     /// 由近及远搜索原点附近的低地，返回脚下实心格上方的 [x, y, z]。

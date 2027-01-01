@@ -55,6 +55,8 @@ struct Preset {
     sea: Coord,
     #[serde(default)]
     coast_warp: u32,
+    #[serde(default)]
+    hydrology_version: u8,
     continents: Vec<Choice>,
 }
 
@@ -200,6 +202,7 @@ impl Catalog {
                     description: p.description,
                     sea: p.sea,
                     coast_warp: p.coast_warp,
+                    hydrology_version: p.hydrology_version,
                     recipes,
                 };
                 definition.validate()?;
