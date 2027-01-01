@@ -152,7 +152,6 @@ fn sync_cube_lut(gpu: &mut Renderer, path: &str) {
     let trimmed = path.trim();
     if trimmed.is_empty() {
         gpu.set_cube_lut(None);
-        let _ = gpu.set_photo_histogram(false);
         return;
     }
     let loaded = std::fs::metadata(trimmed)
@@ -173,7 +172,6 @@ fn sync_cube_lut(gpu: &mut Renderer, path: &str) {
         }
         Err(err) => {
             gpu.set_cube_lut(None);
-            let _ = gpu.set_photo_histogram(false);
             eprintln!("3D LUT 加载失败，已回退为单位表：{err}");
         }
     }
