@@ -42,7 +42,7 @@ pub(super) struct Clear {
     beyond_hidden: bool,
     /// 第 0 级是 [`MARKS`] 说的距离，往下各级见 `nearest.rs`。
     marks: Texture,
-    table: Buffer,
+    liquids: Option<[u32; 4]>,
     sampler: Sampler,
     /// 绑定组依赖的原点缓冲，换新时重建。
     origins: Buffer,
@@ -94,16 +94,17 @@ impl VoxelRenderer {
             },
         };
         clear.beyond_hidden = clear.beyond.begin_frame(device);
-        let table = media::Table {
-            liquids: self.water.liquids.0,
-            items: self.surfaces.media(),
-        };
-        self.queue.write_buffer(&clear.table, 0, bytes_of(&table));
+        let liquids = self.water.liquids.0;
+        if clear.liquids != Some(liquids) {
+            self.queue
+                .write_buffer(self.surfaces.media(device), 0, bytes_of(&liquids));
+            clear.liquids = Some(liquids);
+        }
         let missing = self.spaces.all.iter().filter(|(_, s)| s.clear.is_none());
         let made = crate::guarded(device, || {
             missing
                 .map(|(id, s)| {
-                    let maps = (&clear.behind, &clear.marks, &clear.table, &clear.sampler);
+                    let maps = (&clear.behind, &clear.marks, &clear.sampler);
                     (*id, self.clear_groups(device, maps, s.buffers()))
                 })
                 .collect::<Vec<_>>()
@@ -147,12 +148,6 @@ impl VoxelRenderer {
         });
         let nearest = nearest::Nearest::new(device);
         let nearest_steps = nearest.steps(device, &marks, &behind.depth, &self.lens);
-        let table = device.create_buffer(&BufferDescriptor {
-            label: Some("clear media"),
-            size: std::mem::size_of::<media::Table>() as u64,
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
         let sampler = device.create_sampler(&SamplerDescriptor {
             label: Some("behind glass"),
             mag_filter: FilterMode::Linear,
@@ -160,7 +155,7 @@ impl VoxelRenderer {
             mipmap_filter: MipmapFilterMode::Linear,
             ..Default::default()
         });
-        let maps = (&behind, &marks, &table, &sampler);
+        let maps = (&behind, &marks, &sampler);
         let groups = self.clear_groups(device, maps, [&origins, &self.spaces.rest]);
         Clear {
             behind,
@@ -171,7 +166,7 @@ impl VoxelRenderer {
             beyond: SkyProbe::new(device),
             beyond_hidden: false,
             marks,
-            table,
+            liquids: None,
             sampler,
             origins,
             groups,
@@ -181,7 +176,7 @@ impl VoxelRenderer {
     fn clear_groups(
         &self,
         device: &Device,
-        (behind, marks, table, sampler): (&Behind, &Texture, &Buffer, &Sampler),
+        (behind, marks, sampler): (&Behind, &Texture, &Sampler),
         [origins, place]: [&Buffer; 2],
     ) -> [BindGroup; 2] {
         let [color, depth, marks] =
@@ -198,7 +193,10 @@ impl VoxelRenderer {
                     pipelines::MARKS_BINDING,
                     BindingResource::TextureView(marks),
                 ),
-                (pipelines::MEDIA_BINDING, table.as_entire_binding()),
+                (
+                    pipelines::MEDIA_BINDING,
+                    self.surfaces.media(device).as_entire_binding(),
+                ),
             ]
             .map(|(binding, resource)| BindGroupEntry { binding, resource });
             device.create_bind_group(&BindGroupDescriptor {
