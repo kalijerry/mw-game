@@ -7,6 +7,7 @@ use wgpu::*;
 
 pub(crate) mod blur;
 mod parts;
+pub(crate) mod warp;
 pub(crate) use parts::fill;
 use parts::layout;
 mod draw;
@@ -86,6 +87,8 @@ pub struct Post {
     measured: bool,
     /// 景深，打开时才建。
     pub(crate) blur: Option<blur::Blur>,
+    /// 光学镜头畸变/鱼眼/TAA 重建，启用光学镜头时才建。
+    pub(crate) warp: Option<warp::Warp>,
 }
 
 pub(crate) const SOURCE: &str = concat!(
@@ -179,6 +182,7 @@ impl Post {
             adapted: false,
             measured: false,
             blur: None,
+            warp: None,
             layout,
         }
     }
@@ -202,6 +206,9 @@ impl Post {
         self.adapted = false;
         if let Some(b) = &mut self.blur {
             b.reset();
+        }
+        if let Some(w) = &mut self.warp {
+            w.reset();
         }
     }
 }

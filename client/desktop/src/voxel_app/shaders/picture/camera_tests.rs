@@ -87,7 +87,12 @@ fn five_baseline_tiers_keep_camera_neutral() {
     ] {
         let mut s = Settings::default();
         s.select_preset(tier);
-        let mapped = lens_settings(&s.shown_lens(), &s.camera, tier != ShaderTier::Basic);
+        let mapped = lens_settings(
+            &s.shown_lens(),
+            &s.camera,
+            &s.shown_optics(),
+            tier != ShaderTier::Basic,
+        );
         assert!(mapped.basic.camera.is_neutral());
         assert_eq!(mapped.basic.camera.cpl_uniform(), 0.0);
     }

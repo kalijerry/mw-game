@@ -16,6 +16,8 @@ pub enum Sub {
     Cinema,
     /// 物理相机曝光三角、测光与滤镜。
     Camera,
+    /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
+    Optics,
 }
 
 /// 分组还原的范围。
@@ -29,6 +31,8 @@ pub enum Group {
     Lens,
     /// 全部物理相机项。
     Camera,
+    /// 全部光学镜头预设项。
+    Optics,
 }
 
 /// 镜头控件。
@@ -54,6 +58,8 @@ pub enum Knob {
     Optics(LensItem),
     /// 物理相机控件。
     Camera(super::picture_camera::CameraKnob),
+    /// 光学镜头预设控件。
+    OpticsLens(super::picture_optics::OpticsKnob),
 }
 
 /// 子页控件与入口。
@@ -187,6 +193,7 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
         }
         Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::lock_key(c, s),
+        Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::lock_key(o, s),
         Pic::Apply | Pic::Undo if !state.dirty(s) => Some("picture.lock.clean"),
         _ => None,
     }

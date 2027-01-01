@@ -72,6 +72,7 @@ impl Renderer {
             .any()
             .then(|| self.lens_frame(frame, view, lens));
         let far = lens.far;
+        let window_format = self.stage.window_format();
         let stage = &mut self.stage;
         let t = &stage.targets;
         let finished = match &t.temporal {
@@ -184,6 +185,34 @@ impl Renderer {
             };
             self.lens.run(&mut gpu, inputs).light
         });
+        if settings.optical.warp_active() {
+            if post.warp.is_none() {
+                post.warp = Some(crate::post::warp::Warp::new(&s.device, window_format));
+            }
+            let staged = post.warp.as_mut().and_then(|warp| {
+                warp.fit(&s.device, s.size);
+                warp.staged_view().cloned()
+            });
+            if let Some(staged) = staged {
+                post.compose(&s.device, encoder, (color, &staged), light.as_ref());
+                if let Some(warp) = post.warp.as_mut() {
+                    warp.draw(
+                        &s.device,
+                        &s.queue,
+                        encoder,
+                        target,
+                        s.size,
+                        lens.fovy,
+                        [0., 0.],
+                        false,
+                        &settings.optical,
+                    );
+                }
+                return;
+            }
+        } else {
+            post.warp = None;
+        }
         post.compose(&s.device, encoder, (color, target), light.as_ref());
     }
 
