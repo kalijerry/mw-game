@@ -145,10 +145,9 @@ const PLANAR_CLUMP = 48.;
 
 // 沿 `dir` 离开 `start` 的光线走多远碰上东西。每个波面各找各的：只按平的水面猜一次的话，
 // 倒影的边会跟着平水面的边走，树干成了笔直的方条，不会被波纹打碎。
-fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart) -> f32 {
+fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart, far: vec3<f32>) -> f32 {
     let size = vec2<f32>(textureDimensions(planar_depth));
     let near = origin.near;
-    let far = planar_uv(k, start + dir * OPEN_SKY);
     if near.z <= 0. || far.z <= near.z { return OPEN_SKY; }
     // 整段反射射线都在平面倒影画面外时直接跳过步进。
     if any(min(near.xy, far.xy) >= vec2(1.)) || any(max(near.xy, far.xy) <= vec2(0.)) { return OPEN_SKY; }
@@ -160,16 +159,25 @@ fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart) -
     if at_foot < PLANAR_STRIDE { return foot; }
     var before = 0.;
     var found = OPEN_SKY;
-    for (var n = 1.; n <= steps; n += 1.) {
-        let s = n / steps;
-        let uv = mix(near.xy, far.xy, s);
-        if any(uv < vec2(0.)) || any(uv >= vec2(1.)) { break; }
-        found = planar_look(k, uv, start, dir);
-        // 在画面上走了 s 成时，实际走了多远。
+    // 相邻两步的取样位置只依赖投影，可以先一起读深度，再按从近到远的顺序判定。
+    // 最后一对若只剩一步，第二次读取复用第一步的坐标，不参与命中和回退。
+    for (var n = 1.; n <= steps; n += 2.) {
+        let s = vec2(n, min(n + 1., steps)) / steps;
+        let a = mix(near.xy, far.xy, s.x);
+        let b = mix(near.xy, far.xy, s.y);
+        if any(a < vec2(0.)) || any(a >= vec2(1.)) { break; }
+        // 第二步可能出界。读取前夹到图内，第一步没命中时再用原坐标判断是否越界。
+        let uv = clamp(vec4(a, b), vec4(0.), vec4(0.9999));
+        let da = textureLoad(planar_depth, vec2<i32>(uv.xy * size), k, 0);
+        let db = textureLoad(planar_depth, vec2<i32>(uv.zw * size), k, 0);
+        // 在画面上走了 s 成时，实际走了多远。走过的遮挡物背面仍不算命中。
         let gone = s * OPEN_SKY * near.z / (far.z - s * (far.z - near.z));
-        // 看见的东西在这一步之内。早就走过了的是从它背后经过，接着找。
-        if found > 0. && found <= gone && found >= before * 0.7 { return found; }
-        before = gone;
+        found = planar_depth_reach(k, uv.xy, da, start, dir);
+        if found > 0. && found <= gone.x && found >= before * 0.7 { return found; }
+        if n + 1. > steps || any(b < vec2(0.)) || any(b >= vec2(1.)) { break; }
+        found = planar_depth_reach(k, uv.zw, db, start, dir);
+        if found > 0. && found <= gone.y && found >= gone.x * 0.7 { return found; }
+        before = gone.y;
     }
     // 步子太大会漏：平的水面该映出的那样东西，落点对得上就还是它。
     if foot < OPEN_SKY {
@@ -205,8 +213,11 @@ fn gathered(d: vec3<f32>, still: vec3<f32>, far: f32) -> vec3<f32> {
 
 // 沿 `dir` 看到的倒影。
 fn planar_seen(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart) -> Mirrored {
-    let reach = planar_reach(k, start, dir, origin);
-    let at = planar_uv(k, start + dir * reach);
+    let far = planar_uv(k, start + dir * OPEN_SKY);
+    let reach = planar_reach(k, start, dir, origin, far);
+    // 没有命中时仍需天空落点的边缘权重，直接沿用步进前的投影。
+    var at = far;
+    if reach != OPEN_SKY { at = planar_uv(k, start + dir * reach); }
     if at.z <= 0. { return Mirrored(vec4(0.), 0., 0.); }
     let edge = min(at.xy, 1. - at.xy);
     let inside = smoothstep(0., 0.02, edge.x) * smoothstep(0., 0.02, edge.y);
