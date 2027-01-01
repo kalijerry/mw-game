@@ -5,6 +5,16 @@ use super::manifest::{FileRef, Manifest};
 use super::names;
 use super::store::verify;
 use crate::error::SaveError;
+use std::sync::OnceLock;
+
+type Scheduler = fn(usize, &(dyn Fn(usize) + Sync));
+static SCHEDULER: OnceLock<Scheduler> = OnceLock::new();
+
+/// 宿主启动时可登记一次只读校验批次的调度方法。未登记时顺序校验。
+/// 调度器在返回前调用各批次（下标从零开始），漏调的批次由存档层补齐。
+pub fn set_scan_scheduler(schedule: Scheduler) {
+    let _ = SCHEDULER.set(schedule);
+}
 
 /// 和提交撞上时最多重扫这么多次。
 const RESCANS: usize = 16;
@@ -124,38 +134,27 @@ fn check_batch(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
 
 /// 大存档有上万个小文件。把读取分成有界的连续批次，仍按清单顺序报告第一个错误。
 fn check_domains(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
-    use std::thread;
-
     const MIN_BATCH: usize = 256;
     if files.len() < 2 * MIN_BATCH {
         return check_batch(io, files);
     }
-    let Some(reader) = io.parallel_reader() else {
+    let (Some(schedule), Some(reader)) = (SCHEDULER.get(), io.parallel_reader()) else {
         return check_batch(io, files);
     };
-    let workers = thread::available_parallelism()
-        .map_or(1, usize::from)
-        .min(8)
-        .min(files.len() / MIN_BATCH);
-    let batch = files.len().div_ceil(workers);
-    thread::scope(|scope| {
-        let mut jobs = Vec::new();
-        let mut rest = files;
-        while rest.len() > batch {
-            let (part, tail) = rest.split_at(batch);
-            let job = thread::Builder::new()
-                .name("save-check".into())
-                .spawn_scoped(scope, move || check_batch(reader, part));
-            // 线程不足时剩下的文件都由当前线程校验。
-            let Ok(job) = job else { break };
-            jobs.push(job);
-            rest = tail;
+    let count = (files.len() / MIN_BATCH).min(8);
+    let batches: Vec<_> = files
+        .chunks(files.len().div_ceil(count))
+        .map(|part| (part, OnceLock::new()))
+        .collect();
+    schedule(batches.len(), &|i| {
+        if let Some((part, result)) = batches.get(i) {
+            let _ = result.get_or_init(|| check_batch(reader, part));
         }
-        let last = check_batch(reader, rest);
-        for job in jobs {
-            job.join()
-                .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
-        }
-        last
-    })
+    });
+    for (part, result) in batches {
+        result
+            .into_inner()
+            .unwrap_or_else(|| check_batch(reader, part))?;
+    }
+    Ok(())
 }

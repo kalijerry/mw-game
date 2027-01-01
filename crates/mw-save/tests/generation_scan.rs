@@ -59,6 +59,11 @@ fn generations() -> FaultIo {
 
 #[test]
 fn shared_files_checked_once_but_reopening_rechecks() {
+    // 故意重复调度最后一批，漏掉第一批。读档仍必须逐份校验，且只读一次。
+    mw_save::generation::set_scan_scheduler(|n, check| {
+        check(n - 1);
+        check(n - 1);
+    });
     let mut reads = Reads {
         io: generations(),
         domains: AtomicUsize::new(0),
