@@ -10,10 +10,10 @@ const AROUND: usize = 3;
 /// 水面占到这么多开始像海，到后一个数完全是海。六十格宽的河约占一半，还算河。
 const SHARE: [f32; 2] = [0.55, 0.75];
 /// 给着色器的一张方图，每格一个区块列，相机在正中。与 `water_planar.wgsl` 的 `SEA_MAP` 相同。
-const EDGE: usize = 64;
+pub(super) const EDGE: usize = 64;
 /// 每格要看两边各 AROUND 列。
-const SPAN: usize = 2 * AROUND + 1;
-const WIDE: usize = EDGE + 2 * AROUND;
+pub(super) const SPAN: usize = 2 * AROUND + 1;
+pub(super) const WIDE: usize = EDGE + 2 * AROUND;
 /// 最小的水塘波纹有多大，着色器里没列出高度的水也用它（`water_planar.wgsl` 里有同一个数）。
 pub(super) const STILL: f32 = 0.3;
 
@@ -88,12 +88,13 @@ pub(super) struct SeaMap {
     pub corner: [f32; 4],
     /// 每列有几成像海，再是第 1 到 3 种水色各占几成，都是 0 到 255。先横后竖。
     cells: [[[u8; 4]; EDGE]; EDGE],
+    rivers: [[u8; EDGE]; EDGE],
 }
 
 /// 相机周围的图，区块或相机所在的列变了才重算。
 pub(super) struct Seas {
     pub map: Box<SeaMap>,
-    made: Option<([i32; 2], u64)>,
+    made: Option<([i32; 2], u64, bool)>,
 }
 
 impl Seas {
@@ -104,16 +105,19 @@ impl Seas {
         }
     }
 
-    pub fn follow(&mut self, open: &Open, eye: [f32; 2]) {
+    pub fn follow(&mut self, open: &Open, eye: [f32; 2], channels: bool) -> bool {
         let half = EDGE as i32 / 2;
         let corner = eye.map(|v| (v / 16.).floor() as i32 - half);
-        if self.made == Some((corner, open.changes)) {
-            return;
+        if self.made == Some((corner, open.changes, channels)) {
+            return false;
         }
-        self.made = Some((corner, open.changes));
+        self.made = Some((corner, open.changes, channels));
         self.map.corner = [corner[0] as f32, corner[1] as f32, 0., 0.];
         // 先横后竖，都从小到大累加。不能用滑动窗口减去旧值，舍入差会改变水色。
         let mut rows = open.samples(corner);
+        if channels {
+            super::biomes::channels::fill(&rows, &mut self.map.rivers);
+        }
         for row in &mut rows {
             if row.iter().all(|p| p[0] == 0.) {
                 continue;
@@ -144,19 +148,17 @@ impl Seas {
                     .map(|v| (v * 255.).round() as u8);
             }
         }
+        true
     }
 }
 
 /// 加载了几列、水有多少、四种水色各有多少。
-type Sums = [f32; 6];
+pub(super) type Sums = [f32; 6];
 
 fn add(sum: &mut Sums, p: &Sums) {
-    sum[0] += p[0];
-    sum[1] += p[1];
-    sum[2] += p[2];
-    sum[3] += p[3];
-    sum[4] += p[4];
-    sum[5] += p[5];
+    for (total, value) in sum.iter_mut().zip(p) {
+        *total += value;
+    }
 }
 
 impl Open {
@@ -235,7 +237,7 @@ mod tests {
     /// 第 `at` 列有几成像海。
     fn sea(open: &Open, eye: [i32; 2], at: [i32; 2]) -> f32 {
         let mut seas = Seas::new();
-        seas.follow(open, eye.map(|v| v as f32 * 16. + 8.));
+        seas.follow(open, eye.map(|v| v as f32 * 16. + 8.), false);
         let [x, z] = [0, 1].map(|k| (at[k] - seas.map.corner[k] as i32) as usize);
         f32::from(seas.map.cells[z][x][0]) / 255.
     }
@@ -245,7 +247,7 @@ mod tests {
     fn tones_blend_over_several_chunks() {
         let ocean = loaded(12, [0, 0], |_, _| true);
         let mut seas = Seas::new();
-        seas.follow(&ocean, [8., 8.]);
+        seas.follow(&ocean, [8., 8.], false);
         let half = EDGE / 2;
         let share: Vec<u8> = (half - 5..half + 5)
             .map(|x| seas.map.cells[half][x][1])

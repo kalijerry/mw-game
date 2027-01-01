@@ -7,16 +7,19 @@
 mod camera;
 mod cinema;
 mod clouds;
+mod grade;
 mod lens;
 mod look;
 mod optics_lens;
 mod pack;
 mod quality;
 pub mod sample;
+mod water;
 
-pub use camera::{CameraPrefs, ExposureMode, MeterMode};
+pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
 pub use clouds::CloudPrefs;
+pub use grade::GradePrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
 pub use optics_lens::{
@@ -24,6 +27,8 @@ pub use optics_lens::{
 };
 pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
+
+pub use water::WaterPrefs;
 
 use super::{Settings, ShaderTier};
 
@@ -41,6 +46,7 @@ pub struct PictureSnapshot {
     clouds: CloudPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
+    water: WaterPrefs,
 }
 
 impl Settings {
@@ -107,6 +113,7 @@ impl Settings {
             clouds: self.clouds,
             optics: self.optics.clone(),
             look: self.look.clone(),
+            water: self.water,
         }
     }
 
@@ -123,6 +130,7 @@ impl Settings {
         self.clouds = saved.clouds;
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.water = saved.water;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

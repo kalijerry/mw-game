@@ -9,6 +9,7 @@ mod indirect_light;
 mod lamp_shadows;
 mod material_detail;
 mod shadows;
+mod voxel_range;
 mod voxel_reflection;
 mod water;
 
@@ -25,6 +26,8 @@ pub enum Item {
     Water,
     /// 材质凹凸和墙角暗处。
     MaterialDetail,
+    /// 体素网格近景范围和远距遮挡。
+    VoxelRange,
     /// 体素反射。
     VoxelReflection,
     /// 没分到阴影图的灯，用体素网格查遮挡。
@@ -71,11 +74,12 @@ pub struct Spec {
 
 impl Item {
     /// 全部，按固定顺序。
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Shadows,
         Self::CloudsFog,
         Self::Water,
         Self::MaterialDetail,
+        Self::VoxelRange,
         Self::VoxelReflection,
         Self::LampShadows,
         Self::IndirectLight,
@@ -90,6 +94,7 @@ impl Item {
             Self::CloudsFog => &clouds_fog::SPEC,
             Self::Water => &water::SPEC,
             Self::MaterialDetail => &material_detail::SPEC,
+            Self::VoxelRange => &voxel_range::SPEC,
             Self::VoxelReflection => &voxel_reflection::SPEC,
             Self::LampShadows => &lamp_shadows::SPEC,
             Self::IndirectLight => &indirect_light::SPEC,
@@ -130,7 +135,6 @@ const TOP_ONLY: [Level; 6] = [
     Level::Top,
 ];
 /// 仅第六档「影视」默认开启的预设（供 #7209–#7217 新效果使用）。
-#[allow(dead_code)]
 pub(super) const CINEMA_ONLY: [Level; 6] = [
     Level::Off,
     Level::Off,

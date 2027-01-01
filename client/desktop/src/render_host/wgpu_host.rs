@@ -175,9 +175,9 @@ impl RenderHost for WgpuHost {
     }
 
     fn sync_top_effects(&mut self, game: &VoxelGame) {
+        self.0.shutter_dimension(game.active_dimension().as_str());
         crate::top_effects::sync(&mut self.0, game);
     }
-
     fn upload_world_frame(&mut self, game: &mut VoxelGame, out: &mut FrameOutput) -> bool {
         crate::voxel_view::upload(&mut self.0, game, out)
     }

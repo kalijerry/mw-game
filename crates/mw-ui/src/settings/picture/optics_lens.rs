@@ -106,6 +106,9 @@ pub struct OpticalLensPrefs {
     pub design: OpticalDesign,
     pub coating: LensCoating,
     pub blades: u8,
+    pub roundness: f32,
+    pub rim: f32,
+    pub axial: f32,
     pub distortion_strength: f32,
     pub distortion_k1: f32,
     pub distortion_k2: f32,
@@ -124,6 +127,9 @@ impl Default for OpticalLensPrefs {
             design: OpticalDesign::AsphericPrime,
             coating: LensCoating::MultiNeutral,
             blades: 9,
+            roundness: 0.25,
+            rim: 0.,
+            axial: 0.,
             distortion_strength: 1.0,
             distortion_k1: 0.0,
             distortion_k2: 0.0,
@@ -151,6 +157,9 @@ impl OpticalLensPrefs {
             }
         };
         self.preset_id = self.preset_id.min(18);
+        self.roundness = finite(self.roundness, 0., 1., 0.25);
+        self.rim = finite(self.rim, -1., 1., 0.);
+        self.axial = finite(self.axial, 0., 1., 0.);
         self.blades = self.blades.clamp(5, 15);
         self.distortion_strength = finite(self.distortion_strength, 0.0, 2.0, 1.0);
         self.distortion_k1 = finite(self.distortion_k1, -0.6, 0.6, 0.0);

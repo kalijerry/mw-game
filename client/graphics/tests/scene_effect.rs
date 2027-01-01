@@ -144,6 +144,7 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
         ShaderPack::builtin_medium(),
         ShaderPack::builtin_high(),
         ShaderPack::builtin_top(),
+        ShaderPack::builtin_cinema(),
     ];
     for (i, pack) in packs.iter().enumerate() {
         for compat in [false, true] {
@@ -153,7 +154,7 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             r.enable_voxels(&TileSet::placeholder(4), pack)
                 .expect("着色器包");
             let (v, device) = r.voxels().expect("区块");
-            assert_eq!(v.tier(), pack.tier);
+            assert_eq!(v.tier(), pack.tier, "兼容模式 {compat}，{:?}", v.fallback());
             v.upload(device, &[ground()]);
             // 雾会盖住远景，自动曝光会让地面跟着远景变明暗；这里只比遮挡。
             v.effects = [Effects::EXPOSURE, Effects::BLOOM, Effects::SHAFTS]
@@ -172,7 +173,7 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             .expect("装上");
             let after = shot(&mut r, &name);
             let expected: &[_] = match pack.tier {
-                Tier::High | Tier::Top => &["prepare", "light", "draw", "record"],
+                Tier::High | Tier::Top | Tier::Cinema => &["prepare", "light", "draw", "record"],
                 _ => &["prepare", "draw", "record"],
             };
             assert_eq!(*seen.borrow(), expected);

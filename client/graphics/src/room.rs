@@ -1,5 +1,7 @@
 //! 换到基础档以上的光影之前先看显存够不够：按档位和窗口尺寸试着占一次再还掉。
 //! 它们的贴图有一大半到画的时候才建，那时才发现不够，程序只能退出。
+use crate::caps::{Item, Request};
+use crate::grid::GridRange;
 use crate::pipeline::DEPTH;
 use crate::targets::{MOTION, REACTIVE, WIDE};
 use crate::voxel::pack::Tier;
@@ -72,7 +74,8 @@ pub fn tier_bytes(tier: Tier, [w, h]: [u32; 2]) -> u64 {
         Tier::Baseline | Tier::Low | Tier::Medium => (lite_fixed(tier), 0),
         Tier::High | Tier::Top | Tier::Cinema => (FIXED, PROBES + BLAST),
     };
-    u64::from(w) * u64::from(h) * per_pixel(tier) + fixed + extra
+    let grid = GridRange::extra_bytes(Request::preset(tier).level(Item::VoxelRange));
+    u64::from(w) * u64::from(h) * per_pixel(tier) + fixed + extra + grid
 }
 
 impl Renderer {
@@ -81,7 +84,15 @@ impl Renderer {
     /// 有的驱动会把装不下的部分悄悄挪到内存里，那种情况查不出来，只会变慢。
     pub fn room_for_tier(&self, tier: Tier) -> Result<(), String> {
         let size = self.screen.size.map(|v| v.max(1));
-        trial(&self.screen.device, size, tier_bytes(tier, size))
+        let mut bytes = tier_bytes(tier, size);
+        if let Some(request) = self
+            .quality_request
+            .filter(|q| q.tier == tier && tier.layered())
+        {
+            let extra = |r: Request| GridRange::extra_bytes(r.level(Item::VoxelRange));
+            bytes = bytes - extra(Request::preset(tier)) + extra(request);
+        }
+        trial(&self.screen.device, size, bytes)
     }
 
     /// 已经按 `held` 个窗口像素占着显存时，长到现在的窗口还放不放得下。只试多出来的部分。

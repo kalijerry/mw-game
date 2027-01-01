@@ -1,0 +1,7 @@
+picture.name.voxel_range = Voxel range
+picture.desc.voxel_range = Near width / far radius in blocks. Off keeps the original grid. Only loaded chunks are traced. Larger ranges use more graphics memory.
+picture.range.low = 64/128
+picture.range.medium = 128/128
+picture.range.high = 128/256
+picture.range.top = 256/256
+picture.range.cinema = 256/512
