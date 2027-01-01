@@ -42,4 +42,27 @@ mod tests {
             assert!((0. ..1.).contains(&p.z), "{v} {p}");
         }
     }
+
+    /// 取样只读正 Z 面投影系数。朝向、接缝和深度都须与生成阴影图的六面矩阵一致。
+    #[test]
+    fn shared_projection_matches_faces_at_edges_and_corners() {
+        let faces = projections();
+        let z = faces[4];
+        for (i, face) in faces.iter().enumerate() {
+            let sign = if i % 2 == 0 { 1. } else { -1. };
+            for x in [-1., -0.25, 0., 1.] {
+                for y in [-1., 0., 0.5, 1.] {
+                    for depth in [NEAR, 1., 8., FAR] {
+                        let v = match i / 2 {
+                            0 => Vec3::new(sign, y, -sign * x),
+                            1 => Vec3::new(y, sign, sign * x),
+                            _ => Vec3::new(sign * x, y, sign),
+                        } * depth;
+                        let expected = z.project_point3(Vec3::new(x, y, 1.) * depth);
+                        assert!(face.project_point3(v).abs_diff_eq(expected, 1e-6));
+                    }
+                }
+            }
+        }
+    }
 }

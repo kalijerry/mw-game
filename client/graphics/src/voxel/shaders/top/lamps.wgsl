@@ -44,8 +44,13 @@ fn lamp_face(v: vec3<f32>) -> u32 {
 
 // 从灯看过去，`v` 方向上落在图的哪里、多深。
 fn lamp_place(v: vec3<f32>, face: u32) -> vec3<f32> {
-    let c = near.faces[face] * vec4(v, 1.);
-    let p = c.xyz / c.w;
+    // 六面共用同一透视，先转到正 Z 面。左右面以 Y 为上，顶底面以 X 为上。
+    // 矩阵只取固定列，保持深度偏置和灯影图完全相同。
+    let sign_axis = select(1., -1., (face & 1u) != 0u);
+    let xy = select(select(v.xy, v.zx, face < 4u), vec2(-v.z, v.y), face < 2u);
+    let ahead = sign_axis * select(select(v.z, v.y, face < 4u), v.x, face < 2u);
+    let proj = near.faces[4];
+    let p = vec3(xy.x * sign_axis * proj[0].x, xy.y * proj[1].y, ahead * proj[2].z + proj[3].z) / ahead;
     return vec3(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5, p.z);
 }
 
