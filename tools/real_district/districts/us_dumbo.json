@@ -1,0 +1,39 @@
+{
+  "center": [
+    40.7033,
+    -73.9895
+  ],
+  "elevated": true,
+  "files": [
+    {
+      "file": "14-4824-6160.pbf",
+      "sha256": "5843477ca46fd9717954dd7b4ad9e1e9a3205a322cd54b40c1b8ea94b09bd527",
+      "size": 537755,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/4824/6160.pbf"
+    },
+    {
+      "file": "13-2412-3080.png",
+      "sha256": "d31f0b439aeed1b0632370f75e16c7871a807dcf8831d6ce6bef1115173c6d56",
+      "size": 85811,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2412/3080.png"
+    }
+  ],
+  "gain": 0.42,
+  "name": "纽约丹波街区",
+  "reserve": {
+    "plot-00025": [
+      119.086,
+      12.138
+    ],
+    "plot-00026": [
+      80.827,
+      28.241
+    ],
+    "plot-00037": [
+      103.679,
+      28.598
+    ]
+  },
+  "schema": 1,
+  "slug": "us_dumbo"
+}
