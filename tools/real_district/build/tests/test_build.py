@@ -49,6 +49,12 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cache.restore(path, new, {"-1_0": "wrong"})
 
+    def test_emitter_round_trip(self):
+        # 线路也带 light 后缀，只有实际的灯块提供夜间光照。
+        with patch("subprocess.check_output", return_value=b"rev\n1 4 0 base:vault_crystal_lamp\n"):
+            out = native.snapshot("bridge", "world", [1, 4, 0, 1, 4, 0])
+        self.assertEqual(out["blocks"], [[1, 4, 0, "light"]])
+
     def test_export(self):
         with patch("subprocess.check_output", return_value=b"rev\n-1 4 0 base:glass\n"):
             out = native.snapshot("bridge", "world", [-1, 4, 0, -1, 4, 0])

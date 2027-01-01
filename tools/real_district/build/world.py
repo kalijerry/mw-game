@@ -5,7 +5,7 @@ HEIGHT = 384
 PALETTE = {
     'air': 'air', 'bedrock': 'bedrock', 'stone': 'stone', 'soil': 'dirt', 'grass': 'grass', 'leaves': 'leaves',
     'asphalt': 'concrete_gray', 'pavement': 'deco_stone_brick', 'metal': 'iron_block',
-    'wood': 'planks', 'glass': 'glass', 'light': 'vault_line_light', 'brick': 'ruin_brick',
+    'wood': 'planks', 'glass': 'glass', 'light': 'vault_crystal_lamp', 'brick': 'ruin_brick',
     'concrete': 'concrete_light_gray', 'gray': 'vault_slate', 'slab': 'plank_slab',
     'stair_n': 'plank_stairs', 'stair_e': 'plank_stairs:east',
     'stair_s': 'plank_stairs:south', 'stair_w': 'plank_stairs:west',
