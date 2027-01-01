@@ -3,6 +3,7 @@
 use super::layout::{label, Geometry};
 use super::picture::{lock_key, note_key};
 use super::picture_cells::name;
+use super::picture_effective::value_text;
 use super::picture_grade::wheel;
 use super::picture_values::{choices, knob_value, range};
 use super::sections::EffectBadge;
@@ -15,30 +16,6 @@ use crate::widgets::{
     draw_button, draw_focus_ring, draw_segmented, segment_rects, slider_with_ticks, ButtonOptions,
     ButtonState, ButtonVariant, SegmentedState,
 };
-
-fn value_text(pic: Pic, s: &Settings) -> String {
-    if let Some((labels, sel)) = choices(pic, s) {
-        return tr(labels[sel]);
-    }
-    let Pic::Knob(k) = pic else {
-        return String::new();
-    };
-    let v = knob_value(k, s);
-    match k {
-        Knob::Exposure => format!("{v:+.2} EV"),
-        Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
-        Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
-        Knob::Camera(c) => super::picture_camera::value_text(c, s),
-        Knob::Clouds(l) => super::picture_clouds::value_text(l, s),
-        Knob::Grade(g) => g.format(v),
-        Knob::Look(l) => super::picture_look::value_text(l, s),
-        Knob::Materials(l) => super::picture_materials::value_text(l, s),
-        Knob::Tape(t) => super::picture_analog::value_text(t, s),
-        Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
-        Knob::Sky(k) => k.text(v),
-        _ => format!("{}%", (v * 100.0).round()),
-    }
-}
 
 /// 设置项标题；画质有单项改动时在档位后标出「自定义」。
 pub(super) fn field_title(f: Field, s: &Settings) -> String {
@@ -64,7 +41,7 @@ pub(super) fn reset_notice(s: &Settings) -> String {
 fn is_button(pic: Pic) -> bool {
     matches!(
         pic,
-        Pic::Open(_) | Pic::Back | Pic::Apply | Pic::Undo | Pic::Reset(_)
+        Pic::Compare | Pic::Open(_) | Pic::Back | Pic::Apply | Pic::Undo | Pic::Reset(_)
     )
 }
 
@@ -76,7 +53,13 @@ impl SettingsPage {
         at: (f32, f32),
         s: &mut Settings,
     ) -> Outcome {
-        let changed = if is_button(pic) {
+        let changed = if pic == Pic::Tabs {
+            let rects = segment_rects(Self::segmented_rect(cell), 4);
+            if let Some(n) = rects.iter().position(|r| r.contains(at.0, at.1)) {
+                self.run_pic(pic, n as isize - self.picture.section as isize, s);
+            }
+            false
+        } else if is_button(pic) {
             self.run_pic(pic, 1, s)
         } else if let Some((labels, _)) = choices(pic, s) {
             let rects = segment_rects(Self::segmented_rect(cell), labels.len());
@@ -207,14 +190,18 @@ impl SettingsPage {
             tokens.text_primary
         };
         // 改过的项在名字后写出调整前的值，供对照。
-        let title = match self.picture.before(s) {
-            Some(old) if value_text(pic, &old) != value_text(pic, s) => tr_args(
+        let title = match self.picture.before() {
+            Some(old) if value_text(pic, old) != value_text(pic, s) => tr_args(
                 "picture.was",
-                &[("name", &title), ("value", &value_text(pic, &old))],
+                &[("name", &title), ("value", &value_text(pic, old))],
             ),
             _ => title,
         };
-        let segmented = choices(pic, s);
+        let segmented = if pic == Pic::Tabs {
+            Some((picture_cinema::PAGES, self.picture.section))
+        } else {
+            choices(pic, s)
+        };
         let (size, width) = match segmented {
             Some(_) => (FONT_CAPTION, r.w - 12.0),
             None => (FONT_BODY, r.w * 0.66),
@@ -277,6 +264,7 @@ impl SettingsPage {
         s: &Settings,
     ) -> (String, Option<EffectBadge>, bool) {
         let desc = tr(&format!("picture.desc.{}", name(pic)));
+        let desc = picture_effective::description(&self.picture, pic, s, desc);
         let lock = lock_key(&self.picture, pic, s);
         let status = match lock {
             Some(key) => tr(key),

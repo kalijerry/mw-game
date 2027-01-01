@@ -36,7 +36,9 @@ fn open_grade() -> Menu {
     menu.page = Page::Settings;
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
-    press(&mut menu, Key::Down, 7);
+    press(&mut menu, Key::Down, 1);
+    press(&mut menu, Key::Right, 2);
+    press(&mut menu, Key::Down, 4);
     click(&mut menu, "open_grade", 240., 4.);
     menu
 }

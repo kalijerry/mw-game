@@ -24,6 +24,7 @@ mod picture_camera;
 mod picture_cells;
 mod picture_cinema;
 mod picture_clouds;
+mod picture_effective;
 mod picture_grade;
 mod picture_look;
 mod picture_materials;
@@ -162,6 +163,15 @@ impl SettingsPage {
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
         let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        if let Some(sub) = self.picture.sub {
+            if sub == Sub::Cinema {
+                out.retain(|e| match e {
+                    Entry::Cell(c) => picture_cinema::visible(*c, self.picture.section),
+                    _ => true,
+                });
+            }
+            out.push(Entry::Cell(Cell::Pic(Pic::Compare)));
+        }
         if is_audio_tab(self.tab) {
             out.push(Entry::Device(None));
             for name in &self.audio_devices {
