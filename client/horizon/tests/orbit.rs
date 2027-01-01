@@ -175,7 +175,10 @@ fn overscan_keeps_the_edge_and_cruise_skips_unit_steps() {
     let narrow = plan_with(v, 3584, coverage);
     coverage.overscan = 1.5;
     let wide = plan_with(v, 3584, coverage);
-    assert!(step(&wide, [90_000, 0]) < step(&narrow, [90_000, 0]));
+    // 35 度半视角在十万格高度覆盖至 70021 格，外扩后覆盖至 105031。
+    // 取起点 98304 的独立瓦片，避免跨过原视锥边缘的同一父页同时细化两个样点。
+    assert_eq!(step(&narrow, [100_000, 0]), 1024);
+    assert_eq!(step(&wide, [100_000, 0]), 512);
 
     v.height = 5.;
     v.size = [64, 4096];
