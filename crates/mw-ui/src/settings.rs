@@ -50,20 +50,10 @@ pub use sim_distance::{
 };
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
-use io::{default_one, default_true};
+use io::{default_locale, default_one, default_true};
+pub use io::{HEAVY_VIEW_CHUNKS, MAX_THREADS, MAX_VIEW_CHUNKS};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-fn default_locale() -> String {
-    crate::i18n::DEFAULT_LOCALE.to_owned()
-}
-
-/// 视距和细节距离的上限（区块）。
-pub const MAX_VIEW_CHUNKS: u32 = 64;
-/// 视距超过它时，设置页提示内存和加载代价。
-pub const HEAVY_VIEW_CHUNKS: u32 = 32;
-/// 配置里线程数的上限，只挡住明显写错的值。
-pub const MAX_THREADS: u32 = 1024;
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

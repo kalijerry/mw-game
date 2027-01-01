@@ -72,7 +72,6 @@ pub(super) struct LampMaps {
     faces: Buffer,
     face_group: BindGroup,
     pub(super) lamps: Buffer,
-    control: [f32; 4],
     pub(super) whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
@@ -82,6 +81,7 @@ pub(super) struct LampMaps {
     order: NearFar,
     plan: BatchPlan,
     scratch: select::Scratch,
+    control: [f32; 4],
 }
 
 impl LampMaps {

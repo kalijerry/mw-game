@@ -1,12 +1,20 @@
 //! 设置的范围收敛与 JSON 序列化/反序列化（从 `settings.rs` 拆出以控制单文件规模）。
 
 use super::picture::BUILTIN_PACK;
-use super::{
-    default_locale, default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS, MAX_THREADS,
-    MAX_VIEW_CHUNKS,
-};
+use super::{default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+
+pub(super) fn default_locale() -> String {
+    crate::i18n::DEFAULT_LOCALE.to_owned()
+}
+
+/// 视距和细节距离的上限（区块）。
+pub const MAX_VIEW_CHUNKS: u32 = 64;
+/// 视距超过它时，设置页提示内存和加载代价。
+pub const HEAVY_VIEW_CHUNKS: u32 = 32;
+/// 配置里线程数的上限，只挡住明显写错的值。
+pub const MAX_THREADS: u32 = 1024;
 
 pub(super) fn default_true() -> bool {
     true
