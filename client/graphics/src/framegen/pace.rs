@@ -1,4 +1,5 @@
 //! 什么时候值得生成、生成帧隔多久送出。只看真实帧到达的时刻，不碰显卡，也不等待。
+mod forecast;
 mod recovery;
 #[cfg(test)]
 mod scenarios;
@@ -29,6 +30,8 @@ const EARLY: f64 = 0.0002;
 pub struct Pace {
     last: Option<Instant>,
     gaps: VecDeque<f64>,
+    period: Option<f64>,
+    scene: [f32; ENOUGH],
     recovery: Recovery,
     pub mode: Mode,
     /// 每秒最多能显示多少帧（垂直同步下是屏幕刷新率），`None` 不限。
@@ -77,8 +80,12 @@ impl Pace {
                 }
                 self.gaps.push_back(gap.as_secs_f64());
             }
-            _ => self.gaps.clear(),
+            _ => {
+                self.gaps.clear();
+                self.scene = [f32::NAN; ENOUGH];
+            }
         }
+        self.period = forecast::period(&self.gaps);
     }
 
     fn judge(&mut self, now: Instant, mean: f64, spare: f64) -> State {
@@ -118,16 +125,10 @@ impl Pace {
         self.gaps.iter().sum::<f64>() / self.gaps.len().max(1) as f64
     }
 
-    /// 真实帧送出后隔多久送生成帧。间隔不稳时略微提前，免得挤到下一张真实帧。
+    /// 真实帧就绪后到半帧的等待时间。只在呈现侧扣除提前量，运动仍瞄准名义时刻。
     pub fn half(&self) -> Option<Duration> {
-        if self.gaps.len() < ENOUGH {
-            return None;
-        }
-        let mean = self.mean();
-        let spread = self.gaps.iter().map(|g| (g - mean).powi(2)).sum::<f64>();
-        let spread = (spread / self.gaps.len() as f64).sqrt();
-        let half = mean / 2. - spread * 0.1 - EARLY;
-        Some(Duration::from_secs_f64(half.max(0.)))
+        let half = self.period? * 0.5;
+        Some(Duration::from_secs_f64(half - EARLY.min(half * 0.5)))
     }
 }
 
