@@ -2,6 +2,7 @@
 
 use super::pending::Pending;
 use super::writer::Snapshot;
+use crate::city::{self, CitySource};
 use crate::codec::decode_chunk;
 use crate::error::SaveError;
 use crate::generation::{FileRef, SaveIo};
@@ -20,6 +21,7 @@ pub struct RegionReader {
     snap: Snapshot,
     io: Box<dyn SaveIo + Send + Sync>,
     cache: Mutex<BTreeMap<String, Arc<Entries>>>,
+    city: Option<Arc<CitySource>>,
 }
 
 fn chain_key(base: &FileRef, deltas: &[FileRef]) -> String {
@@ -38,7 +40,13 @@ impl RegionReader {
             snap,
             io,
             cache: Mutex::new(BTreeMap::new()),
+            city: None,
         }
+    }
+
+    pub(crate) fn with_city(mut self, city: Option<Arc<CitySource>>) -> Self {
+        self.city = city;
+        self
     }
 
     fn entries(&self, r: [Coord; 3]) -> Result<Option<Arc<Entries>>, SaveError> {
@@ -171,18 +179,16 @@ impl RegionReader {
         f.map(|f| self.read_ref(&f)).transpose()
     }
 
-    /// 读一个区块：待提交表优先，其次最新已提交一代；都没有返回 `None`。
+    /// 读一个区块：待提交表、已提交一代、城市配方按顺序查询。
     pub fn read_chunk(&self, pos: ChunkPos, remap: &IdRemap) -> Result<Option<Chunk>, SaveError> {
         if let Some(c) = self.pending.get(pos) {
             return Ok(Some((*c).clone()));
         }
-        let Some(entries) = self.entries(region::region_of(pos))? else {
-            return Ok(None);
-        };
-        entries
-            .get(&pos)
-            .map(|b| decode_chunk(b, remap))
-            .transpose()
+        let entries = self.entries(region::region_of(pos))?;
+        match entries.as_ref().and_then(|entries| entries.get(&pos)) {
+            Some(bytes) => decode_chunk(bytes, remap).map(Some),
+            None => city::get(self.city.as_ref(), pos),
+        }
     }
 }
 
@@ -208,6 +214,14 @@ impl<S: ChunkSource> ChunkSource for BackgroundSource<S> {
     fn generate(&self, pos: ChunkPos) -> Chunk {
         match self.reader.read_chunk(pos, &self.remap) {
             Ok(Some(c)) => c,
+            _ if self
+                .reader
+                .city
+                .as_ref()
+                .is_some_and(|city| city.covers(pos)) =>
+            {
+                Chunk::default()
+            }
             _ => self.generator.generate(pos),
         }
     }

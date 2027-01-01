@@ -53,7 +53,7 @@ impl DirStore {
         let mut store = GenStore::open(DirIo::new(dir)?)?;
         let mut meta = meta;
         meta.names = NameTable::default();
-        let mut out = Self::new(dir.to_path_buf(), registry, meta);
+        let mut out = Self::new(dir.to_path_buf(), registry, meta)?;
         out.remap = out.meta.names.remap_to(registry);
         let text = out.meta().to_text();
         let mut tx = store.begin_commit();
@@ -86,7 +86,7 @@ impl DirStore {
         let text =
             String::from_utf8(bytes).map_err(|_| SaveError::Corrupt("元数据不是文本".into()))?;
         let meta = WorldMeta::from_text(&text)?;
-        let mut out = Self::new(dir.to_path_buf(), registry, meta);
+        let mut out = Self::new(dir.to_path_buf(), registry, meta)?;
         out.problems.extend(store.problems().iter().cloned());
         out.gens = Some(Gens {
             store,
@@ -278,6 +278,7 @@ impl DirStore {
             bg: None,
             readonly: false,
             dimx: Default::default(),
+            city: self.city.clone(),
         })
     }
 }

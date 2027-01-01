@@ -113,18 +113,44 @@ fn write_box(
     Ok(())
 }
 
-fn upper_region_index(dir: &Path, generational: bool) -> Result<Vec<[Coord; 3]>> {
+fn upper_region_index(
+    dir: &Path,
+    generational: bool,
+    city: Option<Bounds>,
+) -> Result<Vec<[Coord; 3]>> {
+    let mut regions = Vec::new();
     if generational {
         let save = GenStore::open(DirIo::open_readonly(dir)?)?;
         let manifest = save.manifest().context("存档缺少清单")?;
-        let mut regions = Vec::new();
         regions.try_reserve_exact(manifest.regions.len())?;
         regions.extend(manifest.regions.keys().copied());
-        return Ok(regions);
+        if city.is_none() {
+            return Ok(regions);
+        }
     }
-    let mut regions = Vec::new();
+    let region_range = |chunks: std::ops::RangeInclusive<Coord>| {
+        chunks.start().div_euclid(REGION_COLUMNS)..=chunks.end().div_euclid(REGION_COLUMNS)
+    };
+    let city_ranges = city.map(|b| [region_range(b.x_chunks()), region_range(b.z_chunks())]);
+    let mut city_count = 0;
     for entry in std::fs::read_dir(dir)? {
         let name = entry?.file_name();
+        if let Some(([x, z], [xs, zs])) = name
+            .to_str()
+            .and_then(mw_save::city::region_coords)
+            .zip(city_ranges.as_ref())
+        {
+            if xs.contains(&x) && zs.contains(&z) {
+                city_count += 1;
+                let layers = (mw_save::city::HEIGHT as Coord).div_euclid(16 * REGION_COLUMNS);
+                regions.try_reserve(layers as usize)?;
+                regions.extend((0..layers).map(|y| [x, y, z]));
+            }
+            continue;
+        }
+        if generational {
+            continue;
+        }
         let Some(body) = name
             .to_str()
             .and_then(|s| s.strip_prefix("r."))
@@ -140,6 +166,11 @@ fn upper_region_index(dir: &Path, generational: bool) -> Result<Vec<[Coord; 3]>>
                 regions.push([x, y, z]);
             }
         }
+    }
+    if let Some([xs, zs]) = city_ranges {
+        let count =
+            |r: std::ops::RangeInclusive<Coord>| u128::from(r.end().abs_diff(*r.start())) + 1;
+        ensure!(city_count == count(xs) * count(zs), "城市配方区域缺失");
     }
     Ok(regions)
 }
@@ -164,7 +195,11 @@ pub(super) fn run(dir: &Path, boxes: &mut impl BufRead, batch: bool) -> Result<(
         let area = u128::from(cx1.abs_diff(cx0) + 1) * u128::from(cz1.abs_diff(cz0) + 1);
         let regions = if cy0 > 4 && area > 1024 {
             if upper.is_none() {
-                upper = Some(upper_region_index(dir, store.is_generational())?);
+                let city = meta
+                    .records
+                    .contains_key(mw_save::city::VERSION_KEY)
+                    .then_some(bounds);
+                upper = Some(upper_region_index(dir, store.is_generational(), city)?);
             }
             upper.as_deref()
         } else {

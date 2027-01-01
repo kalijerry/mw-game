@@ -101,7 +101,9 @@ impl Frozen {
         for file in files(dir)? {
             let src = dir.join(&file);
             let dst = job.temp.join(&file);
-            if generational && crate::generation::is_managed(&file) {
+            if (generational && crate::generation::is_managed(&file))
+                || crate::city::region_coords(&file).is_some()
+            {
                 if link(&src, &dst).is_ok() {
                     continue;
                 }

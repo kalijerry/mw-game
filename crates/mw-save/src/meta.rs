@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 /// 本程序写出的存档格式版本。坐标换成 64 位时各文件的字节格式一起变，升到 4（2、3 是多代布局的占位文件用掉的）。
 pub const FORMAT_VERSION: u32 = 4;
+const CITY_FORMAT_VERSION: u32 = 5;
 const MAGIC: &str = "mw-world-save";
 
 /// 世界元数据：种子、方块名称表、出生点和调用方记录。`to_text` / `from_text` 读写纯文本格式。
@@ -48,7 +49,12 @@ fn unescape(s: &str) -> String {
 impl WorldMeta {
     /// 写成纯文本，首行为文件头（含 [`FORMAT_VERSION`]）。
     pub fn to_text(&self) -> String {
-        let mut s = format!("{MAGIC} {FORMAT_VERSION}\nseed {}\n", self.seed);
+        let version = if self.records.contains_key(crate::city::VERSION_KEY) {
+            CITY_FORMAT_VERSION
+        } else {
+            FORMAT_VERSION
+        };
+        let mut s = format!("{MAGIC} {version}\nseed {}\n", self.seed);
         if let Some([x, y, z]) = self.spawn {
             s += &format!("spawn {x} {y} {z}\n");
         }
@@ -76,7 +82,7 @@ impl WorldMeta {
         if version == 0 {
             return Err(bad("版本无效"));
         }
-        if version != FORMAT_VERSION {
+        if version != FORMAT_VERSION && version != CITY_FORMAT_VERSION {
             return Err(SaveError::Version(version));
         }
         let mut meta = WorldMeta::default();
@@ -106,6 +112,10 @@ impl WorldMeta {
                 }
                 _ => {}
             }
+        }
+        let city = meta.records.contains_key(crate::city::VERSION_KEY);
+        if (version == CITY_FORMAT_VERSION) != city {
+            return Err(SaveError::Version(version));
         }
         meta.seed = seed.ok_or_else(|| bad("缺少种子"))?;
         Ok(meta)

@@ -73,7 +73,12 @@ pub(crate) fn copy_dir_files(
         if managed && only.is_some_and(|o| !o.contains(&name)) {
             continue;
         }
-        crate::backup_link::place(&src.join(&name), &dst.join(name), link && managed)?;
+        let immutable = crate::city::region_coords(&name).is_some();
+        crate::backup_link::place(
+            &src.join(&name),
+            &dst.join(name),
+            immutable || link && managed,
+        )?;
     }
     Ok(())
 }
@@ -273,6 +278,10 @@ pub fn restore_backup(
     }
     names.sort_by_key(|n| n == "world.txt");
     for name in names {
+        if crate::city::region_coords(&name).is_some() {
+            crate::backup_link::place(&src_dir.join(&name), &world_dir.join(&name), true)?;
+            continue;
+        }
         let bytes = fs::read(src_dir.join(&name))?;
         write_atomic(&world_dir.join(&name), &bytes)?;
     }

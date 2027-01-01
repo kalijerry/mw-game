@@ -9,6 +9,10 @@ use mw_world::{BlockId, BlockPos, Chunk, ChunkPos};
 use std::borrow::Cow;
 
 impl ChunkStore for DirStore {
+    fn owns_base(&self, pos: ChunkPos) -> bool {
+        self.dim_scope().is_none() && self.city.as_ref().is_some_and(|city| city.covers(pos))
+    }
+
     fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
         if let Some(d) = self.dim_scope() {
             return self.dim_get(&d, pos);
@@ -22,7 +26,7 @@ impl ChunkStore for DirStore {
             Some(bytes) => decode_chunk(bytes, &remap).map(Some).inspect_err(|e| {
                 self.problems.push(format!("区块 {pos:?}：{e}"));
             }),
-            None => Ok(None),
+            None => crate::city::get(self.city.as_ref(), pos),
         }
     }
 
@@ -95,18 +99,16 @@ impl DirStore {
         if self.bg.is_some() {
             return self.bg_get(pos);
         }
-        let Some(entries) = self.checked_region(region::region_of(pos))? else {
-            return Ok(None);
-        };
-        entries
-            .get(&pos)
-            .map(|b| decode_chunk(b, &self.remap))
-            .transpose()
+        let entries = self.checked_region(region::region_of(pos))?;
+        match entries.as_ref().and_then(|entries| entries.get(&pos)) {
+            Some(bytes) => decode_chunk(bytes, &self.remap).map(Some),
+            None => crate::city::get(self.city.as_ref(), pos),
+        }
     }
 
     /// 只读查询指定格子，保留输入顺序和重复坐标。缺少区域或区块时返回对应的
     /// `None`，已存的空气格返回 `Some(AIR)`。校验规则与 [`Self::read_checked`] 一致。
-    /// 每个涉及的区域和区块最多解码一次，不生成地形，也不增加区域缓存。
+    /// 每个涉及的区域和区块最多解码一次，不运行默认地形生成器。
     pub fn read_saved_cells(
         &self,
         positions: &[BlockPos],
@@ -118,17 +120,23 @@ impl DirStore {
             .collect();
         order.sort_unstable_by_key(|&(c, _)| (region::region_of(c), c));
         let mut result = vec![None; positions.len()];
+        let city = self
+            .dim_scope()
+            .is_none()
+            .then_some(self.city.as_ref())
+            .flatten();
         for group in order.chunk_by(|a, b| region::region_of(a.0) == region::region_of(b.0)) {
-            let Some(entries) = self.checked_region(region::region_of(group[0].0))? else {
-                continue;
-            };
+            let entries = self.checked_region(region::region_of(group[0].0))?;
             for cells in group.chunk_by(|a, b| a.0 == b.0) {
-                let Some(bytes) = entries.get(&cells[0].0) else {
-                    continue;
+                let pos = cells[0].0;
+                let chunk = match entries.as_ref().and_then(|entries| entries.get(&pos)) {
+                    Some(bytes) => Some(decode_chunk(bytes, &self.remap)?),
+                    None => crate::city::get(city, pos)?,
                 };
-                let chunk = decode_chunk(bytes, &self.remap)?;
-                for &(_, i) in cells {
-                    result[i] = Some(chunk.get(positions[i].local()));
+                if let Some(chunk) = chunk {
+                    for &(_, i) in cells {
+                        result[i] = Some(chunk.get(positions[i].local()));
+                    }
                 }
             }
         }

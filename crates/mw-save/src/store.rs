@@ -1,5 +1,6 @@
 //! 区块存储接口与目录存档实现。
 
+use crate::city::CitySource;
 use crate::error::SaveError;
 use crate::meta::WorldMeta;
 use crate::region::{self, Entries, RegionPos};
@@ -8,12 +9,17 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 mod commit_batch;
 
 /// 改过的区块的存放处。实现可以换成数据库、网络等，调用方只依赖这个接口。
 pub trait ChunkStore {
     /// 读一个区块。从没存过返回 `None`。
     fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError>;
+    /// 该区块由存档自带底图提供，读错时不可混用默认生成器。
+    fn owns_base(&self, _pos: ChunkPos) -> bool {
+        false
+    }
     /// 写一个区块。立刻能被 `get` 读到，落盘由 [`ChunkStore::flush`] 完成。
     fn put(&mut self, pos: ChunkPos, chunk: &Chunk);
     /// 把还没落盘的区块写到存储里。
@@ -46,6 +52,7 @@ pub struct DirStore {
     pub(crate) readonly: bool,
     /// 非主维度的缓存、声明与当前作用域。
     pub(crate) dimx: crate::dimscope::DimState,
+    pub(crate) city: Option<Arc<CitySource>>,
 }
 
 impl DirStore {
@@ -70,7 +77,7 @@ impl DirStore {
             return Err(SaveError::Corrupt("目录里已有存档".into()));
         }
         meta.names = NameTable::default();
-        let mut store = Self::new(dir, registry, meta);
+        let mut store = Self::new(dir, registry, meta)?;
         // 新建存档没有旧区域文件，之后写入的区块都按新表编码；避免同会话驱逐后重载全变空气。
         store.remap = store.meta.names.remap_to(registry);
         store.persist_meta()?;
@@ -100,12 +107,17 @@ impl DirStore {
             return Self::open_generational(&dir, registry, readonly);
         }
         let meta = WorldMeta::from_text(&text)?;
-        let mut store = Self::new(dir, registry, meta);
+        let mut store = Self::new(dir, registry, meta)?;
         store.readonly = readonly;
         Ok(store)
     }
 
-    pub(crate) fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
+    pub(crate) fn new(
+        dir: PathBuf,
+        registry: &dyn BlockRegistry,
+        mut meta: WorldMeta,
+    ) -> Result<Self, SaveError> {
+        let city = CitySource::open(&dir, &meta, registry)?;
         let remap = meta.names.remap_to(registry);
         let mut table: Vec<String> = meta.names.names().to_vec();
         // 两千多种方块逐个线性找会要几毫秒，联机时每载入一块地形都要付一次。
@@ -125,7 +137,7 @@ impl DirStore {
             })
             .collect();
         meta.names = NameTable::from_names(table);
-        DirStore {
+        Ok(DirStore {
             dir,
             meta,
             remap,
@@ -140,7 +152,8 @@ impl DirStore {
             bg: None,
             readonly: false,
             dimx: Default::default(),
-        }
+            city,
+        })
     }
 
     /// 存档目录。

@@ -18,7 +18,7 @@ impl DirStore {
         if !self.dirty.is_empty() || self.dim_dirty() {
             return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
         }
-        let mut out = Self::new(dir.into(), registry, self.meta.clone());
+        let mut out = Self::new(dir.into(), registry, self.meta.clone())?;
         let created = !out.dir.try_exists()?;
         if !created && out.dir.join("world.txt").try_exists()? {
             return Err(SaveError::Corrupt("目录里已有存档".into()));
@@ -26,11 +26,25 @@ impl DirStore {
         if created {
             fs::create_dir_all(&out.dir)?;
         }
-        let copied = if self.gens.is_some() {
-            self.fork_generational(&mut out)
-        } else {
-            self.copy_terrain(&out)
-        };
+        let copied = (|| {
+            if self.city.is_some() {
+                for file in crate::backup_link::files(&self.dir)? {
+                    let immutable = crate::city::region_coords(&file).is_some();
+                    if immutable || file == "city.horizon" {
+                        let dst = out.dir.join(&file);
+                        if crate::backup::path_occupied(&dst)? {
+                            return Err(SaveError::Corrupt(format!("区域文件无法另存 {file}")));
+                        }
+                        crate::backup_link::place(&self.dir.join(&file), &dst, immutable)?;
+                    }
+                }
+            }
+            if self.gens.is_some() {
+                self.fork_generational(&mut out)
+            } else {
+                self.copy_terrain(&out)
+            }
+        })();
         if let Err(e) = copied {
             if created {
                 let _ = fs::remove_dir_all(&out.dir);

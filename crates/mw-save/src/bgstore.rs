@@ -46,7 +46,9 @@ impl DirStore {
         }
         let unpin = Arc::new(AtomicBool::new(false));
         let saver = Saver::with_unpin(store, Arc::clone(&unpin));
-        let reader = saver.reader(Box::new(DirIo::open_readonly(&self.dir)?));
+        let reader = saver
+            .reader(Box::new(DirIo::open_readonly(&self.dir)?))
+            .with_city(self.city.clone());
         self.bg = Some(Box::new(Bg {
             saver,
             unpin,
