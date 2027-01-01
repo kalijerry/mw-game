@@ -119,9 +119,17 @@ impl Layout {
 
 pub(crate) struct Cache {
     pub(crate) sample: BindGroup,
-    storage: BindGroup,
+    bake: [Bake; LIGHTS],
     lamps: Buffer,
-    last: Option<Lights>,
+    sample_lights: Lights,
+    anchors: [Option<[f32; 4]>; LIGHTS],
+    stale: [bool; LIGHTS],
+    cursor: usize,
+}
+
+struct Bake {
+    group: BindGroup,
+    lamps: Buffer,
 }
 
 impl Cache {
@@ -144,13 +152,15 @@ impl Cache {
             dimension: Some(TextureViewDimension::D2Array),
             ..Default::default()
         });
-        let lamps = device.create_buffer(&BufferDescriptor {
-            label: Some("cached lamp positions and slots"),
-            size: size_of::<Lights>() as u64,
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let bind = |layout| {
+        let uniform = || {
+            device.create_buffer(&BufferDescriptor {
+                label: Some("cached lamp positions and slots"),
+                size: size_of::<Lights>() as u64,
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        };
+        let bind = |layout, lamps: &Buffer, view: &TextureView| {
             device.create_bind_group(&BindGroupDescriptor {
                 label: Some("lamp direction cache"),
                 layout,
@@ -161,16 +171,33 @@ impl Cache {
                     },
                     BindGroupEntry {
                         binding: 1,
-                        resource: BindingResource::TextureView(&view),
+                        resource: BindingResource::TextureView(view),
                     },
                 ],
             })
         };
+        let lamps = uniform();
+        let bake = std::array::from_fn(|slot| {
+            let view = texture.create_view(&TextureViewDescriptor {
+                dimension: Some(TextureViewDimension::D2Array),
+                base_array_layer: slot as u32 * 6,
+                array_layer_count: Some(6),
+                ..Default::default()
+            });
+            let lamps = uniform();
+            Bake {
+                group: bind(&layout.storage, &lamps, &view),
+                lamps,
+            }
+        });
         Self {
-            sample: bind(&layout.sample),
-            storage: bind(&layout.storage),
+            sample: bind(&layout.sample, &lamps, &view),
+            bake,
             lamps,
-            last: None,
+            sample_lights: Lights::default(),
+            anchors: [None; LIGHTS],
+            stale: [false; LIGHTS],
+            cursor: 0,
         }
     }
 
@@ -183,19 +210,77 @@ impl Cache {
         lights: Lights,
         scene_changed: bool,
     ) -> bool {
-        if !scene_changed && self.last == Some(lights) {
-            return false;
+        if scene_changed {
+            self.stale.fill(true);
         }
-        self.last = Some(lights);
-        queue.write_buffer(&self.lamps, 0, bytemuck::bytes_of(&lights));
-        let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
-            label: Some("lamp direction cache"),
-            ..Default::default()
+        let desired = self.arrange(lights);
+        let next = (0..LIGHTS).map(|i| (self.cursor + i) % LIGHTS).find(|&i| {
+            desired.ids[i] != 0 && (self.stale[i] || !within(self.anchors[i], desired.lamps[i], 1.))
         });
-        pass.set_pipeline(&layout.compute);
-        pass.set_bind_group(0, scene, &[]);
-        pass.set_bind_group(1, &self.storage, &[]);
-        pass.dispatch_workgroups(SIZE.div_ceil(8), SIZE.div_ceil(8), 6 * lights.count());
-        true
+        if let Some(i) = next {
+            let lamp = desired.lamps[i];
+            let gpu = &self.bake[i];
+            let args = Lights::new(std::iter::once((desired.ids[i], lamp)));
+            queue.write_buffer(&gpu.lamps, 0, bytemuck::bytes_of(&args));
+            let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
+                label: Some("lamp direction cache"),
+                ..Default::default()
+            });
+            pass.set_pipeline(&layout.compute);
+            pass.set_bind_group(0, scene, &[]);
+            pass.set_bind_group(1, &gpu.group, &[]);
+            pass.dispatch_workgroups(SIZE.div_ceil(8), SIZE.div_ceil(8), 6);
+            self.anchors[i] = Some(lamp);
+            self.stale[i] = false;
+            self.cursor = (i + 1) % LIGHTS;
+        }
+        let mut sample = Lights::default();
+        for i in 0..LIGHTS {
+            if desired.ids[i] != 0 && within(self.anchors[i], desired.lamps[i], 2.) {
+                sample.ids[i] = desired.ids[i];
+                sample.lamps[i] = self.anchors[i].unwrap();
+            }
+        }
+        if sample != self.sample_lights {
+            queue.write_buffer(&self.lamps, 0, bytemuck::bytes_of(&sample));
+            self.sample_lights = sample;
+        }
+        next.is_some()
     }
+
+    fn arrange(&self, lights: Lights) -> Lights {
+        let mut desired = Lights::default();
+        let mut used = [false; LIGHTS];
+        for (source, &lamp) in lights.lamps[..lights.count() as usize].iter().enumerate() {
+            if let Some(slot) =
+                (0..LIGHTS).find(|&i| desired.ids[i] == 0 && self.anchors[i] == Some(lamp))
+            {
+                desired.ids[slot] = lights.ids[source];
+                desired.lamps[slot] = lamp;
+                used[source] = true;
+            }
+        }
+        for (source, &id) in lights.ids.iter().enumerate() {
+            if id == 0 || used[source] {
+                continue;
+            }
+            let place = |i: usize| desired.ids[i] == 0;
+            let slot = (0..LIGHTS)
+                .find(|&i| place(i) && self.sample_lights.ids[i] == id)
+                .or_else(|| (0..LIGHTS).find(|&i| place(i)))
+                .unwrap();
+            desired.ids[slot] = id;
+            desired.lamps[slot] = lights.lamps[source];
+        }
+        desired
+    }
+}
+
+// 按方向图一格在灯范围边缘的宽度限制复用。旧图只给当前射线提供候选。
+fn within(anchor: Option<[f32; 4]>, lamp: [f32; 4], texels: f32) -> bool {
+    anchor.is_some_and(|a| {
+        let reach = texels * lamp[3] / SIZE as f32;
+        let distance: f32 = (0..3).map(|i| (a[i] - lamp[i]).powi(2)).sum();
+        a[3] == lamp[3] && distance <= reach * reach
+    })
 }
