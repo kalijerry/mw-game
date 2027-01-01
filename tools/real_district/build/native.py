@@ -1,8 +1,10 @@
 """只读导出一块编辑区，或将变更柱送入原生建档入口。"""
+from contextlib import nullcontext
 import json
 import struct
 import subprocess
 
+from . import horizon
 from .progress import counted, status
 from .world import HEIGHT, PALETTE
 
@@ -46,6 +48,12 @@ def save(exe, directory, world, spawn, changed, previous="-", name=None):
     if name is not None:
         command.append(name)
     bounds = tuple(getattr(world, "bounds", LEGACY_BOUNDS))
+    city = horizon.enabled(bounds)
+    base = previous == '-'
+    if city and base:
+        horizon.require_bridge(exe)
+        command[1] = 'import-city'
+        status('分层写入城市配方与远景轮廓', 44)
     if bounds != LEGACY_BOUNDS:
         command.extend(["--bounds", *map(str, bounds)])
     coords = (tuple(map(int, key.split('_'))) for key in changed)
@@ -55,20 +63,26 @@ def save(exe, directory, world, spawn, changed, previous="-", name=None):
     with subprocess.Popen(command, stdin=subprocess.PIPE,
                           bufsize=256 * 1024,
                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
-        with child.stdin as pipe:
+        with child.stdin as pipe, (horizon.Horizon(directory, bounds, base) if city else nullcontext()) as skyline:
             pipe.write((" ".join("base:" + name for name in PALETTE.values()) + "\n").encode())
-            last = payload = None
+            last = payload = surface = None
             phase = ('传输原生区块柱', 44, 48) if previous == '-' else ('传输精修柱', 54, 57)
             for x, z in counted(coords, len(coords), *phase):
                 tile = world.tiles[x, z]
                 if tile != last:
                     last = bytes(tile)
                     payload = packed_column(last)
+                    if skyline:
+                        surface = horizon.sample(last)
+                if skyline:
+                    skyline.put(x, z, surface)
                 pipe.write(header.pack(x, z))
                 pipe.write(payload)
         status('等待原生存档写入并读回', 48 if previous == '-' else 57)
         if child.wait():
             raise RuntimeError("原生建档失败，未发布")
+        if skyline:
+            skyline.finish(directory)
 
 
 def _blocks(lines):
