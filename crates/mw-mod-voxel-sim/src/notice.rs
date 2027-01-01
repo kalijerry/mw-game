@@ -145,6 +145,15 @@ impl Marks {
 impl PhysicsState {
     /// 这些格子变了：受影响的流体、重力与需支撑方块排入待查。
     pub(crate) fn observe(&mut self, cells: &Cells, changed: &[BlockPos]) {
+        self.observe_changes(cells, changed, false);
+    }
+
+    pub(crate) fn observe_changes(
+        &mut self,
+        cells: &Cells,
+        changed: &[BlockPos],
+        fluid_step: bool,
+    ) {
         let reg: &dyn BlockRegistry = cells.reg();
         let mut marks = (changed.len() >= BITMAP_FROM).then(|| {
             let loose = |reg: &dyn BlockRegistry, b| {
@@ -156,6 +165,15 @@ impl PhysicsState {
                 Marks::new(crate::leaves::is_leaf, false),
             )
         });
+        if let Some(s) = &mut self.structural {
+            for &p in changed {
+                let removed = cells.block(p).is_some_and(|id| !reg.is_solid(id));
+                // 流体步只能替换流体或可替换格。液位改变不影响支撑，凝固成实心格才需撤销旧扫描。
+                if !fluid_step || !removed {
+                    s.changed(p, removed);
+                }
+            }
+        }
         self.leaves.note_placed(cells, changed);
         self.cave.observe_changed(cells, changed);
         let mut leaf_changed = Vec::new();

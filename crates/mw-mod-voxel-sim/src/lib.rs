@@ -38,6 +38,7 @@ mod random_tick;
 mod stage;
 mod state;
 mod state_farming;
+pub mod structural;
 mod system;
 mod waiting;
 mod water_contact;
