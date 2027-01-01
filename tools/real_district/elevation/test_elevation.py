@@ -133,6 +133,16 @@ class TestPermits(unittest.TestCase):
 
 @unittest.skipIf(estimate is None, '未安装可选栅格制作依赖')
 class TestRaster(unittest.TestCase):
+    def test_floor_tag_requires_consistent_independent_roof(self):
+        from tools.real_district.elevation.osm_levels import corroborate
+
+        transform = Affine(.5, 0, 0, 0, -.5, 5)
+        target = box(0, 0, 5, 5)
+        grid = np.ma.array(np.full((10, 10), 3.5))
+        self.assertEqual(corroborate(target, grid, transform)['reason'], 'accepted')
+        grid[3:7, 3:7] = 15
+        self.assertEqual(corroborate(target, grid, transform)['reason'], 'one_floor_not_confirmed')
+
     def test_interior_and_mixed_heights(self):
         grid = np.ma.array(np.full((10, 10), 15.0))
         transform = Affine(10, 0, 0, 0, -10, 100)

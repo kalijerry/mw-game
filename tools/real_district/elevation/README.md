@@ -94,4 +94,11 @@ py -3.12 -B -m tools.real_district.elevation.recheck match --paris $paris --pari
 
 旺角的 29 个留出对照上，误差由 34.759 米降至 7.727 米。稳定屋面首先选出 2 栋。其中一栋的激光雷达相对高度为 83.55 米，地政塔顶减裙房基底为 83.60 米，游戏楼高由 13 米改为 84 米。另一栋雷达与地政高差冲突，保留原估高。中环的 11 个留出对照上误差由 56.909 米降至 18.602 米，3 个通过屋面门槛的候选均缺少满足空间要求的地政对应或高程一致性。
 
-本轮共补充 5 栋估算，321 栋仍按宽度估高。
+原始底图层数另从建筑矢量对象读取，同一底图的署名见 [地区数据说明](../regions/SOURCES.md)。保存查询地址、源快照摘要与数据时间。仅采用一对一轮廓核对通过、没有显式米制高度的单层标签，并用独立半米相对高度栅格确认。内层至少 12 个像元，2.5 至 6.5 米范围须覆盖至少 85% 的内层和 80% 的外层像元。更强的高度依据优先，折算值与原估值相同的条目仅记入审计。将单层记录与 5 米换算值一同保留为低可信估算。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.recheck fetch-osm $osmCache $audit428
+py -3.12 -B -m tools.real_district.elevation.recheck match --paris $paris --paris-lidar $parisLidar --hk-lidar $lidar --hk-cadastre $vectorCache --osm $osmCache --baseline $audit428 --previous-work $previousWork --tiles $tiles --output $output
+```
+
+原始底图查得 9 栋有一对一匹配的高度或层数标签。巴黎一栋的单层记录通过雷达核对，游戏楼高由 9 米改为 5 米。塔桥唯一的米制标签为 5 米，其对应雷达区域中位数为 25.66 米，保留上轮估值。最终共补充 6 栋估算，320 栋仍按宽度估高。
