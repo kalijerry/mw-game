@@ -1,3 +1,4 @@
+from math import floor, hypot
 from unittest import TestCase
 
 from tools.real_district.build.world import World
@@ -39,6 +40,12 @@ class TowerBridgeTest(TestCase):
             self.assertIn(world.get(x, 98, z), {"gray", "glass"})
             self.assertEqual(world.get(x, 99, z), "air")
         self.assertTrue({"street", "night", "above"} <= result.keys())
+        self.assertGreater(report["bridge_lights"], 0)
+        x, y, z, _, _ = result["night"]
+        distance = hypot(x - bridge.SOUTH[0] - .5, z - bridge.SOUTH[1] - .5)
+        self.assertTrue(25 <= distance <= 35)
+        self.assertIn(world.roads[floor(x), floor(z)], bridge.AXIAL)
+        self.assertEqual(world.get(floor(x), floor(y), floor(z)), "air")
 
     def test_bridge_must_be_present_at_both_anchors(self):
         world = World()

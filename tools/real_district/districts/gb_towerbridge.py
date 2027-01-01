@@ -164,6 +164,34 @@ def _upper_access(world, transform, length, deck):
         raise ValueError("塔桥主路无法走到两条高层步道")
 
 
+def _lamps(plan, length, transform, grades, deck):
+    lights = set()
+    for tower, sign in ((0, -1), (length, 1)):
+        for side in (-1, 1):
+            for distance in (12, 24, 36, 48):
+                u = tower + distance * sign
+                x, z = transform(u, 6.7 * side)
+                y = grades[round(u)]
+                if plan.get((x, y + 1, z)) in {"blue", "metal"}:
+                    lights.add((x, y + 2, z))
+            x, z = transform(tower + 10.3 * sign, 10.5 * side)
+            lights.update((x, deck + h, z) for h in (7, 21, 35)
+                          if plan.get((x, deck + h, z)) in {"white", "concrete"})
+    plan.update(dict.fromkeys(lights, "light"))
+    return lights
+
+
+def _night(world, transform, deck):
+    tx, tz = transform(0, 0)
+    for v in (5.2, -5.2, 4, -4):
+        for u in (-34, -32, -30, -28):
+            x, z = transform(u, v)
+            if world.roads.get((x, z)) not in AXIAL:
+                continue
+            y = world.ground(x, z)
+            if all(world.get(x, y + h, z) == "air" for h in (1, 2, 3)):
+                return _look((x + .5, y + 2.45, z + .5), (tx + .5, deck + 23, tz + .5))
+    raise ValueError("塔桥南跨没有无遮挡的近距离夜景机位")
 def _look(eye, target):
     x, y, z = eye
     tx, ty, tz = target
@@ -242,6 +270,7 @@ def polish(world, doors, data):
                 for y in range(deck + 35, deck + 39):
                     plan.pop((x, y, z), None)
     ramp = _ramp(plan, transform, 0, deck)
+    lights = _lamps(plan, length, transform, grade_line, deck)
     if any(p in plan for x, z in deck_line.values()
            for p in ((x, world.ground(x, z) + 1, z), (x, world.ground(x, z) + 2, z))):
         raise ValueError("塔桥新桥身侵入主通行线")
@@ -261,10 +290,10 @@ def polish(world, doors, data):
     _upper_access(world, transform, length, deck)
     mx, mz = transform(length / 2, 0)
     result = {"street": _shot(world, plan, deck, length, transform, (-127, 22)),
-              "night": _shot(world, plan, deck, length, transform, (113, 125)),
-              "above": _look((mx - 101, deck + 93, mz + 58), (mx, deck + 21, mz)),
+              "night": _night(world, transform, deck),
+              "above": _look((mx + 63, deck + 139, mz - 25), (SOUTH[0], deck + 13, SOUTH[1] - 8)),
               "report": {"towers": 2, "landmark_cells": len(built), "upper_walkways": 2,
-                         "ground_route_cells": len(set(deck_line.values())),
+                         "ground_route_cells": len(set(deck_line.values())), "bridge_lights": len(lights & built),
                          "stair_cells": sum(kind.startswith("stair_") for _, kind in ramp),
                          "landing_cells": sum(kind == "gray" for _, kind in ramp),
                          "tower_centers": (SOUTH, NORTH), "bridge_deck_height": deck}}
