@@ -38,6 +38,26 @@ pub enum MeterMode {
     HighlightWeighted,
 }
 
+/// 积分只影响场景颜色，不修改测光或光圈。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShutterMode {
+    #[default]
+    Off,
+    Motion,
+    Long,
+}
+
+impl super::super::Settings {
+    pub fn shown_shutter(&self) -> ShutterMode {
+        if self.accessibility.comfort {
+            ShutterMode::Off
+        } else {
+            self.camera.integration
+        }
+    }
+}
+
 /// 物理相机曝光三角、测光与光学滤镜偏好。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -48,6 +68,7 @@ pub struct CameraPrefs {
     pub aperture: f32,
     /// 快门时间，秒（1/8000–30.0）。
     pub shutter: f32,
+    pub integration: ShutterMode,
     /// 感光度 ISO（25–102400）。
     pub iso: f32,
     /// 是否启用自动 ISO。
@@ -60,6 +81,8 @@ pub struct CameraPrefs {
     pub meter_mode: MeterMode,
     /// 是否启用直方图截尾测光。
     pub histogram_metering: bool,
+    /// 右上角显示拍照直方图，不改变测光算法。
+    pub photo_histogram: bool,
     /// ND 减光滤镜档数（0–20，0 为关闭）。
     pub nd_stops: u8,
     /// 是否启用圆偏振镜（C-PL）。
@@ -74,12 +97,14 @@ impl Default for CameraPrefs {
             exposure_mode: ExposureMode::Auto,
             aperture: 4.0,
             shutter: 1.0 / 125.0,
+            integration: ShutterMode::Off,
             iso: 100.0,
             auto_iso: false,
             auto_iso_max: 6400.0,
             min_shutter: 1.0 / 60.0,
             meter_mode: MeterMode::Evaluative,
             histogram_metering: false,
+            photo_histogram: false,
             nd_stops: 0,
             cpl_enabled: false,
             cpl_angle_deg: 90.0,
@@ -90,7 +115,8 @@ impl Default for CameraPrefs {
 impl CameraPrefs {
     /// 是否处于完全中性状态。
     pub fn is_neutral(&self) -> bool {
-        self.exposure_mode == ExposureMode::Auto
+        self.integration == ShutterMode::Off
+            && self.exposure_mode == ExposureMode::Auto
             && self.meter_mode == MeterMode::Evaluative
             && !self.histogram_metering
             && self.nd_stops == 0

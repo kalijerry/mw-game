@@ -4,7 +4,7 @@ mod joins;
 use super::compose::{missing, Image};
 
 use super::pack_load::PackStack;
-use super::surface::{Surface, FINE_ART};
+use super::surface::Surface;
 use super::textures::TileSet;
 use mw_scene::voxel::finishes::{COVER_PREFIX, HIGH_PREFIX, SHEET_PREFIXES};
 use mw_scene::voxel::glow::{Glow, Soaks};
@@ -213,38 +213,7 @@ impl PackStack {
     /// The surface of one look, `blocks` wide. Where the overlay is solid its own map replaces the one below;
     /// a layer without a map counts as rough and flat.
     fn surface_of(&self, look: &FaceLook, size: u32, blocks: u32, glow: Glow) -> Surface {
-        let map = |name: &str| self.surface(name).map(|m| m.first_frame().resized(size));
-        let base = map(&look.texture);
-        let over = look.overlay.as_deref();
-        let over = over.and_then(|n| Some((self.texture(n)?.first_frame().resized(size), map(n))));
-        let merged = match over {
-            Some((cover, top)) if base.is_some() || top.is_some() => {
-                let plain = || Image {
-                    width: size,
-                    height: size,
-                    px: PLAIN.repeat((size * size) as usize),
-                };
-                let mut out = base.unwrap_or_else(plain);
-                let top = top.unwrap_or_else(plain);
-                let covered = cover.px.chunks_exact(4).map(|p| p[3] >= 128);
-                for ((to, from), covered) in out
-                    .px
-                    .chunks_exact_mut(4)
-                    .zip(top.px.chunks_exact(4))
-                    .zip(covered)
-                {
-                    if covered {
-                        to.copy_from_slice(from);
-                    }
-                }
-                Some(out)
-            }
-            _ => base,
-        };
-        let drawn = self.texture(&look.texture).map_or(size, |t| t.width);
-        let mut surface = Surface::new(merged.map(|m| m.px), size / drawn.max(1), blocks, glow);
-        surface.fine = !surface.map.is_empty() && drawn >= FINE_ART * blocks;
-        surface
+        super::materials::channels::assemble(self, look, size, blocks, glow)
     }
 }
 
@@ -252,6 +221,3 @@ impl PackStack {
 const PAINTED: &str = "rig_art_";
 /// 图集一块最多是一层的几倍宽。
 const PAINTED_WIDE: u32 = 4;
-
-/// A texel of a layer that has no map of its own: rough, not metal, dark, at the surface.
-const PLAIN: [u8; 4] = [26, 0, 0, 255];

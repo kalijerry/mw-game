@@ -25,7 +25,7 @@ struct Stain {
 
 struct Stained {
     @location(0) kept: vec4<f32>,   // rgb 相乘，a 取最近的深度
-    @location(1) layers: vec4<f32>, // r 取最远的深度，a 相加
+    @location(1) layers: vec4<f32>, // r 最远深度，gb 玻璃和冰的聚光，a 层数相加
 }
 
 // 这一块上面有没有实物挡着：挡着就照不到太阳，不能算进去，否则地板上会透出地板下玻璃的颜色。
@@ -38,19 +38,18 @@ fn buried(clip: vec4<f32>) -> bool {
 }
 
 @fragment fn stained_fs(i: Stain) -> Stained {
-    let medium = medium_of(i.tile);
-    if medium == 0u { discard; }
-    let glass = is_glass(i.tile);
+    let m = medium_of(i.tile);
+    if m.w < 0. { discard; }
+    let glass = m.w == 0.;
     // 边框投的是实影，在阴影图里。
     if glass && is_frame(i.uv, i.tile) { discard; }
     if buried(i.clip) { discard; }
-    let m = media.items[medium];
     // 冰里散开的光大半还是往下走，只算丢掉三成。
     let lost = select((m.rgb + 0.3 * m.w) * ICE_STAIN, m.rgb * GLASS_STAIN, glass);
-    return Stained(vec4(exp(-lost), i.clip.z), vec4(i.clip.z, 0., 0., 1.));
+    return Stained(vec4(exp(-lost), i.clip.z), vec4(i.clip.z, focus_at(i.uv, glass), 1.));
 }
 
-fn stain_at(p: vec2<i32>, depth: f32) -> vec3<f32> {
+fn transmitted_at(p: vec2<i32>, depth: f32, surface: bool) -> vec3<f32> {
     let q = clamp(p, vec2(0), vec2(STAIN_EDGE - 1));
     let n = q.y * STAIN_EDGE + q.x;
     let s = stained_map[n];
@@ -58,12 +57,24 @@ fn stain_at(p: vec2<i32>, depth: f32) -> vec3<f32> {
     if depth <= more.y + STAIN_GAP { return vec3(1.); }
     let kept = vec3(unpack2x16float(s.x), more.x);
     let below = stained_map[n + STAIN_EDGE * STAIN_EDGE];
-    let last = unpack2x16float(below.x).x;
-    let layers = unpack2x16float(below.y).y;
-    if layers < 1.5 || depth > last + STAIN_GAP { return kept; }
+    let rg = unpack2x16float(below.x);
+    let ba = unpack2x16float(below.y);
+    let last = rg.x;
+    let layers = ba.y;
+    if layers < 1.5 || depth > last + STAIN_GAP {
+        if surface && max(rg.y, ba.x) > 0. {
+            return kept * focus_gain(vec2(rg.y, ba.x), depth - last);
+        }
+        return kept;
+    }
     // 夹在几层玻璃中间：按各层间隔相同估计上面有几层，只留那几层的颜色。
     let above = 1. + floor((layers - 1.) * (depth - more.y - STAIN_GAP) / max(last - more.y, 1e-5));
     return pow(kept, vec3(min(above, layers) / layers));
+}
+
+// 空气散射只取透射色，避免局部聚光把整束雾放大。
+fn stain_at(p: vec2<i32>, depth: f32) -> vec3<f32> {
+    return transmitted_at(p, depth, false);
 }
 
 // 照到 `world` 的阳光被染成什么颜色。四个像素各自比过深度再混，玻璃前面的东西不会沾上颜色。
@@ -75,10 +86,10 @@ fn sun_tint(world: vec3<f32>) -> vec3<f32> {
     let at = vec2(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5) * f32(STAIN_EDGE) - 0.5;
     let p = vec2<i32>(floor(at));
     let f = fract(at);
-    let a = stain_at(p, l.z);
-    let b = stain_at(p + vec2(1, 0), l.z);
-    let c = stain_at(p + vec2(0, 1), l.z);
-    let d = stain_at(p + vec2(1, 1), l.z);
+    let a = transmitted_at(p, l.z, true);
+    let b = transmitted_at(p + vec2(1, 0), l.z, true);
+    let c = transmitted_at(p + vec2(0, 1), l.z, true);
+    let d = transmitted_at(p + vec2(1, 1), l.z, true);
     let tint = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
     // 图的边上淡出，接到没有颜色的远处。
     return mix(tint, vec3(1.), smoothstep(0.85, 1., max(abs(l.x), abs(l.y))));

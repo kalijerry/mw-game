@@ -6,7 +6,7 @@ use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput};
 
 impl VoxelGame {
-    /// 这次右键没有点开任何东西时，按手持物处理：舀倒液体、抛竿、穿护甲。
+    /// 这次右键没有点开任何东西时，按手持物处理：舀倒液体、召唤卵、抛竿、投掷跃迁珍珠、穿护甲。
     pub(crate) fn pick_remote_held(
         &mut self,
         input: &FrameInput,
@@ -16,6 +16,7 @@ impl VoxelGame {
         self.pick_remote_bucket(input, out, survival);
         self.pick_remote_spawn_egg(input, out, survival);
         self.pick_remote_rod(input, out, survival);
+        self.pick_remote_warp_pearl(input, survival);
         self.pick_remote_armor(input, survival);
     }
 

@@ -48,6 +48,28 @@ pub(super) fn enrich(c: Vec3, rich: f32) -> Vec3 {
     Vec3::splat(luma(c)).lerp(c, rich).max(Vec3::ZERO)
 }
 
+fn ease(a: f32, b: f32, x: f32) -> f32 {
+    let t = ((x - a) / (b - a)).clamp(0., 1.);
+    t * t * (3. - 2. * t)
+}
+
+/// 白天晒在东西上的日光：暖白，亮度为 1。
+const SUN_WHITE: Vec3 = Vec3::new(1.08, 0.99, 0.86);
+/// 太阳高时往暖白收几成。
+const SUN_CALM: f32 = 0.65;
+
+/// 白天的日光往暖白收，亮度不变：补浓是为晚霞配的，太阳一高就把沙地和泥土都染成橙的。
+/// 太阳越低收得越少，黄昏照旧。
+pub(super) fn calmed(c: Vec3, height: f32) -> Vec3 {
+    c.lerp(SUN_WHITE * luma(c), SUN_CALM * ease(0.10, 0.42, height))
+}
+
+/// 晴天的云和薄霭四面散下来的光，落在竖直的白面上有多亮。只算蓝天的话，背光处只有晒着的地方的十几分之一，
+/// 草根和树下就成了黑的。太阳越低越少，黄昏时没有。
+pub(super) fn open_light(height: f32) -> Vec3 {
+    Vec3::new(0.225, 0.260, 0.305) * ease(0.08, 0.45, height)
+}
+
 /// 厚云透下来的光偏什么颜色，亮度不变。白天青灰，太阳低时像隔着一层奶油。着色器里有同一条公式。
 pub(super) fn overcast_tint(height: f32) -> Vec3 {
     let t = ((height - 0.36) / 0.28).clamp(0., 1.);

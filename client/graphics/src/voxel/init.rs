@@ -69,6 +69,7 @@ impl VoxelRenderer {
             diagnostic_light: None,
             globals: b.globals,
             globals_now: bytemuck::Zeroable::zeroed(),
+            material_state: Default::default(),
             lens: b.lens,
             heavens: b.heavens,
             dry_hulls: b.dry_hulls,
@@ -77,6 +78,8 @@ impl VoxelRenderer {
             lite_water: Default::default(),
             clear: None,
             clear_failed: false,
+            glass: Default::default(),
+            glass_sent: [0.; 4],
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,

@@ -7,16 +7,17 @@ const TAPS_BELOW = 6;
 // `away` 是它离水面那一点多远。
 fn under_seen(i: Water, color: vec3<f32>, at: vec3<f32>, away: f32, width: f32, glow: vec3<f32>, extinct: vec3<f32>) -> vec3<f32> {
     let deep = max(i.world.y - at.y, 0.);
-    let lit = exp(-extinct * 0.8 * deep) * caustic_on(at, deep, i.light, width);
+    let lit = exp(-extinct * 0.8 * deep) * water_focus(at, deep, i.light, width);
     return color * lit * exp(-extinct * away) + glow * filled_in(extinct, away);
 }
 
 // `at` 是水面坐标，`major` 是一个像素在水面上的长边，`minor` 是短边的宽度。返回还没融进天空的颜色。
-fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, major: vec2<f32>, minor: f32, veil: vec4<f32>) -> vec3<f32> {
+fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, major: vec2<f32>, minor: f32, veil: vec4<f32>, profile: WaterProfile) -> vec3<f32> {
     let far = length(to);
     // 朝眼睛翻过来：y 指向水里。
     let v = (-to / far) * frame * vec3(1., -1., 1.);
-    let calm = select(vec4(0.), select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world)), i.wet == 1u), on(FX_WATER));
+    let wind = select(vec4(0.), select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world)), i.wet == 1u), on(FX_WATER));
+    let calm = wind_waves(wind, profile, i.wet == 1u);
     let flip = vec3(1., -1., 1.);
     let size = vec2<f32>(textureDimensions(behind_depth));
     let len = length(major);
@@ -26,11 +27,12 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     let taps = select(1, clamp(i32(ceil(len / max(minor, 0.002))), 1, TAPS_BELOW), level >= 0);
     let width = 1.4 * max(minor, len / f32(taps));
     let flow = select(vec2(0.), i.flow, on(FX_WATER));
-    let band = wave_band(width, calm, flow);
+    let band = wave_band(width, calm, flow, profile);
     let pixel = far * length(lens.down.xyz) / size.y;
     // 看不到尽头的水。
-    let glow = water_glow(i);
-    let extinct = extinct_of(i);
+    let medium = water_medium(water_of(i), profile);
+    let glow = water_glow(i, medium);
+    let extinct = medium.extinct;
     let open = glow * filled_in(extinct, 60.);
 
     var sum = vec3(0.);
@@ -66,7 +68,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
             // 出水后偏离直视方向多少，就在画面里挪多少；挪到近处的东西上就作废。
             let d = frame * (out * flip);
             let moved = on_film(i.world + (d - to / far) * min(far, 6.) * 0.5);
-            var uv = clamp(vec2(moved.x, -moved.y) / max(moved.w, 0.05) * 0.5 + 0.5, vec2(0.), vec2(0.9999));
+            var uv = traced_wet_uv(i, d, moved, size);
             if ahead_of(textureLoad(behind_depth, vec2<i32>(uv * size), 0)) < ahead_of(i.clip.z) { uv = i.clip.xy / size; }
             c = mix(remove_veil(behind_at(uv), veil), mirrored, fresnel(-dot(out, n)));
         }

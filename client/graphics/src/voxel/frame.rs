@@ -42,7 +42,10 @@ impl VoxelRenderer {
                 self.pack.tier,
                 super::pack::Tier::Top | super::pack::Tier::Cinema
             ) && self.pack.is_builtin();
-            sky = self.heavens.update(queue, &sky, &self.environment, top);
+            let astro = self.astronomy();
+            sky = self
+                .heavens
+                .update(queue, &sky, &self.environment, top, astro);
         }
         self.environment.apply_to_sky(&mut sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
@@ -74,6 +77,8 @@ impl VoxelRenderer {
         }
         let cabin = self.spaces.cabin();
         let (fog_rgb, fog_range) = self.fog(sky.fog, self.environment.fog_range(self.fog));
+        let active = self.enhanced_materials();
+        let (physical, rain_surface) = self.material_state.frame(active, seconds, &mut sky.wet);
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
@@ -109,16 +114,13 @@ impl VoxelRenderer {
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
             cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),
+            physical,
+            rain_surface,
+            water_optics: self.water_optics(),
             cabin_half: cabin.map_or([0.; 4], |c| c.1.extend(1.).to_array()),
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
-        if let Some(shadow) = &self.shadow {
-            let local = f64::from(seconds);
-            let since = self.cloud_clock.start(local);
-            let units = self.origin.units();
-            shadow.clouds.drift(queue, units, since + local);
-        }
         // 分层画法等附加通道给出本帧的间接光，再由 draw_light 一起写镜头。
         if !self.caps().deferred {
             queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));

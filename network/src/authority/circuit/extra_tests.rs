@@ -137,3 +137,98 @@ fn wool_block_dampens_signal_bell_vibration() {
         "base:vibration_sensor"
     );
 }
+
+#[test]
+fn closing_iron_trapdoor_by_signal_recalls_stasis_pearl_below() {
+    use crate::authority::{hash_ticket, PlayerMove};
+    use crate::dimension::DimScope;
+    use mw_mod_vitals::VitalsRec;
+    use mw_player::mobility::WARP_PEARL_ITEM_KEY;
+    use mw_session::PlayerId;
+
+    let (_, base_names) = build_state(&[]);
+    let mut world_names = base_names.names().to_vec();
+    let soul_id = BlockId(world_names.len() as u32);
+    world_names.push("base:soul_sand".to_owned());
+    let id_of = |name: &str| {
+        BlockId(
+            world_names
+                .iter()
+                .position(|n| n == name)
+                .unwrap_or_else(|| panic!("missing block {name}")) as u32,
+        )
+    };
+    let stone_id = id_of("base:stone");
+    let water_id = id_of("base:water");
+    let open_id = id_of("base:iron_trapdoor_open");
+    let mut chunk = Chunk::default();
+    for x in 0..16u8 {
+        for z in 0..16u8 {
+            chunk.set(LocalPos::new(x, 0, z), stone_id);
+        }
+    }
+    chunk.set(LocalPos::new(6, 0, 2), soul_id);
+    for y in 1..=4 {
+        chunk.set(LocalPos::new(6, y, 2), water_id);
+    }
+    chunk.set(LocalPos::new(6, 5, 2), open_id);
+    let names = Arc::new(NameTable::from_names(world_names));
+    let mut set = ModuleSet::new();
+    set.add(TerrainModule::new(
+        (*names).clone(),
+        [(ChunkPos::new(0, 0, 0), chunk)].into(),
+    ));
+    let mut st = AuthorityState::for_test(
+        set.build(WorldConfig::default()).unwrap(),
+        names.clone(),
+        Arc::new(NameTable::from_names(vec![])),
+        Default::default(),
+        Default::default(),
+    );
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    st.chests = ChestHost::new(Arc::new(items)).with_sim(Arc::new(recipes), 0);
+    let ticket = [88u8; 32];
+    let me = PlayerId(1);
+    st.server.spawn = Some([2, 1, 2]);
+    st.grants
+        .grant(hash_ticket(&ticket), me, 1, ChunkPos::new(0, 0, 0))
+        .unwrap();
+    st.players.admit(me, None, [2.5, 1.0, 2.5], 0);
+    let scope = DimScope::main();
+    let joined = st
+        .update_presence(&ticket, &scope, Default::default())
+        .unwrap();
+    st.update_presence(
+        &ticket,
+        &scope,
+        PlayerMove {
+            lease: joined.lease,
+            sequence: 1,
+            pose: Some(joined.pose),
+        },
+    )
+    .unwrap();
+    let cfg = st.life.vitals.state.config().clone();
+    st.life.vitals.state.insert(me.0, VitalsRec::fresh(&cfg), 0);
+    st.players.give(me, WARP_PEARL_ITEM_KEY, 1, 0).unwrap();
+
+    let pid = st
+        .throw_warp_pearl(me, [6.5, 4.9, 2.5], [0.0, -1.0, 0.0])
+        .unwrap();
+    for _ in 0..10 {
+        st.world.step().unwrap();
+        st.step_warp_pearls().unwrap();
+    }
+    assert!(st.warp_pearls.is_stasis(pid));
+
+    st.handle_extra_signals(&[mw_circuit::Change {
+        cell: [6, 5, 2],
+        old: 15,
+        new: 0,
+    }])
+    .unwrap();
+    assert_eq!(block_name_at(&st, &names, [6, 5, 2]), "base:iron_trapdoor");
+    assert_eq!(st.warp_pearls.active_count(), 0);
+    let feet = st.player_feet(me).unwrap();
+    assert!((feet[0] - 6.5).abs() < 0.6 && feet[1] >= 4.0, "{feet:?}");
+}

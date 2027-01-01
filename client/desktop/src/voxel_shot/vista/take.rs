@@ -33,6 +33,13 @@ fn fov() -> f32 {
     set.unwrap_or(0.)
 }
 
+/// `MW_MOOD=尘,积云,高云` 换一天的天色，各项 0..1；不设用机位自己的。
+pub fn mood() -> Option<[f32; 3]> {
+    let text = std::env::var("MW_MOOD").ok()?;
+    let parts: Option<Vec<f32>> = text.split(',').map(|v| v.trim().parse().ok()).collect();
+    parts?.try_into().ok()
+}
+
 /// 在文件名和扩展名之间插一段。
 pub fn tagged(path: &Path, tag: &str) -> PathBuf {
     let name = path.file_stem().unwrap_or_default().to_string_lossy();

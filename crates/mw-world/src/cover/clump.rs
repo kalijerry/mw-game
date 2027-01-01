@@ -7,7 +7,9 @@ const PATCH: i32 = 11;
 /// 每这么大一格地面（方块）至多一丛草。
 const CLUMP: i32 = 3;
 /// 一丛的半径（方块）。最大的不能超过 [`CLUMP`]，否则隔一格的丛会漏算。
-const RADIUS: [f32; 2] = [1.1, 2.4];
+const RADIUS: [f32; 2] = [1.1, 2.2];
+/// 材质包写的疏密再乘上它。草丛要给地面和建筑让出画面，不能连成片。
+const THIN: f32 = 0.55;
 /// 随机数低于第 1、2 个数的丛从第 1、2 档起画，其余到第 3 档才有。
 const SHARE: [f32; 2] = [0.5, 0.85];
 
@@ -63,7 +65,7 @@ pub(super) fn clump_at(x: Coord, z: Coord, amount: f32) -> Option<Spot> {
         });
         // 草密的一带丛多，斑秃的一带几乎没有。
         let lush = lushness((gx + dx) * coord(CLUMP), (gz + dz) * coord(CLUMP));
-        if unit(h, 16) >= amount * (0.3 + 0.8 * lush) {
+        if unit(h, 16) >= amount * THIN * (0.3 + 0.8 * lush) {
             continue;
         }
         let radius = RADIUS[0] + (RADIUS[1] - RADIUS[0]) * unit(h, 24);
@@ -96,8 +98,8 @@ mod tests {
         let (thin, full) = (grown(0.4), grown(0.85));
         assert!(thin < full * 0.7, "{thin} {full}");
         assert!(
-            (0.4..0.65).contains(&full),
-            "最密的草地也留出约四成草坪：{full}"
+            (0.2..0.4).contains(&full),
+            "最密的草地也留出约七成草坪：{full}"
         );
     }
 

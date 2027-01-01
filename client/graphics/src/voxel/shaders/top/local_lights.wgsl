@@ -17,11 +17,9 @@ fn local_weight(lamp: LocalLamp, world: vec3<f32>, face: vec3<f32>, thin: f32) -
     return weight / (1. + LAMP_FALL * d2);
 }
 
-// 手持和车船的灯不占静态灯影名额，也不扣世界方块光。主画面和倒影共享分区。
-fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> vec3<f32> {
-    let world = eye_to + g.eye_time.xyz;
+fn local_at(world: vec3<f32>) -> vec2<u32> {
     let delta = (world - near.area.xyz) / 16.;
-    if any(delta < vec3(0.)) || any(delta >= vec3(8.)) { return vec3(0.); }
+    if any(delta < vec3(0.)) || any(delta >= vec3(8.)) { return vec2(0u); }
     let cell = vec3<u32>(delta);
     var ids = local_ids(cell.x + 8u * (cell.y + 8u * cell.z));
     if (ids.x & 255u) == 255u {
@@ -29,6 +27,13 @@ fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> ve
         let sub = vec3<u32>(fract(delta) * f32(side));
         ids = local_ids(ids.y + sub.x + side * (sub.y + side * sub.z));
     }
+    return ids;
+}
+
+// 手持和车船的灯不占静态灯影名额，也不扣世界方块光。主画面和倒影共享分区。
+fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> vec3<f32> {
+    let world = eye_to + g.eye_time.xyz;
+    let ids = local_at(world);
     if ids.x == 0u { return vec3(0.); }
     let trace = tracing.steps > 0. && tracing.lamps > 0. && on(FX_SHADOW);
     var result = vec3(0.);
@@ -42,7 +47,7 @@ fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> ve
         if weight <= 0. { continue; }
         if !trace {
             let dir = normalize(lamp.at.xyz - world);
-            result += material_direct(s, v, dir, lamp.power.rgb * weight);
+            result += material_direct(s, v, dir, lamp.power.rgb * weight * lamp_crossing(world, face, lamp.at.xyz));
             continue;
         }
         // 先按像素处的实际贡献挑灯。按列表顺序截断会让一盏灯的外缘压暗旁边的光斑。
@@ -59,11 +64,12 @@ fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> ve
     }
     for (var k = 0u; k < 4u; k++) {
         if k >= u32(tracing.lamps) || which[k] == 0u { break; }
-        let lamp = near.moving[which[k] - 1u];
+        var lamp = near.moving[which[k] - 1u];
+        lamp.power = pool_energy(lamp.power, world, face, lamp.at.xyz);
         let dir = normalize(lamp.at.xyz - world);
         let start = eye_to + face * select(-0.04, 0.04, dot(face, dir) > 0.);
         let aim = lamp.at.xyz - (g.eye_time.xyz + start);
-        let hit = walk_grid_visibility(start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)), false);
+        let hit = lamp_visibility(which[k], start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)));
         if hit.end != MET_NOTHING { continue; }
         let weight = local_weight(lamp, world, face, s.thin);
         result += material_direct(s, v, dir, lamp.power.rgb * weight);

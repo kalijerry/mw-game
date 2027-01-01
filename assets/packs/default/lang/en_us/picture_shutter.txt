@@ -1,0 +1,6 @@
+picture.group.shutter = Shutter and light trails
+picture.name.shutter_mode = Shutter integration
+picture.desc.shutter_mode = Uses the shutter time set above. Motion blur needs motion vectors from temporal reconstruction. For a long exposure, hold still for longer than one frame. The image freezes when complete. Move the camera to start over.
+picture.shutter.off = Off
+picture.shutter.motion = Motion blur
+picture.shutter.long = Long exposure

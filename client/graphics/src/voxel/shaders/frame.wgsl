@@ -23,6 +23,9 @@ struct Globals {
     // 镜头旁边的载具占的范围，里面没有云：世界到以它正中为原点的坐标，和半边长，w 为 0 时没有。
     cabin: mat4x4<f32>,
     cabin_half: vec4<f32>,
+    water_optics: vec4<f32>, // x 作用半径，y 分项开关，z 保留，w 镜头上方水位
+    physical: vec4<f32>,    // 自动法线、金属、散射、精细视差
+    rain_surface: vec4<f32>, // 增强、积水覆盖、波纹乘降雨量、近处雨遮有效
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 
@@ -83,7 +86,7 @@ fn to_linear(c: vec3<f32>) -> vec3<f32> {
 fn tone(c: vec3<f32>) -> vec3<f32> {
     let v = sqrt(1. - exp(-c * 1.25));
     // 收拢亮部会让颜色发白，补回一点饱和度。
-    return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.16);
+    return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.08);
 }
 
 // 输出线性亮度，色调映射留给后处理（post.wgsl）。
@@ -99,6 +102,9 @@ fn encode(c: vec3<f32>) -> vec4<f32> {
     if linear_output() { return vec4(untone(v), 1.); }
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 1.);
 }
+
+// 天光 `sky`（0..1）照到这里几成。露天和树下衰减得慢，深处仍接近平方，洞里和屋里照旧暗。
+fn sky_reach(sky: f32) -> f32 { return sky * sky * (1.8 - 0.8 * sky); }
 
 // 整数哈希，结果与显卡的浮点精度无关。
 fn cell_hash(c: vec2<i32>) -> f32 {

@@ -13,9 +13,8 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
     let surface = planar.sunk.x;
     let light = planar.sunk.yz;
     let here = water_at(g.eye_time.xyz);
-    let sea = here.x;
-    let tone = tone_of(here.yzw);
-    let extinct = extinct_in(sea, tone);
+    let medium = water_medium(here, profile_at(g.eye_time.xyz, here.x, vec2(0.)));
+    let extinct = medium.extinct;
     // 没有画出水面的地方（加载范围之外）也只算到水面为止。
     var path = min(far, 160.);
     if dir.y > 1e-3 { path = min(path, (surface - g.eye_time.y) / dir.y); }
@@ -27,11 +26,13 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
     let pane = textureLoad(behind_depth, p, 0) != depth;
     if depth < 1. && deep > 0.05 && !pane {
         let width = far * length(lens.down.xyz) / size.y;
-        seen *= exp(-extinct * 0.8 * deep) * caustic_on(world, deep, light, width);
+        seen *= exp(-extinct * 0.8 * deep) * water_focus(world, deep, light, width);
     }
 
     // 沿视线散进来的光。日光照得到的地方才有，光斑拉长了就是光柱。
     let way = sun_in_water();
+    let shafts = wet_on(WET_BEAMS) && wet_lamps.beams.x != 0u;
+    let focus = g.water_optics.x <= 0. || wet_on(WET_SUN);
     let c = dot(dir, way);
     // 水把光大多往前散，对着日月看最亮。
     let sun = day.main_light.rgb * smoothstep(0.2, 0.8, light.x) * (0.35 + 0.5 * min(lobe(c, 0.75), 12.));
@@ -45,14 +46,18 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
         let s = reach * a * a;
         let q = g.eye_time.xyz + dir * s;
         let under = max(surface - q.y, 0.);
-        let ray = net_at(q.xz + way.xz / way.y * under + vec2(0.16, 0.10) * g.eye_time.w, wave_table.starts[2].zw, NET_WIDE.y, 0.45);
-        let beam = air_sunlit(q) * mix(1., ray * ray, 0.75);
+        var ray = 1.;
+        if focus { ray = net_at(q.xz + way.xz / way.y * under + vec2(0.16, 0.10) * g.eye_time.w, wave_table.starts[2].zw, NET_WIDE.y, 0.45); }
+        var spot = q;
+        if wet_on(WET_BEND) { spot += way * (under * wet_reach(s) / way.y); }
+        let beam = air_sunlit(spot) * select(1., mix(1., ray * ray, 0.75), focus);
         let step_long = reach * 2. * a / f32(SUNK_STEPS);
         glow += exp(-extinct * s) * step_long * (sun * beam * exp(-extinct * under / way.y) + around * exp(-extinct * under));
     }
+    if shafts { glow += wet_shafts(dir, reach, extinct); }
     // 更远处的水按最后一点的亮度补齐。
     let rest = exp(-extinct * reach) - exp(-extinct * path);
     let low = max(surface - (g.eye_time.y + dir.y * reach), 0.);
     glow += rest / extinct * (around + sun * 0.8) * exp(-extinct * low);
-    return vec4(seen * exp(-extinct * path) + scatter_in(sea, tone) * glow, 1.);
+    return vec4(seen * exp(-extinct * path) + medium.scatter * glow, 1.);
 }

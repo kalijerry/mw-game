@@ -3,7 +3,7 @@
 use super::atmosphere::physical::{dust_amount, PhysicalAir};
 use super::atmosphere::{Atmosphere, Body, GROUND};
 use super::sky::SkyState;
-use super::tint::{blush, enrich, gilded, luma, richness};
+use super::tint::{blush, calmed, enrich, gilded, luma, open_light, richness};
 use glam::Vec3;
 use std::f32::consts::PI;
 
@@ -33,6 +33,9 @@ const THROUGH_CLOUD: f32 = 1.3;
 const THROUGH_STORM: f32 = 0.2;
 /// 全阴时地面平均照到几成漏下来的光，其余被云影盖住。
 const GAPS: f32 = 0.16;
+
+/// 云和薄霭添的散光，朝上的面比朝侧面的多这么几成，朝下的少这么几成。
+const OPEN_TOP: f32 = 0.1;
 
 /// 物理大气固定的补浓倍数。
 const PHYSICAL_RICH: f32 = 1.3;
@@ -86,6 +89,11 @@ impl Daylight {
     }
 
     pub fn of_air(state: &SkyState, model: AirModel) -> Self {
+        Self::of_air_with_moon(state, model, 1.)
+    }
+
+    /// 月相先衰减大气外月光。地面、云、天空球谐和主光切换共用同一份光源。
+    pub fn of_air_with_moon(state: &SkyState, model: AirModel, moon_gain: f32) -> Self {
         let physical =
             (model == AirModel::Physical).then(|| (PhysicalAir::shared(), dust_amount(state)));
         let tuned = physical.is_none().then(Atmosphere::shared);
@@ -100,7 +108,12 @@ impl Daylight {
             body: Body { dir, light },
         };
         let sun = shine(dir, SUN);
-        let mut moon = shine(opposite(dir), MOON);
+        let phase = if moon_gain.is_finite() {
+            moon_gain.clamp(0., 1.)
+        } else {
+            1.
+        };
+        let mut moon = shine(opposite(dir), MOON * phase);
         // 夜里的眼睛分不清颜色，低垂的月亮照出来的也是冷光，不发黄发绿。
         let cold = |c: Vec3, gain: f32| MOON * (gain * luma(c) / luma(MOON));
         moon.ground = cold(moon.ground, MOON_GROUND);
@@ -124,9 +137,11 @@ impl Daylight {
         } else {
             moon
         };
+        // 月光本来就冷，只把白天的日光往暖白收。
+        let sunny = |c: Vec3| if lead == moon { c } else { calmed(c, dir.y) };
         let main = Body {
             dir: casting(lead.body.dir),
-            light: enrich(lead.ground, rich) * blush * open,
+            light: sunny(enrich(lead.ground, rich) * blush) * open,
         };
         let falling = above(&lead);
         let falling = if lead == moon {
@@ -134,7 +149,7 @@ impl Daylight {
         } else {
             falling
         };
-        let cloud = enrich(falling, rich) * blush;
+        let cloud = sunny(enrich(falling, rich) * blush);
         let bodies = [sun.body, moon.body];
         let fill = if physical.is_some() {
             Vec3::ONE
@@ -168,9 +183,13 @@ impl Daylight {
                 .sum();
             enrich(lit, rich)
         });
+        let mut sky =
+            gather(upper, direct, main, overcast, state.storm, glowing).map(|c| c * blush * fill);
+        let white = open_light(dir.y) * (1. - overcast);
+        sky[0] += white;
+        sky[1] += white * OPEN_TOP;
         Self {
-            sky: gather(upper, direct, main, overcast, state.storm, glowing)
-                .map(|c| c * blush * fill),
+            sky,
             model,
             dust: physical.map_or(0., |(_, k)| k),
             many,

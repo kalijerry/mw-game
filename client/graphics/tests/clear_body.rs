@@ -1,4 +1,5 @@
 //! 有厚度的透明方块（冰和玻璃）：看得到后面，冰越厚越蓝，有色玻璃把后面染色；没有它时水面一点不变。没有能离屏渲染的设备时跳过。
+mod glass_checks;
 use glam::Vec3;
 use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
@@ -124,8 +125,12 @@ fn renderer_with(tint: [u8; 3]) -> Option<Renderer> {
 }
 
 fn renderer_of(inside: Inside, alpha: u8) -> Option<Renderer> {
+    renderer_for(&tiles(inside, alpha))
+}
+
+fn renderer_for(set: &TileSet) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], false).ok()?;
-    r.enable_voxels(&tiles(inside, alpha), &ShaderPack::builtin_top())
+    r.enable_voxels(set, &ShaderPack::builtin_top())
         .expect("着色器包");
     r.time_of_day = 0.42;
     let (v, _) = r.voxels().expect("区块");
@@ -203,27 +208,6 @@ fn ice_in_front_of_water_shows_its_own_colour_even_on_a_sealed_sea() {
     let sealed = ground(1, &[sheet(3., WATER, 0), sheet(5., ICE, 0)]);
     let (sealed, _) = shot(&mut r, "sealed", &sealed, &[]);
     assert!(red(sealed) > red(bare) * 1.5, "{bare:?} {sealed:?}");
-}
-
-/// 无色玻璃几乎不改变后面的颜色，红玻璃把后面染红，都不会像冰那样发白。
-#[test]
-fn clear_glass_is_nearly_invisible_and_stained_glass_tints_what_is_behind() {
-    let glass = |tint| renderer_of(Inside { tint, cloudy: 0 }, 0);
-    let Some(mut r) = glass([255; 3]) else { return };
-    let pane = |revision| ground(revision, &[sheet(4., ICE, 0)]);
-    let (bare, open) = shot(&mut r, "no glass", &ground(1, &[]), &[]);
-    let (clear, seen) = shot(&mut r, "clear glass", &pane(2), &[]);
-    assert!(open != seen, "玻璃没有画出来");
-    for (a, b) in bare.iter().zip(clear) {
-        assert!((a - b).abs() < a * 0.15, "{bare:?} {clear:?}");
-    }
-    let Some(mut r) = glass([255, 60, 60]) else {
-        return;
-    };
-    let (red, _) = shot(&mut r, "red glass", &pane(1), &[]);
-    let share = |c: [f32; 3]| c[0] / c[2].max(1.);
-    assert!(share(red) > share(bare) * 1.5, "{bare:?} {red:?}");
-    assert!(red[0] < bare[0] * 1.15, "{bare:?} {red:?}");
 }
 
 /// 边框是实心的：后面再叠一层玻璃，前面这层的边框一点不变；旁边透亮的地方会变。

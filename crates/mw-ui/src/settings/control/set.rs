@@ -53,6 +53,7 @@ impl Settings {
             | Field::Vsync
             | Field::Glow
             | Field::GlobalLight
+            | Field::LampRayQuery
             | Field::ImprovedFog
             | Field::DepthBlur
             | Field::Occlusion

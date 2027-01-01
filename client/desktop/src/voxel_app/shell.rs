@@ -222,6 +222,11 @@ pub(crate) fn run_with_backend(
     };
     let result = windows.run_app(&mut app);
     crate::storage::flush_settings();
+    if mw_graphics::take_lamp_device_loss() {
+        if let Err(error) = crate::storage::reset_lamp_query() {
+            eprintln!("{error}");
+        }
+    }
     result.map_err(|e| e.to_string())?;
     if let Some(path) = crate::probe::finish() {
         eprintln!("诊断报告：{}", path.display());

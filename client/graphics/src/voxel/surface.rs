@@ -30,6 +30,10 @@ const FINE_LEVEL: u32 = 6;
 pub struct Surface {
     /// 与颜色图同尺寸的材质图，原样的四个通道；没有时为空。
     pub map: Vec<u8>,
+    /// 切线空间法线，透明像素回退到高度梯度。
+    pub normals: Vec<u8>,
+    /// 材质分组，见 materials::channels。
+    pub family: u8,
     /// 画上去的一个像素占这张图几个像素（小贴图放大后大于 1）。
     pub texel: u32,
     /// 原图画的是连续的起伏，不是一格一格的像素画，见 [`FINE_ART`]。
@@ -44,17 +48,14 @@ pub struct Surface {
     pub soaks: Soaks,
     /// 半透明方块里面的介质。
     pub inside: Option<Inside>,
-    /// 介质的编号，建材质数组时给，见 `clear/media.rs`；0 是没有。
-    pub medium: u8,
     /// 颜色图是一整块手画贴图，放进图集而不是三页贴图层，见 `voxel/atlas.rs`。
     pub atlas: bool,
 }
 
 impl Surface {
-    /// 与 medium_of、is_glass 一致。渗水和透光也占用这些位，按实际写入细节图的值判断。
+    /// 与透明体着色器使用同一份散射标记。
     pub(super) fn needs_ice(&self) -> bool {
-        let packed = thin_and_level(self);
-        packed & 8 != 0 && packed >> 4 != 0 && packed & 15 != 15
+        self.inside.is_some_and(|i| i.cloudy != 0)
     }
 
     pub fn new(map: Option<Vec<u8>>, texel: u32, blocks: u32, glow: Glow) -> Self {
@@ -74,8 +75,9 @@ impl Surface {
             translucency: (glow.translucency.clamp(0., 1.) * 255.).round() as u8,
             soaks: glow.soaks,
             inside: glow.inside,
-            medium: 0,
             atlas: false,
+            normals: Vec::new(),
+            family: 0,
             map,
         }
     }
@@ -112,7 +114,7 @@ pub struct SurfaceMips {
 pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
     let thin = thin_and_level(surface);
     if surface.map.is_empty() {
-        let kind = if surface.medium == 0 {
+        let kind = if surface.inside.is_none() {
             kind(surface.soaks)
         } else {
             0.
@@ -120,7 +122,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
         return plain(thin, kind, size);
     }
     let mut texels = texels(surface, cover, size);
-    if surface.medium == 0 && surface.soaks != Soaks::No {
+    if surface.inside.is_none() && surface.soaks != Soaks::No {
         // 渗水的面都不是金属，这一格改记它是哪一种。
         texels
             .iter_mut()
@@ -142,7 +144,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
         // 只在首次合并画上去的像素时估算细纹。放大的同一像素、渗水面和介质沿用原值。
         let scale = if side == size / surface.texel.max(1)
             && surface.soaks == Soaks::No
-            && surface.medium == 0
+            && surface.inside.is_none()
         {
             DEPTH * side as f32 / surface.blocks.max(1) as f32
         } else {
@@ -199,7 +201,13 @@ fn texels(s: &Surface, cover: &[u8], size: u32) -> Vec<Texel> {
             let (left, right) = (height(-1, 0), height(1, 0));
             let (top, bottom) = (height(0, -1), height(0, 1));
             let slope = |a: f32, b: f32| (a - b) / (2. * width);
-            let normal = unit([slope(left, right), slope(top, bottom), 1.]);
+            let normal = match s.normals.get(here..here + 4) {
+                Some(p) if p[3] > 0 => {
+                    let unpack = |b: u8| (f32::from(b) - 128.) / 127.;
+                    unit([unpack(p[0]), unpack(p[1]), unpack(p[2]).max(0.01)])
+                }
+                _ => unit([slope(left, right), slope(top, bottom), 1.]),
+            };
             // 周围八个像素各挡住多少天空：仰角正弦的平方。
             let blocked_by = |h: f32, away: f32| {
                 let up = (h - own).max(0.);

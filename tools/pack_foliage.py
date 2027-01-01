@@ -10,20 +10,21 @@ import math
 
 from PIL import Image
 
-from pack_palette import RAMPS, h, pick
+from pack_nature import DARK_LEAF, LEAF, PALE_LEAF
+from pack_palette import h, pick
 from pack_biomes import LEAVES
 from pack_groves import TREES
 
 SPAN = 32  # design units across a clump, two blocks of 16
-# name: (brightness shift, leaf half length, leaf half width, stamps)
+# name: (ramp, leaf half length, leaf half width, stamps)
 TINTED = {
-    "": (0.0, 2.0, 1.25, 150),
-    "_birch": (0.12, 1.5, 1.2, 150),
-    "_pine": (-0.2, 3.2, 0.72, 190),
-    "_steam": (0.0, 2.7, 1.6, 110),
+    "": (LEAF, 2.0, 1.25, 150),
+    "_birch": (PALE_LEAF, 1.5, 1.2, 150),
+    "_pine": (DARK_LEAF, 3.2, 0.72, 190),
+    "_steam": (LEAF, 2.7, 1.6, 110),
 }
 OWN_COLOR = {**{n: colors for n, (colors, _) in LEAVES.items()}, **{n: spec[0] for n, spec in TREES.items()}}
-COLORED = (-0.06, 2.0, 1.25, 150)
+COLORED = (2.0, 1.25, 150)
 
 
 def _stamps(count, seed):
@@ -39,7 +40,7 @@ def _stamps(count, seed):
     return out
 
 
-def clump(size, ramp, shift, length, width, count, seed):
+def clump(size, ramp, length, width, count, seed):
     """One clump at `size` px per block; the image is 2 * size square."""
     px = size * 2
     img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
@@ -56,15 +57,15 @@ def clump(size, ramp, shift, length, width, count, seed):
                 if (along / length) ** 2 + (across / width) ** 2 > 1:
                     continue
                 high = (16 - cy) / 16  # upper leaves catch the light
-                v = 0.22 + depth * 0.4 + high * 0.16 + (own - 0.5) * 0.22 + (0.08 if across < 0 else -0.06)
-                img.putpixel((x, y), pick(ramp, v + shift))
+                v = 0.26 + depth * 0.34 + high * 0.1 + (own - 0.5) * 0.2
+                img.putpixel((x, y), pick(ramp, v))
     return img
 
 
 def foliage_tiles(size):
     out = {}
     for i, (name, spec) in enumerate(TINTED.items()):
-        out[f"leaves{name}_clump"] = clump(size, RAMPS["gray_tint"], *spec, 811 + i * 7)
+        out[f"leaves{name}_clump"] = clump(size, *spec, 811 + i * 7)
     for i, (name, colors) in enumerate(OWN_COLOR.items()):
         out[f"leaves_{name}_clump"] = clump(size, colors, *COLORED, 851 + i * 7)
     return out

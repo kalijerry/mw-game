@@ -20,7 +20,16 @@ pub(super) enum Prompt {
     DeleteConfirm,
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) enum WorldList {
+    #[default]
+    Ready,
+    Reading(f32),
+    Failed,
+}
+
 pub(super) struct WorldManager {
+    pub(super) list: WorldList,
     pub worlds: Vec<WorldEntry>,
     pub selected: usize,
     pub(super) backup_idx: usize,
@@ -38,6 +47,7 @@ pub(super) struct WorldManager {
 impl WorldManager {
     pub(super) fn new(size: (f32, f32), glass: bool) -> Self {
         Self {
+            list: WorldList::Ready,
             worlds: Vec::new(),
             selected: 0,
             backup_idx: 0,
@@ -70,12 +80,31 @@ impl WorldManager {
     }
 
     pub(super) fn tick(&mut self, dt: f32, reduced: bool) {
+        if let WorldList::Reading(time) = &mut self.list {
+            *time = if reduced { 0. } else { (*time + dt) % 1.2 };
+        }
         if self.delete_modal.open {
             self.delete_modal.tick(dt, reduced);
         }
     }
 
+    pub(super) fn list_ready(&self) -> bool {
+        matches!(self.list, WorldList::Ready)
+    }
+
+    pub(super) fn list_message(&self) -> Option<String> {
+        match self.list {
+            WorldList::Ready => None,
+            WorldList::Reading(time) => {
+                let label = crate::i18n::tr("ui.title.reading_worlds");
+                Some(format!("{label}{}", ".".repeat(1 + (time / 0.4) as usize)))
+            }
+            WorldList::Failed => Some(crate::i18n::tr("ui.title.worlds_failed")),
+        }
+    }
+
     pub(super) fn set_worlds(&mut self, worlds: Vec<WorldEntry>) {
+        self.list = WorldList::Ready;
         let prev = self.current().map(|w| w.slug.clone());
         self.worlds = worlds;
         self.selected = prev

@@ -183,3 +183,35 @@ fn menu_hides_keycap_hint_on_narrow_viewport_and_shows_on_wide() {
     assert_eq!(actions, vec![crate::UiAction::Closed]);
     assert_eq!(narrow.take_sounds(), vec![UiSound::Back]);
 }
+
+#[test]
+fn scanning_worlds_never_looks_empty_or_opens_a_stale_save() {
+    let mut title =
+        Title::new((1280., 800.), Settings::default(), true).with_worlds(sample_worlds(2));
+    title.set_selected_world("world-1");
+    assert_eq!(title.begin_world_scan().as_deref(), Some("world-1"));
+    assert!(title.recent_world().is_none());
+    assert!(title.event(&UiEvent::Key(Key::Enter)).is_empty());
+    assert!(!title.in_create);
+    assert!(title.activate(Some(1)).is_empty());
+    for manage in [true, false] {
+        title.in_manage = manage;
+        let mut list = DrawList::default();
+        title.draw(&mut list);
+        let has = |key| {
+            let label = crate::i18n::tr(key);
+            list.cmds
+                .iter()
+                .any(|cmd| matches!(cmd, DrawCmd::Text { text, .. } if text.contains(&label)))
+        };
+        assert!(has("ui.title.reading_worlds"));
+        assert!(!has("ui.manage.empty") && !has("ui.title.no_world_hint"));
+    }
+    title.world_scan_failed();
+    assert!(!title.enabled(1));
+    title.set_worlds(sample_worlds(1));
+    assert_eq!(title.activate(Some(1)), vec![TitleAction::Continue]);
+    title.set_worlds(Vec::new());
+    assert!(!title.enabled(1));
+    assert!(title.manage.list_ready());
+}

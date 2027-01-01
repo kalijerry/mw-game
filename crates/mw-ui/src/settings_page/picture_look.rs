@@ -234,5 +234,8 @@ pub(super) fn value_text(k: LookKnob, s: &Settings) -> String {
 
 /// 重置画面风格配置为默认中性态。
 pub(super) fn reset(s: &mut Settings) {
-    s.look = LookPrefs::default();
+    s.look = LookPrefs {
+        grade: s.look.grade,
+        ..LookPrefs::default()
+    };
 }

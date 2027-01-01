@@ -255,8 +255,13 @@ fn beams_follow_cones_weather_smoke_and_depth() {
         let v = r.voxels().unwrap().0;
         v.clear_particles();
         sky.overcast = 1.;
-        sky.storm = 1.;
+        // 近墙在雨柱起算距离以内，单独打开阴云也不能让前方光束消失。
         v.sky_override = Some(sky);
+        let grey_off = shot(&mut r, "overcast-off", &[]);
+        let grey = gain(&shot(&mut r, "overcast", &lights), &grey_off);
+        assert!(grey > night + 2., "{tier:?} 阴天 {grey}，晴夜 {night}");
+        sky.storm = 1.;
+        r.voxels().unwrap().0.sky_override = Some(sky);
         let wet_off = shot(&mut r, "rain-off", &[]);
         let rain = gain(&shot(&mut r, "rain", &lights), &wet_off);
         eprintln!("{tier:?} 烟 {smoky}，雨雾 {rain}");

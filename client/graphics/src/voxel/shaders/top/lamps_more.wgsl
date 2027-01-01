@@ -168,7 +168,8 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     var sum = selected.sum;
     for (var j = 0; j < PICKED; j++) {
         if gain[j] <= 0. { continue; }
-        let lamp = near.more[which[j]];
+        var lamp = near.more[which[j]];
+        lamp.color = pool_energy(lamp.color, world, face, lamp.at.xyz);
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         let d = length(to);
         let dir = to / max(d, 1e-3);
@@ -177,7 +178,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         // 以板心查遮挡，和共用一张灯影图时一致。
         let aim = lamp.at.xyz - world - side + lamp_spot(dir, pixel, f32(j));
         let far = length(aim);
-        let met = walk_grid_visibility(eye_to + side, aim / max(far, 1e-3), far, vec3<i32>(floor(lamp.at.xyz)), false);
+        let met = lamp_visibility(0u, eye_to + side, aim / max(far, 1e-3), far, vec3<i32>(floor(lamp.at.xyz)));
         if met.end == MET_BLOCK { continue; }
         sum.light += material_direct(s, v, dir, lamp.color.rgb * lamp_bright(lamp, d) * gain[j]);
     }

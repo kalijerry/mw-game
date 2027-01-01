@@ -1,8 +1,10 @@
 //! 画质与镜头子页的点击、绘制和说明文字。
 
-use super::layout::{label, Geometry};
+use super::layout::Geometry;
 use super::picture::{lock_key, note_key};
 use super::picture_cells::name;
+use super::picture_grade::wheel;
+pub(super) use super::picture_status::{field_title, reset_notice};
 use super::picture_values::{choices, knob_value, range};
 use super::sections::EffectBadge;
 use super::*;
@@ -15,7 +17,7 @@ use crate::widgets::{
     ButtonState, ButtonVariant, SegmentedState,
 };
 
-fn value_text(pic: Pic, s: &Settings) -> String {
+pub(super) fn value_text(pic: Pic, s: &Settings) -> String {
     if let Some((labels, sel)) = choices(pic, s) {
         return tr(labels[sel]);
     }
@@ -26,39 +28,26 @@ fn value_text(pic: Pic, s: &Settings) -> String {
     match k {
         Knob::Exposure => format!("{v:+.2} EV"),
         Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
-        Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
+        Knob::Focus
+        | Knob::Water(super::picture_water::WaterKnob::Optics(
+            super::picture_water_optics::Optic::Range,
+        )) => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
         Knob::Camera(c) => super::picture_camera::value_text(c, s),
+        Knob::Clouds(l) => super::picture_clouds::value_text(l, s),
+        Knob::Grade(g) => g.format(v),
         Knob::Look(l) => super::picture_look::value_text(l, s),
+        Knob::Materials(l) => super::picture_materials::value_text(l, s),
+        Knob::Tape(t) => super::picture_analog::value_text(t, s),
         Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
+        Knob::Sky(k) => k.text(v),
         _ => format!("{}%", (v * 100.0).round()),
     }
-}
-
-/// 设置项标题；画质有单项改动时在档位后标出「自定义」。
-pub(super) fn field_title(f: Field, s: &Settings) -> String {
-    if f == Field::Shaders && !s.custom_items().is_empty() {
-        return tr_args("picture.custom_title", &[("name", &label(f))]);
-    }
-    label(f)
-}
-
-/// 重新选档前列出会被重置的项。
-pub(super) fn reset_notice(s: &Settings) -> String {
-    let items: Vec<String> = s
-        .custom_items()
-        .into_iter()
-        .map(|i| tr(&format!("picture.name.{}", name(Pic::Item(i)))))
-        .collect();
-    tr_args(
-        "picture.reset_notice",
-        &[("items", &items.join(&tr("picture.list_sep")))],
-    )
 }
 
 fn is_button(pic: Pic) -> bool {
     matches!(
         pic,
-        Pic::Open(_) | Pic::Back | Pic::Apply | Pic::Undo | Pic::Reset(_)
+        Pic::Compare | Pic::Open(_) | Pic::Back | Pic::Apply | Pic::Undo | Pic::Reset(_)
     )
 }
 
@@ -70,7 +59,13 @@ impl SettingsPage {
         at: (f32, f32),
         s: &mut Settings,
     ) -> Outcome {
-        let changed = if is_button(pic) {
+        let changed = if pic == Pic::Tabs {
+            let rects = segment_rects(Self::segmented_rect(cell), 4);
+            if let Some(n) = rects.iter().position(|r| r.contains(at.0, at.1)) {
+                self.run_pic(pic, n as isize - self.picture.section as isize, s);
+            }
+            false
+        } else if is_button(pic) {
             self.run_pic(pic, 1, s)
         } else if let Some((labels, _)) = choices(pic, s) {
             let rects = segment_rects(Self::segmented_rect(cell), labels.len());
@@ -83,25 +78,46 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Denied);
                 return Outcome::None;
             }
-            self.picture.drag = Some(k);
-            let bar = Self::slider(cell);
-            self.slide_knob(k, (at.0 - bar.x) / bar.w, s)
+            let on_wheel = wheel(k, cell).is_some_and(|w| at.0 < w.inset(cell).x);
+            self.picture.drag = Some((k, on_wheel));
+            self.adjust_knob(k, on_wheel, cell, at, s)
         } else {
             false
         };
         outcome(changed)
     }
 
-    pub(super) fn drag_knob(&mut self, g: &Geometry, k: Knob, x: f32, s: &mut Settings) -> Outcome {
+    fn adjust_knob(
+        &mut self,
+        k: Knob,
+        on_wheel: bool,
+        mut r: Rect,
+        at: (f32, f32),
+        s: &mut Settings,
+    ) -> bool {
+        if let Some(w) = wheel(k, r) {
+            if on_wheel {
+                return w.set(at, &mut s.look.grade);
+            }
+            r = w.inset(r);
+        }
+        let bar = Self::slider(r);
+        self.slide_knob(k, (at.0 - bar.x) / bar.w, s)
+    }
+
+    pub(super) fn drag_knob(
+        &mut self,
+        g: &Geometry,
+        (k, on_wheel): (Knob, bool),
+        at: (f32, f32),
+        s: &mut Settings,
+    ) -> Outcome {
         let entries = self.entries(s);
         let cell = entries
             .iter()
             .position(|e| *e == Entry::Cell(Cell::Pic(Pic::Knob(k))))
             .and_then(|i| self.cell_rect_in(g, &entries, i));
-        outcome(cell.is_some_and(|cell| {
-            let bar = Self::slider(cell);
-            self.slide_knob(k, (x - bar.x) / bar.w, s)
-        }))
+        outcome(cell.is_some_and(|cell| self.adjust_knob(k, on_wheel, cell, at, s)))
     }
 
     pub(super) fn activate_pic(&mut self, pic: Pic, s: &mut Settings) -> Outcome {
@@ -167,20 +183,31 @@ impl SettingsPage {
         };
         out.fill_rounded(r, corners, bg);
         out.frame_rounded(r, corners, tokens.border_subtle, 1.0);
+        let r = match pic {
+            Pic::Knob(k) => wheel(k, r).map_or(r, |w| {
+                w.draw(out, &s.look.grade);
+                w.inset(r)
+            }),
+            _ => r,
+        };
         let name_color = if locked {
             tokens.text_disabled
         } else {
             tokens.text_primary
         };
         // 改过的项在名字后写出调整前的值，供对照。
-        let title = match self.picture.before(s) {
-            Some(old) if value_text(pic, &old) != value_text(pic, s) => tr_args(
+        let title = match self.picture.before() {
+            Some(old) if value_text(pic, old) != value_text(pic, s) => tr_args(
                 "picture.was",
-                &[("name", &title), ("value", &value_text(pic, &old))],
+                &[("name", &title), ("value", &value_text(pic, old))],
             ),
             _ => title,
         };
-        let segmented = choices(pic, s);
+        let segmented = if pic == Pic::Tabs {
+            Some((picture_cinema::PAGES, self.picture.section))
+        } else {
+            choices(pic, s)
+        };
         let (size, width) = match segmented {
             Some(_) => (FONT_CAPTION, r.w - 12.0),
             None => (FONT_BODY, r.w * 0.66),
@@ -243,6 +270,7 @@ impl SettingsPage {
         s: &Settings,
     ) -> (String, Option<EffectBadge>, bool) {
         let desc = tr(&format!("picture.desc.{}", name(pic)));
+        let desc = picture_status::description(&self.picture, pic, s, desc);
         let lock = lock_key(&self.picture, pic, s);
         let status = match lock {
             Some(key) => tr(key),

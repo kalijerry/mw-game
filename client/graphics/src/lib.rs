@@ -30,9 +30,12 @@ mod motion;
 pub mod optics;
 pub mod origin;
 pub mod peek;
+mod photo;
 mod pipeline;
 pub mod players;
 mod post;
+mod ray_lamps;
+pub use ray_lamps::{set_lamp_ray_query, take_lamp_device_loss};
 pub mod room;
 mod scene;
 
@@ -117,6 +120,7 @@ pub struct Renderer {
     generation_problem: Option<String>,
     shots: capture::Shots,
     peek: peek::Peeking,
+    photo: photo::Meter,
     /// 显卡坐标的原点，见 [`origin`]。
     origin: origin::Origin,
     /// 第一人称的手。
@@ -231,6 +235,7 @@ impl Renderer {
             generation_problem: None,
             shots: Default::default(),
             peek: Default::default(),
+            photo: Default::default(),
             origin: Default::default(),
             hand: Default::default(),
             monitors: Default::default(),

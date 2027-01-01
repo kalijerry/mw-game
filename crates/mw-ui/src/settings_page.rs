@@ -18,14 +18,27 @@ mod layout;
 mod minimap_rows;
 mod nav;
 mod picture;
+mod picture_analog;
+mod picture_blur;
 mod picture_camera;
 mod picture_cells;
 mod picture_cinema;
+mod picture_clouds;
+mod picture_grade;
 mod picture_look;
+// 物理材质与透明体共用同一个子页。
+mod picture_glass;
+mod picture_materials;
 mod picture_optics;
+mod picture_range;
 mod picture_run;
+mod picture_shutter;
+mod picture_sky;
+mod picture_status;
 mod picture_ui;
 mod picture_values;
+mod picture_water;
+mod picture_water_optics;
 mod preview;
 mod sections;
 mod segmented;
@@ -153,6 +166,15 @@ impl SettingsPage {
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
         let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        if let Some(sub) = self.picture.sub {
+            if sub == Sub::Cinema {
+                out.retain(|e| match e {
+                    Entry::Cell(c) => picture_cinema::visible(*c, self.picture.section),
+                    _ => true,
+                });
+            }
+            out.push(Entry::Cell(Cell::Pic(Pic::Compare)));
+        }
         if is_audio_tab(self.tab) {
             out.push(Entry::Device(None));
             for name in &self.audio_devices {

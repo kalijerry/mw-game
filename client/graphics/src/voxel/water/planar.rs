@@ -44,7 +44,7 @@ impl Seen {
     }
 }
 
-/// 布局与着色器里的 `Planar` 一致。
+/// 着色器的 Planar 先是逐帧变化的 Block，紧接着是只在有变化时上传的 SeaMap。
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Block {
@@ -53,9 +53,9 @@ struct Block {
     lively: [[f32; 4]; LEVELS],
     /// 镜头头顶的水：水面高度（不在水里时是 `ABSENT`）、天光、方块光、水色编号。
     sunk: [f32; 4],
-    /// 各处的水有几成像海。
-    seas: SeaMap,
 }
+
+const SEAS_AT: usize = std::mem::size_of::<Block>();
 
 pub(super) struct Planar {
     block: Buffer,
@@ -78,7 +78,11 @@ impl Planar {
     /// 先占一个像素，真要画倒影时再按画面大小建。
     pub fn new(v: &VoxelRenderer, device: &Device) -> Self {
         Self {
-            block: uniform(device, "planar views", std::mem::size_of::<Block>()),
+            block: uniform(
+                device,
+                "planar views",
+                SEAS_AT + std::mem::size_of::<SeaMap>(),
+            ),
             images: Images::new(v, device, TextureFormat::Rgba16Float, [1; 2], 0),
             heights: [None; 2],
             lively: [[ABSENT, 0., 0., 0.]; LEVELS],
@@ -114,7 +118,18 @@ impl Planar {
             slots.map(|slot| keys[slot as usize])
         };
         self.settle(v, seen());
-        self.seas.follow(&v.water.levels.open, [eye.x, eye.z]);
+        let changed = self
+            .seas
+            .follow(&v.water.levels.open, [eye.x, eye.z], v.cinematic_water());
+        let sea_level = v.water.far.map_or(-ABSENT, |sea| sea.height);
+        if changed || self.seas.map.corner[2] != sea_level {
+            self.seas.map.corner[2] = sea_level;
+            v.queue.write_buffer(
+                &self.block,
+                SEAS_AT as u64,
+                bytemuck::bytes_of(self.seas.map.as_ref()),
+            );
+        }
         self.heights = match v.water.sunk {
             _ if hidden || v.detail().planar <= 0. => [None; 2],
             // 在水里只看得见头顶这一个水面。
@@ -124,10 +139,8 @@ impl Planar {
         let mut block = Block {
             lively: self.lively,
             sunk: v.water.sunk.unwrap_or([ABSENT, 0., 0., 0.]),
-            seas: *self.seas.map,
             ..Block::zeroed()
         };
-        block.seas.corner[2] = v.water.far.map_or(-ABSENT, |sea| sea.height);
         block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);
         let count = self.heights.iter().rposition(|h| h.is_some());
         let count = count.map_or(0, |last| last as u32 + 1);

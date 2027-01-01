@@ -14,6 +14,7 @@ from pack_solar import solar_tiles
 from pack_strata import strata_tiles
 from pack_tubes import TIERS, tube_arm, tube_core, tube_cube3d, flow_arrow, tube_glow3d, tube_rail3d, tube_ring
 from pack_palette import RAMPS, TILE, new_tile, pick
+from pack_nature import SAND
 from pack_terrain import ORES, _art, _rows, ore, red_sand_ramp, sand, stone
 
 ROOT_COLORS = ("iron", "copper", "coal", "tin", "quartz")
@@ -39,7 +40,7 @@ def bedrock():
 def red_sand():
     """Warm wind-rippled terracotta desert sand matching the horizontal sand layout."""
     src = sand()
-    base = RAMPS["sand"]
+    base = SAND
     red = red_sand_ramp()
     cmap = {base[i]: red[i] for i in range(len(base))}
     img = new_tile()

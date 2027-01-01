@@ -9,6 +9,8 @@ use mw_scene::voxel::glow::Inside;
 use mw_scene::voxel::vertex::ChunkVertex;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 
+mod palette;
+
 const GLASS: u16 = 2;
 
 /// 朝上的一片，`x`、`z` 是范围。
@@ -95,10 +97,16 @@ fn shot(r: &mut Renderer, name: &str, scene: &ChunkMesh) -> [f32; 3] {
         fov: 40.,
         far: 0.,
     };
-    for _ in 0..4 {
+    for frame_id in 0..4 {
         let ctx = egui::Context::default();
         let output = ctx.run_ui(Default::default(), |_| {});
-        r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
+        r.draw(
+            &frame,
+            &ctx,
+            output,
+            (frame_id == 3).then_some(path.as_path()),
+        )
+        .expect("绘制");
     }
     let file = std::io::BufReader::new(std::fs::File::open(&path).expect("截图"));
     let mut reader = png::Decoder::new(file).read_info().expect("截图");

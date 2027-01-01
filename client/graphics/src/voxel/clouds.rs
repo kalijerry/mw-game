@@ -1,4 +1,4 @@
-//! 低档以上的立体云：三维噪声贴图、缩小的云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
+//! 低档以上的立体云：三维噪声贴图、云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
 //! 贴图和阴影图同在第 3 组；资源包自带的旧式着色器不画立体云，绑一像素的占位图。
 use super::effects::Effects;
 use super::mirror::Mirror;
@@ -10,7 +10,9 @@ mod grains;
 pub(super) use grains::Clock;
 mod noise;
 mod pipeline;
+mod weather;
 pub(super) use pipeline::cloud_pipeline;
+pub use weather::WeatherClouds;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
@@ -24,6 +26,7 @@ const BINDINGS: [u32; 7] = [2, 3, 4, 5, 7, 8, 9];
 
 pub(super) struct Clouds {
     grains: grains::Grains,
+    history: weather::History,
     noise: TextureView,
     repeat: Sampler,
     clamp: Sampler,
@@ -138,6 +141,7 @@ impl Clouds {
         };
         Self {
             grains: grains::Grains::new(device),
+            history: weather::History::default(),
             noise,
             repeat: sampler(AddressMode::Repeat),
             clamp: sampler(AddressMode::ClampToEdge),
@@ -147,11 +151,6 @@ impl Clouds {
             shade: top.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
             mirror: top.then(|| Mirror::new(device)),
         }
-    }
-
-    /// 每帧调用：云从世界开始飘了 `seconds` 秒。`origin` 是渲染原点，单位 4096 格。
-    pub fn drift(&self, queue: &Queue, origin: [i64; 2], seconds: f64) {
-        self.grains.write(queue, origin, seconds);
     }
 
     pub fn sheet(&self) -> Option<&TextureView> {
@@ -210,17 +209,24 @@ impl VoxelRenderer {
         };
         if shadow.clouds.sheet.take().is_some() {
             shadow.clouds.pace = None;
+            shadow.clouds.history.forget();
             self.layouts.bind_shadow(device, shadow);
         }
     }
 
     /// 备好这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
-    pub(crate) fn fit_clouds(&mut self, device: &Device, size: [u32; 2]) {
+    pub(crate) fn fit_clouds(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        view: &crate::view::View,
+        size: [u32; 2],
+    ) {
+        let scale = self.cloud_frame(queue, view, size);
         if !self.shown().has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
             return;
         }
         // 按深度跳过看不到云的格子，不用再缩小整张。
-        let scale = self.detail().cloud_shrink;
         let Some(shadow) = &mut self.shadow else {
             return;
         };
@@ -260,7 +266,7 @@ impl VoxelRenderer {
                 view,
                 resolve_target: None,
                 ops: Operations {
-                    load: LoadOp::Clear(Color::TRANSPARENT),
+                    load: shadow.clouds.history.load(),
                     store: StoreOp::Store,
                 },
             })

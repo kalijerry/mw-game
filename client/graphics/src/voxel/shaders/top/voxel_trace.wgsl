@@ -23,11 +23,6 @@ const GRID_SPAN = vec3<i32>(16, 8, 16);
 const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
 const GRID_SHAPED = 3u << 24u;    // 盒子拼成的方块，材质里放的是盒子从哪一项开始、有几个
 const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，材质里放的是两个盒子和亮处的颜色
-fn grid_slot(chunk: vec3<i32>) -> i32 {
-    // GRID_SPAN 各分量须为 2 的幂，掩码对负区块坐标也等价于欧几里得取余。
-    let w = chunk & (GRID_SPAN - vec3<i32>(1));
-    return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
-}
 // 这一格的区块已经加载，内容还没写进来。
 fn grid_waiting(v: vec3<i32>) -> bool {
     let chunk = v >> vec3<u32>(4u);
@@ -39,6 +34,7 @@ fn grid_cell(v: vec3<i32>) -> u32 {
     let slot = grid_slot(chunk);
     // 网格边上还没读到的区块按露天的空气算。
     if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].mask.z != 0u { return 15u << 16u; }
+    if slot >= grid_volume(arrayLength(&grid_slots)) { return grid_coarse(v, grid_slots[slot]); }
     let l = v & vec3<i32>(15);
     return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
@@ -175,27 +171,36 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     let ahead = vec3<f32>(d > vec3(0.));
     let limit = i32(tracing.steps);
     var t = 0.;
-    var side = vec3(0.);
+    // 保存上次跨界的三个轴距离。跳过空区块后，由非空槽的取样分支解出入射面。
+    var each = vec3(0.);
     for (var i = 0; i < limit; i++) {
         let p = o + d * (t + GRID_STEP_EPS);
         let v = base + vec3<i32>(floor(p));
         let chunk = v >> vec3<u32>(4u);
         let slot = grid_slot(chunk);
-        let known = all(grid_slots[slot].chunk == chunk);
-        if require_ready && (!known || grid_slots[slot].mask.w == 0u) { met.unsure = true; return met; }
+        let entry = grid_slots[slot];
+        let known = all(entry.chunk == chunk);
+        if require_ready && (!known || entry.mask.w == 0u) { met.unsure = true; return met; }
         if all(v == lamp) { return met; }
         var size = 1;
-        if !known || grid_slots[slot].filled == 0 {
+        if !known || entry.filled == 0 {
             size = 16;
-            met.unsure = met.unsure || (known && grid_slots[slot].mask.z != 0u);
+            met.unsure = met.unsure || (known && entry.mask.z != 0u);
         } else {
+            let side = grid_step_side(each, d, t);
             let b = vec3<u32>(v & vec3<i32>(15)) >> vec3<u32>(2u);
             let bit = b.x + b.z * 4u + b.y * 16u;
-            if (grid_slots[slot].mask[bit >> 5u] & (1u << (bit & 31u))) == 0u {
+            if (select(entry.mask.x, entry.mask.y, bit >= 32u) & (1u << (bit & 31u))) == 0u {
                 size = 4;
+            } else if grid_slots[slot].filled < 0 {
+                size = 2;
+                if t > 0. && !same_subbrick(v, lamp) {
+                    let hit = distant_hit(grid_coarse(v, grid_slots[slot]), v, side, o + d * t, visibility_only, met);
+                    if hit.end == MET_BLOCK { return hit; }
+                }
             } else {
                 let l = v & vec3(15);
-                let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, grid_slots[slot].mask.z != 0u);
+                let cell = select(grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256], 15u << 16u, entry.mask.z != 0u);
                 // GRID_REFLECTION_HIT_BEGIN
                 if (cell & GRID_SHAPED) == GRID_SHAPED {
                     let part = shape_hit(cell, o - vec3<f32>(v - base), inv);
@@ -247,16 +252,14 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
         }
         // 走到这一块的边界。整数算边界，远处也不会卡在边上。
         let low = vec3<f32>((v & vec3<i32>(-size)) - base);
-        let each = (low + ahead * f32(size) - o) * inv;
+        each = (low + ahead * f32(size) - o) * inv;
         t = max(min(each.x, min(each.y, each.z)), t);
-        side = grid_step_side(each, d, t);
         if require_ready && t + GRID_STEP_EPS >= reach { return met; } // 下一步别越过灯心去查背后的区块。
         if t > reach { break; }
     }
     if t <= reach { met.end = MET_LIMIT; }
     return met;
 }
-
 // 沿 `dir` 看过去有多亮。参数同上，`mover` 是这条线上最先碰到的会动的模型，方块挡在它前面时才看不见它。
 fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen, replay: HitReplay, record: u32, layer: f32) -> Traced {
     let there = mover.body.t;
@@ -293,5 +296,5 @@ const METAL_ROUGH = 0.4; // 不知道它有多光滑，按磨砂算
 fn metal_seen(c: vec3<f32>, n: vec3<f32>, dir: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32> {
     let around = surrounding(n, lit, ao);
     let far = outside(reflect(dir, n), METAL_ROUGH);
-    return min(c * 1.7, vec3(1.)) * mix(around, far, lit.x * lit.x * ao);
+    return min(c * 1.7, vec3(1.)) * mix(around, far, sky_reach(lit.x) * ao);
 }

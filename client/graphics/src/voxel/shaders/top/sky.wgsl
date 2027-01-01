@@ -38,6 +38,11 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     if physical() { rich = mix(rich, 0.86, smoothstep(0.55, 0.95, 1. - real.b / max(max(real.r, real.g), 1e-5))); }
     var open = max(mix(vec3(level), real, rich), vec3(0.)) * day.blush.rgb;
     if physical() { open = soft_glow(open); }
+    // 白天贴着地平线的那圈尘霭会把天边和远山都染成灰褐，往蓝灰收；太阳四周照旧是暖的。
+    if physical() {
+        let away = 1. - smoothstep(0.80, 0.99, dot(dir, day.sun.xyz));
+        open = mix(open, dot(open, vec3(0.2126, 0.7152, 0.0722)) * DAY_BLUE, DAY_CLEAN * blue_day() * away * (1. - smoothstep(0.05, 0.45, up))) * mix(1., DAY_BRIGHT, blue_day() * away);
+    }
     // 太阳沉下去以后眼睛看暗处偏蓝，天边不留棕红，也不泛灰绿。
     var cool = 1. - smoothstep(-0.13, -0.02, day.sun.y);
     // 物理大气在日落后自己有紫带和地影，留到快入夜再换成夜色。
@@ -49,6 +54,14 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
+
+// 晴朗的白天，太阳离开地平线二十来度以后是 1；清晨、黄昏、阴天和夜里是 0。
+fn blue_day() -> f32 { return smoothstep(0.14, 0.42, day.sun.y) * (1. - day.cloud.w); }
+
+// 白天天边的颜色，亮度为 1，以及收过去几成。
+const DAY_BLUE = vec3(0.72, 1.01, 1.72);
+const DAY_CLEAN = 0.6;
+const DAY_BRIGHT = 1.35; // 白天整片天再亮这么多倍，雾和远山跟着一起淡。
 
 // 高太阳的晴昼。与 mw-scene 的 mist.rs 同一条曲线。
 fn clear_day() -> f32 {
@@ -116,7 +129,8 @@ const SUN_GOLD = vec3(1., 1.18, 0.9);
 // 圆盘的边缘按像素大小抹匀。
 fn disc(dir: vec3<f32>, body: vec4<f32>) -> f32 {
     // 夹角很小时 dot 的精度不够，用叉积。
-    let away = length(cross(dir, body.xyz));
+    var away = length(cross(dir, body.xyz));
+    if day.air.w == 1. { away = astro_square(dir, body.xyz); }
     let edge = max(fwidth(away), 1e-5);
     return select(0., clamp((body.w - away) / edge + 0.5, 0., 1.), dot(dir, body.xyz) > 0.);
 }
@@ -124,7 +138,9 @@ fn disc(dir: vec3<f32>, body: vec4<f32>) -> f32 {
 fn moon_face(dir: vec3<f32>) -> f32 {
     let right = normalize(cross(vec3(0., 1., 0.), day.moon.xyz));
     let up = cross(day.moon.xyz, right);
-    let p = vec2(dot(dir, right), dot(dir, up)) / day.moon.w;
+    var p = vec2(dot(dir, right), dot(dir, up)) / day.moon.w;
+    // 将方盘边界压到单位圆上，否则四角会被球面阴影切掉。
+    if day.air.w == 1. { p *= max(abs(p.x), abs(p.y)) / max(length(p), 1e-6); }
     // 几块月海，边界用两层正弦揉碎。
     let q = p * 2.1 + 0.35 * sin(p.yx * 5.3 + vec2(1.1, 0.4));
     let seas = smoothstep(0.15, 0.75, sin(q.x * 1.7 + 0.8) * cos(q.y * 1.9 - 0.5) + 0.25 * sin(q.x * 5. + q.y * 3.));
@@ -210,14 +226,24 @@ fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
     // 星星在月亮后面，也被地平线的霭挡住；月亮升高后天空发亮，只剩最亮的几颗。
-    let outshone = 1. - 0.85 * smoothstep(0.05, 0.3, day.moon.y);
-    c += stars(dir) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
+    if day.air.w > 0. {
+        let pixel = max(length(dpdx(dir)), length(dpdy(dir)));
+        let outshone = 1. - 0.85 * day.sky[3].w * smoothstep(0.05, 0.3, day.moon.y);
+        c += astro_night(dir, pixel) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0., 0.25, dir.y);
+    } else {
+        let outshone = 1. - 0.85 * smoothstep(0.05, 0.3, day.moon.y);
+        c += stars(dir) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
+    }
     // 白天也看得见淡淡的月亮。
-    c += vec3(0.055, 0.066, 0.082) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    // 月海噪声和球面阴影只在圆盘内求值，月光通过相位曲线另算。
+    if moon > 0. {
+        let radiance = select(vec3(0.055, 0.066, 0.082), vec3(0.44, 0.48, 0.56), day.air.w > 0.);
+        c += radiance * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    }
     // 月光被高处的薄云和水汽散开，月亮周围有一圈柔光；离得越远越淡。
     let apart = length(dir - day.moon.xyz);
     let halo = 0.026 * exp(-apart / 0.035) + 0.009 * exp(-apart / 0.16);
-    c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown * mix(0.5, 1., moon_full());
+    c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown * select(mix(0.5, 1., moon_full()), day.sky[3].w, day.air.w > 0.);
     let cloud = cloud_seen_at(s.ndc * vec2(0.5, -0.5) + 0.5);
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     // 圆盘比云亮几十倍，云薄薄一层就要把它遮暗，不然像贴在云前面。

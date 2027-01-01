@@ -7,7 +7,7 @@
 //! 5. 铺到窗口。低档以上的场景是线性亮度，由 [`crate::post`] 做泛光、曝光和色调映射再写；
 //!    其余档位直接铺。界面由调用方随后叠加，始终是原生分辨率。
 //!
-//! 最低档在没有缩放和超分时直接画到窗口，没有中间画面。
+//! 6. 按需进行复古摄像机处理。最低档在没有缩放、超分和摄像机滤镜时直接画到窗口。
 use crate::geometry::Camera;
 use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;
@@ -44,7 +44,9 @@ impl Renderer {
             encoding: self.stage.encoding(),
         };
         self.upload(encoder, frame, &view);
-        self.main_pass(encoder, frame, &view, step.is_some(), target);
+        let camera = self.lens.tape.input(&self.screen.device, target);
+        let scene_target = camera.as_ref().unwrap_or(target);
+        self.main_pass(encoder, frame, &view, step.is_some(), scene_target);
         // 绘制分辨率上的后处理插在这里，读写 `targets.scene`。
         let wide = step.is_some();
         let delta_ms = self.stage.frame_ms(self.screen.present_mode().is_none());
@@ -54,11 +56,20 @@ impl Renderer {
             t.mark(encoder, "upscale");
         }
         let shot = (delta_ms, frame, &view, &lens);
-        self.finish(encoder, target, (upscaled, wide), shot);
+        self.finish(encoder, scene_target, (upscaled, wide), shot);
         if let Some(t) = &self.screen.timer {
             t.mark(encoder, "post");
         }
+        if camera.is_some() {
+            self.lens
+                .tape
+                .compose(&self.screen.queue, encoder, target, delta_ms);
+            if let Some(t) = &self.screen.timer {
+                t.mark(encoder, "tape");
+            }
+        }
         self.draw_peek(encoder, target, lens.far);
+        self.draw_histogram(encoder, target);
         if let Some(v) = &mut self.voxel {
             v.finish_frame();
         }
@@ -73,7 +84,8 @@ impl Renderer {
             voxels: self.voxel.as_ref().map(|v| v.recipe()),
         };
         let offscreen = s.present_mode().is_none();
-        self.stage.keep_scene = self.voxel.as_ref().is_some_and(|v| v.reads_scene());
+        self.stage.keep_scene =
+            self.photo.enabled || self.voxel.as_ref().is_some_and(|v| v.reads_scene());
         let ready = self
             .stage
             .advance(&s.device, &s.queue, &s.upscalers, recipe, offscreen);

@@ -1,7 +1,8 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
 use super::{
-    bricks, reflection_bricks, shape, summary, Material, ShapeBox, VoxelGrid, CELLS, SHAPED, SLOTS,
+    bricks, reflection_bricks, shape, summary, GridRange, Material, ShapeBox, VoxelGrid, CELLS,
+    SHAPED,
 };
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
@@ -69,7 +70,7 @@ fn cell_bits_changed(old: &[u32], new: &[u32], mask: u32) -> bool {
 
 pub(super) struct Uploads {
     cells: Vec<CellShadow>,
-    slots: SlotUploads,
+    pub(super) slots: SlotUploads,
     packed: Vec<[u32; 4]>,
     packed_next: Vec<[u32; 4]>,
     shape_places: Vec<u32>,
@@ -77,11 +78,11 @@ pub(super) struct Uploads {
     pub(super) batched: bool,
 }
 
-impl Default for Uploads {
-    fn default() -> Self {
+impl Uploads {
+    pub(super) fn new(range: GridRange) -> Self {
         Self {
-            cells: (0..SLOTS).map(|_| CellShadow::default()).collect(),
-            slots: SlotUploads::default(),
+            cells: (0..range.near()).map(|_| CellShadow::default()).collect(),
+            slots: SlotUploads::new(range.count()),
             packed: Vec::new(),
             packed_next: Vec::new(),
             shape_places: Vec::new(),
@@ -171,6 +172,9 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
+        let previous = self.uploads.slots.get(at);
+        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        let mut ray_changed = !already_loaded;
         let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
             stats.write(queue, buffer, first, new);
             if let Some(bricks) = self
@@ -191,9 +195,13 @@ impl VoxelGrid {
                     stats.write(queue, buffer, first, words);
                 });
             }
+            if self.ray_lamps.is_some() && !ray_changed {
+                ray_changed = crate::ray_lamps::occlusion_changed(old, new);
+            }
         });
-        let previous = self.uploads.slots.get(at);
-        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        if let Some(rays) = self.ray_lamps.as_mut().filter(|_| ray_changed) {
+            rays.replace(self.held[at], chunk, cells);
+        }
         if material_changed || !already_loaded {
             let (filled, mask) = summary(cells);
             self.uploads

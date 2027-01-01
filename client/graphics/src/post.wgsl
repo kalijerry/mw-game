@@ -67,17 +67,22 @@ fn film() -> bool { return look.film > 0.5; }
 
 // 最高档的曲线：y = x^A / (x^AD · B + C)。中灰 0.18 落到 0.155，暗部有趾，8 才顶到白。
 // 系数由“0.18 对应 0.155”和“8 对应 1”两个条件解出，改 A、AD 要一起重算。
-const CURVE_A = 1.6;
-const CURVE_AD = 1.552;
-const CURVE_B = 1.091526;
-const CURVE_C = 0.338808;
+const CURVE_A = 1.42;
+const CURVE_AD = 1.3774;
+const CURVE_B = 1.066127;
+const CURVE_C = 0.464672;
 
 fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     // 先向灰靠一点再分通道压缩，很亮的颜色会自然发白，不会卡在一个纯色上。
     let x = mix(vec3(luma(seen)), seen, 0.95);
     let y = pow(x, vec3(CURVE_A)) / (pow(x, vec3(CURVE_AD)) * CURVE_B + CURVE_C);
     let grey = luma(y);
-    return clamp(grey + (y - grey) / 0.95, vec3(0.), vec3(1.));
+    let rgb = grey + (y - grey) / 0.95;
+    // 最高通道过肩后整体压缩，保留高光梯度和通道比例。
+    let peak = max(rgb.r, max(rgb.g, rgb.b));
+    let over = max(peak - 0.90, 0.);
+    let reduction = over * over / ((0.10 + over) * max(peak, 0.90));
+    return clamp(rgb * (1. - reduction), vec3(0.), vec3(1.));
 }
 
 fn noise(p: vec2<u32>, k: u32) -> f32 {

@@ -1,12 +1,16 @@
-//! 蓬松树叶：给露在外面的树叶方块加两张交叉的叶簇，伸出方块边缘，让树冠轮廓变圆。
+//! 蓬松树叶：给树冠棱角上的树叶方块加两张交叉的叶簇，伸出方块边缘，让轮廓变圆。
 //!
+//! 平整的树冠表面不加叶簇，免得近看层层叠叠；改在面后浅浅垫一层错开半格的树叶，
+//! 补上贴图的镂空，不会透出天空和树干。
 //! 叶簇只有贴图和四边形，不改碰撞、点选与光照。朝向、倾斜和偏移由方块坐标决定，
-//! 同一棵树每次重建网格都一样。只输出朝着露出方向的那一面，被包住的树叶不加。
+//! 同一棵树每次重建网格都一样。叶簇只输出朝着露出方向的那一面，被包住的树叶什么都不加。
 
+use crate::block::AIR;
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
+use crate::finish::face_texture;
 use crate::look::class;
-use crate::mesh::{MeshData, Vertex, FLAG_CARD};
+use crate::mesh::{MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE, FLAG_FINE_UV};
 use crate::petals::blossom;
 use mw_coord::hash_bits;
 
@@ -20,6 +24,8 @@ const LEAN: f32 = 0.42;
 const TURN: f32 = 0.3;
 /// 叶簇的面与露出方向夹角余弦大于它才输出。
 const FACING: f32 = 0.3;
+/// 垫在平整表面后面的那层树叶离表面多深（方块）。
+const LINING: f32 = 0.25;
 
 /// 坐标散列，只用整数运算，各平台一致。
 pub(crate) fn hash(p: BlockPos) -> u32 {
@@ -64,7 +70,7 @@ pub(crate) fn mesh_bushy(s: &Sampler, chunk: ChunkPos, mesh: &mut MeshData) {
             continue;
         };
         if let Some(texture) = def.finish.bushy {
-            clump(s, pos, local, texture, mesh);
+            dress(s, pos, local, texture, mesh);
         }
         if let Some(petals) = def.finish.petals {
             blossom(s, pos, local, petals, mesh);
@@ -90,6 +96,56 @@ fn lit_as(n: [f32; 3], open: &[[f32; 3]]) -> Option<u8> {
         .or_else(|| open.iter().find(|o| o[1] != 0.))
         .and_then(index)
         .map(|i| i as u8)
+}
+
+/// 露出的方向里有两个互相垂直，就是在树冠的棱角上。
+fn on_rim(s: &Sampler, pos: BlockPos) -> bool {
+    let mut axes = open_faces(s, pos).map(|f| f.axes().0.map(i32::abs));
+    axes.next().is_some_and(|first| axes.any(|a| a != first))
+}
+
+/// 棱角上的树叶长叶簇，平整处的只垫一层。
+fn dress(s: &Sampler, pos: BlockPos, local: [i32; 3], texture: u32, mesh: &mut MeshData) {
+    if on_rim(s, pos) {
+        clump(s, pos, local, texture, mesh);
+    } else {
+        for face in open_faces(s, pos) {
+            lining(s, pos, local, face, mesh);
+        }
+    }
+}
+
+/// 在 `face` 面后面垫一层同样的树叶，贴图横向错开半格，两层的孔不对齐。
+fn lining(s: &Sampler, pos: BlockPos, local: [i32; 3], face: Face, mesh: &mut MeshData) {
+    let id = s.block(pos);
+    let (n, u, v) = face.axes();
+    let light = s.light(pos.neighbor(face));
+    let glow = if s.registry.emission(id) > 0 {
+        FLAG_EMISSIVE
+    } else {
+        0
+    };
+    let tint = s.tint.at(pos);
+    let texture = face_texture(s.registry, id, face, || AIR);
+    let index = Face::ALL.iter().position(|&f| f == face).unwrap_or(0) as u8;
+    let base = mesh.vertices.len() as u32;
+    for (i, j) in [(0, 0), (1, 0), (1, 1), (0, 1)] {
+        mesh.vertices.push(Vertex {
+            pos: std::array::from_fn(|a| {
+                let front = (local[a] + n[a].max(0) + u[a] * i + v[a] * j) as f32;
+                front - n[a] as f32 * LINING
+            }),
+            uv: [i as f32 + 0.5, j as f32],
+            face: index,
+            texture,
+            ao: 1,
+            sky_light: light.sky * 17,
+            block_light: light.block * 17,
+            tint,
+            flags: FLAG_FINE_UV | glow,
+        });
+    }
+    mesh.indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
 }
 
 fn clump(s: &Sampler, pos: BlockPos, local: [i32; 3], texture: u32, mesh: &mut MeshData) {

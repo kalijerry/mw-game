@@ -7,6 +7,7 @@ use wgpu::*;
 
 mod access;
 mod bricks;
+mod lod;
 mod part;
 mod reflection_bricks;
 mod shape;
@@ -16,15 +17,18 @@ mod upload;
 
 pub use access::GridWriter;
 pub(crate) use bricks::sparse_bricks_enabled;
+pub use lod::GridRange;
+/// 反射、遮挡和间接光共用的网格寻址与粗砖解码。
+pub const LOD_SOURCE: &str = include_str!("voxel/shaders/top/voxel_lod.wgsl");
 pub use part::{LampLook, LampPart, LAMP_PARTS};
 pub(crate) use reflection_bricks::reflection_bricks_enabled;
 pub use shape::{ShapeBox, SHAPE_BOXES};
 pub use tracing::Tracing;
 pub use upload::UploadStats;
 
-/// 每个方向能放下的区块数（x、y、z）。
+/// 关闭远距时每个方向能放下的区块数（x、y、z）。
 pub const SPAN: [i32; 3] = [16, 8, 16];
-/// 区块槽位总数。
+/// 关闭远距时的区块槽位总数。
 pub const SLOTS: u64 = (SPAN[0] * SPAN[1] * SPAN[2]) as u64;
 /// 一个区块的格数。
 pub const CELLS: usize = 16 * 16 * 16;
@@ -121,11 +125,14 @@ pub fn slot(chunk: [i32; 3]) -> u32 {
 /// 网格的三个缓冲和每个槽位当前装的是谁。
 pub struct VoxelGrid {
     cells: Buffer,
+    range: GridRange,
+    coarse: Option<lod::Coarse>,
     bricks: Option<bricks::BrickMasks>,
     reflection_bricks: Option<reflection_bricks::ReflectionBricks>,
     slots: Buffer,
     materials: Buffer,
     held: Vec<Option<[i32; 3]>>,
+    pub(crate) ray_lamps: Option<crate::ray_lamps::Scene>,
     /// 材质表在内存里的一份，找发光格用。
     table: Vec<Material>,
     uploads: upload::Uploads,
@@ -144,10 +151,10 @@ pub struct VoxelGrid {
 impl VoxelGrid {
     /// 分配空网格。
     pub fn new(device: &Device) -> Self {
-        Self::numbered(device, 0)
+        Self::numbered(device, 0, GridRange::STANDARD)
     }
 
-    fn numbered(device: &Device, serial: u64) -> Self {
+    fn numbered(device: &Device, serial: u64, range: GridRange) -> Self {
         let buffer = |label, size| {
             // 新缓冲是全零：所有槽位的占用格数为 0，整个网格是空的。
             device.create_buffer(&BufferDescriptor {
@@ -157,22 +164,24 @@ impl VoxelGrid {
                 mapped_at_creation: false,
             })
         };
-        let bricks = bricks::BrickMasks::for_device(device);
-        let reflection_bricks = reflection_bricks::ReflectionBricks::for_device(device);
-        let cells_size = SLOTS * CELL_BYTES
-            + bricks.as_ref().map_or(0, |_| bricks::BYTES)
-            + reflection_bricks
-                .as_ref()
-                .map_or(0, |_| reflection_bricks::BYTES);
+        let bricks = bricks::BrickMasks::for_device(device, range.near());
+        let reflection_bricks =
+            reflection_bricks::ReflectionBricks::for_device(device, range.near());
+        let cells_size = range.bytes(bricks.is_some(), reflection_bricks.is_some());
         Self {
+            range,
+            coarse: lod::Coarse::new(range, cells_size),
             cells: buffer("voxel grid cells", cells_size),
             bricks,
             reflection_bricks,
-            slots: buffer("voxel grid slots", SLOTS * SLOT_BYTES),
+            slots: buffer("voxel grid slots", range.count() as u64 * SLOT_BYTES),
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
-            held: vec![None; SLOTS as usize],
+            held: vec![None; range.near()],
+            // 粗砖可以填补近景空槽，沿粗砖可见性时由原步进负责。
+            ray_lamps: (range.outer == 0 && crate::ray_lamps::enabled(device))
+                .then(Default::default),
             table: Vec::new(),
-            uploads: upload::Uploads::default(),
+            uploads: upload::Uploads::new(range),
             lights: LightList::default(),
             turn: 0,
             tracing_words: [0; 8],
@@ -188,14 +197,15 @@ impl VoxelGrid {
         }
     }
 
-    /// `array<u32>`，每槽位 4096 格，格内下标 `x + z*16 + y*256`。
-    /// 启用稀疏砖块时，占用掩码接在所有格数据之后。
+    /// `array<u32>`，近景每槽位 4096 格，格内下标 `x + z*16 + y*256`。
+    /// 启用稀疏砖块时，占用掩码接在近景格数据之后，远距数据在缓冲末尾。
     pub fn cells(&self) -> &Buffer {
         &self.cells
     }
 
     /// 每槽位一项：`vec4<i32>`（区块坐标和占用格数）加 `vec4<u32>`（前两个是小块掩码，
-    /// 第三个为 1 表示内容还没写进来，第四个为 1 表示已写且无需等待，仍须核对区块坐标）。
+    /// 第三个为 1 表示内容还没写进来，第四个低位为 1 表示就绪，仍须核对区块坐标）。
+    /// 远距槽占用数为负时，绝对值是粗砖首字下标。第四个字的 16–23 位为光照。
     pub fn slots(&self) -> &Buffer {
         &self.slots
     }
@@ -246,25 +256,33 @@ impl VoxelGrid {
 
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        let at = slot(chunk);
-        self.update_cells(queue, at as usize, chunk, cells);
+        let at = self.range.index(chunk);
+        self.update_cells(queue, at, chunk, cells);
         self.flush_slots_if_unbatched(queue);
     }
 
     /// 区块已经加载，内容还没轮到写。射线穿过它时不能说看见了天空。
     /// 已经写过内容的区块保持原样，等新内容来换。
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
-        let at = slot(chunk);
-        self.mark_expected(at as usize, chunk);
+        let at = self.range.index(chunk);
+        if let Some((rays, old)) = self.ray_lamps.as_mut().zip(self.held[at]) {
+            if old != chunk {
+                rays.remove(old);
+            }
+        }
+        self.mark_expected(at, chunk);
         self.flush_slots_if_unbatched(queue);
     }
 
     /// 区块卸载。槽位已被别的区块顶掉时什么也不做。
     pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
-        let at = slot(chunk);
-        if self.held[at as usize] == Some(chunk) {
-            self.clear_slot(at as usize);
-            self.held[at as usize] = None;
+        let at = self.range.index(chunk);
+        if self.held[at] == Some(chunk) {
+            if let Some(rays) = &mut self.ray_lamps {
+                rays.remove(chunk);
+            }
+            self.clear_slot(at);
+            self.held[at] = None;
             self.lights.remove(chunk);
             self.flush_slots_if_unbatched(queue);
         }

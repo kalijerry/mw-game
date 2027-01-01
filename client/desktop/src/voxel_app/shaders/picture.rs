@@ -5,9 +5,12 @@ use mw_graphics::{camera_opt, caps, lens, optics, optics::Optics, DepthBlur, Ren
 use mw_ui::settings::picture::{
     preset_level, CameraPrefs, DepthMode, ExposureMode, FisheyeCrop, FisheyeKind, HdrMode,
     LensCoating, LookPrefs, MeterMode, OpticalLensPrefs, QualityItem, QualityLevel, ShownLens,
-    WarpRecon,
+    ShutterMode, WarpRecon,
 };
 use mw_ui::settings::Settings;
+
+mod clouds;
+mod tape;
 
 fn item(item: QualityItem) -> caps::Item {
     use caps::Item as To;
@@ -17,6 +20,7 @@ fn item(item: QualityItem) -> caps::Item {
         From::CloudsFog => To::CloudsFog,
         From::Water => To::Water,
         From::MaterialDetail => To::MaterialDetail,
+        From::VoxelRange => To::VoxelRange,
         From::VoxelReflection => To::VoxelReflection,
         From::LampShadows => To::LampShadows,
         From::IndirectLight => To::IndirectLight,
@@ -106,6 +110,17 @@ fn optical_lens(o: &OpticalLensPrefs) -> optics::OpticalLens {
 
 fn look_settings(l: &LookPrefs) -> lens::LookSettings {
     lens::LookSettings {
+        grade: lens::GradeSettings {
+            enabled: l.grade.enabled,
+            basic: l.grade.basic,
+            zones: l.grade.zones,
+            hsl: l.grade.hsl,
+            levels: l.grade.levels,
+            curve: l.grade.curve,
+            split: l.grade.split,
+            cdl: l.grade.cdl,
+            saturation: l.grade.saturation,
+        },
         preset: lens::LookPresetId::from_index(l.preset.index()),
         strength: l.strength,
         custom: lens::LookParams {
@@ -194,6 +209,11 @@ fn lens_settings(
         DepthMode::Photo => DepthBlur::Photo,
     };
     lens::LensSettings {
+        shutter: match cam.integration {
+            ShutterMode::Off => lens::Shutter::Off,
+            ShutterMode::Motion => lens::Shutter::Motion,
+            ShutterMode::Long => lens::Shutter::Long,
+        },
         basic: lens::Basic {
             metering: lens::Metering::Auto,
             exposure: p.exposure_compensation,
@@ -215,6 +235,11 @@ fn lens_settings(
             point_spread: p.point_spread,
         },
         optical: optical_lens(opt),
+        bokeh: lens::Bokeh {
+            roundness: opt.roundness,
+            rim: opt.rim,
+            axial: opt.axial,
+        },
         look: look_settings(look),
         quality: level(p.lens_quality),
     }
@@ -225,27 +250,37 @@ pub(super) fn stage(gpu: &mut Renderer, settings: &Settings, tier: Tier, forced:
     gpu.set_quality_request(request(settings, tier, forced));
 }
 
-/// 按设置装好单项画质和镜头，撤销和重置也走这里。没有变化时不重编管线；
-/// 镜头变化不动场景。单项编译失败时返回原因，画面沿用原来的。
+/// 同步画质和镜头，撤销和重置共用，未更改时不重编管线。
 pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Result<bool, String> {
     let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
+    sky::apply(gpu, settings.shown_sky());
     stage(gpu, settings, tier, forced);
+    materials::sync(gpu, (!forced).then_some(settings.materials));
+    gpu.set_photo_histogram(settings.camera.photo_histogram)?;
+    let mut camera = settings.camera.clone();
+    camera.integration = settings.shown_shutter();
     sync_cube_lut(gpu, &settings.look.lut_path);
+    clouds::sync(gpu, settings.clouds);
+    tape::sync(gpu, settings);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
-        &settings.camera,
+        &camera,
         &settings.shown_optics(),
         &settings.look,
         film,
     ));
+    water::sync(gpu, settings.water);
     gpu.apply_scene_quality()
 }
 
-/// 快速光栅不带任何覆盖和镜头效果，存着的选择不动。
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
+    materials::sync(gpu, None);
     gpu.set_cube_lut(None);
+    let _ = gpu.set_photo_histogram(false);
+    sky::apply(gpu, Default::default());
+    gpu.set_tape(Default::default());
     gpu.set_lens_settings(Default::default());
 }
 
@@ -255,7 +290,10 @@ mod camera_tests;
 mod cinema_tests;
 #[cfg(test)]
 mod look_tests;
+mod materials;
 #[cfg(test)]
 mod optics_tests;
+mod sky;
 #[cfg(test)]
 mod tests;
+mod water;

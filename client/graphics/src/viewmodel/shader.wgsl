@@ -90,6 +90,9 @@ fn basic(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return tex * lit * blend(n, FACE_SHADE) * mix(vec3(1.), warm, 0.5);
 }
 
+// 与 voxel/shaders/frame.wgsl 的同名函数相同。
+fn sky_reach(sky: f32) -> f32 { return sky * sky * (1.8 - 0.8 * sky); }
+
 // 手挨着镜头，背光的一面也给几成直射光，不然逆光时整只手发黑。
 fn sunward(n: vec3<f32>) -> f32 { return 0.35 + 0.65 * max(dot(n, g.sun.xyz), 0.); }
 
@@ -98,14 +101,14 @@ fn lit_high(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let sky = hand.light.x;
     let block = hand.light.y;
     let colour = mix(mix(g.horizon.rgb, g.zenith.rgb, 0.45), vec3(0.62, 0.48, 0.66), g.zenith.w * 0.6);
-    let day_sky = colour * colour * 1.35 + vec3(0.17, 0.18, 0.2) * g.sun.w + vec3(0.24, 0.26, 0.29) * g.shadow.w;
-    let ambient = (day_sky * g.sun.w + vec3(0.042, 0.058, 0.105)) * sky * sky * blend(n, SKY_SIDE);
+    let day_sky = colour * colour * 1.35 + vec3(0.23, 0.25, 0.28) * g.sun.w + vec3(0.24, 0.26, 0.29) * g.shadow.w;
+    let ambient = (day_sky * g.sun.w + vec3(0.042, 0.058, 0.105)) * sky_reach(sky) * blend(n, SKY_SIDE);
     var lamp = vec3(1.0, 0.86, 0.68) * block * block;
     if lamps_on() {
         let b2 = block * block;
         lamp = vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
     }
-    let sun_colour = mix(vec3(1.6, 1.47, 1.24), vec3(2.7, 1.2, 0.48), g.zenith.w);
+    let sun_colour = mix(vec3(1.54, 1.47, 1.30), vec3(2.7, 1.2, 0.48), g.zenith.w);
     let sun = sun_colour * sunward(n) * smoothstep(0.05, 0.16, g.sun.y) * g.sun.w
         * (1. - 0.92 * g.shadow.w) * smoothstep(0.35, 0.95, sky) * hand.light.z;
     return tex * tex * (ambient + lamp + vec3(0.006, 0.007, 0.010) + sun);
@@ -113,7 +116,7 @@ fn lit_high(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
 
 fn tone(c: vec3<f32>) -> vec3<f32> {
     let v = sqrt(1. - exp(-c * 1.25));
-    return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.16);
+    return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.08);
 }
 
 fn sky_on(n: vec3<f32>) -> vec3<f32> {
@@ -150,9 +153,44 @@ fn dusk_beam(light: vec3<f32>) -> vec3<f32> {
 // 最高档：天光球谐、主光、灯光，与世界同一套量。
 fn lit_top(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let sky = hand.light.x;
-    var light = sky_on(n) * sky * sky + lamp_light(hand.light.y) + vec3(0.0011, 0.0014, 0.0020);
+    var light = sky_on(n) * sky_reach(sky) + lamp_light(hand.light.y) + vec3(0.0011, 0.0014, 0.0020);
     light += dusk_beam(day.main_light.rgb) * sunward(n) * smoothstep(0.35, 0.95, sky) * hand.light.z;
     return pow(tex, vec3(2.2)) * light;
+}
+
+// 轴的空分量依次存自动法线、金属、水膜强度。按屏幕导数把贴图斜率投回世界朝向。
+fn hand_surface(i: Out, color: vec3<f32>, normal: vec3<f32>, dx: vec2<f32>, dy: vec2<f32>) -> vec3<f32> {
+    var n = normal;
+    if hand.right.w > 0. {
+        let step = vec2(1. / f32(textureDimensions(images).x), 0.);
+        let a = textureSampleLevel(images, nearest, i.uv - step, i.image, 0.);
+        let b = textureSampleLevel(images, nearest, i.uv + step, i.image, 0.);
+        let c = textureSampleLevel(images, nearest, i.uv - step.yx, i.image, 0.);
+        let d = textureSampleLevel(images, nearest, i.uv + step.yx, i.image, 0.);
+        let tilt = vec2(luma(a.rgb - b.rgb) * a.a * b.a, luma(c.rgb - d.rgb) * c.a * d.a);
+        let slope = vec2(dot(tilt, dx), dot(tilt, dy)) / max(max(length(dx), length(dy)), 1e-6);
+        let bump = hand.right.xyz * slope.x - hand.up.xyz * slope.y;
+        n = normalize(normal + (bump - normal * dot(bump, normal)) * (0.5 * hand.right.w));
+    }
+    let metal = hand.up.w * smoothstep(0.02, 0.065, color.b - color.r) * smoothstep(0.3, 0.6, color.g)
+        * (1. - smoothstep(0.09, 0.2, abs(color.b - color.g)));
+    let wet = hand.back.w * smoothstep(0.98, 1., hand.light.x);
+    let diffuse = lit_top(color, n);
+    if metal + wet <= 0. { return diffuse; }
+    let h = g.sun.xyz + hand.back.xyz;
+    let nh = max(0., dot(n, h / max(length(h), 1e-4)));
+    // 与世界表面的高光采用相同的微表面分布，钝化近眼处的尖峰。
+    let nl = max(dot(n, g.sun.xyz), 0.);
+    let nv = max(abs(dot(n, hand.back.xyz)), 0.05);
+    let alpha = mix(0.24, 0.14, max(metal, wet));
+    let denom = nh * nh * (alpha * alpha - 1.) + 1.;
+    let spread = alpha * alpha / (denom * denom);
+    let visibility = 0.5 / max(mix(2. * nl * nv, nl + nv, alpha), 1e-3);
+    let spec = min(spread * visibility * nl, 2.5) * hand.light.z;
+    let reflection = sky_on(reflect(-hand.back.xyz, n)) * hand.light.x;
+    let body = diffuse * (1. - metal * 0.65) * (1. - wet * 0.15);
+    let strength = metal * pow(color, vec3(2.2)) + vec3(0.05 * wet);
+    return body + strength * (reflection * 0.65 + day.main_light.rgb * spec);
 }
 
 fn luma(c: vec3<f32>) -> f32 { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -160,7 +198,7 @@ fn luma(c: vec3<f32>) -> f32 { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // 与 post.wgsl 的最高档曲线相同。
 fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     let x = mix(vec3(luma(seen)), seen, 0.95);
-    let y = pow(x, vec3(1.6)) / (pow(x, vec3(1.552)) * 1.091526 + vec3(0.338808));
+    let y = pow(x, vec3(1.42)) / (pow(x, vec3(1.3774)) * 1.066127 + vec3(0.464672));
     let grey = luma(y);
     return clamp(grey + (y - grey) / 0.95, vec3(0.), vec3(1.));
 }
@@ -200,6 +238,8 @@ const OPAQUE_ALPHA = 0.99;
 }
 
 @fragment fn fs(i: Out) -> @location(0) vec4<f32> {
+    let dx = dpdx(i.uv);
+    let dy = dpdy(i.uv);
     if (i.image & FLAME_IMAGE) != 0u {
         if translucent { discard; }
         return vec4(flame(i), 1.);
@@ -218,7 +258,13 @@ const OPAQUE_ALPHA = 0.99;
     } else if hand.light.w < 1.5 {
         shown = tone(lit_high(tex.rgb, n) * seen);
     } else {
-        shown = pow(film_curve(lit_top(tex.rgb, n) * seen), vec3(1. / 2.2));
+        var lit: vec3<f32>;
+        if hand.right.w + hand.up.w + hand.back.w > 0. {
+            lit = hand_surface(i, tex.rgb, n, dx, dy);
+        } else {
+            lit = lit_top(tex.rgb, n);
+        }
+        shown = pow(film_curve(lit * seen), vec3(1. / 2.2));
     }
     shown = clamp(shown, vec3(0.), vec3(1.));
     return select(vec4(shown, 1.), vec4(shown * tex.a, tex.a), translucent);

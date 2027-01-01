@@ -6,6 +6,8 @@ const LOOKS = 4;
 // 体素网格的槽位和格子，布局见 grid.rs；没有网格时绑的是很短的空缓冲。
 @group(2) @binding(12) var<storage, read> wet_slots: array<GridSlot>;
 @group(2) @binding(13) var<storage, read> wet_cells: array<u32>;
+@group(2) @binding(14) var<uniform> wet_lamps: NearLamps;
+@group(2) @binding(15) var wet_maps: texture_depth_2d_array;
 // 光在水里最多往前查这么多格，再远早已吸收完。
 const SWUM_FAR = 24;
 // 格子的标志，与 grid.rs 的 WATER 和 SPRIG 相同；材质编号为 0 时才算。
@@ -16,7 +18,7 @@ const GRID_SPRIG = 1u << 27u;
 // 深度已经量到了；没加载、还没写进来的也这样给。
 fn wet_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
-    let slot = grid_slot(chunk);
+    let slot = grid_fine_slot(chunk, arrayLength(&wet_slots));
     if any(wet_slots[slot].chunk != chunk) || wet_slots[slot].mask.z != 0u { return ~0u; }
     let l = v & vec3<i32>(15);
     let cell = wet_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
@@ -72,12 +74,13 @@ struct Refraction {
     veil: vec4<f32>,
 }
 
-fn refraction_at(i: Water, v: vec3<f32>, to: vec3<f32>, veil: vec4<f32>) -> Refraction {
+fn refraction_at(i: Water, v: vec3<f32>, to: vec3<f32>, veil: vec4<f32>, profile: WaterProfile) -> Refraction {
     let z = ahead_of(i.clip.z);
     let straight = textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0);
     let through = min((ahead_of(straight) - z) / z * length(to), 6.);
     let flat_way = refract(-v, vec3(0., 1., 0.), INTO_WATER);
-    return Refraction(z, straight, through, flat_way, extinct_of(i), water_glow(i), veil);
+    let medium = water_medium(water_of(i), profile);
+    return Refraction(z, straight, through, flat_way, medium.extinct, water_glow(i, medium), veil);
 }
 
 // `v` 指向眼睛、`n` 是波面法线，都在水面坐标系 `frame` 里；`to` 是眼睛到水面。
@@ -86,7 +89,7 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
     let size = vec2<f32>(textureDimensions(behind_depth));
     let bent_way = refract(-v, n, INTO_WATER);
     let moved = on_film(i.world + frame * (-v + bent_way - base.flat_way) * base.through);
-    var uv = clamp(vec2(moved.x, -moved.y) / moved.w * 0.5 + 0.5, vec2(0.), vec2(0.9999));
+    var uv = traced_wet_uv(i, frame * bent_way, moved, size);
     var bottom = textureLoad(behind_depth, vec2<i32>(uv * size), 0);
     // 挪到水面以上的东西上就作废。
     if ahead_of(bottom) < base.z {
@@ -104,7 +107,7 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
     var seen = remove_veil(behind_at(uv), base.veil);
     // 侧面看进去不知道头顶有多深，不画光斑。
     if on(FX_WATER) && i.wet == 1u && !is_sunk() {
-        seen *= caustic_on(g.eye_time.xyz + floor_at, deep, i.light, blur + bumpy * path);
+        seen *= water_focus(g.eye_time.xyz + floor_at, deep, i.light, blur + bumpy * path);
     }
     // 吸收，加上被散射回来的天光和阳光。
     return seen * exp(-base.extinct * (path + above)) + base.glow * filled_in(base.extinct, path);

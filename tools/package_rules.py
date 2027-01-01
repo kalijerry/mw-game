@@ -214,6 +214,7 @@ TEST_ONLY = {
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
+    "mw-graphics": {"mw-world"},
     "mw-horizon": {"egui", "mw-scene", "png"},
     "mw-mod-cold": {"mw-power"},
     "mw-mod-husbandry": {"mw-content"},

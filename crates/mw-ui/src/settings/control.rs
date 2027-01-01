@@ -69,6 +69,7 @@ impl Settings {
                 | Field::Glow
                 | Field::DepthBlur
                 | Field::GlobalLight
+                | Field::LampRayQuery
                 | Field::ImprovedFog
                 | Field::Occlusion
                 | Field::BasicHorizon
@@ -110,6 +111,7 @@ impl Settings {
             Field::Vsync => self.vsync = !self.vsync,
             Field::Glow => self.glow = !self.glow,
             Field::GlobalLight => self.global_light = !self.global_light,
+            Field::LampRayQuery => self.lamp_ray_query = !self.lamp_ray_query,
             Field::ImprovedFog => self.improved_fog = !self.improved_fog,
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
             Field::Occlusion => self.occlusion_culling = !self.occlusion_culling,
@@ -190,6 +192,7 @@ impl Settings {
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
             Field::GlobalLight => self.global_light as u8 as f32,
+            Field::LampRayQuery => self.lamp_ray_query as u8 as f32,
             Field::ImprovedFog => self.improved_fog as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Occlusion => self.occlusion_culling as u8 as f32,

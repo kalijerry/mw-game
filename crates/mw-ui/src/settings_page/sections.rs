@@ -126,7 +126,9 @@ pub(super) fn lock_reason(f: Field, s: &Settings) -> Option<String> {
 /// 字段的生效时机徽标。
 pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
     match f {
-        Field::GraphicsBackend | Field::UpscaleMethod => Some(EffectBadge::NextStart),
+        Field::GraphicsBackend | Field::UpscaleMethod | Field::LampRayQuery => {
+            Some(EffectBadge::NextStart)
+        }
         Field::BlockPack
         | Field::TextureSize
         | Field::ThreadAuto
@@ -156,6 +158,7 @@ pub(super) fn describe_entry(
             let key = match *f {
                 Field::GraphicsBackend if cfg!(target_os = "macos") => "settings.desc.native_metal",
                 Field::GraphicsBackend => "settings.desc.graphics_backend",
+                Field::LampRayQuery => "settings.desc.lamp_ray_query",
                 Field::UpscaleMethod
                     if s.upscale.method == UpscaleMethod::NssMid && s.upscale.scale() < 50 =>
                 {

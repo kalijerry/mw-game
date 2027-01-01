@@ -90,7 +90,8 @@ fn budget_sparse_lamps(s: Skin, eye_to: vec3<f32>, world: vec3<f32>, face: vec3<
     if count == picks {
         let slot = picks - 1u;
         let w = best[slot];
-        gain[slot] = w / max(w, 1e-9);
+        // 兼容后端不支持用运行时下标写向量。只替换最后一盏的增益。
+        gain = select(gain, vec4(w / max(w, 1e-9)), vec4(0u, 1u, 2u, 3u) == vec4(slot));
         let lamp = near.more[which[slot]];
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         sum.known = max(sum.known, lamp_known(lamp, to, block));

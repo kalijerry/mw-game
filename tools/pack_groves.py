@@ -5,14 +5,15 @@ colors. Fruit trees carry their fruit in the foliage. Tiles are 16-native."""
 import pack_masonry as m
 import pack_ore_clumps
 from pack_fine_terrain import set_nuggets
+from pack_nature import olive, quiet
 from pack_palette import RAMPS, TILE, centered, h, mixed, pick, ramp, vnoise
 from pack_patterns import pattern_kit
 
 # name: (leaf ramp, fruit colors, bark ramp)
 TREES = {
-    "citrus": (ramp("#1f4a22", "#2d6a2a", "#3f8834", "#5ba844", "#84c860"), ("#f29a2e", "#ffc24a"),
+    "citrus": (ramp("#1f4a22", "#2d6a2a", "#3f8834", "#5ba844", "#84c860"), ("#b9793a", "#d09a54"),
                ramp("#3a3026", "#54463a", "#6e5e4c", "#8a7860", "#a8967a")),
-    "fruit": (ramp("#24441e", "#346228", "#488034", "#649e44", "#8cbe5e"), ("#c8342e", "#ee6a50"),
+    "fruit": (ramp("#24441e", "#346228", "#488034", "#649e44", "#8cbe5e"), ("#8a3a30", "#a8503e"),
               ramp("#33241c", "#4c362a", "#664b3a", "#82634c", "#a07e62")),
     "nut": (ramp("#3a4a1c", "#526624", "#6c822e", "#8a9e3e", "#aebc5a"), ("#7a4a26", "#a06a3a"),
             ramp("#2c2824", "#443e38", "#5c544c", "#766c62", "#928678")),
@@ -22,11 +23,13 @@ TREES = {
              ramp("#5a4630", "#7a6242", "#9a7e56", "#b89a6c", "#d4b888")),
     "frost": (ramp("#5a86a8", "#7ca6c4", "#a0c4dc", "#c4dff0", "#ebf8ff"), (),
               ramp("#4a5464", "#64707f", "#808d9b", "#9eaab6", "#c0cad2")),
-    "resin": (ramp("#223c2a", "#305434", "#426e40", "#5c8a50", "#80a868"), ("#e08a2e", "#f8b850"),
+    "resin": (ramp("#223c2a", "#305434", "#426e40", "#5c8a50", "#80a868"), ("#b0783c", "#c89a58"),
               ramp("#3c2016", "#58301e", "#764228", "#945836", "#b4724a")),
     "giant": (ramp("#123a26", "#1a5232", "#266c3e", "#38884e", "#58a868"), (),
               ramp("#2a1c18", "#3e2a22", "#543a2e", "#6e4e3c", "#8a6650")),
 }
+# Trees stay behind what players build: greens lose most, the colored crowns keep their hue.
+TREES = {name: (olive(quiet(leaf, 0.8 if name in ("maple", "frost") else 0.6, 0.75)), fruit, quiet(rind, 0.75, 0.9)) for name, (leaf, fruit, rind) in TREES.items()}
 DYES = {
     "red": "#b8302e", "orange": "#dd7324", "yellow": "#e8c034", "lime": "#8cc43a", "green": "#3f8a3c", "teal": "#2a8f80",
     "cyan": "#38b0c4", "azure": "#4a8fe0", "blue": "#3a52b8", "violet": "#7046c0", "magenta": "#b844b4", "rose": "#e0708e",
@@ -84,10 +87,8 @@ def _fruited(leaves, colors, seed, k=1):
         return leaves
     dark, light = ramp(*colors)
     mid = mixed(dark, light, 0.4)
-    spots = ((2, 2), (10, 3), (6, 7), (12, 10), (3, 12))
-    for i, (bx, by) in enumerate(spots):
-        x = (bx + int(h(i, 0, seed) * 3) - 1) % 14
-        y = (by + int(h(i, 1, seed) * 3) - 1) % 14
+    for i, (bx, by) in enumerate(((3, 4), (11, 10))):  # two to a tile; more read as a pattern of dots
+        x, y = bx + int(h(i, 0, seed) * 3) - 1, by + int(h(i, 1, seed) * 3) - 1
         if k > 1:
             _berry(leaves, x, y, dark, light, k)
             continue

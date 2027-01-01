@@ -44,39 +44,63 @@ fn lamp_face(v: vec3<f32>) -> u32 {
 
 // 从灯看过去，`v` 方向上落在图的哪里、多深。
 fn lamp_place(v: vec3<f32>, face: u32) -> vec3<f32> {
-    let c = near.faces[face] * vec4(v, 1.);
-    let p = c.xyz / c.w;
+    // 六面共用同一透视，先转到正 Z 面。左右面以 Y 为上，顶底面以 X 为上。
+    // 矩阵只取固定列，保持深度偏置和灯影图完全相同。
+    let sign_axis = select(1., -1., (face & 1u) != 0u);
+    let xy = select(select(v.xy, v.zx, face < 4u), vec2(-v.z, v.y), face < 2u);
+    let ahead = sign_axis * select(select(v.z, v.y, face < 4u), v.x, face < 2u);
+    let proj = near.faces[4];
+    let p = vec3(xy.x * sign_axis * proj[0].x, xy.y * proj[1].y, ahead * proj[2].z + proj[3].z) / ahead;
     return vec3(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5, p.z);
 }
 
 const LAMP_TURN = 2.399963f;
-// 搜遮挡和滤波用同一串方位，各自按原有取样数决定半径。
-const LAMP_DIRECTIONS = array(
-    vec2(1.f, 0.f),
-    vec2(cos(1.f * LAMP_TURN), sin(1.f * LAMP_TURN)),
-    vec2(cos(2.f * LAMP_TURN), sin(2.f * LAMP_TURN)),
-    vec2(cos(3.f * LAMP_TURN), sin(3.f * LAMP_TURN)),
-    vec2(cos(4.f * LAMP_TURN), sin(4.f * LAMP_TURN)),
-    vec2(cos(5.f * LAMP_TURN), sin(5.f * LAMP_TURN)),
-    vec2(cos(6.f * LAMP_TURN), sin(6.f * LAMP_TURN)),
-    vec2(cos(7.f * LAMP_TURN), sin(7.f * LAMP_TURN)),
-    vec2(cos(8.f * LAMP_TURN), sin(8.f * LAMP_TURN)),
-    vec2(cos(9.f * LAMP_TURN), sin(9.f * LAMP_TURN)),
-    vec2(cos(10.f * LAMP_TURN), sin(10.f * LAMP_TURN)),
-    vec2(cos(11.f * LAMP_TURN), sin(11.f * LAMP_TURN)),
-    vec2(cos(12.f * LAMP_TURN), sin(12.f * LAMP_TURN)),
-    vec2(cos(13.f * LAMP_TURN), sin(13.f * LAMP_TURN)),
-    vec2(cos(14.f * LAMP_TURN), sin(14.f * LAMP_TURN)),
-    vec2(cos(15.f * LAMP_TURN), sin(15.f * LAMP_TURN)),
+// 两个循环共用螺旋方向。z、w 分别是搜索和滤波的归一化半径。
+// 各档编译时确定采样数，低档不搜索，用 1 避免常量表达式除零。
+const LAMP_SEARCH_STEPS = f32(max(LAMP_SEARCH, 1));
+const LAMP_FILTER_STEPS = f32(LAMP_TAPS);
+const LAMP_PATTERN = array(
+    vec4(1.f, 0.f,
+         sqrt(0.5f / LAMP_SEARCH_STEPS), sqrt(0.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(1.f * LAMP_TURN), sin(1.f * LAMP_TURN),
+         sqrt(1.5f / LAMP_SEARCH_STEPS), sqrt(1.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(2.f * LAMP_TURN), sin(2.f * LAMP_TURN),
+         sqrt(2.5f / LAMP_SEARCH_STEPS), sqrt(2.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(3.f * LAMP_TURN), sin(3.f * LAMP_TURN),
+         sqrt(3.5f / LAMP_SEARCH_STEPS), sqrt(3.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(4.f * LAMP_TURN), sin(4.f * LAMP_TURN),
+         sqrt(4.5f / LAMP_SEARCH_STEPS), sqrt(4.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(5.f * LAMP_TURN), sin(5.f * LAMP_TURN),
+         sqrt(5.5f / LAMP_SEARCH_STEPS), sqrt(5.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(6.f * LAMP_TURN), sin(6.f * LAMP_TURN),
+         sqrt(6.5f / LAMP_SEARCH_STEPS), sqrt(6.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(7.f * LAMP_TURN), sin(7.f * LAMP_TURN),
+         sqrt(7.5f / LAMP_SEARCH_STEPS), sqrt(7.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(8.f * LAMP_TURN), sin(8.f * LAMP_TURN),
+         sqrt(8.5f / LAMP_SEARCH_STEPS), sqrt(8.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(9.f * LAMP_TURN), sin(9.f * LAMP_TURN),
+         sqrt(9.5f / LAMP_SEARCH_STEPS), sqrt(9.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(10.f * LAMP_TURN), sin(10.f * LAMP_TURN),
+         sqrt(10.5f / LAMP_SEARCH_STEPS), sqrt(10.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(11.f * LAMP_TURN), sin(11.f * LAMP_TURN),
+         sqrt(11.5f / LAMP_SEARCH_STEPS), sqrt(11.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(12.f * LAMP_TURN), sin(12.f * LAMP_TURN),
+         sqrt(12.5f / LAMP_SEARCH_STEPS), sqrt(12.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(13.f * LAMP_TURN), sin(13.f * LAMP_TURN),
+         sqrt(13.5f / LAMP_SEARCH_STEPS), sqrt(13.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(14.f * LAMP_TURN), sin(14.f * LAMP_TURN),
+         sqrt(14.5f / LAMP_SEARCH_STEPS), sqrt(14.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(15.f * LAMP_TURN), sin(15.f * LAMP_TURN),
+         sqrt(15.5f / LAMP_SEARCH_STEPS), sqrt(15.5f / LAMP_FILTER_STEPS)),
 );
 
-fn lamp_offset(j: i32, taps: i32, side: vec3<f32>, over: vec3<f32>) -> vec3<f32> {
+fn lamp_tap(j: i32, taps: i32, search: bool) -> vec3<f32> {
     if taps <= 16 {
-        let phase = LAMP_DIRECTIONS[j];
-        return side * phase.x + over * phase.y;
+        let tap = LAMP_PATTERN[j];
+        return vec3(tap.xy, select(tap.w, tap.z, search));
     }
     let t = f32(j) * LAMP_TURN;
-    return side * cos(t) + over * sin(t);
+    return vec3(cos(t), sin(t), sqrt((f32(j) + 0.5) / f32(taps)));
 }
 
 // 每个轴最多移动 radius；主轴至少比次轴多两倍半径时，整片仍在同一面。
@@ -126,8 +150,9 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     var blocked = 0.;
     var blockers = 0.;
     for (var j = 0; j < LAMP_SEARCH; j++) {
-        let r = sqrt((f32(j) + 0.5) / f32(LAMP_SEARCH)) * LAMP_SIZE;
-        let q = v + lamp_offset(j, LAMP_SEARCH, side, over) * r;
+        let tap = lamp_tap(j, LAMP_SEARCH, true);
+        let r = tap.z * LAMP_SIZE;
+        let q = v + (side * tap.x + over * tap.y) * r;
         var face = center_face;
         if !search_same_face { face = lamp_face(q); }
         let s = lamp_place(q, face);
@@ -148,8 +173,9 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     }
     var open = 0.;
     for (var j = 0; j < LAMP_TAPS; j++) {
-        let r = sqrt((f32(j) + 0.5) / f32(LAMP_TAPS)) * spread;
-        let q = (v + lamp_offset(j, LAMP_TAPS, side, over) * r) * bias;
+        let tap = lamp_tap(j, LAMP_TAPS, false);
+        let r = tap.z * spread;
+        let q = (v + (side * tap.x + over * tap.y) * r) * bias;
         var face = center_face;
         if !single_face { face = lamp_face(q); }
         let s = lamp_place(q, face);
@@ -219,8 +245,9 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
         if (lamp.side.w > 257. || lamp.side.w < 0.) && dot(center, lamp.side.xyz) > 0.05 { continue; }
-        let bright = lamp_bright(lamp, d);
+        var bright = lamp_bright(lamp, d);
         if bright < 1e-4 { continue; }
+        bright *= lamp_crossing(world, face, lamp.at.xyz);
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         // 灯影图的投影原点仍在板心，整块板共用一次可见性查询。
         light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - center));

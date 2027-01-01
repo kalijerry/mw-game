@@ -12,6 +12,7 @@ impl TitleScene {
             return Ok(Some(Launch::Trial(id)));
         }
         let now = Instant::now();
+        self.poll_worlds();
         self.tick_sfx();
         self.listen_lan();
         let seconds = self.start.elapsed().as_secs_f32();
@@ -58,7 +59,8 @@ impl TitleScene {
                     break;
                 }
                 let was_listening = self.title.listening_key();
-                let previous_backend = self.title.settings().graphics_backend;
+                let settings = self.title.settings();
+                let previous_device = (settings.graphics_backend, settings.lamp_ray_query);
                 let actions = self.title.event(&ev);
                 if was_listening
                     && !self.title.listening_key()
@@ -118,7 +120,7 @@ impl TitleScene {
                             self.sync_sfx_settings(&s);
                             self.shell.sfx.preview_slider_change(&s);
                             // 玩家可能直接关闭窗口重启，不再经过“完成”。
-                            if s.graphics_backend != previous_backend {
+                            if (s.graphics_backend, s.lamp_ray_query) != previous_device {
                                 self.save_title_settings();
                             }
                         }

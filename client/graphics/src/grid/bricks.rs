@@ -7,12 +7,14 @@ use std::sync::OnceLock;
 use wgpu::{Device, Limits};
 
 const WORDS: usize = CELLS * 2 / u32::BITS as usize;
+#[cfg(test)]
 const FIRST_WORD: usize = SLOTS as usize * CELLS;
 pub(super) const BYTES: u64 = SLOTS * (WORDS * size_of::<u32>()) as u64;
 
 type Mask = [u32; WORDS];
 
 pub(super) struct BrickMasks {
+    first: usize,
     sent: Vec<Mask>,
 }
 
@@ -31,9 +33,10 @@ fn sparse_bricks_allowed(value: Option<&OsStr>, limits: &Limits) -> bool {
 }
 
 impl BrickMasks {
-    pub(super) fn for_device(device: &Device) -> Option<Self> {
+    pub(super) fn for_device(device: &Device, slots: usize) -> Option<Self> {
         sparse_bricks_enabled(device).then(|| Self {
-            sent: vec![[0; WORDS]; SLOTS as usize],
+            first: slots * CELLS,
+            sent: vec![[0; WORDS]; slots],
         })
     }
 
@@ -48,7 +51,7 @@ impl BrickMasks {
         let next = mask(cells, materials);
         let sent = &mut self.sent[at];
         if let Some(diff) = changed_span(sent, &next) {
-            send(FIRST_WORD + at * WORDS + diff.start, &next[diff.clone()]);
+            send(self.first + at * WORDS + diff.start, &next[diff.clone()]);
             sent[diff.clone()].copy_from_slice(&next[diff]);
         }
     }
@@ -196,6 +199,7 @@ mod tests {
             ..dark
         };
         let mut masks = BrickMasks {
+            first: FIRST_WORD,
             sent: vec![[0; WORDS]],
         };
         let mut writes = Vec::new();
@@ -209,6 +213,7 @@ mod tests {
     fn reused_slot_sends_only_changed_words() {
         let mut cells = [cell(0, 15, 0); CELLS];
         let mut masks = BrickMasks {
+            first: FIRST_WORD,
             sent: vec![[0; WORDS]; 2],
         };
         masks.update(1, &cells, &[], |_, _| panic!("只有光"));
