@@ -3,7 +3,7 @@ from math import atan2, degrees, hypot
 
 NAME = '深圳南头古城'
 CENTER = (22.54626, 113.91601)
-START = (-30, 176)
+STREET = (-30, 176)
 
 
 def _axis(data):
@@ -117,6 +117,6 @@ def polish(world, doors, data):
     if not stalls:
         raise ValueError('南侧步行线未找到可布置的街沿')
     def eye(a,b):
-        return (a+.5, world.ground(a,b)+2.55, b+.5, degrees(atan2(x-a,b-z)), 4)
-    return dict(street=eye(*START), night=eye(-29,186), above=(x+24,103,z+46,-25,-39),
+        return (a+.5, world.ground(a,b)+4.55, b+.5, degrees(atan2(x-a,b-z)), -2)
+    return dict(street=eye(*STREET), night=eye(-29,186), above=(x+24,103,z+46,-25,-39),
                 report=dict(portal=gate, market_bays=stalls, trees=trees, center=[x,z]))
