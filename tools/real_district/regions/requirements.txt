@@ -1,0 +1,5 @@
+mapbox-vector-tile==2.3.0
+mercantile==1.2.1
+numpy==2.6.0
+pillow==13.0.0
+shapely==2.2.0

@@ -6,8 +6,10 @@ import subprocess
 from .world import PALETTE
 
 
-def save(exe, directory, world, spawn, changed, previous="-"):
+def save(exe, directory, world, spawn, changed, previous="-", name=None):
     command = [exe, "import", directory, previous, world.version, *map(str, spawn)]
+    if name is not None:
+        command.append(name)
     with subprocess.Popen(command, stdin=subprocess.PIPE) as child:
         with child.stdin as pipe:
             pipe.write((" ".join("base:" + name for name in PALETTE.values()) + "\n").encode())

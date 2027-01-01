@@ -8,6 +8,7 @@ COLORS = {
     'asphalt': '353e4a', 'pavement': 'a8b1b9', 'grass': '6c956c', 'glass': '68b8d9',
     'gray': '526074', 'light': 'fff4ad', 'leaves': '306950', 'red': 'ac554a',
     'white': 'fafafa', 'yellow': 'edbf42', 'brick': 'b18771', 'blue': '4884a9',
+    'water': '366c9b', 'orange': 'da7f31', 'green': '6a953e', 'purple': '8848aa',
 }
 
 

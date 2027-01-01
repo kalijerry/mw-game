@@ -171,6 +171,8 @@ def generate(world, data):
     claimed = set()
     for building in sorted(data["buildings"], key=lambda building: building["id"]):
         cells = _cells(building["ring"], world.low, world.high) - claimed
+        for hole in building.get("holes", ()):
+            cells.difference_update(_cells(hole, world.low, world.high))
         cells.difference_update(world.roads)
         if cells:
             plots.append((building, cells))

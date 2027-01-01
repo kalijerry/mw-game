@@ -14,18 +14,22 @@ VIEWS = {
 }
 
 
-def camera(name, hour):
-    x, y, z, yaw, pitch = VIEWS[name]
+def camera(name, hour, poses=VIEWS):
+    x, y, z, yaw, pitch = poses[name]
     return f"{name}-{hour:02d} {x-0.5} {y-64.5} {z-0.5} {yaw} {pitch} {hour}"
 
 
-def render(game, world, output, views, hours, tier="high"):
+def render(game, world, output, views, hours, tier="high", *, poses=VIEWS, schedule=None):
     game, world, output = map(Path.resolve, (game, world, output))
     if not game.is_file() or not (world / "world.txt").is_file():
         raise ValueError("需要客户端程序和包含 world.txt 的原生世界目录")
     if world == output or world in output.parents:
         raise ValueError("输出目录不能放在存档内")
-    rows = [camera(name, hour) for name in views for hour in hours]
+    if schedule is None:
+        schedule = [(name, hour) for name in views for hour in hours]
+    if not schedule or not all(name.isascii() and name.isalnum() and hour in range(24) for name, hour in schedule):
+        raise ValueError("机位名或时段不合法")
+    rows = [camera(name, hour, poses) for name, hour in schedule]
     if any(p.is_symlink() for p in world.rglob("*")):
         raise ValueError("存档副本中不允许有符号链接")
     output.mkdir(parents=True)

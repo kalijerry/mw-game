@@ -67,7 +67,12 @@ fn write_column(
 }
 
 fn build(dir: &Path, args: &[String], input: &mut impl BufRead) -> Result<()> {
-    ensure!(args.len() == 5 && !dir.try_exists()?, "只允许写入新目录");
+    ensure!(
+        (5..=6).contains(&args.len()) && !dir.try_exists()?,
+        "只允许写入新目录"
+    );
+    let title = args.get(5).map_or("涩谷街区", String::as_str);
+    ensure!(!title.trim().is_empty() && title.len() <= 96 && !title.chars().any(char::is_control));
     let update = args[0] != "-";
     let spawn: [i64; 3] = [args[2].parse()?, args[3].parse()?, args[4].parse()?];
     let [x, y, z] = spawn;
@@ -132,7 +137,7 @@ fn build(dir: &Path, args: &[String], input: &mut impl BufRead) -> Result<()> {
     }
     store.update_meta(|m| {
         m.spawn = Some(spawn);
-        m.records.insert("world.name".into(), "涩谷街区".into());
+        m.records.insert("world.name".into(), title.into());
         m.records.insert(KEY.into(), args[1].clone());
     })?;
     store.flush()?;
