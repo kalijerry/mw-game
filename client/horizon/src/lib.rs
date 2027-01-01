@@ -65,6 +65,12 @@ pub const ID: &str = "far-horizon";
 /// 桌面端往里放东西：新算好的远景，以及开始追踪的距离和雾。
 #[derive(Default)]
 pub struct Inbox {
+    /// 暂时关闭远景绘制，保留已上传资源。
+    pub hidden: bool,
+    /// 曲率、贴图、树木距离和日影；缺省沿用原画面。
+    pub controls: Option<[f32; 4]>,
+    /// 全细节环半径与可见上限。
+    pub range: Option<[f32; 3]>,
     /// 待上传的远景。
     pub field: Option<Field>,
     /// 新到的外层地形，缺席时沿用上次上传的一份。
@@ -144,6 +150,9 @@ impl Horizon {
         light: [Vec3; 4],
     ) -> Option<BindGroup> {
         let mut inbox = self.feed.borrow_mut();
+        if inbox.hidden {
+            return None;
+        }
         if let Some(field) = inbox.field.take() {
             self.textures.set(queue, &field);
         }
@@ -155,13 +164,17 @@ impl Horizon {
         }
         let mut aerial = self.pages.uniform(frame.origin, inbox.sea, frame.eye.y);
         if aerial[3] > 0. {
-            aerial[3] = inbox.aerial_height.unwrap_or(frame.eye.y - inbox.sea);
+            aerial[3] = inbox
+                .aerial_height
+                .unwrap_or(frame.eye.y - inbox.sea)
+                .max(1.);
         }
         // 高空首批地表可以先于近处高度场送到。
+        let rings = self.atlas.uniform(frame.origin, frame.eye.to_array());
         let (origin, top) = self
             .textures
             .loaded
-            .or_else(|| (aerial[3] > 0.).then_some((frame.origin, ABSENT)))?;
+            .or_else(|| (aerial[3] > 0. || rings[3] > 0.).then_some((frame.origin, ABSENT)))?;
         let on_top = matches!(target, Target::Scene);
         let key = (frame.samples, frame.format, on_top);
         if self.unsupported == Some(key) {
@@ -214,9 +227,16 @@ impl Horizon {
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
             main_light: main.extend(ABSENT).to_array(),
-            rings: self.atlas.uniform(frame.origin, frame.eye.to_array()),
+            rings,
             aerial,
             plain,
+            covered: [0.; 4],
+            controls: inbox.controls.unwrap_or([0., 0., 1e8, 1.]),
+            surface: [0.; 4],
+            range: {
+                let [fine, max, caves] = inbox.range.unwrap_or([1e8, 1e8, 0.]);
+                [fine, max, caves, 0.]
+            },
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;

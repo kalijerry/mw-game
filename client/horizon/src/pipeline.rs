@@ -23,6 +23,10 @@ pub(crate) struct Uniforms {
     pub(crate) aerial: [f32; 4],
     /// 轻量画法：天顶和地平线的颜色；前者 w 不为 0 时启用，后者 w 是薄霭最浓几成。
     pub(crate) plain: [[f32; 4]; 2],
+    pub(crate) covered: [f32; 4],
+    pub(crate) controls: [f32; 4],
+    pub(crate) surface: [f32; 4],
+    pub(crate) range: [f32; 4],
 }
 
 pub(crate) struct Pipeline {

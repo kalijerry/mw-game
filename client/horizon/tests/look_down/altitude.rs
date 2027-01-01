@@ -83,3 +83,46 @@ fn all_altitude_programs_are_valid() {
         }
     }
 }
+
+// 用实际片元程序量取落点。相机高十万格，平地落点距镜头约 111800 格。
+// 将同一条射线与正、负半径三十万的曲面相交，水平距离约 158000 和 95000 格。
+#[test]
+fn signed_curvature_projects_both_sides_of_the_flat_surface() {
+    let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_low())
+        .unwrap();
+    r.time_of_day = 0.5;
+    let (v, device) = r.voxels().unwrap();
+    v.fog = [3000., 4000.];
+    v.effects = [Effects::EXPOSURE, Effects::BLOOM, Effects::SHAFTS]
+        .into_iter()
+        .fold(Effects::ALL, Effects::without);
+    v.upload(device, &[patch()]);
+    let feed = Feed::default();
+    let own = feed.clone();
+    r.set_scene_effect(ID, |dev| Box::new(Horizon::new(dev, own)))
+        .unwrap();
+    let height = GROUND + 100_000.;
+    let target = Vec3::new(-50_000., GROUND, -100_000.);
+    let sky = center(&mut r, height, target);
+    {
+        let mut inbox = feed.borrow_mut();
+        inbox.fog = [3000., 4000.];
+        inbox.sea = GROUND;
+        inbox.near = 176.;
+        inbox.aerial = Some(update(&[1; 16], &[(0, [18, 200, 15, 0])]));
+    }
+    let mut view = |k, limit| {
+        feed.borrow_mut().controls = Some([k, 0., 1e8, 1.]);
+        feed.borrow_mut().range = Some([2048., limit, 0.]);
+        center(&mut r, height, target)
+    };
+    let curvature = 1. / 300_000.;
+    assert_eq!(view(0., 103_000.), sky);
+    assert_eq!(hue(view(-curvature, 103_000.)), 1);
+    assert_eq!(hue(view(0., 126_000.)), 1);
+    assert_eq!(view(curvature, 126_000.), sky);
+    assert_eq!(hue(view(curvature, 180_000.)), 1);
+}
