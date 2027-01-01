@@ -96,6 +96,7 @@ macro_rules! layered_with {
             "../shaders/top/cast.wgsl",
             "../shaders/top/creature.wgsl",
             "../shaders/top/leafage.wgsl",
+            "../shaders/top/puddle_bounce.wgsl",
             "../shaders/top/puddles.wgsl",
             "../shaders/top/flame.wgsl",
             "../shaders/top/panel_light.wgsl",
@@ -132,6 +133,7 @@ macro_rules! layered_with {
             "../shaders/top/air_clouds.wgsl",
             "../shaders/top/air_stained_beams.wgsl",
             "../shaders/top/water_caustic.wgsl",
+            "../shaders/top/water_caustic_rt.wgsl",
             "../shaders/top/water_sunk.wgsl"
         )
     };

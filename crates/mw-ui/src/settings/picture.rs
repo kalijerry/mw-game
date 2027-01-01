@@ -34,7 +34,7 @@ pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
 pub use sky::{SkyDisc, SkyPrefs};
 
-pub use water::WaterPrefs;
+pub use water::{WaterOpticsPrefs, WaterPrefs};
 
 use super::{Settings, ShaderTier};
 

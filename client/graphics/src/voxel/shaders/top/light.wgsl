@@ -240,8 +240,11 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     var visibility = 0.;
-    if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        visibility = sunlit(shadow_place(world, face), world);
+    var incident = vec4(g.sun.xyz, 0.);
+    if sun.r + sun.b > 1e-5 && wet_on(WET_BEND) { incident = pool_sun(world, face); }
+    if sun.r + sun.b > 1e-5 && (dot(face, incident.xyz) > 0. || lit.w > 0.) {
+        let entry = world + incident.xyz * incident.w;
+        visibility = sunlit(shadow_place(entry, face), entry);
     }
     // 保留半影里的原始权重。完全挡住的直射光不用再查云影、彩玻璃或算材质。
     if visibility > 0. {
@@ -250,7 +253,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;
         if lens.planes.z != 0. { plain.rough = max(plain.rough, 0.86 * (1. - skin.metal)); }
-        var direct = material_direct(plain, v, g.sun.xyz, beam);
+        var direct = material_direct(plain, v, incident.xyz, beam);
         // 夜里曝光高，干石头的月光反射有上限，积水和金属可以更亮。
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         if dull > 0. { direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull); }
@@ -285,6 +288,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;
+    if wet_on(WET_POOLS) { c += skin.albedo * ao * puddle_bounce(world, face, length(to)); }
     if near.area.w > 0. {
         c += local_lights(skin, v, to, face) * ao;
     }

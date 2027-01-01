@@ -35,6 +35,7 @@ mod picture_sky;
 mod picture_ui;
 mod picture_values;
 mod picture_water;
+mod picture_water_optics;
 mod preview;
 mod sections;
 mod segmented;

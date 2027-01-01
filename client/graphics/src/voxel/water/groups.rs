@@ -62,6 +62,11 @@ impl VoxelRenderer {
         let [color, below, after] =
             [&behind.color, &behind.depth, depth].map(|t| t.create_view(&Default::default()));
         let cells = self.water.cells.buffers(device);
+        let lamps = self
+            .shadow
+            .as_ref()
+            .and_then(|s| s.lamps.as_ref())
+            .expect("分层水面有近灯表");
         [&below, &after].map(|last| {
             let net = BindingResource::TextureView(&waves.net);
             let resources = [
@@ -80,7 +85,8 @@ impl VoxelRenderer {
                         .into_iter()
                         .chain(planar.resources())
                         .chain([net])
-                        .chain(cells.iter().map(Buffer::as_entire_binding)),
+                        .chain(cells.iter().map(Buffer::as_entire_binding))
+                        .chain([lamps.lamps.as_entire_binding()]),
                 )
                 .map(|(binding, resource)| BindGroupEntry { binding, resource })
                 .collect();

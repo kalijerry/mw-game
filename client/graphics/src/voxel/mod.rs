@@ -89,6 +89,7 @@ mod surface_tests;
 mod swap;
 pub mod textures;
 mod water;
+pub use water::WaterOptics;
 
 pub use clouds::WeatherClouds;
 pub(crate) use pipelines::origin_layout;
@@ -134,6 +135,7 @@ struct Globals {
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
     cabin_half: [f32; 4],
+    water_optics: [f32; 4],
     physical: [f32; 4],
     rain_surface: [f32; 4],
 }

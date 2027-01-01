@@ -7,7 +7,7 @@ const TAPS_BELOW = 6;
 // `away` 是它离水面那一点多远。
 fn under_seen(i: Water, color: vec3<f32>, at: vec3<f32>, away: f32, width: f32, glow: vec3<f32>, extinct: vec3<f32>) -> vec3<f32> {
     let deep = max(i.world.y - at.y, 0.);
-    let lit = exp(-extinct * 0.8 * deep) * caustic_on(at, deep, i.light, width);
+    let lit = exp(-extinct * 0.8 * deep) * water_focus(at, deep, i.light, width);
     return color * lit * exp(-extinct * away) + glow * filled_in(extinct, away);
 }
 
@@ -68,7 +68,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
             // 出水后偏离直视方向多少，就在画面里挪多少；挪到近处的东西上就作废。
             let d = frame * (out * flip);
             let moved = on_film(i.world + (d - to / far) * min(far, 6.) * 0.5);
-            var uv = clamp(vec2(moved.x, -moved.y) / max(moved.w, 0.05) * 0.5 + 0.5, vec2(0.), vec2(0.9999));
+            var uv = traced_wet_uv(i, d, moved, size);
             if ahead_of(textureLoad(behind_depth, vec2<i32>(uv * size), 0)) < ahead_of(i.clip.z) { uv = i.clip.xy / size; }
             c = mix(remove_veil(behind_at(uv), veil), mirrored, fresnel(-dot(out, n)));
         }

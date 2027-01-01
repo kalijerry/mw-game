@@ -68,7 +68,7 @@ pub(super) struct LampMaps {
     movers: MoverMaps,
     faces: Buffer,
     face_group: BindGroup,
-    lamps: Buffer,
+    pub(super) lamps: Buffer,
     whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,

@@ -223,7 +223,7 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         if bright < 1e-4 { continue; }
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         // 灯影图的投影原点仍在板心，整块板共用一次可见性查询。
-        light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - center));
+        light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - center) * lamp_crossing(world, face, lamp.at.xyz));
     }
     let more = more_lamps(s, v, eye_to, face, block, pixel, bounced);
     // 同一盏灯可能两边各算了几成，加起来才是全部。
