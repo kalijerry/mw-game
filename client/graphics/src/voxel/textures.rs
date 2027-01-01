@@ -1,63 +1,9 @@
 //! Block texture arrays: one square RGBA layer per tile id, with mip levels.
 use super::atlas::Atlas;
 use super::layers::{pages, PAGES};
-use super::surface::Surface;
 use wgpu::*;
 
-/// CPU-side layers. All layers share one square size.
-pub struct TileSet {
-    pub size: u32,
-    pub layers: Vec<Vec<u8>>,
-    /// 与 `layers` 同序的材质；比它短时，缺的按没有材质图处理。
-    pub surfaces: Vec<Surface>,
-}
-
-impl TileSet {
-    /// Layers are sRGB-encoded bytes, sampled without conversion.
-    /// Flat-colour placeholder layers so the renderer works before art exists.
-    pub fn placeholder(count: usize) -> Self {
-        let size = 16;
-        let layers = (0..count)
-            .map(|i| {
-                let h = (i as u32).wrapping_mul(2654435761);
-                let base = [
-                    90 + ((h >> 8) & 0x7f) as u8,
-                    90 + ((h >> 16) & 0x7f) as u8,
-                    90 + ((h >> 24) & 0x7f) as u8,
-                ];
-                (0..size * size)
-                    .flat_map(|p: u32| {
-                        let n = ((p.wrapping_mul(40503) >> 3) & 7) as u8;
-                        [
-                            base[0].saturating_add(n),
-                            base[1].saturating_add(n),
-                            base[2].saturating_add(n),
-                            255,
-                        ]
-                    })
-                    .collect()
-            })
-            .collect();
-        Self {
-            size,
-            layers,
-            surfaces: vec![],
-        }
-    }
-
-    pub fn is_valid(&self) -> bool {
-        let whole = |i: usize| self.surfaces.get(i).is_some_and(|s| s.atlas);
-        let square = |l: &[u8]| {
-            let side = (l.len() / 4).isqrt();
-            side.is_power_of_two() && side * side * 4 == l.len()
-        };
-        self.size > 0
-            && !self.layers.is_empty()
-            && self.layers.iter().enumerate().all(|(i, l)| {
-                l.len() == (self.size * self.size * 4) as usize || (whole(i) && square(l))
-            })
-    }
-}
+pub use mw_scene::delivery::materials::TileSet;
 
 /// Averages 2×2 blocks. Alpha is averaged too, so cut-out edges soften.
 pub fn downsample(src: &[u8], size: u32) -> Vec<u8> {

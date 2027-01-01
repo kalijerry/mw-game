@@ -34,51 +34,8 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
     }
 }
 
-/// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
-pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
-    gpu.follow(out.camera.eye);
-    crate::probe::timed("upload.grid", || crate::voxel_grid::update(gpu, game, out));
-    let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
-    let spaces = game.space_draws(out.camera.eye, sight);
-    let hulls = game.dry_hulls();
-    let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
-    if let Some((voxels, device)) = gpu.voxels() {
-        crate::probe::timed("upload.chunks", || {
-            if !out.removed.is_empty() {
-                crate::trace::window::timed("upload.chunks.remove", || {
-                    for key in out.removed.drain(..) {
-                        voxels.remove(key.map(i64::from));
-                    }
-                });
-            }
-            if !out.meshes.is_empty() {
-                crate::trace::window::timed("upload.chunks.known_liquids", || {
-                    voxels.know_liquids(&game.liquid_tiles());
-                });
-            }
-            voxels.upload(device, &out.meshes);
-        });
-        for id in spaces.gone {
-            voxels.remove_space(id);
-        }
-        voxels.set_dry_hulls(&hulls, out.camera.eye);
-        for s in spaces.frames {
-            s.removed
-                .iter()
-                .for_each(|k| voxels.remove_space_chunk(s.id, *k));
-            if let Some(ring) = s.bend {
-                voxels.bend_space(device, s.id, ring);
-            }
-            voxels.upload_space(device, s.id, &s.meshes);
-            if s.hidden {
-                voxels.hide_space(s.id);
-            } else {
-                voxels.place_space(device, s.id, s.place, s.cut);
-            }
-        }
-    }
-    news
-}
+mod upload;
+pub(crate) use upload::{apply, extract, upload};
 
 /// 站在附着空间上时，瞄准的那一格的线框，跟着空间一起歪。
 pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
@@ -183,7 +140,6 @@ pub struct WeatherView {
 
 /// 单帧天气过渡后的通用输出快照（供 `wgpu` 与原生 `Metal` 双后端复用）。
 pub(crate) struct WeatherStep {
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) now: Weather,
     pub(crate) sky: SkyState,
     pub(crate) rain: f32,
@@ -193,9 +149,14 @@ pub(crate) struct WeatherStep {
 
 impl WeatherView {
     /// 推进天气过渡并按需刷新 `RainCover`（不依赖具体图形后端）。
-    pub(crate) fn step(&mut self, game: &mw_play::VoxelGame, eye: DVec3, dt: f32) -> WeatherStep {
-        let env = game.environment_view();
-        let mut goal = Weather::of(&env);
+    pub(crate) fn step(
+        &mut self,
+        game: &mw_play::VoxelGame,
+        env: &mw_world::environment::EnvironmentView,
+        eye: DVec3,
+        dt: f32,
+    ) -> WeatherStep {
+        let mut goal = Weather::of(env);
         // 镜头所在处下雪或什么都不下时，地面不打湿。
         if precipitation_near(game, eye) != Precipitation::Rain {
             goal.wet = 0.;
@@ -221,7 +182,7 @@ impl WeatherView {
         let rain = if self.dry { 0. } else { now.rain };
         WeatherStep {
             now,
-            sky: SkyState::with_weather(&env, now),
+            sky: SkyState::with_weather(env, now),
             rain,
             cloud_clock: env.sim_ms as f64 / 1000.,
             fresh,
@@ -236,7 +197,11 @@ impl WeatherView {
 
     /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
     pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3, dt: f32) {
-        let step = self.step(game, eye, dt);
+        let step = self.step(game, &game.environment_view(), eye, dt);
+        self.apply_step(gpu, &step, eye);
+    }
+
+    pub(crate) fn apply_step(&self, gpu: &mut Renderer, step: &WeatherStep, eye: DVec3) {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.sky_override = Some(step.sky);
             voxels.set_cloud_clock(step.cloud_clock, step.fresh);

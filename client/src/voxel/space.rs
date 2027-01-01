@@ -3,11 +3,13 @@ use super::CHUNK;
 use glam::{DMat4, DQuat, DVec3, Mat4, Vec3};
 
 /// 一个会动的格子的编号，由放置它的一方分配。静止的世界没有编号。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct SpaceId(pub u32);
 
 /// 格子原点在世界里的位置和格子的朝向。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Placement {
     pub at: DVec3,
     /// 单位四元数。
@@ -51,7 +53,7 @@ impl Placement {
 
 /// 格子弯成的大环：环心在格子原点，轴朝格子的 z。法线编号从
 /// [`RING_FIRST`](super::vertex::RING_FIRST) 起的面，方向按顶点在环上的位置算，要用到它。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RingBend {
     /// 环心到截面中心线多远。
     pub radius: f32,

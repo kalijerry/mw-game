@@ -2,5 +2,6 @@
 
 pub use mw_world::Coord;
 
+pub mod delivery;
 pub mod scene;
 pub mod voxel;

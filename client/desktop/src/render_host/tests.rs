@@ -1,6 +1,8 @@
 //! 桌面端渲染宿主抽象边界与默认降级钩子的单元测试。
 
 use super::*;
+#[cfg(feature = "factory")]
+mod live;
 use mw_graphics::{
     framegen::{Mode, Presented, State},
     voxel::pack::Tier,
@@ -12,12 +14,41 @@ use mw_graphics::{
 struct StubHost {
     time: f32,
     followed: Option<DVec3>,
-    removed: Vec<[Coord; 3]>,
+    removed: Vec<[i64; 3]>,
     uploaded: usize,
+    tiles: Option<(u64, mw_scene::delivery::materials::TileSet)>,
+    reject_once: bool,
+    resets: usize,
     fog: Option<[f32; 2]>,
     draws: usize,
     flushes: usize,
     size: [u32; 2],
+}
+
+impl SceneSink for StubHost {
+    fn set_world_tiles(
+        &mut self,
+        source: u64,
+        tiles: mw_scene::delivery::materials::TileSet,
+    ) -> Result<(), String> {
+        self.tiles = Some((source, tiles));
+        Ok(())
+    }
+    fn world_tiles(&self) -> Option<(u64, &mw_scene::delivery::materials::TileSet)> {
+        self.tiles.as_ref().map(|(s, t)| (*s, t))
+    }
+    fn apply_resources(&mut self, eye: DVec3, batch: &mw_scene::delivery::Batch) -> bool {
+        if std::mem::take(&mut self.reject_once) {
+            return false;
+        }
+        if batch.full {
+            self.resets += 1;
+        }
+        self.followed = Some(eye);
+        self.removed.extend_from_slice(&batch.changes.removed);
+        self.uploaded += batch.changes.meshes.len();
+        true
+    }
 }
 
 impl RenderHost for StubHost {
@@ -51,15 +82,6 @@ impl RenderHost for StubHost {
 
     fn set_fog_range(&mut self, near: f32, far: f32) {
         self.fog = Some([near, far]);
-    }
-
-    fn follow(&mut self, eye: DVec3) {
-        self.followed = Some(eye);
-    }
-
-    fn upload_chunks(&mut self, removed: &[[Coord; 3]], meshes: &[ChunkMesh]) {
-        self.removed.extend_from_slice(removed);
-        self.uploaded += meshes.len();
     }
 
     fn voxels_ready(&self) -> bool {
@@ -216,10 +238,16 @@ fn wgpu_host_type_mappings_preserve_fields() {
 }
 
 #[test]
-fn world_tiles_default_hooks_are_safe_noops() {
+fn world_tiles_reach_the_alternative_host_in_order() {
     let mut host = StubHost::default();
     assert!(!host.wants_world_tiles(42));
-    assert!(host.set_world_tiles(42, 16, Vec::new()).is_ok());
+    let mut set = mw_scene::delivery::materials::TileSet::placeholder(1);
+    set.surfaces.push(mw_scene::delivery::materials::Surface {
+        map: vec![0x6f; 1024],
+        ..Default::default()
+    });
+    host.set_world_tiles(42, set.clone()).unwrap();
+    assert_eq!(host.world_tiles(), Some((42, &set)));
 }
 
 #[cfg(target_os = "macos")]

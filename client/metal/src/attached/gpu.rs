@@ -66,6 +66,10 @@ impl AttachedPass {
         })
     }
 
+    pub(crate) fn clear_spaces(&mut self) {
+        self.spaces = SpacesLayer::default();
+    }
+
     pub(crate) fn remove_space(&mut self, id: SpaceId) {
         self.spaces.remove_space(id);
     }

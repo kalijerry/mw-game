@@ -4,7 +4,7 @@ use glam::DVec3;
 use std::sync::Arc;
 
 /// 一艘船的干格子，船自己的坐标。每格一位，先 x、再 y、再 z。
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DryHull {
     lo: [i32; 3],
     size: [u32; 3],
@@ -75,10 +75,27 @@ impl DryHull {
 }
 
 /// 摆在世界里的一份干船舱。
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PlacedHull {
     pub place: Placement,
+    #[serde(serialize_with = "write_hull", deserialize_with = "read_hull")]
     pub hull: Arc<DryHull>,
+}
+
+fn write_hull<S: serde::Serializer>(hull: &DryHull, s: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(hull, s)
+}
+
+fn read_hull<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Arc<DryHull>, D::Error> {
+    let h: DryHull = serde::Deserialize::deserialize(d)?;
+    let volume = h
+        .size
+        .iter()
+        .try_fold(1usize, |n, &x| n.checked_mul(x as usize));
+    if !volume.is_some_and(|n| n > 0 && n.div_ceil(32) == h.bits.len()) {
+        return Err(serde::de::Error::custom("invalid dry hull"));
+    }
+    Ok(Arc::new(h))
 }
 
 impl PlacedHull {

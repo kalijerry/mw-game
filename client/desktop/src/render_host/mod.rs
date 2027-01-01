@@ -1,6 +1,7 @@
 //! 桌面端共用的渲染宿主。可选效果由各后端实现，缺失时退回基础能力。
 //! 仅专属管线装卸与诊断采样可以通过 RenderHost::as_wgpu 访问底层渲染器。
 
+mod feed;
 #[cfg(target_os = "macos")]
 mod metal_host;
 #[cfg(target_os = "macos")]
@@ -10,6 +11,9 @@ mod metal_host_fx;
 #[cfg(target_os = "macos")]
 mod metal_host_quality;
 mod open;
+mod stream;
+pub(crate) use feed::{Feed, WindowDraw};
+use stream::SceneSink;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -30,12 +34,9 @@ pub(crate) use wgpu_host_quality::set_occlusion;
 use glam::DVec3;
 use mw_net::DigMark;
 use mw_play::{FrameOutput, FxEvent, VoxelGame};
-use mw_scene::{
-    scene::Frame,
-    voxel::{actors::ActorRenderInstance, ChunkMesh},
-};
+use mw_scene::{scene::Frame, voxel::actors::ActorRenderInstance};
 use mw_telemetry::GpuInfo;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -43,7 +44,7 @@ use std::{
 use winit::window::Window;
 
 /// 桌面客户端面向图形后端的最小宿主契约。
-pub(crate) trait RenderHost {
+pub(crate) trait RenderHost: SceneSink {
     // ── 基线能力（替代后端必须实现）──────────────────────────────────────
 
     /// 返回当前后端标识（如 `"wgpu"`、`"metal"`），用于标题页标签与诊断展示。
@@ -70,30 +71,9 @@ pub(crate) trait RenderHost {
     /// 显式设置距离雾的起止距离（世界格）。
     fn set_fog_range(&mut self, near: f32, far: f32);
 
-    /// 更新渲染器相机相对原点（用于 64 位远坐标精度控制）。
-    fn follow(&mut self, eye: DVec3);
-
-    /// 批量移除并上传区块网格（使用 64 位 [`Coord`] 键）。
-    fn upload_chunks(&mut self, removed: &[[Coord; 3]], meshes: &[ChunkMesh]);
-
     /// 体素渲染基线（贴图数组与着色器）是否已就绪（供 #4302 替代后端查询）。
     #[allow(dead_code)]
     fn voxels_ready(&self) -> bool;
-
-    /// 是否需要为来源哈希 `source` 重新上传世界方块纹理数组（供非 `wgpu` 后端使用）。
-    fn wants_world_tiles(&self, _source: u64) -> bool {
-        false
-    }
-
-    /// 安装世界方块纹理数组并记录来源哈希 `source`（供非 `wgpu` 后端使用）。
-    fn set_world_tiles(
-        &mut self,
-        _source: u64,
-        _size: u32,
-        _layers: Vec<Vec<u8>>,
-    ) -> Result<(), String> {
-        Ok(())
-    }
 
     /// 在未实际提交画面（例如取消或快照失效）时消化 `egui` 纹理增量。
     fn apply_egui_textures(&mut self, delta: egui::TexturesDelta);
@@ -109,6 +89,29 @@ pub(crate) trait RenderHost {
         full: egui::FullOutput,
         screenshot: Option<&Path>,
     ) -> Result<(), String>;
+
+    /// 公共只读输入。基准同步提交后检查可见性，游戏窗口允许异步呈现。
+    fn submit_picture(
+        &mut self,
+        picture: &mw_scene::delivery::Picture<'_>,
+        window: WindowDraw<'_>,
+    ) -> Result<(), String> {
+        let WindowDraw {
+            ctx,
+            full,
+            shot,
+            targets,
+        } = window;
+        let frame = picture.scene;
+        self.set_time_of_day(picture.moment.day_fraction);
+        if targets.is_none() {
+            if let Some(renderer) = self.window_renderer() {
+                crate::far_view::prepare(frame, renderer.render_size().0, false);
+                return renderer.draw_window(frame, ctx, full, shot);
+            }
+        }
+        self.draw(frame, ctx, full, shot)
+    }
 
     /// 取回已完成或失败的异步截图回报。
     fn take_shots(&mut self) -> Vec<(PathBuf, Result<(), String>)>;
@@ -165,25 +168,12 @@ pub(crate) trait RenderHost {
 
     /// 同步分层画法附加通道（远景、爆炸、全局光照）。
     fn sync_top_effects(&mut self, _game: &VoxelGame) {}
-    /// 上传一帧世界区块与附着空间网格；返回附着空间是否有新网格。
-    ///
-    /// 默认实现仅执行基线 `follow` + `upload_chunks`，忽略附着空间与液体表。
-    fn upload_world_frame(&mut self, game: &mut VoxelGame, out: &mut FrameOutput) -> bool {
-        let _ = game;
-        self.follow(out.camera.eye);
-        let removed: Vec<[Coord; 3]> = out.removed.drain(..).collect();
-        crate::probe::timed("upload.chunks", || {
-            self.upload_chunks(&removed, &out.meshes)
-        });
-        false
-    }
     /// 更新天气过渡、云钟与雨雪覆盖。
     fn update_weather(
         &mut self,
-        _weather: &mut crate::voxel_view::WeatherView,
-        _game: &VoxelGame,
+        _weather: &crate::voxel_view::WeatherView,
+        _step: &crate::voxel_view::WeatherStep,
         _eye: DVec3,
-        _dt: f32,
     ) {
     }
 

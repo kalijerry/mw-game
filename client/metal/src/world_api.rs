@@ -34,6 +34,16 @@ impl Renderer {
         self.inner.set_tiles(tiles)
     }
 
+    /// 清空旧世界的区块和附着空间。贴图和管线保留。
+    pub fn clear_scene_meshes(&mut self) {
+        self.inner.clear_scene_meshes();
+    }
+
+    /// 核对指定地形区块是否实际驻留。
+    pub fn has_scene_mesh(&self, key: [Coord; 3]) -> bool {
+        self.inner.has_scene_mesh(key)
+    }
+
     /// 返回当前绑定的纹理数组层数。
     pub fn tile_count(&self) -> usize {
         self.inner.tile_count()

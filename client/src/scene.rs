@@ -6,6 +6,21 @@ pub mod outline;
 
 use glam::{DVec3, Vec3};
 
+/// 垂直视野（弧度）：设置里给了角度就用它（限制在 30 到 120 度），
+/// 没给（0）沿用旧的按宽高比取的默认值。
+pub fn fovy(fov_degrees: f32, aspect: f32) -> f32 {
+    if fov_degrees > 0. {
+        fov_degrees.clamp(30., 120.).to_radians()
+    } else {
+        2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan()
+    }
+}
+
+/// 沿用两个桌面后端的传送判据，单位为格。
+pub const CAMERA_JUMP: f64 = 8.0;
+/// 相机未指定远平面时的距离，单位为格。
+pub const DEFAULT_FAR: f32 = 220.0;
+
 /// Immutable scene data, independent of the scheduler and GPU.
 pub struct Frame<'a> {
     pub eye: DVec3,
@@ -25,7 +40,7 @@ pub struct Frame<'a> {
 
 pub use cargo::{cargo_cubes, flow_cubes, CargoMark, FluidMark};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Cube {
     pub center: [f64; 3],
     pub size: [f32; 3],

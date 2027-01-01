@@ -15,6 +15,7 @@ type Pixels = (u32, Vec<Vec<u8>>);
 /// 建好还没装上的一整套。
 pub struct Prepared {
     voxels: BuiltVoxels,
+    pub(crate) tiles: Option<(u64, mw_scene::delivery::materials::TileSet)>,
     log: Vec<String>,
     environment: EnvironmentPack,
     colors: BlockColors,
@@ -47,10 +48,12 @@ pub fn prepare(
     let tiles_took = start.elapsed();
     let colors = BlockColors::from_tiles(blocks, &set);
     let pack = crate::fast_raster::pack(tier);
-    let voxels = crate::probe::timed("load.renderer", || builder.build(&set, &pack))?
-        .from_source(source(blocks, named));
+    let key = source(blocks, named);
+    let voxels =
+        crate::probe::timed("load.renderer", || builder.build(&set, &pack))?.from_source(key);
     Ok(Prepared {
         voxels,
+        tiles: Some((key, set)),
         log,
         environment: crate::voxel_pack::environment(),
         colors,

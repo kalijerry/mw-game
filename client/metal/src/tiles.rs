@@ -3,6 +3,8 @@
 //! 每层为相同边长的方形 RGBA8 字节（sRGB 编码，按 `RGBA8Unorm` 直接采样，与
 //! `mw-graphics` 的 `TileArray` 一致）。上传时自动在 CPU 侧生成完整 mipmap 链。
 
+mod scene;
+
 /// CPU 侧方块纹理层集合。所有图层共享同一正方形边长 `size`。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TileSet {

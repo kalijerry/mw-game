@@ -1,0 +1,25 @@
+{
+  "batches": 3,
+  "frames": 3,
+  "geometry_changes": 3,
+  "mesh_bytes": 99200,
+  "layers": 11,
+  "stamp": {
+    "world": 1,
+    "sequence": 3
+  },
+  "residents": [
+    {
+      "space": null,
+      "key": [
+        0,
+        4,
+        -9
+      ],
+      "load": 1,
+      "revision": 182,
+      "geometry": true,
+      "lamps": true
+    }
+  ]
+}

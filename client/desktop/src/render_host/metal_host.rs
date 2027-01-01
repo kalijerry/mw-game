@@ -14,15 +14,12 @@ use super::{
     HostQualityOutcome, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
 };
 use glam::DVec3;
-use mw_metal::{FogConfig, FrameStats, Renderer, TileSet};
+use mw_metal::{FogConfig, FrameStats, Renderer};
 use mw_net::DigMark;
 use mw_play::{FrameOutput, FxEvent, VoxelGame};
-use mw_scene::{
-    scene::Frame,
-    voxel::{actors::ActorRenderInstance, ChunkMesh},
-};
+use mw_scene::{scene::Frame, voxel::actors::ActorRenderInstance};
 use mw_telemetry::GpuInfo;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -38,7 +35,7 @@ pub(crate) struct MetalHost {
     pub(super) window_size: [u32; 2],
     pub(super) last_stats: FrameStats,
     pub(super) last_draw_times: HostDrawTimes,
-    pub(super) tiles_source: Option<u64>,
+    pub(super) tiles: Option<(u64, mw_scene::delivery::materials::TileSet)>,
     pub(super) pending_textures: egui::TexturesDelta,
     pub(super) quality: mq::MetalQualityState,
 }
@@ -87,31 +84,8 @@ impl RenderHost for MetalHost {
             enabled: true,
         });
     }
-    fn follow(&mut self, _eye: DVec3) {}
-    fn upload_chunks(&mut self, removed: &[[Coord; 3]], meshes: &[ChunkMesh]) {
-        for &key in removed {
-            self.renderer.remove_chunk_mesh(key);
-        }
-        for mesh in meshes {
-            self.renderer.upload_chunk_mesh(mesh);
-        }
-    }
     fn voxels_ready(&self) -> bool {
-        self.tiles_source.is_some()
-    }
-    fn wants_world_tiles(&self, source: u64) -> bool {
-        self.tiles_source != Some(source)
-    }
-    fn set_world_tiles(
-        &mut self,
-        source: u64,
-        size: u32,
-        layers: Vec<Vec<u8>>,
-    ) -> Result<(), String> {
-        self.renderer.set_tiles(&TileSet::new(size, layers))?;
-        self.install_fx_textures();
-        self.tiles_source = Some(source);
-        Ok(())
+        self.tiles.is_some()
     }
     fn apply_egui_textures(&mut self, delta: egui::TexturesDelta) {
         if !delta.is_empty() {
@@ -148,7 +122,7 @@ impl RenderHost for MetalHost {
         self.last_draw_times
     }
     fn voxel_stats(&self) -> Option<HostVoxelStats> {
-        if self.tiles_source.is_none() && self.last_stats.world_chunks_drawn == 0 {
+        if self.tiles.is_none() && self.last_stats.world_chunks_drawn == 0 {
             return None;
         }
         let drawn = self.last_stats.world_chunks_drawn as usize;
@@ -192,12 +166,11 @@ impl RenderHost for MetalHost {
     }
     fn update_weather(
         &mut self,
-        w: &mut crate::voxel_view::WeatherView,
-        g: &VoxelGame,
-        eye: DVec3,
-        dt: f32,
+        w: &crate::voxel_view::WeatherView,
+        step: &crate::voxel_view::WeatherStep,
+        _eye: DVec3,
     ) {
-        env::update_weather(&mut self.renderer, w, g, eye, dt);
+        env::update_weather(&mut self.renderer, w, step);
     }
     fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
         self.renderer
@@ -205,9 +178,6 @@ impl RenderHost for MetalHost {
     }
     fn has_breach_texture(&self) -> bool {
         self.renderer.has_breach_texture()
-    }
-    fn upload_world_frame(&mut self, g: &mut VoxelGame, o: &mut FrameOutput) -> bool {
-        self.fx_upload_world_frame(g, o)
     }
     fn update_particles(
         &mut self,

@@ -1,9 +1,7 @@
 //! 可操作性判定与交互探针：真实 3x3 已加载碰撞 + 已网格化 + 移动/拆建验证。
 
 use crate::game::VoxelGame;
-use glam::Vec2;
-use mw_player::{FrameInput, MiningEvent, MoveInput};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, Coord};
 
 pub const DT: f32 = 1.0 / 60.0;
 
@@ -61,138 +59,8 @@ pub fn all_targets_ready(game: &VoxelGame, targets: &[ChunkPos]) -> (bool, usize
     (ok, loaded, meshed)
 }
 
-/// 在已就绪地形上验证移动、破坏与放置均能响应。返回 `(moved_dist, broken_pos, placed_pos)`。
-pub fn verify_controls(game: &mut VoxelGame) -> Result<(f32, BlockPos, BlockPos), String> {
-    let start = game.player().body.pos;
-    let move_input = FrameInput {
-        movement: MoveInput {
-            forward: 1.0,
-            ..MoveInput::default()
-        },
-        ..FrameInput::default()
-    };
-    let mut moved = 0.0f32;
-    for _ in 0..12 {
-        game.frame(&move_input, DT);
-        let cur = game.player().body.pos;
-        let dx = cur.x - start.x;
-        let dz = cur.z - start.z;
-        moved = (dx * dx + dz * dz).sqrt() as f32;
-        if moved >= 0.05 {
-            break;
-        }
-    }
-    if moved < 0.05 {
-        // 可能正对 1 格台阶，换几个朝向尝试前进。
-        let sens = game.player().cfg.sensitivity;
-        for _ in 0..4 {
-            let turn = FrameInput {
-                mouse_delta: Vec2::new(std::f32::consts::FRAC_PI_2 / sens, 0.0),
-                ..FrameInput::default()
-            };
-            game.frame(&turn, DT);
-            let s = game.player().body.pos;
-            for _ in 0..12 {
-                game.frame(&move_input, DT);
-                let cur = game.player().body.pos;
-                let dx = cur.x - s.x;
-                let dz = cur.z - s.z;
-                moved = (dx * dx + dz * dz).sqrt() as f32;
-                if moved >= 0.05 {
-                    break;
-                }
-            }
-            if moved >= 0.05 {
-                break;
-            }
-        }
-    }
-    if moved < 0.05 {
-        return Err(format!("移动探针失败：位移仅 {moved:.4} 格"));
-    }
-
-    let broken = break_nearby_block(game)?;
-    let placed = place_nearby_block(game)?;
-    Ok((moved, broken, placed))
-}
-
-/// 寻找准星前方可破坏的已加载实心方块并破坏之。
-pub fn break_nearby_block(game: &mut VoxelGame) -> Result<BlockPos, String> {
-    let sens = game.player().cfg.sensitivity;
-    let pitches = [-0.65f32, -0.9, -0.45, -1.1, -0.2];
-    for yaw_step in 0..8 {
-        for &pitch in &pitches {
-            aim_to(
-                game,
-                yaw_step as f32 * std::f32::consts::FRAC_PI_4,
-                pitch,
-                sens,
-            );
-            let probe = game.frame(&FrameInput::default(), DT);
-            let Some(hit) = probe.target else {
-                continue;
-            };
-            let cell = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
-            if !game.is_chunk_loaded(cell.chunk()) {
-                continue;
-            }
-            let Some(id) = game.block(cell) else {
-                continue;
-            };
-            let breakable = game
-                .registry()
-                .def(id)
-                .is_some_and(|d| d.solid && d.break_ms != mw_world::block::UNBREAKABLE);
-            if !breakable {
-                continue;
-            }
-            let out = game.frame(
-                &FrameInput {
-                    attack_held: true,
-                    creative_break: true,
-                    ..FrameInput::default()
-                },
-                DT,
-            );
-            if (matches!(out.mining, MiningEvent::Break(_)) || game.block(cell) == Some(AIR))
-                && game.block(cell) == Some(AIR)
-            {
-                return Ok(cell);
-            }
-        }
-    }
-    Err("破坏探针失败：附近未找到可破坏的已加载实心方块".to_string())
-}
-
-/// 在当前准星附近放置一个方块，返回放置坐标。
-pub fn place_nearby_block(game: &mut VoxelGame) -> Result<BlockPos, String> {
-    let sens = game.player().cfg.sensitivity;
-    let pitches = [-0.65f32, -0.9, -0.45, -1.1, -0.2];
-    for yaw_step in 0..8 {
-        for &pitch in &pitches {
-            aim_to(
-                game,
-                yaw_step as f32 * std::f32::consts::FRAC_PI_4,
-                pitch,
-                sens,
-            );
-            let out = game.frame(
-                &FrameInput {
-                    slot_key: Some(0),
-                    use_pressed: true,
-                    ..FrameInput::default()
-                },
-                DT,
-            );
-            if let Some(pos) = out.placed {
-                if game.block(pos).is_some_and(|b| b != AIR) {
-                    return Ok(pos);
-                }
-            }
-        }
-    }
-    Err("放置探针失败：未能成功放置方块".to_string())
-}
+mod controls;
+pub use controls::{break_nearby_block, place_nearby_block, verify_controls, verify_controls_with};
 
 /// 检测玩家身体内部是否陷入已加载实心方块或跌出世界底部。
 pub fn is_clipping(game: &VoxelGame) -> bool {
@@ -233,20 +101,6 @@ pub fn count_rollbacks(
         }
     }
     count
-}
-
-fn aim_to(game: &mut VoxelGame, target_yaw: f32, target_pitch: f32, sens: f32) {
-    let cur = game.player().look;
-    let dyaw = target_yaw - cur.yaw;
-    let dpitch = cur.pitch - target_pitch;
-    let inv = if sens.abs() > 1e-9 { 1.0 / sens } else { 0.0 };
-    game.frame(
-        &FrameInput {
-            mouse_delta: Vec2::new(dyaw * inv, dpitch * inv),
-            ..FrameInput::default()
-        },
-        DT,
-    );
 }
 
 /// 计算把当前朝向转向目标偏航角所需的水平鼠标增量。

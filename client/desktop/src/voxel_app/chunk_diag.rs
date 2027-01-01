@@ -23,15 +23,9 @@ pub(super) fn sync_chunk_diag(
     meshes: &[ChunkMesh],
 ) {
     sync_chunk_diag_with(game, net, meshes, |meshes| {
-        let Some(renderer) = gpu.as_wgpu_mut() else {
-            return meshes.iter().map(|m| m.key).collect();
-        };
-        let Some((voxels, _)) = renderer.voxels() else {
-            return Vec::new();
-        };
         meshes
             .iter()
-            .filter_map(|m| voxels.has_uploaded_chunk(m.key).then_some(m.key))
+            .filter_map(|m| gpu.uploaded(m.key).then_some(m.key))
             .collect()
     });
 }

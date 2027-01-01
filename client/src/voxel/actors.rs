@@ -31,7 +31,7 @@ pub struct ActorMotion {
 }
 
 /// Interpolated actor transform and collision box ready for rendering or picking.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ActorRenderInstance {
     /// Monotonic world-unique actor identifier.
     pub id: u64,

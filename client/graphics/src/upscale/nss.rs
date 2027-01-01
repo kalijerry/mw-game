@@ -60,7 +60,7 @@ impl Frame {
             render,
             display,
             caps.max_buffer_size
-                .min(caps.max_storage_buffer_binding_size.into()),
+                .min(caps.max_storage_buffer_binding_size),
         )?;
         let context = Context::new(device, library, size)?;
         let tensor = |bytes| Tensor::new(device, queue, bytes);
