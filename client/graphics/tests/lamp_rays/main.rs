@@ -13,7 +13,6 @@ use mw_graphics::Renderer;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::{ChunkMesh, ChunkVertex, MeshPart};
 
-#[path = "lamp_rays/warmup.rs"]
 mod warmup;
 
 const CHUNK: [i64; 3] = [-1, 0, 0];
