@@ -36,6 +36,50 @@ pub(crate) fn push(player: &mut Player, home: &Home<'_>, other: &Home<'_>) -> bo
     deepest(player, home, other).is_some_and(|(out, _)| out.length() > CRUSHED)
 }
 
+/// 飞行时分段查别的空间的步长，格。比球径小，薄壁也漏不过去。
+const STRIDE: f64 = 0.2;
+/// 一帧挪得比这还远按传送算，不回头查，格。
+const LEAP: f64 = 4.0;
+
+/// 飞行中的人不许钻进别的空间的方块：从上一帧的位置 `from` 重走到现在的位置，
+/// 横向和向上哪个轴撞上就停哪个轴。向下不拦，落到甲板上另有判定。
+///
+/// 主世界的移动不认识这些空间，只靠事后推开的话，飞得快时球心已经进了船壳，
+/// 会被推到船壳里的别处，服务端随即把人拉回。
+pub(crate) fn stop_at(player: &mut Player, home: &Home<'_>, others: &[Home<'_>], from: DVec3) {
+    let delta = player.body.pos - from;
+    let far = delta.abs().max_element();
+    if !(1e-6..=LEAP).contains(&far) {
+        return;
+    }
+    let to = player.body.pos;
+    player.body.pos = from;
+    // 起点就嵌着的（刚离座、被开过来的船盖住）交给推开处理。
+    let solid: Vec<&Home<'_>> = others
+        .iter()
+        .filter(|o| deepest(player, home, o).is_none())
+        .collect();
+    if solid.is_empty() {
+        player.body.pos = to;
+        return;
+    }
+    let parts = (far / STRIDE).ceil().max(1.0);
+    let mut step = delta / parts;
+    for _ in 0..parts as u32 {
+        for axis in [1, 0, 2] {
+            let was = player.body.pos[axis];
+            let b = player.body.aabb(&player.cfg);
+            player.body.pos[axis] += sweep(home.view, &b, axis, step[axis]);
+            let blockable = axis != 1 || step[axis] > 0.0;
+            if blockable && solid.iter().any(|o| deepest(player, home, o).is_some()) {
+                player.body.pos[axis] = was;
+                player.body.vel[axis] = 0.0;
+                step[axis] = 0.0;
+            }
+        }
+    }
+}
+
 /// 三个球里嵌得最深的：推出方向（外层世界）和球心（外层世界）。
 fn deepest(player: &Player, home: &Home<'_>, other: &Home<'_>) -> Option<(Vec3, [f64; 3])> {
     let (cfg, body) = (&player.cfg, &player.body);

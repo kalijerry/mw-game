@@ -1,5 +1,6 @@
 //! 海战表现模块定向单元测试：炮口火光与烟、水柱、命中碎片、装甲受击线索、进水与齐射性能边界。
 
+use super::flood_water::WaterTile;
 use super::*;
 use mw_gun_deck::{GunFrame, GunState, Shot, Strike};
 use mw_motion::Pose;
@@ -199,18 +200,20 @@ fn naval_fx_meshes_build_water_column_flood_indicator_and_salvo_budget() {
     assert!(col_verts > 400, "水柱顶点应充足：{col_verts}");
     assert!(max_y - 66.0 > 5.5, "重炮水柱高度应 > 5.5 格：{max_y}");
 
-    // 进水指示网格应落在船体包围盒内部并随时间浮动。
+    // 进水水面逐格铺在舱里，沉到水下的不画。
     let mut flood_draw = test_draw(2);
-    flood_draw.flood_visual(
-        &FloodVisual {
-            place: mw_scene::voxel::Placement::REST,
-            lo: [-4, 65, -6],
-            hi: [4, 70, 6],
-            pct: 0.42,
-            seed: 9,
-        },
-        1.2,
-    );
+    let tile = |x| WaterTile {
+        cell: [x, 65, 0],
+        height: 0.5,
+        wall: false,
+    };
+    let flood = FloodVisual {
+        place: mw_scene::voxel::Placement::REST,
+        water: vec![tile(0), tile(1), tile(2)],
+        pct: 0.42,
+        seed: 9,
+    };
+    flood_draw.flood_visual(&flood, 1.2, &|p| p.x > 2.0);
     let flood_verts: usize = flood_draw
         .chunks
         .values()
@@ -219,10 +222,7 @@ fn naval_fx_meshes_build_water_column_flood_indicator_and_salvo_budget() {
             m.opaque.vertices.len()
         })
         .sum();
-    assert!(
-        flood_verts >= 144,
-        "进水舱面应有清晰水花/白沫指示：{flood_verts}"
-    );
+    assert_eq!(flood_verts, 2 * 24, "两格舱水，泡在海里的那格不画");
 
     // 32 处大船齐射并发爆发的 CPU 网格构建耗时测量。
     let mut host = NavalFxHost::default();
