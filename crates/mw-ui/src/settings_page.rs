@@ -18,6 +18,7 @@ mod layout;
 mod minimap_rows;
 mod nav;
 mod picture;
+mod picture_blur;
 mod picture_camera;
 mod picture_cells;
 mod picture_cinema;

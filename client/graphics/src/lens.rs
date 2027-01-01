@@ -14,6 +14,7 @@
 //! 测光、景深和合成是后处理自己的步骤。三个 [`Slot`] 各装各的，没装或缺输入就跳过。
 //! 没有线性颜色说明画面已经做过色调映射，曝光和光晕这类就不再处理。
 mod basic;
+mod bokeh;
 mod inputs;
 mod report;
 mod slots;
@@ -24,6 +25,7 @@ pub use crate::post::look::{
     MAX_LUT_BYTES, MAX_LUT_DIM, PRESETS as LOOK_PRESETS,
 };
 pub use basic::{Basic, Metering, SPECS};
+pub use bokeh::Bokeh;
 pub use inputs::{LensGpu, LensInputs, SkySource};
 pub use report::{lens_report, LensReport, LensSpec};
 pub use slots::{LensOutput, LensPass, LensRack, Slot};
@@ -39,6 +41,8 @@ pub struct LensSettings {
     pub optics: Optics,
     /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
     pub optical: crate::optics::OpticalLens,
+    /// 光圈形状与离焦透射率，光学镜头开启时生效。
+    pub bokeh: Bokeh,
     /// 独立画面风格（Look）、浦肯野暗视偏移、雾化泛光、HDR/CAS/颗粒与 LUT 强度。
     pub look: LookSettings,
     /// 镜头质量，只改采样成本，不改强度。
@@ -51,6 +55,7 @@ impl Default for LensSettings {
             basic: Basic::default(),
             optics: Optics::default(),
             optical: crate::optics::OpticalLens::default(),
+            bokeh: Bokeh::default(),
             look: LookSettings::default(),
             quality: Level::Top,
         }
