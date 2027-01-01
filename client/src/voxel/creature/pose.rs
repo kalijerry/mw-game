@@ -74,6 +74,8 @@ pub(super) fn builtin_lie(species: Species) -> f32 {
         Species::Glider => 16.,
         Species::Blinker => 6.,
         Species::Wanderer | Species::Archer => 20.,
+        Species::Trader => 20.,
+        Species::PackBeast => 17.,
         // 野生动物只走材质包部件表，用不到内置值。
         Species::Wild(_) => 0.,
     }
@@ -92,6 +94,8 @@ pub(super) fn builtin_bones(species: Species) -> [BoneSpec; BONES] {
         Species::Blinker => ([33., 0.], [30., 3.], 6., -5., 0., 30.),
         Species::Wanderer => ([48., -1.], [30., 3.], 22., 0., 0., 44.),
         Species::Archer => ([46., 0.], [30., 3.], 22., 0., 0., 43.),
+        Species::Trader => ([48., -1.], [30., 5.], 22., 0., 0., 43.),
+        Species::PackBeast => ([36., -18.], [36., 21.], 22., -13., 13.5, 44.),
         Species::Wild(_) => ([0., 0.], [0., 0.], 0., 0., 0., 0.),
     };
     let b = |pivot| BoneSpec {

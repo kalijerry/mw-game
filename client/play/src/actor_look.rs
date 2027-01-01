@@ -3,6 +3,7 @@
 //! Passive actors are plain box models (see `mw_scene::voxel::actor_mesh`) painted
 //! with one block's tile; hostile mobs are blocky humanoids (`actor_humanoid`); no GPU type reaches the game logic.
 
+mod caravan;
 mod pose;
 mod warden;
 
@@ -14,6 +15,7 @@ use mw_scene::voxel::actor_tip::Tip;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::arrow_mesh::ARROW_KIND;
 use mw_scene::voxel::creature::CreatureSkin;
+use mw_village::PACK_BEAST_KIND;
 use mw_world::{BlockPos, Coord};
 use std::collections::HashMap;
 use std::time::Instant;
@@ -109,6 +111,7 @@ impl VoxelGame {
         let falling = self.falling_actors();
         let has_hurt = self.dim.actors.motions.has_hurt() || !falling.is_empty();
         let mut out = Vec::with_capacity(items.size_hint().0 + falling.len());
+        let mut blankets = None;
         let mut build_draw = |a: &ActorRenderInstance, anim: ActorAnim, tip: Tip, look: &Look| {
             let at = BlockPos::new(
                 a.pos[0].floor() as Coord,
@@ -126,9 +129,17 @@ impl VoxelGame {
                 actor: a.clone(),
                 skin: look.skin,
                 anim,
-                creature: look.creature.as_ref().map(|skin| CreatureSkin {
-                    down,
-                    ..skin.clone()
+                creature: look.creature.as_ref().map(|skin| {
+                    let skin = if a.kind_name == PACK_BEAST_KIND {
+                        let all = blankets.get_or_insert_with(|| self.blanket_skins(skin));
+                        &all[self.blanket_of(a.id)]
+                    } else {
+                        skin
+                    };
+                    CreatureSkin {
+                        down,
+                        ..skin.clone()
+                    }
                 }),
                 arrow: look.arrow,
                 tip,

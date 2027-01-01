@@ -51,6 +51,18 @@ _PATTERNED = {
                ("#0c0d10", "#15171c", "#20232a", "#2d3139", "#3c414b"),
                ("#6e3010", "#9d4718", "#cc6524", "#e8893c", "#f7b066"),
                ("#2fbcd6", "#4fdbe8", "#8cf1f4", "#c4fbfb", "#f0ffff")),
+    "wandering_trader": (("#1f4d50", "#2a6366", "#357a7c", "#479294", "#63aaab"),
+                         ("#a9795a", "#c4936f", "#d9ab86", "#e8c09d", "#f3d5b8"),
+                         ("#3d2616", "#553620", "#6e482c", "#895c3a", "#a5744c"),
+                         ("#1a1310", "#261c17", "#33261f", "#433329", "#554236"),
+                         ("#8a3a14", "#b4511c", "#d86c27", "#ee8c3e", "#fbb263"),
+                         ("#f08a10", "#ffaa1c", "#ffc62e", "#ffe05c", "#fff4a8")),
+    "pack_beast": (("#6a4b30", "#83603f", "#9c7750", "#b38e63", "#c9a67a"),
+                   ("#b49c78", "#cbb591", "#dfcca9", "#eddec0", "#f8eed8"),
+                   ("#43301f", "#5b422a", "#745637", "#8d6b46", "#a78358"),
+                   ("#150f0c", "#201813", "#2d221b", "#3d2f25", "#4f3e31"),
+                   ("#7a1f22", "#9d2c2c", "#bd3d36", "#d65a48", "#e87f68"),
+                   ("#f08a10", "#ffaa1c", "#ffc62e", "#ffe05c", "#fff4a8")),
     "glider": (("#231d45", "#332b60", "#46397c", "#5c4c98", "#7966b2"),
                ("#a8927a", "#cbb598", "#e6d3b4", "#f4e6cb", "#fff6e2"),
                ("#5a3f7a", "#7a589c", "#9c76bc", "#bd97d6", "#dcbcec"),
@@ -76,10 +88,31 @@ def _painters(species, ramps):
     painters = skin(*tones)
     # Hide, cloth and stone stay calm; horns and feathers keep their bands.
     calm = {"crawler": (0, 1, 2, 3), "shocker": (0, 1, 3), "blinker": (0, 1, 3),
-            "wanderer": (0, 1, 3), "archer": (0, 1, 3)}
+            "wanderer": (0, 1, 3), "archer": (0, 1, 3),
+            "wandering_trader": (0, 1, 2, 3), "pack_beast": (0, 1, 2, 3)}
     for k in calm.get(species, ()):
         painters[k] = _stone(tones[k])
     return painters
+
+
+# The eight blanket colours, in the order of the village rules' colour index.
+_BLANKETS = ("#b8352f", "#2f62b0", "#3f8a43", "#d6a52a", "#7a46a8", "#1f8c8a", "#d5672a", "#cdc6b8")
+
+
+def _blanket(colour):
+    """Woven stripes: a dark hem, two light threads and a row of stitches."""
+    base, dark, light = colour, _shade(colour, 0.68), _shade(colour, 1.3)
+
+    def draw(size):
+        c = Canvas(size)
+        c.rect(0, 0, 16, 16, base)
+        for y, tone in ((0, dark), (5, light), (10, light), (15, dark)):
+            c.rect(0, y, 16, y + 1, tone)
+        for x in range(1, 16, 4):
+            c.rect(x, 7, x + 2, 9, dark)
+        return c.image()
+
+    return draw
 
 
 def _shade(colour, k):
@@ -114,6 +147,8 @@ def creature_tiles(size):
         out[f"creature_c_{name}"] = _tile(colour, 700 + n)(size)
     for species, ramps in _PATTERNED.items():
         out.update(draw_skin(species, _SLOTS, _painters(species, ramps), size))
+    for n, colour in enumerate(_BLANKETS):
+        out[f"creature_pack_beast_blanket_{n}"] = _blanket(colour)(size)
     out.update(warden_tiles(size))
     out.update(sentinel_tiles(size))
     out["creature_hurt"] = _tile("#d2483a", 590)(size)

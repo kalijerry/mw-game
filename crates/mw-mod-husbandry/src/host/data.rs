@@ -193,7 +193,7 @@ pub fn walker(species: &str) -> Option<(i32, i64)> {
     gaits.get(species).copied()
 }
 
-/// 掉进水里时脚在水面下多深（毫米）：牲畜按体型，村民、坐骑、工作犬和游荡者取中间值；
+/// 掉进水里时脚在水面下多深（毫米）：牲畜按体型，村民、坐骑、工作犬、游荡者和商队取中间值；
 /// 不会浮水的东西（船、矿车、箭等）返回 `None`。
 pub fn float_draft_mm(kind: &str) -> Option<i32> {
     let others = [
@@ -201,6 +201,8 @@ pub fn float_draft_mm(kind: &str) -> Option<i32> {
         "base:mount",
         "base:fauna_work_hound",
         "base:wanderer",
+        "base:wandering_trader",
+        "base:pack_beast",
     ];
     walker(kind)
         .map(|(half_width_mm, _)| half_width_mm * 3 / 2)

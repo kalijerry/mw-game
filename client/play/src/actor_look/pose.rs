@@ -8,6 +8,7 @@ use mw_scene::voxel::actor_tip::Tip;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::creature::herd::{CreatureFrame, Herd, MirrorReach, PoseInput};
 use mw_scene::voxel::creature::CreatureSkin;
+use mw_village::PACK_BEAST_KIND;
 use mw_world::{BlockPos, Coord, Light};
 use std::collections::HashMap;
 use std::time::Instant;
@@ -89,6 +90,9 @@ impl VoxelGame {
                 .or_insert_with(|| self.build_look(blocks, default_tile, kind));
         }
 
+        // 驮兽的毯子一色一套外观，在借出输入之前备好。
+        let beast = looks.get(PACK_BEAST_KIND).and_then(|l| l.creature.as_ref());
+        let blankets = beast.map(|skin| self.blanket_skins(skin));
         let total = kept.len() + falling.len();
         let mut inputs: Vec<PoseInput<'_>> = Vec::with_capacity(total);
         let mut input_looks: Vec<&Look> = Vec::with_capacity(total);
@@ -134,7 +138,10 @@ impl VoxelGame {
                     cached
                 }
             };
-            if let Some(skin) = look.creature.as_ref() {
+            if let Some(mut skin) = look.creature.as_ref() {
+                if let (PACK_BEAST_KIND, Some(all)) = (kind, &blankets) {
+                    skin = &all[self.blanket_of(a.id)];
+                }
                 inputs.push(PoseInput {
                     actor: a,
                     skin,

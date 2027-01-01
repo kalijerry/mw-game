@@ -38,6 +38,8 @@ fn size(kind: &str) -> (f32, f32) {
         "animal_dairy" | "mount" => (0.45, 1.4),
         "animal_fowl" => (0.25, 0.6),
         "animal_fleece" => (0.35, 1.05),
+        "wandering_trader" => (0.3, 1.75),
+        "pack_beast" => (0.42, 1.6),
         _ => (0.35, 1.8),
     }
 }
