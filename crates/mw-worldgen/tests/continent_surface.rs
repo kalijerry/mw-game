@@ -1,0 +1,104 @@
+//! 独立地形定义在真实区块、出生搜索和远景查询之间的交接。
+
+use mw_world::{BlockId, BlockPos, Coord, Registry, AIR};
+use mw_worldgen::envelope::{column_bed, column_envelope};
+use mw_worldgen::{find_preset_spawn, landscape, Palette, WorldGen};
+
+fn world(seed: i64) -> WorldGen {
+    let p = Palette::register(&mut Registry::new()).unwrap();
+    WorldGen::mountains(seed, p, &landscape::builtin()).unwrap()
+}
+
+fn block(wg: &WorldGen, x: Coord, y: Coord, z: Coord) -> BlockId {
+    let pos = BlockPos::new(x, y, z);
+    wg.chunk(pos.chunk()).get(pos.local())
+}
+
+fn compare(wg: &WorldGen, x: Coord, z: Coord) {
+    let ctx = wg.ctx();
+    let (level, cover) = column_envelope(&ctx, x, z).far_top();
+    let (bed, ground) = column_bed(&ctx, x, z);
+    assert_eq!(bed, wg.height.surface(wg.seed, x, z));
+    assert_eq!(block(wg, x, level, z), cover, "顶面 {x} {level} {z}");
+    assert_eq!(block(wg, x, bed, z), ground, "基底 {x} {bed} {z}");
+    assert_eq!(block(wg, x, level + 1, z), AIR, "净空 {x} {level} {z}");
+    if level > bed + 1 {
+        assert_eq!(block(wg, x, level - 1, z), wg.palette.water);
+    }
+}
+
+#[test]
+fn actual_peaks_river_and_frozen_lake_match_envelope() {
+    let wg = world(42);
+    let map = wg.height.mountains().unwrap();
+    for (x, z) in [(1260, 274), (-6794, 458)] {
+        let c = map.sample(x, z);
+        assert!(c.bed > map.sea + 500);
+        assert_eq!(c.top, wg.palette.snow);
+        compare(&wg, x, z);
+    }
+    let ice = map.sample(-5184, 1102);
+    assert!(ice.level > map.sea + 300 && ice.level > ice.bed);
+    assert_eq!(ice.cover, wg.palette.decor.ice);
+    for x in [-5185, -5184] {
+        compare(&wg, x, 1102);
+    }
+    let river = map.sample(1168, -508);
+    assert!(river.level > map.sea && river.level > river.bed);
+    assert_eq!(river.cover, wg.palette.water);
+    compare(&wg, 1168, -508);
+    let (x, z) = (-9200..-2400)
+        .step_by(32)
+        .find_map(|x| {
+            (-3550..3550).step_by(32).find_map(|z| {
+                let c = map.atlas().column(x, z);
+                (c.river && c.water.is_some_and(|y| y <= map.sea + 3)).then_some((x, z))
+            })
+        })
+        .expect("低地入海口");
+    compare(&wg, x, z);
+}
+
+#[test]
+fn a_gentle_dry_spawn_and_reachable_ore_seams() {
+    for seed in [42, 0, -12345] {
+        let wg = world(seed);
+        let spawn = find_preset_spawn(&wg).unwrap();
+        let (x, y, z) = (spawn.x, spawn.y, spawn.z);
+        assert_ne!(block(&wg, x, y - 1, z), AIR);
+        assert_eq!(block(&wg, x, y, z), AIR);
+        assert_eq!(block(&wg, x, y + 1, z), AIR);
+        let map = wg.height.mountains().unwrap();
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                let c = map.sample(x + dx, z + dz);
+                assert!(c.level == c.bed && c.bed.abs_diff(y - 1) <= 2);
+            }
+        }
+        let deposits =
+            wg.deposits
+                .anchors_in(seed, &*wg.height, x - 256, z - 256, x + 256, z + 256);
+        assert!(deposits.iter().any(|d| {
+            let kind = &wg.deposits.kinds()[d.kind];
+            d.y < map.sample(d.x, d.z).bed && block(&wg, d.x, d.y, d.z) == kind.root
+        }));
+    }
+}
+
+#[test]
+fn a_pack_can_move_the_snow_line_change_soil_and_disable_plants() {
+    let mut def = landscape::builtin();
+    for r in &mut def.recipes {
+        r.snow_line = 1600;
+        r.surface = "base:gravel".into();
+        r.vegetation = 0;
+    }
+    let p = Palette::register(&mut Registry::new()).unwrap();
+    let wg = WorldGen::mountains(42, p, &def).unwrap();
+    let map = wg.height.mountains().unwrap();
+    let c = map.sample(0, 0);
+    assert_eq!(c.top, wg.palette.gravel);
+    assert_eq!(c.vegetation, 0);
+    assert_ne!(map.sample(1260, 274).top, wg.palette.snow);
+    compare(&wg, 0, 0);
+}

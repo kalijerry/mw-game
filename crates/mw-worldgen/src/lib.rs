@@ -63,6 +63,7 @@ pub mod mainline_ore;
 pub mod mainline_sanctum;
 pub mod mainline_void;
 pub mod massif;
+pub mod mountains;
 pub mod newworld;
 pub mod ores;
 pub mod outcrop;

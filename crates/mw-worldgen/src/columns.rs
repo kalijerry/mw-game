@@ -3,6 +3,7 @@
 
 use crate::access::SIZE;
 use crate::climate::{Biome, ClimateSource};
+use crate::mountains::{Mountains, Surface};
 use crate::province::{LandformProvince, ProvinceSource};
 use crate::terrain::HeightSource;
 use mw_world::{ChunkPos, Coord};
@@ -18,8 +19,29 @@ const PER_GENERATION: usize = 4096;
 #[derive(Default)]
 struct Tile {
     heights: OnceLock<Heights>,
+    land: OnceLock<Land>,
     biomes: OnceLock<Box<[Biome; AREA]>>,
     provinces: OnceLock<Box<[LandformProvince; AREA]>>,
+}
+
+struct Land {
+    cells: Box<[Surface; AREA]>,
+    bounds: (Coord, Coord),
+}
+
+impl Tile {
+    fn land(&self, map: &Mountains, x: Coord, z: Coord) -> &Land {
+        self.land.get_or_init(|| {
+            let mut bounds = (Coord::MAX, Coord::MIN);
+            let cells = fill(x, z, |x, z| {
+                let c = map.sample(x, z);
+                bounds.0 = bounds.0.min(c.bed);
+                bounds.1 = bounds.1.max(c.level);
+                c
+            });
+            Land { cells, bounds }
+        })
+    }
 }
 
 struct Heights {
@@ -90,6 +112,7 @@ impl ColumnCache {
 pub(crate) struct Columns<'a> {
     seed: i64,
     height: &'a dyn HeightSource,
+    map: Option<&'a Mountains>,
     climate: &'a dyn ClimateSource,
     cache: &'a ColumnCache,
     /// 西北角那一列的编号。
@@ -108,6 +131,7 @@ impl<'a> Columns<'a> {
         Columns {
             seed,
             height,
+            map: height.mountains(),
             climate,
             cache,
             corner: (pos.x - 1, pos.z - 1),
@@ -141,9 +165,26 @@ fn fill<T>(x: i64, z: i64, mut of: impl FnMut(i64, i64) -> T) -> Box<[T; AREA]> 
 }
 
 impl HeightSource for Columns<'_> {
+    fn mountains(&self) -> Option<&Mountains> {
+        self.map
+    }
+
+    fn land_column(&self, x: Coord, z: Coord) -> Option<Surface> {
+        let map = self.map?;
+        Some(match self.find(self.seed, x, z) {
+            Some((tile, at)) => tile.land(map, x, z).cells[at],
+            None => map.sample(x, z),
+        })
+    }
+
     fn surface_bounds(&self, seed: i64, x: Coord, z: Coord) -> Option<(Coord, Coord)> {
         // 仅在本次生成已取过该瓦片时读精确边界，避免为无效空间主动分配缓存。
         if x.rem_euclid(SIZE) == 0 && z.rem_euclid(SIZE) == 0 && seed == self.seed {
+            if let Some(map) = self.map {
+                return self
+                    .find(seed, x, z)
+                    .map(|(tile, _)| tile.land(map, x, z).bounds);
+            }
             let dx = x.div_euclid(SIZE) - self.corner.0;
             let dz = z.div_euclid(SIZE) - self.corner.1;
             if (0..3).contains(&dx) && (0..3).contains(&dz) {
@@ -159,6 +200,9 @@ impl HeightSource for Columns<'_> {
     }
 
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64 {
+        if let Some(c) = self.land_column(x, z) {
+            return c.bed;
+        }
         let direct = |x, z| self.height.surface(seed, x, z);
         let small = |x, z| i32::try_from(direct(x, z)).expect("地表高度在世界坐标范围内");
         match self.find(seed, x, z) {
@@ -184,6 +228,9 @@ impl ClimateSource for Columns<'_> {
     }
 
     fn biome(&self, seed: i64, x: i64, z: i64) -> Biome {
+        if let Some(c) = self.land_column(x, z) {
+            return c.biome;
+        }
         let direct = |x, z| self.climate.biome(seed, x, z);
         match self.find(seed, x, z) {
             Some((tile, at)) => tile.biomes.get_or_init(|| fill(x, z, direct))[at],

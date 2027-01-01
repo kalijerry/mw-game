@@ -15,6 +15,16 @@ pub const SEA_LEVEL: i64 = 62;
 pub trait HeightSource: Send + Sync {
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64;
 
+    /// 自定义山系，标准地形无需分配。
+    fn mountains(&self) -> Option<&crate::mountains::Mountains> {
+        None
+    }
+
+    /// 地貌及覆盖层，区块生成时由列缓存共享。
+    fn land_column(&self, x: Coord, z: Coord) -> Option<crate::mountains::Surface> {
+        self.mountains().map(|map| map.sample(x, z))
+    }
+
     /// 以 (x, z) 为最小角的 16×16 范围内，地表高度的保守闭区间。
     fn surface_bounds(&self, _seed: i64, _x: Coord, _z: Coord) -> Option<(Coord, Coord)> {
         None
