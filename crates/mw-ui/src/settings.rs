@@ -41,7 +41,7 @@ pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
 pub use picture::{
-    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides,
+    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides, WaterPrefs,
 };
 pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
@@ -113,6 +113,8 @@ pub struct Settings {
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     pub look: LookPrefs,
+    /// 当前光影包的影视水面参数。
+    pub water: WaterPrefs,
     /// 物理材质与雨水效果。
     pub materials: picture::MaterialPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
@@ -243,6 +245,7 @@ impl Default for Settings {
             camera: CameraPrefs::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
+            water: WaterPrefs::default(),
             materials: Default::default(),
             graphics_backend: GraphicsBackend::Auto,
             active_backend: None,

@@ -16,7 +16,7 @@ const GRID_SPRIG = 1u << 27u;
 // 深度已经量到了；没加载、还没写进来的也这样给。
 fn wet_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
-    let slot = grid_slot(chunk);
+    let slot = grid_fine_slot(chunk, arrayLength(&wet_slots));
     if any(wet_slots[slot].chunk != chunk) || wet_slots[slot].mask.z != 0u { return ~0u; }
     let l = v & vec3<i32>(15);
     let cell = wet_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
@@ -72,12 +72,13 @@ struct Refraction {
     veil: vec4<f32>,
 }
 
-fn refraction_at(i: Water, v: vec3<f32>, to: vec3<f32>, veil: vec4<f32>) -> Refraction {
+fn refraction_at(i: Water, v: vec3<f32>, to: vec3<f32>, veil: vec4<f32>, profile: WaterProfile) -> Refraction {
     let z = ahead_of(i.clip.z);
     let straight = textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0);
     let through = min((ahead_of(straight) - z) / z * length(to), 6.);
     let flat_way = refract(-v, vec3(0., 1., 0.), INTO_WATER);
-    return Refraction(z, straight, through, flat_way, extinct_of(i), water_glow(i), veil);
+    let medium = water_medium(water_of(i), profile);
+    return Refraction(z, straight, through, flat_way, medium.extinct, water_glow(i, medium), veil);
 }
 
 // `v` 指向眼睛、`n` 是波面法线，都在水面坐标系 `frame` 里；`to` 是眼睛到水面。

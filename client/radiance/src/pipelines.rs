@@ -38,13 +38,19 @@ fn sources() -> [String; 8] {
         join(&[
             COMMON,
             SURFACE,
+            mw_graphics::grid::LOD_SOURCE,
             MARCH,
             LOOKUP,
             include_str!("shaders/trace.wgsl"),
         ]),
         join(&[COMMON, include_str!("shaders/merge.wgsl")]),
         join(&[COMMON, include_str!("shaders/merge_far.wgsl")]),
-        join(&[COMMON, MARCH, include_str!("shaders/irradiance.wgsl")]),
+        join(&[
+            COMMON,
+            mw_graphics::grid::LOD_SOURCE,
+            MARCH,
+            include_str!("shaders/irradiance.wgsl"),
+        ]),
         join(&[
             COMMON,
             SURFACE,
