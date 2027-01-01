@@ -77,12 +77,11 @@ impl Layout {
         Half { view, group }
     }
 
-    /// `lighting` 是打光通道的布局，走视线那一步要的东西和它一样。
+    /// 走视线时与打光共用第 2 组，读取玻璃透光图。
     pub fn pipelines(
         &self,
         device: &Device,
         module: &ShaderModule,
-        lighting: &PipelineLayout,
         lit: &PipelineLayout,
         output: Output,
     ) -> Pipelines {
@@ -127,7 +126,7 @@ impl Layout {
             },
         };
         Pipelines {
-            march: make(lighting, "march_air_fs", HALF, None),
+            march: make(lit, "march_air_fs", HALF, None),
             cover: make(&self.cover, "cover_air_fs", output.format, Some(over)),
             // 光束只加光，片元返回的透过率恒为 1，保持原有颜色与透明度。
             beams: make(lit, "air_beams_fs", output.format, Some(over)),
@@ -194,11 +193,15 @@ impl VoxelRenderer {
         else {
             return;
         };
+        let Some(lamps) = &shadow.lamps else {
+            return;
+        };
         let fresh = self.read_geometry(device, None, grid);
         let mut pass = begin(encoder, &geometry.air.view, LoadOp::Clear(Color::BLACK));
         pass.set_pipeline(&air.march);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
+        pass.set_bind_group(2, &lamps.group, &[]);
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
         drop(pass);
@@ -210,16 +213,14 @@ impl VoxelRenderer {
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
         // 复用雾的合成通道，只在光锥投影内按原分辨率裁深度，细栅栏也不会漏光。
-        if let Some(lamps) = &shadow.lamps {
-            if let Some(bounds) = lamps.beams {
-                let size = color.texture().size();
-                let [x, y, w, h] = bounds.pixels(size.width, size.height);
-                pass.set_scissor_rect(x, y, w, h);
-                pass.set_pipeline(&air.beams);
-                pass.set_bind_group(2, &lamps.group, &[]);
-                pass.set_bind_group(3, &shadow.group, &[]);
-                pass.draw(0..3, 0..1);
-            }
+        if let Some(bounds) = lamps.beams {
+            let size = color.texture().size();
+            let [x, y, w, h] = bounds.pixels(size.width, size.height);
+            pass.set_scissor_rect(x, y, w, h);
+            pass.set_pipeline(&air.beams);
+            pass.set_bind_group(2, &lamps.group, &[]);
+            pass.set_bind_group(3, &shadow.group, &[]);
+            pass.draw(0..3, 0..1);
         }
     }
 }

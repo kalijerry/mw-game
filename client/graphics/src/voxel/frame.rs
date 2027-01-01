@@ -113,12 +113,6 @@ impl VoxelRenderer {
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
-        if let Some(shadow) = &self.shadow {
-            let local = f64::from(seconds);
-            let since = self.cloud_clock.start(local);
-            let units = self.origin.units();
-            shadow.clouds.drift(queue, units, since + local);
-        }
         // 分层画法等附加通道给出本帧的间接光，再由 draw_light 一起写镜头。
         if !self.caps().deferred {
             queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));

@@ -109,6 +109,8 @@ pub struct Settings {
     pub lens: LensPrefs,
     /// 物理相机曝光三角、测光与光学滤镜偏好。
     pub camera: CameraPrefs,
+    /// 当前光影包的天气云参数。
+    pub clouds: picture::CloudPrefs,
     /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
@@ -241,6 +243,7 @@ impl Default for Settings {
             parked_packs: BTreeMap::new(),
             lens: LensPrefs::default(),
             camera: CameraPrefs::default(),
+            clouds: Default::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
             water: WaterPrefs::default(),

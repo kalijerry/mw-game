@@ -16,6 +16,8 @@ pub enum Sub {
     Cinema,
     /// 物理相机曝光三角、测光与滤镜。
     Camera,
+    /// 影视天气云。
+    Clouds,
     /// 独立七段调色台。
     Grade,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
@@ -37,6 +39,8 @@ pub enum Group {
     Lens,
     /// 全部物理相机项。
     Camera,
+    /// 影视天气云。
+    Clouds,
     /// 独立七段调色台。
     Grade,
     /// 全部画面风格项。
@@ -70,6 +74,8 @@ pub enum Knob {
     Optics(LensItem),
     /// 物理相机控件。
     Camera(super::picture_camera::CameraKnob),
+    /// 云形与散射。
+    Clouds(super::picture_clouds::CloudKnob),
     /// 独立七段调色台。
     Grade(super::picture_grade::GradeKnob),
     /// 画面风格控件。
@@ -221,6 +227,13 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
         }
         Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::lock_key(c, s),
+        Pic::Knob(Knob::Clouds(_)) => lock_key(state, Pic::Item(QualityItem::CloudsFog), s)
+            .or_else(|| {
+                (lite(s)
+                    || s.shaders == ShaderTier::Basic
+                    || s.quality_level(QualityItem::CloudsFog) != QualityLevel::Cinema)
+                    .then_some("picture.lock.clouds")
+            }),
         Pic::Knob(Knob::Look(l)) => super::picture_look::lock_key(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::lock_key(o, s),
         Pic::Knob(Knob::Water(_)) => {

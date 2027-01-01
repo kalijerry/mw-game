@@ -12,6 +12,7 @@ var<private> cloud_pace: vec2<f32>;
 // 新云层打开时，当天的扁平和当地的类型取大的。
 fn flatness() -> f32 {
     let all_day = (1. - smoothstep(0.30, 0.62, day.weather.y)) * (1. - day.cloud.w);
+    if styled_clouds() { return mix(all_day, cloud_grains.shape.y, 0.85); }
     if layered_sky() { return max(all_day, (1. - smoothstep(0.1, 0.45, sky_weather.y)) * (1. - day.cloud.w)); }
     return all_day;
 }
@@ -34,6 +35,7 @@ fn mass_cover(p: vec2<f32>) -> f32 {
     var more = (day.weather.y - 0.5) * 0.24 * (1. - grey) + 0.2 * storm;
     // 晴天有成群的云也有大片空地，云多的地方少加一些，不连成一整片；阴天只让厚薄稍有变化。
     if layered_sky() { more += sky_weather.x * mix(select(0.20, 0.07, sky_weather.x > 0.), 0.10, grey); }
+    if styled_clouds() { more += (cloud_grains.shape.x - 0.5) * mix(0.48, 0.20, grey); }
     let none = mix(0.50, 0.16, grey) - more;
     let whole = mix(0.68, 0.72, grey) - more;
     // 细的一层最多添 `most`：添满也没有云，或者不添也已最厚，就不用取。
@@ -76,6 +78,7 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
         small *= crisp;
         bite *= crisp;
     }
+    if styled_clouds() { small *= cloud_grains.shape.w; bite *= cloud_grains.shape.w; }
     let firm = 1. / mix(mix(11., 6., day.cloud.w), 7., sunny);
     if solid - bite - small >= firm { return 1.; }
     let left = solid - (1. - deep_grain(GRAIN_PUFF, p, mix(88., 60., slab)).g) * bite;
@@ -135,6 +138,7 @@ fn cloud_span(at: vec3<f32>, dir: vec3<f32>) -> vec2<f32> {
     let a = (CLOUD_LOW - y) / rise;
     let b = (MASS_TOP - y) / rise;
     let near = max(min(a, b), 0.);
+    if styled_clouds() { return vec2(near, style_span(near, max(a, b), cloud_reach(at.y))); }
     return vec2(near, min(max(a, b), near + cloud_reach(at.y)));
 }
 
@@ -144,7 +148,7 @@ fn cloud_reach(y: f32) -> f32 { return mix(1100., 5000., cloud_aloft(y)); }
 fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter: f32) -> vec4<f32> {
     cloud_pace = vec2(0.);
     let over = cloud_aloft(at.y);
-    if over <= 0. && abs(dir.y) < 0.004 { return vec4(0.); }
+    if over <= 0. && abs(dir.y) < select(0.004, 0.0001, styled_clouds()) { return vec4(0.); }
     let c = dot(dir, g.sun.xyz);
     let above = sky_on(vec3(0., 1., 0.));
     let high = upper_clouds(at, dir, c, above, steps, jitter);
@@ -152,7 +156,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let span = cloud_span(at, dir);
     let near = span.x;
     let far = span.y;
-    if far <= near || near > 16000. { return high; }
+    if far <= near || (near > 16000. && !styled_clouds()) { return high; }
     let sunny = clear_day();
     let base = CLOUD_LOW + cloud_lift();
     let sun_depth = mix(1., 0.84, sunny);
@@ -217,7 +221,8 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     light += owed * glow;
     let cover = mix(1. - clear, kept, over);
     // 远处的云融进地平线的霭里。
-    let seen = exp(-near / mix(7000., 5100., sunny)) * mix(smoothstep(0.004, mix(0.035, 0.056, sunny), abs(dir.y)), 1. - smoothstep(9000., 16000., near), over);
+    var seen = exp(-near / mix(7000., 5100., sunny)) * mix(smoothstep(0.004, mix(0.035, 0.056, sunny), abs(dir.y)), 1. - smoothstep(9000., 16000., near), over);
+    if styled_clouds() { seen = style_fade(near); }
     let low = vec4(light, cover) * seen;
     // 往下看时高处的薄云挡在前面。
     if dir.y < 0. {
@@ -260,6 +265,8 @@ fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     let dir = normalize(far.xyz / far.w);
     if !clouds_wanted(s.ndc * vec2(0.5, -0.5) + 0.5, dir) { return CloudSheet(vec4(0.), vec2(0.)); }
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
+    // 两个附件保留同一种颜色。先测可见性，遮挡物后面不残留旧的速度。
+    if i32(cloud_grains.sampling.w) == 1 + (cell.x ^ cell.y) { discard; }
     // 画面逐帧累积时，每帧再错开一点，几十帧合起来等于密得多的步子，近处的厚云才没有一道道细纹。
     // 步数少的档位一错就是一大截，站着不动也看得见云在跳，所以不错，见 CLOUD_DRIFT。
     let nudge = select(0.5, fract(f32(g.origin.w) * 0.618034), g.origin.w != 0 && CLOUD_DRIFT > 0.);
