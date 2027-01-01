@@ -204,8 +204,10 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     // 顶点带来的遮蔽只有四级、只管一格；光追算过大处以后它只留一半，近处交给逐像素的。
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
+    // 增强模式下开关探针不改变直射和反射采用的顶点遮蔽。
+    if g.origin.y != 0 { ao = sqrt(shape.z); }
     // 接触遮蔽只会取较暗的一项，到下限后再采样也不会变暗。
-    if lit.w <= 0. && ao > CONTACT_LEAST { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
+    if lit.w <= 0. && ao > CONTACT_LEAST { ao = min(ao, gi_contact(to, v, face, ahead, at.xy)); }
     let canopy = canopied(skin);
     if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);

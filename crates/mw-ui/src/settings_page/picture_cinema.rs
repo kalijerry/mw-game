@@ -15,6 +15,7 @@ pub(super) const EXTRA_SUBS: &[Sub] = &[
     Sub::Camera,
     Sub::Cinema,
     Sub::Clouds,
+    Sub::Gi,
     Sub::Grade,
     Sub::Look,
     Sub::Materials,
@@ -36,6 +37,7 @@ pub(super) const CINEMA_CELLS: &[Cell] = &[
     // 后续子单（#7202–#7217）的入口或控件按名称排序插在此处。
     Cell::Pic(Pic::Open(Sub::Camera)),
     Cell::Pic(Pic::Open(Sub::Clouds)),
+    Cell::Pic(Pic::Open(Sub::Gi)),
     Cell::Pic(Pic::Open(Sub::Grade)),
     Cell::Pic(Pic::Open(Sub::Look)),
     Cell::Pic(Pic::Open(Sub::Materials)),
@@ -57,6 +59,7 @@ pub(super) const fn name(pic: Pic) -> Option<&'static str> {
         Pic::Open(Sub::Camera) => Some("open_camera"),
         Pic::Open(Sub::Cinema) => Some("open_cinema"),
         Pic::Open(Sub::Clouds) => Some("open_clouds"),
+        Pic::Open(Sub::Gi) => Some("open_gi"),
         Pic::Open(Sub::Grade) => Some("open_grade"),
         Pic::Open(Sub::Look) => Some("open_look"),
         Pic::Open(Sub::Materials) => Some("open_materials"),

@@ -57,6 +57,7 @@ impl Settings {
         self.optics.clamp();
         self.look.clamp();
         self.sky.clamp();
+        self.gi.clamp();
         self.materials.clamp();
         self.tape.clamp();
         self.water.clamp();

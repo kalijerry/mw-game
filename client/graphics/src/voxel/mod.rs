@@ -33,6 +33,7 @@ mod facing_tests;
 mod forget;
 mod frame;
 mod geometry_group;
+pub mod gi;
 mod gpu_buf;
 mod heavens;
 mod hit_history;
@@ -129,7 +130,7 @@ struct Globals {
     inv_eye_proj: [f32; 16],
     /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
     held: [f32; 4],
-    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]；w：帧序号，见 [`crate::view::View::turn`]。
+    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]；y：接触遮蔽模式；w：帧序号，见 [`crate::view::View::turn`]。
     origin: [i32; 4],
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
@@ -151,6 +152,7 @@ pub struct VoxelRenderer {
     globals: Buffer,
     /// 这一帧写进 `globals` 的内容。
     globals_now: Globals,
+    gi: gi::Settings,
     material_state: materials::State,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,

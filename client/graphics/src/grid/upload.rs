@@ -137,6 +137,7 @@ impl VoxelGrid {
         uploads.packed_next.resize(end, [0; 4]);
         let next = uploads.packed_next.as_flattened();
         if let Some(diff) = changed_span(uploads.packed.as_flattened(), next) {
+            self.lighting_revision = self.lighting_revision.wrapping_add(1);
             uploads
                 .stats
                 .write(queue, &self.materials, diff.start, &next[diff]);
@@ -172,7 +173,9 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
+        let mut edited = false;
         let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
+            edited = true;
             stats.write(queue, buffer, first, new);
             if let Some(bricks) = self
                 .bricks
@@ -195,6 +198,9 @@ impl VoxelGrid {
         });
         let previous = self.uploads.slots.get(at);
         let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        if edited && already_loaded {
+            self.lighting_revision = self.lighting_revision.wrapping_add(1);
+        }
         if material_changed || !already_loaded {
             let (filled, mask) = summary(cells);
             self.uploads

@@ -138,6 +138,7 @@ pub struct VoxelGrid {
     lights: LightList,
     serial: u64,
     revision: u64,
+    lighting_revision: u64,
     /// 倒影步进的参数，着色器读。
     tracing: Buffer,
     // 与新缓冲的全零内容一致。按位比较保留浮点数的精确表示。
@@ -184,6 +185,7 @@ impl VoxelGrid {
             stable_reflection: false,
             serial,
             revision: 0,
+            lighting_revision: 0,
             tracing: device.create_buffer(&BufferDescriptor {
                 label: Some("reflection tracing"),
                 size: Tracing::BYTES,
@@ -269,6 +271,7 @@ impl VoxelGrid {
     pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = self.range.index(chunk);
         if self.held[at] == Some(chunk) {
+            self.lighting_revision = self.lighting_revision.wrapping_add(1);
             self.clear_slot(at);
             self.held[at] = None;
             self.lights.remove(chunk);

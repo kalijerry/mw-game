@@ -104,6 +104,8 @@ pub struct Settings {
     pub camera: CameraPrefs,
     /// 当前光影包的天气云参数。
     pub clouds: picture::CloudPrefs,
+    /// 间接光增强、遮蔽和滤波偏好。
+    pub gi: picture::GiPrefs,
     /// 18 档原创光学镜头预设、15 种自定义镜组与畸变/鱼眼/TAA 重建。
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
@@ -243,6 +245,7 @@ impl Default for Settings {
             lens: LensPrefs::default(),
             camera: CameraPrefs::default(),
             clouds: Default::default(),
+            gi: Default::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
             sky: picture::SkyPrefs::default(),

@@ -109,7 +109,7 @@ impl VoxelRenderer {
             },
             origin: {
                 let [x, z] = self.origin.shader_units();
-                [x, 0, z, view.turn as i32]
+                [x, self.contact_mode(), z, view.turn as i32]
             },
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),

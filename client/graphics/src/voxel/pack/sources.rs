@@ -91,6 +91,7 @@ macro_rules! layered_with {
             "../shaders/top/reflection_history.wgsl",
             "../shaders/top/indirect.wgsl",
             "../shaders/top/contact.wgsl",
+            "../shaders/top/gi_contact.wgsl",
             "../shaders/top/clear.wgsl",
             "../shaders/top/solid.wgsl",
             "../shaders/top/cast.wgsl",

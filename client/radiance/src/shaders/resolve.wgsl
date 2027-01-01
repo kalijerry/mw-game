@@ -62,7 +62,8 @@ fn before(at: vec3<f32>) -> vec4<f32> {
     for (var i = 0; i < 4; i++) {
         let o = vec2<i32>(i & 1, i >> 1);
         let h = textureLoad(history, clamp(base + o, vec2<i32>(0), edge), 0);
-        if (abs(h.a - expected) > 0.02 * expected + 0.1) {
+        let tolerance = select(0.02 * expected + 0.1, min(0.18, 0.01 * expected + 0.035), u.gi.x > 0u);
+        if (abs(h.a - expected) > tolerance || (u.gi.x > 0u && h.a == 0.)) {
             continue;
         }
         let w = select(1.0 - f, f, o == vec2<i32>(1));

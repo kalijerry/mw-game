@@ -69,6 +69,7 @@ impl VoxelRenderer {
             diagnostic_light: None,
             globals: b.globals,
             globals_now: bytemuck::Zeroable::zeroed(),
+            gi: Default::default(),
             material_state: Default::default(),
             lens: b.lens,
             heavens: b.heavens,

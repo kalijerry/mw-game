@@ -1,7 +1,7 @@
 //! 各步的管线和绑定组。
 use crate::buffers::Buffers;
 use crate::screen::Screen;
-use mw_graphics::grid::VoxelGrid;
+use mw_graphics::{effect::GeometryInputs, grid::VoxelGrid};
 use wgpu::*;
 
 pub struct Pipelines {
@@ -11,7 +11,8 @@ pub struct Pipelines {
     pub irradiance: ComputePipeline,
     pub args: ComputePipeline,
     pub neighbors: [ComputePipeline; 2],
-    pub resolve: ComputePipeline,
+    resolve: ComputePipeline,
+    filtered: ComputePipeline,
 }
 
 /// 一帧用的绑定组。
@@ -56,6 +57,7 @@ fn sources() -> [String; 8] {
             SURFACE,
             LOOKUP,
             include_str!("shaders/resolve.wgsl"),
+            include_str!("shaders/gi_denoise.wgsl"),
         ]),
         join(&[COMMON, include_str!("shaders/args.wgsl")]),
         join(&[COMMON, LOOKUP, include_str!("shaders/neighbors.wgsl")]),
@@ -70,11 +72,20 @@ fn module(device: &Device, source: &str) -> ShaderModule {
 }
 
 fn compute(device: &Device, module: &ShaderModule, constants: &[(&str, f64)]) -> ComputePipeline {
+    compute_entry(device, module, constants, "main")
+}
+
+fn compute_entry(
+    device: &Device,
+    module: &ShaderModule,
+    constants: &[(&str, f64)],
+    entry: &str,
+) -> ComputePipeline {
     device.create_compute_pipeline(&ComputePipelineDescriptor {
         label: Some("radiance"),
         layout: None,
         module,
-        entry_point: Some("main"),
+        entry_point: Some(entry),
         compilation_options: PipelineCompilationOptions {
             constants,
             ..Default::default()
@@ -84,6 +95,14 @@ fn compute(device: &Device, module: &ShaderModule, constants: &[(&str, f64)]) ->
 }
 
 impl Pipelines {
+    pub fn resolve(&self, filtered: bool) -> &ComputePipeline {
+        if filtered {
+            &self.filtered
+        } else {
+            &self.resolve
+        }
+    }
+
     pub fn new(device: &Device) -> Self {
         let [insert, trace, merge, merge_far, irradiance, resolve, args, neighbors] =
             sources().map(|s| module(device, &s));
@@ -97,6 +116,7 @@ impl Pipelines {
             ],
             irradiance: compute(device, &irradiance, &[]),
             resolve: compute(device, &resolve, &[]),
+            filtered: compute_entry(device, &resolve, &[], "filtered"),
             args: compute(device, &args, &[]),
             neighbors: [0., 1.].map(|level| compute(device, &neighbors, &[("LEVEL", level)])),
         }
@@ -107,13 +127,15 @@ impl Pipelines {
         device: &Device,
         b: &Buffers,
         grid: &VoxelGrid,
-        depth: &TextureView,
+        geometry: &GeometryInputs<'_>,
         screen: &Screen,
+        filtered: bool,
     ) -> Groups {
         let resource = |binding: u32| -> BindingResource<'_> {
             match binding {
                 0 => b.uniforms.as_entire_binding(),
-                1 => BindingResource::TextureView(depth),
+                1 => BindingResource::TextureView(geometry.depth),
+                20 => BindingResource::TextureView(geometry.albedo),
                 2 => b.keys.as_entire_binding(),
                 3 => b.values.as_entire_binding(),
                 4 => b.counters.as_entire_binding(),
@@ -161,7 +183,11 @@ impl Pipelines {
             args: of(&self.args, &[0, 4, 17, 19]),
             neighbors: [0, 1].map(|i| of(&self.neighbors[i], &[2, 3, 5, 16])),
             irradiance: of(&self.irradiance, &[0, 5, 6, 7, 9, 10, 11, 12, 19]),
-            resolve: of(&self.resolve, &[0, 1, 2, 3, 12, 13, 14]),
+            resolve: if filtered {
+                of(&self.filtered, &[0, 1, 2, 3, 12, 13, 14, 20])
+            } else {
+                of(&self.resolve, &[0, 1, 2, 3, 12, 13, 14])
+            },
         }
     }
 }

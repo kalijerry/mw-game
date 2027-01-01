@@ -1,4 +1,4 @@
-// 第二步：每个采样像素从表面发一条射线，按命中距离分摊到各级探针的方向格里。
+// 第二步：每个采样像素从表面发一组射线，按命中距离分摊到各级探针的方向格里。
 @group(0) @binding(2) var<storage, read> keys: array<u32>;
 @group(0) @binding(3) var<storage, read> values: array<u32>;
 @group(0) @binding(8) var<storage, read_write> bins: array<atomic<u32>>;
@@ -12,7 +12,7 @@ fn table_value(at: u32) -> u32 { return values[at]; }
 
 // 命中点收到的天光和再次反弹的光，取上一帧的第 0 级探针；那里没有探针时按格子的天光等级 `sky` 算。
 fn bounced(x: vec3<f32>, normal: vec3<f32>, sky: f32) -> vec3<f32> {
-    if (u.limits.z == 0u) { return sky_on(normal) * sky * sky; }
+    if (u.limits.z == 0u || (u.gi.x != 0u && u.gi.z == 0u)) { return sky_on(normal) * sky * sky; }
     let v = vec3<i32>(floor(x + normal * 0.5));
     let key = probe_key(v);
     var slot = home(key);
@@ -72,7 +72,12 @@ fn radiance(at: vec3<f32>, hit: Hit) -> vec3<f32> {
             light += u.sun_color.rgb * facing * open;
         }
     }
-    return albedo(hit.cell) * light;
+    let color = albedo(hit.cell);
+    if u.gi.x == 0u { return color * light; }
+    // 先调反射率的色度，保留光源颜色。墙面每次至多返还九成，白色密室也不会无限增亮。
+    let gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    let tint = mix(vec3(gray), color, f32(u.gi.y) * 0.01);
+    return min(tint, vec3(0.9)) * light;
 }
 
 fn hash(v: u32) -> f32 {
@@ -109,8 +114,15 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let seed = p.x + p.y * u.size.x + (u.frame % 1024u) * u.size.x * u.size.y;
-    let y = 1.0 - 2.0 * hash(seed);
-    let phi = hash(seed ^ 0x5bd1e995u) * 6.2831853;
+    // 同一位置各方向沿高度分层，方位角以黄金角错开。第三维并行，避免一条长射线拖慢整组。
+    var height = hash(seed);
+    var angle = hash(seed ^ 0x5bd1e995u);
+    if u.gi.x > 1u {
+        height = (height + f32(id.z)) / f32(u.gi.x);
+        angle = fract(angle + 0.381966 * f32(id.z));
+    }
+    let y = 1.0 - 2.0 * height;
+    let phi = angle * 6.2831853;
     let r = sqrt(max(0.0, 1.0 - y * y));
     var dir = vec3<f32>(r * cos(phi), y, r * sin(phi));
     if (dot(dir, s.normal) < 0.0) {

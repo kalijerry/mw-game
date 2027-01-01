@@ -10,6 +10,7 @@
 
 mod buffers;
 mod detail;
+mod history;
 mod pipelines;
 mod screen;
 
@@ -17,6 +18,7 @@ pub use detail::Detail;
 
 use buffers::{Buffers, Camera};
 use mw_graphics::effect::{GeometryInputs, SceneEffect};
+use mw_graphics::voxel::gi::Sampling;
 use pipelines::Pipelines;
 use screen::Screen;
 use wgpu::{CommandEncoder, ComputePassDescriptor, Device, Queue, TextureView};
@@ -27,6 +29,8 @@ pub const ID: &str = "global light";
 /// 间接光通道。
 pub struct Radiance {
     detail: Detail,
+    sampling: Option<Sampling>,
+    stamp: Option<history::Stamp>,
     buffers: Buffers,
     pipelines: Pipelines,
     frame: u32,
@@ -40,6 +44,8 @@ impl Radiance {
     /// 建缓冲和管线。体素网格由渲染器持有，装配入口往里写。
     pub fn new(device: &Device, detail: Detail) -> Self {
         Self {
+            sampling: None,
+            stamp: None,
             detail: detail.sane(),
             buffers: Buffers::new(device),
             pipelines: Pipelines::new(device),
@@ -68,10 +74,20 @@ impl SceneEffect for Radiance {
             self.previous = None;
             return;
         };
-        let (frame, detail) = (&geometry.frame, self.detail);
+        // 只在分辨率切换时重建屏幕贴图。换采样选项不重建管线和探针表。
+        if self.sampling != geometry.gi {
+            self.sampling = geometry.gi;
+            self.previous = None;
+            self.stamp = None;
+        }
+        let (frame, mut detail) = (&geometry.frame, self.detail);
+        if let Some(s) = self.sampling {
+            detail.shrink = if s.full { 1 } else { 2 };
+        }
         let fits = |s: &Screen| s.fits(frame.size, detail.shrink);
         if !self.screen.as_ref().is_some_and(fits) {
             self.screen = Some(Screen::new(device, frame.size, detail.shrink));
+            self.stamp = None;
         }
         let Some(screen) = &mut self.screen else {
             return;
@@ -79,13 +95,24 @@ impl SceneEffect for Radiance {
         screen.flip();
         self.frame = self.frame.wrapping_add(1);
         let now = Camera::of(frame);
-        let before = self
+        let mut before = self
             .previous
             .replace(now)
             .and_then(|last| now.history(last));
+        if self.sampling.is_some() {
+            let stamp = history::Stamp::of(geometry, grid.lighting_revision());
+            if !self
+                .stamp
+                .replace(stamp)
+                .is_some_and(|last| stamp.accepts(last))
+            {
+                before = None;
+            }
+        }
         let (b, p) = (&mut self.buffers, &self.pipelines);
         b.begin(queue, encoder, geometry, (self.frame, before), detail);
-        let groups = p.groups(device, b, grid, geometry.depth, screen);
+        let filtered = geometry.gi.is_some_and(|s| s.denoise);
+        let groups = p.groups(device, b, grid, geometry, screen, filtered);
         // 登记按 2×2 一个点，射线按预算取更大的块。
         let pixels = frame.size.map(|v| v.div_ceil(2).div_ceil(8));
         let small = screen.size().map(|v| v.div_ceil(8));
@@ -115,7 +142,7 @@ impl SceneEffect for Radiance {
         pass.set_pipeline(&p.irradiance);
         pass.set_bind_group(0, &groups.irradiance, &[]);
         pass.dispatch_workgroups_indirect(&b.args, 5 * 12);
-        pass.set_pipeline(&p.resolve);
+        pass.set_pipeline(p.resolve(filtered));
         pass.set_bind_group(0, &groups.resolve, &[]);
         pass.dispatch_workgroups(small[0], small[1], 1);
         drop(pass);
