@@ -105,8 +105,8 @@ impl Screen {
         let Some((Some(surface), config)) = &self.surface else {
             return Ok((None, Duration::ZERO));
         };
-        // 桌面显卡用不着等，免得影响高刷新率。
-        if cfg!(target_os = "android") && !self.backlog.settled(&self.device) {
+        // 普通桌面路径不增加等待。实验设备复用已经记录的提交序号，允许上一帧在途。
+        if self.backlog.pace_acquire && !self.backlog.settled(&self.device) {
             return Ok((None, Duration::ZERO));
         }
         use CurrentSurfaceTexture as Frame;
