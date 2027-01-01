@@ -10,7 +10,8 @@ def save(exe, directory, world, spawn, changed, previous="-", name=None):
     command = [exe, "import", directory, previous, world.version, *map(str, spawn)]
     if name is not None:
         command.append(name)
-    with subprocess.Popen(command, stdin=subprocess.PIPE) as child:
+    with subprocess.Popen(command, stdin=subprocess.PIPE,
+                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
         with child.stdin as pipe:
             pipe.write((" ".join("base:" + name for name in PALETTE.values()) + "\n").encode())
             for key in sorted(changed):
@@ -23,7 +24,7 @@ def save(exe, directory, world, spawn, changed, previous="-", name=None):
 
 def snapshot(exe, directory, bounds):
     command = [exe, "export", directory, *map(str, bounds)]
-    lines = subprocess.check_output(command).decode().splitlines()
+    lines = subprocess.check_output(command, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).decode().splitlines()
     materials = {"base:" + value: name for name, value in PALETTE.items()}
     blocks = []
     for line in lines[1:]:

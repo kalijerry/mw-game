@@ -38,11 +38,14 @@ def panel(slug, records):
         raise ValueError(f'{slug} 拍摄记录变动')
     info = read(data/'result.json')
     meta = read(data/'base-info.json')
+    walk = read(data/'audit.json').get('walk')
+    motion = (f'实走通过，进入 {escape(walk["door"])}，共 {walk["ticks"]} 次移动更新。'
+              if walk and walk.get('ok') else '无实走记录。')
     row = read(folder/'capture.json')
     title = escape(info['name'])
     lines = [f'<section data-site="{slug}" data-token="{token}"><h2>{title}　<small>{slug}</small></h2>',
-             f'<p>{meta["footprints"]} 个轮廓，{meta["estimated"]} 个按宽度估高。'
-             f'抽查至门内 {info["access"]["steps"]} 步，精修 {info["edits"]} 格。'
+             f'<p>{meta["footprints"]} 个轮廓，{meta["estimated"]} 个估高。'
+             f'{motion}精修 {info["edits"]} 格。'
              f'　<a href="{(data/"base.png").as_uri()}">自动层</a>　'
              f'<a href="{(data/"final.png").as_uri()}">精修层</a></p><article>']
     for image in row['images']:

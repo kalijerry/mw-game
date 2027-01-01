@@ -8,6 +8,18 @@ from .profile import generate
 from .storage import digest, file_hash, has_stage, publish, read, seal, verified, write
 
 
+def current(args, slug):
+    spec = catalog.load(slug, getattr(args, 'selection', None))
+    overrides = getattr(args, 'heights', None)
+    if overrides and overrides.exists():
+        rows = read(overrides)
+        if not isinstance(rows, dict):
+            raise ValueError('本地建筑高度校正格式无效')
+        if rows:
+            spec.setdefault('building_heights', {}).update(rows)
+    return spec
+
+
 def build_id(args, slug, spec):
     patch = args.patches / f'{slug}.json' if args.patches else None
     key = digest([catalog.recipe(slug, spec), file_hash(args.bridge), file_hash(patch) if patch else None])
@@ -32,7 +44,7 @@ def build(args, slug, spec):
             info = finish(args.bridge, tmp, scene, world, doors, data, spawn, read(patch) if patch else None)
             checks.gate(scene, info, world, doors, original, len(slug) > 2)
             checks.audit(tmp, args.bridge, world, doors, info)
-            if key != build_id(args, slug, catalog.load(slug))[1]:
+            if key != build_id(args, slug, current(args, slug))[1]:
                 raise ValueError('制作过程中输入已变化')
             seal(tmp, key)
     info = read(dest / 'result.json')
@@ -76,7 +88,7 @@ def shots(args, slug, spec):
                    schedule=schedule, timeout=args.timeout)
             rows = inspect_images(tmp, schedule)
             write(tmp / 'capture.json', dict(views=poses, images=rows, game=file_hash(args.game), tier=args.tier))
-            if tag != shots_id(args, slug, catalog.load(slug))[2]:
+            if tag != shots_id(args, slug, current(args, slug))[2]:
                 raise ValueError('拍摄期间输入已变化')
             seal(tmp, tag)
     return dict(cached=cached, evidence=str(dest), review_token=verified(dest, tag))
@@ -97,7 +109,7 @@ def approve(args, slug, spec):
 
 
 def accepted(args, slug):
-    spec = catalog.load(slug)
+    spec = current(args, slug)
     data, folder, tag = shots_id(args, slug, spec)
     evidence = folder / 'evidence'
     token = verified(evidence, tag)
@@ -109,7 +121,7 @@ def accepted(args, slug):
 
 def task(args, slug):
     try:
-        spec = catalog.load(slug)
+        spec = current(args, slug)
         if args.command == 'sync':
             result = catalog.sync(args.cache, spec)
         elif args.command == 'check':
