@@ -17,11 +17,12 @@ class Shape:
     clipped: bool
 
     @classmethod
-    def of(cls, geometry):
+    def of(cls, geometry, bounds=(-250, -250, 250, 250)):
         left, top, right, bottom = geometry.bounds
         center = geometry.centroid
-        return cls(center.x, center.y, min(right - left, bottom - top), geometry.area,
-                   max(-left, -top, right, bottom) >= 249.999)
+        x0, z0, x1, z1 = bounds
+        clipped = left <= x0 + 0.001 or top <= z0 + 0.001 or right >= x1 - 0.001 or bottom >= z1 - 0.001
+        return cls(center.x, center.y, min(right - left, bottom - top), geometry.area, clipped)
 
     @property
     def fallback(self):

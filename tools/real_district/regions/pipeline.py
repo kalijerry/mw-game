@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .. import edits
 from ..build import native
-from ..build.__main__ import digest, index, write
+from ..build.__main__ import digest, index, read, write
 from ..build.preview import draw
 from ..build.world import PALETTE
 from .heights import resolve
@@ -69,8 +69,8 @@ def route(w, doors, origin=None):
 
 
 def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
-    data, heights = extract(cache, scene.CENTER, manifest)
-    data['buildings'], report = resolve(data['buildings'], manifest)
+    data, heights = extract(cache, scene.CENTER, manifest, height_context=True)
+    data['buildings'], report = resolve(data['buildings'], manifest, context=data.pop('height_context'))
     world, doors, lamps = generator(data, heights, manifest['gain'])
     start = getattr(scene, 'START', None)
     origin = None
@@ -121,9 +121,15 @@ def finish(bridge, folder, scene, world, doors, data, spawn, patch=None):
         spawn, access = route(world, doors)
     final = world.hashes()
     changed = sorted(k for k in final if final[k] != baseline[k])
-    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME)
     source = Path(__file__).with_name('SOURCES.md')
-    (folder / 'world' / 'SOURCE.txt').write_bytes(source.read_bytes())
+    notices = source.read_bytes()
+    if read(folder / 'inputs.json').get('supplemental_heights'):
+        supplemental = source.parent.parent / 'elevation' / 'SOURCES.md'
+        if not supplemental.is_file():
+            raise ValueError('缺少补充高度来源说明')
+        notices += b'\n\n' + supplemental.read_bytes()
+    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME)
+    (folder / 'world' / 'SOURCE.txt').write_bytes(notices)
     draw(world, folder / 'final.png')
     write(folder / 'patch.json', patch)
     info = dict(name=scene.NAME, version=world.version, edits=len(patch['changes']), dirty=len(changed),

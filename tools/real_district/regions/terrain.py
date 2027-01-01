@@ -7,6 +7,7 @@ from shapely.geometry import LineString
 from .. import buildings, furniture
 from ..build.world import World
 from ..buildings import _cells
+from .height_context_geometry import district_window
 from .vectors import areas
 
 WIDTHS = {'motorway': 6, 'trunk': 5, 'primary': 5, 'secondary': 4, 'tertiary': 3.5,
@@ -63,6 +64,11 @@ def ground(world, data, elevation, gain):
             river.update(cells)
     parks = polygons(data['green'])
     world.roads, bridges = streets(data['roads'], river)
+    left, top, right, bottom = district_window(data).bounds
+    if (right, bottom) != (250, 250):
+        world.roads = {(x, z): kind for (x, z), kind in world.roads.items()
+                       if left <= x < right and top <= z < bottom}
+        bridges.intersection_update(world.roads)
     heights = np.rint((elevation - elevation[250, 250]) * gain).astype(int) + 64
     if heights.min() < 10 or heights.max() > 190:
         raise ValueError('地势超出样板范围')
@@ -83,7 +89,8 @@ def ground(world, data, elevation, gain):
                     continue
                 world.paint(x, z, y-1, y-1, 'gray')
             world.surface[cell] = y
-            material = 'grass' if cell in parks and not kind else 'pavement'
+            inside = left <= x < right and top <= z < bottom
+            material = 'grass' if not inside or (cell in parks and not kind) else 'pavement'
             world.paint(x, z, y, y, 'asphalt' if kind == 'road' else material)
 
 
