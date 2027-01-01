@@ -1,0 +1,5 @@
+# 生态：用途写在代码里的物品和接手它的文件。
+leash network/src/authority/wildlife/ecology/interact.rs
+name_tag network/src/authority/wildlife/ecology/interact.rs
+snowball network/src/authority/wildlife/ecology/throw.rs
+stasis_bloom network/src/authority/wildlife/ecology/interact.rs
