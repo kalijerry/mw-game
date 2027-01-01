@@ -1,4 +1,5 @@
 from unittest import TestCase
+from unittest.mock import patch
 
 from tools.real_district.buildings import generate, height_plan
 
@@ -88,3 +89,18 @@ class BuildingsTest(TestCase):
         self.assertNotEqual(world.get(-9, top_floor, 5), "air")
         self.assertEqual(world.get(-9, top_floor + 1, 5), "air")
         self.assertNotEqual(world.get(-6, top_floor + 1, 5), "air")
+
+    def test_facade_inlays_keep_windows_wall_shape_and_walkable_route(self):
+        data = {"buildings": [dict(id="art", ring=rect(-21, 0, 16, 18), height=26, floors=5)]}
+        plain, decorated = World(), World()
+        with patch("tools.real_district.buildings.decorate"):
+            plain_entries = generate(plain, data)
+        self.assertEqual(generate(decorated, data), plain_entries)
+        self.assertEqual(plain.blocks.keys(), decorated.blocks.keys())
+        changes = {cell: material for cell, material in decorated.blocks.items()
+                   if plain.blocks[cell] != material}
+        self.assertIn("light", changes.values())
+        self.assertGreaterEqual(len(set(changes.values())), 3)
+        self.assertTrue(all(plain.blocks[cell] not in {"air", "glass"} for cell in changes))
+        self.assertEqual({z for _, _, z in changes}, {0})
+        self.assertFalse({y for _, y, _ in changes} & set(plain_entries[0]["floor_y"]))

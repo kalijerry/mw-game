@@ -4,6 +4,8 @@ from math import ceil, isfinite
 from statistics import median
 from zlib import crc32
 
+from .facades import candidates, decorate
+
 DIRECTIONS = ((1, 0), (0, 1), (-1, 0), (0, -1))
 PUBLIC = {"walk", "plaza", "crossing"}
 STYLES = (
@@ -174,6 +176,7 @@ def generate(world, data):
             plots.append((building, cells))
             claimed.update(cells)
 
+    featured = candidates(plots)
     entrances = []
     for building, cells in plots:
         faces = _faces(cells)
@@ -220,4 +223,6 @@ def generate(world, data):
                                   stairs=list(stairs), path=sorted(path), height_source=source))
         style = STYLES[crc32(building["id"].encode("utf-8")) % len(STYLES)]
         _paint(world, cells, faces, roof_cells, floor_y, roof, opening, stairs, style)
+        if building["id"] in featured:
+            decorate(world, claimed, faces, roof_cells, floor_y, roof, opening, building["id"])
     return sorted(entrances, key=lambda entry: (entry["x"] ** 2 + entry["z"] ** 2, entry["id"]))
