@@ -10,6 +10,14 @@ from .storage import digest, file_hash, has_stage, publish, read, seal, verified
 
 def current(args, slug):
     spec = catalog.load(slug, getattr(args, 'selection', None))
+    if hasattr(args, 'work'):
+        extra = args.work.parent/'evidence'/(slug+'.json')
+        if extra.is_file():
+            rows = read(extra)
+            if not isinstance(rows, dict):
+                raise ValueError('补充高度必须按轮廓编号记录')
+            if rows:
+                spec['supplemental_heights'] = rows
     overrides = getattr(args, 'heights', None)
     if overrides and overrides.exists():
         rows = read(overrides)

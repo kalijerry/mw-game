@@ -27,7 +27,19 @@ def main():
             app.select()
             root.update_idletasks()
             assert not app.slug and str(app.publish['state']) == 'disabled'
-            report = dict(sites=paths,bridge=str(bridge_path()))
+            from tools.real_district.studio.picker import Picker
+            from tools.real_district.atlas import render
+            from tools.real_district.studio import places
+            picker = Picker(app)
+            picker.root.withdraw()
+            center = picker.map.area.center
+            photo, missing = render(picker.rootdir/'tiles',center,17,(480,320),False)
+            if photo.size != (480,320):
+                raise ValueError('地图预览不完整')
+            picker.root.destroy()
+            index = Path(app.config['root'])/'cities15000.zip'
+            cities = len(places.index(index.parent,False)) if index.is_file() else 0
+            report = dict(sites=paths,bridge=str(bridge_path()),map_missing=missing,cities=cities)
             if len(sys.argv) == 4:
                 from tools.real_district.studio import workflow, settings
                 index = app.codes.index(sys.argv[3])
@@ -40,6 +52,11 @@ def main():
                 for i in range(3):
                     app.show(i)
                     app.paint()
+                app.adjust()
+                for window in root.winfo_children():
+                    if isinstance(window,tk.Toplevel):
+                        window.withdraw()
+                        window.destroy()
                 report.update(evidence=str(review.evidence),token=review.token)
             with Path(sys.argv[2]).open('x',encoding='utf-8') as output:
                 json.dump(report,output,indent=2)

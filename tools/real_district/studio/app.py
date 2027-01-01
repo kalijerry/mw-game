@@ -1,5 +1,6 @@
 """独立街区工坊，后台逐步制作，人工看图通过后才能发布。"""
 from pathlib import Path
+from dataclasses import replace
 from queue import Queue, Empty
 from threading import Thread
 import os
@@ -20,6 +21,7 @@ class Studio:
         self.queue = Queue()
         self.busy = False
         self.photo = None
+        self.map_key = self.map_preview = None
         self.frame = None
         screen.layout(self)
         self.select()
@@ -29,6 +31,8 @@ class Studio:
 
     def select(self, *_):
         self.slug = self.codes[self.place.current()]
+        self.extent = (500,500)
+        self.size_label.config(text='500 × 500 米  ·  每格约 1 米')
         name, center = self.sites.get(self.slug, ('我的街区', ('','')))
         self.review = self.photo = self.output = None
         self.checks = [False]*3
@@ -38,7 +42,7 @@ class Studio:
             field.delete(0,'end')
             field.insert(0,value)
         self.stats.config(text='本地制作  ·  高画质离屏  ·  不占用游戏窗口')
-        self.status('准备生成' if self.slug else '填写坐标。新区域需要勾选下载图块。',0)
+        self.status('可使用原有精修，或在地图上重新框选' if self.slug else '点击地图选区或填写坐标。新地区需要下载图块。',0)
         self.controls()
         self.redraw()
 
@@ -53,7 +57,7 @@ class Studio:
         self.place.config(state='readonly' if idle else 'disabled')
         for field in self.params:
             field.config(state='disabled' if not idle else 'readonly' if self.slug or locked else 'normal')
-        for b in [self.import_option,self.download,self.configure,self.start]:
+        for b in [self.import_option,self.download,self.configure,self.start,self.pick]:
             b.config(state='normal' if idle else 'disabled')
         for i,b in enumerate(self.tabs):
             b.config(state='normal' if idle and locked else 'disabled',
@@ -69,6 +73,12 @@ class Studio:
             self.select()
             self.update_target()
         settings.edit(self.root,self.config,refresh)
+
+    def pick_on_map(self):
+        if self.busy:
+            return
+        from .picker import Picker
+        Picker(self)
 
     def adjust(self):
         from .heights import edit
@@ -123,6 +133,7 @@ class Studio:
             return
         try:
             project = settings.project(self.config,self.slug,self.network.get(),[p.get() for p in self.params])
+            project = replace(project,extent=self.extent)
             self.title.config(text=self.params[0].get())
         except ValueError as exc:
             self.error(str(exc))
@@ -155,11 +166,16 @@ class Studio:
 
     def paint(self):
         self.frame = None
+        if self.photo is None and self.preview.winfo_viewable():
+            from .thumbnail import preview
+            preview(self)
+            return
         caption = screen.TITLES[self.index]+'   ·   点击放大' if self.photo else ''
         screen.draw(self.preview,self.photo,caption)
 
     def enlarge(self,*_):
         if self.photo is None:
+            self.pick_on_map()
             return
         win = tk.Toplevel(self.root)
         win.title(screen.TITLES[self.index]+'   ·   Esc 返回')

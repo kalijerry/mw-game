@@ -70,6 +70,8 @@ def sync(cache, spec):
 
 def recipe(slug, spec):
     files = [ROOT / 'regions/SOURCES.md', ROOT / 'regions/requirements.txt']
+    if spec.get('supplemental_heights'):
+        files.append(ROOT / 'elevation/SOURCES.md')
     if not spec.get('automatic'):
         files.append(SCENES / (code(slug)+'.py'))
     for part in ('regions', 'production', 'build', 'edits', 'buildings', 'furniture'):

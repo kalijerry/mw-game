@@ -40,6 +40,7 @@ def launch(dest, game, out):
 
 def item(slug, source, shots, review, dest):
     info = read(source/'result.json')
+    width,depth = read(source/'inputs.json').get('extent_m',[500,500])
     base = read(source/'base-info.json')
     poses = read(shots/'capture.json')
     checks = read(source/'audit.json')
@@ -64,7 +65,7 @@ def item(slug, source, shots, review, dest):
     movement = (f'自动实走到 {escape(walk["door"])}，{walk["ticks"]} 次移动更新。'
                 if walk and walk.get('ok') else '没有自动实走记录。')
     html = [f'<section id="{slug}"><h2><small>{slug[:2].upper()}</small>　{name}</h2>',
-            f'<p>源数据有 {base["footprints"]} 个建筑轮廓，其中 {base["estimated"]} 个采用估算。'
+            f'<p>选区 {int(width)} × {int(depth)} 米。源数据有 {base["footprints"]} 个建筑轮廓，其中 {base["estimated"]} 个采用估算。'
             f'　{checks["clear_entries"]} 个入口净空通过。{movement}</p>',
             f'<p>出生点 ({sx}, {sz})　·　街景取景点 ({int(x)}, {int(z)})　·　抽查入口 ({dx}, {dz})</p><article>']
     for i, image in enumerate(poses['images']):
@@ -109,7 +110,7 @@ def deliver(args, slugs):
         page = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
                 '<title>现实街区 · 试玩与离屏实拍</title>'
-                f'<style>{STYLE}</style><main><small>MW-GAME　 /　500 × 500 米</small>'
+                f'<style>{STYLE}</style><main><small>MW-GAME　 /　街区工坊</small>'
                 f'<h1>现实街区 · {len(rows)} 份独立存档</h1>'
                 '<p>Windows 下双击 Play-Districts.cmd 进入单人游戏。坐标按 X、Z 标注。点击图片查看离屏原图。</p>'
                 '<p>本地制作样板。楼高、室内、桥梁和街道设施含推定或原创设计。高处可见有限边界。'

@@ -11,6 +11,7 @@ from ..regions.height_evidence import corrections
 
 KINDS = {'有记录的高度':'documented','实测':'measured','估算':'estimate'}
 METHODS = {'reserved':'精修预留','render_height':'地图图层','footprint_width':'轮廓估算',
+           'context_height':'周边估算','supplemental_override':'补充资料',
            'neighbor':'邻域估算','floor_count':'层数换算','manual_estimate':'人工估算',
            'measured':'实测','documented_height':'资料校正'}
 
@@ -34,6 +35,7 @@ def override(file, row, value, kind, reference, original):
 
 
 def edit(app):
+    from . import plot_map
     review = app.review
     rows = read(review.data/'height-report.json')['buildings']
     path = review.args.heights
@@ -55,10 +57,14 @@ def edit(app):
         table.heading(key,text=key)
         table.column(key,width=width,anchor='center')
     by_id = {r['id']:r for r in rows}
-    for r in sorted(rows,key=lambda r:r['confidence'] != 'low'):
+    for r in sorted(rows,key=lambda r:(r['method']!='footprint_width',r['confidence']!='low')):
         key = r['id']
+        method = METHODS.get(r['method'],r['method'])
+        if r['method'] == 'supplemental_override':
+            method = {'manual_estimate':'栅格估算','floor_count':'外部层数换算'}.get(
+                r['supplemental_method'],'外部资料')
         table.insert('','end',iid=key,values=(key,' / '.join(map(str,r['center'])),r['height_m'] or '—',
-                     METHODS.get(r['method'],r['method']),'已修改' if key in original else ''))
+                     method,'已修改' if key in original else ''))
     ttk.Label(pane,text='选择轮廓，填写米数与来源。保存后重新生成和实走，旧存档保持不变。').grid(
         row=1,column=0,columnspan=5,sticky='w',pady=10)
     height, kind, reference = StringVar(win), StringVar(win,'估算'), StringVar(win)
@@ -93,8 +99,19 @@ def edit(app):
         app.build()
 
     table.bind('<<TreeviewSelect>>',load_row)
+    detail = StringVar(win)
+    def explain(*_):
+        if table.selection():
+            row = by_id[table.selection()[0]]
+            reference = row.get('evidence',{}).get('reference','')
+            confidence = {'low':'低','medium':'中','high':'高',None:'预留'}[row['confidence']]
+            reason = plot_map.REASONS.get(row.get('context_status'),'')
+            detail.set(f'可信度 {confidence}　{reference or reason}')
+    table.bind('<<TreeviewSelect>>',explain,add='+')
+    ttk.Label(pane,textvariable=detail,wraplength=620).grid(row=4,column=0,columnspan=5,sticky='w')
     ttk.Button(pane,text='恢复原值',command=lambda: save(True)).grid(row=2,column=3)
     ttk.Button(pane,text='保存并重建',command=save).grid(row=2,column=4)
     ttk.Button(pane,text='查看底图与来源文件',command=lambda:os.startfile(review.data)).grid(
         row=3,column=0,columnspan=3,pady=(10,0),sticky='w')
+    plot_map.attach(pane,table,by_id,review.data/'final.png')
     win.grab_set()

@@ -42,7 +42,11 @@ def layout(app):
     left = tk.Frame(body,bg='white',padx=18,pady=16,width=305)
     left.pack(side='left',fill='y',padx=(0,15))
     left.pack_propagate(False)
-    label(left,'01   选择地点',12,bold=True).pack(fill='x',pady=(0,10))
+    site = tk.Frame(left,bg='white')
+    site.pack(fill='x',pady=(0,8))
+    label(site,'01   选择地点',12,bold=True).pack(side='left')
+    app.pick = button(site,'地图选区',app.pick_on_map,True)
+    app.pick.pack(side='right')
     app.place = ttk.Combobox(left,state='readonly',values=app.names,height=16)
     app.place.pack(fill='x',ipady=3)
     app.place.current(0)
@@ -55,7 +59,9 @@ def layout(app):
         field = ttk.Entry(row,width=16)
         field.pack(fill='x',expand=True,ipady=3)
         app.params.append(field)
-    label(left,'500 × 500 米  ·  每格约 1 米',9,MUTED).pack(fill='x',pady=(10,7))
+        field.bind('<KeyRelease>',app.redraw)
+    app.size_label = label(left,'500 × 500 米  ·  每格约 1 米',9,MUTED)
+    app.size_label.pack(fill='x',pady=(10,7))
     app.network = tk.BooleanVar()
     app.download = tk.Checkbutton(left,text='允许下载缺少的地图图块',anchor='w',
                                   bg='white',variable=app.network,fg=INK)
@@ -98,6 +104,7 @@ def layout(app):
     app.preview = tk.Canvas(right,bg='#122922',bd=0,highlightthickness=0)
     app.preview.pack(fill='both',expand=True,pady=(0,10))
     app.preview.bind('<Configure>',app.redraw)
+    app.preview.bind('<Map>',app.redraw)
     app.preview.bind('<Button-1>',app.enlarge)
 
 
@@ -115,7 +122,7 @@ def draw(canvas, image, caption):
         for s in (0,11,22):
             canvas.create_polygon(cx-46,cy+s,cx,cy+s-22,cx+46,cy+s,cx,cy+s+22,
                                   fill='#22664f' if s == 0 else '',outline='#7de4bb',width=2)
-        canvas.create_text(cx,cy+84,text='生成后在这里复核三张离屏原图',fill='#c8e6db',font=(FONT,11))
+        canvas.create_text(cx,cy+84,text='点击打开地图，拖动框选街区',fill='#c8e6db',font=(FONT,11))
         return
     canvas.photo = ImageTk.PhotoImage(ImageOps.contain(image,(w,h),Image.Resampling.LANCZOS))
     canvas.create_image(w/2,h/2,image=canvas.photo)
