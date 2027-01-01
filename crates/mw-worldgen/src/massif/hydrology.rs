@@ -1,5 +1,5 @@
 //! 水系观测只在调用时复制一片流域。普通区块取样不分配观测数组。
-use super::{drainage, relief, Atlas, Coord};
+use super::{drainage, relief, Atlas, Column, Coord};
 
 /// 每格的定点单位数，大于 97 × 97 流网中最长无环路径。
 pub(super) const HEAD: Coord = 16_384;
@@ -72,11 +72,40 @@ impl Atlas {
 
     /// 按照存档选用的水系版本观察一列。
     pub fn probe(&self, x: Coord, z: Coord) -> HydroProbe {
+        self.profile(x, z).1
+    }
+
+    // 沿对角线的两段河槽在连续坐标相接，但投影成整格后可能只剩一个角相触。
+    // 只看未经补齐的直接邻居，避免递归、加载顺序依赖和横向扩张到流路之外。
+    pub(super) fn join_bend(&self, x: Coord, z: Coord, mut c: Column) -> Column {
+        let mut count = 0;
+        let mut surface = Coord::MAX;
+        for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (Some(a), Some(b)) = (x.checked_add(dx), z.checked_add(dz)) else {
+                continue;
+            };
+            let n = self.profile(a, b).0;
+            if let Some(level) = n.water.filter(|_| n.river) {
+                count += 1;
+                surface = surface.min(level);
+            }
+        }
+        if count >= 2 {
+            c.water = Some(surface.min(c.bed + 1));
+            c.bed = c.bed.min(surface - 1);
+            c.river = true;
+            c.snow = false;
+            c.soil = u8::from(!c.rock);
+        }
+        c
+    }
+
+    pub(super) fn profile(&self, x: Coord, z: Coord) -> (Column, HydroProbe) {
         let (key, local) = self.locate(x, z);
         let slot = self.region(key);
         let plan = slot.get().unwrap();
         let r = self.recipes[plan.recipe];
         let floor = relief::ocean(self.seed, x, z);
-        plan.sample(local, floor, self.sea, r, self.water_v1).1
+        plan.sample(local, floor, self.sea, r, self.water_v1)
     }
 }

@@ -250,12 +250,11 @@ impl Atlas {
 
     /// 采样世界列，独立于区块边长、视距和调用次序。
     pub fn column(&self, x: Coord, z: Coord) -> Column {
-        let (key, local) = self.locate(x, z);
-        let slot = self.region(key);
-        let plan = slot.get().unwrap();
-        let r = self.recipes[plan.recipe];
-        let floor = relief::ocean(self.seed, x, z);
-        plan.sample(local, floor, self.sea, r, self.water_v1).0
+        let (column, probe) = self.profile(x, z);
+        if self.water_v1 && column.water.is_none() && probe.channel.is_some() {
+            return self.join_bend(x, z, column);
+        }
+        column
     }
 
     /// 由近及远搜索原点附近的低地，返回脚下实心格上方的 [x, y, z]。

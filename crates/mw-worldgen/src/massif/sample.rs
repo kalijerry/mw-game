@@ -11,6 +11,7 @@ struct Terrain {
     bed: Coord,
     lake: Option<Coord>,
     mask: Coord,
+    bank: Coord,
     slope: Coord,
 }
 
@@ -50,10 +51,12 @@ impl Plan {
         let mut bed = 0;
         let mut lake = None;
         let mut mask = 0;
+        let mut bank = 0;
         let (mut lo, mut hi) = (Coord::MAX, Coord::MIN);
         for (i, w) in tri {
             let n = &self.nodes[i];
             lo = lo.min(n.bed);
+            bank = bank.max(n.bank);
             hi = hi.max(n.bed);
             bed += w * n.bed;
             // 同一三角形分别插值真实湖底和补水掩码。干岸不能贡献虚构的湖面。
@@ -71,6 +74,7 @@ impl Plan {
             bed: (bed + Q / 2).div_euclid(Q),
             lake,
             mask: (mask + Q / 2).div_euclid(Q),
+            bank,
             slope: (hi - lo) * CELLS as Coord * 100 / r.size,
         }
     }
@@ -165,8 +169,9 @@ impl Plan {
         let terrain = self.surface(grid, r, water_v1);
         let (flow, channel) = self.channels(grid, r, water_v1);
         out.floodway = flow > 0 || terrain.lake.is_some_and(|h| terrain.bed <= h + 2);
+        out.floodway |= terrain.bank > 0 && terrain.bed.abs_diff(terrain.bank) <= 2;
         let detail = self.detail(local, r, terrain.bed);
-        let shore = terrain.lake.unwrap_or(0);
+        let shore = terrain.lake.unwrap_or(terrain.bank);
         // 河心及湖盆内压掉毛刺，沿干岸平滑恢复，避免噪声凿穿溢流口。
         let grain = if water_v1 {
             let margin = terrain.bed - shore;

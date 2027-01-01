@@ -12,6 +12,7 @@ pub(super) struct Node {
     pub next: usize,
     pub rain: u32,
     pub grade: u16,
+    pub bank: Coord,
     ice: u32,
 }
 
@@ -112,6 +113,7 @@ pub(super) fn plan(heights: Vec<Coord>, r: Recipe) -> Vec<Node> {
             next: 0,
             rain: 0,
             grade: 0,
+            bank: 0,
             ice: 0,
         })
         .collect();
@@ -119,6 +121,23 @@ pub(super) fn plan(heights: Vec<Coord>, r: Recipe) -> Vec<Node> {
     if r.erosion != 0 {
         erode(&mut nodes, r);
         route(&mut nodes, r);
+    }
+    // 岸格也可能落在湖盆隔壁不含湿顶点的三角形中。把岸线参考水位扩到一圈陆地，
+    // 只供细节衰减使用，绝不把这层参考水位写成实体水或额外的土堤。
+    if r.rain > 0 {
+        for i in 0..nodes.len() {
+            let level = nodes[i].spill;
+            if level <= 0 || nodes[i].bed >= level {
+                continue;
+            }
+            for row in [i - SIDE, i, i + SIDE] {
+                for n in &mut nodes[row - 1..=row + 1] {
+                    if n.bed >= level {
+                        n.bank = n.bank.max(level);
+                    }
+                }
+            }
+        }
     }
     nodes
 }
