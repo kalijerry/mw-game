@@ -1,4 +1,7 @@
 //! 无核心下落体：把失去支撑或越出附着空间的方块簇搬进独立空间，交给物理刚体按惯性与重力运动。
+mod collapse;
+pub use collapse::{CollapseBody, CollapseImpact};
+
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, State};
 use crate::gather::Stop;

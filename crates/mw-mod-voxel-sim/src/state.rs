@@ -24,6 +24,7 @@ pub struct PhysicsState {
     pub(crate) fall_steps: u64,
     pub(crate) fluid: FluidQueue,
     pub(crate) fall: FallQueue,
+    pub(crate) structural: Option<Box<crate::structural::Structural>>,
     pub(crate) flood: Flood,
     pub(crate) leaves: LeafQueue,
     pub(crate) cave: CaveSimState,
@@ -112,6 +113,7 @@ impl PhysicsState {
     /// 只认取之不尽且成片的水体，桶里倒出的小水池不算。水面高于 `ceiling`（海平面）
     /// 的高处湖泊只灌到 `ceiling`，免得顺着山坡一直漫下去。灌水从低处往高处，每步限量。
     pub fn flood_after_blast(&mut self, view: &dyn PhysicsRead, removed: &[Pos], ceiling: Coord) {
+        self.structural_removed(removed.iter().copied());
         self.flood
             .seed(&Cells::new(view), removed, ceiling, self.fluid_steps);
     }

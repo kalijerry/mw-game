@@ -21,6 +21,7 @@ mod page;
 mod rules;
 mod spoils;
 mod state;
+mod support;
 mod wave;
 
 #[cfg(test)]
@@ -33,6 +34,7 @@ pub use entity::{Exposure, Hit};
 pub use rules::Rules;
 pub use spoils::Spoils;
 pub use state::{BlastState, Blown};
+pub use support::commit_removals;
 
 /// 方块世界坐标。
 pub type Pos = [mw_runtime::Coord; 3];
