@@ -1,10 +1,10 @@
 //! 画质与镜头子页的点击、绘制和说明文字。
 
-use super::layout::{label, Geometry};
+use super::layout::Geometry;
 use super::picture::{lock_key, note_key};
 use super::picture_cells::name;
-use super::picture_effective::value_text;
 use super::picture_grade::wheel;
+pub(super) use super::picture_status::{field_title, reset_notice};
 use super::picture_values::{choices, knob_value, range};
 use super::sections::EffectBadge;
 use super::*;
@@ -17,25 +17,28 @@ use crate::widgets::{
     ButtonState, ButtonVariant, SegmentedState,
 };
 
-/// 设置项标题；画质有单项改动时在档位后标出「自定义」。
-pub(super) fn field_title(f: Field, s: &Settings) -> String {
-    if f == Field::Shaders && !s.custom_items().is_empty() {
-        return tr_args("picture.custom_title", &[("name", &label(f))]);
+pub(super) fn value_text(pic: Pic, s: &Settings) -> String {
+    if let Some((labels, sel)) = choices(pic, s) {
+        return tr(labels[sel]);
     }
-    label(f)
-}
-
-/// 重新选档前列出会被重置的项。
-pub(super) fn reset_notice(s: &Settings) -> String {
-    let items: Vec<String> = s
-        .custom_items()
-        .into_iter()
-        .map(|i| tr(&format!("picture.name.{}", name(Pic::Item(i)))))
-        .collect();
-    tr_args(
-        "picture.reset_notice",
-        &[("items", &items.join(&tr("picture.list_sep")))],
-    )
+    let Pic::Knob(k) = pic else {
+        return String::new();
+    };
+    let v = knob_value(k, s);
+    match k {
+        Knob::Exposure => format!("{v:+.2} EV"),
+        Knob::Focus if v <= 0.0 => tr("settings.val.auto"),
+        Knob::Focus => tr_args("picture.val.blocks", &[("count", &v.to_string())]),
+        Knob::Camera(c) => super::picture_camera::value_text(c, s),
+        Knob::Clouds(l) => super::picture_clouds::value_text(l, s),
+        Knob::Grade(g) => g.format(v),
+        Knob::Look(l) => super::picture_look::value_text(l, s),
+        Knob::Materials(l) => super::picture_materials::value_text(l, s),
+        Knob::Tape(t) => super::picture_analog::value_text(t, s),
+        Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
+        Knob::Sky(k) => k.text(v),
+        _ => format!("{}%", (v * 100.0).round()),
+    }
 }
 
 fn is_button(pic: Pic) -> bool {
@@ -264,7 +267,7 @@ impl SettingsPage {
         s: &Settings,
     ) -> (String, Option<EffectBadge>, bool) {
         let desc = tr(&format!("picture.desc.{}", name(pic)));
-        let desc = picture_effective::description(&self.picture, pic, s, desc);
+        let desc = picture_status::description(&self.picture, pic, s, desc);
         let lock = lock_key(&self.picture, pic, s);
         let status = match lock {
             Some(key) => tr(key),

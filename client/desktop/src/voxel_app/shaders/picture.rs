@@ -152,6 +152,7 @@ fn sync_cube_lut(gpu: &mut Renderer, path: &str) {
     let trimmed = path.trim();
     if trimmed.is_empty() {
         gpu.set_cube_lut(None);
+        let _ = gpu.set_photo_histogram(false);
         return;
     }
     let loaded = std::fs::metadata(trimmed)
@@ -172,6 +173,7 @@ fn sync_cube_lut(gpu: &mut Renderer, path: &str) {
         }
         Err(err) => {
             gpu.set_cube_lut(None);
+            let _ = gpu.set_photo_histogram(false);
             eprintln!("3D LUT 加载失败，已回退为单位表：{err}");
         }
     }
@@ -278,9 +280,9 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
 
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
-    let _ = gpu.set_photo_histogram(false);
     materials::sync(gpu, None);
     gpu.set_cube_lut(None);
+    let _ = gpu.set_photo_histogram(false);
     sky::apply(gpu, Default::default());
     gpu.set_tape(Default::default());
     gpu.set_lens_settings(Default::default());
