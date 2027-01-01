@@ -43,7 +43,10 @@ pub enum Port {
 
 /// 方块名对应的搬运种类；不能对接返回 `None`。
 pub fn port(name: &str) -> Option<Port> {
-    if matches!(name, "base:furnace" | "base:blast_furnace" | "base:smoker") {
+    // 烧着的炉子换成了发光方块名，仍是同一台熔炉。
+    if matches!(name, "base:furnace" | "base:blast_furnace" | "base:smoker")
+        || crate::furnace_kind::FurnaceKind::is_lit_block(name)
+    {
         Some(Port::Furnace)
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)

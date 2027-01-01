@@ -9,8 +9,8 @@ const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 const APPEARANCE_ONLY: [&str; 2] = ["base:plate_casing", "base:plate_brick"];
 
 /// 明确配置为破坏无掉落的方块（与 `mw_sandbox::mapping::NO_DROP_BLOCKS` 一致）：
-/// 雪层拆掉不白送雪块，终境圣所的护盾晶柱击碎后直接消散，活塞臂不单独掉落物品。
-const NO_DROP: [&str; 8] = [
+/// 雪层拆掉不白送雪块，切过的蛋糕整块消失，终境圣所的护盾晶柱击碎后直接消散，活塞臂不单独掉落物品。
+const NO_DROP: [&str; 14] = [
     "base:snow_layer",
     "base:sanctum_crystal",
     "base:piston_head",
@@ -19,6 +19,13 @@ const NO_DROP: [&str; 8] = [
     "base:piston_head:west",
     "base:piston_head:up",
     "base:piston_head:down",
+    // 切过的蛋糕不能收回。
+    "base:cake_b1",
+    "base:cake_b2",
+    "base:cake_b3",
+    "base:cake_b4",
+    "base:cake_b5",
+    "base:cake_b6",
 ];
 
 /// 农耕玩法包的耕地、作物阶段与野生植物通过 `FarmPack::on_break_block` 动态结算掉落。
@@ -31,6 +38,35 @@ const FARM_DYNAMIC_DROPS: [&str; 6] = [
     "base:crop_wheat_s3",
     "base:crop_wheat_s4",
 ];
+
+/// 野生植物掉什么以服务端的规则表（`hand_use/base_farming/specs.rs`）为准，和同名物品无关：
+/// `(方块, 掉落物品与件数)`，下面逐个实挖核对。
+const PLANT_DROPS: [(&str, Option<(&str, u32)>); 6] = [
+    ("base:cave_moss", Some(("moss_block", 1))),
+    ("base:glow_mushroom", None),
+    ("base:cave_crystal", None),
+    ("base:glow_berry_vine", None),
+    ("base:glow_berry_vine_lit", Some(("glow_berry", 1))),
+    ("base:trunk_fungus_large", Some(("trunk_fungus", 2))),
+];
+
+#[test]
+fn digging_wild_plants_follows_the_server_table() {
+    for (block, want) in PLANT_DROPS {
+        let mut w = world(2026);
+        let b = &mut w.bench;
+        b.set([2, 0, 0], block).unwrap();
+        b.aim([2.05, 0.5, 0.5]);
+        b.dig([2, 0, 0]).unwrap();
+        b.beats(3).unwrap();
+        let got: Vec<_> = b.game.loose_items().map(|d| (d.item, d.count)).collect();
+        let want: Vec<_> = want
+            .into_iter()
+            .map(|(item, n)| (b.items.id(item).unwrap().0, n))
+            .collect();
+        assert_eq!(got, want, "{block}");
+    }
+}
 
 #[test]
 fn every_breakable_block_drops_an_item() {
@@ -48,6 +84,7 @@ fn every_breakable_block_drops_an_item() {
             || APPEARANCE_ONLY.contains(&def.name.as_str())
             || NO_DROP.contains(&def.name.as_str())
             || FARM_DYNAMIC_DROPS.contains(&def.name.as_str())
+            || PLANT_DROPS.iter().any(|(b, _)| *b == def.name)
         {
             continue;
         }

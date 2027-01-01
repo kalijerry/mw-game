@@ -39,8 +39,7 @@ fn a_second_slab_fills_the_cell_and_breaking_returns_both() {
     };
     assert_eq!(item, b.items.id("plank_slab").unwrap().0);
     assert_eq!(count, 2);
-    assert_eq!((pos[0], pos[2]), (cell.x as f64 + 0.5, cell.z as f64 + 0.5));
-    assert!((pos[1] - (cell.y as f64 + 0.5)).abs() < 0.15);
+    crate::survival::mining_actions::popped_from(pos, cell);
     b.beats_until("收回背包", 100, |b| {
         b.count("plank_slab") == 3 && b.game.loose_items().count() == 0
     })
