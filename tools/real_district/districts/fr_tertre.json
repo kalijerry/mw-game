@@ -1,0 +1,26 @@
+{
+  "center": [
+    48.8865,
+    2.3408
+  ],
+  "elevated": false,
+  "files": [
+    {
+      "file": "14-8298-5634.pbf",
+      "sha256": "ec189858f953ca409307790d9dbf2c1b9d1498c089db1a030d7e495f0d07c01b",
+      "size": 802706,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8298/5634.pbf"
+    },
+    {
+      "file": "13-4149-2817.png",
+      "sha256": "011c852e85d005b8820038ed18970dd6d8dfeacaf27162a6968c0beb7ea98c62",
+      "size": 95372,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4149/2817.png"
+    }
+  ],
+  "gain": 0.63,
+  "name": "巴黎小丘广场",
+  "reserve": {},
+  "schema": 1,
+  "slug": "fr_tertre"
+}
