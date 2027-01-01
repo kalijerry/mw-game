@@ -38,13 +38,12 @@ fn buried(clip: vec4<f32>) -> bool {
 }
 
 @fragment fn stained_fs(i: Stain) -> Stained {
-    let medium = medium_of(i.tile);
-    if medium == 0u { discard; }
-    let glass = is_glass(i.tile);
+    let m = medium_of(i.tile);
+    if m.w < 0. { discard; }
+    let glass = m.w == 0.;
     // 边框投的是实影，在阴影图里。
     if glass && is_frame(i.uv, i.tile) { discard; }
     if buried(i.clip) { discard; }
-    let m = media.items[medium];
     // 冰里散开的光大半还是往下走，只算丢掉三成。
     let lost = select((m.rgb + 0.3 * m.w) * ICE_STAIN, m.rgb * GLASS_STAIN, glass);
     return Stained(vec4(exp(-lost), i.clip.z), vec4(i.clip.z, 0., 0., 1.));

@@ -23,7 +23,7 @@ impl VoxelRenderer {
         let mut bound: Vec<_> = [
             (0, self.origins.buffer()),
             (PLACE_BINDING, &self.spaces.rest),
-            (MEDIA_BINDING, &stained.table),
+            (MEDIA_BINDING, self.surfaces.media(device)),
         ]
         .map(|(binding, buffer)| BindGroupEntry {
             binding,
@@ -43,11 +43,6 @@ impl VoxelRenderer {
             kept.unwrap_or_else(|| [(); MAPS as usize].map(|()| map(device))),
             group,
         ));
-        let table = media::Table {
-            liquids: self.water.liquids.0,
-            items: self.surfaces.media(),
-        };
-        self.queue.write_buffer(&stained.table, 0, bytes_of(&table));
         if fresh {
             stained.shown = storage(device, EDGE * EDGE);
             lamps.rebind(device, &self.layouts.lamps.maps);
