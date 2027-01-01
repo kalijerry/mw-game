@@ -1,31 +1,12 @@
 //! 使用桌面端真实的后台取样、页表复用和磁盘缓存。测试中不建立图形设备或实体区块。
 
-#[path = "../src/far_view/cache.rs"]
-mod cache;
-#[path = "../src/far_view/cache_codec.rs"]
-mod cache_codec;
-#[path = "../src/far_view/cache_disk.rs"]
-mod cache_disk;
-#[path = "../src/far_view/stream.rs"]
-mod stream;
-#[path = "../src/far_view/tiles.rs"]
-mod tiles;
-
+use super::{cache, cache_disk, stream, tiles};
 use mw_horizon::{orbit::View, Cell};
 use mw_network::authority::datapack::discover;
 use mw_play::FarTerrain;
 use mw_world::Coord;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-
-// 仅替换用户存储根目录。
-mod storage {
-    use std::path::PathBuf;
-    pub(super) static ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
-    pub(crate) fn directory() -> Result<PathBuf, String> {
-        Ok(ROOT.get().unwrap().clone())
-    }
-}
 
 fn terrain(delta: Coord) -> Arc<FarTerrain> {
     let root = tempfile::tempdir().unwrap();
@@ -37,10 +18,9 @@ fn terrain(delta: Coord) -> Arc<FarTerrain> {
 #[test]
 fn switching_profiles_does_not_reuse_previous_sea_floor() {
     let root = tempfile::tempdir().unwrap();
-    storage::ROOT.set(root.path().to_owned()).unwrap();
     let read = |far: &FarTerrain, miss: bool| {
         let key = cache_disk::Key::new((42, 1, false), 99).with_definition(far.definition_digest());
-        let mut cells = cache::Cache::open(key).unwrap();
+        let mut cells = cache::Cache::new(root.path().to_owned(), key);
         assert!(cells.recenter([-2048, -2048], || false));
         let rebuilt = std::cell::Cell::new(false);
         let cell = cells.sample(-1638, 2, || {

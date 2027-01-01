@@ -15,6 +15,8 @@ mod cache_disk;
 #[cfg(test)]
 mod cache_tests;
 mod city;
+#[cfg(test)]
+mod continent_flight;
 
 type Request = ([Coord; 2], Weak<()>, Option<cache_disk::Key>);
 
