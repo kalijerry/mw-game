@@ -67,6 +67,7 @@ impl Sub {
             Self::Camera => super::picture_camera::CAMERA_CELLS,
             Self::Look => super::picture_look::LOOK_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
+            Self::Sky => super::picture_sky::CELLS,
         }
     }
 }
@@ -92,6 +93,7 @@ impl Pic {
             Self::Knob(Knob::Style) => Some("picture.group.lens"),
             Self::Knob(Knob::Depth) => Some("picture.group.depth"),
             Self::Knob(Knob::Optics(LensItem::Flare)) => Some("picture.group.optics"),
+            Self::Knob(Knob::Sky(k)) => k.header(),
             _ => None,
         }
     }
@@ -109,6 +111,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Camera) => "open_camera",
         Pic::Open(Sub::Look) => "open_look",
         Pic::Open(Sub::Optics) => "open_optics",
+        Pic::Open(Sub::Sky) => "open_sky",
         Pic::Back => "back",
         Pic::Apply => "apply",
         Pic::Undo => "undo",
@@ -118,6 +121,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Camera) => "reset_camera",
         Pic::Reset(Group::Look) => "reset_look",
         Pic::Reset(Group::Optics) => "reset_optics",
+        Pic::Reset(Group::Sky) => "reset_sky",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
             QualityItem::CloudsFog => "clouds_fog",
@@ -151,6 +155,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
             Knob::Camera(c) => super::picture_camera::name(c),
             Knob::Look(l) => super::picture_look::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
+            Knob::Sky(k) => k.name(),
         },
     }
 }

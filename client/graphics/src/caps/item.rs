@@ -9,6 +9,7 @@ mod indirect_light;
 mod lamp_shadows;
 mod material_detail;
 mod shadows;
+mod sky;
 mod voxel_reflection;
 mod water;
 

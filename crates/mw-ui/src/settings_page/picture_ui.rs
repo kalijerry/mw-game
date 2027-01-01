@@ -30,6 +30,7 @@ fn value_text(pic: Pic, s: &Settings) -> String {
         Knob::Camera(c) => super::picture_camera::value_text(c, s),
         Knob::Look(l) => super::picture_look::value_text(l, s),
         Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
+        Knob::Sky(k) => k.text(v),
         _ => format!("{}%", (v * 100.0).round()),
     }
 }

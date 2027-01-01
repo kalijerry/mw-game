@@ -24,6 +24,7 @@ mod picture_cinema;
 mod picture_look;
 mod picture_optics;
 mod picture_run;
+mod picture_sky;
 mod picture_ui;
 mod picture_values;
 mod preview;

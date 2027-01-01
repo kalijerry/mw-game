@@ -42,7 +42,10 @@ impl VoxelRenderer {
                 self.pack.tier,
                 super::pack::Tier::Top | super::pack::Tier::Cinema
             ) && self.pack.is_builtin();
-            sky = self.heavens.update(queue, &sky, &self.environment, top);
+            let astro = self.astronomy();
+            sky = self
+                .heavens
+                .update(queue, &sky, &self.environment, top, astro);
         }
         self.environment.apply_to_sky(&mut sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];

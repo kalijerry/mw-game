@@ -230,6 +230,23 @@ pub(super) fn stage(gpu: &mut Renderer, settings: &Settings, tier: Tier, forced:
 pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Result<bool, String> {
     let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
+    if let Some((v, _)) = gpu.voxels() {
+        use mw_graphics::voxel::sky_astro::{Astronomy, Disc};
+        use mw_ui::settings::picture::SkyDisc;
+        let sky = settings.sky;
+        v.set_astronomy(Astronomy {
+            enabled: sky.enabled,
+            disc: match sky.disc {
+                SkyDisc::Square => Disc::Square,
+                SkyDisc::Round => Disc::Round,
+                SkyDisc::Apparent => Disc::Apparent,
+            },
+            stars: sky.stars,
+            twinkle: sky.twinkle,
+            galaxy: sky.galaxy,
+            twilight: sky.twilight,
+        });
+    }
     stage(gpu, settings, tier, forced);
     sync_cube_lut(gpu, &settings.look.lut_path);
     gpu.set_lens_settings(lens_settings(
@@ -246,6 +263,9 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
     gpu.set_cube_lut(None);
+    if let Some((v, _)) = gpu.voxels() {
+        v.set_astronomy(Default::default());
+    }
     gpu.set_lens_settings(Default::default());
 }
 

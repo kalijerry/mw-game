@@ -64,6 +64,7 @@ macro_rules! layered_with {
             "../shaders/top/relief.wgsl",
             "../shaders/top/relief_smooth.wgsl",
             "../shaders/top/daylight.wgsl",
+            "../shaders/top/astro_night.wgsl",
             "../shaders/top/sky.wgsl",
             "../shaders/top/clouds.wgsl",
             "../shaders/top/clouds_high.wgsl",

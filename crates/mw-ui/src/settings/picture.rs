@@ -12,6 +12,7 @@ mod optics_lens;
 mod pack;
 mod quality;
 pub mod sample;
+mod sky;
 
 pub use camera::{CameraPrefs, ExposureMode, MeterMode};
 pub use cinema::PictureAxis;
@@ -22,6 +23,7 @@ pub use optics_lens::{
 };
 pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
+pub use sky::{SkyDisc, SkyPrefs};
 
 use super::{Settings, ShaderTier};
 
@@ -38,6 +40,7 @@ pub struct PictureSnapshot {
     camera: CameraPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
+    sky: SkyPrefs,
 }
 
 impl Settings {
@@ -103,6 +106,7 @@ impl Settings {
             camera: self.camera.clone(),
             optics: self.optics.clone(),
             look: self.look.clone(),
+            sky: self.sky,
         }
     }
 
@@ -118,6 +122,7 @@ impl Settings {
         self.camera = saved.camera.clone();
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.sky = saved.sky;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

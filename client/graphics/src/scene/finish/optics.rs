@@ -6,9 +6,7 @@ use crate::{Frame, Renderer};
 use glam::Vec3;
 use mw_scene::voxel::sky::DayCycle;
 
-/// 日月圆面的半径，弧度，同 `voxel/heavens/block.rs`。
-const SUN_RADIUS: f32 = 0.013;
-const MOON_RADIUS: f32 = 0.018;
+use crate::voxel::sky_astro::Disc;
 
 impl Renderer {
     /// 这一帧的相机输入，以及太阳和月亮在画面上的样子。
@@ -45,6 +43,12 @@ impl Renderer {
         let clear = |light: Vec3, overcast: f32| light * (1. - overcast.clamp(0., 1.));
         let sun = day.map(|d| (d.sun.body.dir, clear(d.sun.body.light, d.overcast)));
         let moon = day.map(|d| (d.moon.body.dir, clear(d.moon.body.light, d.overcast)));
-        (inputs, [source(SUN_RADIUS, sun), source(MOON_RADIUS, moon)])
+        let [sun_radius, moon_radius] = self
+            .voxel
+            .as_ref()
+            .and_then(|v| v.astronomy())
+            .map_or(Disc::Round, |s| s.disc)
+            .radii();
+        (inputs, [source(sun_radius, sun), source(moon_radius, moon)])
     }
 }

@@ -20,6 +20,8 @@ pub enum Sub {
     Look,
     /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
     Optics,
+    /// 天文夜空。
+    Sky,
 }
 
 /// 分组还原的范围。
@@ -37,6 +39,8 @@ pub enum Group {
     Look,
     /// 全部光学镜头预设项。
     Optics,
+    /// 天文夜空。
+    Sky,
 }
 
 /// 镜头控件。
@@ -66,6 +70,8 @@ pub enum Knob {
     Look(super::picture_look::LookKnob),
     /// 光学镜头预设控件。
     OpticsLens(super::picture_optics::OpticsKnob),
+    /// 天文夜空控件。
+    Sky(super::picture_sky::SkyKnob),
 }
 
 /// 子页控件与入口。
@@ -177,6 +183,9 @@ fn lite_limit(i: QualityItem) -> QualityLevel {
 
 /// 能调但要说明的情况：选的级别超过了轻量画法的上限。
 pub(super) fn note_key(pic: Pic, s: &Settings) -> Option<&'static str> {
+    if let Pic::Knob(Knob::Sky(k)) = pic {
+        return k.note(s);
+    }
     let Pic::Item(i) = pic else {
         return None;
     };

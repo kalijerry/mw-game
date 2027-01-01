@@ -16,6 +16,7 @@ pub(super) const fn range(k: Knob) -> Option<(f32, f32, f32)> {
         Knob::Camera(c) => super::picture_camera::range(c),
         Knob::Look(l) => super::picture_look::range(l),
         Knob::OpticsLens(o) => super::picture_optics::range(o),
+        Knob::Sky(k) => k.range(),
     }
 }
 
@@ -33,6 +34,7 @@ pub(super) fn knob_value(k: Knob, s: &Settings) -> f32 {
         Knob::Camera(c) => super::picture_camera::knob_value(c, s),
         Knob::Look(l) => super::picture_look::knob_value(l, s),
         Knob::OpticsLens(o) => super::picture_optics::knob_value(o, s),
+        Knob::Sky(k) => k.value(&s.sky),
         Knob::Style | Knob::Quality | Knob::Depth => 0.0,
     }
 }
@@ -52,6 +54,7 @@ pub(super) fn set_knob(k: Knob, v: f32, s: &mut Settings) {
         Knob::Camera(c) => super::picture_camera::set_knob(c, v, s),
         Knob::Look(l) => super::picture_look::set_knob(l, v, s),
         Knob::OpticsLens(o) => super::picture_optics::set_knob(o, v, s),
+        Knob::Sky(k) => k.set(v, &mut s.sky),
         Knob::Style | Knob::Quality | Knob::Depth => {}
     }
 }
@@ -119,6 +122,7 @@ pub(super) fn choices(pic: Pic, s: &Settings) -> Option<(&'static [&'static str]
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::choices(c, s),
         Pic::Knob(Knob::Look(l)) => super::picture_look::choices(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choices(o, s),
+        Pic::Knob(Knob::Sky(k)) => k.choices(&s.sky),
         _ => None,
     }
 }
@@ -132,6 +136,7 @@ pub(super) fn choose(pic: Pic, n: usize, s: &mut Settings) {
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::choose(c, n, s),
         Pic::Knob(Knob::Look(l)) => super::picture_look::choose(l, n, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choose(o, n, s),
+        Pic::Knob(Knob::Sky(k)) => k.choose(n, &mut s.sky),
         _ => {}
     }
 }
@@ -153,5 +158,6 @@ pub(super) fn reset(group: Group, s: &mut Settings) {
         Group::Camera => super::picture_camera::reset(s),
         Group::Look => super::picture_look::reset(s),
         Group::Optics => super::picture_optics::reset(s),
+        Group::Sky => s.sky = Default::default(),
     }
 }
