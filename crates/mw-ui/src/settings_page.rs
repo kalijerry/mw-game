@@ -24,9 +24,10 @@ mod picture_camera;
 mod picture_cells;
 mod picture_cinema;
 mod picture_clouds;
-mod picture_glass;
 mod picture_grade;
 mod picture_look;
+// 物理材质与透明体共用同一个子页。
+mod picture_glass;
 mod picture_materials;
 mod picture_optics;
 mod picture_range;

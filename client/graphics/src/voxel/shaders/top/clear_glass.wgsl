@@ -67,21 +67,28 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     // 正对着玻璃时反光最弱，也正是照得见自己的时候，不按反光强弱省掉。
     if nearest { mirrored = with_self(mirrored, i.near + n * 0.02, r, echo); }
 
-    let left = tinted * (1. - shine);
+    var left = tinted * (1. - shine);
     var add = mirrored * shine;
+    // 只挪动透射背景，表面高光仍按当前像素叠加。
+    if nearest && optics.x > 0.5 && far < 80. && shine < 0.995 && path >= 0.001 {
+        let leave = i.near + bent * path;
+        let keep = smoothstep(0.05, 0.4, c) * (1. - smoothstep(45., 80., far));
+        var moved: vec3<f32>;
+        if full {
+            moved = solid_view(i, leave, exit_ray.dir, floor_at, 0., keep);
+        } else {
+            let beyond = clamp((floor_at - leave_at) * stretch, 0., 400.);
+            moved = through_ice(i, leave, beyond, dir, 0., keep);
+        }
+        let corrected = shifted_slab(i, Slab(add, left), moved);
+        add = corrected.add;
+        left = corrected.left;
+    }
     // 高光是一格格的反光，跟着天色走，叠在后面的东西上，不挡住它。远得一个像素盖住几格时淡掉。
     let px = max(length(uv_x), length(uv_y)) * 16.;
     let glint = tile_grad(i.uv, i.tile, uv_x, uv_y) * (1. - smoothstep(0.8, 2.5, px));
     // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
     add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
     add += min(light.sun * glare, vec3(20.));
-    let s = Slab(add, left);
-    if !nearest || optics.x < 0.5 || far >= 80. || shine >= 0.995 || path < 0.001 { return s; }
-    let leave = i.near + bent * path;
-    let keep = smoothstep(0.05, 0.4, c) * (1. - smoothstep(45., 80., far));
-    if full {
-        return shifted_slab(i, s, solid_view(i, leave, exit_ray.dir, floor_at, 0., keep));
-    }
-    let beyond = clamp((floor_at - leave_at) * stretch, 0., 400.);
-    return shifted_slab(i, s, through_ice(i, leave, beyond, dir, 0., keep));
+    return Slab(add, left);
 }
