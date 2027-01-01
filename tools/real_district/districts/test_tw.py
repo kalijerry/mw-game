@@ -52,7 +52,8 @@ class TaipeiTests(TestCase):
         self.assertEqual(colors, {"red", "orange", "yellow", "green", "blue", "purple"})
         self.assertEqual(self.world.get(x0 + 1, 60, z0), "pavement")
         self.assertEqual(self.world.get(x0, 61, z0), "air")
-        self.assertEqual(set(views), {"street", "arcade", "above"})
+        self.assertEqual(set(views), {"street", "arcade", "night", "above"})
+        self.assertEqual(views["night"], views["arcade"])
         self.assertGreater(views["above"][1], views["street"][1])
 
     def test_historic_hall_refinishes_existing_wall_and_leaves_windows(self):

@@ -146,8 +146,10 @@ def polish(world, doors, data):
     _hall_trim(world, data, protected)
     x, z = 185, 155
     roof = max((world.ground(a, b) for a, b in world.surface if _near((a, b), (x, z), 22)), default=50)
+    arcade = _street_view(world, (161, 0), (137, -61))
     return {
         "street": _street_view(world, (190, 104), (168, 30)),
-        "arcade": _street_view(world, (161, 0), (137, -61)),
+        "arcade": arcade,
+        "night": arcade,
         "above": (x + 0.5, roof + 76, z + 0.5, _yaw((x, z), (95, 25)), -43),
     }
