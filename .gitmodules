@@ -1,0 +1,3 @@
+[submodule "renderer"]
+	path = client/native/renderer
+	url = ../../BeyondtheApex/Stereo-Studio-sha256.git
