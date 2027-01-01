@@ -1,0 +1,2 @@
+settings.field.lamp_ray_query = 硬件灯光遮挡（实验）
+settings.desc.lamp_ray_query = 重启后生效。需要支持光追的 Vulkan 显卡、内置高档或更高光影，且开启灯影、关闭体素范围。
