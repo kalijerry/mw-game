@@ -25,7 +25,7 @@ pub(crate) fn open_device(
     method: Method,
     compat: bool,
 ) -> Result<(Device, Queue, Source), RequestDeviceError> {
-    if !std::env::var_os("MW_LAMP_RAY_QUERY").is_some_and(|v| v == "1") {
+    if std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "1") {
         return upscale::open_device(adapter, base, method);
     }
     let info = adapter.get_info();
