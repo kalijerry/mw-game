@@ -5,7 +5,7 @@ use mw_graphics::{camera_opt, caps, lens, optics, optics::Optics, DepthBlur, Ren
 use mw_ui::settings::picture::{
     preset_level, CameraPrefs, DepthMode, ExposureMode, FisheyeCrop, FisheyeKind, HdrMode,
     LensCoating, LookPrefs, MeterMode, OpticalLensPrefs, QualityItem, QualityLevel, ShownLens,
-    WarpRecon,
+    ShutterMode, WarpRecon,
 };
 use mw_ui::settings::Settings;
 
@@ -205,6 +205,11 @@ fn lens_settings(
         DepthMode::Photo => DepthBlur::Photo,
     };
     lens::LensSettings {
+        shutter: match cam.integration {
+            ShutterMode::Off => lens::Shutter::Off,
+            ShutterMode::Motion => lens::Shutter::Motion,
+            ShutterMode::Long => lens::Shutter::Long,
+        },
         basic: lens::Basic {
             metering: lens::Metering::Auto,
             exposure: p.exposure_compensation,
@@ -247,10 +252,12 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     let voxels = gpu.voxels().map(|(v, _)| (v.tier(), v.smoothed()));
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
     stage(gpu, settings, tier, forced);
+    let mut camera = settings.camera.clone();
+    camera.integration = settings.shown_shutter();
     sync_cube_lut(gpu, &settings.look.lut_path);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
-        &settings.camera,
+        &camera,
         &settings.shown_optics(),
         &settings.look,
         film,

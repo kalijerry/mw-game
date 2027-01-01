@@ -9,6 +9,7 @@ pub(crate) mod blur;
 pub(crate) mod grade;
 pub(crate) mod look;
 mod parts;
+pub(crate) mod shutter;
 pub(crate) mod warp;
 pub(crate) use parts::fill;
 use parts::layout;
@@ -46,6 +47,17 @@ pub struct Look {
     pub vignette: f32,
     /// 物理相机曝光三角、测光模式、直方图与滤镜。
     pub camera: crate::camera_opt::CameraExposure,
+}
+
+impl Look {
+    pub(crate) fn glow(strength: f32, enabled: bool) -> f32 {
+        let glow = if strength > 0. {
+            strength
+        } else {
+            f32::from(enabled)
+        };
+        glow * Self::default().bloom
+    }
 }
 
 impl Default for Look {
@@ -88,6 +100,7 @@ pub struct Post {
     adapted: bool,
     /// 这个世界测过光没有，曝光锁定时据此保持原值。
     measured: bool,
+    pub(crate) shutter: shutter::Integration,
     last_look: Look,
     last_gain: f32,
     saved_lut: Option<look::CubeLut>,
@@ -193,6 +206,7 @@ impl Post {
             glow: None,
             adapted: false,
             measured: false,
+            shutter: Default::default(),
             last_look: Look::default(),
             last_gain: 1.0,
             saved_lut: None,
@@ -242,6 +256,7 @@ impl Post {
         if self.adapted {
             init_exposure(queue, &self.exposure);
         }
+        self.shutter.reset();
         self.measured = false;
         self.reset();
     }

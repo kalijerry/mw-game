@@ -14,7 +14,7 @@ mod pack;
 mod quality;
 pub mod sample;
 
-pub use camera::{CameraPrefs, ExposureMode, MeterMode};
+pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
 pub use grade::GradePrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
