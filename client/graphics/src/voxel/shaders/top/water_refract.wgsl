@@ -16,7 +16,7 @@ const GRID_SPRIG = 1u << 27u;
 // 深度已经量到了；没加载、还没写进来的也这样给。
 fn wet_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
-    let slot = grid_slot(chunk);
+    let slot = grid_fine_slot(chunk, arrayLength(&wet_slots));
     if any(wet_slots[slot].chunk != chunk) || wet_slots[slot].mask.z != 0u { return ~0u; }
     let l = v & vec3<i32>(15);
     let cell = wet_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];

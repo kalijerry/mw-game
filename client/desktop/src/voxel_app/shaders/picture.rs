@@ -17,6 +17,7 @@ fn item(item: QualityItem) -> caps::Item {
         From::CloudsFog => To::CloudsFog,
         From::Water => To::Water,
         From::MaterialDetail => To::MaterialDetail,
+        From::VoxelRange => To::VoxelRange,
         From::VoxelReflection => To::VoxelReflection,
         From::LampShadows => To::LampShadows,
         From::IndirectLight => To::IndirectLight,
