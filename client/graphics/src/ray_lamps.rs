@@ -15,7 +15,7 @@ pub(crate) fn enabled(device: &Device) -> bool {
 }
 
 pub(crate) fn cube_mode() -> bool {
-    std::env::var_os("MW_LAMP_RAY_QUERY").is_some_and(|v| v == "cache")
+    std::env::var_os("MW_LAMP_RAY_QUERY").is_some_and(|v| v == "1" || v == "cache")
 }
 
 pub(crate) fn height_range(heights: impl IntoIterator<Item = f32>) -> Option<[f32; 2]> {
@@ -30,7 +30,7 @@ pub(crate) fn open_device(
     method: Method,
     compat: bool,
 ) -> Result<(Device, Queue, Source), RequestDeviceError> {
-    if std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "1" && v != "cache") {
+    if std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "1" && v != "cache" && v != "inline") {
         return upscale::open_device(adapter, base, method);
     }
     let info = adapter.get_info();

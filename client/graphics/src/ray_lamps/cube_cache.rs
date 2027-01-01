@@ -2,7 +2,7 @@
 use bytemuck::{Pod, Zeroable};
 use wgpu::*;
 
-const SIZE: u32 = 16;
+const SIZE: u32 = 32;
 const LIGHTS: usize = 4;
 
 #[repr(C)]

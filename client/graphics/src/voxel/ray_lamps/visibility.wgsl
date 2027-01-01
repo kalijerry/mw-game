@@ -21,7 +21,7 @@ fn lamp_solid_witness(start: vec3<f32>, d: vec3<f32>, reach: f32, lamp: vec3<i32
     let f = fract(p);
     if any(f <= vec3(0.02)) || any(f >= vec3(0.98)) { return false; }
     let v = base + vec3<i32>(floor(p));
-    if all(v == base + vec3<i32>(floor(o))) { return false; }
+    if all(v == base + vec3<i32>(floor(o + d * GRID_STEP_EPS))) { return false; }
     let chunk = v >> vec3<u32>(4u);
     let slot = grid_slot(chunk);
     if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].mask.w == 0u { return false; }

@@ -101,12 +101,14 @@ impl VoxelRenderer {
             .and_then(|(pipeline, layout)| {
                 let lamps = shadow.lamps.as_ref()?;
                 let heights = lamps.ray_heights?;
-                if layout.cube.is_some() && lamps.ray_lights.is_empty() {
-                    return None;
-                }
                 let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
                 let [x, y, z, _] = self.globals_now.eye_time;
                 let eye = glam::Vec3::new(x, y, z);
+                if let Some(cube) = &layout.cube
+                    && (lamps.ray_lights.is_empty() || !rays.worth_caching(eye, lamps.ray_lights) || !rays.prepare_cache(device, cube))
+                {
+                    return None;
+                }
                 let (group, submitted) =
                     rays.group(device, encoder, &layout.group, eye, heights)?;
                 let scene = group.clone();
@@ -114,9 +116,7 @@ impl VoxelRenderer {
                     t.mark(encoder, "lamp ray build");
                 }
                 let group = if let Some(layout) = &layout.cube {
-                    let cache = rays.lamp_cache.get_or_insert_with(|| {
-                        crate::ray_lamps::cube_cache::Cache::new(device, layout)
-                    });
+                    let cache = rays.lamp_cache.as_mut()?;
                     let recorded = cache.update(
                         &self.queue,
                         encoder,

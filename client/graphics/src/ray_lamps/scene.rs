@@ -47,6 +47,9 @@ impl Scene {
         key: GridKey,
         cells: &[u32; CELLS],
     ) {
+        if self.failed {
+            return;
+        }
         if let Some(old) = previous.filter(|old| *old != key) {
             self.remove(old);
         }
@@ -87,6 +90,14 @@ impl Scene {
         let centre = eye
             .to_array()
             .map(|v| (v.floor() as i32).div_euclid(2 * EDGE) * 2);
+        if self.centre != Some(centre) {
+            // 平移时释放离开近场的底层结构，保留仍在近场的区块。
+            for (key, chunk) in &mut self.chunks {
+                if key.iter().zip(centre).any(|(k, c)| k.abs_diff(c) > RADIUS as u32) {
+                    chunk.blas = None;
+                }
+            }
+        }
         if self.dirty || self.centre != Some(centre) {
             self.centre = Some(centre);
             self.dirty = false;
@@ -117,7 +128,7 @@ impl Scene {
                         self.chunks.get_mut(&key).expect("区块仍在场景内").blas = Some(mesh.blas);
                     }
                     if !self.reported {
-                        eprintln!("硬件灯光查询已进入场景打光");
+                        eprintln!("场景打光的硬件遮挡结构已提交");
                         self.reported = true;
                     }
                     self.group = Some(group);
@@ -125,12 +136,39 @@ impl Scene {
                 Ok(None) => self.group = None,
                 Err(error) => {
                     eprintln!("硬件灯光查询结构不可用，沿用体素步进（{error}）");
-                    self.failed = true;
-                    self.group = None;
+                    self.disable();
                 }
             }
         }
         self.group.as_ref().map(|group| (group, submitted))
+    }
+
+    fn disable(&mut self) {
+        self.failed = true;
+        self.group = None;
+        self.lamp_cache = None;
+        self.chunks.clear();
+    }
+
+    pub(crate) fn prepare_cache(
+        &mut self,
+        device: &Device,
+        layout: &super::cube_cache::Layout,
+    ) -> bool {
+        if self.failed {
+            return false;
+        }
+        if self.lamp_cache.is_none() {
+            match crate::guarded(device, || super::cube_cache::Cache::new(device, layout)) {
+                Ok(cache) => self.lamp_cache = Some(cache),
+                Err(error) => {
+                    eprintln!("硬件灯光方向缓存不可用，沿用体素步进（{error}）");
+                    self.disable();
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     fn active_chunks(&self, centre: GridKey) -> Vec<(GridKey, &Chunk)> {

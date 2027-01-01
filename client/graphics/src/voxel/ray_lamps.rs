@@ -70,24 +70,12 @@ impl Layout {
         output: Output,
     ) -> Result<RenderPipeline, String> {
         let source = clear::pipelines::source(device, &pack.source, false);
-        // 仅主画面的打光管线换遮挡入口。其他通道仍编译原来的 WGSL。
-        let needle = include_str!("shaders/top/lamp_visibility.wgsl").replace("\r\n", "\n");
-        if !source.contains(&needle) {
-            return Err("灯光查询入口与内置着色器不匹配".into());
-        }
-        let source = if self.cube.is_some() {
-            let cached = concat!(
-                include_str!("../ray_lamps/cube_mapping.wgsl"),
-                include_str!("ray_lamps/cache.wgsl")
-            );
-            source.replace(&needle, cached)
-        } else {
-            let inline = source.replace(&needle, include_str!("ray_lamps/visibility.wgsl"));
-            if !inline.contains("rayQueryInitialize(&query, lamp_boxes,") {
-                return Err("缺少内联硬件灯光查询".into());
-            }
-            format!("enable wgpu_ray_query;\n{inline}")
-        };
+        let source = install(
+            &source,
+            include_str!("shaders/top/lamp_visibility.wgsl"),
+            self.cube.is_some(),
+        )
+        .ok_or("灯光查询入口与内置着色器不匹配")?;
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("hardware lamp visibility"),
             source: ShaderSource::Wgsl(source.into()),
@@ -98,5 +86,47 @@ impl Layout {
             &self.pipeline,
             output,
         ))
+    }
+}
+
+// 前面按行拼接的着色器统一用 LF，检出时的模板也可能用 CRLF。
+// 只有一个明确的替换点才安装变体，避免静默编译回原来的体素入口。
+fn install(source: &str, template: &str, cache: bool) -> Option<String> {
+    let template = template.replace("\r\n", "\n");
+    let (before, after) = source.split_once(&template)?;
+    if after.contains(&template) {
+        return None;
+    }
+    if cache {
+        let cached = concat!(
+            include_str!("../ray_lamps/cube_mapping.wgsl"),
+            include_str!("ray_lamps/cache.wgsl")
+        );
+        Some(format!("{before}{cached}{after}"))
+    } else {
+        let inline = include_str!("ray_lamps/visibility.wgsl");
+        Some(format!("enable wgpu_ray_query;\n{before}{inline}{after}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::install;
+
+    #[test]
+    fn installs_only_at_a_unique_entry_with_either_checkout_line_ending() {
+        let lf = include_str!("shaders/top/lamp_visibility.wgsl").replace("\r\n", "\n");
+        for template in [lf.clone(), lf.replace('\n', "\r\n")] {
+            let source = format!("// start\n{lf}// end\n");
+            for cache in [false, true] {
+                let result = install(&source, &template, cache).unwrap();
+                assert_eq!(result.matches("fn lamp_visibility(").count(), 1);
+                assert_eq!(result.contains("rayQueryInitialize("), !cache);
+                assert_eq!(result.contains("textureLoad(lamp_cells,"), cache);
+                assert!(result.contains("// start\n") && result.ends_with("// end\n"));
+                assert!(install("", &template, cache).is_none());
+                assert!(install(&source.repeat(2), &template, cache).is_none());
+            }
+        }
     }
 }
