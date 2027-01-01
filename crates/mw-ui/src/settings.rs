@@ -14,6 +14,7 @@ mod fields;
 mod graphics_backend;
 mod io;
 mod light_grid;
+mod limits;
 mod live;
 mod map_info;
 mod map_marks;
@@ -35,6 +36,7 @@ pub use cover::GroundCover;
 pub use fields::{Field, FIELDS};
 pub use graphics_backend::GraphicsBackend;
 pub use light_grid::{LightField, LightGrid};
+pub use limits::{FPS_CAPS, HEAVY_VIEW_CHUNKS, MAX_THREADS, MAX_VIEW_CHUNKS};
 pub use live::FrameGenLive;
 pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
@@ -64,15 +66,6 @@ fn default_true() -> bool {
 fn default_one() -> u32 {
     1
 }
-
-/// 视距和细节距离的上限（区块）。
-pub const MAX_VIEW_CHUNKS: u32 = 64;
-/// 视距超过它时，设置页提示内存和加载代价。
-pub const HEAVY_VIEW_CHUNKS: u32 = 32;
-/// 配置里线程数的上限，只挡住明显写错的值。
-pub const MAX_THREADS: u32 = 1024;
-/// 帧率上限的档位，最后一档 0 表示不限。
-pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
