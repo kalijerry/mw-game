@@ -93,8 +93,15 @@ pub struct Definition {
     pub description: String,
     /// 海面世界坐标。
     pub sea: Coord,
+    /// 海岸与内陆共用的水平扭曲强度。零保持原坐标与旧快照的规范字节。
+    #[serde(default, skip_serializing_if = "unwarped")]
+    pub coast_warp: u32,
     /// 按定义顺序选择的大陆配方。
     pub recipes: Vec<Recipe>,
+}
+
+fn unwarped(value: &u32) -> bool {
+    *value == 0
 }
 
 impl Definition {

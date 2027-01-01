@@ -6,7 +6,10 @@ use mw_worldgen::{find_preset_spawn, landscape, Palette, WorldGen};
 
 fn world(seed: i64) -> WorldGen {
     let p = Palette::register(&mut Registry::new()).unwrap();
-    WorldGen::mountains(seed, p, &landscape::builtin()).unwrap()
+    let mut def = landscape::builtin();
+    // 冻结无扭曲的旧档样点。内置新布局另行检查。
+    def.coast_warp = 0;
+    WorldGen::mountains(seed, p, &def).unwrap()
 }
 
 fn block(wg: &WorldGen, x: Coord, y: Coord, z: Coord) -> BlockId {
@@ -104,6 +107,7 @@ fn lake_beds_do_not_grow_ore_outcrops() {
 #[test]
 fn a_pack_can_move_the_snow_line_change_soil_and_disable_plants() {
     let mut def = landscape::builtin();
+    def.coast_warp = 0;
     for r in &mut def.recipes {
         r.snow_line = 1600;
         r.surface = "base:gravel".into();

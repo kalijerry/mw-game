@@ -3,6 +3,7 @@
 //! 只在局部坐标中进行地貌运算。每个规划区外缘都沉入连续的全局海床，
 //! 因而相邻区可以独立预取、并发生成或丢弃后重建。
 
+mod coast;
 mod drainage;
 mod relief;
 mod sample;
@@ -85,6 +86,7 @@ pub struct Atlas {
     sea: Coord,
     span: Coord,
     offset: Coord,
+    warp: Option<coast::Warp>,
     total: u64,
     recipes: Arc<[Recipe]>,
     cache: Arc<RwLock<VecDeque<(Key, Slot)>>>,
@@ -122,6 +124,7 @@ impl Atlas {
             sea,
             span,
             offset: 0,
+            warp: None,
             total,
             recipes: recipes.into(),
             cache: Arc::default(),
@@ -131,7 +134,15 @@ impl Atlas {
         Ok(atlas)
     }
 
+    pub(crate) fn with_coast_warp(mut self, strength: u32) -> Self {
+        self.warp = (strength != 0).then(|| coast::Warp::new(self.seed, self.span, strength));
+        self
+    }
+
     fn locate(&self, x: Coord, z: Coord) -> (Key, Key) {
+        if let Some(warp) = &self.warp {
+            return warp.locate(x, z, self.offset, self.span);
+        }
         // 先拆分商和余数，再把原点移到山麓，避免对极端世界坐标直接加偏移。
         let split = |v: Coord, offset| {
             let r = v.rem_euclid(self.span) + offset;

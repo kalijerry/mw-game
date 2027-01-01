@@ -53,6 +53,8 @@ struct Preset {
     description: String,
     #[serde(default = "default_sea")]
     sea: Coord,
+    #[serde(default)]
+    coast_warp: u32,
     continents: Vec<Choice>,
 }
 
@@ -197,6 +199,7 @@ impl Catalog {
                     name: p.name,
                     description: p.description,
                     sea: p.sea,
+                    coast_warp: p.coast_warp,
                     recipes,
                 };
                 definition.validate()?;

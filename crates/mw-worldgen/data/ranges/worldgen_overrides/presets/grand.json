@@ -3,6 +3,7 @@
   "name": "山海大陆",
   "description": "翻越雪岭与石峰，沿河谷抵达冰川切开的深湾。",
   "sea": 62,
+  "coast_warp": 90,
   "continents": [
     {"id": "ranges:continents/crest", "weight": 4},
     {"id": "ranges:continents/inlet", "weight": 3},
