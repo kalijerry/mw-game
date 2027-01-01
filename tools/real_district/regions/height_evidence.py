@@ -14,8 +14,28 @@ def metres(value, upper=320):
 
 def footprint(plot):
     geometry = Polygon(plot['ring'], plot.get('holes', []))
-    digest = sha256(to_wkb(geometry.normalize(), byte_order=1)).hexdigest()
-    return geometry, digest
+    return geometry, geometry_digest(geometry)
+
+
+def geometry_digest(geometry):
+    return sha256(to_wkb(geometry.normalize(), byte_order=1)).hexdigest()
+
+
+def correction(row, fingerprint, key):
+    if not isinstance(row, dict) or row.get('footprint_sha256') != fingerprint:
+        raise ValueError(f'建筑高度校正轮廓缺失或已变化 {key}')
+    kind, reference = row.get('kind'), row.get('reference')
+    if kind not in ('measured', 'documented', 'estimate') or not (
+            isinstance(reference, str) and reference.strip()):
+        raise ValueError(f'建筑高度校正缺少有效来源 {key}')
+    height, floors = row.get('height_m'), row.get('floors')
+    if height is not None and not metres(height):
+        raise ValueError(f'建筑高度校正米数无效 {key}')
+    if floors is not None and (type(floors) is not int or not 1 <= floors <= 79):
+        raise ValueError(f'建筑高度校正层数无效 {key}')
+    if height is None and (floors is None or kind == 'measured'):
+        raise ValueError(f'建筑高度校正缺少数值或测量米数 {key}')
+    return dict(kind=kind, reference=reference, height_m=height, floors=floors)
 
 
 def corrections(manifest, fingerprints):
@@ -24,20 +44,7 @@ def corrections(manifest, fingerprints):
         raise ValueError('建筑高度校正须按轮廓编号登记')
     result = {}
     for key, row in rows.items():
-        if (key not in fingerprints or key in manifest.get('reserve', {})
-                or not isinstance(row, dict)
-                or row.get('footprint_sha256') != fingerprints[key]):
+        if key not in fingerprints or key in manifest.get('reserve', {}):
             raise ValueError(f'建筑高度校正轮廓缺失或已变化 {key}')
-        kind, reference = row.get('kind'), row.get('reference')
-        if kind not in ('measured', 'documented', 'estimate') or not (
-                isinstance(reference, str) and reference.strip()):
-            raise ValueError(f'建筑高度校正缺少有效来源 {key}')
-        height, floors = row.get('height_m'), row.get('floors')
-        if height is not None and not metres(height):
-            raise ValueError(f'建筑高度校正米数无效 {key}')
-        if floors is not None and (type(floors) is not int or not 1 <= floors <= 79):
-            raise ValueError(f'建筑高度校正层数无效 {key}')
-        if height is None and (floors is None or kind == 'measured'):
-            raise ValueError(f'建筑高度校正缺少数值或测量米数 {key}')
-        result[key] = dict(kind=kind, reference=reference, height_m=height, floors=floors)
+        result[key] = correction(row, fingerprints[key], key)
     return result

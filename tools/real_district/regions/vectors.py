@@ -13,6 +13,7 @@ from shapely.geometry import shape, box
 from shapely.ops import unary_union
 
 from .acquire import verify
+from .height_context_geometry import CONTEXT_HALO, district_window, height_context_for
 
 
 def parts(geom, kind):
@@ -63,11 +64,13 @@ def relief(images, cx, cy, scale):
     return smooth + minimum
 
 
-def extract(cache, center, manifest):
+def extract(cache, center, manifest, *, height_context=False):
     cx, cy = mercantile.xy(*center[::-1])
     scale = math.cos(math.radians(center[0]))
-    window = box(-250, -250, 250, 250)
+    window = district_window(manifest)
     buildings, images, roads, water, green = defaultdict(list), {}, [], [], []
+    halo = window.buffer(CONTEXT_HALO, join_style='mitre')
+    context_buildings, owned = defaultdict(list), []
     for tile, raw in verify(cache, center, manifest):
         if tile.z == 13:
             images[tile] = raw
@@ -78,12 +81,16 @@ def extract(cache, center, manifest):
         b = mercantile.xy_bounds(tile)
         x, z = (b.left-cx)*scale, (cy-b.top)*scale
         extent = (b.right - b.left)*scale
-        clip = window.intersection(box(x, z, x+extent, z+extent))
-        if clip.is_empty:
-            continue
+        tile_bounds = box(x, z, x+extent, z+extent)
+        clip = window.intersection(tile_bounds)
+        context_clip = tile_bounds.intersection(halo) if height_context else None
+        if context_clip is not None and not context_clip.is_empty:
+            owned.append(context_clip)
         for key in ('building', 'transportation', 'water', 'landcover'):
-            if key not in layers:
+            search = halo if key == 'building' and height_context else window
+            if key not in layers or (clip.is_empty and search is window):
                 continue
+            xmin, zmin, xmax, zmax = search.bounds
             unit = extent / layers[key]['extent']
             for f in layers[key]['features']:
                 props = f['properties']
@@ -96,11 +103,15 @@ def extract(cache, center, manifest):
                 if g.is_empty:
                     continue
                 left, top, right, bottom = g.bounds
-                if x+right*unit < -250 or z+bottom*unit < -250 or x+left*unit > 250 or z+top*unit > 250:
+                if x+right*unit < xmin or z+bottom*unit < zmin or x+left*unit > xmax or z+top*unit > zmax:
                     continue
                 local = affinity.affine_transform(g, [unit, 0, 0, unit, x, z])
                 if not local.is_valid:
                     local = local.buffer(0)
+                if key == 'building' and height_context:
+                    outside = local.intersection(context_clip)
+                    if not outside.is_empty:
+                        context_buildings[props.get('render_height', 0)].append(outside)
                 geom = local.intersection(clip)
                 if geom.is_empty:
                     continue
@@ -129,4 +140,9 @@ def extract(cache, center, manifest):
                               render_height=h, id=f'plot-{len(plots):05d}'))
     if not roads or not plots:
         raise ValueError('缺路网或轮廓')
-    return dict(roads=roads, buildings=plots, water=water, green=green), relief(images, cx, cy, scale)
+    data = dict(roads=roads, buildings=plots, water=water, green=green)
+    if 'extent_m' in manifest:
+        data['extent_m'] = list(manifest['extent_m'])
+    if height_context:
+        data['height_context'] = height_context_for(plots, context_buildings, owned, window)
+    return data, relief(images, cx, cy, scale)
