@@ -10,15 +10,19 @@ fn press(menu: &mut Menu, key: Key, count: usize) {
 }
 
 fn click(menu: &mut Menu, name: &str, x: f32) {
-    let mut list = DrawList::default();
-    menu.draw(&mut list);
     let label = tr(&format!("picture.name.{name}"));
-    let y = list
-        .cmds
-        .iter()
-        .find_map(|c| match c {
-            DrawCmd::Text { y, text, .. } if text.starts_with(&label) => Some(*y),
-            _ => None,
+    let y = (0..24)
+        .find_map(|_| {
+            let mut list = DrawList::default();
+            menu.draw(&mut list);
+            let row = list.cmds.iter().find_map(|c| match c {
+                DrawCmd::Text { y, text, .. } if text.starts_with(&label) && *y < 620. => Some(*y),
+                _ => None,
+            });
+            if row.is_none() {
+                press(menu, Key::Down, 1);
+            }
+            row
         })
         .unwrap_or_else(|| panic!("未显示 {label}"));
     menu.event(&UiEvent::Move { x, y: y + 24. });
@@ -38,8 +42,7 @@ fn bokeh_controls_follow_the_lens_without_changing_quality() {
     let before = menu.settings.shaders;
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
-    press(&mut menu, Key::Down, 8);
-    press(&mut menu, Key::Enter, 1);
+    click(&mut menu, "open_optics", 340.);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 1);
     assert!(menu.settings.optics.enabled);
