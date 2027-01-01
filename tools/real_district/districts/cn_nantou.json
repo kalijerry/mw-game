@@ -1,0 +1,31 @@
+{
+  "center": [
+    22.54626,
+    113.91601
+  ],
+  "elevated": false,
+  "files": [
+    {
+      "file": "14-13376-7138.pbf",
+      "sha256": "50cf6124219cd2fe8a85ea36b56f85634d1114f54fd78c68a7165a2da55147b5",
+      "size": 129258,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/13376/7138.pbf"
+    },
+    {
+      "file": "13-6688-3569.png",
+      "sha256": "65848b773d1cf2adc50b82fdfbf3338143ad001f89118f6470324aa08dccfd56",
+      "size": 39880,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6688/3569.png"
+    }
+  ],
+  "gain": 0.31,
+  "name": "深圳南头古城",
+  "reserve": {
+    "plot-00096": [
+      -33.527,
+      156.636
+    ]
+  },
+  "schema": 1,
+  "slug": "cn_nantou"
+}
