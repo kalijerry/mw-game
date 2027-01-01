@@ -22,8 +22,12 @@ pub(crate) fn compute_render_size(
     ]
 }
 
-/// 创建同时清理颜色、运动矢量和深度附件的场景渲染通道描述符。
-pub(crate) fn make_scene_pass(targets: &Targets) -> Retained<MTLRenderPassDescriptor> {
+/// 清理场景附件，只在后续通道采样时写回运动矢量与深度。
+pub(crate) fn make_scene_pass(
+    targets: &Targets,
+    store_motion: bool,
+    store_depth: bool,
+) -> Retained<MTLRenderPassDescriptor> {
     let pass = MTLRenderPassDescriptor::new();
     // SAFETY: 附件 0 (color) 和 1 (motion) 在有效下标范围内。
     unsafe {
@@ -41,7 +45,7 @@ pub(crate) fn make_scene_pass(targets: &Targets) -> Retained<MTLRenderPassDescri
         let c1 = pass.colorAttachments().objectAtIndexedSubscript(1);
         c1.setTexture(Some(&targets.scene_motion));
         c1.setLoadAction(MTLLoadAction::Clear);
-        c1.setStoreAction(MTLStoreAction::Store);
+        c1.setStoreAction(store_action(store_motion));
         c1.setClearColor(MTLClearColor {
             red: 0.0,
             green: 0.0,
@@ -52,9 +56,17 @@ pub(crate) fn make_scene_pass(targets: &Targets) -> Retained<MTLRenderPassDescri
     let depth = pass.depthAttachment();
     depth.setTexture(Some(&targets.scene_depth));
     depth.setLoadAction(MTLLoadAction::Clear);
-    depth.setStoreAction(MTLStoreAction::Store);
+    depth.setStoreAction(store_action(store_depth));
     depth.setClearDepth(1.0);
     pass
+}
+
+fn store_action(sampled_after_pass: bool) -> MTLStoreAction {
+    if sampled_after_pass {
+        MTLStoreAction::Store
+    } else {
+        MTLStoreAction::DontCare
+    }
 }
 
 /// 在同一条命令缓冲内把 `src` 纹理完整拷贝至 `dst`（用于记录上一帧显示颜色）。

@@ -24,14 +24,26 @@ fn pool_depth(at: vec3<f32>) -> f32 {
 }
 
 // 水中光段伸到入射点，阴影查询沿同一条弯折后的光路。
-fn pool_sun(world: vec3<f32>, face: vec3<f32>) -> vec4<f32> {
-    let flat = vec4(g.sun.xyz, 0.);
-    let reach = wet_reach(distance(world, g.eye_time.xyz));
-    if reach <= 0. { return flat; }
-    let deep = pool_depth(world + face * 0.055);
-    if deep <= 0. { return flat; }
-    let way = wet_sun_way(world, deep, reach);
-    return vec4(mix(g.sun.xyz, way, reach), deep * reach / max(way.y, 0.1));
+fn pool_sun(world: vec3<f32>, face: vec3<f32>, face_sun: f32, sun: vec3<f32>, thin: f32) -> vec4<f32> {
+    if sun.r + sun.b <= 1e-5 { return vec4(g.sun.xyz, 0.); }
+    var incident = g.sun.xyz;
+    var facing = face_sun;
+    var entry = world;
+    if wet_on(WET_BEND) {
+        let reach = wet_reach(distance(world, g.eye_time.xyz));
+        if reach > 0. {
+            let deep = pool_depth(world + face * 0.055);
+            if deep > 0. {
+                let way = wet_sun_way(world, deep, reach);
+                incident = mix(g.sun.xyz, way, reach);
+                facing = dot(face, incident);
+                entry += incident * (deep * reach / max(way.y, 0.1));
+            }
+        }
+    }
+    var lit = 0.;
+    if facing > 0. || thin > 0. { lit = sunlit(shadow_place(entry, face), entry); }
+    return vec4(incident, lit);
 }
 
 // 窄光束横截面在两个主方向的缩放，取有界面积倒数。波峰聚焦，波谷摊开。

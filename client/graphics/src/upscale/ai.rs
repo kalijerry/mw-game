@@ -189,6 +189,7 @@ impl Upscaler for Ai {
         self.queue
             .write_buffer(&self.params, 0, bytemuck::bytes_of(&self.globals));
         let [rw, rh, w, h] = self.globals.size;
+        let display_groups = [w.div_ceil(8), h.div_ceil(8)];
         let [color, depth, motion, mask, result] =
             [i.color, i.depth, i.motion, i.reactive, i.result]
                 .map(|t| t.create_view(&Default::default()));
@@ -214,7 +215,7 @@ impl Upscaler for Ai {
         self.dispatch(
             encoder,
             1,
-            [w.div_ceil(8), h.div_ceil(8)],
+            display_groups,
             &[
                 params(),
                 view(&images.frames),
@@ -227,7 +228,7 @@ impl Upscaler for Ai {
         self.dispatch(
             encoder,
             2,
-            [w.div_ceil(8), h.div_ceil(4)],
+            display_groups,
             &[
                 params(),
                 view(&images.features),

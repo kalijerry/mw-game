@@ -36,6 +36,67 @@ fn queue(s: &mut ChunkStreamer, pos: ChunkPos, revision: u64, interactive: bool,
     s.uploads.bytes += bytes;
 }
 
+fn previous_order(queue: &UploadQueue, priority: motion::ViewPriority) -> Vec<ChunkPos> {
+    let oldest = queue
+        .oldest_due()
+        .then(|| queue.pending.values().map(|entry| entry.revision).min())
+        .flatten();
+    let mut order: Vec<_> = queue.pending.keys().copied().collect();
+    order.sort_unstable_by_key(|pos| {
+        let entry = &queue.pending[pos];
+        (
+            Some(entry.revision) != oldest,
+            !entry.interactive,
+            priority.distance(*pos),
+            entry.revision,
+        )
+    });
+    order
+}
+
+#[test]
+fn cached_upload_order_matches_previous_sort_during_flight_and_fairness() {
+    let center = ChunkPos::new(-4_000_000_000, 3, 2_000_000_000);
+    let mut order = Vec::new();
+    for count in [0, 1, 2, MESHES_PER_FRAME, MAX_PENDING, 1] {
+        let mut queue = UploadQueue::default();
+        for i in 0..count {
+            let n = Coord::try_from(i).unwrap();
+            let pos = ChunkPos::new(
+                center.x + n % 11 - 5,
+                center.y + n / 11 % 3 - 1,
+                center.z + n / 33 - 2,
+            );
+            queue.push(
+                pos,
+                u64::try_from(count - i).unwrap(),
+                i % 7 == 0,
+                Weak::new(),
+                None,
+            );
+        }
+        for lead in [[0; 3], [6, 0, 3], [-3, -2, -5]] {
+            let priority = motion::ViewPriority::new(center, lead);
+            for frame in [0, OLDEST_EVERY - 1] {
+                queue.frames = frame;
+                let expected = previous_order(&queue, priority);
+                let capacity = order.capacity();
+                let single = queue.prepare_order(priority, &mut order);
+                assert!(
+                    single
+                        .into_iter()
+                        .chain(order.drain(..).map(|(_, pos)| pos))
+                        .eq(expected),
+                    "候选数 {count}，前瞻 {lead:?}，轮次 {frame}"
+                );
+                if count <= capacity.max(1) {
+                    assert_eq!(order.capacity(), capacity);
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn caps_bursts_and_prefers_edits_then_distance_to_current_center() {
     let mut s = stream();
