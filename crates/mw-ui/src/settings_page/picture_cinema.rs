@@ -17,6 +17,7 @@ pub(super) const EXTRA_SUBS: &[Sub] = &[
     Sub::Grade,
     Sub::Look,
     Sub::Optics,
+    Sub::Water,
 ];
 
 /// 「影视」子页的控件列表。玩家可在此一键切到第六档「影视」、打开高级画质或镜头页，
@@ -33,6 +34,7 @@ pub(super) const CINEMA_CELLS: &[Cell] = &[
     Cell::Pic(Pic::Open(Sub::Grade)),
     Cell::Pic(Pic::Open(Sub::Look)),
     Cell::Pic(Pic::Open(Sub::Optics)),
+    Cell::Pic(Pic::Open(Sub::Water)),
 ];
 
 /// 插在「影视」子页或扩展控件前面的分区标题键（勿匹配主画面页已有的入口，避免影响主画面页分节）。
@@ -49,6 +51,7 @@ pub(super) const fn name(pic: Pic) -> Option<&'static str> {
         Pic::Open(Sub::Grade) => Some("open_grade"),
         Pic::Open(Sub::Look) => Some("open_look"),
         Pic::Open(Sub::Optics) => Some("open_optics"),
+        Pic::Open(Sub::Water) => Some("open_water"),
         _ => None,
     }
 }

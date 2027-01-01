@@ -263,6 +263,9 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
         &settings.look,
         film,
     ));
+    if let Some((v, _)) = gpu.voxels() {
+        v.set_water_profiles(settings.water.profiles, settings.water.parallax);
+    }
     gpu.apply_scene_quality()
 }
 

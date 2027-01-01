@@ -9,6 +9,7 @@ const SEA_MAP = 64;
 struct Seas {
     corner: vec4<f32>, // 左上角是哪一列；z 是远海的水面高度，没有时非常高
     cells: array<vec4<u32>, SEA_MAP * SEA_MAP / 4>,
+    rivers: array<vec4<u32>, SEA_MAP * SEA_MAP / 16>,
 }
 struct Planar {
     views: array<PlanarView, 2>,

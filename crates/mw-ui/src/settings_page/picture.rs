@@ -22,6 +22,8 @@ pub enum Sub {
     Look,
     /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
     Optics,
+    /// 影视水体。
+    Water,
 }
 
 /// 分组还原的范围。
@@ -41,6 +43,8 @@ pub enum Group {
     Look,
     /// 全部光学镜头预设项。
     Optics,
+    /// 影视水体。
+    Water,
 }
 
 /// 镜头控件。
@@ -72,6 +76,8 @@ pub enum Knob {
     Look(super::picture_look::LookKnob),
     /// 光学镜头预设控件。
     OpticsLens(super::picture_optics::OpticsKnob),
+    /// 水面与水色。
+    Water(super::picture_water::WaterKnob),
 }
 
 /// 子页控件与入口。
@@ -217,6 +223,14 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::lock_key(c, s),
         Pic::Knob(Knob::Look(l)) => super::picture_look::lock_key(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::lock_key(o, s),
+        Pic::Knob(Knob::Water(_)) => {
+            lock_key(state, Pic::Item(QualityItem::Water), s).or_else(|| {
+                (lite(s)
+                    || s.shaders == ShaderTier::Basic
+                    || s.quality_level(QualityItem::Water) != QualityLevel::Cinema)
+                    .then_some("picture.lock.water")
+            })
+        }
         Pic::Apply | Pic::Undo if !state.dirty(s) => Some("picture.lock.clean"),
         _ => None,
     }

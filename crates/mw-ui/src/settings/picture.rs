@@ -13,6 +13,7 @@ mod optics_lens;
 mod pack;
 mod quality;
 pub mod sample;
+mod water;
 
 pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
@@ -24,6 +25,8 @@ pub use optics_lens::{
 };
 pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
+
+pub use water::WaterPrefs;
 
 use super::{Settings, ShaderTier};
 
@@ -40,6 +43,7 @@ pub struct PictureSnapshot {
     camera: CameraPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
+    water: WaterPrefs,
 }
 
 impl Settings {
@@ -105,6 +109,7 @@ impl Settings {
             camera: self.camera.clone(),
             optics: self.optics.clone(),
             look: self.look.clone(),
+            water: self.water,
         }
     }
 
@@ -120,6 +125,7 @@ impl Settings {
         self.camera = saved.camera.clone();
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.water = saved.water;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

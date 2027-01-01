@@ -20,6 +20,7 @@ use rest::Rest;
 use waves::Waves;
 use wgpu::*;
 
+mod biomes;
 mod caustics;
 mod cells;
 mod draw_heavens;
@@ -88,6 +89,7 @@ pub(super) struct Wet {
     pub failed: bool,
     /// 同一设备共用的波谱、计算管线和光斑图，和画面尺寸、世界无关。
     waves: Option<Waves>,
+    profiles: biomes::Profiles,
     pub liquids: Liquids,
     cells: cells::Cells,
     pub levels: levels::Levels,
@@ -116,6 +118,7 @@ impl Wet {
     /// 保留波形资源。首帧的 aim 和 update 会覆盖原点、液体层、相位和所有坡度图。
     pub fn forget_world(&mut self) {
         *self = Self {
+            profiles: self.profiles,
             waves: self.waves.take(),
             ..Self::default()
         };
@@ -207,7 +210,7 @@ impl VoxelRenderer {
         water.occluded = idle;
         let sheets = self.sheets();
         let iced = sheets.ice && !sheets.glass;
-        waves.aim(&self.queue, self.origin, self.water.liquids.0, iced);
+        waves.aim(self, iced);
         if water.rest.due(idle) {
             mw_trace::zone!("draw.scene.waves");
             waves.update(&self.queue, encoder, seconds);
