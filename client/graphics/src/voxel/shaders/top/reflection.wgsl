@@ -79,7 +79,6 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
     var hiding = 1e6; // 上一步那里的东西有多远
-    var prev = DepthTap(vec2(-1), 0., 0.);
     var grazed = vec4(0.); // 擦过的东西在画面哪里，z 是把握，w 是原始深度
     var grazed_pixel = ReflectedPixel(vec2(0), vec3(0.), vec4(0.), vec4(0.));
     var grazed_cached = false;
@@ -103,13 +102,11 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
             }
         }
         let p_s = pixel_clamped(s.xy, size_f, last);
-        var tap = prev;
-        if any(p_s != prev.p) { tap = depth_tap(p_s); }
+        let tap = depth_tap(p_s);
         let behind = s.z > tap.s;
         if behind && in_front {
             var near = low;
             var far = high;
-            var near_tap = prev;
             var far_tap = tap;
             // 远端始终是已经读过深度的点。即使六次都只移动近端，也要保留起初的远端。
             var hit = vec4(s, tap.d);
@@ -117,11 +114,9 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
                 let half = (near + far) * 0.5;
                 let q = on_screen(from_here + dir * half);
                 let p_q = pixel_clamped(q.xy, size_f, last);
-                var qt = far_tap;
-                if all(p_q == near_tap.p) { qt = near_tap; }
-                else if any(p_q != far_tap.p) { qt = depth_tap(p_q); }
+                let qt = depth_tap(p_q);
                 if q.z > qt.s { far = half; far_tap = qt; hit = vec4(q, qt.d); }
-                else { near = half; near_tap = qt; }
+                else { near = half; }
             }
             if any(hit.xy <= vec2(0.)) || any(hit.xy >= vec2(1.)) { break; }
             // 还差得远，说明是从它背后经过，接着找。
@@ -154,7 +149,6 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
             grazed_cached = false;
         }
         hiding = tap.s;
-        prev = tap;
         in_front = !behind;
         low = high;
     }
