@@ -115,8 +115,9 @@ fn pending_upload_survives_growth_before_the_next_write() {
     let (device, queue) = (&r.screen.device, &r.screen.queue);
     let mut arena = Arena::new("test vertices", crate::voxel::quads::index_buffer(device));
     let layers = LayerTable::default();
+    let mut trace = UploadTrace::default();
     assert!(arena
-        .alloc_vertices(device, queue, &layers, std::iter::empty())
+        .alloc_vertices(device, queue, &layers, std::iter::empty(), &mut trace)
         .is_none());
     assert_eq!(arena.pages(), 0);
 
@@ -135,10 +136,11 @@ fn pending_upload_survives_growth_before_the_next_write() {
             queue,
             &layers,
             std::iter::repeat_n(&a, MIN_PAGE as usize),
+            &mut trace,
         )
         .unwrap();
     let next = arena
-        .alloc_vertices(device, queue, &layers, [b, a, b, b].iter())
+        .alloc_vertices(device, queue, &layers, [b, a, b, b].iter(), &mut trace)
         .unwrap();
     let packed = arena.alloc(device, queue, &layers.pack([a, b, a, b].iter()));
     assert_eq!((first.page, first.base_vertex), (0, 0));

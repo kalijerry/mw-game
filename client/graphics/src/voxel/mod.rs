@@ -90,6 +90,7 @@ pub(crate) mod surface_array;
 mod surface_tests;
 mod swap;
 pub mod textures;
+mod upload_trace;
 mod water;
 pub use water::WaterOptics;
 
