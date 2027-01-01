@@ -3,6 +3,7 @@
 
 mod ai;
 mod attack;
+mod canopy;
 mod care;
 mod farm;
 mod fence;
@@ -126,6 +127,9 @@ pub(in crate::authority) struct PendingShot {
 /// 纯底座生物生态宿主状态（按维度各存一份）。
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(in crate::authority) struct EcologyHost {
+    /// 由当前世界快照和注册表重建，不写入生物域。
+    #[serde(skip)]
+    canopy: Option<canopy::Canopy>,
     /// 每次持久化字段变动加一。
     pub rev: u64,
     /// 最近推进到的游戏时刻（毫秒）。

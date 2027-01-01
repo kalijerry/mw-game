@@ -129,6 +129,8 @@ fn mixed_batch_must_not_replace_the_catalog_or_raw_snapshot() {
     let summaries = store.summaries().clone();
     for (path, key, value) in [
         ("presets/bay", "sea", "129"),
+        ("presets/bay", "hydrology_version", "2"),
+        ("presets/bay", "ecology_version", "2"),
         ("presets/bay", "version", "2"),
         ("continents/isle", "size", "32769"),
         ("continents/isle", "grid", "999999"),
@@ -214,6 +216,10 @@ fn directory_preset_uses_explicit_dependencies_and_its_own_namespace() {
     );
     for mode in &modes {
         assert_eq!(mode.hydrology_version, 1);
+        assert_eq!(
+            mode.ecology_version,
+            u8::from(mode.surface_mode != SurfaceMode::Basic)
+        );
         assert_eq!(Definition::decode(&mode.encode()).unwrap(), *mode);
     }
     let pack = root.join("any");
@@ -234,6 +240,7 @@ fn directory_preset_uses_explicit_dependencies_and_its_own_namespace() {
     assert_eq!(list[0], landscape::builtin());
     assert_eq!(list[1].id, "alt:presets/grand");
     assert_eq!(list[1].sea, 62);
+    assert_eq!(list[1].ecology_version, 0);
     assert_eq!(list[1].recipes[0].shape, Shape::Fjord);
     fs::write(&manifest, format!("{base}depends = alt")).unwrap();
     assert!(discover(root).unwrap_err().contains("cycle"));

@@ -166,6 +166,15 @@ pub(in crate::authority) fn build_state(
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
+    if mw_worldgen::versioning::read_landscape(&save.meta.records)
+        .map_err(anyhow::Error::msg)?
+        .as_ref()
+        .is_some_and(mw_worldgen::woodland::enabled)
+    {
+        wildlife
+            .ecology_mut()
+            .bind_canopy(save.meta.seed, &block_names);
+    }
     let void_y = crate::save_read::parse_void_y(&save.meta.records)?;
     let mut state = AuthorityState {
         dim: {

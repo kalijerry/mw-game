@@ -124,13 +124,16 @@ pub struct Definition {
     #[serde(default, skip_serializing_if = "unwarped")]
     pub coast_warp: u32,
     /// 水系算法版本。省略时原样恢复旧世界的河床和湖岸。
-    #[serde(default, skip_serializing_if = "legacy_water")]
+    #[serde(default, skip_serializing_if = "legacy_version")]
     pub hydrology_version: u8,
+    /// 林木与高山生态的独立版本。零保留已有世界。
+    #[serde(default, skip_serializing_if = "legacy_version")]
+    pub ecology_version: u8,
     /// 按定义顺序选择的大陆配方。
     pub recipes: Vec<Recipe>,
 }
 
-fn legacy_water(value: &u8) -> bool {
+fn legacy_version(value: &u8) -> bool {
     *value == 0
 }
 

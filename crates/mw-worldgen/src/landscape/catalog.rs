@@ -61,6 +61,8 @@ struct Preset {
     coast_warp: u32,
     #[serde(default)]
     hydrology_version: u8,
+    #[serde(default)]
+    ecology_version: u8,
     continents: Vec<Choice>,
 }
 
@@ -209,6 +211,7 @@ impl Catalog {
                     sea: p.sea,
                     coast_warp: p.coast_warp,
                     hydrology_version: p.hydrology_version,
+                    ecology_version: p.ecology_version,
                     recipes,
                 };
                 definition.validate()?;

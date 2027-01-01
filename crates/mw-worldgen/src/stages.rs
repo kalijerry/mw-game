@@ -202,5 +202,8 @@ impl Stage for OreStage {
                 chunk.set(x, y, z, block);
             }
         }
+        if crate::woodland::active(ctx).is_some() {
+            crate::woodland::deposits(ctx, chunk);
+        }
     }
 }

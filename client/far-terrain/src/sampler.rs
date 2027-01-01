@@ -156,18 +156,23 @@ impl FarTerrain {
     }
 
     /// 同一小块上那棵树的廓形和树叶名。
-    /// 是按掷点估的，用来画远处的树林，不保证和走近后逐棵一致。
+    /// 新版山海逐棵查实体树形，历史预设仍用掷点估算树林。
     pub fn far_tree(&self, x: i64, z: i64, size: i64) -> Option<(Canopy, &str)> {
         let (_, tree) = self.tree(x, z, size)?;
         Some((tree, self.name(tree.leaves)))
     }
 
-    /// 这一小块正中的地面高度和上面的树。
+    /// 新版山海取实际根列高度，旧算法沿用格心高度。
     fn tree(&self, x: i64, z: i64, size: i64) -> Option<(i64, Canopy)> {
         if self.flat {
             return None;
         }
         let ctx = self.gen.ctx();
+        if let Some(forest) = mw_worldgen::woodland::active(&ctx) {
+            return forest
+                .first(&ctx, x, z, size)
+                .map(|s| (s.tree.base_y, s.canopy));
+        }
         let (cx, cz) = (x + size / 2, z + size / 2);
         let ground = ctx.height.surface(ctx.seed, cx, cz);
         let biome = if let Some(m) = ctx.height.mountains() {
