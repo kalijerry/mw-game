@@ -15,6 +15,8 @@ CREATURE_SPECIES = {
     "blinker": "blinker",
     "wanderer": "wanderer",
     "archer": "archer",
+    "wandering_trader": "wandering_trader",
+    "pack_beast": "pack_beast",
 }
 CREATURE_BONES = {"body", "head", "tail", "leg_fl", "leg_fr", "leg_bl", "leg_br", "wing_l", "wing_r", "orbit"}
 CREATURE_SLOT_ORDER = ("coat", "under", "trim", "dark", "accent", "eye")

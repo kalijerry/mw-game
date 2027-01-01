@@ -1,6 +1,7 @@
 //! 各种类的部件表。单位 1/40 格：脚底在原点，+X 是右侧，正面朝 -Z。
 
 use super::beasts::{BLINKER, CRAWLER, GLIDER, SHOCKER};
+use super::caravan::{PACK_BEAST, TRADER};
 use super::people::{ARCHER, WANDERER};
 use super::pose::Bone::{self, Body, Head, LegBL, LegBR, LegFL, LegFR, Tail, WingL, WingR};
 use super::Species;
@@ -196,6 +197,8 @@ pub(super) fn parts(species: Species) -> impl Iterator<Item = &'static Part> {
         Species::Wanderer => (WANDERER, &[]),
         Species::Archer => (ARCHER, &[]),
         Species::Blinker => (BLINKER, &[]),
+        Species::Trader => (TRADER, &[]),
+        Species::PackBeast => (PACK_BEAST, &[]),
         Species::Wild(_) => (&[], &[]),
     };
     base.iter().chain(extra)
