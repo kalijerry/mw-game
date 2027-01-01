@@ -206,3 +206,56 @@ fn high_mountains_have_survival_ore_without_a_deep_shaft() {
     }
     panic!("雪山下二十格内没有铁铜煤锡");
 }
+
+#[test]
+fn mountain_tunnels_and_deep_floors_have_different_plants() {
+    use mw_worldgen::decor::Flora;
+    let wg = mountains();
+    let map = wg.height.mountains().unwrap();
+    let top = map.sample(1188, 966).bed;
+    let contains = |y: Coord, flora| {
+        let wanted = wg.palette.decor.flora(flora);
+        for x in (1152..1248).step_by(16) {
+            for z in (928..1008).step_by(16) {
+                let p = BlockPos::new(x, y, z).chunk();
+                let c = wg.chunk(p);
+                let oy = p.origin().y;
+                for dx in 0..16 {
+                    for dz in 0..16 {
+                        for dy in 0..16 {
+                            let at = BlockPos::new(x + dx, oy + dy, z + dz);
+                            if c.get(at.local()) == wanted {
+                                assert!(at.y <= map.sample(at.x, at.z).bed - 4);
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        false
+    };
+    assert!(contains(top - 64, Flora::IceBloom));
+    assert!(contains(16, Flora::SporeBulb));
+}
+
+#[test]
+fn less_vegetation_reduces_tree_density_without_moving_roots() {
+    let stands = |vegetation| {
+        let mut def = landscape::builtin();
+        def.surface_mode = SurfaceMode::Classic;
+        def.settlements = false;
+        for recipe in &mut def.recipes {
+            recipe.vegetation = vegetation;
+        }
+        snapshot(
+            &WorldGen::mountains(42, palette(), &def).unwrap(),
+            squares(),
+        )
+    };
+    let sparse = stands(10);
+    let lush = stands(90);
+    assert!(!sparse.is_empty() && lush.len() > sparse.len());
+    assert!(sparse.iter().all(|t| lush.contains(t)));
+    assert!(stands(0).is_empty());
+}

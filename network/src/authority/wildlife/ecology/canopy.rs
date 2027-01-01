@@ -66,3 +66,54 @@ impl Wildlife {
         hostile_allowed(layers, self.is_night(), roll)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_runtime::MemoryStore;
+    use mw_world::{BlockId, Chunk, ChunkPos};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn foliage_above_a_chunk_seam_counts_but_a_cave_roof_blocks_it() {
+        let lower = ChunkPos::new(0, 0, 0);
+        let upper = ChunkPos::new(0, 1, 0);
+        let loaded = BTreeSet::from([lower, upper]);
+        let mut store = MemoryStore::default();
+        let mut wildlife = Wildlife::open(&mut store, 42, 0, &loaded, Default::default()).unwrap();
+        let mut terrain = TerrainSnapshot {
+            placements: 0,
+            chunks: Default::default(),
+            log: Default::default(),
+        };
+        let mut crown = Chunk::filled(AIR);
+        for y in 17..22 {
+            crown.set(BlockPos::new(0, y, 0).local(), BlockId(1));
+        }
+        terrain.chunks.insert(lower, Chunk::filled(AIR));
+        terrain.chunks.insert(upper, crown);
+        let unrestricted =
+            |w: &Wildlife, t: &TerrainSnapshot| (0..100).all(|i| w.canopy_allows(t, [0, 14, 0], i));
+        assert!(unrestricted(&wildlife, &terrain));
+        let saved = wildlife.ecology().encode();
+        wildlife.ecology_mut().bind_canopy(
+            42,
+            &[
+                "base:air".into(),
+                "base:leaves_pine".into(),
+                "base:stone".into(),
+            ],
+        );
+        assert_eq!(saved, wildlife.ecology().encode());
+        assert!(!unrestricted(&wildlife, &terrain));
+        terrain
+            .chunks
+            .get_mut(&lower)
+            .unwrap()
+            .set(BlockPos::new(0, 15, 0).local(), BlockId(2));
+        assert!(unrestricted(&wildlife, &terrain));
+        terrain.chunks.insert(lower, Chunk::filled(AIR));
+        terrain.chunks.insert(upper, Chunk::filled(AIR));
+        assert!(unrestricted(&wildlife, &terrain));
+    }
+}
