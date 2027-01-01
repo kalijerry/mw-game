@@ -188,13 +188,13 @@ def _camera(position, target):
 
 def _street_camera(world, entry):
     x, y, z, dx, dz = (entry[k] for k in ("x", "y", "z", "dx", "dz"))
-    goal = x + 18 * dx + 9 * dz, z + 18 * dz - 9 * dx
+    goal = x + 25 * dx + 7 * dz, z + 25 * dz - 7 * dx
     candidates = [cell for cell in world.surface if world.roads.get(cell) in WALK
                   and hypot(cell[0] - goal[0], cell[1] - goal[1]) < 12
                   and all(world.get(cell[0], world.ground(*cell) + h, cell[1]) == "air" for h in (1, 2))]
     xx, zz = min(candidates, key=lambda cell: (hypot(cell[0] - goal[0], cell[1] - goal[1]), cell)) if candidates else (x + dx, z + dz)
-    floor = world.ground(xx, zz) + 1 if (xx, zz) in world.surface else y
-    return _camera((xx + 0.5, floor, zz + 0.5), (x, y + 6, z))
+    floor_y = world.ground(xx, zz) if (xx, zz) in world.surface else y - 1
+    return _camera((xx + 0.5, floor_y + 2.55, zz + 0.5), (x - 2 * dx + 2 * dz, y + 8, z - 2 * dz - 2 * dx))
 
 
 def polish(world, doors, data):
@@ -237,6 +237,6 @@ def polish(world, doors, data):
     y = primary["y"]
     return {
         "street": _street_camera(world, primary),
-        "above": _camera((5, y + 103, 100), (-108, y + 7, 13)),
+        "above": _camera((-126, y + 53, 42), (-91, y + 10, 20)),
         "report": report,
     }

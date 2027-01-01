@@ -46,6 +46,8 @@ class SohoTest(unittest.TestCase):
         out = us.polish(world, [door], data)
         self.assertEqual(out["report"]["101 Spring"]["id"], "spring-101")
         self.assertGreater(out["report"]["101 Spring"]["facade"], 200)
+        self.assertAlmostEqual(out["street"][1], 65.55)
+        self.assertLess(out["above"][4], -40)
         self.assertEqual(out["report"]["101 Spring"]["display"], 4)
         for x in (-92, -91, -90):
             for z in (13, 14, 15):
