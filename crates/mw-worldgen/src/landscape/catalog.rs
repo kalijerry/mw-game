@@ -51,6 +51,10 @@ struct Preset {
     name: String,
     #[serde(default)]
     description: String,
+    #[serde(default)]
+    surface_mode: super::SurfaceMode,
+    #[serde(default)]
+    settlements: bool,
     #[serde(default = "default_sea")]
     sea: Coord,
     #[serde(default)]
@@ -200,6 +204,8 @@ impl Catalog {
                     id: id.clone(),
                     name: p.name,
                     description: p.description,
+                    surface_mode: p.surface_mode,
+                    settlements: p.settlements,
                     sea: p.sea,
                     coast_warp: p.coast_warp,
                     hydrology_version: p.hydrology_version,
