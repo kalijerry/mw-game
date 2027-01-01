@@ -6,7 +6,7 @@ mod enable;
 mod fit;
 #[cfg(feature = "factory")]
 pub use breach::{gap_cubes, set_breach};
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
 pub use crack::build_cracks;
 pub use crack::{clear_crack, local_dig, set_crack, set_cracks};
 pub use enable::{enable, install, prepare, set_shaders, source, Prepared};

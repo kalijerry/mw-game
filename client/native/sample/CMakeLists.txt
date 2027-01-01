@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.25)
+project(MwSkySample LANGUAGES CXX)
+find_package(Vulkan 1.4 REQUIRED)
+add_library(mw_sky_sample SHARED pass.cpp)
+target_compile_features(mw_sky_sample PRIVATE cxx_std_20)
+target_include_directories(mw_sky_sample PRIVATE "${RENDERER_ROOT}/src" "${CMAKE_BINARY_DIR}")
+target_link_libraries(mw_sky_sample PRIVATE Vulkan::Vulkan)
+set_target_properties(mw_sky_sample PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${MW_OUTPUT}/sample")

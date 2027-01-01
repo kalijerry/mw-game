@@ -212,7 +212,7 @@ impl LoadingScene {
                         )
                     })?;
                     self.coord.on_chunk_progress(r.done, r.total);
-                    if enter && p.rigs.done() {
+                    if enter && (p.rigs.done() || self.shell.gpu.streams_parts()) {
                         if let (Some(prepared), Some(gpu)) =
                             (p.grid.take(), self.shell.gpu.as_wgpu_mut())
                         {

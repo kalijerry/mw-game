@@ -1,0 +1,70 @@
+{
+  "classify": {
+    "file": "World.slang",
+    "stage": "compute",
+    "entry": "classify"
+  },
+  "terrain": {
+    "file": "World.slang",
+    "stage": "vertex",
+    "entry": "terrain"
+  },
+  "caster": {
+    "file": "World.slang",
+    "stage": "vertex",
+    "entry": "caster"
+  },
+  "cutout": {
+    "file": "World.slang",
+    "stage": "fragment",
+    "entry": "cutout"
+  },
+  "shade": {
+    "file": "World.slang",
+    "stage": "fragment",
+    "entry": "shade"
+  },
+  "water": {
+    "file": "World.slang",
+    "stage": "fragment",
+    "entry": "water"
+  },
+  "skyVertex": {
+    "file": "Sky.slang",
+    "stage": "vertex",
+    "entry": "skyVertex"
+  },
+  "sky": {
+    "file": "Sky.slang",
+    "stage": "fragment",
+    "entry": "sky"
+  },
+  "widget": {
+    "file": "Overlay.slang",
+    "stage": "vertex",
+    "entry": "widget"
+  },
+  "palm": {
+    "file": "Overlay.slang",
+    "stage": "vertex",
+    "entry": "palm"
+  },
+  "paint": {
+    "file": "Overlay.slang",
+    "stage": "fragment",
+    "entry": "paint"
+  },
+  "handColor": {
+    "file": "Overlay.slang",
+    "stage": "fragment",
+    "entry": "handColor"
+  },
+  "lightTiles": {
+    "file": "Sky.slang",
+    "stage": "compute",
+    "entry": "lightTiles",
+    "updates": [
+      "tableOut"
+    ]
+  }
+}

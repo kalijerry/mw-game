@@ -10,6 +10,8 @@ mod metal_host_env;
 mod metal_host_fx;
 #[cfg(target_os = "macos")]
 mod metal_host_quality;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) mod native;
 mod open;
 mod stream;
 pub(crate) use feed::{Feed, WindowDraw};
@@ -141,6 +143,13 @@ pub(crate) trait RenderHost: SceneSink {
     fn window_pixels(&self) -> u64;
 
     // ── 可选能力与降级钩子（默认 no-op，首版替代后端可留空）──────────────
+
+    /// 按实际呈现的界面区域还原桌面指针。合成事件已经是逻辑坐标。
+    fn map_pointer(&self, _raw: &mut egui::RawInput) {}
+    /// 宿主能在后台形状库就绪时按需接收部件，无需加载页等待。
+    fn streams_parts(&self) -> bool {
+        false
+    }
 
     /// 声明当前后端支持的可选视觉能力集合。
     fn capabilities(&self) -> HostCapabilities {

@@ -19,6 +19,7 @@ struct DesktopBenchApp {
     cfg: BenchConfig,
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
+    backend: mw_ui::settings::GraphicsBackend,
     result: Option<Result<(String, String), String>>,
     started: bool,
 }
@@ -29,12 +30,8 @@ impl ApplicationHandler for DesktopBenchApp {
             return;
         }
         self.started = true;
-        let res = Shell::open_sized(
-            events,
-            self.compat,
-            [self.cfg.resolution[0] as f64, self.cfg.resolution[1] as f64],
-        )
-        .and_then(|shell| execute(&self.cfg, shell, self.tier));
+        let res = Shell::open_bench(events, self.compat, self.backend, self.cfg.resolution)
+            .and_then(|shell| execute(&self.cfg, shell, self.tier));
         self.result = Some(res);
         events.exit();
     }
@@ -46,11 +43,13 @@ pub fn run(
     cfg: &BenchConfig,
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
+    backend: mw_ui::settings::GraphicsBackend,
 ) -> Result<(), String> {
     let mut app = DesktopBenchApp {
         cfg: cfg.clone(),
         compat,
         tier,
+        backend,
         result: None,
         started: false,
     };

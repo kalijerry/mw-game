@@ -653,6 +653,7 @@ settings.val.chunks = {count} chunks
 settings.val.auto = Auto
 settings.val.backend_vulkan = Vulkan
 settings.val.backend_dx12 = DX12
+settings.val.backend_native_pipeline = Native pipeline
 settings.val.backend_native_metal = Native Metal
 settings.backend.wgpu_metal = Metal (wgpu)
 settings.backend.active = Active API {backend}

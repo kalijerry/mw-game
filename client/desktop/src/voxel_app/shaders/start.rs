@@ -13,6 +13,7 @@ use std::thread::JoinHandle;
 struct TilesPrepared {
     source: u64,
     tiles: mw_scene::delivery::materials::TileSet,
+    encoded: Vec<u32>,
     colors: BlockColors,
     log: Vec<String>,
 }
@@ -67,17 +68,18 @@ impl Shaders {
             let (blocks, names) = (game.tile_blocks(), game.tile_names());
             let source = view::source(&blocks, &names);
             let task = if gpu.wants_world_tiles(source) {
+                let preparation = gpu.tile_preparation();
                 let thread = std::thread::Builder::new()
                     .name("load-tiles".into())
                     .spawn(move || -> Result<TilesPrepared, String> {
-                        let size = crate::voxel_pack::chosen_size();
-                        let (set, log) = crate::voxel_pack::tiles_at(size, &blocks, &names);
-                        let colors = BlockColors::from_tiles(&blocks, &set);
+                        let made = preparation.read(&blocks, &names)?;
+                        let colors = BlockColors::from_tiles(&blocks, &made.tiles);
                         Ok(TilesPrepared {
                             source,
-                            tiles: set,
+                            tiles: made.tiles,
+                            encoded: made.encoded,
                             colors,
-                            log,
+                            log: made.log,
                         })
                     })
                     .map_err(|e| e.to_string())?;
@@ -154,8 +156,8 @@ impl Starting {
                 for line in made.log {
                     eprintln!("{line}");
                 }
+                gpu.install_tiles(made.source, made.tiles, made.encoded)?;
                 crate::block_colors::publish(made.colors);
-                gpu.set_world_tiles(made.source, made.tiles)?;
             }
             let settled = if gpu.capabilities().shader_tiers {
                 let got = super::settle_host(gpu, named(self.asked));

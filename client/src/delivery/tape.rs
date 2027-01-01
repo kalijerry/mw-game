@@ -13,7 +13,7 @@ struct Header {
 }
 
 /// 读取后即可通过 picture 借用与在线路径相同的画面输入。
-#[derive(Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Draw {
     pub moment: Moment,
     pub actors: Vec<ActorRenderInstance>,

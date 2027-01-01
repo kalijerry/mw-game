@@ -52,7 +52,8 @@ impl LoadingScene {
         }
         self.screen.state = self.coord.ui.clone();
         let ctx = self.shell.gui.egui_ctx().clone();
-        let raw = self.shell.gui.take_egui_input(&self.shell.window);
+        let mut raw = self.shell.gui.take_egui_input(&self.shell.window);
+        self.shell.gpu.map_pointer(&mut raw);
         let (mut cancel, mut list, mut scale) = (false, DrawList::default(), self.scale);
         let full = ctx.run_ui(raw, |root| {
             let c = root.ctx();

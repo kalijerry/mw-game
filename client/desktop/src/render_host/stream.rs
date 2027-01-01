@@ -7,6 +7,51 @@ use mw_scene::{
     voxel::Frustum,
 };
 
+/// 可带到加载线程的纯 CPU 步骤。设备留在窗口线程，字节上限取自当前宿主。
+pub(crate) struct TilePreparation {
+    pub limit: usize,
+    pub encode: fn(&TileSet) -> Result<Vec<u32>, String>,
+}
+
+pub(crate) struct PreparedTiles {
+    pub tiles: TileSet,
+    pub encoded: Vec<u32>,
+    pub log: Vec<String>,
+}
+
+impl TilePreparation {
+    pub fn read(
+        &self,
+        blocks: &[(String, [u16; 6])],
+        names: &[(u16, String)],
+    ) -> Result<PreparedTiles, String> {
+        let mut size = crate::voxel_pack::chosen_size();
+        let mut log = Vec::new();
+        loop {
+            let (tiles, notes) = crate::voxel_pack::tiles_at(size, blocks, names);
+            let encoded = (self.encode)(&tiles)?;
+            let bytes = encoded.len() * 4;
+            if bytes <= self.limit {
+                log.extend(notes);
+                return Ok(PreparedTiles {
+                    tiles,
+                    encoded,
+                    log,
+                });
+            }
+            let next = tiles.size / 2;
+            if next < 16 || size.is_some_and(|n| n <= next) {
+                return Err(format!(
+                    "最低材质精度需要 {bytes} 字节，设备仅支持 {} 字节",
+                    self.limit
+                ));
+            }
+            log.push(format!("材质数据超出设备单缓冲限制，调整为 {next} 像素"));
+            size = Some(next);
+        }
+    }
+}
+
 pub(crate) trait SceneSink {
     /// 既有后端可在移交网格前填充自己的补充输入。
     fn prepare_aux(&mut self, _game: &VoxelGame, _out: &mw_play::FrameOutput) {}
@@ -23,6 +68,20 @@ pub(crate) trait SceneSink {
     }
     fn wants_world_tiles(&self, _source: u64) -> bool {
         false
+    }
+    fn tile_preparation(&self) -> TilePreparation {
+        TilePreparation {
+            limit: usize::MAX,
+            encode: |_| Ok(Vec::new()),
+        }
+    }
+    fn install_tiles(
+        &mut self,
+        source: u64,
+        tiles: TileSet,
+        _encoded: Vec<u32>,
+    ) -> Result<(), String> {
+        self.set_world_tiles(source, tiles)
     }
     fn set_world_tiles(&mut self, _source: u64, _tiles: TileSet) -> Result<(), String> {
         Ok(())
@@ -45,12 +104,11 @@ pub(crate) trait SceneSink {
         let blocks = game.tile_blocks();
         let names = game.tile_names();
         let source = crate::voxel_view::source(&blocks, &names);
-        let (set, log) =
-            crate::voxel_pack::tiles_at(crate::voxel_pack::chosen_size(), &blocks, &names);
-        for line in log {
+        let made = self.tile_preparation().read(&blocks, &names)?;
+        for line in made.log {
             eprintln!("{line}");
         }
-        self.set_world_tiles(source, set)
+        self.install_tiles(source, made.tiles, made.encoded)
     }
 }
 

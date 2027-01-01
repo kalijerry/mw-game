@@ -653,6 +653,7 @@ settings.val.chunks = {count} 区块
 settings.val.auto = 自动
 settings.val.backend_vulkan = Vulkan
 settings.val.backend_dx12 = DX12
+settings.val.backend_native_pipeline = 本机管线
 settings.val.backend_native_metal = 原生 Metal
 settings.backend.wgpu_metal = Metal（wgpu）
 settings.backend.active = 当前后端 {backend}

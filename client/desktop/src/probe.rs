@@ -85,6 +85,16 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
+/// 与外部渲染器的异步回执共用帧号和场景代次。
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) fn render_samples(samples: &[(&str, u64)]) {
+    if let Some(dev) = get() {
+        for &(name, value) in samples {
+            dev.hub.gauge(name, value as f64);
+        }
+    }
+}
+
 pub fn gauges(
     chunks: usize,
     meshes: usize,
