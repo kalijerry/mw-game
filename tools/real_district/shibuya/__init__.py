@@ -3,6 +3,8 @@
 from collections import deque
 from math import ceil
 
+from .furnishings import furnish
+
 DIRECTIONS = ((1, 0), (0, 1), (-1, 0), (0, -1))
 SURFACES = {"walk", "crossing", "plaza"}
 STAIRS = {(1, 0): "stair_e", (0, 1): "stair_s", (-1, 0): "stair_w", (0, -1): "stair_n"}
@@ -201,7 +203,7 @@ def design(world, entrances):
     route = _join(approach, crossing)
     waypoints = [{"name": "站前广场", "position": list(route[0])},
                  {"name": "斜向过街带", "position": list(crossing[-1])}]
-    selected, changes, objects, visit = [], [], [], {}
+    selected, changes, objects, visit = {}, [], [], {}
     for index in (2, 0, 1):
         name, accent = ROOMS[index]
         public = index == 2
@@ -239,7 +241,7 @@ def design(world, entrances):
                 break
         else:
             raise ValueError(f"过街带附近未找到可通行的样板建筑：{name}")
-        selected.append(entry["id"])
+        selected[entry["id"]] = entry
         visit[index] = name, entry["id"], street_path, room_path
         old = {cell: world.get(*cell) for cell in local}
         x0, z0, x1, z1 = entry["bounds"]
@@ -269,8 +271,12 @@ def design(world, entrances):
     waypoints.append({"name": "过街返程路标", "position": list(marker)})
     route = _join(route, visit[2][2][::-1], crossing[::-1], approach[::-1])
     waypoints.append({"name": "返回站前广场", "position": list(route[-1])})
-    patch = dict(schema=edits.SCHEMA, base_version=getattr(world, "version", "JP-shibuya"),
-                 changes=changes, objects=objects, conflicts=[])
+    version = getattr(world, "version", "JP-shibuya")
+    for obj in objects:
+        fixtures = furnish(selected[obj["id"]], route, get)
+        before = {cell: world.get(*cell) for cell in fixtures}
+        changes.extend(edits.diff(version, before, fixtures, [obj])["changes"])
+    patch = dict(schema=edits.SCHEMA, base_version=version, changes=changes, objects=objects, conflicts=[])
     return patch, dict(area="JP-Shibuya", spawn=list(route[0]), path=route,
                        waypoints=waypoints, buildings=[visit[index][1] for index in range(len(ROOMS))],
                        interiors="推定布局与原创陈设")

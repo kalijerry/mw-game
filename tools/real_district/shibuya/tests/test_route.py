@@ -3,6 +3,7 @@ import json
 import unittest
 
 from tools.real_district import shibuya
+from tools.real_district.shibuya.furnishings import furnish
 
 
 class Corner:
@@ -93,3 +94,22 @@ class RouteTest(unittest.TestCase):
         for row in patch["changes"]:
             x, y, z = row["cell"]
             self.assertEqual(world.get(x, y, z), row["before"])
+
+
+class FurnishingTest(unittest.TestCase):
+    def test_collision_omits_the_whole_fixture(self):
+        entry = {
+            "id": "bldg_d47d8aa9-e4f5-4599-9d9a-bc129a12d6a8",
+            "floor_y": [63],
+            "interior": [(x, z) for x in range(28, 41) for z in range(-31, -16)],
+        }
+
+        def base(x, y, z):
+            return "concrete" if y <= 63 else "air"
+
+        full = furnish(entry, [], base)
+        reserved = furnish(entry, [(30, 64, -25)], base)
+        self.assertEqual(len(full), 52)
+        self.assertEqual(len(reserved), 31)
+        self.assertEqual({cell[2] for cell in full.keys() - reserved.keys()}, {-25})
+        self.assertEqual(reserved[37, 65, -24], "light")
