@@ -2,7 +2,6 @@
 // 半分辨率沿视线一步步走，再放大。草叶这类细东西的轮廓因此是清楚的。
 // 深度和天光取自打光通道的同一组贴图。
 @group(2) @binding(0) var air_half: texture_2d<f32>;
-
 // 天空那边低处的雾算到这么远。
 const AIR_REACH = 1500.;
 // 雨幕从地面起多厚，平着看最多隔着多少格。
@@ -17,7 +16,6 @@ const SHAFT_GAIN = 3.; // 光柱多快亮到顶
 fn air_sunlit(p: vec3<f32>) -> f32 {
     return max(cloud_gap(p), 0.14 * day.cloud.w * under_clouds()) * air_unshaded(p);
 }
-
 // 同上，只看地形和树挡不挡，不管云。
 fn air_unshaded(p: vec3<f32>) -> f32 {
     if g.shadow.x < 0.5 { return 1.; }
@@ -43,7 +41,6 @@ fn air_jitter(c: vec2<i32>) -> f32 {
     let k = ((a & 1u) << 3u) | ((x.y & 1u) << 2u) | (a & 2u) | ((x.y & 2u) >> 1u);
     return (f32(k) + 0.5) / 16.;
 }
-
 // 空气里的 `p` 露天几成：体素网格里每格存着天光，进屋几格就暗下来，屋里不会有室外的雾。
 // 没有网格或还没写进来时用 `there`，视线尽头那个面的天光。
 fn air_open(p: vec3<f32>, there: f32) -> f32 {
