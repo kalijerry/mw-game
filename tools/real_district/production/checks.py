@@ -41,11 +41,11 @@ def border_probes(world):
     if bottom>250:
         result.extend([(0,-251),(0,250)])
     # 跨越旧的有符号单字节柱坐标时，抽查接缝两侧及两个方向。
-    for edge in (-2048, 2048):
+    for edge in (-2048, 2048, -8192, 8192):
         for offset in (edge-1,edge):
-            if right>2048:
+            if right>abs(edge):
                 result.append((offset,0))
-            if bottom>2048:
+            if bottom>abs(edge):
                 result.append((0,offset))
     return list(dict.fromkeys(result))
 

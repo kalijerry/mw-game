@@ -3,8 +3,9 @@ from dataclasses import dataclass, replace
 from math import log2
 
 from ..atlas.projection import meters_per_pixel, project, unproject
-from ..production.budget import budget
-from ..regions.extent import validate
+from ..production.budget import budget, workers
+from ..regions.acquire import coverage
+from ..regions.extent import city_scale
 
 FULL = (500,500)
 
@@ -25,7 +26,7 @@ class Area:
         if not (-80 <= lat <= 80 and -179 <= lon <= 179):
             return '中心超出支持范围，请移回纬度 ±80°、经度 ±179° 内。'
         try:
-            validate(self.extent)
+            coverage(self.center, self.extent)
         except ValueError as exc:
             return str(exc)
         return ''
@@ -38,8 +39,9 @@ class Area:
     def cost(self):
         width,depth = self.extent
         plan = budget(self.extent)
+        mode = f'{workers(self.extent)} 进程' if city_scale(self.extent) else '预计'
         return (f'{width*depth/1e6:.3f} km²  ·  {plan.columns:,} 个区块柱\n'
-                f'预计内存 {plan.memory/2**30:.1f} GiB · 磁盘 {plan.disk/2**30:.1f} GiB')
+                f'{mode} · 内存 {plan.memory/2**30:.1f} GiB · 磁盘 {plan.disk/2**30:.1f} GiB')
 
     def fit(self, size):
         mpp = max(n/max(1,d-106) for n,d in zip(self.extent,size))

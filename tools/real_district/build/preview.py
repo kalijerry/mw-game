@@ -2,6 +2,9 @@
 import struct
 import zlib
 
+import numpy as np
+from PIL import Image
+
 from .tile_store import TileStore
 from .world import HEIGHT, NAMES
 
@@ -55,10 +58,28 @@ def draw(world, path):
     header = struct.pack(">IIBBBBB", xmax - xmin, zmax - zmin, 8, 2, 0, 0, 0)
     compressor = zlib.compressobj(level=1)
     stripes = world.tiles.preview(shades) if isinstance(world.tiles, TileStore) else _stripes(world, shades)
+    # 保留全分辨率图，另由当前条带直接抽样，工坊定位不必解码整张城市图。
+    w, h = xmax-xmin, zmax-zmin
+    if max(w,h) > 4096:
+        scale = 1024 / max(w,h)
+        small = np.empty((max(1,round(h*scale)),max(1,round(w*scale)),3),dtype='B')
+        xs = ((np.arange(small.shape[1])+.5)*w/small.shape[1]).astype('i8')
+        zs = ((np.arange(small.shape[0])+.5)*h/small.shape[0]).astype('i8')
+        offset = 0
     with path.open('wb') as stream:
         stream.write(b'\x89PNG\r\n\x1a\n' + _chunk(b'IHDR', header))
         for stripe in stripes:
+            if max(w,h) > 4096:
+                pixels = np.frombuffer(stripe,dtype='B').reshape(-1,3*w+1)[:,1:].reshape(-1,w,3)
+                rows = np.where((offset<=zs) & (zs<offset+len(pixels)))[0]
+                if len(rows):
+                    small[rows] = pixels[(zs[rows]-offset)[:,None],xs[None,:]]
+                offset += len(pixels)
             encoded = compressor.compress(stripe)
             if encoded:
                 stream.write(_chunk(b'IDAT', encoded))
         stream.write(_chunk(b'IDAT', compressor.flush()) + _chunk(b'IEND', b''))
+    if max(w,h) > 4096:
+        if offset != h:
+            raise ValueError('预览图行数不完整')
+        Image.fromarray(small).save(path.with_suffix('.small.png'))
