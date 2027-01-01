@@ -9,7 +9,8 @@ PALETTE = {
     'concrete': 'concrete_light_gray', 'gray': 'vault_slate', 'slab': 'plank_slab',
     'stair_n': 'plank_stairs', 'stair_e': 'plank_stairs:east',
     'stair_s': 'plank_stairs:south', 'stair_w': 'plank_stairs:west',
-    **{k: 'concrete_' + k for k in ('white', 'black', 'yellow', 'blue', 'red')},
+    **{k: 'concrete_' + k for k in ('white', 'black', 'yellow', 'blue', 'red', 'orange', 'green')},
+    'purple': 'concrete_violet', 'water': 'water',
 }
 NAMES = tuple(PALETTE)
 CODES = {k: bytes([i]) for i, k in enumerate(NAMES)}

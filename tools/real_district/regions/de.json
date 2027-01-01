@@ -1,0 +1,45 @@
+{
+  "center": [
+    52.5231,
+    13.40265
+  ],
+  "files": [
+    {
+      "file": "14-8801-5372.pbf",
+      "sha256": "c6bbe10be68fd1984d65ce5f835178046d04f4523f6113ec888b5995d504597c",
+      "size": 491200,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8801/5372.pbf"
+    },
+    {
+      "file": "14-8801-5373.pbf",
+      "sha256": "ec96c889a49fe846348b52c479f8a7fa6331ff36c7cda8d2e77580ed2b73ea2f",
+      "size": 538714,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8801/5373.pbf"
+    },
+    {
+      "file": "14-8802-5372.pbf",
+      "sha256": "346fb4a2427ace811fcc039f5910332dcde959b2efc63b88657ff6def8ba4f00",
+      "size": 487515,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8802/5372.pbf"
+    },
+    {
+      "file": "14-8802-5373.pbf",
+      "sha256": "cd71b4c1d98959e85e79ddaf1653f3f1af1a8f0c36c527655e0b806f7bb9e6cb",
+      "size": 410942,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8802/5373.pbf"
+    },
+    {
+      "file": "13-4400-2686.png",
+      "sha256": "0a4fd30ae6380631f544323d8f04e0893ab5c3c83a73e6e61cd070968f7c6436",
+      "size": 89346,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4400/2686.png"
+    },
+    {
+      "file": "13-4401-2686.png",
+      "sha256": "c6b4e4a5c2b85e12f06c8ee3f253d58470883bdc486908afb7ee503ce6db9340",
+      "size": 88920,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4401/2686.png"
+    }
+  ],
+  "gain": 0.32
+}

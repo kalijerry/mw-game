@@ -1,0 +1,125 @@
+"""先写自动底图，再用强关联该版底图的独立补丁建试玩副本。"""
+from collections import deque
+from math import floor, isfinite
+from pathlib import Path
+
+from .. import edits
+from ..build import native
+from ..build.__main__ import digest, index, write
+from ..build.preview import draw
+from ..build.world import PALETTE
+from .terrain import make
+from .vectors import extract
+
+
+class WorkCopy:
+    """只记录实际触碰的体素。精修时读到的始终是叠加后的值。"""
+    def __init__(self, world):
+        self.world = world
+        self.before = {}
+
+    def __getattr__(self, key):
+        return getattr(self.world, key)
+
+    def paint(self, x, z, y0, y1, material):
+        for y in range(y0, y1 + 1):
+            self.before.setdefault((x, y, z), self.world.get(x, y, z))
+        self.world.paint(x, z, y0, y1, material)
+
+    def patch(self):
+        current = {cell: self.world.get(*cell) for cell in self.before}
+        return edits.diff(self.world.version, self.before, current)
+
+
+def clear(w, x, y, z):
+    return (w.get(x, y-1, z) not in ('air', 'water') and
+            w.get(x, y, z) == w.get(x, y+1, z) == 'air')
+
+
+def route(w, doors, origin=None):
+    """检查从路面到门内一格的离散可达性。与物理控制器实走分开报告。"""
+    if origin is None:
+        start = min((x*x+z*z, x, z) for (x, z), kind in w.roads.items()
+                    if kind == 'walk' and clear(w, x, w.ground(x, z)+1, z))
+        _, x, z = start
+        origin = x, w.ground(x, z)+1, z
+    if not clear(w, *origin):
+        raise ValueError('出生位置无净空')
+    targets = {}
+    for door in doors:
+        x, z, dx, dz, y = (door[k] for k in ('x', 'z', 'dx', 'dz', 'y'))
+        target = x + dx, z + dz
+        if clear(w, x, y, z) and clear(w, x-dx, y, z-dz) and abs(w.ground(*target)+1-y) <= 1:
+            targets[target] = door['id']
+    x, _, z = origin
+    pending, seen = deque([(x, z, 0)]), {(x, z)}
+    while pending:
+        x, z, length = pending.popleft()
+        if (x, z) in targets:
+            return origin, dict(door=targets[x, z], steps=length+2)
+        for p in ((x-1, z), (x+1, z), (x, z-1), (x, z+1)):
+            if p in seen or p not in w.surface or w.roads.get(p) == 'water':
+                continue
+            y = w.ground(*p)
+            if abs(y-w.ground(x, z)) <= 1 and clear(w, p[0], y+1, p[1]):
+                pending.append((*p, length+1))
+                seen.add(p)
+    raise ValueError('没有可达的临街入口')
+
+
+def prepare(bridge, folder, scene, manifest, cache):
+    data, heights = extract(cache, scene.CENTER, manifest)
+    world, doors, lamps = make(data, heights, manifest['gain'])
+    spawn, access = route(world, doors)
+    columns = world.hashes()
+    world.version = digest([manifest, PALETTE, columns])
+    folder.mkdir(parents=True)
+    native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME)
+    write(folder / 'inputs.json', manifest)
+    write(folder / 'entrances.json', doors)
+    write(folder / 'base-info.json', dict(version=world.version, columns=columns, spawn=spawn,
+                                         access=access, lamps=lamps, footprints=len(data['buildings']),
+                                         estimated=sum(not b['height'] for b in data['buildings'])))
+    draw(world, folder / 'base.png')
+    return world, doors, data, spawn
+
+
+def check_views(world, views):
+    for key in ('street', 'above'):
+        x, y, z, yaw, pitch = views[key]
+        if not (all(map(isfinite, views[key])) and -250 <= x < 250 and -250 <= z < 250
+                and 0 < y < 384 and -90 <= pitch <= 90):
+            raise ValueError(f'机位越界 {key}')
+        if world.get(floor(x), floor(y), floor(z)) != 'air':
+            raise ValueError(f'镜头被遮挡 {key}')
+
+
+def finish(bridge, folder, scene, world, doors, data, spawn, patch=None):
+    baseline = world.hashes()
+    copy = WorkCopy(world)
+    views = scene.polish(copy, doors, data)
+    report = views.pop('report', {})
+    proposal = copy.patch()
+    edits.apply(world, proposal, reverse=True)
+    if world.hashes() != baseline:
+        raise ValueError('精修修改了未登记的体素')
+    patch = proposal if patch is None else patch
+    if not edits.apply(world, patch):
+        raise ValueError('精修为空')
+    check_views(world, views)
+    if clear(world, *spawn):
+        spawn, access = route(world, doors, spawn)
+    else:
+        spawn, access = route(world, doors)
+    final = world.hashes()
+    changed = sorted(k for k in final if final[k] != baseline[k])
+    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME)
+    source = Path(__file__).with_name('SOURCES.md')
+    (folder / 'world' / 'SOURCE.txt').write_bytes(source.read_bytes())
+    draw(world, folder / 'final.png')
+    write(folder / 'patch.json', patch)
+    info = dict(name=scene.NAME, version=world.version, edits=len(patch['changes']), dirty=len(changed),
+                entries=len(doors), spawn=spawn, access=access, report=report, views=views,
+                files=index(folder / 'world'))
+    write(folder / 'result.json', info)
+    return info

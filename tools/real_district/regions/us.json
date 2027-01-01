@@ -1,0 +1,21 @@
+{
+  "center": [
+    40.7237,
+    -73.9983
+  ],
+  "files": [
+    {
+      "file": "14-4824-6159.pbf",
+      "sha256": "8f7f7d4ada63e2a83ce6c9df90f84df70f8fc4028844586d377506202bae6691",
+      "size": 862992,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/4824/6159.pbf"
+    },
+    {
+      "file": "13-2412-3079.png",
+      "sha256": "0ae7def82dc2369871b027ac35114f74d89f8146ccc5a2946e17b3d4fb256976",
+      "size": 71277,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2412/3079.png"
+    }
+  ],
+  "gain": 0.9
+}

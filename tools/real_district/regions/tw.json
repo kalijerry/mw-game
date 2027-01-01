@@ -1,0 +1,33 @@
+{
+  "center": [
+    25.0435,
+    121.5057
+  ],
+  "files": [
+    {
+      "file": "14-13721-7013.pbf",
+      "sha256": "79cd9683bd04bc05c7a7609992fb23ded04dc0105151da34e8eda163ccab9a9e",
+      "size": 533751,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/13721/7013.pbf"
+    },
+    {
+      "file": "14-13721-7014.pbf",
+      "sha256": "bde88e38ca96b9aec4eea1a5b853874b1107fc340f29261f8a3e4bf028ecff9a",
+      "size": 618615,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/13721/7014.pbf"
+    },
+    {
+      "file": "13-6860-3506.png",
+      "sha256": "d24d78af71fc2b78c404cf7dcd7b1ba3efcc3860fea65bd139b01f8bf1e3536a",
+      "size": 37110,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6860/3506.png"
+    },
+    {
+      "file": "13-6860-3507.png",
+      "sha256": "4a01eacebdf9432f8587b1ae23bc4ac8cbf84b279651c02a1a87e591e969128d",
+      "size": 41836,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6860/3507.png"
+    }
+  ],
+  "gain": 0.38
+}
