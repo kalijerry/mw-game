@@ -110,6 +110,7 @@ pub struct Settings {
     pub look: LookPrefs,
     /// 天文夜空、日月和晨昏拉长。
     pub sky: picture::SkyPrefs,
+    pub lamps: picture::LampPrefs,
     /// 物理材质与雨水效果。
     pub materials: picture::MaterialPrefs,
     /// 复古摄像机独立保存，不随画质预设改变。
@@ -246,6 +247,7 @@ impl Default for Settings {
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
             sky: picture::SkyPrefs::default(),
+            lamps: picture::LampPrefs::default(),
             materials: Default::default(),
             tape: Default::default(),
             water: WaterPrefs::default(),

@@ -53,9 +53,11 @@ impl Settings {
         self.clouds.clamp();
         for pack in self.parked_packs.values_mut() {
             pack.clouds.clamp();
+            pack.lamps.clamp();
         }
         self.optics.clamp();
         self.look.clamp();
+        self.lamps.clamp();
         self.sky.clamp();
         self.materials.clamp();
         self.tape.clamp();

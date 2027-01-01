@@ -25,6 +25,7 @@ mod picture_cells;
 mod picture_cinema;
 mod picture_clouds;
 mod picture_grade;
+mod picture_lamps;
 mod picture_look;
 mod picture_materials;
 mod picture_optics;
