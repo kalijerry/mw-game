@@ -1,5 +1,11 @@
 # 山海大陆地形包 v1
 
+## 选择地表
+
+建档目录里的“山海大陆”使用经典方块，“平缓山海”在缓坡上使用八分格表层，“素岩山海”只保留基础岩土与水体。对应的独服标识依次为 `ranges:presets/grand`、`ranges:presets/grand_smooth`、`ranges:presets/grand_basic`。
+
+外部预设可声明 `surface_mode`（`classic`、`smooth` 或 `basic`，默认 `classic`）及 `settlements`（是否启用聚落，默认关闭）。旧快照省略这些字段，建档后切换数据包不会更改已选模式。
+
 ## 加一个预设
 
 [山海大陆](../../../crates/mw-worldgen/data/ranges/)是内置包，[潮汐石林](../../../examples/worldgen/tide/)是可直接复制的外置包。把整个 `tide` 文件夹放到 `worldgen/` 下。若设置了 `MW_SAVE_DIR`，就在该目录下找 `worldgen/`，否则从运行目录找。也可以设置 `MW_WORLDGEN_PACKS` 直接指定所有包的父目录。目录缺失时仍有内置包。
@@ -57,6 +63,7 @@ depends = ranges
 | `presets/` | `name` | 显示名，1 至 32 字符，不全为空白 |
 | | `description` | 建档简介，最多 128 字符，默认空串。名称与简介都不能包含控制字符 |
 | | `sea` | 海面世界高度，32 至 128 格，默认 62 |
+| | `hydrology_version` | 水系算法，默认 0 恢复旧地形。1 启用单向下切、湖底与补水面分离插值和近水噪声衰减。内置新档使用 1 |
 | | `coast_warp` | 水平扭曲强度，0 至 100，默认 0。内置山海大陆为 90。省略或填 0 保持旧快照字节、摘要和坐标不变 |
 | | `continents` | 1 至 16 项数组，每项包含大陆配方标识 `id` 与相对选择权重 `weight`（1 至 1,000,000）。同一标识不能重复，数组顺序参与选择 |
 | `continents/` | `shape` | 高山脊 `alpine`、冰蚀峡湾 `fjord` 或岩溶石林 `karst` |

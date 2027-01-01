@@ -141,9 +141,10 @@ impl VoxelGame {
             Some((pos, full)) => (pos, full, true),
             None => {
                 let target = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
-                let replace = self
-                    .block(target)
-                    .is_some_and(|id| replaceable(&*self.registry, id));
+                let replace = self.block(target).is_some_and(|id| {
+                    replaceable(&*self.registry, id)
+                        || self.registry.def(id).is_some_and(|d| d.replace_on_place())
+                });
                 let pos = if replace {
                     target
                 } else {

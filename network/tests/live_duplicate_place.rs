@@ -25,6 +25,7 @@ fn make_save(dir: &Path) -> Result<(Registry, BlockId, BlockId, BlockId)> {
     let mut blocks = Registry::new();
     let palette = mw_worldgen::Palette::register(&mut blocks).map_err(|e| anyhow::anyhow!(e))?;
     mw_sandbox::blocks::register_basic_blocks(&mut blocks).map_err(|e| anyhow::anyhow!(e))?;
+    mw_worldgen::mountains::register_loose_layers(&mut blocks).map_err(anyhow::Error::msg)?;
     let stone = palette.stone;
     let lavender = blocks
         .lookup("base:lavender")
@@ -43,6 +44,11 @@ fn make_save(dir: &Path) -> Result<(Registry, BlockId, BlockId, BlockId)> {
     chunk.set(LocalPos::new(1, 1, 0), lavender);
     chunk.set(LocalPos::new(2, 0, 0), stone);
     chunk.set(LocalPos::new(2, 1, 0), torch);
+    chunk.set(LocalPos::new(0, 0, 1), stone);
+    chunk.set(
+        LocalPos::new(0, 1, 1),
+        blocks.lookup("base:loose_snow_4").unwrap(),
+    );
     store.begin_batch();
     store.put(POS, &chunk);
     store.flush()?;
@@ -131,6 +137,24 @@ async fn server_rejects_duplicate_place_and_torch_overwrite_without_consuming() 
     auth.save_at_boundary(&dir)?;
     assert_eq!(stored_count(&dir, &blocks, 7, "stone")?, 1);
 
+    // 与客户端点击半高积雪的上表面一致，指令以其下方的格子为锚点。
+    let on_slope = AuthorityCommand::Use {
+        pos: [0, 0, 1],
+        face: 2,
+        hand: 0,
+        look: LOOK_NONE,
+        expect_chunk_rev: 0,
+    };
+    client.submit_command(Mode::Tcp, OpId(6), &on_slope).await?;
+    let (_, _, view) = client
+        .fetch_scene(Mode::Tcp, OpId(102), POS, None, &blocks, None)
+        .await?;
+    let chunk = &view.scene().chunk;
+    assert_eq!(chunk.get(LocalPos::new(0, 0, 1)), stone);
+    assert_eq!(chunk.get(LocalPos::new(0, 1, 1)), stone);
+    assert_eq!(chunk.get(LocalPos::new(0, 2, 1)), mw_world::AIR);
+    auth.save_at_boundary(&dir)?;
+    assert_eq!(stored_count(&dir, &blocks, 7, "stone")?, 0);
     task.abort();
     Ok(())
 }

@@ -25,7 +25,7 @@ pub(super) fn physical(index: usize, name: &str) -> Result<Physical> {
     Ok(Physical {
         solid: !air && !small && known.is_none_or(|id| table.is_solid(id)),
         selectable: is_selectable(table, index, known),
-        replaceable: !air && def.is_some_and(|d| !d.solid && !d.liquid && d.break_ms == 0),
+        replaceable: !air && def.is_some_and(mw_world::BlockDef::replace_on_place),
         liquid: def.is_some_and(|d| d.liquid),
     })
 }

@@ -11,6 +11,8 @@ pub(super) struct Node {
     pub spill: Coord,
     pub next: usize,
     pub rain: u32,
+    pub grade: u16,
+    pub bank: Coord,
     ice: u32,
 }
 
@@ -22,6 +24,7 @@ fn route(nodes: &mut [Node], r: Recipe) {
         n.ice = if n.bed >= r.snow_line { 1 } else { 0 };
         if i % SIDE == 0 || i % SIDE == CELLS || i / SIDE == 0 || i / SIDE == CELLS {
             n.next = i;
+            n.grade = 0;
             n.spill = 0;
             front.push(Reverse((0, i)));
         } else {
@@ -59,9 +62,16 @@ fn visit(
     to: usize,
     level: Coord,
 ) {
+    let downstream = nodes[from].grade;
     let n = &mut nodes[to];
     if n.next == usize::MAX {
         n.spill = n.bed.max(level);
+        // 同一溢流等高线内保留出水口方向。路径长度严格小于整张图的节点数。
+        n.grade = if n.spill == level && level > 0 {
+            downstream + 1
+        } else {
+            0
+        };
         n.next = from;
         front.push(Reverse((n.spill, to)));
     }
@@ -102,6 +112,8 @@ pub(super) fn plan(heights: Vec<Coord>, r: Recipe) -> Vec<Node> {
             spill: 0,
             next: 0,
             rain: 0,
+            grade: 0,
+            bank: 0,
             ice: 0,
         })
         .collect();
@@ -109,6 +121,23 @@ pub(super) fn plan(heights: Vec<Coord>, r: Recipe) -> Vec<Node> {
     if r.erosion != 0 {
         erode(&mut nodes, r);
         route(&mut nodes, r);
+    }
+    // 岸格也可能落在湖盆隔壁不含湿顶点的三角形中。把岸线参考水位扩到一圈陆地，
+    // 只供细节衰减使用，绝不把这层参考水位写成实体水或额外的土堤。
+    if r.rain > 0 {
+        for i in 0..nodes.len() {
+            let level = nodes[i].spill;
+            if level <= 0 || nodes[i].bed >= level {
+                continue;
+            }
+            for row in [i - SIDE, i, i + SIDE] {
+                for n in &mut nodes[row - 1..=row + 1] {
+                    if n.bed >= level {
+                        n.bank = n.bank.max(level);
+                    }
+                }
+            }
+        }
     }
     nodes
 }

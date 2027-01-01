@@ -5,7 +5,7 @@ use mw_network::authority::datapack::{
 };
 use mw_world::Registry;
 use mw_worldgen::{
-    landscape::{self, Definition, Shape},
+    landscape::{self, Definition, Shape, SurfaceMode},
     palette_block, Palette,
 };
 use std::{fs, path::Path};
@@ -80,9 +80,9 @@ fn same_definitions_after_reversing_packs_and_files() {
         .unwrap()
         .0;
     let list = store.landscapes().to_vec();
-    assert_eq!(list.len(), 2);
+    assert_eq!(list.len(), 4);
     assert_eq!(list[0], landscape::builtin());
-    assert_eq!(list[1].id, "tide:presets/bay");
+    assert_eq!(list[3].id, "tide:presets/bay");
     assert_eq!(discover(Path::new(ROOT)).unwrap(), list);
     let palette = Palette::register(&mut Registry::new()).unwrap();
     for d in &list {
@@ -103,17 +103,17 @@ fn same_definitions_after_reversing_packs_and_files() {
     assert_eq!(before.summary_digest, after.summary_digest);
     assert_eq!(list, store.landscapes());
 
-    let original = list[1].encode();
+    let original = list[3].encode();
     let recipe = second
         .iter_mut()
         .find(|e| e.id == "continents/isle")
         .unwrap();
     recipe.payload = recipe.payload.replace("4096", "4097");
     store.reload(&[pack(MANIFEST, &second)], &items).unwrap();
-    assert_ne!(store.landscapes()[0].digest(), list[1].digest());
+    assert_ne!(store.landscapes()[0].digest(), list[3].digest());
     store.reload(&[], &items).unwrap();
     assert!(store.landscapes().is_empty());
-    assert_eq!(Definition::decode(&original).unwrap(), list[1]);
+    assert_eq!(Definition::decode(&original).unwrap(), list[3]);
 }
 
 #[test]
@@ -199,10 +199,23 @@ fn invalid_weights_duplicates_and_grid_budget() {
 fn directory_preset_uses_explicit_dependencies_and_its_own_namespace() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
+    let modes = discover(&root.join("absent")).unwrap();
+    assert_eq!(modes[0], landscape::builtin());
     assert_eq!(
-        discover(&root.join("absent")).unwrap(),
-        [landscape::builtin()]
+        modes
+            .iter()
+            .map(|m| (m.surface_mode, m.settlements))
+            .collect::<Vec<_>>(),
+        [
+            (SurfaceMode::Classic, true),
+            (SurfaceMode::Basic, false),
+            (SurfaceMode::Smooth, true)
+        ]
     );
+    for mode in &modes {
+        assert_eq!(mode.hydrology_version, 1);
+        assert_eq!(Definition::decode(&mode.encode()).unwrap(), *mode);
+    }
     let pack = root.join("any");
     let resources = pack.join("worldgen_overrides/presets");
     fs::create_dir_all(&resources).unwrap();
@@ -217,7 +230,7 @@ fn directory_preset_uses_explicit_dependencies_and_its_own_namespace() {
     assert!(discover(root).unwrap_err().contains("depends"));
     fs::write(&manifest, format!("{base}depends = ranges")).unwrap();
     let list = discover(root).unwrap();
-    assert_eq!(list.len(), 2);
+    assert_eq!(list.len(), 4);
     assert_eq!(list[0], landscape::builtin());
     assert_eq!(list[1].id, "alt:presets/grand");
     assert_eq!(list[1].sea, 62);

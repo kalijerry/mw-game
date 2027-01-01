@@ -37,7 +37,7 @@ fn external_directory_updates_the_same_client_and_authority_request() {
     };
     assert!(world_options.is_default());
     let builtin = landscape_choices(Some(empty.path())).unwrap();
-    assert_eq!(builtin.len(), 1);
+    assert_eq!(builtin.len(), 3);
     assert_eq!(builtin[0].name, "山海大陆");
     title.set_landscapes(builtin.clone());
     click(&mut title, "世界选项…");
@@ -49,10 +49,27 @@ fn external_directory_updates_the_same_client_and_authority_request() {
     };
     let spec = with_world_options(NewWorldSpec::new(37), None, Some(world_options)).unwrap();
     assert_eq!(spec.preset, "ranges:presets/grand");
+    for (index, choice) in builtin.iter().enumerate().skip(1) {
+        click(&mut title, "世界选项…");
+        if index == 2 {
+            click(&mut title, ">");
+        }
+        click(&mut title, &choice.name);
+        title.event(&UiEvent::Key(Key::Escape));
+        let actions = title.event(&UiEvent::Key(Key::Enter));
+        let [TitleAction::CreateWorld { world_options, .. }] = &actions[..] else {
+            panic!("缺少地表模式建档请求");
+        };
+        let spec = with_world_options(NewWorldSpec::new(37), None, Some(world_options)).unwrap();
+        assert_eq!(spec.preset, choice.selection.id);
+        let selected = spec.world_options.unwrap().landscape.unwrap();
+        assert_eq!(selected.id, choice.selection.id);
+        assert_eq!(selected.digest, choice.selection.digest);
+    }
     let both = landscape_choices(Some(&example)).unwrap();
-    assert_eq!(both.len(), 2);
-    assert_eq!(both[1].source, "tide");
-    let digest = both[1].selection.digest;
+    assert_eq!(both.len(), 4);
+    assert_eq!(both[3].source, "tide");
+    let digest = both[3].selection.digest;
     title.set_landscapes(both);
     click(&mut title, "世界选项…");
     click(&mut title, "潮汐石林");

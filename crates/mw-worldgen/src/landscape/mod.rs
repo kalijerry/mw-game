@@ -79,6 +79,27 @@ pub struct Recipe {
     pub rock: String,
 }
 
+/// 仅影响山海大陆的实体表层。缺省沿用原有的整块地表。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SurfaceMode {
+    /// 经典方块。
+    #[default]
+    Classic,
+    /// 八分之一格量化的薄表层。
+    Smooth,
+    /// 只保留基础岩土和水体。
+    Basic,
+}
+
+fn classic(mode: &SurfaceMode) -> bool {
+    *mode == SurfaceMode::Classic
+}
+
+fn disabled(enabled: &bool) -> bool {
+    !*enabled
+}
+
 /// 某一预设全部参数的独立快照。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,13 +112,26 @@ pub struct Definition {
     pub name: String,
     /// 建档时展示的简短介绍。
     pub description: String,
+    /// 地表形态随存档固定。
+    #[serde(default, skip_serializing_if = "classic")]
+    pub surface_mode: SurfaceMode,
+    /// 旧快照不补建村庄。
+    #[serde(default, skip_serializing_if = "disabled")]
+    pub settlements: bool,
     /// 海面世界坐标。
     pub sea: Coord,
     /// 海岸与内陆共用的水平扭曲强度。零保持原坐标与旧快照的规范字节。
     #[serde(default, skip_serializing_if = "unwarped")]
     pub coast_warp: u32,
+    /// 水系算法版本。省略时原样恢复旧世界的河床和湖岸。
+    #[serde(default, skip_serializing_if = "legacy_water")]
+    pub hydrology_version: u8,
     /// 按定义顺序选择的大陆配方。
     pub recipes: Vec<Recipe>,
+}
+
+fn legacy_water(value: &u8) -> bool {
+    *value == 0
 }
 
 fn unwarped(value: &u32) -> bool {

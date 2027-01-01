@@ -217,6 +217,7 @@ pub(in crate::authority) fn build_state(
             void_y,
             world_seed: save.meta.seed as u64,
             world_info: (save.meta.seed, pin.version, pin.preset),
+            fixed_mountains: crate::authority::hamlets::fixed_mountains(&save.meta, regional)?,
             srv_world: ServerWorldState::load(&packs.plan, &mut store, &save.meta.records)?,
             started: clock,
         },

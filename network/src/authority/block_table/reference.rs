@@ -8,6 +8,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     let mut reg = build_reference()?;
     mw_sandbox::concrete::register_blocks(&mut reg)?;
     mw_sandbox::cave_biomes::register_cave_biome_blocks(&mut reg)?;
+    mw_worldgen::mountains::register_loose_layers(&mut reg)?;
     // 仅供按存档名字重建载具。新世界的方块表由 build_reference 单独建立。
     for name in [mw_fleet::BALLAST, mw_fleet::PUMP, mw_fleet::HATCH] {
         reg.register(mw_world::BlockDef::solid(name, 1))?;

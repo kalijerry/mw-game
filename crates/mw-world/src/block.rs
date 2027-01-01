@@ -79,6 +79,13 @@ pub struct BlockDef {
 pub const UNBREAKABLE: u32 = u32::MAX;
 
 impl BlockDef {
+    /// 放置时覆盖同格的脆弱装饰或有碰撞的松散地表。水流仍按实心判定。
+    pub fn replace_on_place(&self) -> bool {
+        !self.liquid
+            && self.break_ms == 0
+            && (!self.solid || (self.needs_support && self.name.starts_with("base:loose_")))
+    }
+
     /// 实心不透明方块，六面同一纹理。
     pub fn solid(name: &str, texture: u32) -> Self {
         Self {

@@ -102,6 +102,7 @@ impl Definition {
     /// 检查展开后的定义。宿主在修改参数后可再次调用。
     pub fn validate(&self) -> Result<(), String> {
         version(self.version)?;
+        range("hydrology_version", self.hydrology_version, 0, 1)?;
         range("coast_warp", self.coast_warp, 0, 100)?;
         if !resource(&self.id, "presets") {
             return Err(format!("id 无效 {}", self.id));
