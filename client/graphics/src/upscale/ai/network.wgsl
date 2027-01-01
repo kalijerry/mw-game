@@ -24,22 +24,16 @@ struct Candidates {
     a: vec3f, b: vec3f, c: vec3f, d: vec3f,
 }
 
-struct FilterTile {
-    p: vec4f, q: vec4f, r: vec4f,
-    // 速度、反应遮罩、窄核的有效样本量因子和颜色离散度。
-    guides: vec4f,
+struct PackedColors {
+    p: vec2u, q: vec2u, r: vec2u,
 }
 
-struct MixedColor {
-    rgb: vec4f,
-    first: vec4f,
-    last: vec4f,
-}
-
-// 每组输出 8×4 个像素。投影保留两圈，融合和候选保留一圈，共 12864 字节。
-var<workgroup> projected: array<array<vec4f, 4>, 96>;
-var<workgroup> mixed: array<MixedColor, 60>;
-var<workgroup> tile: array<FilterTile, 60>;
+// 每组输出 8×8 个像素。投影保留两圈，融合保留一圈。候选沿用观测贴图的打包，
+// 四项引导只存中心输出，合计 14240 字节，低于设备的 16 KiB 保证值。
+var<workgroup> projected: array<array<vec4f, 4>, 144>;
+var<workgroup> mixed: array<vec3f, 100>;
+var<workgroup> candidates: array<PackedColors, 100>;
+var<workgroup> guides: array<vec4f, 64>;
 
 fn nn_activate(x: vec4f) -> vec4f {
     return max(x, 0.12 * x);
@@ -71,11 +65,10 @@ fn nn_project(i: u32, s: Input) {
     }
 }
 
-// 逐通道 3×3 卷积，再做两个逐点卷积。每个矩阵块计算四个输出。
-fn nn_predict(center: u32) -> array<vec4f, 3> {
+// 逐通道 3×3 卷积与逐点混合。每个矩阵块计算四个输出。
+fn nn_hidden(center: u32) -> array<vec4f, 4> {
     var depth: array<vec4f, 4>;
     var hidden: array<vec4f, 4>;
-    var logits: array<vec4f, 3>;
     for (var j = 0u; j < 4u; j++) {
         var v = filter_net.spatial_bias[j];
         for (var k = 0u; k < 9u; k++) {
@@ -91,28 +84,31 @@ fn nn_predict(center: u32) -> array<vec4f, 3> {
         }
         hidden[j] = nn_activate(v);
     }
-    for (var j = 0u; j < 3u; j++) {
-        var v = filter_net.predict_bias[j];
-        for (var k = 0u; k < 4u; k++) {
-            v += filter_net.predict[j * 4u + k] * hidden[k];
-        }
-        logits[j] = v;
-    }
-    return logits;
+    return hidden;
 }
 
-fn nn_combine(i: u32, origin: vec2i, pos: vec2i) {
+fn nn_block(hidden: array<vec4f, 4>, j: u32) -> vec4f {
+    var v = filter_net.predict_bias[j];
+    for (var k = 0u; k < 4u; k++) {
+        v += filter_net.predict[j * 4u + k] * hidden[k];
+    }
+    return v;
+}
+
+fn nn_mix(origin: vec2i, at: vec2u) -> array<vec4f, 4> {
     // 先夹住输出中心，再取其邻域。两层分别复制边缘，角点也保持相同规则。
+    let pos = origin + vec2i(at) - vec2i(1);
     let local = vec2u(nn_bound(pos) - origin + vec2i(2));
-    let t = nn_predict(local.y * 12u + local.x);
-    let v = t[0];
+    let hidden = nn_hidden(local.y * 12u + local.x);
+    let v = nn_block(hidden, 0u);
     let peak = max(max(v.x, v.y), max(v.z, v.w));
     let ex = exp(v - vec4f(peak));
     let p = ex / dot(ex, vec4f(1.0));
-    let s = tile[i];
-    let c = nn_colors(s.p, s.q, s.r);
-    let rgb = p.x * c.a + p.y * c.b + p.z * c.c + p.w * c.d;
-    mixed[i] = MixedColor(vec4f(rgb, 1.0), 0.28 * tanh(t[1]), 0.28 * tanh(t[2]));
+    let i = at.y * 10u + at.x;
+    let s = candidates[i];
+    let c = nn_colors(unpack4(s.p), unpack4(s.q), unpack4(s.r));
+    mixed[i] = p.x * c.a + p.y * c.b + p.z * c.c + p.w * c.d;
+    return hidden;
 }
 
 fn nn_mean(v: vec3f) -> f32 {
@@ -126,17 +122,17 @@ fn nn_expose(color: vec3f, scale: f32) -> vec3f {
 }
 
 // 静止时把像素差异与当前观测的不确定度比较，遮挡和高反应区域限制历史权重。
-fn nn_still(s: FilterTile, rgb: vec3f, old: Previous) -> vec3f {
+fn nn_still(guide: vec4f, current: vec3f, rgb: vec3f, old: Previous) -> vec3f {
     let prev = nn_expose(clamp(old.rgb, vec3f(1e-7), vec3f(1.0)), ratio());
-    let speed = max(s.guides.x, old.guides.x);
-    let reaction = max(s.guides.y, old.guides.y);
+    let speed = max(guide.x, old.guides.x);
+    let reaction = max(guide.y, old.guides.y);
     let delta = abs(rgb - prev);
     let peak = max(delta.x, max(delta.y, delta.z));
-    let now = nn_mean(abs(s.p.xyz - rgb));
-    let prior = nn_mean(abs(s.p.xyz - prev));
-    let sigma = 0.005 + (s.guides.w * 0.20 + now * 0.25) * s.guides.z;
+    let now = nn_mean(abs(current - rgb));
+    let prior = nn_mean(abs(current - prev));
+    let sigma = 0.005 + (guide.w * 0.20 + now * 0.25) * guide.z;
     let key = array<f32, 10>(
-        speed * 12.0, reaction, s.guides.z, s.guides.w * 3.0, peak * 24.0,
+        speed * 12.0, reaction, guide.z, guide.w * 3.0, peak * 24.0,
         nn_mean(delta) / sigma, now * 16.0, prior * 16.0, nn_mean(rgb), 2.0 / f32(globals.state.y)
     );
     var a = gate.bias[0];
@@ -167,51 +163,68 @@ fn nn_walking(rgb: vec3f, confidence: f32, old: Previous) -> vec3f {
     return rgb + (prev - rgb) * share;
 }
 
-fn nn_finish(i: u32, s: FilterTile, color: vec3f) {
+fn nn_finish(i: u32, guide: vec4f, current: vec3f, color: vec3f) {
     var rgb = color;
     var confidence = 0.0;
     if globals.state.z != 0u {
-        confidence = clamp(1.0 - s.guides.x * 19.0, 0.0, 1.0) * (1.0 - s.guides.y);
+        confidence = clamp(1.0 - guide.x * 19.0, 0.0, 1.0) * (1.0 - guide.y);
         if globals.state.y > 0u {
             rgb = nn_walking(color, confidence, previous(i));
         }
     } else if globals.state.y > 0u {
-        rgb = nn_still(s, color, previous(i));
+        rgb = nn_still(guide, current, color, previous(i));
     }
-    save(i, rgb, confidence, s.guides.xy);
+    save(i, rgb, confidence, guide.xy);
 }
 
-@compute @workgroup_size(8, 4)
+@compute @workgroup_size(8, 8)
 fn main(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
-    let origin = vec2i(group.xy * vec2u(8, 4));
-    for (var i = lane; i < 96u; i += 32u) {
+    let origin = vec2i(group.xy * 8u);
+    for (var i = lane; i < 144u; i += 64u) {
         let offset = vec2i(vec2u(i % 12u, i / 12u)) - vec2i(2);
-        let s = gather(vec2u(nn_bound(origin + offset)));
+        let pos = nn_bound(origin + offset);
+        let a = textureLoad(features, pos, 0, 0);
+        let b = textureLoad(features, pos, 1, 0);
+        let c = textureLoad(features, pos, 2, 0);
+        let s = Input(unpack4(a.xy), unpack4(a.zw), unpack4(b.xy), unpack4(b.zw),
+                      unpack4(c.xy), unpack4(c.zw));
         nn_project(i, s);
-        if all(offset >= vec2i(-1)) && all(offset < vec2i(9, 5)) {
+        if all(offset >= vec2i(-1)) && all(offset < vec2i(9)) {
             let j = u32((offset.y + 1) * 10 + offset.x + 1);
-            tile[j] = FilterTile(s.p, s.q, s.r, vec4f(s.m0.zw, s.m1.zw));
+            candidates[j] = PackedColors(a.xy, a.zw, b.xy);
+        }
+        if all(offset >= vec2i(0)) && all(offset < vec2i(8)) {
+            guides[u32(offset.y * 8 + offset.x)] = vec4f(s.m0.zw, s.m1.zw);
         }
     }
     workgroupBarrier();
-    for (var i = lane; i < 60u; i += 32u) {
-        nn_combine(i, origin, origin + vec2i(vec2u(i % 10u, i / 10u)) - vec2i(1));
+
+    // 各线程混合自己的中心像素。外圈只供读相邻的混合色，略过它的八个残差系数。
+    let offset = vec2u(lane % 8u, lane / 8u);
+    let at = offset + vec2u(1);
+    let hidden = nn_mix(origin, at);
+    let first = 0.28 * tanh(nn_block(hidden, 1u));
+    let last = 0.28 * tanh(nn_block(hidden, 2u));
+    if lane < 20u {
+        _ = nn_mix(origin, vec2u(lane % 10u, (lane / 10u) * 9u));
+    } else if lane < 36u {
+        let side = lane - 20u;
+        _ = nn_mix(origin, vec2u((side % 2u) * 9u, side / 2u + 1u));
     }
     workgroupBarrier();
     // 即便最后一组没有填满，也等两个共享区域全部写完后再退出。
-    let x = lane % 8u;
-    let y = lane / 8u;
-    let pos = vec2u(origin) + vec2u(x, y);
+    let pos = vec2u(origin) + offset;
     if any(pos >= globals.size.zw) { return; }
-    let i = (y + 1u) * 10u + x + 1u;
+    let i = at.y * 10u + at.x;
     let mid = mixed[i];
     var detail = vec3f(0.0);
     let offsets = array<i32, 8>(-11, -10, -9, -1, 1, 9, 10, 11);
     for (var k = 0u; k < 8u; k++) {
-        let color = mixed[u32(i32(i) + offsets[k])].rgb.xyz;
-        let weight = select(mid.first[k % 4u], mid.last[k % 4u], k >= 4u);
-        detail += weight * (color - mid.rgb.xyz);
+        let color = mixed[u32(i32(i) + offsets[k])];
+        let weight = select(first[k % 4u], last[k % 4u], k >= 4u);
+        detail += weight * (color - mid);
     }
-    let color = clamp(mid.rgb.xyz + detail, vec3f(0.0), vec3f(1.0));
-    nn_finish(pos.y * globals.size.z + pos.x, tile[i], color);
+    let color = clamp(mid + detail, vec3f(0.0), vec3f(1.0));
+    let current = unpack4(candidates[i].p).xyz;
+    nn_finish(pos.y * globals.size.z + pos.x, guides[lane], current, color);
 }
