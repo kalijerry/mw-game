@@ -14,6 +14,7 @@ from check_pack import check_pack
 from check_surfaces import check_surface_fields, check_surfaces
 import pack_handdrawn
 from pack_hd_materials import material
+from pack_surface_rules import surface_of
 from pack_surfaces import SCREEN, maps
 from pack_tech_blocks import surface_looks
 from pack_tables import read_blocks
@@ -129,12 +130,30 @@ class Surfaces(unittest.TestCase):
                     if art[0][i * 3:i * 3 + 3] == art[1][i * 3:i * 3 + 3]:
                         self.assertEqual(own[i * 4:i * 4 + 4], stone[i * 4:i * 4 + 4], path.stem)
 
+    def test_sand_and_snow_grains_keep_a_broad_highlight(self):
+        # Check the shipped material maps as well as the generator. A whole sand or
+        # snow tile must stay above 0.5 roughness even at the smoothest grains.
+        for name, body, count in (("sand", 50, 6), ("snow", 104, 9)):
+            for size in (16, 32, 64):
+                with self.subTest(name=name, size=size):
+                    root = PACKS / "default"
+                    layer = root if size == 16 else root / "sizes" / str(size)
+                    folder = layer / "textures/block"
+                    with Image.open(folder / f"{name}.png") as tile:
+                        generated = surface_of(name, tile, None, None, True, {})
+                    with Image.open(folder / f"{name}_m.png") as shipped:
+                        self.assertEqual(generated.tobytes(), shipped.convert("RGBA").tobytes())
+                    smooth = generated.getchannel("R")
+                    self.assertLessEqual(smooth.getextrema()[1], 127)
+                    self.assertEqual(sum(smooth.histogram()[body + 1:]), count * (size // 16) ** 2)
+
     def test_glints_differ_between_tiles_and_keep_off_the_border(self):
         for found in (CLASSIC, MODERN):
             seen = set()
             for name in ("stone", "sand", "snow", "limestone", "deep_stone"):
                 r = found[name].getchannel("R")
-                spots = frozenset((x, y) for x in range(r.width) for y in range(r.height) if r.getpixel((x, y)) >= 200)
+                threshold = {"sand": 51, "snow": 105}.get(name, 200) if found is CLASSIC else 200
+                spots = frozenset((x, y) for x in range(r.width) for y in range(r.height) if r.getpixel((x, y)) >= threshold)
                 self.assertTrue(all(0 < x < r.width - 1 and 0 < y < r.height - 1 for x, y in spots), name)
                 seen.add(spots)
             self.assertGreater(len(seen), 3)

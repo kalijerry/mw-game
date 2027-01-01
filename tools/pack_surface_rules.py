@@ -45,12 +45,16 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"dirt|topsoil_loam|soil_(bog|humus)|permafrost|reef_tundra_soil|farmland(_rich)?_top|planter_bed_(top|side)|biome_surface_[a-z_]+_side", soil(20, 14)),
     (r"silt|clay", soil(16, 60)),
     (r"biome_surface_wetland", soil(16, 40, wet=0.12)),
-    (r"(red_|casting_)?sand", ripples(12, 30)),
+    # Repeated crystals on beaches and snowfields should stay rougher than 0.5.
+    # Give grains a small lift over the smoothest part of the sand (50) or snow (104).
+    (r"sand", ripples(12, 30, shine=70)),
+    (r"(red|casting)_sand", ripples(12, 30)),
     (r"vacuum_dust", drifts(12, 24, glint=0)),
     (r"concrete|terracotta|dye_[a-z]+", drifts(8, 44, glint=0)),
     (r"sandstone", grain(10, 36)),
     (r"(wet_)?sponge", grain(60, 20, 3)),
-    (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
+    (r"snow", drifts(18, 80, shine=116)),
+    (r"biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
     (r"volcanic_glass|(pack_|blue_)?ice", flat(232)),
     (r"glassy_rock", rock(24, 170)),
