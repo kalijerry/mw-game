@@ -50,19 +50,12 @@ pub use sim_distance::{
 };
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
+use io::{default_one, default_true};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_one() -> u32 {
-    1
 }
 
 /// 视距和细节距离的上限（区块）。
@@ -117,10 +110,12 @@ pub struct Settings {
     pub look: LookPrefs,
     /// 天文夜空、日月和晨昏拉长。
     pub sky: picture::SkyPrefs,
-    /// 当前光影包的影视水面参数。
-    pub water: WaterPrefs,
     /// 物理材质与雨水效果。
     pub materials: picture::MaterialPrefs,
+    /// 复古摄像机独立保存，不随画质预设改变。
+    pub tape: picture::TapePrefs,
+    /// 当前光影包的影视水面参数。
+    pub water: WaterPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
     pub graphics_backend: GraphicsBackend,
     /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
@@ -251,8 +246,9 @@ impl Default for Settings {
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
             sky: picture::SkyPrefs::default(),
-            water: WaterPrefs::default(),
             materials: Default::default(),
+            tape: Default::default(),
+            water: WaterPrefs::default(),
             graphics_backend: GraphicsBackend::Auto,
             active_backend: None,
             backend_override: false,

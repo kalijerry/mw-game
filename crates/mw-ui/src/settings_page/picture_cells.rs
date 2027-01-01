@@ -72,6 +72,7 @@ impl Sub {
             Self::Materials => super::picture_materials::MATERIALS_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
             Self::Sky => super::picture_sky::CELLS,
+            Self::Tape => super::picture_analog::CELLS,
             Self::Water => super::picture_water::WATER_CELLS,
         }
     }
@@ -81,6 +82,9 @@ impl Pic {
     /// 插在这个控件前面的分区标题键。
     pub(super) const fn header(self) -> Option<&'static str> {
         if let Some(key) = super::picture_cinema::header(self) {
+            return Some(key);
+        }
+        if let Some(key) = super::picture_analog::header(self) {
             return Some(key);
         }
         if let Some(key) = super::picture_camera::header(self) {
@@ -129,6 +133,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Materials) => "open_materials",
         Pic::Open(Sub::Optics) => "open_optics",
         Pic::Open(Sub::Sky) => "open_sky",
+        Pic::Open(Sub::Tape) => "open_tape",
         Pic::Open(Sub::Water) => "open_water",
         Pic::Back => "back",
         Pic::Apply => "apply",
@@ -143,6 +148,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Materials) => "reset_materials",
         Pic::Reset(Group::Optics) => "reset_optics",
         Pic::Reset(Group::Sky) => "reset_sky",
+        Pic::Reset(Group::Tape) => "reset_tape",
         Pic::Reset(Group::Water) => "reset_water",
         Pic::Item(i) => match i {
             QualityItem::Shadows => "shadows",
@@ -182,6 +188,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
             Knob::Materials(l) => super::picture_materials::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
             Knob::Sky(k) => k.name(),
+            Knob::Tape(k) => super::picture_analog::name(k),
             Knob::Water(w) => super::picture_water::name(w),
         },
     }

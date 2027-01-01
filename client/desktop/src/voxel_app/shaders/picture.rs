@@ -10,6 +10,7 @@ use mw_ui::settings::picture::{
 use mw_ui::settings::Settings;
 
 mod clouds;
+mod tape;
 
 fn item(item: QualityItem) -> caps::Item {
     use caps::Item as To;
@@ -261,6 +262,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     camera.integration = settings.shown_shutter();
     sync_cube_lut(gpu, &settings.look.lut_path);
     clouds::sync(gpu, settings.clouds);
+    tape::sync(gpu, settings);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
         &camera,
@@ -280,6 +282,7 @@ pub(super) fn clear(gpu: &mut Renderer) {
     materials::sync(gpu, None);
     gpu.set_cube_lut(None);
     sky::apply(gpu, Default::default());
+    gpu.set_tape(Default::default());
     gpu.set_lens_settings(Default::default());
 }
 

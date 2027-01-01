@@ -28,6 +28,8 @@ pub enum Sub {
     Optics,
     /// 天文夜空。
     Sky,
+    /// 复古摄像机。
+    Tape,
     /// 影视水体。
     Water,
 }
@@ -55,6 +57,8 @@ pub enum Group {
     Optics,
     /// 天文夜空。
     Sky,
+    /// 复古摄像机。
+    Tape,
     /// 影视水体。
     Water,
 }
@@ -94,6 +98,8 @@ pub enum Knob {
     OpticsLens(super::picture_optics::OpticsKnob),
     /// 天文夜空控件。
     Sky(super::picture_sky::SkyKnob),
+    /// 复古摄像机参数。
+    Tape(super::picture_analog::TapeKnob),
     /// 水面与水色。
     Water(super::picture_water::WaterKnob),
 }
@@ -235,6 +241,9 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
             ItemLock::PackLacks => "picture.lock.pack_lacks",
             ItemLock::DeviceLacks => "picture.lock.device_lacks",
         }),
+        Pic::Knob(Knob::Tape(
+            super::picture_analog::TapeKnob::Interlace | super::picture_analog::TapeKnob::Dropout,
+        )) if s.accessibility.comfort => Some("picture.lock.comfort"),
         Pic::Knob(Knob::Depth | Knob::Focus | Knob::Blur | Knob::Optics(_))
             if s.accessibility.comfort =>
         {

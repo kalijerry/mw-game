@@ -4,6 +4,7 @@
 //! 当前包的预设就是 [`Settings::shaders`]，覆盖在 [`Settings::quality`]；
 //! 换包时整组寄存到 [`Settings::parked_packs`]，换回来原样取出。
 
+mod analog;
 mod camera;
 mod cinema;
 mod clouds;
@@ -18,6 +19,7 @@ pub mod sample;
 mod sky;
 mod water;
 
+pub use analog::{TapeControls, TapePrefs};
 pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
 pub use clouds::CloudPrefs;
@@ -51,8 +53,9 @@ pub struct PictureSnapshot {
     optics: OpticalLensPrefs,
     look: LookPrefs,
     sky: SkyPrefs,
-    water: WaterPrefs,
     materials: MaterialPrefs,
+    tape: TapePrefs,
+    water: WaterPrefs,
 }
 
 impl Settings {
@@ -120,8 +123,9 @@ impl Settings {
             optics: self.optics.clone(),
             look: self.look.clone(),
             sky: self.sky,
-            water: self.water,
             materials: self.materials,
+            tape: self.tape,
+            water: self.water,
         }
     }
 
@@ -139,8 +143,9 @@ impl Settings {
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
         self.sky = saved.sky;
-        self.water = saved.water;
         self.materials = saved.materials;
+        self.tape = saved.tape;
+        self.water = saved.water;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

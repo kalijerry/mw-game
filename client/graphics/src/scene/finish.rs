@@ -65,7 +65,11 @@ impl Renderer {
         (upscaled, wide): (bool, bool),
         (delta_ms, frame, view, lens): (f32, &Frame<'_>, &View, &Lens),
     ) {
-        let settings = self.lens.settings;
+        let mut settings = self.lens.settings;
+        // 暂停普通颗粒，保留用户偏好。关闭传感噪声后下一帧自动恢复。
+        if self.lens.tape.replaces_grain() {
+            settings.look.film_grain = 0.;
+        }
         let basic = settings.basic;
         let sky = settings
             .optics
