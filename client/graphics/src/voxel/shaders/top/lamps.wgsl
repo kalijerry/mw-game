@@ -50,33 +50,52 @@ fn lamp_place(v: vec3<f32>, face: u32) -> vec3<f32> {
 }
 
 const LAMP_TURN = 2.399963f;
-// 搜遮挡和滤波用同一串方位，各自按原有取样数决定半径。
-const LAMP_DIRECTIONS = array(
-    vec2(1.f, 0.f),
-    vec2(cos(1.f * LAMP_TURN), sin(1.f * LAMP_TURN)),
-    vec2(cos(2.f * LAMP_TURN), sin(2.f * LAMP_TURN)),
-    vec2(cos(3.f * LAMP_TURN), sin(3.f * LAMP_TURN)),
-    vec2(cos(4.f * LAMP_TURN), sin(4.f * LAMP_TURN)),
-    vec2(cos(5.f * LAMP_TURN), sin(5.f * LAMP_TURN)),
-    vec2(cos(6.f * LAMP_TURN), sin(6.f * LAMP_TURN)),
-    vec2(cos(7.f * LAMP_TURN), sin(7.f * LAMP_TURN)),
-    vec2(cos(8.f * LAMP_TURN), sin(8.f * LAMP_TURN)),
-    vec2(cos(9.f * LAMP_TURN), sin(9.f * LAMP_TURN)),
-    vec2(cos(10.f * LAMP_TURN), sin(10.f * LAMP_TURN)),
-    vec2(cos(11.f * LAMP_TURN), sin(11.f * LAMP_TURN)),
-    vec2(cos(12.f * LAMP_TURN), sin(12.f * LAMP_TURN)),
-    vec2(cos(13.f * LAMP_TURN), sin(13.f * LAMP_TURN)),
-    vec2(cos(14.f * LAMP_TURN), sin(14.f * LAMP_TURN)),
-    vec2(cos(15.f * LAMP_TURN), sin(15.f * LAMP_TURN)),
+// 两个循环共用螺旋方向。z、w 分别是搜索和滤波的归一化半径。
+// 各档编译时确定采样数，低档不搜索，用 1 避免常量表达式除零。
+const LAMP_SEARCH_STEPS = f32(max(LAMP_SEARCH, 1));
+const LAMP_FILTER_STEPS = f32(LAMP_TAPS);
+const LAMP_PATTERN = array(
+    vec4(1.f, 0.f,
+         sqrt(0.5f / LAMP_SEARCH_STEPS), sqrt(0.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(1.f * LAMP_TURN), sin(1.f * LAMP_TURN),
+         sqrt(1.5f / LAMP_SEARCH_STEPS), sqrt(1.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(2.f * LAMP_TURN), sin(2.f * LAMP_TURN),
+         sqrt(2.5f / LAMP_SEARCH_STEPS), sqrt(2.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(3.f * LAMP_TURN), sin(3.f * LAMP_TURN),
+         sqrt(3.5f / LAMP_SEARCH_STEPS), sqrt(3.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(4.f * LAMP_TURN), sin(4.f * LAMP_TURN),
+         sqrt(4.5f / LAMP_SEARCH_STEPS), sqrt(4.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(5.f * LAMP_TURN), sin(5.f * LAMP_TURN),
+         sqrt(5.5f / LAMP_SEARCH_STEPS), sqrt(5.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(6.f * LAMP_TURN), sin(6.f * LAMP_TURN),
+         sqrt(6.5f / LAMP_SEARCH_STEPS), sqrt(6.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(7.f * LAMP_TURN), sin(7.f * LAMP_TURN),
+         sqrt(7.5f / LAMP_SEARCH_STEPS), sqrt(7.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(8.f * LAMP_TURN), sin(8.f * LAMP_TURN),
+         sqrt(8.5f / LAMP_SEARCH_STEPS), sqrt(8.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(9.f * LAMP_TURN), sin(9.f * LAMP_TURN),
+         sqrt(9.5f / LAMP_SEARCH_STEPS), sqrt(9.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(10.f * LAMP_TURN), sin(10.f * LAMP_TURN),
+         sqrt(10.5f / LAMP_SEARCH_STEPS), sqrt(10.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(11.f * LAMP_TURN), sin(11.f * LAMP_TURN),
+         sqrt(11.5f / LAMP_SEARCH_STEPS), sqrt(11.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(12.f * LAMP_TURN), sin(12.f * LAMP_TURN),
+         sqrt(12.5f / LAMP_SEARCH_STEPS), sqrt(12.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(13.f * LAMP_TURN), sin(13.f * LAMP_TURN),
+         sqrt(13.5f / LAMP_SEARCH_STEPS), sqrt(13.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(14.f * LAMP_TURN), sin(14.f * LAMP_TURN),
+         sqrt(14.5f / LAMP_SEARCH_STEPS), sqrt(14.5f / LAMP_FILTER_STEPS)),
+    vec4(cos(15.f * LAMP_TURN), sin(15.f * LAMP_TURN),
+         sqrt(15.5f / LAMP_SEARCH_STEPS), sqrt(15.5f / LAMP_FILTER_STEPS)),
 );
 
-fn lamp_offset(j: i32, taps: i32, side: vec3<f32>, over: vec3<f32>) -> vec3<f32> {
+fn lamp_tap(j: i32, taps: i32, search: bool) -> vec3<f32> {
     if taps <= 16 {
-        let phase = LAMP_DIRECTIONS[j];
-        return side * phase.x + over * phase.y;
+        let tap = LAMP_PATTERN[j];
+        return vec3(tap.xy, select(tap.w, tap.z, search));
     }
     let t = f32(j) * LAMP_TURN;
-    return side * cos(t) + over * sin(t);
+    return vec3(cos(t), sin(t), sqrt((f32(j) + 0.5) / f32(taps)));
 }
 
 // 每个轴最多移动 radius；主轴至少比次轴多两倍半径时，整片仍在同一面。
@@ -126,8 +145,9 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     var blocked = 0.;
     var blockers = 0.;
     for (var j = 0; j < LAMP_SEARCH; j++) {
-        let r = sqrt((f32(j) + 0.5) / f32(LAMP_SEARCH)) * LAMP_SIZE;
-        let q = v + lamp_offset(j, LAMP_SEARCH, side, over) * r;
+        let tap = lamp_tap(j, LAMP_SEARCH, true);
+        let r = tap.z * LAMP_SIZE;
+        let q = v + (side * tap.x + over * tap.y) * r;
         var face = center_face;
         if !search_same_face { face = lamp_face(q); }
         let s = lamp_place(q, face);
@@ -148,8 +168,9 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     }
     var open = 0.;
     for (var j = 0; j < LAMP_TAPS; j++) {
-        let r = sqrt((f32(j) + 0.5) / f32(LAMP_TAPS)) * spread;
-        let q = (v + lamp_offset(j, LAMP_TAPS, side, over) * r) * bias;
+        let tap = lamp_tap(j, LAMP_TAPS, false);
+        let r = tap.z * spread;
+        let q = (v + (side * tap.x + over * tap.y) * r) * bias;
         var face = center_face;
         if !single_face { face = lamp_face(q); }
         let s = lamp_place(q, face);
