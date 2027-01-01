@@ -213,6 +213,7 @@ fn directory_preset_uses_explicit_dependencies_and_its_own_namespace() {
         ]
     );
     for mode in &modes {
+        assert_eq!(mode.hydrology_version, 1);
         assert_eq!(Definition::decode(&mode.encode()).unwrap(), *mode);
     }
     let pack = root.join("any");

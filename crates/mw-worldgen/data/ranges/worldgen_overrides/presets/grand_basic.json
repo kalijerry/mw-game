@@ -6,6 +6,7 @@
   "settlements": false,
   "sea": 62,
   "coast_warp": 90,
+  "hydrology_version": 1,
   "continents": [
     {"id": "ranges:continents/crest", "weight": 4},
     {"id": "ranges:continents/inlet", "weight": 3},
