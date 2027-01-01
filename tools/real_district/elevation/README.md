@@ -65,3 +65,52 @@ py -3.12 -B -m tools.real_district.elevation.survey --tiles $tiles --prior-audit
 ```
 
 `--cn-model` 可选。从公开发布的广东压缩包提取上述切片的 `shp`、`shx`、`dbf`、`prj` 和 `cpg`。在同目录登记 `cn-snapshot.json`，以扩展名为键、文件 SHA-256 为值。白模、香港模型及以上矢量资料缓存保留在仓库外。来源和使用条款见本目录 [SOURCES.md](SOURCES.md)。
+
+## 续核 326 栋清单
+
+以含 `sites` 与 `buildings` 的上轮汇总为输入，从既有补充证据和锁定瓦片重放。只有上轮宽度回退的编号、轮廓摘要和米数都对上的轮廓参与续核。合并后的证据供制作端原样读取，所有其他逐栋结果必须通过重放比对。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.recheck fetch-paris $paris fr fr_tertre
+py -3.12 -B -m tools.real_district.elevation.recheck fetch-paris-lidar $parisLidar fr fr_tertre
+py -3.12 -B -m tools.real_district.elevation.recheck match --paris $paris --paris-lidar $parisLidar --baseline $audit428 --previous-work $previousWork --tiles $tiles --output $output
+```
+
+巴黎资料按现有一对一轮廓规则匹配。屋面高度取地表与地面相减后的中位数，要求位于发布方的最小值和最大值之间。每区至少 8 个留出参考，其平均绝对误差须比宽度估高低 20%。早期航测存在拆建或加层时差，结果标为估算。
+
+Windows、Python 3.12 的两区核对采纳 3 栋。两区分别匹配了 42 和 55 个留出参考，平均绝对误差为 2.560 米和 3.007 米，宽度估高分别为 9.405 米和 8.145 米。输出目录下的 `evidence/` 包含 14 区完整叠加文件，`recheck.json` 和 `recheck.csv` 保留逐栋来源或拒绝原因。原始快照、审计、逐栋记录和生成物都保留在仓库外。
+
+补查 2023 年 IGN 半米激光雷达，先锁定与原栅格对齐的米制小窗，再按两级内部屋面规则估高。两区分别匹配了 36 和 45 个留出参考，平均绝对误差为 2.721 米和 2.460 米，宽度估高分别为 9.250 米和 7.778 米。增补 1 栋没有巴黎规划机构匹配记录的小建筑，内层 12 个、外层 31 个像元全部位于同一高度带，屋面中位值 3.57 米，游戏楼高由 5 米改为 4 米。
+
+香港激光雷达在离线使用前须锁定瓦片。 `list-lidar` 从官方索引列出查询窗内的 DSM 和 DTM 压缩包。按所列位置放好原始 ZIP，然后运行 `lock-lidar`。匹配时继续使用上轮锁定的 `hk`、`hk_saiyeungchoi` 地政矢量快照，便于辨别 2020 年之后改建或同一轮廓跨多栋造成的冲突。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.recheck list-lidar $lidar hk_saiyeungchoi hk
+py -3.12 -B -m tools.real_district.elevation.recheck lock-lidar $lidar hk_saiyeungchoi hk
+py -3.12 -B -m tools.real_district.elevation.recheck match --paris $paris --paris-lidar $parisLidar --hk-lidar $lidar --hk-cadastre $vectorCache --baseline $audit428 --previous-work $previousWork --tiles $tiles --output $output
+```
+
+同一高度带须占屋面内部至少 85%、外层至少 75%，并通过原屋高工具的留出误差门槛。用覆盖目标至少 80% 的地政单体核对。如塔楼底部与裙房顶面高度相差至多 1 米，且两者在目标内的相交面积过半，可以用塔楼顶部减裙房基底核对。存在多个吻合解或高程差超出容差时保留宽度估高。结果仍记为估算。
+
+旺角的 29 个留出对照上，误差由 34.759 米降至 7.727 米。稳定屋面首先选出 2 栋。其中一栋的激光雷达相对高度为 83.55 米，地政塔顶减裙房基底为 83.60 米，游戏楼高由 13 米改为 84 米。另一栋雷达与地政高差冲突，保留原估高。中环的 11 个留出对照上误差由 56.909 米降至 18.602 米，3 个通过屋面门槛的候选均缺少满足空间要求的地政对应或高程一致性。
+
+原始底图层数另从建筑矢量对象读取，同一底图的署名见 [地区数据说明](../regions/SOURCES.md)。保存查询地址、源快照摘要与数据时间。仅采用一对一轮廓核对通过、没有显式米制高度的单层标签，并用独立半米相对高度栅格确认。内层至少 12 个像元，2.5 至 6.5 米范围须覆盖至少 85% 的内层和 80% 的外层像元。更强的高度依据优先，折算值与原估值相同的条目仅记入审计。将单层记录与 5 米换算值一同保留为低可信估算。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.recheck fetch-osm $osmCache $audit428
+py -3.12 -B -m tools.real_district.elevation.recheck match --paris $paris --paris-lidar $parisLidar --hk-lidar $lidar --hk-cadastre $vectorCache --osm $osmCache --baseline $audit428 --previous-work $previousWork --tiles $tiles --output $output
+```
+
+原始底图查得 9 栋有一对一匹配的高度或层数标签。巴黎一栋的单层记录通过雷达核对，游戏楼高由 9 米改为 5 米。塔桥唯一的米制标签为 5 米，其对应雷达区域中位数为 25.66 米，保留上轮估值。共得到 6 栋候选估算，另有 320 栋继续按宽度估高。
+
+## 用实际入口筛选候选结果
+
+将候选依据放入独立工作区，执行一次批量生成。把本轮每个街区最后一次成功生成的记录汇成清单，例如 `{"sites":[{"slug":"fr","data":"F:/work/fr/版本号/data"}]}`。基准与本轮清单都须覆盖同一批街区，保留两轮生成目录。使用以下命令将可交付的依据写入新目录。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.guard --baseline $audit428 --replay $replay --source $output --output $delivery
+```
+
+工具核对基准文件摘要、逐栋轮廓和实际应用的估高依据，按建筑标识比较入口。新估高导致原入口消失时，从输出的 `evidence` 中剔除对应新增依据，并在 `rejections.json` 中保留原因和来源。请用筛选结果重新生成受影响的街区，再核对入口、实走和离屏画面。原始候选记录不变。
+
+本轮巴黎小丘广场的一处候选取整后只有 3 米，生成时失去原入口。该处保留上轮估高，最终采用 5 栋新估算，321 栋仍按宽度估高。
