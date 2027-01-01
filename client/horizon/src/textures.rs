@@ -109,7 +109,7 @@ impl Textures {
             write(queue, &self.heights, mip, SIZE >> mip, bytes);
         }
         let last = field.bounds.last().map_or(0, |l| l[0]);
-        let top = f32::from(last) / 32. - 512.;
+        let top = crate::field::metres(last);
         self.loaded = Some((field.origin, top));
         self.wet = field.wet;
     }

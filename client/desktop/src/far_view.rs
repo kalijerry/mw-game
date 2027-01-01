@@ -6,7 +6,6 @@ use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, Tree, CELL, ID, REACH}
 use mw_play::{Canopy, FarTerrain, VoxelGame};
 use mw_world::{coord, Coord};
 use std::cell::{Cell, RefCell};
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender};
 use std::sync::{Arc, Weak};
 
@@ -16,6 +15,8 @@ mod cache_disk;
 #[cfg(test)]
 mod cache_tests;
 mod city;
+#[cfg(test)]
+mod continent_flight;
 
 type Request = ([Coord; 2], Weak<()>, Option<cache_disk::Key>);
 
@@ -48,7 +49,12 @@ mod tiles;
 pub(crate) use aerial::prepare;
 use drive::{fog_range, frame, wait};
 
+mod identity;
+use identity::{colors, world_key, WorldKey};
+
 struct State {
+    world: WorldKey,
+    sea: Coord,
     feed: Feed,
     flight: Option<aerial::Flight>,
     outer: Option<outer::Outer>,
@@ -66,21 +72,6 @@ thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
     static BASIC: Cell<bool> = const { Cell::new(false) };
     static FAILED: Cell<bool> = const { Cell::new(false) };
-}
-
-/// 按当前档位的方块表算颜色，和地图同一套算法。
-fn colors(game: &VoxelGame) -> (BlockColors, u64) {
-    let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
-    let colors = BlockColors::from_tiles(&blocks, &tiles);
-    let mut names: Vec<_> = blocks.iter().map(|(name, _)| name.as_str()).collect();
-    names.sort_unstable();
-    names.dedup();
-    let mut identity = DefaultHasher::new();
-    for name in names {
-        (name, colors.get(name).unwrap_or(FALLBACK_COLOR)).hash(&mut identity);
-    }
-    (colors, identity.finish())
 }
 
 const FALLBACK_COLOR: [u8; 3] = [128; 3];
@@ -233,6 +224,10 @@ pub fn reset(gpu: &mut Renderer) {
 pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
     let lit = gpu.voxels().is_some_and(|(v, _)| v.tier().lit());
     let want = (lit || BASIC.get()) && game.active_dimension().is_main();
+    let world = world_key(game);
+    if STATE.with_borrow(|s| s.as_ref().is_some_and(|s| s.world != world)) {
+        reset(gpu);
+    }
     let installed = STATE.with_borrow(Option::is_some);
     if want && !installed && !FAILED.get() {
         if let Some(terrain) = game.far_terrain() {
@@ -255,9 +250,11 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     let (colors, color_identity) = colors(game);
     let skyline = game.city_horizon().map(ToOwned::to_owned);
     let (mut ask, ready) = worker(Arc::clone(&terrain), Arc::new(colors), skyline)?;
-    ask.key = game
-        .far_terrain_cache_identity()
-        .map(|world| cache_disk::Key::new(world, color_identity));
+    let world = world_key(game);
+    let sea = terrain.sea();
+    ask.key = world
+        .terrain
+        .map(|key| cache_disk::Key::new(key, color_identity).with_definition(world.digest));
     let feed = Feed::default();
     let own = feed.clone();
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
@@ -266,12 +263,13 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     let outer = if game.city_horizon().is_some() || off {
         None
     } else {
-        game.far_terrain()
-            .and_then(|t| outer::Outer::start(t, crate::block_colors::current(), center))
+        outer::Outer::start(Arc::clone(&terrain), crate::block_colors::current(), center)
     };
     let flight = (outer.is_some() && std::env::var_os("MW_AERIAL").is_none_or(|s| s != "0"))
         .then(|| aerial::Flight::new(terrain));
     STATE.set(Some(State {
+        world,
+        sea,
         feed,
         flight,
         outer,

@@ -86,16 +86,22 @@ impl Stream {
 
 // 将当前批次分给固定数量的线程。每个线程只读世界取样器，回复按槽位归并。
 fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<Update>) {
-    let count = (std::thread::available_parallelism().map_or(1, usize::from) / 2).clamp(1, 8);
+    let max_workers = if terrain.definition_digest().is_some() {
+        4
+    } else {
+        8
+    };
+    let count =
+        (std::thread::available_parallelism().map_or(1, usize::from) / 2).clamp(1, max_workers);
     let stats = std::env::var_os("MW_AERIAL_STATS").is_some();
     std::thread::scope(|scope| {
         let mut pool = Vec::new();
         for _ in 0..count {
-            let (jobs, queue) = channel();
+            let (jobs, queue) = channel::<(u32, mw_horizon::orbit::Node)>();
             let (sender, result) = channel();
             scope.spawn(move || {
                 while let Ok((slot, n)) = queue.recv() {
-                    let pixels = tiles::sample(n, |x, z| terrain.aerial(x, z));
+                    let pixels = tiles::sample(n, |x, z| terrain.aerial_step(x, z, 1 << n.level));
                     if sender.send((slot, n, pixels)).is_err() {
                         break;
                     }

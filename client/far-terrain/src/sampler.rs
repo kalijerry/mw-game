@@ -11,6 +11,8 @@ use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_SURFACE};
 
 mod aerial;
+mod continent;
+pub use continent::LandSample;
 
 /// 高于这里不长树。
 const TREE_LINE: i64 = 150;
@@ -21,6 +23,7 @@ pub struct FarTerrain {
     names: Registry,
     /// 超平坦：到处是同一高度的草地，没有树。
     flat: bool,
+    definition: Option<continent::Profile>,
 }
 
 impl FarTerrain {
@@ -31,12 +34,17 @@ impl FarTerrain {
     pub fn new(seed: i64, flat: bool, version: u32) -> Option<Self> {
         let mut names = Registry::new();
         let palette = Palette::register(&mut names).ok()?;
-        let gen = if version == 2 {
-            WorldGen::standard_v2(seed, palette)
-        } else {
-            WorldGen::standard(seed, palette)
+        let gen = match version {
+            1 => WorldGen::standard(seed, palette),
+            2 => WorldGen::standard_v2(seed, palette),
+            _ => return None,
         };
-        Some(Self { gen, names, flat })
+        Some(Self {
+            gen,
+            names,
+            flat,
+            definition: None,
+        })
     }
 
     /// 这一列从上往下看到的第一个方块：`(y, 方块名)`。不含树木、建筑和玩家改动。
@@ -96,7 +104,7 @@ impl FarTerrain {
     /// 预计算 `[min, max]` 范围内的自然小村整平地块索引，供远景采样 O(1) 查询。
     /// 超平坦世界返回空索引。
     pub fn hamlet_clearings(&self, min: [i64; 2], max: [i64; 2]) -> HamletClearings {
-        if self.flat {
+        if self.flat || self.definition.is_some() {
             return HamletClearings::empty();
         }
         let ctx = self.gen.ctx();
@@ -148,10 +156,18 @@ impl FarTerrain {
         let ctx = self.gen.ctx();
         let (cx, cz) = (x + size / 2, z + size / 2);
         let ground = ctx.height.surface(ctx.seed, cx, cz);
-        if ground <= SEA_LEVEL + 1 || ground >= TREE_LINE {
-            return None;
-        }
-        let biome = ctx.climate.biome(ctx.seed, cx, cz);
+        let biome = if let Some(m) = ctx.height.mountains() {
+            let c = m.sample(cx, cz);
+            if c.vegetation == 0 {
+                return None;
+            }
+            c.biome
+        } else {
+            if ground <= SEA_LEVEL + 1 || ground >= TREE_LINE {
+                return None;
+            }
+            ctx.climate.biome(ctx.seed, cx, cz)
+        };
         let tree = canopy_in(&ctx, biome, x, z, size)?;
         // 陡坡上不长树，和生成时一样。
         let steep = [(x, z), (x + size, z + size)]

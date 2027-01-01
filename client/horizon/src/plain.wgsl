@@ -28,9 +28,10 @@ fn shade_plain(hit: Ground) -> vec4<f32> {
         c = plain_tone(to);
     }
     var color = plain_grade(c);
-    let reach = hit.distance / u.fog.y;
+    let distance = flight_distance(hit);
+    let reach = distance / u.fog.y;
     let thin = u.plain_low.w * (1.0 - exp(-2.6 * reach * reach));
-    let amount = veiled(hit, max(smoothstep(u.fog.x, u.fog.y, hit.distance), thin));
+    let amount = veiled(hit, max(smoothstep(u.fog.x, u.fog.y, distance), thin));
     if (u.fog.z > 1.5) {
         color = -log(1.0 - min(color * color, vec3<f32>(0.9975))) / 1.25;
     } else if (u.fog.z > 0.5) {

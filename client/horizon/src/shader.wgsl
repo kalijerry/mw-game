@@ -104,7 +104,8 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     let result = horizon_ground(at.xy, size, false);
     let hit = result.hit;
     if (!hit.found) { discard; }
-    let clip = u.eye_proj * vec4<f32>(hit.at - u.eye.xyz, 1.0);
+    let ratio = flight_distance(hit) / max(hit.distance, 1e-5);
+    let clip = u.eye_proj * vec4<f32>((hit.at - u.eye.xyz) * ratio, 1.0);
     let depth = clamp(clip.z / clip.w, 0.0, 0.999999);
     // 倒影不经过最后那遍雾，画得到的尽头在这里淡出，起止与 air.wgsl 相同；a 是不透明度，颜色先乘好。
     var kept = 1.0;
@@ -240,7 +241,7 @@ fn veiled(hit: Ground, fog: f32) -> f32 {
 fn shade(hit: Ground) -> vec4<f32> {
     if (u.plain_up.w > 0.0) { return shade_plain(hit); }
     let normal = hit.normal;
-    let distance = hit.distance;
+    let distance = flight_distance(hit);
     var albedo = hit.albedo;
     if (hit.wet) { albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3<f32>(2.2)); }
     let day = u.sun.w;

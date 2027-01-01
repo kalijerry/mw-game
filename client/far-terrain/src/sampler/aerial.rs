@@ -14,21 +14,56 @@ const GRASS: Rgb = [112, 151, 70];
 impl FarTerrain {
     /// 高空瓦片的日间地色（显示编码 RGB）与海面以上高度。
     ///
-    /// 第四通道 0 表示开阔水面，海滩和冰面至少记 1。树冠按生态的
+    /// 第四通道 0 表示海平面开阔水面，海滩和冰面至少记 1。树冠按生态的
     /// 典型林色合入，不绘制具体树木、建筑和玩家改动。
     pub fn aerial(&self, x: Coord, z: Coord) -> [u8; 4] {
+        self.aerial_color(x, z, 1, false)
+    }
+
+    /// 高空格片中心的地色。粗层只用构造地貌，细层识别高山湖、冰和局部雪线。
+    /// 图集高度通道超过 64 格后按平方根压缩，供高空着色器恢复山体坡度。
+    pub fn aerial_step(&self, x: Coord, z: Coord, step: Coord) -> [u8; 4] {
+        self.aerial_color(x, z, step, true)
+    }
+
+    fn aerial_color(&self, x: Coord, z: Coord, step: Coord, packed: bool) -> [u8; 4] {
+        if let Some(c) = self.land_sample(x, z, step) {
+            let sea = self.sea();
+            let color = match c.cover {
+                "base:snow" => SNOW,
+                "base:ice" => [165, 207, 225],
+                "base:grass" => GRASS,
+                "base:sand" => [213, 192, 133],
+                "base:red_sand" => [188, 102, 63],
+                "base:dirt" => [130, 98, 69],
+                "base:gravel" => [151, 143, 124],
+                "base:limestone" => [188, 187, 168],
+                "base:deep_stone" => [88, 86, 91],
+                "base:sandstone" => [193, 166, 124],
+                "base:moss_stone" => [103, 119, 86],
+                _ if c.water => water(Biome::Riverbank, c.level - c.bed),
+                _ => [149, 146, 135],
+            };
+            let [r, g, b] = color;
+            let height = if c.water && c.level == sea {
+                0
+            } else {
+                encode_height(c.level - sea, packed)
+            };
+            return [r, g, b, height];
+        }
         if self.flat {
-            return solid(GRASS, FLAT_SURFACE);
+            return solid(GRASS, FLAT_SURFACE, packed);
         }
         let ctx = self.gen.ctx();
         let h = ctx.height.surface(ctx.seed, x, z);
         if h >= SNOW_LINE {
-            return solid(SNOW, h);
+            return solid(SNOW, h, packed);
         }
         let biome = ctx.climate.biome(ctx.seed, x, z);
         if h < SEA_LEVEL {
             if biome == Biome::Tundra {
-                return solid([165, 207, 225], SEA_LEVEL);
+                return solid([165, 207, 225], SEA_LEVEL, packed);
             }
             let [r, g, b] = water(biome, SEA_LEVEL - h);
             return [r, g, b, 0];
@@ -42,12 +77,21 @@ impl FarTerrain {
         } else {
             upland(biome, h)
         };
-        solid(color, h)
+        solid(color, h, packed)
     }
 }
 
-fn solid([r, g, b]: Rgb, h: Coord) -> [u8; 4] {
-    [r, g, b, (h - SEA_LEVEL).clamp(1, 255) as u8]
+fn encode_height(h: Coord, packed: bool) -> u8 {
+    let code = if packed && h > 64 {
+        58 + (36 + (h - 64) * 12).isqrt()
+    } else {
+        h
+    };
+    code.clamp(1, 255) as u8
+}
+
+fn solid([r, g, b]: Rgb, h: Coord, packed: bool) -> [u8; 4] {
+    [r, g, b, encode_height(h - SEA_LEVEL, packed)]
 }
 
 fn blend(low: Rgb, high: Rgb, amount: Coord) -> Rgb {

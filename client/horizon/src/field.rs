@@ -147,9 +147,15 @@ impl Field {
     }
 }
 
-/// 高度记成 1/32 格一档，记得下 -512 到 1535 格，再高再低的都按两头算。着色器里由 `metres` 还原。
+/// 低地沿用 1/32 格，超过 512 格改为 1/8 格，保留最高 4607 格的雪峰。
+/// 上界仍按每格 32 档向上取整，跨精度边界时只会多覆盖空格。
 pub fn level_of(height: f32) -> u16 {
-    ((height + 512.) * 32.).round() as u16
+    ((height.min(512.) + 512.) * 32. + (height - 512.).max(0.) * 8.).round() as u16
+}
+
+/// 与着色器的 `metres` 对齐，还原整张高度场的上界。
+pub(crate) fn metres(level: u16) -> f32 {
+    f32::from(level.min(32768)) / 32. - 512. + f32::from(level.saturating_sub(32768)) / 8.
 }
 
 #[cfg(test)]

@@ -234,7 +234,7 @@ fn relief_lazy_guards_and_hamlet_cells_bounds() {
         (Some(7), 0.0, true),
     ] {
         let u = relief.paint(
-            seed,
+            seed.map(|s| (s, 2)),
             DVec3::ZERO,
             sight,
             use_res.then_some(&reg),

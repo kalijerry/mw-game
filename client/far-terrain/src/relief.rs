@@ -68,7 +68,7 @@ fn build(
 /// 当前世界的石桥中景缓存。取样和网格构建在同一个后台任务内完成。
 #[derive(Default)]
 pub struct ReliefLandmarks {
-    seed: Option<i64>,
+    world: Option<(i64, u32)>,
     terrain: Option<Arc<FarTerrain>>,
     sampled: Option<Window>,
     pending: Option<(Window, Receiver<Option<BridgeMesh>>)>,
@@ -101,7 +101,7 @@ impl ReliefLandmarks {
     /// 推进当前帧的中景画面，已上屏的真区块由 `drawn` 标识。
     pub fn paint(
         &mut self,
-        seed_v2: Option<i64>,
+        world: Option<(i64, u32)>,
         eye: DVec3,
         sight: f32,
         registry: Option<&Arc<Registry>>,
@@ -109,11 +109,12 @@ impl ReliefLandmarks {
         drawn: impl Fn(ChunkPos) -> bool,
     ) -> LandmarkUpdate {
         let mut update = LandmarkUpdate::default();
-        if self.seed != seed_v2 {
+        let world = world.filter(|&(_, version)| version == 2);
+        if self.world != world {
             update.gone = self.withdraw();
-            self.seed = seed_v2;
+            self.world = world;
         }
-        let (Some(seed), Some(registry), Some(slots)) = (seed_v2, registry, slots) else {
+        let (Some((seed, version)), Some(registry), Some(slots)) = (world, registry, slots) else {
             return update;
         };
         if sight <= 0.0 {
@@ -145,7 +146,7 @@ impl ReliefLandmarks {
         if self.pending.is_none() && !self.sampled.is_some_and(|old| old.covers(window)) {
             self.sampled = Some(window);
             if self.terrain.is_none() {
-                self.terrain = FarTerrain::new(seed, false, 2).map(Arc::new);
+                self.terrain = FarTerrain::new(seed, false, version).map(Arc::new);
             }
             if let Some(terrain) = self.terrain.clone() {
                 let (send, ready) = sync_channel(1);
