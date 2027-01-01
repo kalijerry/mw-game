@@ -6,6 +6,7 @@
 mod armor;
 mod draw;
 mod draw_water;
+mod flood_water;
 mod guns;
 
 use self::armor::{ArmorSeen, FloodSeen, FloodVisual};
