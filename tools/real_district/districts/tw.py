@@ -130,12 +130,12 @@ def _yaw(start, target):
     return round(degrees(atan2(target[0] - start[0], start[1] - target[1])), 1)
 
 
-def _street_view(world, anchor, target):
+def _street_view(world, anchor, target, pitch=4):
     safe = [cell for cell, kind in world.roads.items()
             if kind in _WALK and _near(cell, anchor, 28) and _open(world, cell)]
     x, z = min(safe, key=lambda cell: (abs(cell[0] - anchor[0]) + abs(cell[1] - anchor[1]), cell),
                default=anchor)
-    return x + 0.5, world.surface.get((x, z), 50) + 2.6, z + 0.5, _yaw((x, z), target), 4
+    return x + 0.5, world.surface.get((x, z), 50) + 2.6, z + 0.5, _yaw((x, z), target), pitch
 
 
 def polish(world, doors, data):
@@ -146,10 +146,9 @@ def polish(world, doors, data):
     _hall_trim(world, data, protected)
     x, z = 185, 155
     roof = max((world.ground(a, b) for a, b in world.surface if _near((a, b), (x, z), 22)), default=50)
-    arcade = _street_view(world, (161, 0), (137, -61))
     return {
         "street": _street_view(world, (190, 104), (168, 30)),
-        "arcade": arcade,
-        "night": arcade,
+        "arcade": _street_view(world, (161, 0), (137, -61)),
+        "night": _street_view(world, (121, 104), (113, 94), pitch=12),
         "above": (x + 0.5, roof + 76, z + 0.5, _yaw((x, z), (95, 25)), -43),
     }
