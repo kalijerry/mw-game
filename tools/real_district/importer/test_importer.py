@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import struct
 from tempfile import TemporaryDirectory
 from threading import Barrier
 from unittest import TestCase
@@ -12,6 +13,7 @@ from unittest.mock import patch
 from tools.real_district import importer
 from tools.real_district.importer.bundle import digest, index
 from tools.real_district.importer.checksum import native_checksum
+from tools.real_district.importer import city
 
 
 class ImportTest(TestCase):
@@ -87,6 +89,99 @@ class ImportTest(TestCase):
 
     def install(self):
         return importer.install(self.package, self.save, 'cn_test')
+
+    def certify_world(self):
+        self.result['files'] = index(self.source)
+        self.write(self.evidence / 'result.json', self.result)
+        self.seal()
+
+    def build_city_pack(self):
+        bounds = (-251, -1, 251, 1)
+        grid = city.Grid(bounds)
+        palette = ' '.join(city.BASE)
+        records = ('record world.bounds -251,-1,251,1\nrecord world.city 1\n'
+                   f'record world.city.palette {palette}\nnames 5\n' + '\n'.join(city.BASE) + '\n')
+        meta = self.source / 'world.1.txt'
+        data = meta.read_text(encoding='utf-8').replace('mw-world-save 4', 'mw-world-save 5')
+        metadata = (data.split('names 1\n')[0] + records).encode()
+        meta.write_bytes(metadata)
+        (self.source / 'r.0.0.0.1.mwr').unlink()
+        manifest = ('mw-save-manifest 4\ngen 1\nprev none\ntime_ms 0\nalgo fast64\n'
+                    f'meta world.1.txt {len(metadata)} {native_checksum(metadata, 16)}\n').encode()
+        (self.source / 'save.1.manifest').write_bytes(manifest + f'checksum {native_checksum(manifest, 16)}\n'.encode())
+        sample = struct.pack('<16H', *[65 | 2 << 9] * 16)
+        header = city.HORIZON_HEADER.pack(b'MWCITY01', grid.rx, grid.rz, grid.width, grid.depth, len(palette))
+        horizon = bytearray((header + palette.encode()).ljust(city.PAGE, b'\0'))
+        column = b'\x01\0' + bytes(city.PILLARS) + struct.pack('<HHB', 0x8003, 65, 2)
+        for z in range(grid.rz, grid.rz + grid.depth):
+            for x in range(grid.rx, grid.rx + grid.width):
+                encoded = bytearray(city.REGION_HEADER.pack(b'MWC1', x, z))
+                for i in range(64):
+                    valid = grid.valid_column(x, z, i)
+                    encoded.extend(city.INDEX.pack(city.INDEX_END, len(column)) if valid else bytes(8))
+                    horizon.extend(sample if valid else bytes(city.CELL))
+                encoded.extend(column)
+                encoded.extend(int(native_checksum(encoded, 16), 16).to_bytes(8, 'little'))
+                (self.source / f'city.{x}.{z}.mwc').write_bytes(encoded)
+        (self.source / city.HORIZON).write_bytes(horizon)
+        inputs = self.evidence / 'inputs.json'
+        spec = json.loads(inputs.read_text(encoding='utf-8'))
+        self.write(inputs, dict(spec, extent_m=[502, 2]))
+        self.certify_world()
+
+    def test_city_import_without_mwr_keeps_an_independent_copy(self):
+        self.build_city_pack()
+        saved = self.install()
+        file = 'city.-2.-1.mwc'
+        source = self.source / file
+        self.assertEqual((saved / file).read_bytes(), source.read_bytes())
+        self.assertFalse((saved / file).samefile(source))
+        self.assertEqual((saved / city.HORIZON).read_bytes(), (self.source / city.HORIZON).read_bytes())
+        self.assertEqual(self.install(), saved)
+
+    def test_resealed_incomplete_city_columns_or_horizon_are_refused(self):
+        self.build_city_pack()
+        file = self.source / 'city.-2.-1.mwc'
+        original = file.read_bytes()
+        wrong = bytearray(original[:-8])
+        city.INDEX.pack_into(wrong, city.REGION_HEADER.size + 56 * city.INDEX.size, 0, 0)
+        wrong.extend(int(native_checksum(wrong, 16), 16).to_bytes(8, 'little'))
+        file.write_bytes(wrong)
+        self.certify_world()
+        with self.assertRaisesRegex(ValueError, '缺少区块柱'):
+            self.install()
+        file.write_bytes(original)
+        path = self.source / city.HORIZON
+        horizon = path.read_bytes()
+        contents = bytearray(horizon)
+        contents[city.PAGE] = 64  # 第一页第一柱在真实边界外。
+        path.write_bytes(contents)
+        self.certify_world()
+        with self.assertRaisesRegex(ValueError, '远景含越界'):
+            self.install()
+        path.write_bytes(horizon[:city.PAGE])
+        self.certify_world()
+        with self.assertRaisesRegex(ValueError, '远景'):
+            self.install()
+        self.assertFalse(self.worlds.exists())
+
+    def test_resealed_city_region_still_needs_native_checksum(self):
+        self.build_city_pack()
+        path = self.source / 'city.-2.-1.mwc'
+        data = bytearray(path.read_bytes())
+        data[-1] ^= 1
+        path.write_bytes(data)
+        self.certify_world()
+        with self.assertRaisesRegex(ValueError, '城市配方区域校验和不符'):
+            self.install()
+        self.assertFalse(self.worlds.exists())
+
+    def test_old_save_cannot_claim_city_sidecar(self):
+        (self.source / city.HORIZON).write_bytes(b'legacy-must-not-have-city')
+        self.certify_world()
+        with self.assertRaisesRegex(ValueError, '旧版原生世界'):
+            self.install()
+        self.assertFalse(self.worlds.exists())
 
     def test_same_content_after_rename_and_new_content_gets_a_new_world(self):
         original = self.install()
