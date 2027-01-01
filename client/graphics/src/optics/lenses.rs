@@ -6,9 +6,32 @@ mod tests;
 pub mod types;
 pub mod warp_math;
 
-pub use presets::{design_defaults, preset_by_id, PRESETS};
+pub use presets::{preset_by_id, PRESETS};
 pub use types::{FisheyeCrop, FisheyeKind, LensCoating, OpticalDesign, WarpRecon};
 pub use warp_math::{halton_jitter, radial_fit_scale, warp_uv};
+
+/// 取 15 种自定义镜组拓扑各自的代表默认模板。
+pub fn design_defaults(design: OpticalDesign) -> LensPreset {
+    use OpticalDesign as D;
+    let id = match design {
+        D::AsphericPrime => 1,
+        D::FourElementCompact => 2,
+        D::SymmetricDouble => 3,
+        D::VintageSeven => 4,
+        D::CurvedPortrait => 5,
+        D::AnamorphicCylindrical => 6,
+        D::TripletContrast => 8,
+        D::RetroWide => 9,
+        D::RectilinearUltraWide => 11,
+        D::MustacheWide => 12,
+        D::EquidistantFisheye => 13,
+        D::OrthographicFisheye => 14,
+        D::ApodizedTele => 15,
+        D::SoftFocusSpherical => 16,
+        D::UltraFastAspheric => 17,
+    };
+    *preset_by_id(id)
+}
 
 /// 单档光学镜头预设参数。
 #[derive(Clone, Copy, Debug, PartialEq)]

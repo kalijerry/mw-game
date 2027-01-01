@@ -2,6 +2,7 @@
 
 use super::{FisheyeKind, LensCoating, LensPreset, OpticalDesign};
 
+#[allow(clippy::too_many_arguments)]
 const fn make(
     id: u8,
     code: &'static str,
@@ -275,26 +276,4 @@ pub const PRESETS: [LensPreset; 19] = [
 /// 按固定编号取预设（越界回退至 `1` 号清晰定焦）。
 pub fn preset_by_id(id: u8) -> &'static LensPreset {
     PRESETS.get(id as usize).unwrap_or(&PRESETS[1])
-}
-
-/// 取 15 种自定义镜组拓扑各自的代表默认模板。
-pub fn design_defaults(design: OpticalDesign) -> LensPreset {
-    let id = match design {
-        D::AsphericPrime => 1,
-        D::FourElementCompact => 2,
-        D::SymmetricDouble => 3,
-        D::VintageSeven => 4,
-        D::CurvedPortrait => 5,
-        D::AnamorphicCylindrical => 6,
-        D::TripletContrast => 8,
-        D::RetroWide => 9,
-        D::RectilinearUltraWide => 11,
-        D::MustacheWide => 12,
-        D::EquidistantFisheye => 13,
-        D::OrthographicFisheye => 14,
-        D::ApodizedTele => 15,
-        D::SoftFocusSpherical => 16,
-        D::UltraFastAspheric => 17,
-    };
-    *preset_by_id(id)
 }
