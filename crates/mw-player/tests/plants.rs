@@ -32,6 +32,33 @@ fn a_plain_air_cell_is_not_selectable() {
 }
 
 #[test]
+fn a_solid_loose_layer_replaces_in_place_but_a_slab_uses_the_clicked_face() {
+    let mut reg = Registry::new();
+    let mut half = |name| {
+        let mut def = BlockDef::solid(name, 0);
+        def.shape = mw_world::Shape::Boxes([mw_world::Aabb::new([0; 3], [32, 16, 32])].into());
+        def.needs_support = true;
+        def.break_ms = 0;
+        reg.register(def).unwrap()
+    };
+    let (snow, slab) = (half("base:loose_snow_4"), half("t:slab"));
+    let mut world = World::new();
+    let at = BlockPos::new(4, 4, 4);
+    world.insert_chunk(at.chunk(), Chunk::default());
+    let cell = CellVec::new(4, 4, 4);
+    for (id, want) in [(snow, cell), (slab, cell + CellVec::Z)] {
+        world.set_block(at, id);
+        let view = WorldView::new(&world, &reg);
+        let hit = raycast(&view, Vec3::new(4.5, 4.25, 7.5), Vec3::NEG_Z, 5.0).unwrap();
+        assert_eq!(hit.cell, cell);
+        assert_eq!(
+            right_click(&view, &hit, false, true, None),
+            Some(UseAction::Place(want))
+        );
+    }
+}
+
+#[test]
 fn a_block_goes_beside_a_wire_but_into_grass() {
     let mut reg = Registry::new();
     let mut thin = |name: &str, ms: u32| {
