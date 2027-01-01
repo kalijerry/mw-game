@@ -140,6 +140,7 @@ impl VoxelGame {
         )?;
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
+            city_horizon: None,
             remote_edits: Some(edits),
             vehicles: Default::default(),
             utility: Default::default(),

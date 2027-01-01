@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import edits
-from ..build import native
+from ..build import horizon, native
 from ..build.entrance_records import write_entrances
 from ..build.progress import status
 from ..build.__main__ import digest, index, read, write
@@ -113,7 +113,8 @@ def save_base(bridge, folder, scene, manifest, world, doors, lamps, data, report
     if progress:
         progress(f'写入 {len(columns):,} 个原生区块柱', 44)
     folder.mkdir(parents=True)
-    native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME)
+    native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME,
+                city=horizon.enabled(world.bounds))
     write(folder / 'inputs.json', manifest)
     write_entrances(folder, doors)
     write(folder / 'height-report.json', report)
@@ -161,7 +162,8 @@ def finish(bridge, folder, scene, world, doors, data, spawn, patch=None):
         if not supplemental.is_file():
             raise ValueError('缺少补充高度来源说明')
         notices += b'\n\n' + supplemental.read_bytes()
-    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME)
+    native.save(bridge, folder / 'world', world, spawn, changed, 'base', scene.NAME,
+                city=horizon.enabled(world.bounds))
     (folder / 'world' / 'SOURCE.txt').write_bytes(notices)
     status('绘制精修预览并登记改动', 58)
     draw(world, folder / 'final.png')

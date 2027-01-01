@@ -75,7 +75,8 @@ impl ToolWorld {
         owned: Option<TempDir>,
         view: StreamConfig,
     ) -> Result<Self, String> {
-        let (net, game) = Headless::open_with(models, path, view, true)?;
+        let (net, mut game) = Headless::open_with(models, path, view, true)?;
+        game.bind_city_horizon(path);
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
