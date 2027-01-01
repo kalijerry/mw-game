@@ -25,6 +25,20 @@ def report(buildings, methods):
 
 
 class TestElevation(unittest.TestCase):
+    def test_shared_podium_requires_covering_towers_of_similar_height(self):
+        outline = box(0, 0, 10, 10)
+        podium = providers.Feature('podium', outline, 15)
+        west = providers.Feature('west', box(0, 0, 7, 10), 29)
+        east = providers.Feature('east', box(7, 0, 10, 10), 30)
+        records = [podium, west, east]
+        tree = STRtree([row.geometry for row in records])
+        levels = {'podium': (10, 25), 'west': (25, 54), 'east': (25, 55)}
+        match = supports(outline, records, tree, levels, 43)
+        self.assertEqual(match['features'], ['east', 'west', 'podium'])
+        self.assertEqual(match['height_m'], 44.3)
+        levels['east'] = (25, 62)
+        self.assertEqual(supports(outline, records, tree, levels, 43)['reason'], 'cadastre_disagreement')
+
     def test_paris_requires_consistent_median_height(self):
         props = dict(n_sq_eb=1, h_min=5, h_med=8.4, h_max=13)
         self.assertEqual(providers.attributes('fr_apur', props), (1, True, 8.4, None))

@@ -49,6 +49,12 @@ def fetch_osm(args):
     fetch(args.cache, reported_sites(read(args.baseline)))
 
 
+def fetch_building_records(args):
+    from .building_records import fetch
+
+    fetch(args.cache)
+
+
 def show_lidar_tiles(args):
     fetch_indices(args.cache)
     for slug in args.slugs:
@@ -103,6 +109,7 @@ def recheck(args):
     audit = {}
     sites = reported_sites(baseline)
     levels = locked_levels(args.osm, sites)
+    new_source = checked_records(args.building_records)
     output = args.output / 'evidence'
     output.mkdir(parents=True, exist_ok=True)
     for slug, expected in sorted(sites.items()):
@@ -137,6 +144,11 @@ def recheck(args):
 
             added, attempt = review_lidar(args.hk_lidar, slug, spec['center'], data['buildings'], prior)
             corroborate(args.hk_cadastre / f'{slug}.json', spec['center'], data['buildings'], added, attempt)
+        if new_source:
+            building_rows, building_audit = review_building_records(
+                args, new_source, slug, spec['center'], data['buildings'], prior)
+            if building_audit:
+                added, attempt = building_rows, building_audit
         if added.keys() & previous.keys() or not added.keys() <= expected.keys():
             raise ValueError(f'新增证据越出上轮回退范围 {slug}')
         compatible(slug, spec, data, prior, previous, added)
@@ -145,6 +157,8 @@ def recheck(args):
                            snapshot_sha256=attempt.get('snapshot_sha256'),
                            retrieved_utc=attempt.get('retrieved_utc'),
                            cadastre_sha256=attempt.get('cadastre_sha256'),
+                           building_records=attempt.get('building_records'),
+                           model_sha256=attempt.get('model_sha256'),
                            lidar_control=second_attempt.get('control'),
                            lidar_snapshot_sha256=second_attempt.get('snapshot_sha256'),
                            lidar_retrieved_utc=second_attempt.get('retrieved_utc'),
@@ -161,6 +175,26 @@ def locked_levels(cache, sites):
     from .osm_levels import load
 
     return load(cache, sites) if cache else None
+
+
+def checked_records(cache):
+    from .building_records import verify_cache
+
+    return verify_cache(cache) if cache else None
+
+
+def review_building_records(args, locked, slug, center, buildings, report):
+    from .design_notes import review_design
+    from .occupancy import DISTRICTS, review_permits
+
+    if slug in DISTRICTS and args.taipei:
+        added, audit = review_permits(args.building_records, args.taipei, locked, slug, center, buildings, report)
+    elif slug == 'cn_nantou' and 'design-values.json' in locked['files']:
+        added, audit = review_design(args.building_records, locked, center, buildings, report)
+    else:
+        return {}, {}
+    audit['building_records'] = locked
+    return added, audit
 
 
 def audit_row(prior, correction, attempt, second_attempt, levels_attempt):
@@ -210,6 +244,9 @@ def main():
     osm.add_argument('cache', type=Path)
     osm.add_argument('baseline', type=Path)
     osm.set_defaults(run=fetch_osm)
+    records = commands.add_parser('fetch-building-records', help='锁定使用执照和原始建筑定位数据')
+    records.add_argument('cache', type=Path)
+    records.set_defaults(run=fetch_building_records)
     for name, help_text, action in (
             ('list-lidar', '更新瓦片索引并列出官方瓦片下载地址', show_lidar_tiles),
             ('lock-lidar', '锁定已下载的激光雷达档案', lock_lidar)):
@@ -225,6 +262,8 @@ def main():
     run.add_argument('--osm', type=Path)
     run.add_argument('--hk-lidar', type=Path)
     run.add_argument('--hk-cadastre', type=Path)
+    run.add_argument('--building-records', type=Path)
+    run.add_argument('--taipei', type=Path)
     run.set_defaults(run=recheck)
     args = parser.parse_args()
     if getattr(args, 'hk_lidar', None) and not args.hk_cadastre:
