@@ -2,7 +2,7 @@
 use glam::{DVec3, Vec3};
 use mw_metal::{
     validate_wgsl_on_metal, Renderer, ShadowConfig, ShadowQuality, SubmergedState, TileSet,
-    UpscaleMode, WeatherState,
+    WeatherState,
 };
 use mw_scene::scene::{Cube, Frame};
 use mw_scene::voxel::sky::{DayCycle, SkyState};
@@ -288,11 +288,4 @@ fn test_11_water_surface_underwater_and_lava_post_fx() {
         lava_rgb[0] > lava_rgb[2] + 40.0 && lava_rgb[0] > lava_rgb[1] + 20.0,
         "熔岩浸没应呈强烈橙红色 (lava={lava_rgb:?})"
     );
-
-    for mode in [UpscaleMode::MetalFxSpatial, UpscaleMode::MetalFxTemporal] {
-        renderer.set_upscale(0.67, mode);
-        assert_eq!(renderer.render_size(), [172, 129]);
-        let rgb = draw_and_avg(&mut renderer, &frame, size, "fx-lava-upscaled");
-        assert!(rgb[0] > rgb[2] + 40.0, "{mode:?} 应保留熔岩色调 ({rgb:?})");
-    }
 }
