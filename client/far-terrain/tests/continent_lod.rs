@@ -20,7 +20,7 @@ fn cliffs_snow_and_estuary_refine_at_the_shore() {
             })
         })
         .unwrap();
-    for [x, z] in [[-6794, 458], [1168, -508], mouth, [-5184, 1102]] {
+    for [x, z] in [[-7039, -609], [1389, 327], mouth, [-5689, -281]] {
         for step in [1, 8, 16] {
             let mut worst = 0;
             let mut changes = 0;
@@ -55,16 +55,16 @@ fn cliffs_snow_and_estuary_refine_at_the_shore() {
 #[test]
 fn lake_ice_river_and_ocean_are_not_flattened_to_one_elevation() {
     let far = FarTerrain::mountains(42, 1, &landscape::builtin()).unwrap();
-    let ice = far.land_sample(-5184, 1102, 1).unwrap();
+    let ice = far.land_sample(-5689, -281, 1).unwrap();
     assert_eq!(ice.cover, "base:ice");
     assert!(ice.level > ice.bed && ice.level > far.sea() + 300 && !ice.water);
-    let stream = far.land_sample(1168, -508, 1).unwrap();
+    let stream = far.land_sample(1389, 327, 1).unwrap();
     assert!(stream.water && stream.level > far.sea());
     let sea = far.land_sample(-1638, 0, 1).unwrap();
     assert!(sea.water && sea.level == far.sea());
     assert_eq!(far.aerial(-1638, 0)[3], 0);
-    assert_ne!(far.aerial(1168, -508)[3], 0);
-    assert_ne!(far.aerial(-5184, 1102)[3], 0);
+    assert_ne!(far.aerial(1389, 327)[3], 0);
+    assert_ne!(far.aerial(-5689, -281)[3], 0);
     assert!(far
         .hamlet_clearings([-8192, -8192], [8192, 8192])
         .ground_at(0, 0)

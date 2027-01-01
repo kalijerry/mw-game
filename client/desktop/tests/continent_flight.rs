@@ -156,25 +156,25 @@ fn fly_across_the_sea_descend_and_reopen_with_new_definition() {
     let old = terrain(0);
     let mut stream = stream::Stream::start(old.clone()).unwrap();
     for (center, h) in [
-        ([1260, 274], 100_000.),
+        ([1188, 966], 100_000.),
         ([-1638, 0], 32_000.),
-        ([-6794, 458], 8192.),
-        ([-6794, 458], 4096.),
+        ([-7039, -609], 8192.),
+        ([-7039, -609], 4096.),
     ] {
         frame(&mut stream, center, h);
     }
     drop(stream);
     for step in [64, 16, 8, 1] {
-        let c = old.land_sample(-6794, 458, step).unwrap();
+        let c = old.land_sample(-7039, -609, step).unwrap();
         assert_eq!(c.cover, "base:snow");
         if step == 1 {
-            assert_eq!(c.level, old.column(-6794, 458).0);
+            assert_eq!(c.level, old.column(-7039, -609).0);
         }
     }
     landing(&old);
     assert!(old.cached_regions() <= 16);
     let next = terrain(3);
     let mut stream = stream::Stream::start(next.clone()).unwrap();
-    frame(&mut stream, [-6794, 458], 4096.);
-    assert_eq!(next.column(-6794, 458).0, old.column(-6794, 458).0 + 3);
+    frame(&mut stream, [-7039, -609], 4096.);
+    assert_eq!(next.column(-7039, -609).0, old.column(-7039, -609).0 + 3);
 }

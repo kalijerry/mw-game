@@ -123,9 +123,28 @@ struct HorizonHit { hit: Ground, outside: bool }
 // 原有近地视图，穿出高度场之后接三层外圈。
 fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
     if (u.field.w < -100000.) { return HorizonHit(missed(), true); }
-    let hit = trace(at, size, fill);
+    var hit = trace(at, size, fill);
     let reach = u.detail.x * u.field.z;
-    if (hit.found && hit.flat_distance <= reach) { return HorizonHit(hit, false); }
+    if (hit.found && hit.flat_distance <= reach) {
+        // 从高处看，细场出口可能正穿过雪山或海岸。提前过渡到同一位置的首圈地色。
+        let dir = view_ray(at, size);
+        let clear = smoothstep(640., 2050., u.eye.y - u.aerial.z) * smoothstep(0.03, 0.46, -dir.y);
+        if (clear > 0. && u.rings.w > 0. && hit.flat_distance > 512. && (fill || !hit.wet)) {
+            let edge = join_distance(normalize(dir.xz), reach);
+            let k = smoothstep(max(512., edge - 540.), max(513., edge), hit.flat_distance);
+            if (k > 0.) {
+                let band_color = band(hit.at.xz, 0);
+                let rgb = vec3(max(band_color.r, 0.125), band_color.gb);
+                if (hit.wet) {
+                    hit.albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3(2.2));
+                    hit.wet = false;
+                }
+                hit.albedo = mix(hit.albedo, pow(rgb, vec3(2.2)), clear * k);
+                hit.normal = normalize(mix(hit.normal, vec3(0., 1., 0.), clear * k * 0.6));
+            }
+        }
+        return HorizonHit(hit, false);
+    }
     if (u.rings.w > 0.) { return HorizonHit(beyond(view_ray(at, size), reach, !fill), true); }
     if (fill) { return HorizonHit(hit, true); }
     return HorizonHit(open_sea(at, size, reach), true);

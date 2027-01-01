@@ -184,7 +184,9 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
             let foliage = smoothstep(0.008, 0.10, green) * smoothstep(0., 0.12, v.r);
             let grove = vec3(0.027, 0.058, 0.047) + rgb * 0.67;
             albedo = mix(albedo, grove, 0.82 * foliage);
-            // 叠画通道只衔接几何，沿用粗地表的色和法线。
+            // 俯瞰时外围占据大半画面。保留近圈山石、雪带的原色，向地平线逐渐褪去。
+            let clear = smoothstep(640., 2050., u.eye.y - u.aerial.z) * smoothstep(0.03, 0.46, -dir.y);
+            albedo = mix(albedo, rgb, clear * (1. - smoothstep(2500., 11000., d)));
             if (top_pass && d < anchor.start + JOIN_WIDTH) {
                 let offset = d - anchor.start;
                 let s = clamp(offset / JOIN_WIDTH, 0., 1.);
