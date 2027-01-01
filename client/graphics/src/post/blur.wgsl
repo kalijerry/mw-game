@@ -152,14 +152,16 @@ fn shaped_layers(uv: vec2<f32>, own: vec4<f32>) -> Layers {
         }
     }
     let seen = min(cover, 1.) * smoothstep(1., 3., most / blur.line);
-    return Layers(vec4(far / fw, 1.), vec4(near / max(nw, vec3(1e-6)), 1.) * seen);
+    // 第四分量标记纯后景，重建时避免把主体的颜色拉入焦外。
+    let back = select(0., 1., own.a < -0.5 * blur.line);
+    return Layers(vec4(far / fw, back), vec4(near / max(nw, vec3(1e-6)), 1.) * seen);
 }
 
 @fragment fn gather(i: Out) -> Layers {
     let own = textureSampleLevel(image, smooth_sampler, i.uv, 0.);
     if blur.shaped > 0. {
         if blur.front == 0. && -own.a <= 0.5 * blur.line {
-            return Layers(vec4(own.rgb, 1.), vec4(0.));
+            return Layers(vec4(own.rgb, 0.), vec4(0.));
         }
         return shaped_layers(i.uv, own);
     }
@@ -194,11 +196,32 @@ fn shaped_layers(uv: vec2<f32>, own: vec4<f32>) -> Layers {
     let sharp = textureSampleLevel(image, smooth_sampler, i.uv, 0.).rgb;
     // 抗锯齿后的颜色和深度在轮廓上会错开一个像素。紧挨着虚掉的前景也算虚，
     // 不然那一条清楚的原色会留在外面，成了一圈细黑线。
-    var c = abs(radius(nearness(i.uv)));
+    let signed = radius(nearness(i.uv));
+    if blur.front == 0. && -signed <= 0.5 * blur.line { return vec4(sharp, 1.); }
+    var c = abs(signed);
     if blur.front > 0. { c = max(c, radius(nearest(i.uv))); }
     c /= blur.line;
-    let back = textureSampleLevel(behind, smooth_sampler, i.uv, 0.).rgb;
-    let over = textureSampleLevel(front, smooth_sampler, i.uv, 0.);
+    var back = textureSampleLevel(behind, smooth_sampler, i.uv, 0.).rgb;
+    // 大光斑的采样间距超过一个低分辨率像素时，复用四周已经算好的后景。
+    // 只接纳全为后景的双线性样本，锐利轮廓不参与平滑。
+    let gap = -signed * inverseSqrt(blur.samples);
+    if blur.shaped > 0. && gap > blur.line {
+        let fade = smoothstep(blur.line, 1.5 * blur.line, gap);
+        let step = min(gap * 0.48, 1.5 * blur.line);
+        let span = vec2(step / blur.aspect, step);
+        var weight = 1.;
+        for (var k = 0; k < 4; k++) {
+            let dir = vec2(f32(k & 1), f32(k >> 1u)) * 2. - 1.;
+            let tap = textureSampleLevel(behind, smooth_sampler, i.uv + dir * span, 0.);
+            if tap.a > 0.999 {
+                back += tap.rgb * fade;
+                weight += fade;
+            }
+        }
+        back /= weight;
+    }
+    var over = vec4(0.);
+    if blur.front > 0. { over = textureSampleLevel(front, smooth_sampler, i.uv, 0.); }
     // 焦点前的像素由前景层盖住，盖不满的地方露出身后的颜色。
     let base = mix(sharp, back, smoothstep(0.5, 2., c));
     return vec4(base * (1. - over.a) + over.rgb, 1.);
