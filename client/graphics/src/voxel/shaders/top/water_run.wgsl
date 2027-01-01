@@ -53,10 +53,18 @@ struct WaveBand {
     levels: vec4<f32>,
     rest: f32,
     moving: f32,
+    sharp: f32,
+    ripples: f32,
 }
 
-fn wave_band(width: f32, calm: vec4<f32>, flow: vec2<f32>) -> WaveBand {
-    var band = WaveBand(vec4(8.), FINEST * calm.w * calm.w, smoothstep(0.03, 0.4, length(flow)));
+fn wave_band(width: f32, calm: vec4<f32>, flow: vec2<f32>, profile: WaterProfile) -> WaveBand {
+    var band = WaveBand(vec4(8.), FINEST * calm.w * calm.w, smoothstep(0.03, 0.4, length(flow)), 0., 1.);
+    if wave_table.flags.y != 0u {
+        band.sharp = min(0.75, profile.shape.z * 0.36);
+        band.ripples = profile.shape.x * profile.body.x;
+        // 急流仍有少量长浪，保留流向纹理作为主导。
+        band.moving *= 0.8;
+    }
     if band.moving >= 1. { return band; }
     let size = f32(textureDimensions(wave_map).x);
     for (var k = 0; k < 4; k++) {
@@ -73,24 +81,29 @@ fn wave_band(width: f32, calm: vec4<f32>, flow: vec2<f32>) -> WaveBand {
 // 水面那一处的坡度。`flow` 是流速，为零就是静水。
 fn running(p: vec2<f32>, width: f32, calm: vec4<f32>, flow: vec2<f32>, band: WaveBand) -> Slope {
     let moving = band.moving;
-    var s = Slope(vec2(0.), band.rest);
+    var s = Slope(vec2(0.), 0., band.rest);
     if moving < 1. {
         for (var k = 0; k < 4; k++) {
             if band.levels[k] >= 7. { continue; }
             let f = wave_table.frames[k];
             // 折回一张图以内再取，坐标大了显卡取不准。
-            let q = fract(vec2(f.x * p.x + f.y * p.y, f.x * p.y - f.y * p.x) * f.z + wave_table.starts[k].xy);
-            let v = textureSampleLevel(wave_map, wave_sampler, q, k, band.levels[k]).xy;
+            let sample = textureSampleLevel(wave_map, wave_sampler, wave_uv(p, k), k, band.levels[k]);
+            var v = sample.xy;
+            if wave_table.flags.y != 0u && k < 2 {
+                v *= 1. + band.sharp * clamp(1000. * sample.z, -1., 1.);
+                s.height += crest_height(sample.z, band.sharp) * f.w * calm[k];
+            }
             s.at += vec2(f.x * v.x - f.y * v.y, f.x * v.y + f.y * v.x) * calm[k];
         }
         s.at *= 1. - moving;
+        s.height *= 1. - moving;
     }
     if moving <= 0. { return s; }
     let speed = length(flow);
     let dir = flow / speed;
     // 看不清的一层淡掉，记进看不清的起伏里。
     let clear = 1. - smoothstep(vec2(0.3), vec2(0.8), width * RUN_FINE);
-    let steep = RUN_STEEP * moving * mix(0.6, 1., speed / FASTEST_FLOW);
+    let steep = RUN_STEEP * moving * band.ripples * mix(0.6, 1., speed / FASTEST_FLOW);
     s.rest += dot((1. - clear) * steep * steep, vec2(0.25));
     let t = g.eye_time.w / RUN_TIME;
     for (var k = 0; k < 2; k++) {

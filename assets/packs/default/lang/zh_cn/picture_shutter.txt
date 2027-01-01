@@ -1,0 +1,6 @@
+picture.group.shutter = 快门与光轨
+picture.name.shutter_mode = 快门积分
+picture.desc.shutter_mode = 使用上方设定的快门时间。动态模糊需要时域重建提供运动向量。长曝光请固定机位，快门慢于一帧时累积到指定时长并定格，移动镜头即可重拍。
+picture.shutter.off = 关闭
+picture.shutter.motion = 动态模糊
+picture.shutter.long = 长曝光

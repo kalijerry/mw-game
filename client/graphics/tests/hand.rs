@@ -62,9 +62,13 @@ fn hand(r: &mut Renderer, key: u64, color: [u8; 4]) {
     hand_with_triangles(r, key, color, true);
 }
 
-/// 返回中心、左上角和红色边缘有没有部分覆盖的像素。
-fn shot(r: &mut Renderer) -> ([u8; 3], [u8; 3], bool) {
-    let path = std::env::temp_dir().join(format!("mw-hand-{}.png", std::process::id()));
+fn pixels(r: &mut Renderer) -> (usize, usize, Vec<u8>) {
+    // 同一进程中几组离屏测试并行拍照，避免读到另一只手或被抢先删图。
+    let path = std::env::temp_dir().join(format!(
+        "mw-hand-{}-{:?}.png",
+        std::process::id(),
+        std::thread::current().id()
+    ));
     let frame = Frame {
         eye: Vec3::splat(8.).into(),
         forward: -Vec3::Z,
@@ -85,7 +89,12 @@ fn shot(r: &mut Renderer) -> ([u8; 3], [u8; 3], bool) {
     let mut data = vec![0; reader.output_buffer_size()];
     let info = reader.next_frame(&mut data).unwrap();
     let _ = std::fs::remove_file(path);
-    let (w, h) = (info.width as usize, info.height as usize);
+    (info.width as usize, info.height as usize, data)
+}
+
+/// 返回中心、左上角和红色边缘有没有部分覆盖的像素。
+fn shot(r: &mut Renderer) -> ([u8; 3], [u8; 3], bool) {
+    let (w, h, data) = pixels(r);
     let at = (w * (h / 2) + w / 2) * 4;
     let center = [data[at], data[at + 1], data[at + 2]];
     let corner = [data[0], data[1], data[2]];
@@ -207,4 +216,38 @@ fn transparent_and_translucent_hand_blend_with_the_scene() {
             "{name}: 半透明前景应与绿色背板混合：behind={behind:?} over_arm={over_arm:?}"
         );
     }
+}
+
+#[test]
+fn photo_blur_preserves_the_hand_silhouette() {
+    let Ok(mut r) = Renderer::offscreen([128, 96], false) else {
+        return;
+    };
+    let pack = ShaderPack::builtin_high();
+    let tiles = TileSet::placeholder(2);
+    r.enable_voxels(&tiles, &pack).unwrap();
+    let (v, device) = r.voxels().unwrap();
+    assert_eq!(v.tier(), pack.tier);
+    v.upload(device, &[wall()]);
+    hand(&mut r, 17, [255, 0, 0, 255]);
+    let silhouette = |r: &mut Renderer| {
+        pixels(r)
+            .2
+            .chunks_exact(4)
+            .map(|p| p[0] > 80 && p[1] == 0 && p[2] == 0)
+            .collect::<Vec<_>>()
+    };
+    let before = silhouette(&mut r);
+    assert!(before.iter().any(|&red| red) && before.iter().any(|&red| !red));
+    let mut lens = r.lens_settings();
+    lens.basic.depth_of_field = mw_graphics::DepthBlur::Photo;
+    lens.basic.focus_distance = Some(5.);
+    lens.basic.blur_amount = 4.;
+    lens.optical.enabled = true;
+    lens.optical.preset_id = 3;
+    lens.bokeh.axial = 1.;
+    r.set_lens_settings(lens);
+    let after = silhouette(&mut r);
+    let changed = before.iter().zip(after).filter(|(a, b)| **a != *b).count();
+    assert_eq!(changed, 0, "景深不能改变手持物的轮廓");
 }

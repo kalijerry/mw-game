@@ -38,7 +38,7 @@ fn sparse_and_large_maps_match_direct_sums_byte_for_byte() {
     let mut open = Open::default();
     let mut seas = Seas::new();
     let mut check = |open: &Open, eye| {
-        seas.follow(open, eye);
+        seas.follow(open, eye, false);
         let expected = reference(open, eye);
         assert!(bytemuck::bytes_of(&expected) == bytemuck::bytes_of(seas.map.as_ref()));
     };
@@ -68,4 +68,18 @@ fn sparse_and_large_maps_match_direct_sums_byte_for_byte() {
     check(&open, [511., -518.]);
     open.remove([0; 3], full);
     check(&open, eye);
+}
+
+#[test]
+fn uploads_follow_columns_changes_and_profile_switches() {
+    let mut open = Open::default();
+    let mut seas = Seas::new();
+    assert!(seas.follow(&open, [1., 1.], false));
+    assert!(!seas.follow(&open, [15., 1.], false));
+    assert!(seas.follow(&open, [15., 1.], true));
+    assert!(!seas.follow(&open, [15., 2.], true));
+    assert!(seas.follow(&open, [16., 2.], true));
+    open.add([0; 3], (256., [256., 0., 0., 0.]));
+    assert!(seas.follow(&open, [16., 2.], true));
+    assert!(!seas.follow(&open, [16., 2.], true));
 }

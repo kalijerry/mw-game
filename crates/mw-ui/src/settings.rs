@@ -41,7 +41,7 @@ pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
 pub use picture::{
-    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides,
+    CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides, WaterPrefs,
 };
 pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
@@ -115,6 +115,8 @@ pub struct Settings {
     pub look: LookPrefs,
     /// 天文夜空、日月和晨昏拉长。
     pub sky: picture::SkyPrefs,
+    /// 当前光影包的影视水面参数。
+    pub water: WaterPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
     pub graphics_backend: GraphicsBackend,
     /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
@@ -244,6 +246,7 @@ impl Default for Settings {
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
             sky: picture::SkyPrefs::default(),
+            water: WaterPrefs::default(),
             graphics_backend: GraphicsBackend::Auto,
             active_backend: None,
             backend_override: false,
