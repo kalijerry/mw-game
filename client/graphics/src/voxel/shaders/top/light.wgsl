@@ -53,10 +53,6 @@ const REED_LOW = 2.2;
 const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
-// 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
-const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
-// 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
-const SLOPE_AHEAD = 1.5;
 // 天边烧红时四面都是红霞，背阴处的光乘上它。
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
 const NIGHT_LEAF = vec3(0.34, 0.42, 0.50); // 月光下草叶的颜色和亮度
@@ -125,15 +121,6 @@ fn filmed(at: vec3<f32>) -> f32 {
     let local = at + (g.eye_time.xyz - eye);
     let low = puff(base, local, 1, 2) * 0.6 + puff(base, local, 5, 4) * 0.4;
     return mix(0.12, 1.6, smoothstep(0.42, 0.58, low)) * sun_share;
-}
-
-// 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；
-// 高到云里，脚下也没有地面能反光。
-fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
-    let part = day.cloud.w * (1. - under_clouds()) * sky * sky * (1. - abs(face.y))
-        * (1. - smoothstep(CLOUD_LOW - 80., CLOUD_LOW - 20., p.y));
-    if part <= 0.01 { return vec3(0.); }
-    return day.main_light.rgb * ground_shade(p) * SLOPE_BOUNCE * (part * air_unshaded(p + face * SLOPE_AHEAD));
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {

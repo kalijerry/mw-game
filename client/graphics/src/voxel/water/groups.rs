@@ -86,7 +86,8 @@ impl VoxelRenderer {
                         .chain(planar.resources())
                         .chain([net])
                         .chain(cells.iter().map(Buffer::as_entire_binding))
-                        .chain([lamps.lamps.as_entire_binding()]),
+                        .chain([lamps.lamps.as_entire_binding()])
+                        .chain([BindingResource::TextureView(&lamps.whole)]),
                 )
                 .map(|(binding, resource)| BindGroupEntry { binding, resource })
                 .collect();

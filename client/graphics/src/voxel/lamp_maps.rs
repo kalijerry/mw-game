@@ -69,7 +69,7 @@ pub(super) struct LampMaps {
     faces: Buffer,
     face_group: BindGroup,
     pub(super) lamps: Buffer,
-    whole: TextureView,
+    pub(super) whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
     /// 和灯影绑在同一组。

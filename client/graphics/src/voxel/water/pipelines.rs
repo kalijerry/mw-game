@@ -68,6 +68,10 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(12, buffer(BufferBindingType::Storage { read_only: true })),
             entry(13, buffer(BufferBindingType::Storage { read_only: true })),
             entry(14, buffer(BufferBindingType::Uniform)),
+            entry(
+                15,
+                texture(TextureSampleType::Depth, TextureViewDimension::D2Array),
+            ),
         ],
     })
 }

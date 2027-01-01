@@ -168,7 +168,8 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     var sum = selected.sum;
     for (var j = 0; j < PICKED; j++) {
         if gain[j] <= 0. { continue; }
-        let lamp = near.more[which[j]];
+        var lamp = near.more[which[j]];
+        lamp.color = pool_energy(lamp.color, world, face, lamp.at.xyz);
         let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         let d = length(to);
         let dir = to / max(d, 1e-3);
@@ -179,7 +180,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         let far = length(aim);
         let met = walk_grid_visibility(eye_to + side, aim / max(far, 1e-3), far, vec3<i32>(floor(lamp.at.xyz)), false);
         if met.end == MET_BLOCK { continue; }
-        sum.light += material_direct(s, v, dir, lamp.color.rgb * lamp_bright(lamp, d) * gain[j] * lamp_crossing(world, face, lamp.at.xyz));
+        sum.light += material_direct(s, v, dir, lamp.color.rgb * lamp_bright(lamp, d) * gain[j]);
     }
     return sum;
 }

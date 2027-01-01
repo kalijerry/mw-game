@@ -64,14 +64,15 @@ fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> ve
     }
     for (var k = 0u; k < 4u; k++) {
         if k >= u32(tracing.lamps) || which[k] == 0u { break; }
-        let lamp = near.moving[which[k] - 1u];
+        var lamp = near.moving[which[k] - 1u];
+        lamp.power = pool_energy(lamp.power, world, face, lamp.at.xyz);
         let dir = normalize(lamp.at.xyz - world);
         let start = eye_to + face * select(-0.04, 0.04, dot(face, dir) > 0.);
         let aim = lamp.at.xyz - (g.eye_time.xyz + start);
         let hit = walk_grid_visibility(start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)), false);
         if hit.end != MET_NOTHING { continue; }
         let weight = local_weight(lamp, world, face, s.thin);
-        result += material_direct(s, v, dir, lamp.power.rgb * weight * lamp_crossing(world, face, lamp.at.xyz));
+        result += material_direct(s, v, dir, lamp.power.rgb * weight);
     }
     return result * (1. - smoothstep(48., 56., length(eye_to)));
 }

@@ -1,3 +1,18 @@
+// 地面向邻近墙面和屋底的反光，保留原有草坡散射。
+// 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
+const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
+// 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
+const SLOPE_AHEAD = 1.5;
+
+// 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；
+// 高到云里，脚下也没有地面能反光。
+fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
+    let part = day.cloud.w * (1. - under_clouds()) * sky * sky * (1. - abs(face.y))
+        * (1. - smoothstep(CLOUD_LOW - 80., CLOUD_LOW - 20., p.y));
+    if part <= 0.01 { return vec3(0.); }
+    return day.main_light.rgb * ground_shade(p) * SLOPE_BOUNCE * (part * air_unshaded(p + face * SLOPE_AHEAD));
+}
+
 // 只在分层打光阶段查场景网格。水面通道用另一组绑定。
 fn water_grid() -> bool {
     return tracing.steps > 0. && arrayLength(&grid_slots) >= 2048u;
@@ -70,6 +85,11 @@ fn lamp_crossing(world: vec3<f32>, face: vec3<f32>, light: vec3<f32>) -> f32 {
     let spread = select(air, depth, down);
     let strength = 0.75 * reach * exp(-0.16 * spread);
     return 1. + (ripple_gain(entry, spread) - 1.) * strength;
+}
+
+// 保留淡入程度或聚光锥角，避免改动选灯次序。
+fn pool_energy(power: vec4<f32>, world: vec3<f32>, face: vec3<f32>, lamp: vec3<f32>) -> vec4<f32> {
+    return vec4(power.rgb * lamp_crossing(world, face, lamp), power.w);
 }
 
 // 只接收屏幕里确实存在、朝上、积了水的地面。薄湿膜没有聚焦能力。
