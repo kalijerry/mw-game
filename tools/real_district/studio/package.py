@@ -24,6 +24,8 @@ def main():
                 '--add-binary',f'{args.bridge.resolve()}:.','--exclude-module','tools',
                 '--hidden-import','PIL.ImageTk','--hidden-import','PIL.ImageStat',
                 '--hidden-import','PIL.ImageFilter','--hidden-import','PIL.ImageOps',
+                '--hidden-import','PIL.ImageDraw','--hidden-import','PIL.ImageFont',
+                '--hidden-import','zipfile','--hidden-import','unicodedata',
                 '--hidden-import','shapely.affinity','--hidden-import','shapely.ops',
                 '--hidden-import','shapely.geometry','--hidden-import','concurrent.futures.process',
                 '--hidden-import','tkinter.filedialog','--hidden-import','tkinter.ttk','--hidden-import','tkinter.font',
@@ -32,13 +34,17 @@ def main():
             spec += ['--hidden-import',package]
         for dist in ('numpy','shapely','mercantile','mapbox-vector-tile','pillow'):
             spec += ['--copy-metadata',dist]
-        for name in ('production','studio','regions','build','buildings','districts','edits','furniture','importer'):
+        for name in ('production','studio','regions','build','buildings','districts','edits','furniture',
+                     'importer','atlas'):
             directory = root/name
             if not directory.exists():
                 cli.error(f'制作工具不完整 {directory}')
             for file in directory.iterdir():
                 if file.is_file() and file.suffix in ('.py','.md','.txt','.json') and not file.name.startswith('test_'):
                     spec += ['--add-data',f'{file}:tools/real_district/{name}']
+        notice = root/'elevation/SOURCES.md'
+        if notice.is_file():
+            spec += ['--add-data',f'{notice}:tools/real_district/elevation']
         subprocess.run([*spec,str(root/'studio'/'__main__.py')],check=True)
         result = temp/'dist'/'MW-District-Studio'
         check = temp/'install.json'

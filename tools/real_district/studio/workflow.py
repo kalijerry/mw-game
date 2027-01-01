@@ -18,6 +18,7 @@ class Project:
     center: tuple | None = None
     name: str = ''
     gain: float = .5
+    extent: tuple = (500,500)
 
     def options(self):
         for path in (self.game, self.bridge):
@@ -46,12 +47,19 @@ def select_area(args, project):
             or not 0 < project.gain <= 1):
         raise ValueError('请检查地名、纬度（±80°）、经度（±179°）和高差比例（0 到 1）')
     center = [lat,lon]
-    slug = 'zz_local' + digest([name,center,project.gain])[:18]
+    extent = list(project.extent)
+    if len(extent) != 2 or any(type(n) is not int or not 2 <= n <= 500 or n%2 for n in extent):
+        raise ValueError('选区边长应为 2 到 500 米的偶数')
+    identity = [name,center,project.gain]
+    if extent != [500,500]:
+        identity.append(extent)
+    slug = 'zz_local' + digest(identity)[:18]
     path = args.work.parent/'selections'/(slug+'.json')
     args.selection = path
     if path.exists():
         spec = catalog.load(slug, path)
-        if (name,center,project.gain) != (spec['name'],spec['center'],spec['gain']):
+        if ((name,center,project.gain) != (spec['name'],spec['center'],spec['gain'])
+                or spec.get('extent_m',[500,500]) != extent):
             raise ValueError('本地选区与历史坐标不符')
     else:
         if not project.online and any(not (args.cache/filename(t,u)).is_file() for t,u in tiles(center)):
@@ -59,6 +67,8 @@ def select_area(args, project):
         spec = fetch(args.cache,center)
         spec.update(schema=1, automatic=True, slug=slug, name=name, gain=project.gain,
                     elevated=False, reserve={})
+        if extent != [500,500]:
+            spec['extent_m'] = extent
         path.parent.mkdir(parents=True, exist_ok=True)
         write(path,spec)
     return slug
