@@ -7,6 +7,7 @@ use glam::{DVec3, Vec3};
 impl Player {
     /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
     pub fn teleport(&mut self, feet: impl Into<DVec3>) {
+        self.body.release_rope();
         let feet = feet.into();
         (self.body.pos, self.body.vel) = (feet, Vec3::ZERO);
         (self.body.apex_y, self.prev_pos) = (feet.y, feet);
@@ -32,6 +33,7 @@ impl Player {
 
     /// 换到另一套坐标里继续：位置、速度和视角一起换，插值、下落高度和按键状态接着算。
     pub fn carry(&mut self, to: Carried) {
+        self.body.release_rope();
         self.body.apex_y += to.pos.y - self.body.pos.y;
         self.body.pos = to.pos;
         self.body.vel = to.vel;

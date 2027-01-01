@@ -50,6 +50,7 @@ pub struct Body {
     pub drive: Drive,
     /// 最近一次地面接触与摩擦求解结果（非地面时为 `None`）。
     pub contact: Option<ContactResult>,
+    pub(crate) rope: Option<crate::Rope>,
     pub(crate) apex_y: f64,
     coyote: f32,
     buffer: f32,
@@ -83,6 +84,7 @@ impl Body {
             glide_boost: None,
             drive: Drive::default(),
             contact: None,
+            rope: None,
             apex_y: pos.y,
             coyote: 0.0,
             buffer: 0.0,
@@ -99,6 +101,18 @@ impl Body {
 
     pub fn eye(&self) -> DVec3 {
         self.pos + DVec3::Y * f64::from(self.eye_height)
+    }
+
+    /// 挂绳和接收权威快照时，清除上个运动状态遗留的起跳计时和攀爬意图。
+    pub(crate) fn reset_rope_motion(&mut self) {
+        self.buffer = 0.0;
+        self.coyote = 0.0;
+        self.repeat = 0.0;
+        self.pushing = false;
+        self.contact = None;
+        self.sprinting = false;
+        self.flying = false;
+        self.stop_gliding();
     }
 
     pub fn step<V: VoxelView + ?Sized>(
