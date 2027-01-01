@@ -173,9 +173,10 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
-        let mut edited = false;
+        let previous = self.uploads.slots.get(at);
+        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        let mut ray_changed = !already_loaded;
         let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
-            edited = true;
             stats.write(queue, buffer, first, new);
             if let Some(bricks) = self
                 .bricks
@@ -195,11 +196,16 @@ impl VoxelGrid {
                     stats.write(queue, buffer, first, words);
                 });
             }
+            // 仅实际改写已驻留格子时清除间接光历史。光级变化也算，不要求遮挡改变。
+            if already_loaded {
+                self.lighting_revision = self.lighting_revision.wrapping_add(1);
+            }
+            if self.ray_lamps.is_some() && !ray_changed {
+                ray_changed = crate::ray_lamps::occlusion_changed(old, new);
+            }
         });
-        let previous = self.uploads.slots.get(at);
-        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
-        if edited && already_loaded {
-            self.lighting_revision = self.lighting_revision.wrapping_add(1);
+        if let Some(rays) = self.ray_lamps.as_mut().filter(|_| ray_changed) {
+            rays.replace(self.held[at], chunk, cells);
         }
         if material_changed || !already_loaded {
             let (filled, mask) = summary(cells);

@@ -132,6 +132,7 @@ pub struct VoxelGrid {
     slots: Buffer,
     materials: Buffer,
     held: Vec<Option<[i32; 3]>>,
+    pub(crate) ray_lamps: Option<crate::ray_lamps::Scene>,
     /// 材质表在内存里的一份，找发光格用。
     table: Vec<Material>,
     uploads: upload::Uploads,
@@ -177,6 +178,9 @@ impl VoxelGrid {
             slots: buffer("voxel grid slots", range.count() as u64 * SLOT_BYTES),
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
             held: vec![None; range.near()],
+            // 粗砖可以填补近景空槽，沿粗砖可见性时由原步进负责。
+            ray_lamps: (range.outer == 0 && crate::ray_lamps::enabled(device))
+                .then(Default::default),
             table: Vec::new(),
             uploads: upload::Uploads::new(range),
             lights: LightList::default(),
@@ -263,6 +267,11 @@ impl VoxelGrid {
     /// 已经写过内容的区块保持原样，等新内容来换。
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = self.range.index(chunk);
+        if let Some((rays, old)) = self.ray_lamps.as_mut().zip(self.held[at]) {
+            if old != chunk {
+                rays.remove(old);
+            }
+        }
         self.mark_expected(at, chunk);
         self.flush_slots_if_unbatched(queue);
     }
@@ -271,6 +280,9 @@ impl VoxelGrid {
     pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = self.range.index(chunk);
         if self.held[at] == Some(chunk) {
+            if let Some(rays) = &mut self.ray_lamps {
+                rays.remove(chunk);
+            }
             self.lighting_revision = self.lighting_revision.wrapping_add(1);
             self.clear_slot(at);
             self.held[at] = None;

@@ -60,7 +60,11 @@ impl VoxelRenderer {
     pub(crate) fn draw_light(
         &self,
         device: &Device,
-        (indirect, grid): (Option<&TextureView>, Option<&VoxelGrid>),
+        (indirect, mut grid, timer): (
+            Option<&TextureView>,
+            Option<&mut VoxelGrid>,
+            Option<&GpuTimer>,
+        ),
         mut rays: crate::view::Rays,
         encoder: &mut CommandEncoder,
         color: &TextureView,
@@ -89,7 +93,58 @@ impl VoxelRenderer {
         let count_hits = hits.is_some_and(|(_, buffer)| {
             super::super::hit_history::begin(&self.queue, buffer, hit_stamp)
         });
-        let fresh = self.read_geometry(device, indirect, grid);
+        let ray = self
+            .active()
+            .light_rays
+            .as_ref()
+            .filter(|_| hits.is_none() && test.is_none())
+            .and_then(|pending| {
+                let lamps = shadow.lamps.as_ref()?;
+                let heights = lamps.ray_heights?;
+                let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
+                let [x, y, z, _] = self.globals_now.eye_time;
+                let eye = glam::Vec3::new(x, y, z);
+                if pending.cached() && !rays.worth_caching(eye, lamps.ray_lights) {
+                    return None;
+                }
+                if !rays.eligible(eye, heights) {
+                    return None;
+                }
+                let ready = pending.get_or_start(device)?;
+                let layout = &ready.layout;
+                rays.use_layout(&layout.group);
+                if layout
+                    .cube
+                    .as_ref()
+                    .is_some_and(|cube| !rays.prepare_cache(device, cube))
+                {
+                    return None;
+                }
+                let (group, submitted) = rays.group(device, encoder)?;
+                let scene = group.clone();
+                if let Some(t) = timer.filter(|_| submitted) {
+                    t.mark(encoder, "lamp ray build");
+                }
+                let group = if let Some(layout) = &layout.cube {
+                    let cache = rays.lamp_cache.as_mut()?;
+                    let recorded = cache.update(
+                        &self.queue,
+                        encoder,
+                        layout,
+                        &scene,
+                        lamps.ray_lights,
+                        submitted,
+                    );
+                    if let Some(t) = timer.filter(|_| recorded) {
+                        t.mark(encoder, "lamp ray cache");
+                    }
+                    cache.sample.clone()
+                } else {
+                    scene
+                };
+                Some((ready, group))
+            });
+        let fresh = self.read_geometry(device, indirect, grid.as_deref());
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -109,13 +164,20 @@ impl VoxelRenderer {
             ..Default::default()
         });
         let ordinary = test.map_or(pipeline, |test| &test.pipeline);
-        pass.set_pipeline(hits.map_or(ordinary, |(pipeline, _)| pipeline));
+        pass.set_pipeline(if let Some((ready, _)) = &ray {
+            &ready.pipeline
+        } else {
+            hits.map_or(ordinary, |(pipeline, _)| pipeline)
+        });
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         if let Some(lamps) = &shadow.lamps {
             pass.set_bind_group(2, &lamps.group, &[]);
         }
         pass.set_bind_group(3, &shadow.group, &[]);
+        if let Some((_, group)) = &ray {
+            pass.set_bind_group(4, group, &[]);
+        }
         pass.draw(0..3, 0..1);
         drop(pass);
         if let Some((_, buffer)) = hits.filter(|_| count_hits) {
