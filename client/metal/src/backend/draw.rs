@@ -21,13 +21,16 @@ impl Backend {
                 .prepare_dynamic(&self.device.raw, self.origin)?;
             let output_size = self.surface.size();
             let render_size = self.targets.render_size;
-            let step = self.history.step(
-                frame,
-                self.origin,
-                render_size,
-                output_size,
-                self.metalfx.uses_temporal_jitter(),
-            );
+            let upscale_mode = self.metalfx.active_mode();
+            let temporal = self.metalfx.uses_temporal_jitter();
+            let keep_display_history = self.frame_interpolation
+                && (upscale_mode != UpscaleMode::Off || render_size == output_size);
+            let had_prev = self.targets.has_prev_display;
+            let interpolate =
+                keep_display_history && had_prev && self.framegen.should_interpolate();
+            let step = self
+                .history
+                .step(frame, self.origin, render_size, output_size, temporal);
             let sky = SceneUniforms::resolve_sky(self.time_of_day, self.sky_override);
             let sun_dir = glam::Vec3::from(sky.sun_dir).normalize_or_zero();
             let cubes = self
@@ -73,7 +76,9 @@ impl Backend {
             let uniforms = SceneUniforms::build(&step, frame.seconds, sky, self.fog, &env);
 
             // 阶段 1：3D 场景（天空 + 云层 + 立方体）+ 旧体素通道 + 分层世界体素 + 雨雪粒子。
-            let scene_pass = make_scene_pass(&self.targets);
+            let store_motion = temporal || interpolate;
+            let store_depth = store_motion || self.water_fx.state().is_active();
+            let scene_pass = make_scene_pass(&self.targets, store_motion, store_depth);
             let encoder = cmd
                 .renderCommandEncoderWithDescriptor(&scene_pass)
                 .ok_or_else(|| "创建场景 RenderCommandEncoder 失败".to_string())?;
@@ -103,7 +108,7 @@ impl Backend {
             encoder.endEncoding();
 
             // 阶段 1.5：水下/熔岩浸没屏幕后处理（未浸没时零拷贝零绘制）。
-            self.water_fx.encode(
+            let scene_color = self.water_fx.encode(
                 &self.device.raw,
                 &cmd,
                 &self.targets,
@@ -115,29 +120,22 @@ impl Backend {
             )?;
 
             // 阶段 2：单命令缓冲原生 MetalFX 超分（Temporal 或 Spatial）。
-            let (upscaled, display_src) = self.metalfx.encode_upscale(&cmd, &self.targets, &step);
+            let (upscaled, display_src) =
+                self.metalfx
+                    .encode_upscale(&cmd, &self.targets, scene_color, &step);
 
             // 阶段 3：可选单命令缓冲原生 MetalFX 帧插值（macOS 26+，仅在 display_src 与输出尺寸一致时执行）。
-            let mut mark_prev_ready = false;
-            let interpolated =
-                if self.frame_interpolation && (upscaled || render_size == output_size) {
-                    let did = if self.framegen.should_interpolate() {
-                        self.metalfx.encode_interpolation(
-                            &cmd,
-                            &self.targets,
-                            display_src,
-                            &step,
-                            upscaled,
-                        )
-                    } else {
-                        false
-                    };
-                    copy_texture(&cmd, display_src, &self.targets.prev_display_color)?;
-                    mark_prev_ready = true;
-                    did
-                } else {
-                    false
-                };
+            let interpolated = interpolate
+                && self.metalfx.encode_interpolation(
+                    &cmd,
+                    &self.targets,
+                    display_src,
+                    &step,
+                    upscaled,
+                );
+            if keep_display_history {
+                copy_texture(&cmd, display_src, &self.targets.prev_display_color)?;
+            }
 
             // 阶段 4：解析到最终 BGRA8Unorm 目标（CAMetalDrawable 或离屏纹理）。
             self.scene
@@ -151,13 +149,6 @@ impl Backend {
                 output_size,
                 &uniforms,
             )?;
-
-            let had_prev = self.targets.has_prev_display;
-            if mark_prev_ready {
-                self.targets.has_prev_display = true;
-            }
-            self.last_interpolated = interpolated;
-            self.framegen.record_frame(t0, interpolated, had_prev);
 
             // 阶段 5：原生 Metal egui HUD 叠加到同一命令缓冲。
             let hud_primitives = self.hud.encode(
@@ -184,6 +175,11 @@ impl Backend {
                 cmd.presentDrawable(ProtocolObject::from_ref(&**drawable));
             }
             cmd.commit();
+            if keep_display_history {
+                self.targets.has_prev_display = true;
+            }
+            self.last_interpolated = interpolated;
+            self.framegen.record_frame(t0, interpolated, had_prev);
 
             let gpu_ms = if let Some(path) = snapshot {
                 cmd.waitUntilCompleted();
@@ -227,7 +223,7 @@ impl Backend {
                 world_chunks_drawn,
                 translucent_triangles: translucent_tris,
                 hud_primitives,
-                upscale_mode: self.metalfx.active_mode(),
+                upscale_mode,
                 upscaled,
                 frame_interpolated: interpolated,
                 shadow_redraws: self.shadow.stats().redraws,

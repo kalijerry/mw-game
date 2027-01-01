@@ -4,8 +4,8 @@ use std::ptr::NonNull;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
-    MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandEncoder, MTLDevice, MTLLoadAction,
-    MTLPixelFormat, MTLPrimitiveType, MTLRenderCommandEncoder, MTLRenderPassDescriptor,
+    MTLCommandBuffer, MTLCommandEncoder, MTLDevice, MTLLoadAction, MTLPixelFormat,
+    MTLPrimitiveType, MTLRenderCommandEncoder, MTLRenderPassDescriptor,
     MTLRenderPipelineDescriptor, MTLRenderPipelineState, MTLSamplerAddressMode,
     MTLSamplerDescriptor, MTLSamplerMinMagFilter, MTLSamplerState, MTLStorageMode, MTLStoreAction,
     MTLTexture, MTLTextureDescriptor, MTLTextureUsage, MTLViewport,
@@ -22,8 +22,8 @@ const WATER_POST_WGSL: &str = include_str!("../shaders/water_post.wgsl");
 pub(crate) struct WaterFxPass {
     pso: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     sampler: Retained<ProtocolObject<dyn MTLSamplerState>>,
-    scratch: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
-    scratch_size: [u32; 2],
+    output: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
+    output_size: [u32; 2],
     state: SubmergedState,
 }
 
@@ -79,8 +79,8 @@ impl WaterFxPass {
         Ok(Self {
             pso,
             sampler,
-            scratch: None,
-            scratch_size: [0, 0],
+            output: None,
+            output_size: [0, 0],
             state: SubmergedState::default(),
         })
     }
@@ -93,44 +93,29 @@ impl WaterFxPass {
         self.state
     }
 
-    /// 当处于水下或熔岩中时，对 `targets.scene_color` 原地应用浸没后处理。
-    /// 返回是否实际执行了后处理通道。
+    /// 返回供超分或呈现使用的颜色。浸没时直接从场景颜色采样并写入后处理目标。
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn encode(
-        &mut self,
+    pub(crate) fn encode<'a>(
+        &'a mut self,
         device: &ProtocolObject<dyn MTLDevice>,
         cmd: &ProtocolObject<dyn MTLCommandBuffer>,
-        targets: &Targets,
+        targets: &'a Targets,
         seconds: f32,
         eye_world_y: f32,
         far: f32,
         aspect: f32,
         daylight: f32,
-    ) -> Result<bool, String> {
+    ) -> Result<&'a ProtocolObject<dyn MTLTexture>, String> {
         if !self.state.is_active() {
-            return Ok(false);
+            return Ok(&targets.scene_color);
         }
         let size = targets.render_size;
-        self.ensure_scratch(device, size)?;
-        let Some(scratch) = &self.scratch else {
-            return Ok(false);
-        };
-
-        // 1) 复制场景颜色到 scratch，避免同通道读写别名。
-        let blit = cmd
-            .blitCommandEncoder()
-            .ok_or_else(|| "创建水下后处理拷贝 BlitCommandEncoder 失败".to_string())?;
-        // SAFETY: `scene_color` 与 `scratch` 尺寸、格式完全一致。
-        unsafe {
-            blit.copyFromTexture_toTexture(&targets.scene_color, scratch);
-        }
-        blit.endEncoding();
-
-        // 2) 全屏后处理写回 `scene_color`。
+        self.ensure_output(device, size)?;
+        let output = self.output.as_ref().expect("后处理目标已分配");
         let pass = MTLRenderPassDescriptor::new();
         // SAFETY: 附件 0 在有效范围内。
         let att = unsafe { pass.colorAttachments().objectAtIndexedSubscript(0) };
-        att.setTexture(Some(&targets.scene_color));
+        att.setTexture(Some(output));
         att.setLoadAction(MTLLoadAction::DontCare);
         att.setStoreAction(MTLStoreAction::Store);
         let encoder = cmd
@@ -155,30 +140,30 @@ impl WaterFxPass {
         );
         let bytes = bytemuck::bytes_of(&u);
         encoder.setRenderPipelineState(&self.pso);
-        // SAFETY: `scratch` 与 `scene_depth` 来自同一设备并匹配编译槽位。
+        // SAFETY: 场景颜色与深度来自同一设备并匹配编译槽位。
         unsafe {
             encoder.setFragmentBytes_length_atIndex(
                 NonNull::new_unchecked(bytes.as_ptr() as *mut std::ffi::c_void),
                 bytes.len(),
                 0,
             );
-            encoder.setFragmentTexture_atIndex(Some(scratch), 0);
+            encoder.setFragmentTexture_atIndex(Some(&targets.scene_color), 0);
             encoder.setFragmentTexture_atIndex(Some(&targets.scene_depth), 1);
             encoder.setFragmentSamplerState_atIndex(Some(&self.sampler), 0);
             encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
         }
         encoder.endEncoding();
-        Ok(true)
+        Ok(output)
     }
 
-    fn ensure_scratch(
+    fn ensure_output(
         &mut self,
         device: &ProtocolObject<dyn MTLDevice>,
         size: [u32; 2],
     ) -> Result<(), String> {
         let w = size[0].max(1);
         let h = size[1].max(1);
-        if self.scratch.is_some() && self.scratch_size == [w, h] {
+        if self.output.is_some() && self.output_size == [w, h] {
             return Ok(());
         }
         // SAFETY: 尺寸 >= 1，像素格式有效。
@@ -191,13 +176,17 @@ impl WaterFxPass {
             )
         };
         desc.setStorageMode(MTLStorageMode::Private);
-        desc.setUsage(MTLTextureUsage::ShaderRead | MTLTextureUsage::RenderTarget);
-        self.scratch = Some(
+        desc.setUsage(
+            MTLTextureUsage::RenderTarget
+                | MTLTextureUsage::ShaderRead
+                | MTLTextureUsage::ShaderWrite,
+        );
+        self.output = Some(
             device
                 .newTextureWithDescriptor(&desc)
                 .ok_or_else(|| format!("分配水下后处理纹理失败 ({w}x{h})"))?,
         );
-        self.scratch_size = [w, h];
+        self.output_size = [w, h];
         Ok(())
     }
 }
