@@ -85,6 +85,15 @@ impl WorldGen {
 }
 
 impl Mountains {
+    /// 所有配方中最高的雪线，高于此处没有树干起点。
+    pub(crate) fn tree_line(&self) -> Coord {
+        self.materials
+            .iter()
+            .map(|m| m.snow)
+            .max()
+            .unwrap_or(self.sea)
+    }
+
     /// 供高空概览查询，仅用于选择细化范围。
     pub fn atlas(&self) -> &Atlas {
         &self.atlas

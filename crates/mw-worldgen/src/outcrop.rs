@@ -57,7 +57,11 @@ impl Deposit {
                 below(h.rotate_left(32), 7) as i64 - 3,
             );
             let (x, z) = (self.x + dx, self.z + dz);
-            if height.surface(seed, x, z) > SEA_LEVEL && !cols.contains(&(x, z)) {
+            let dry = match height.land_column(x, z) {
+                Some(c) => c.bed == c.level,
+                None => height.surface(seed, x, z) > SEA_LEVEL,
+            };
+            if dry && !cols.contains(&(x, z)) {
                 cols.push((x, z));
             }
         }

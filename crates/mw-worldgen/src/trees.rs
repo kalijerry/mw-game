@@ -143,9 +143,14 @@ impl Stage for TreeStage {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         // 按旧筛选的闭区间取并集，保留宽树干、跨缝树冠和藤蔓的余量。
-        if ctx.height.mountains().is_some() {
-            let possible = [-SIZE, 0, SIZE].iter().any(|dx| {
-                [-SIZE, 0, SIZE].iter().any(|dz| {
+        if let Some(map) = ctx.height.mountains() {
+            if oy <= map.sea + 2 - BELOW_BASE - SIZE
+                || oy > map.tree_line() + MAX_TRUNK + ABOVE_TRUNK
+            {
+                return;
+            }
+            let possible = [0, -SIZE, SIZE].iter().any(|dx| {
+                [0, -SIZE, SIZE].iter().any(|dz| {
                     ctx.height
                         .surface_bounds(ctx.seed, ox + dx, oz + dz)
                         .is_none_or(|(lo, hi)| {

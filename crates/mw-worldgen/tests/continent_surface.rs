@@ -86,6 +86,22 @@ fn a_gentle_dry_spawn_and_reachable_ore_seams() {
 }
 
 #[test]
+fn lake_beds_do_not_grow_ore_outcrops() {
+    use mw_worldgen::ores::Deposit;
+    let wg = world(42);
+    let d = Deposit {
+        x: -5184,
+        y: 28,
+        z: 1102,
+        kind: 0,
+    };
+    for (x, z) in d.outcrop_columns(wg.seed, &*wg.height) {
+        let c = wg.height.land_column(x, z).unwrap();
+        assert_eq!(c.level, c.bed);
+    }
+}
+
+#[test]
 fn a_pack_can_move_the_snow_line_change_soil_and_disable_plants() {
     let mut def = landscape::builtin();
     for r in &mut def.recipes {
