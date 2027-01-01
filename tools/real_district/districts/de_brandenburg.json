@@ -1,0 +1,77 @@
+{
+  "center": [
+    52.51627,
+    13.37769
+  ],
+  "elevated": false,
+  "files": [
+    {
+      "file": "14-8800-5373.pbf",
+      "sha256": "0501c3932116f80245ba4fe1f470fc8440edf5921acba39abd8e318593b2bc9a",
+      "size": 383325,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8800/5373.pbf"
+    },
+    {
+      "file": "14-8801-5373.pbf",
+      "sha256": "ec96c889a49fe846348b52c479f8a7fa6331ff36c7cda8d2e77580ed2b73ea2f",
+      "size": 538714,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/8801/5373.pbf"
+    },
+    {
+      "file": "13-4400-2686.png",
+      "sha256": "0a4fd30ae6380631f544323d8f04e0893ab5c3c83a73e6e61cd070968f7c6436",
+      "size": 89346,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4400/2686.png"
+    }
+  ],
+  "gain": 0.6,
+  "name": "柏林勃兰登堡门",
+  "reserve": {
+    "plot-00008": [
+      0.85,
+      -0.547
+    ],
+    "plot-00037": [
+      -0.869,
+      -15.958
+    ],
+    "plot-00038": [
+      -0.137,
+      -9.241
+    ],
+    "plot-00039": [
+      0.388,
+      -3.623
+    ],
+    "plot-00040": [
+      1.098,
+      3.572
+    ],
+    "plot-00041": [
+      1.835,
+      9.278
+    ],
+    "plot-00042": [
+      2.484,
+      15.1
+    ],
+    "plot-00043": [
+      12.71,
+      -27.119
+    ],
+    "plot-00050": [
+      5.838,
+      -26.296
+    ],
+    "plot-00052": [
+      18.189,
+      23.597
+    ],
+    "plot-00053": [
+      3.774,
+      24.269
+    ]
+  },
+  "schema": 1,
+  "slug": "de_brandenburg"
+}
