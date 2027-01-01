@@ -25,6 +25,7 @@ mod picture_cinema;
 mod picture_grade;
 mod picture_look;
 mod picture_optics;
+mod picture_range;
 mod picture_run;
 mod picture_shutter;
 mod picture_ui;

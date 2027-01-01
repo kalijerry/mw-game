@@ -72,6 +72,7 @@ macro_rules! layered_with {
             "../shaders/top/shade.wgsl",
             "../shaders/top/mirror.wgsl",
             "../shaders/top/received.wgsl",
+            "../shaders/top/voxel_lod.wgsl",
             "../shaders/top/voxel_trace.wgsl",
             "../shaders/top/voxel_grid.wgsl",
             "../shaders/top/movers.wgsl",

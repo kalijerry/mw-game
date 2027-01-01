@@ -87,6 +87,10 @@ const DEPTHS: [DepthMode; 3] = [DepthMode::Off, DepthMode::Background, DepthMode
 pub(super) fn choices(pic: Pic, s: &Settings) -> Option<(&'static [&'static str], usize)> {
     let at = |l: QualityLevel| LEVELS.iter().position(|x| *x == l).unwrap_or(0);
     match pic {
+        Pic::Item(QualityItem::VoxelRange) => Some((
+            &super::picture_range::LABELS,
+            at(s.quality_level(QualityItem::VoxelRange)),
+        )),
         Pic::Item(i) => Some((&LEVEL_KEYS, at(s.quality_level(i)))),
         // 镜头质量没有关。
         Pic::Knob(Knob::Quality) => {
