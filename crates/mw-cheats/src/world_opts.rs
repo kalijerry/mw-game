@@ -85,6 +85,15 @@ impl WorldPresetKind {
     }
 }
 
+/// 从地形包目录选择的预设。摘要确认建档时的定义与玩家所选一致。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LandscapeSelection {
+    /// 包内稳定标识，包括命名空间和预设路径。
+    pub id: String,
+    /// 已校验定义的摘要。
+    pub digest: u64,
+}
+
 /// 持久化世界选项（单机与独立服务端共用）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldOptions {
@@ -100,6 +109,8 @@ pub struct WorldOptions {
     pub bonus_chest_placed: bool,
     /// 世界生成预设类型。
     pub preset: WorldPresetKind,
+    /// 选择地形包时旧预设字段须为标准世界。
+    pub landscape: Option<LandscapeSelection>,
     /// 自定义超平坦层配置。
     pub flat_layers: Vec<FlatLayer>,
     /// 单一群系预设的目标生态短名。
@@ -115,6 +126,7 @@ impl Default for WorldOptions {
             bonus_chest: false,
             bonus_chest_placed: false,
             preset: WorldPresetKind::Standard,
+            landscape: None,
             flat_layers: default_flat_layers(),
             single_biome: "meadow".to_owned(),
         }
@@ -148,6 +160,9 @@ impl WorldOptions {
     /// 生成供世界生成器与元数据钉选使用的预设字符串。
     #[must_use]
     pub fn preset_string(&self) -> String {
+        if let Some(selected) = &self.landscape {
+            return selected.id.clone();
+        }
         match self.preset {
             WorldPresetKind::Standard => "standard".to_owned(),
             WorldPresetKind::Flat => {

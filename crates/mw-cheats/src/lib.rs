@@ -47,10 +47,10 @@ pub use selector::{
 pub use teams::{CollisionRule, TeamColor, TeamError, TeamInfo, TeamRegistry, MAX_TEAM_NAME_LEN};
 pub use world_opts::{
     decode_fallen_players, decode_flat_layers, default_flat_layers, encode_fallen_players,
-    encode_flat_layers, validate_flat_layers, FlatLayer, WorldOptions, WorldPresetKind,
-    AMPLIFIED_PRESET, FLAT_PRESET_PREFIX, FLAT_PRESET_WORD, HARDCORE_FALLEN_DOMAIN,
-    LARGE_BIOMES_PRESET, MAX_FLAT_HEIGHT, MAX_FLAT_LAYERS, SINGLE_BIOME_PREFIX,
-    WORLD_OPTIONS_DOMAIN, WORLD_OPTIONS_META_KEY,
+    encode_flat_layers, validate_flat_layers, FlatLayer, LandscapeSelection, WorldOptions,
+    WorldPresetKind, AMPLIFIED_PRESET, FLAT_PRESET_PREFIX, FLAT_PRESET_WORD,
+    HARDCORE_FALLEN_DOMAIN, LARGE_BIOMES_PRESET, MAX_FLAT_HEIGHT, MAX_FLAT_LAYERS,
+    SINGLE_BIOME_PREFIX, WORLD_OPTIONS_DOMAIN, WORLD_OPTIONS_META_KEY,
 };
 
 use std::ops::RangeInclusive;

@@ -75,6 +75,7 @@ mod voxel_ui;
 #[cfg(feature = "vault")]
 mod voxel_vault;
 mod voxel_view;
+pub mod world_options;
 
 use mw_graphics::voxel::pack::Tier;
 use mw_telemetry::Level;

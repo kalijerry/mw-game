@@ -121,14 +121,21 @@ impl OptionsModal {
             reduced,
         );
 
-        let preset_labels: Vec<String> = WorldPresetChoice::ALL
+        let mut preset_labels: Vec<String> = WorldPresetChoice::ALL
             .iter()
             .map(|w| crate::i18n::tr(w.label_key()))
             .collect();
-        let preset_idx = WorldPresetChoice::ALL
-            .iter()
-            .position(|&w| w == opts.preset)
-            .unwrap_or(0);
+        if self.has_landscapes(opts) {
+            preset_labels.push(crate::i18n::tr("ui.title.landscapes"));
+        }
+        let preset_idx = if opts.landscape.is_some() {
+            WorldPresetChoice::ALL.len()
+        } else {
+            WorldPresetChoice::ALL
+                .iter()
+                .position(|&w| w == opts.preset)
+                .unwrap_or(0)
+        };
         let preset_r = self.preset_rect(size);
         Self::draw_seg(
             out,
@@ -147,6 +154,7 @@ impl OptionsModal {
             breakpoint: bp,
             ..ButtonOptions::default()
         };
+        self.draw_landscapes(out, size, pointer, opts, btn);
         self.draw_preset_detail(out, size, (p, preset_r.w, card_r), opts, &btn);
 
         let (reset, done) = self.footer_btns(size);
@@ -176,6 +184,16 @@ impl OptionsModal {
             &crate::i18n::tr("ui.title.gamerules.reset"),
             &reset_opts,
         );
+        if let Some(rect) = self.reload_button(size) {
+            let mut reload = reset_opts;
+            reload.state.hover = rect.contains(pointer.0, pointer.1);
+            draw_button(
+                out,
+                rect,
+                &crate::i18n::tr("ui.title.landscape_reload"),
+                &reload,
+            );
+        }
         draw_button(out, done, &crate::i18n::tr("ui.manage.back"), &done_opts);
     }
 

@@ -15,6 +15,7 @@ fn world_options_roundtrip_text_and_bytes() {
         bonus_chest: true,
         bonus_chest_placed: true,
         preset: WorldPresetKind::Flat,
+        landscape: None,
         flat_layers: vec![
             FlatLayer::new("bedrock", 2).unwrap(),
             FlatLayer::new("stone", 12).unwrap(),
@@ -26,6 +27,47 @@ fn world_options_roundtrip_text_and_bytes() {
     assert_eq!(WorldOptions::decode_text(&text).unwrap(), opts);
     assert_eq!(WorldOptions::from_bytes(&opts.to_bytes()).unwrap(), opts);
     assert_eq!(opts.preset_string(), "flat:bedrock*2,stone*12,grass*1");
+}
+
+#[test]
+fn world_opts_landscape_pins_an_id_and_digest_without_changing_legacy_text() {
+    let legacy = "difficulty=normal;hardcore=0;mode=survival;bonus_chest=0;bonus_placed=0;preset=standard;flat=bedrock*1,stone*60,dirt*3,grass*1;biome=meadow";
+    assert_eq!(WorldOptions::default().encode_text(), legacy);
+    for preset in WorldPresetKind::ALL {
+        let text = legacy.replace("preset=standard", &format!("preset={}", preset.word()));
+        assert_eq!(
+            WorldOptions::decode_text(&text).unwrap().encode_text(),
+            text
+        );
+    }
+    let text =
+        format!("{legacy};landscape=coast:presets/dry/bay.2;landscape_digest=00000123feed4567");
+    let opts = WorldOptions::decode_text(&text).unwrap();
+    assert_eq!(opts.preset_string(), "coast:presets/dry/bay.2");
+    assert_eq!(opts.landscape.as_ref().unwrap().digest, 0x123feed4567);
+    assert_eq!(opts.encode_text(), text);
+    assert_eq!(WorldOptions::from_bytes(&opts.to_bytes()).unwrap(), opts);
+}
+
+#[test]
+fn world_opts_reject_ambiguous_landscape_requests() {
+    let valid = "landscape=coast:presets/bay;landscape_digest=00000123feed4567";
+    for bad in [
+        valid.replace("coast:presets/bay", ""),
+        valid.replace("coast:presets/bay", "flat"),
+        valid.replace("bay", "../bay"),
+        valid.replace("bay", "bay//north"),
+        valid.replace("bay", "bay\n"),
+        valid.replace("feed", "+ted"),
+        valid.replace("00000", ""),
+        format!("preset=flat;{valid}"),
+        format!("{valid};{valid}"),
+        format!("{valid};landscape_digest=00000123feed4567"),
+        "landscape=coast:presets/bay".into(),
+        "landscape_digest=0000000000000001".into(),
+    ] {
+        assert!(WorldOptions::decode_text(&bad).is_err(), "{bad}");
+    }
 }
 
 #[test]

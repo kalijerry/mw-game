@@ -204,7 +204,10 @@ impl CreatePage {
     }
 
     fn toggle_terrain(&mut self) {
-        if self.can_pick_terrain() {
+        if self.options_modal.has_landscapes(&self.world_options) {
+            self.options_modal.open = true;
+            self.sounds.push(UiSound::Click);
+        } else if self.can_pick_terrain() {
             self.flat = !self.flat;
             self.world_options.preset = if self.flat {
                 super::WorldPresetChoice::Flat
@@ -239,8 +242,13 @@ impl CreatePage {
         (Rect::new(back.x - 116.0, y, 108.0, 30.0), back)
     }
 
-    fn create(&self) -> Vec<TitleAction> {
-        let mut opts = self.world_options;
+    fn create(&mut self) -> Vec<TitleAction> {
+        if self.landscape_problem().is_some() {
+            self.sounds.push(UiSound::Denied);
+            return vec![];
+        }
+        self.sounds.push(UiSound::Click);
+        let mut opts = self.world_options.clone();
         if !self.can_pick_terrain() && opts.preset == super::WorldPresetChoice::Flat {
             opts.preset = super::WorldPresetChoice::Standard;
         }

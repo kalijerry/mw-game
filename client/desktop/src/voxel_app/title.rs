@@ -29,6 +29,7 @@ pub struct TitleScene {
     shell: Shell,
     title: Title,
     worlds: Option<worlds::Scan>,
+    landscapes: Option<create::Scan>,
     fitting: Option<crate::fitting::Window>,
     translator: Translator,
     points: (f32, f32),
@@ -73,6 +74,7 @@ impl TitleScene {
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::groups());
         let worlds = worlds::Scan::start(&mut title, None);
+        let landscapes = create::scan(&mut title);
         title.set_build_info(format!(
             "{} · {}",
             crate::build_tag(),
@@ -109,6 +111,7 @@ impl TitleScene {
         Ok(Self {
             title,
             worlds,
+            landscapes,
             fitting: None,
             translator: Translator::new(scale),
             points: (0., 0.),

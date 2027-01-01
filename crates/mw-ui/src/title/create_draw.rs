@@ -139,50 +139,53 @@ impl CreatePage {
 
             // 地形选项行：Toggle 开关 + 语义说明徽标。
             let terrain_r = self.terrain_row();
-            let can_pick = self.can_pick_terrain();
-            out.fill_rounded(
-                terrain_r,
-                card_r,
-                if hover(terrain_r) && can_pick {
-                    tokens.surface_elevated
-                } else {
-                    tokens.surface_recessed.with_alpha(150)
-                },
-            );
-            out.frame_rounded(terrain_r, card_r, tokens.border_subtle, 1.0);
-            let terrain_key = if self.flat && can_pick {
-                "ui.title.terrain_flat"
+            if self.options_modal.has_landscapes(&self.world_options) {
+                self.draw_terrain_button(out, bp, reduced, hover(terrain_r));
             } else {
-                "ui.title.terrain_normal"
-            };
-            out.styled_text(
-                terrain_r.x + 10.0,
-                terrain_r.y + (terrain_r.h - FONT_BODY) * 0.5,
-                crate::i18n::tr(terrain_key),
-                FONT_BODY,
-                FontStyle::Regular,
-                Some((terrain_r.w - 64.0).max(40.0)),
-                if can_pick {
-                    tokens.text_primary
+                let can_pick = self.can_pick_terrain();
+                out.fill_rounded(
+                    terrain_r,
+                    card_r,
+                    if hover(terrain_r) && can_pick {
+                        tokens.surface_elevated
+                    } else {
+                        tokens.surface_recessed.with_alpha(150)
+                    },
+                );
+                out.frame_rounded(terrain_r, card_r, tokens.border_subtle, 1.0);
+                let terrain_key = if self.flat && can_pick {
+                    "ui.title.terrain_flat"
                 } else {
-                    tokens.text_disabled
-                },
-                Align::Left,
-            );
-            let tog_r = Rect::new(
-                terrain_r.right() - TOGGLE_WIDTH - 10.0,
-                terrain_r.y + (terrain_r.h - TOGGLE_HEIGHT) * 0.5,
-                TOGGLE_WIDTH,
-                TOGGLE_HEIGHT,
-            );
-            let mut tog_st = ToggleState::new(self.flat && can_pick);
-            tog_st.enabled = can_pick;
-            tog_st.focused = self.focus == Some(3);
-            tog_st.hover = hover(terrain_r);
-            draw_toggle(out, tog_r, &tog_st, reduced);
-            crate::draw::label_last_hint(out, UiRole::Toggle, || crate::i18n::tr(terrain_key));
-
-            let note = match self.profile {
+                    "ui.title.terrain_normal"
+                };
+                out.styled_text(
+                    terrain_r.x + 10.0,
+                    terrain_r.y + (terrain_r.h - FONT_BODY) * 0.5,
+                    crate::i18n::tr(terrain_key),
+                    FONT_BODY,
+                    FontStyle::Regular,
+                    Some((terrain_r.w - 64.0).max(40.0)),
+                    if can_pick {
+                        tokens.text_primary
+                    } else {
+                        tokens.text_disabled
+                    },
+                    Align::Left,
+                );
+                let tog_r = Rect::new(
+                    terrain_r.right() - TOGGLE_WIDTH - 10.0,
+                    terrain_r.y + (terrain_r.h - TOGGLE_HEIGHT) * 0.5,
+                    TOGGLE_WIDTH,
+                    TOGGLE_HEIGHT,
+                );
+                let mut tog_st = ToggleState::new(self.flat && can_pick);
+                tog_st.enabled = can_pick;
+                tog_st.focused = self.focus == Some(3);
+                tog_st.hover = hover(terrain_r);
+                draw_toggle(out, tog_r, &tog_st, reduced);
+                crate::draw::label_last_hint(out, UiRole::Toggle, || crate::i18n::tr(terrain_key));
+            }
+            let note = self.landscape_problem().or(match self.profile {
                 WorldProfileKind::Stable => {
                     if self.flat {
                         Some("ui.title.terrain_flat_note")
@@ -194,7 +197,7 @@ impl CreatePage {
                 }
                 WorldProfileKind::Test => Some("ui.title.profile_test_warn"),
                 WorldProfileKind::Expedition => Some("ui.title.profile_expedition_note"),
-            };
+            });
             if let Some(key) = note {
                 let chip = Rect::new(body.x, terrain_r.bottom() + 4.0, body.w - 8.0, 20.0);
                 out.fill_rounded(chip, card_r, tokens.func_power.bg);
@@ -237,6 +240,7 @@ impl CreatePage {
             state: ButtonState {
                 hover: create.contains(self.pointer.0, self.pointer.1),
                 focused: self.focus == Some(create_idx),
+                enabled: self.landscape_problem().is_none(),
                 ..ButtonState::default()
             },
             reduced_motion: reduced,
