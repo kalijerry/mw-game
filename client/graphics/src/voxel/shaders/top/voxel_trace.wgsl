@@ -260,7 +260,6 @@ fn walk_grid_query(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp
     if t <= reach { met.end = MET_LIMIT; }
     return met;
 }
-
 // 沿 `dir` 看过去有多亮。参数同上，`mover` 是这条线上最先碰到的会动的模型，方块挡在它前面时才看不见它。
 fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen, replay: HitReplay, record: u32, layer: f32) -> Traced {
     let there = mover.body.t;
