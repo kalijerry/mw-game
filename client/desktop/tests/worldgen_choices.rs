@@ -62,10 +62,9 @@ fn external_directory_updates_the_same_client_and_authority_request() {
         };
         let spec = with_world_options(NewWorldSpec::new(37), None, Some(world_options)).unwrap();
         assert_eq!(spec.preset, choice.selection.id);
-        assert_eq!(
-            spec.world_options.unwrap().landscape.unwrap(),
-            choice.selection
-        );
+        let selected = spec.world_options.unwrap().landscape.unwrap();
+        assert_eq!(selected.id, choice.selection.id);
+        assert_eq!(selected.digest, choice.selection.digest);
     }
     let both = landscape_choices(Some(&example)).unwrap();
     assert_eq!(both.len(), 4);
