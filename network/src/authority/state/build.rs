@@ -28,6 +28,7 @@ pub(in crate::authority) fn build_state(
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
+    store.validate_base_files()?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     crate::authority::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
     let custom = cfg.server_packs.clone();

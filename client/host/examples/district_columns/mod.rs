@@ -10,6 +10,8 @@ use mw_world::Coord;
 use std::collections::HashMap;
 use std::io::BufRead;
 
+pub(super) mod write;
+
 pub(super) const HEIGHT: usize = 384;
 const PILLARS: usize = 256;
 pub(super) const REGION_COLUMNS: Coord = 8;
@@ -128,6 +130,15 @@ impl Columns {
 
     pub(super) fn pillars(&self) -> impl Iterator<Item = &[u8; HEIGHT]> {
         self.ids.iter().map(|&i| &self.data[usize::from(i)])
+    }
+
+    pub(super) fn templates(&self) -> (&[u8; PILLARS], &[[u8; HEIGHT]]) {
+        (&self.ids, &self.data[..self.count])
+    }
+
+    pub(super) fn slot(&self, x: Coord, y: Coord, z: Coord) -> u8 {
+        let i = z.rem_euclid(16) as usize * 16 + x.rem_euclid(16) as usize;
+        self.data[usize::from(self.ids[i])][y as usize]
     }
 
     pub(super) fn uniform(&self, start: usize) -> Option<u8> {

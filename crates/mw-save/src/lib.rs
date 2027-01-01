@@ -23,6 +23,7 @@ mod bgstore;
 mod bytes;
 pub mod checksum;
 mod chunks;
+pub mod city;
 mod codec;
 mod dimflush;
 mod dimscope;
