@@ -19,7 +19,7 @@ def camera(name, hour, poses=VIEWS):
     return f"{name}-{hour:02d} {x-0.5} {y-64.5} {z-0.5} {yaw} {pitch} {hour}"
 
 
-def render(game, world, output, views, hours, tier="high", *, poses=VIEWS, schedule=None):
+def render(game, world, output, views, hours, tier="high", *, poses=VIEWS, schedule=None, timeout=None):
     game, world, output = map(Path.resolve, (game, world, output))
     if not game.is_file() or not (world / "world.txt").is_file():
         raise ValueError("需要客户端程序和包含 world.txt 的原生世界目录")
@@ -46,7 +46,7 @@ def render(game, world, output, views, hours, tier="high", *, poses=VIEWS, sched
         profile.mkdir()
         env.update(APPDATA=str(profile), LOCALAPPDATA=str(profile))
         command = [str(game), "--snapshot", str(output / "district.png"), "--" + tier]
-        subprocess.run(command, env=env, cwd=game.parent, check=True,
+        subprocess.run(command, env=env, cwd=game.parent, check=True, timeout=timeout,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         for row in rows:
             image = output / f"district-{row.split()[0]}.png"

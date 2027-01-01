@@ -67,10 +67,15 @@ def route(w, doors, origin=None):
     raise ValueError('没有可达的临街入口')
 
 
-def prepare(bridge, folder, scene, manifest, cache):
+def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
     data, heights = extract(cache, scene.CENTER, manifest)
-    world, doors, lamps = make(data, heights, manifest['gain'])
-    spawn, access = route(world, doors)
+    world, doors, lamps = generator(data, heights, manifest['gain'])
+    start = getattr(scene, 'START', None)
+    origin = None
+    if start is not None:
+        x, z = start
+        origin = x, world.ground(x, z) + 1, z
+    spawn, access = route(world, doors, origin)
     columns = world.hashes()
     world.version = digest([manifest, PALETTE, columns])
     folder.mkdir(parents=True)
