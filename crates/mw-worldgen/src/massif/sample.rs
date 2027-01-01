@@ -146,6 +146,7 @@ impl Plan {
             recipe: self.recipe,
             river: false,
             lake: false,
+            floodway: false,
         };
         if local.iter().any(|v| v.abs() * 2 >= r.size) {
             return (
@@ -163,11 +164,12 @@ impl Plan {
         let grid = Self::grid(self.seed, local, r.size);
         let terrain = self.surface(grid, r, water_v1);
         let (flow, channel) = self.channels(grid, r, water_v1);
+        out.floodway = flow > 0 || terrain.lake.is_some_and(|h| terrain.bed <= h + 2);
         let detail = self.detail(local, r, terrain.bed);
         let shore = terrain.lake.unwrap_or(0);
         // 河心及湖盆内压掉毛刺，沿干岸平滑恢复，避免噪声凿穿溢流口。
         let grain = if water_v1 {
-            let margin = (terrain.bed - shore).min(terrain.bed);
+            let margin = terrain.bed - shore;
             let weight = ramp(margin, 0, 6 + detail.abs() * 2).min(ramp(flow, Q / 2, 0));
             detail * weight / Q
         } else {
@@ -194,7 +196,7 @@ impl Plan {
                 bed = if water_v1 { bed.min(carved) } else { carved };
                 if depth > 0 && channel > 0 {
                     water = if water_v1 {
-                        channel.min(bed + depth)
+                        channel.min(bed + depth).max(0)
                     } else {
                         channel
                     };

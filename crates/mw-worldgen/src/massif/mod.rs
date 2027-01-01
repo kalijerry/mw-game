@@ -66,6 +66,8 @@ pub struct Column {
     pub river: bool,
     /// 汇水洼地的湖面。
     pub lake: bool,
+    /// 含河道的过水带和接近溢流高度的湖岸，不能作为聚落地基。
+    pub floodway: bool,
 }
 
 const LIMIT: usize = 16;
