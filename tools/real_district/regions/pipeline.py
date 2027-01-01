@@ -10,6 +10,7 @@ from ..build.preview import draw
 from ..build.world import PALETTE
 from .heights import resolve
 from .terrain import make
+from .nearby import nearest_walks
 from .vectors import extract
 
 
@@ -45,9 +46,10 @@ def inside(w, x, z):
 def route(w, doors, origin=None):
     """检查从路面到门内一格的离散可达性。与物理控制器实走分开报告。"""
     if origin is None:
-        start = min((x*x+z*z, x, z) for (x, z), kind in w.roads.items()
-                    if kind == 'walk' and clear(w, x, w.ground(x, z)+1, z))
-        _, x, z = start
+        starts = nearest_walks(w, clear, 1)
+        if not starts:
+            raise ValueError('没有可用的步行出生位置')
+        _, x, z = starts[0]
         origin = x, w.ground(x, z)+1, z
     if not clear(w, *origin):
         raise ValueError('出生位置无净空')

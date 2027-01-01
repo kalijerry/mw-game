@@ -4,6 +4,7 @@ from math import ceil, isfinite
 from statistics import median
 from zlib import crc32
 
+from .columns import paint
 from .facades import candidates, decorate
 
 DIRECTIONS = ((1, 0), (0, 1), (-1, 0), (0, -1))
@@ -63,6 +64,8 @@ def height_plan(building):
 def _stairs(interior):
     for x, z in sorted(interior):
         for dx, dz in DIRECTIONS[:2]:
+            if (x-dx, z-dz) not in interior or (x+8*dx, z+8*dz) not in interior:
+                continue
             area = tuple((x + i * dx - j * dz, z + i * dz + j * dx)
                          for i in range(8) for j in range(2))
             # 保留两端至少一排可站立格。
@@ -98,8 +101,10 @@ def _approach(world, bounds, claimed, x, z, dx, dz):
 
 
 def _entry(world, bounds, claimed, faces, interior):
-    choices = []
+    best = None
     for (x, z), normals in faces.items():
+        if not normals or (best is not None and x*x + z*z > best[0]):
+            continue
         for dx, dz in normals:
             opening = tuple((x - side * dz, z + side * dx) for side in (-1, 0, 1))
             if not all((dx, dz) in faces.get(cell, ()) and
@@ -108,8 +113,10 @@ def _entry(world, bounds, claimed, faces, interior):
             prospect = _approach(world, bounds, claimed, x, z, dx, dz)
             if prospect:
                 distance, datum = prospect
-                choices.append((x * x + z * z, distance, x, z, dx, dz, datum, opening))
-    return min(choices) if choices else None
+                choice = (x * x + z * z, distance, x, z, dx, dz, datum, opening)
+                if best is None or choice < best:
+                    best = choice
+    return best
 
 
 def _component(interior, start):
@@ -123,48 +130,6 @@ def _component(interior, start):
                 shadows[neighbor] = (x, z)
                 queue.append(neighbor)
     return shadows
-
-
-def _paint(world, cells, faces, roof_cells, floor_y, roof, opening, stairs, style):
-    cladding, frame, accent, roof_surface, interval, mullion = style
-    datum = floor_y[0]
-    roof_faces = faces if roof_cells == cells else _faces(roof_cells)
-    top_floor = floor_y[-1]
-    for x, z in sorted(cells):
-        cell = x, z
-        ground = world.ground(x, z)
-        world.paint(x, z, min(ground + 1, datum), datum, "concrete")
-        if ground > datum:
-            world.paint(x, z, datum + 1, ground, "air")
-        normals = faces[cell]
-        for level, (bottom, top) in enumerate(zip(floor_y, [*floor_y[1:], roof])):
-            setback = level > 0 and bottom == top_floor
-            if setback and cell not in roof_cells:
-                world.paint(x, z, bottom, bottom, frame)
-                break
-            if level != 1 or cell not in stairs:
-                world.paint(x, z, bottom, bottom, frame if normals else "concrete")
-            story_normals = roof_faces[cell] if setback else normals
-            if not story_normals:
-                continue
-            if level == 0 and cell in opening:
-                if bottom + 4 < top:
-                    world.paint(x, z, bottom + 4, top - 1, accent)
-                continue
-            world.paint(x, z, bottom + 1, top - 1, cladding)
-            if len(story_normals) == 1:
-                dx, _ = story_normals[0]
-                position = z if dx else x
-                pane = position % (interval + 2) >= 1 if level == 0 else position % interval >= mullion
-                first, last = (bottom + 1, top - 2) if level == 0 else (bottom + 1, top - 1)
-                if pane and first <= last:
-                    world.paint(x, z, first, last, "glass")
-                if level == 0 and position % (interval + 2) in (2, 3):
-                    world.paint(x, z, top - 1, top - 1, accent)
-        if cell in roof_cells:
-            world.paint(x, z, roof, roof, roof_surface)
-            if roof_faces[cell] and roof < 383:
-                world.paint(x, z, roof + 1, roof + 1, frame)
 
 
 def generate(world, data, *, bounds=None):
@@ -183,6 +148,9 @@ def generate(world, data, *, bounds=None):
             claimed.update(cells)
 
     featured = candidates(plots)
+    # 先按编号确定所有权。此后各栋只改自己的格子，就近写入减少跨区反复换出。
+    if getattr(world, 'paint_profile', None):
+        plots.sort(key=lambda p: (p[0]["ring"][0][1] // 128, p[0]["ring"][0][0] // 128))
     entrances = []
     for building, cells in plots:
         faces = _faces(cells)
@@ -211,7 +179,7 @@ def generate(world, data, *, bounds=None):
             component = _component(interior, (x - dx, z - dz))
             reachable = set(component)
             if count > 1 and floor_y[1] - datum < 9:
-                upper = interior if count > 2 else {cell for cell, normals in
+                upper = interior if count > 2 or roof_cells is cells else {cell for cell, normals in
                                                     _faces(roof_cells).items() if not normals}
                 stairs = _stairs(reachable & upper)
             path = set(opening)
@@ -228,7 +196,8 @@ def generate(world, data, *, bounds=None):
                                                  max(xs), min(383, roof + 1), max(zs)],
                                   stairs=list(stairs), path=sorted(path), height_source=source))
         style = STYLES[crc32(building["id"].encode("utf-8")) % len(STYLES)]
-        _paint(world, cells, faces, roof_cells, floor_y, roof, opening, stairs, style)
+        roof_faces = faces if roof_cells is cells else _faces(roof_cells)
+        paint(world, cells, faces, roof_cells, roof_faces, floor_y, roof, opening, stairs, style)
         if building["id"] in featured:
             decorate(world, claimed, faces, roof_cells, floor_y, roof, opening, building["id"])
     return sorted(entrances, key=lambda entry: (entry["x"] ** 2 + entry["z"] ** 2, entry["id"]))
