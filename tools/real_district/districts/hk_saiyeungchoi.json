@@ -1,0 +1,38 @@
+{
+  "center": [
+    22.31735,
+    114.17043
+  ],
+  "elevated": false,
+  "files": [
+    {
+      "file": "14-13387-7149.pbf",
+      "sha256": "032127a237fc890e508bd11f95053271392d401fd32103aeffd231fb42f988bf",
+      "size": 679743,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/13387/7149.pbf"
+    },
+    {
+      "file": "14-13388-7149.pbf",
+      "sha256": "118a4db71009bbabbc8b218bb48237df3f8124a449fb741275e43a42bb7d2047",
+      "size": 829434,
+      "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/13388/7149.pbf"
+    },
+    {
+      "file": "13-6693-3574.png",
+      "sha256": "afa660212b7cb0a1277e94d43f91e4e96e43a572d5a4d220958407b4193dc1de",
+      "size": 45901,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6693/3574.png"
+    },
+    {
+      "file": "13-6694-3574.png",
+      "sha256": "5ebeb7700ea4ab5eaff41a37faeba56d0e8faa231fda4f31c189b7acab93911b",
+      "size": 44046,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6694/3574.png"
+    }
+  ],
+  "gain": 0.22,
+  "name": "旺角西洋菜南街",
+  "reserve": {},
+  "schema": 1,
+  "slug": "hk_saiyeungchoi"
+}
