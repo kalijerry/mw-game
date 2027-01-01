@@ -192,7 +192,8 @@ impl Play {
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);
-        let previous_backend = self.vui.ui.ui.settings.graphics_backend;
+        let settings = &self.vui.ui.ui.settings;
+        let previous_device = (settings.graphics_backend, settings.lamp_ray_query);
         #[cfg(feature = "factory")]
         let menu = matches!(
             &self.vui.ui.ui.screen,
@@ -215,7 +216,8 @@ impl Play {
                 self.demo.as_deref().inspect(|preview| preview.draw(c));
             })
         });
-        if self.vui.ui.ui.settings.graphics_backend != previous_backend {
+        let settings = &self.vui.ui.ui.settings;
+        if (settings.graphics_backend, settings.lamp_ray_query) != previous_device {
             self.save_settings_now();
         }
         self.finish_dock(dock_act.get());
