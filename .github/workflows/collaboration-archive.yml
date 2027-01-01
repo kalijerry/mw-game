@@ -1,0 +1,72 @@
+name: 协作数据归档
+on:
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 全量核对
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: collaboration-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: ${{ github.ref == 'refs/heads/main' && vars.ARCHIVE_URL != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tools/ci
+      - name: 读取私有备份库
+        env:
+          ARCHIVE_URL: ${{ vars.ARCHIVE_URL }}
+          ARCHIVE_SSH_KEY: ${{ secrets.ARCHIVE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ARCHIVE_SSH_KEY:?未设置备份密钥}"
+          [[ "$(printf %s "$ARCHIVE_URL" | sha256sum | cut -d' ' -f1)" == d83dd179a85ae718db86a29679a7ad1438b7428a1b9b9c9eb14f6ec2a8b3cd68 ]]
+          echo "::add-mask::$ARCHIVE_URL"
+          umask 077
+          keys=$(mktemp -d)
+          echo "KEY_DIR=$keys" >> "$GITHUB_ENV"
+          printf '%s\n' "$ARCHIVE_SSH_KEY" | tr -d '\r' > "$keys/key"
+          unset ARCHIVE_SSH_KEY
+          echo 'archive ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf' > "$keys/hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $keys/key -o IdentitiesOnly=yes -o BatchMode=yes -o HostKeyAlias=archive -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/hosts"
+          echo "GIT_SSH_COMMAND=$GIT_SSH_COMMAND" >> "$GITHUB_ENV"
+          git clone --quiet --depth 1 --no-tags --branch main "$ARCHIVE_URL" "$RUNNER_TEMP/records"
+      - name: 分页获取协作记录
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REPO: ${{ github.repository }}
+          FULL: ${{ inputs.full }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$FULL" == true ]]; then args+=(--full); fi
+          python3 -B tools/ci/archive.py "$RUNNER_TEMP/records" "${args[@]}"
+      - name: 仅提交变动记录
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/records"
+          git add -A
+          if git diff --cached --quiet; then echo '无变动'; exit 0; fi
+          git -c user.name='协作归档' -c user.email='archive@users.noreply.local' commit -q -m "归档协作记录 $(date -u +%FT%TZ)"
+          git push --quiet origin HEAD:refs/heads/main
+      - name: 清理临时密钥
+        if: always()
+        run: |
+          if [[ -n "${KEY_DIR:-}" ]]; then rm -f "$KEY_DIR/key" "$KEY_DIR/hosts"; rmdir "$KEY_DIR"; fi
