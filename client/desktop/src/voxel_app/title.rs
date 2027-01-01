@@ -10,6 +10,7 @@ mod lan;
 mod manage;
 mod packs;
 mod pad;
+mod worlds;
 
 use super::{
     pacer::Pacer,
@@ -27,6 +28,7 @@ mod draw;
 pub struct TitleScene {
     shell: Shell,
     title: Title,
+    worlds: Option<worlds::Scan>,
     fitting: Option<crate::fitting::Window>,
     translator: Translator,
     points: (f32, f32),
@@ -62,16 +64,15 @@ impl TitleScene {
             eprintln!("{p}");
         }
         let scale = crate::gameui::start_scale(settings.gui_scale);
-        let worlds = storage::world_entries();
         shell.window.set_cursor_visible(true);
         let _ = shell
             .window
             .set_cursor_grab(winit::window::CursorGrabMode::None);
         shell.window.request_redraw();
-        let mut title = Title::new((0., 0.), settings.clone(), !worlds.is_empty())
-            .with_worlds(worlds)
+        let mut title = Title::new((0., 0.), settings.clone(), false)
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::groups());
+        let worlds = worlds::Scan::start(&mut title, None);
         title.set_build_info(format!(
             "{} · {}",
             crate::build_tag(),
@@ -107,6 +108,7 @@ impl TitleScene {
         }
         Ok(Self {
             title,
+            worlds,
             fitting: None,
             translator: Translator::new(scale),
             points: (0., 0.),
