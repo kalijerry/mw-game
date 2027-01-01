@@ -66,7 +66,7 @@ mod tests {
             [15.05, 2.10, -6.65, 32.],
             [15.35, 2.35, -9.35, 32.],
         ];
-        let wall = |[x, y, z]| x == 6 && (0..=3).contains(&y) && (-14..=0).contains(&z);
+        let wall = |[x, y, z]: [i32; 3]| x == 6 && (0..=3).contains(&y) && (-14..=0).contains(&z);
         assert!(enough_walls(eye, lamps.into_iter(), wall));
         assert!(!enough_walls(eye, lamps.into_iter().take(1), wall));
         assert!(!enough_walls(eye, lamps.into_iter(), |[_, y, _]| y == 0));
