@@ -11,9 +11,10 @@ import math
 from PIL import Image, ImageChops
 
 from pack_canvas import Canvas
-from pack_palette import RAMPS, h
+from pack_palette import RAMPS, h, ramp
 
 LEAF, VINE, FROST, TEAL = RAMPS["herb"], RAMPS["vine"], RAMPS["frost"], RAMPS["teal"]
+CONIFER = ramp("#39462f", "#475638", "#566743", "#67784f", "#7b8b5d")  # darker than the herbs around it
 BARK, WOOD, SAND = RAMPS["bark"], RAMPS["wood"], RAMPS["sand"]
 EMBER = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
 _GOLD, _WHITE = RAMPS["amber"], RAMPS["snow"]
@@ -165,10 +166,10 @@ def needle_shrub(size):
     c.rect(7.4, 13, 8.8, 16, BARK[2])
     for i, (y0, w) in enumerate(((3, 2.8), (6.5, 4.0), (10, 5.3))):
         tier = [(8, y0), (8 + w, y0 + 4.4), (8 - w, y0 + 4.4)]
-        c.poly(tier, LEAF[1 + (i == 0)])
-        c.poly([(8, y0), (8, y0 + 4.4), (8 - w, y0 + 4.4)], LEAF[3])
+        c.poly(tier, CONIFER[1 + (i == 0)])
+        c.poly([(8, y0), (8, y0 + 4.4), (8 - w, y0 + 4.4)], CONIFER[3])
         for k in range(3):
-            c.line((8 - w * (0.2 + 0.25 * k), y0 + 4.2), (8 - w * (0.1 + 0.2 * k), y0 + 2.2), 0.3, LEAF[4])
+            c.line((8 - w * (0.2 + 0.25 * k), y0 + 4.2), (8 - w * (0.1 + 0.2 * k), y0 + 2.2), 0.3, CONIFER[4])
     return c.image()
 
 
@@ -176,8 +177,8 @@ def pine_sprout(size):
     c = Cutout(size)
     c.line((8, 16), (8, 7), 0.9, BARK[2])
     for i, (y0, w) in enumerate(((6, 1.8), (8.5, 2.6), (11, 3.4))):
-        c.poly([(8, y0), (8 + w, y0 + 2.6), (8 - w, y0 + 2.6)], LEAF[1 + (i == 0)])
-        c.poly([(8, y0), (8, y0 + 2.6), (8 - w, y0 + 2.6)], LEAF[3])
+        c.poly([(8, y0), (8 + w, y0 + 2.6), (8 - w, y0 + 2.6)], CONIFER[1 + (i == 0)])
+        c.poly([(8, y0), (8, y0 + 2.6), (8 - w, y0 + 2.6)], CONIFER[3])
     return c.image()
 
 

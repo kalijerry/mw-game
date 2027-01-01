@@ -4,7 +4,7 @@ design units (see `pack_terrain_hd`), so finer sizes get finer grain, not bigger
 from pack_flats import flats
 from pack_palette import RAMPS, h, pick, vnoise_f
 from pack_terrain_hd import Grid
-from pack_world import BIRCH, GRAVEL, NEEDLE, PINE, STEAM
+from pack_world import BIRCH, PINE, STEAM
 
 
 def _base(size, colors, seed, bias=0.0, contrast=1.0):
@@ -21,15 +21,11 @@ def _flecks(g, colors, salt, chance):
 
 
 def surfaces(size):
-    rb = _base(size, RAMPS["sand"], 603, 0, 0.9)
-    _flecks(rb, (RAMPS["leaf"][2], RAMPS["leaf"][3], GRAVEL[3]), 604, 0.16)
     sr = _base(size, RAMPS["snow"], 609, 0, 0.8)
     for x, y, xd, yd in sr.each():
         if (xd + yd * 2) % 7 < 0.7 and vnoise_f(xd, yd, 610, 4) > 0.35:
             sr.img.putpixel((x, y), RAMPS["frost"][3])  # wind-carved ripples
-    bo = _base(size, NEEDLE, 613, 0, 1.2)
-    _flecks(bo, (RAMPS["bark"][3], RAMPS["bark"][4], RAMPS["wood"][2]), 614, 0.14)
-    return {f"biome_surface_{n}": t.img for n, t in (("riverbank", rb), ("snow_ridge", sr), ("boreal", bo))} | flats(size)
+    return {"biome_surface_snow_ridge": sr.img} | flats(size)
 
 
 def _log(size, colors, seed, twist, pale):
