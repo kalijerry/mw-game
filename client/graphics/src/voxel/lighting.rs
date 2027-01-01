@@ -153,8 +153,13 @@ pub(super) struct Table {
 }
 
 impl Table {
-    pub(super) fn has_long_rays(&self) -> bool {
-        self.sources.iter().any(|lamp| lamp.at[3] >= 12.)
+    pub(super) fn long_ray_heights(&self) -> Option<[f32; 2]> {
+        crate::ray_lamps::height_range(
+            self.sources
+                .iter()
+                .filter(|lamp| lamp.at[3] >= 12.)
+                .map(|lamp| lamp.at[1]),
+        )
     }
 }
 

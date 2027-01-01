@@ -6,6 +6,9 @@ use glam::Vec3;
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::*;
 
+mod brick;
+use brick::Cube;
+
 type GridKey = [i32; 3];
 const RADIUS: i32 = 2;
 const EDGE: i32 = 16;
@@ -18,9 +21,11 @@ pub(crate) struct Scene {
     boxes: BTreeMap<GridKey, [u16; 64]>,
     centre: Option<GridKey>,
     dirty: bool,
+    wall_heights: u128,
     unit: Option<Blas>,
     group: Option<BindGroup>,
     failed: bool,
+    reported: bool,
 }
 
 impl Scene {
@@ -61,6 +66,7 @@ impl Scene {
         encoder: &mut CommandEncoder,
         layout: &BindGroupLayout,
         eye: Vec3,
+        heights: [f32; 2],
     ) -> Option<(&BindGroup, bool)> {
         if self.failed || !eye.is_finite() || eye.abs().max_element() > 32768. {
             return None;
@@ -68,11 +74,23 @@ impl Scene {
         let centre = eye
             .to_array()
             .map(|v| (v.floor() as i32).div_euclid(2 * EDGE) * 2);
-        let mut submitted = false;
         if self.dirty || self.centre != Some(centre) {
-            mw_trace::zone!("draw.scene.ray-lighting.build");
             self.centre = Some(centre);
             self.dirty = false;
+            self.group = None;
+            self.wall_heights = self.wall_heights(centre);
+        }
+        let bottom = (centre[1] - RADIUS) * EDGE;
+        let height = (2 * RADIUS + 1) * EDGE;
+        // 仅在附近确实有可能挡住长侧射线的实体或复杂几何时启用完整硬件管线。
+        let [lo, hi] = [(heights[0] - 2.).floor(), (heights[1] + 2.).ceil()]
+            .map(|y| (y as i32 - bottom).clamp(0, height));
+        if self.wall_heights & height_mask(lo, hi) == 0 {
+            return None;
+        }
+        let mut submitted = false;
+        if self.group.is_none() {
+            mw_trace::zone!("draw.scene.ray-lighting.build");
             match crate::guarded(device, || self.build(device, layout, centre)) {
                 Ok(Some((tlas, cube, group))) => {
                     let entry = cube.as_ref().map(Cube::entry);
@@ -81,8 +99,9 @@ impl Scene {
                     if let Some(cube) = cube {
                         self.unit = Some(cube.blas);
                     }
-                    if self.group.is_none() {
+                    if !self.reported {
                         eprintln!("硬件灯光查询已进入场景打光");
+                        self.reported = true;
                     }
                     self.group = Some(group);
                 }
@@ -97,12 +116,7 @@ impl Scene {
         self.group.as_ref().map(|group| (group, submitted))
     }
 
-    fn build(
-        &self,
-        device: &Device,
-        layout: &BindGroupLayout,
-        centre: GridKey,
-    ) -> Option<(Tlas, Option<Cube>, BindGroup)> {
+    fn active_boxes(&self, centre: GridKey) -> Vec<(GridKey, &[u16; 64])> {
         let spans = centre.map(|v| v - RADIUS..=v + RADIUS);
         let mut chunks = Vec::new();
         for x in spans[0].clone() {
@@ -115,6 +129,34 @@ impl Scene {
                 }
             }
         }
+        chunks
+    }
+
+    fn wall_heights(&self, centre: GridKey) -> u128 {
+        let bottom = (centre[1] - RADIUS) * EDGE;
+        let mut heights = 0;
+        for (key, boxes) in self.active_boxes(centre) {
+            let y = key[1] * EDGE - bottom;
+            for (brick, &bounds) in (0..).zip(boxes).filter(|(_, b)| **b != EMPTY) {
+                let [a, b] = endpoints(bounds);
+                let low = a[1];
+                let high = b[1] + 1;
+                if high - low >= 2 {
+                    let base = y + brick / 16 * 4;
+                    heights |= height_mask(base + low, base + high);
+                }
+            }
+        }
+        heights
+    }
+
+    fn build(
+        &self,
+        device: &Device,
+        layout: &BindGroupLayout,
+        centre: GridKey,
+    ) -> Option<(Tlas, Option<Cube>, BindGroup)> {
+        let chunks = self.active_boxes(centre);
         let count = chunks
             .iter()
             .flat_map(|(_, boxes)| boxes.iter())
@@ -183,6 +225,10 @@ impl Scene {
     }
 }
 
+fn height_mask(low: i32, high: i32) -> u128 {
+    ((1u128 << high) - 1) ^ ((1u128 << low) - 1)
+}
+
 // 4³ 内的局部两角各用 6 位。紧贴占用区域，避免平地和薄墙外面的射线碰到空余空间。
 fn endpoints(bits: u16) -> [[i32; 3]; 2] {
     [0, 6].map(|corner| [0, 2, 4].map(|axis| i32::from((bits >> (axis + corner)) & 3)))
@@ -220,70 +266,4 @@ fn blockers(cells: &[u32; CELLS]) -> [u16; 64] {
         }
     }
     boxes
-}
-
-struct Cube {
-    blas: Blas,
-    size: BlasTriangleGeometrySizeDescriptor,
-    positions: Buffer,
-    indices: Buffer,
-}
-
-impl Cube {
-    fn new(device: &Device) -> Self {
-        let positions: [[f32; 3]; 8] =
-            std::array::from_fn(|i| [1, 2, 4].map(|axis| f32::from(i & axis != 0)));
-        #[rustfmt::skip]
-        let indices: [u16; 36] = [
-            0,2,1, 1,2,3,  4,5,6, 5,7,6,
-            0,1,4, 1,5,4,  2,6,3, 3,6,7,
-            0,4,2, 2,4,6,  1,3,5, 3,7,5,
-        ];
-        let size = BlasTriangleGeometrySizeDescriptor {
-            vertex_format: VertexFormat::Float32x3,
-            vertex_count: positions.len() as u32,
-            index_format: Some(IndexFormat::Uint16),
-            index_count: Some(indices.len() as u32),
-            flags: AccelerationStructureGeometryFlags::OPAQUE,
-        };
-        let blas = device.create_blas(
-            &CreateBlasDescriptor {
-                label: Some("lamp visibility brick"),
-                flags: AccelerationStructureFlags::PREFER_FAST_TRACE,
-                update_mode: AccelerationStructureUpdateMode::Build,
-            },
-            BlasGeometrySizeDescriptors::Triangles {
-                descriptors: vec![size.clone()],
-            },
-        );
-        let upload = |label, contents| {
-            device.create_buffer_init(&BufferInitDescriptor {
-                label: Some(label),
-                contents,
-                usage: BufferUsages::BLAS_INPUT,
-            })
-        };
-        Self {
-            blas,
-            size,
-            positions: upload("lamp box positions", bytemuck::cast_slice(&positions)),
-            indices: upload("lamp box indices", bytemuck::cast_slice(&indices)),
-        }
-    }
-
-    fn entry(&self) -> BlasBuildEntry<'_> {
-        BlasBuildEntry {
-            blas: &self.blas,
-            geometry: BlasGeometries::TriangleGeometries(vec![BlasTriangleGeometry {
-                size: &self.size,
-                vertex_buffer: &self.positions,
-                first_vertex: 0,
-                vertex_stride: 12,
-                index_buffer: Some(&self.indices),
-                first_index: Some(0),
-                transform_buffer: None,
-                transform_buffer_offset: None,
-            }]),
-        }
-    }
 }

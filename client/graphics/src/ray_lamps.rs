@@ -13,6 +13,12 @@ pub(crate) fn enabled(device: &Device) -> bool {
     device.features().contains(QUERY) && device.limits().max_bind_groups >= BIND_GROUPS
 }
 
+pub(crate) fn height_range(heights: impl IntoIterator<Item = f32>) -> Option<[f32; 2]> {
+    let mut heights = heights.into_iter();
+    let start = heights.next()?;
+    Some(heights.fold([start, start], |[low, high], y| [low.min(y), high.max(y)]))
+}
+
 pub(crate) fn open_device(
     adapter: &Adapter,
     base: &DeviceDescriptor<'_>,

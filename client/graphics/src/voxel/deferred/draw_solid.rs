@@ -98,12 +98,13 @@ impl VoxelRenderer {
             .as_ref()
             .zip(self.layouts.light_rays.as_ref())
             .filter(|_| hits.is_none() && test.is_none())
-            .filter(|_| shadow.lamps.as_ref().is_some_and(|lamps| lamps.ray_lamps))
             .and_then(|(pipeline, layout)| {
+                let heights = shadow.lamps.as_ref()?.ray_heights?;
                 let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
                 let [x, y, z, _] = self.globals_now.eye_time;
                 let eye = glam::Vec3::new(x, y, z);
-                let (group, submitted) = rays.group(device, encoder, &layout.group, eye)?;
+                let (group, submitted) =
+                    rays.group(device, encoder, &layout.group, eye, heights)?;
                 if let Some(t) = timer.filter(|_| submitted) {
                     t.mark(encoder, "lamp ray build");
                 }

@@ -72,7 +72,7 @@ pub(super) struct LampMaps {
     whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
-    pub ray_lamps: bool,
+    pub ray_heights: Option<[f32; 2]>,
     /// 和灯影绑在同一组。
     pub stained: Stained,
     roster: Roster,
@@ -128,7 +128,7 @@ impl VoxelRenderer {
             static_lamps: bins::Table::zeroed(),
         };
         maps.beams = None;
-        maps.ray_lamps = false;
+        maps.ray_heights = None;
         if self.effects.has(Effects::LAMP) {
             if let Some((area, mut table)) = lighting::gather(
                 self.origin,
@@ -137,7 +137,9 @@ impl VoxelRenderer {
                 &mut self.spaces,
             ) {
                 block.local = area;
-                maps.ray_lamps = ray_enabled && table.has_long_rays();
+                if ray_enabled {
+                    maps.ray_heights = table.long_ray_heights();
+                }
                 if self.effects.has(Effects::SHAFTS) {
                     maps.beams = table.prepare_beams(
                         tier,
@@ -252,7 +254,15 @@ impl VoxelRenderer {
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
         let active = bins::active(&block.more);
-        maps.ray_lamps |= ray_enabled && block.more[..active].iter().any(|lamp| lamp.at[3] >= 11.);
+        if ray_enabled {
+            let heights = block.more[..active]
+                .iter()
+                .filter(|lamp| lamp.at[3] >= 11.)
+                .map(|lamp| lamp.at[1]);
+            maps.ray_heights = crate::ray_lamps::height_range(
+                maps.ray_heights.into_iter().flatten().chain(heights),
+            );
+        }
         block.static_lamps = bins::Table::build(eye, &block.more[..active]);
         bins::record(&block.static_lamps, active);
         block.upload(&self.queue, &maps.lamps);
