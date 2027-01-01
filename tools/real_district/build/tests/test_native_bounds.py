@@ -1,6 +1,7 @@
 """用 MW_DISTRICT_BRIDGE 复检大场地的原生存档与玩家控制器。"""
 from os import environ
 from pathlib import Path
+import json
 import struct
 import subprocess
 from tempfile import TemporaryDirectory
@@ -14,6 +15,30 @@ from tools.real_district.production.walk import verify
 
 @skipUnless(environ.get('MW_DISTRICT_BRIDGE'), '需要已编译的原生街区桥')
 class NativeBoundsTest(TestCase):
+    def test_walk_accepts_large_door_catalog_and_preserves_index(self):
+        bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
+        blank = bytes(256 * HEIGHT)
+        tiles = {(x, z): blank for x in range(-2, 2) for z in (-1, 0)}
+        center = bytearray(blank)
+        for x in range(5):
+            center[x * HEIGHT + 63] = CODES['stone'][0]
+        tiles[0, 0] = center
+        world = SimpleNamespace(bounds=(-17, -1, 17, 1), tiles=tiles, version='doors')
+        keys = [f'{x}_{z}' for x, z in tiles]
+        far = ''.join(f'{i} 15 64 0 -1 0\n' for i in range(65_536))
+        request = (far + '65536 3 64 0 -1 0\n').encode()
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp, 'base')
+            native.save(bridge, base, world, (0, 64, 0), keys)
+            result = subprocess.run([bridge, 'walk', base], input=request, capture_output=True, check=True)
+            report = json.loads(result.stdout)
+            self.assertEqual(report['door_index'], 65_536)
+            self.assertEqual(report['target'], [4.5, 64.0, 0.5])
+            bad = subprocess.run([bridge, 'walk', base], input=request + b'65537 3 64 0 -1 1\n',
+                                 capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn('入口门向无效', bad.stderr.decode())
+
     def test_packed_signed_columns_and_batch_readback(self):
         bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
         bounds = (-2049, -1, 2049, 1)

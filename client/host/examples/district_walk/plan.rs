@@ -1,5 +1,5 @@
 //! 有界寻路。原生碰撞盒用于生成候选落脚点，运动验证仍须逐刻经过。
-use super::{Bounds, Door, Stop};
+use super::{Bounds, Door, Stop, EXACT_DISTANCE_AREA};
 use mw_player::collide::{any_solid, body_liquid, cell_boxes, supported};
 use mw_player::{Aabb, CellVec, PlayerConfig, VoxelView};
 use mw_world::Coord;
@@ -9,6 +9,43 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const MAX_VISITED: usize = 100_000;
 const CARDINAL: [[Coord; 2]; 4] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+struct GoalDistances {
+    bounds: Bounds,
+    step: usize,
+    width: usize,
+    cells: Vec<u16>,
+}
+
+impl GoalDistances {
+    fn new(bounds: Bounds) -> Self {
+        let step = if bounds.area() > EXACT_DISTANCE_AREA {
+            16
+        } else {
+            1
+        };
+        let width = ((bounds.x_max - bounds.x_min) as usize).div_ceil(step);
+        let depth = ((bounds.z_max - bounds.z_min) as usize).div_ceil(step);
+        Self {
+            bounds,
+            step,
+            width,
+            cells: vec![u16::MAX; width * depth],
+        }
+    }
+
+    fn index(&self, at: Stop) -> usize {
+        let x = (at.x - self.bounds.x_min) as usize / self.step;
+        let z = (at.z - self.bounds.z_min) as usize / self.step;
+        z * self.width + x
+    }
+
+    fn estimate(&self, at: Stop) -> u32 {
+        let coarse = usize::from(self.cells[self.index(at)]);
+        // 两坐标分别可能贴近粗格相对的边，扣除每个轴上最大的格内差值。
+        (coarse * self.step).saturating_sub(2 * (self.step - 1)) as u32 * 10
+    }
+}
 
 pub(super) type Edge = (Stop, Stop);
 
@@ -30,7 +67,7 @@ pub(super) struct Planner<'a, V> {
     cfg: &'a PlayerConfig,
     bounds: Bounds,
     goals: HashMap<Stop, Vec<Door>>,
-    distance: Option<Vec<u16>>,
+    distance: Option<GoalDistances>,
     unusable: Vec<Value>,
     search_limit: bool,
     columns: HashMap<(Coord, Coord, Coord), Vec<Stop>>,
@@ -76,21 +113,15 @@ impl<'a, V: VoxelView> Planner<'a, V> {
         planner
     }
 
-    fn row_width(&self) -> usize {
-        (self.bounds.x_max - self.bounds.x_min) as usize
-    }
-
-    fn index(&self, at: Stop) -> usize {
-        (at.z - self.bounds.z_min) as usize * self.row_width() + (at.x - self.bounds.x_min) as usize
-    }
-
-    fn goal_distances(&self) -> Vec<u16> {
-        // 每格到最近门外落脚点的曼哈顿距离，不计高度及障碍，是移动代价的下界。
-        let width = self.row_width();
-        let mut distance = vec![u16::MAX; self.bounds.area()];
+    fn goal_distances(&self) -> GoalDistances {
+        // 在有界格网上求到最近门外落脚格的曼哈顿距离。
+        let mut result = GoalDistances::new(self.bounds);
         for &goal in self.goals.keys() {
-            distance[self.index(goal)] = 0;
+            let i = result.index(goal);
+            result.cells[i] = 0;
         }
+        let width = result.width;
+        let distance = &mut result.cells;
         for row in distance.chunks_exact_mut(width) {
             for x in 1..width {
                 row[x] = row[x].min(row[x - 1].saturating_add(1));
@@ -105,14 +136,11 @@ impl<'a, V: VoxelView> Planner<'a, V> {
         for i in (0..distance.len() - width).rev() {
             distance[i] = distance[i].min(distance[i + width].saturating_add(1));
         }
-        distance
+        result
     }
 
     fn priority(&self, at: Stop, cost: u32) -> (u32, Reverse<u32>, Stop) {
-        let estimate = self
-            .distance
-            .as_ref()
-            .map_or(0, |d| u32::from(d[self.index(at)]) * 10);
+        let estimate = self.distance.as_ref().map_or(0, |d| d.estimate(at));
         (cost + estimate, Reverse(cost), at)
     }
 
@@ -120,8 +148,8 @@ impl<'a, V: VoxelView> Planner<'a, V> {
         self.search_limit
     }
 
-    pub(super) fn unusable(&self) -> &[Value] {
-        &self.unusable
+    pub(super) fn into_unusable(self) -> Vec<Value> {
+        self.unusable
     }
 
     fn nearby(&mut self, x: Coord, z: Coord, y_mm: i64) -> Vec<Stop> {
