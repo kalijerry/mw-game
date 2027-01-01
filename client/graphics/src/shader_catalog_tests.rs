@@ -8,6 +8,7 @@ fn every_shader_the_renderer_builds_is_valid() {
         ("scene", include_str!("scene.wgsl")),
         ("blit", include_str!("blit.wgsl")),
         ("post", crate::post::SOURCE),
+        ("post/analog", crate::post::analog::SOURCE),
         ("post/blur", include_str!("post/blur.wgsl")),
         ("post/look", crate::post::look::SOURCE),
         ("post/warp", crate::post::warp::SOURCE),

@@ -19,6 +19,7 @@ mod report;
 mod slots;
 
 pub use crate::optics::Optics;
+pub use crate::post::analog::TapeSettings;
 pub use crate::post::look::{
     CubeLut, CubeLutError, HdrMode, LookParams, LookPreset, LookPresetId, LookSettings,
     MAX_LUT_BYTES, MAX_LUT_DIM, PRESETS as LOOK_PRESETS,

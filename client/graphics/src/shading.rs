@@ -160,6 +160,7 @@ impl Renderer {
 
     /// 新装和复用渲染器都要清掉上一世界的历史。只重建超分管线时保留曝光和焦点。
     fn begin_voxel_world(&mut self) {
+        self.lens.tape.restart();
         // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;
         self.stage.restart();

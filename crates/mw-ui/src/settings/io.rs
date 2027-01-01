@@ -8,6 +8,14 @@ use super::{
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
+pub(super) fn default_true() -> bool {
+    true
+}
+
+pub(super) fn default_one() -> u32 {
+    1
+}
+
 impl Settings {
     /// 将所有数值与子结构字段收敛到合法范围。
     pub fn clamped(mut self) -> Self {
@@ -44,6 +52,7 @@ impl Settings {
         self.camera.clamp();
         self.optics.clamp();
         self.look.clamp();
+        self.tape.clamp();
         if self.shader_pack.is_empty() {
             self.shader_pack = BUILTIN_PACK.to_owned();
         }

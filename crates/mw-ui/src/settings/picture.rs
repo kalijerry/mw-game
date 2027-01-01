@@ -4,6 +4,7 @@
 //! 当前包的预设就是 [`Settings::shaders`]，覆盖在 [`Settings::quality`]；
 //! 换包时整组寄存到 [`Settings::parked_packs`]，换回来原样取出。
 
+mod analog;
 mod camera;
 mod cinema;
 mod lens;
@@ -13,6 +14,7 @@ mod pack;
 mod quality;
 pub mod sample;
 
+pub use analog::{TapeControls, TapePrefs};
 pub use camera::{CameraPrefs, ExposureMode, MeterMode};
 pub use cinema::PictureAxis;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
@@ -38,6 +40,7 @@ pub struct PictureSnapshot {
     camera: CameraPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
+    tape: TapePrefs,
 }
 
 impl Settings {
@@ -103,6 +106,7 @@ impl Settings {
             camera: self.camera.clone(),
             optics: self.optics.clone(),
             look: self.look.clone(),
+            tape: self.tape,
         }
     }
 
@@ -118,6 +122,7 @@ impl Settings {
         self.camera = saved.camera.clone();
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.tape = saved.tape;
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

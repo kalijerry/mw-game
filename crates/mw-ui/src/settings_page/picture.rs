@@ -20,6 +20,8 @@ pub enum Sub {
     Look,
     /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
     Optics,
+    /// 复古摄像机。
+    Tape,
 }
 
 /// 分组还原的范围。
@@ -37,6 +39,8 @@ pub enum Group {
     Look,
     /// 全部光学镜头预设项。
     Optics,
+    /// 复古摄像机。
+    Tape,
 }
 
 /// 镜头控件。
@@ -66,6 +70,8 @@ pub enum Knob {
     Look(super::picture_look::LookKnob),
     /// 光学镜头预设控件。
     OpticsLens(super::picture_optics::OpticsKnob),
+    /// 复古摄像机参数。
+    Tape(super::picture_analog::TapeKnob),
 }
 
 /// 子页控件与入口。
@@ -192,6 +198,9 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
             ItemLock::PackLacks => "picture.lock.pack_lacks",
             ItemLock::DeviceLacks => "picture.lock.device_lacks",
         }),
+        Pic::Knob(Knob::Tape(
+            super::picture_analog::TapeKnob::Interlace | super::picture_analog::TapeKnob::Dropout,
+        )) if s.accessibility.comfort => Some("picture.lock.comfort"),
         Pic::Knob(Knob::Depth | Knob::Focus | Knob::Blur | Knob::Optics(_))
             if s.accessibility.comfort =>
         {
