@@ -69,6 +69,7 @@ impl VoxelRenderer {
             diagnostic_light: None,
             globals: b.globals,
             globals_now: bytemuck::Zeroable::zeroed(),
+            material_state: Default::default(),
             lens: b.lens,
             heavens: b.heavens,
             dry_hulls: b.dry_hulls,
@@ -77,6 +78,8 @@ impl VoxelRenderer {
             lite_water: Default::default(),
             clear: None,
             clear_failed: false,
+            glass: Default::default(),
+            glass_sent: [0.; 4],
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -107,6 +110,7 @@ impl VoxelRenderer {
             prepare_times: Default::default(),
             fog: [90., 150.],
             hand_lamp: [0.; 4],
+            polarizer: 0.,
             local_lights: Vec::new(),
             held_lights: Vec::new(),
             moving_lights: Vec::new(),
@@ -139,7 +143,10 @@ impl VoxelRenderer {
     /// 加载线程在实际启用的档位确定后准备长期资源。换包时也走这里。
     pub(super) fn warm_effects(&mut self, device: &Device) {
         if self.layered() {
-            let top = self.pack.tier == super::pack::Tier::Top && self.pack.is_builtin();
+            let top = matches!(
+                self.pack.tier,
+                super::pack::Tier::Top | super::pack::Tier::Cinema
+            ) && self.pack.is_builtin();
             self.heavens.warm(device, &self.queue, top);
             self.water.warm(device, &self.queue);
         } else {

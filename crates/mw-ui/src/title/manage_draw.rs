@@ -56,7 +56,8 @@ impl WorldManager {
             out.styled_text(
                 list.x + list.w * 0.5,
                 list.y + list.h * 0.45,
-                crate::i18n::tr("ui.manage.empty"),
+                self.list_message()
+                    .unwrap_or_else(|| crate::i18n::tr("ui.manage.empty")),
                 FONT_BODY,
                 FontStyle::Regular,
                 Some(list.w),

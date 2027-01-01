@@ -254,7 +254,8 @@ pub(in crate::authority) fn build_state(
     let handles = build_post::attach_and_recover(
         &mut state,
         &save.dimensions,
-        &cfg.save_dir,
+        &mut store,
+        &save.meta,
         dim_build::Host {
             positions: &positions,
             regional,

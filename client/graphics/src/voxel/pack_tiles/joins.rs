@@ -14,6 +14,9 @@ pub(super) fn open_frame(color: &mut Vec<u8>, surface: &mut Surface, size: u32, 
     if !surface.map.is_empty() {
         surface.map = reframed(&surface.map, size, open);
     }
+    if !surface.normals.is_empty() {
+        surface.normals = reframed(&surface.normals, size, open);
+    }
 }
 
 /// 仅当内角存在介于边中点与不透明边框之间的斜边像素时才加深采样，避免 32/64 原生贴图切到斜向高光。

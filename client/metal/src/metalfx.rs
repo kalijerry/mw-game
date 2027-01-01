@@ -165,13 +165,14 @@ impl MetalFxEngine {
         &self,
         cmd: &ProtocolObject<dyn MTLCommandBuffer>,
         targets: &'a Targets,
+        scene_color: &'a ProtocolObject<dyn MTLTexture>,
         step: &CameraStep,
     ) -> (bool, &'a ProtocolObject<dyn MTLTexture>) {
         if let Some(temporal) = &self.temporal {
             temporal.encode(
                 cmd,
                 &TemporalInputs {
-                    color: &targets.scene_color,
+                    color: scene_color,
                     depth: &targets.scene_depth,
                     motion: &targets.scene_motion,
                     reactive: &targets.scene_reactive,
@@ -183,10 +184,10 @@ impl MetalFxEngine {
             return (true, &targets.upscaled_color);
         }
         if let Some(spatial) = &self.spatial {
-            spatial.encode(cmd, &targets.scene_color, &targets.upscaled_color);
+            spatial.encode(cmd, scene_color, &targets.upscaled_color);
             return (true, &targets.upscaled_color);
         }
-        (false, &targets.scene_color)
+        (false, scene_color)
     }
 
     /// 若已启用插帧且存在上一帧颜色，则在同一条 `MTLCommandBuffer` 上编码 `MTLFXFrameInterpolator`。

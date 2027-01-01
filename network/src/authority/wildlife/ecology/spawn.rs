@@ -288,7 +288,9 @@ pub(super) fn try_spawn_one(wildlife: &mut Wildlife, args: SpawnArgs<'_>) -> Opt
         if want_passive && floor.grass_or_dirt && sky >= PASSIVE_MIN_SKY_LIGHT {
             let spec = &PASSIVE_ANIMALS[(mix64(h ^ 3) as usize) % PASSIVE_ANIMALS.len()];
             let id = wildlife.spawn_with(spec.kind, pos_mm, Residency::Persistent)?;
-            wildlife.ecology_mut().adopt(id, spec.kind, args.now_ms);
+            let eco = wildlife.ecology_mut();
+            eco.adopt(id, spec.kind, args.now_ms);
+            eco.init_spawned(id, spec.kind, args.seed, args.now_ms);
             return Some(id);
         }
     }

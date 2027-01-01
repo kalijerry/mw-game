@@ -19,6 +19,8 @@ pub enum Tier {
     High,
     /// 最高档：画质优先。
     Top,
+    /// 影视档：独立于最高档的第六档。
+    Cinema,
 }
 
 /// 单个 [`Tier`] 对应的渲染特征描述。
@@ -38,12 +40,13 @@ pub struct TierProfile {
 
 impl Tier {
     /// 按画质从低到高排列的全部档位。
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Baseline,
         Self::Low,
         Self::Medium,
         Self::High,
         Self::Top,
+        Self::Cinema,
     ];
 
     /// 是否处于分层光影档位（`Low` 及以上）。
@@ -59,6 +62,7 @@ impl Tier {
             Self::Medium => "medium",
             Self::High => "high",
             Self::Top => "top",
+            Self::Cinema => "cinema",
         }
     }
 
@@ -70,6 +74,7 @@ impl Tier {
             "medium" => Some(Self::Medium),
             "high" => Some(Self::High),
             "top" => Some(Self::Top),
+            "cinema" => Some(Self::Cinema),
             _ => None,
         }
     }
@@ -77,6 +82,7 @@ impl Tier {
     /// 向下一档回退；已处于 [`Self::Baseline`] 时返回 `None`。
     pub const fn step_down(self) -> Option<Self> {
         match self {
+            Self::Cinema => Some(Self::Top),
             Self::Top => Some(Self::High),
             Self::High => Some(Self::Medium),
             Self::Medium => Some(Self::Low),
@@ -127,7 +133,7 @@ impl Tier {
                 ao_strength: 0.95,
                 shadow_quality: 3,
             },
-            Self::Top => TierProfile {
+            Self::Top | Self::Cinema => TierProfile {
                 layered: true,
                 prefers_temporal_aa: true,
                 allow_metalfx_temporal: true,

@@ -14,6 +14,10 @@ pub const EXT_THEMES: &[(&str, &str)] = &[
         "building_colors16",
         include_str!("../data/themes/building_colors16.json"),
     ),
+    (
+        "base_ecology",
+        include_str!("../data/themes/base_ecology.json"),
+    ),
     crate::concrete::THEME,
 ];
 

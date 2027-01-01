@@ -7,25 +7,42 @@ use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 
-const TIERS: [Tier; 5] = [
+const TIERS: [Tier; 6] = [
     Tier::Baseline,
     Tier::Low,
     Tier::Medium,
     Tier::High,
     Tier::Top,
+    Tier::Cinema,
 ];
 
 /// 照决策单独写出的预设，每列一档。
-const PRESETS: [(&str, [&str; 5]); 9] = [
-    ("shadows", ["off", "low", "medium", "high", "top"]),
-    ("clouds_fog", ["off", "low", "medium", "high", "top"]),
-    ("water", ["off", "low", "medium", "high", "top"]),
-    ("material_detail", ["off", "low", "medium", "high", "top"]),
-    ("voxel_reflection", ["off", "off", "off", "high", "top"]),
-    ("lamp_shadows", ["off", "off", "off", "high", "top"]),
-    ("indirect_light", ["off", "off", "off", "high", "top"]),
-    ("hand_light", ["off", "off", "off", "off", "top"]),
-    ("actor_shadows", ["off", "off", "off", "off", "top"]),
+const PRESETS: [(&str, [&str; 6]); 10] = [
+    ("shadows", ["off", "low", "medium", "high", "top", "cinema"]),
+    (
+        "clouds_fog",
+        ["off", "low", "medium", "high", "top", "cinema"],
+    ),
+    ("water", ["off", "low", "medium", "high", "top", "cinema"]),
+    (
+        "material_detail",
+        ["off", "low", "medium", "high", "top", "cinema"],
+    ),
+    ("voxel_range", ["off", "off", "off", "off", "off", "cinema"]),
+    (
+        "voxel_reflection",
+        ["off", "off", "off", "high", "top", "cinema"],
+    ),
+    (
+        "lamp_shadows",
+        ["off", "off", "off", "high", "top", "cinema"],
+    ),
+    (
+        "indirect_light",
+        ["off", "off", "off", "high", "top", "cinema"],
+    ),
+    ("hand_light", ["off", "off", "off", "off", "top", "top"]),
+    ("actor_shadows", ["off", "off", "off", "off", "top", "top"]),
 ];
 
 #[test]
@@ -88,7 +105,7 @@ fn hand_light_can_be_switched_on_any_layered_tier_and_off_at_the_top() {
         let r = *resolve(&request, &pack, &DeviceSupply::FULL).get(Item::HandLight);
         (r.effective.on(), r.reason)
     };
-    for tier in [Tier::High, Tier::Top] {
+    for tier in [Tier::High, Tier::Top, Tier::Cinema] {
         assert_eq!(ask(tier, Level::Top), (true, None), "{tier:?}");
         assert_eq!(ask(tier, Level::Off), (false, None), "{tier:?}");
     }
@@ -159,7 +176,7 @@ fn missing_channels_and_bad_claims_are_explained() {
         Item::IndirectLight,
     ] {
         let r = report.get(item);
-        assert_eq!((r.pack, r.effective), (Level::Top, Level::Off));
+        assert_eq!((r.pack, r.effective), (Level::Cinema, Level::Off));
         assert_eq!(r.device_lacks, Some(Channel::VoxelGrid));
         assert_eq!(r.reason, Some(Reason::Device(Channel::VoxelGrid)));
         assert!(!r.reason.unwrap().to_string().is_empty());

@@ -43,8 +43,8 @@ fn server_build_book_has_zero_dangling_items_in_base_sandbox() {
     let (items, _) = mw_sandbox::builtin().unwrap();
     let base = build_book(false, |k| items.id(k).is_some()).unwrap();
     let raw_base = OfferBook::from_json(OFFERS_JSON).unwrap();
-    // 纯底座自带农耕后，可选表里小麦、麦种、橡树苗、面包四条在底座里也有物品可换。
-    assert_eq!(base.all().len(), raw_base.all().len() + 4);
+    // 纯底座自带农耕与基础生态后，可选表里小麦、麦种、橡树苗、面包，以及生肉（`farmer_meat`）与鸡蛋（`farmer_egg`）六条在底座里也有物品可换。
+    assert_eq!(base.all().len(), raw_base.all().len() + 6);
     let wander = build_book(true, |k| items.id(k).is_some()).unwrap();
     let raw_wander = OfferBook::from_json(WANDERING_OFFERS_JSON).unwrap();
     assert_eq!(wander.all().len(), raw_wander.all().len());

@@ -180,6 +180,17 @@ impl super::super::Wildlife {
         self.physics.state.gravity()
     }
 
+    /// 设置随机刻速率（`randomTickSpeed`，物理域夹紧到 `0..=MAX_RANDOM_TICK_SPEED`）。
+    pub(in crate::authority) fn set_random_tick_speed(&mut self, speed: u32) {
+        self.physics.state.set_random_tick_speed(speed);
+    }
+
+    /// 读取当前随机刻速率（夹紧后的物理域值）。
+    #[cfg(test)]
+    pub(in crate::authority) fn random_tick_speed(&self) -> u32 {
+        self.physics.state.random_tick_speed()
+    }
+
     /// 将这些重力方块退回逐格下落兜底。
     pub(in crate::authority) fn fall_in_grid(&mut self, positions: &[Pos]) {
         if !positions.is_empty() {
@@ -251,9 +262,10 @@ impl AuthorityState {
         self.dim.wildlife.composter_signal(pos)
     }
 
-    /// 设置当前维度随机刻速率（`randomTickSpeed`）。
-    #[allow(dead_code)]
+    /// 设置全部已挂载维度的随机刻速率（`randomTickSpeed`，物理域夹紧到 `0..=MAX_RANDOM_TICK_SPEED`）。
     pub(in crate::authority) fn set_random_tick_speed(&mut self, speed: u32) {
-        self.dim.wildlife.physics.state.set_random_tick_speed(speed);
+        for w in self.wildlifes_mut() {
+            w.set_random_tick_speed(speed);
+        }
     }
 }

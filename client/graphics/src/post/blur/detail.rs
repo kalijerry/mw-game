@@ -19,7 +19,7 @@ impl Detail {
     /// 按镜头质量取。
     pub fn of(quality: Level) -> Self {
         let (lines, samples) = match quality {
-            Level::Top => return Self::BEST,
+            Level::Top | Level::Cinema => return Self::BEST,
             Level::High => (720, 48),
             Level::Medium => (540, 32),
             Level::Low | Level::Off => (360, 16),

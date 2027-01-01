@@ -136,6 +136,7 @@ impl AuthorityState {
             );
         }
         self.step_ecology_leashes(&players, sim.as_ref(), dt_ms);
+        super::farm::step_farm_animals(self, now_ms);
         Ok(())
     }
 

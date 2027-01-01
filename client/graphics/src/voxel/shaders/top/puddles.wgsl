@@ -24,7 +24,8 @@ fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, to.xz + (g.eye_time.xz - eye));
     // 比泥地的积水碎，一洼两三格，洼与洼之间露着草皮。
     let low = soft_noise(lattice(spot, 3, 5, vec2(0.))) * 0.55 + soft_noise(lattice(spot, 8, 5, vec2(17.))) * 0.45;
-    let edge = 1. - wet * 0.5;
+    if g.rain_surface.x > 0. && g.rain_surface.y <= 0. { return o; }
+    let edge = 1. - wet * select(0.5, 0.8 * g.rain_surface.y, g.rain_surface.x > 0.);
     // 岸边由浅到深慢慢盖过草皮，不沿贴图的格子切开。半深的地方草尖高低不一，只差一点；远了一格不到一个像素，不算，免得闪。
     let shallow = smoothstep(edge - 0.03, edge + 0.12, low);
     let texel = cell_hash(vec2<i32>(floor(spot.local * 16.)) + spot.base * 16) - 0.5;

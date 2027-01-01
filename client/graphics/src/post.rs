@@ -5,8 +5,13 @@ use crate::pipeline::Output;
 use crate::targets::{self, WIDE};
 use wgpu::*;
 
+pub(crate) mod analog;
 pub(crate) mod blur;
+pub(crate) mod grade;
+pub(crate) mod look;
 mod parts;
+pub(crate) mod shutter;
+pub(crate) mod warp;
 pub(crate) use parts::fill;
 use parts::layout;
 mod draw;
@@ -41,6 +46,19 @@ pub struct Look {
     pub locked: bool,
     /// 暗角，0 到 1。
     pub vignette: f32,
+    /// 物理相机曝光三角、测光模式、直方图与滤镜。
+    pub camera: crate::camera_opt::CameraExposure,
+}
+
+impl Look {
+    pub(crate) fn glow(strength: f32, enabled: bool) -> f32 {
+        let glow = if strength > 0. {
+            strength
+        } else {
+            f32::from(enabled)
+        };
+        glow * Self::default().bloom
+    }
 }
 
 impl Default for Look {
@@ -52,6 +70,7 @@ impl Default for Look {
             exposure: 0.,
             locked: false,
             vignette: 0.,
+            camera: crate::camera_opt::CameraExposure::default(),
         }
     }
 }
@@ -65,6 +84,7 @@ struct Glow {
 }
 
 pub struct Post {
+    window: TextureFormat,
     layout: BindGroupLayout,
     sampler: Sampler,
     look: Buffer,
@@ -81,13 +101,32 @@ pub struct Post {
     adapted: bool,
     /// 这个世界测过光没有，曝光锁定时据此保持原值。
     measured: bool,
+    pub(crate) shutter: shutter::Integration,
+    last_look: Look,
+    last_gain: f32,
+    saved_lut: Option<look::CubeLut>,
+    lut_dirty: bool,
+    lut_revision: u64,
+    extra_glow: bool,
     /// 景深，打开时才建。
     pub(crate) blur: Option<blur::Blur>,
+    /// 光学镜头畸变/鱼眼/TAA 重建，启用光学镜头时才建。
+    pub(crate) warp: Option<warp::Warp>,
+    /// 画面风格与 3D LUT 增强合成，非中性时才建。
+    pub(crate) look_pass: Option<look::LookPass>,
 }
+
+pub(crate) const SOURCE: &str = concat!(
+    include_str!("post.wgsl"),
+    include_str!("post/camera_meter.wgsl")
+);
 
 impl Post {
     pub fn new(device: &Device, queue: &Queue, window: TextureFormat) -> Self {
-        let module = device.create_shader_module(include_wgsl!("post.wgsl"));
+        let module = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("post"),
+            source: ShaderSource::Wgsl(SOURCE.into()),
+        });
         let layout = layout(device);
         let pipelines = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some("post"),
@@ -145,6 +184,7 @@ impl Post {
         let exposure = one("exposure", EXPOSURE);
         init_exposure(queue, &exposure);
         Self {
+            window,
             sampler: device.create_sampler(&SamplerDescriptor {
                 mag_filter: FilterMode::Linear,
                 min_filter: FilterMode::Linear,
@@ -152,7 +192,7 @@ impl Post {
             }),
             look: device.create_buffer(&BufferDescriptor {
                 label: Some("look"),
-                size: 32,
+                size: 64,
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
@@ -167,9 +207,44 @@ impl Post {
             glow: None,
             adapted: false,
             measured: false,
+            shutter: Default::default(),
+            last_look: Look::default(),
+            last_gain: 1.0,
+            saved_lut: None,
+            lut_dirty: false,
+            lut_revision: 0,
+            extra_glow: false,
             blur: None,
+            warp: None,
+            look_pass: None,
             layout,
         }
+    }
+
+    /// 缓存 3D LUT；在下一帧需要 `LookPass` 时按需上传，`None` 恢复单位表。
+    #[cfg(test)]
+    pub fn set_cube_lut(&mut self, lut: Option<look::CubeLut>) {
+        if lut.is_none() && self.saved_lut.is_none() {
+            return;
+        }
+        self.saved_lut = lut;
+        self.lut_dirty = true;
+        self.lut_revision = self.lut_revision.wrapping_add(1);
+    }
+
+    pub(crate) fn sync_cube_lut(&mut self, rev: u64, lut: Option<&look::CubeLut>) {
+        if self.lut_revision != rev {
+            self.lut_revision = rev;
+            // 拖动调色控件也会同步风格。表内容不变时避免复制与重新上传三维贴图。
+            if self.saved_lut.as_ref() != lut {
+                self.saved_lut = lut.cloned();
+                self.lut_dirty = true;
+            }
+        }
+    }
+
+    pub(crate) fn set_extra_glow(&mut self, on: bool) {
+        self.extra_glow = on;
     }
 
     /// 1×1 的曝光值。超分读上一帧的就够。
@@ -182,6 +257,7 @@ impl Post {
         if self.adapted {
             init_exposure(queue, &self.exposure);
         }
+        self.shutter.reset();
         self.measured = false;
         self.reset();
     }
@@ -191,6 +267,9 @@ impl Post {
         self.adapted = false;
         if let Some(b) = &mut self.blur {
             b.reset();
+        }
+        if let Some(w) = &mut self.warp {
+            w.reset();
         }
     }
 }

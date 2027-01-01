@@ -10,6 +10,7 @@ mod far;
 mod flood;
 mod gravity_cluster;
 mod growth;
+mod growth_extra;
 mod leaves;
 mod notice;
 mod parity;

@@ -8,7 +8,7 @@ use crate::voxel::pack::Tier;
 pub struct Tracing {
     /// 最多走几步；一步是一格、一个 4×4×4 小块或一个空区块。0 表示不走。
     pub steps: u32,
-    /// 最远多少格。网格以相机为中心，水平只有 128 格，再远也找不到东西。
+    /// 最远多少格。远距窗口启用时按窗口半径取值。
     pub reach: f32,
     /// 粗糙度超过它的面不走，0 到 1。
     pub rough: f32,
@@ -38,14 +38,18 @@ impl Tracing {
             Level::Off => 0,
             Level::Low => 1,
             Level::Medium | Level::High => high.lamps,
-            Level::Top => top.lamps,
+            Level::Top | Level::Cinema => top.lamps,
         };
         let mirror = match reflection {
             Level::Off if lamp_count == 0 => return Self::OFF,
             // 只查灯影：步数沿用灯影所在的那一档。
             Level::Off => Self {
                 rays: 0,
-                ..if lamps == Level::Top { top } else { high }
+                ..if matches!(lamps, Level::Top | Level::Cinema) {
+                    top
+                } else {
+                    high
+                }
             },
             Level::Low => Self {
                 reach: 48.,
@@ -58,7 +62,7 @@ impl Tracing {
                 ..high
             },
             Level::High => high,
-            Level::Top => top,
+            Level::Top | Level::Cinema => top,
         };
         Self {
             lamps: lamp_count,

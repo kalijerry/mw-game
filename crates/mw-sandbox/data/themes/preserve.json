@@ -79,7 +79,68 @@
    }
   }
  ],
- "recipes": [],
+ "recipes": [
+  {
+   "id": "smoked_fish",
+   "station": "smoker",
+   "inputs": [
+    {
+     "item": "raw_fish",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "smoked_fish",
+    "count": 1
+   }
+  },
+  {
+   "id": "salted_fish",
+   "station": "hand",
+   "shapeless": [
+    "raw_fish",
+    "specialty_snow_salt"
+   ],
+   "output": {
+    "item": "salted_fish",
+    "count": 1
+   }
+  },
+  {
+   "id": "dried_berry",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "berry",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "dried_berry",
+    "count": 1
+   }
+  },
+  {
+   "id": "dried_mushroom",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "shroom_brown",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "dried_mushroom",
+    "count": 1
+   }
+  }
+ ],
  "sources": {
   "smoked_meat": "农田与饲养：灶台备料",
   "smoked_fish": "农田与饲养：灶台备料",

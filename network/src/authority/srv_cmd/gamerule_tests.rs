@@ -210,3 +210,41 @@ fn non_admin_player_cannot_modify_gamerule_via_execute_server_command() {
     .is_err());
     assert!(!st.server.srv_world.keeps_inventory());
 }
+
+#[test]
+fn random_tick_speed_syncs_clamps_broadcasts_and_persists() {
+    let mut st = test_state();
+    let p = PlayerId(7);
+
+    gamerule::run(&mut st, p, "randomTickSpeed", Some(RuleValue::Int(0))).unwrap();
+    assert_eq!(st.server.srv_world.gamerules.random_tick_speed, 0);
+    assert_eq!(st.dim.wildlife.random_tick_speed(), 0);
+
+    // 超出物理上限的值保留在规则表中，同时物理域夹紧到 MAX_RANDOM_TICK_SPEED。
+    gamerule::run(&mut st, p, "randomTickSpeed", Some(RuleValue::Int(500))).unwrap();
+    assert_eq!(st.server.srv_world.gamerules.random_tick_speed, 500);
+    assert_eq!(
+        st.dim.wildlife.random_tick_speed(),
+        mw_mod_voxel_sim::MAX_RANDOM_TICK_SPEED
+    );
+
+    gamerule::run(&mut st, p, "randomTickSpeed", Some(RuleValue::Int(12))).unwrap();
+    assert_eq!(st.dim.wildlife.random_tick_speed(), 12);
+
+    // 全体在线玩家收到系统播报。
+    let batch = st.online.chat.poll_since(PlayerId(99), 0, 10);
+    assert!(batch
+        .messages
+        .iter()
+        .any(|m| m.text.contains("randomTickSpeed set to 12")));
+
+    // 保存并重开后，经 apply_gamerules 还原随机刻速率。
+    let mut store = MemStore::default();
+    st.server.srv_world.save_rules(&mut store).unwrap();
+    let mut restarted = test_state();
+    restarted.server.srv_world = ServerWorldState::default().load_rules(&mut store).unwrap();
+    let rules = restarted.server.srv_world.gamerules;
+    restarted.wildlife.apply_gamerules(&rules).unwrap();
+    restarted.set_random_tick_speed(rules.random_tick_speed);
+    assert_eq!(restarted.dim.wildlife.random_tick_speed(), 12);
+}

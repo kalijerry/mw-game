@@ -17,6 +17,10 @@ pub fn block_reach() -> f32 {
     PlayerConfig::default().reach
 }
 
+/// 权威位置比玩家本机晚到，跳着、走着挖时眼位差得出几十厘米；方块动作的距离多让这么多，
+/// 本机准星能点到的不会被服务端说“太远”。本机的准星距离不加它。
+pub const POSE_LAG: f32 = 1.0;
+
 /// 视线目标的含义。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sight {

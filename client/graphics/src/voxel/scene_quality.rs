@@ -60,7 +60,9 @@ impl Tier {
         match self {
             Self::Baseline => None,
             Self::Low => Some((1024, 48.)),
-            Self::Medium | Self::High | Self::Top => Some((2048, super::shadow::RADIUS)),
+            Self::Medium | Self::High | Self::Top | Self::Cinema => {
+                Some((2048, super::shadow::RADIUS))
+            }
         }
     }
 }
@@ -105,6 +107,7 @@ impl Scene {
             Level::Medium => Tier::Medium,
             Level::High => Tier::High,
             Level::Top => Tier::Top,
+            Level::Cinema => Tier::Cinema,
         }
     }
 
@@ -189,6 +192,7 @@ fn steps(layered: bool, tier: Tier) -> &'static str {
         (true, Tier::Medium) => include_str!("shaders/top/steps_medium.wgsl"),
         (true, Tier::High) => include_str!("shaders/top/steps_high.wgsl"),
         (true, Tier::Top) => include_str!("shaders/top/steps_top.wgsl"),
+        (true, Tier::Cinema) => include_str!("shaders/top/steps_cinema.wgsl"),
         (false, Tier::Baseline | Tier::Low) => include_str!("shaders/lite/steps_low.wgsl"),
         (false, _) => include_str!("shaders/lite/steps_medium.wgsl"),
     }

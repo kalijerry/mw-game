@@ -17,7 +17,9 @@ use super::scene_quality::Scene;
 use std::path::Path;
 mod sources;
 use sources::FAST_RASTER;
-pub use sources::{BUILTIN, BUILTIN_HIGH, BUILTIN_LOW, BUILTIN_MEDIUM, BUILTIN_TOP};
+pub use sources::{
+    BUILTIN, BUILTIN_CINEMA, BUILTIN_HIGH, BUILTIN_LOW, BUILTIN_MEDIUM, BUILTIN_TOP,
+};
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.
@@ -33,16 +35,23 @@ pub enum Tier {
     High,
     /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。
     Top,
+    /// 影视拍摄：独立于最高档的第六档，承接后续电影级新效果。
+    Cinema,
 }
 impl Tier {
     /// 内置着色器是不是先写几何贴图再打光的那套画法。
     pub fn layered(self) -> bool {
-        matches!(self, Self::High | Self::Top)
+        matches!(self, Self::High | Self::Top | Self::Cinema)
     }
 
     /// 是不是基础档以上：有太阳阴影、云、水面和远景，场景单采样。
     pub fn lit(self) -> bool {
         self != Self::Baseline
+    }
+
+    /// 是否属于最高档及以上（最高档与影视档共用高规格管线）。
+    pub fn top_class(self) -> bool {
+        matches!(self, Self::Top | Self::Cinema)
     }
 }
 
@@ -132,6 +141,10 @@ impl ShaderPack {
         Self::builtin_for(Tier::Top)
     }
 
+    pub fn builtin_cinema() -> Self {
+        Self::builtin_for(Tier::Cinema)
+    }
+
     /// 是不是随程序带的。
     pub fn is_builtin(&self) -> bool {
         self.builtin.is_some()
@@ -149,12 +162,13 @@ impl ShaderPack {
             Tier::Medium => (BUILTIN_MEDIUM, "内置标准档"),
             Tier::High => (BUILTIN_HIGH, "内置高档"),
             Tier::Top => (BUILTIN_TOP, "内置最高档"),
+            Tier::Cinema => (BUILTIN_CINEMA, "内置影视档"),
         };
         let source: &str = &super::reflection_history::source(source, tier);
         let caps = match tier {
             Tier::Baseline => Caps::default(),
             Tier::Low | Tier::Medium => Caps::LITE,
-            Tier::High | Tier::Top => Caps::LAYERED,
+            Tier::High | Tier::Top | Tier::Cinema => Caps::LAYERED,
         };
         Self {
             source: budget::source(tier, source),
@@ -166,15 +180,16 @@ impl ShaderPack {
     }
 
     /// Reads `want` from `dir`, or the baseline when that tier is missing there.
-    /// 标准档和最高档的通道和着色器绑得紧，只有内置的。
+    /// 标准档、最高档和影视档的通道和着色器绑得紧，只有内置的。
     pub fn load(dir: Option<&Path>, want: Tier) -> Self {
-        let Some(dir) = dir.filter(|_| !matches!(want, Tier::Medium | Tier::Top)) else {
+        let Some(dir) = dir.filter(|_| !matches!(want, Tier::Medium | Tier::Top | Tier::Cinema))
+        else {
             return Self::builtin_for(want);
         };
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
         let candidates = [
             match want {
-                Tier::Baseline | Tier::Medium | Tier::Top => None,
+                Tier::Baseline | Tier::Medium | Tier::Top | Tier::Cinema => None,
                 Tier::Low => Some(("voxel_low.wgsl", want)),
                 Tier::High => Some(("voxel_high.wgsl", want)),
             },

@@ -119,5 +119,6 @@ fn shading_work_key(tier: ShaderTier) -> &'static str {
         ShaderTier::Medium => "settings.preview.work_medium",
         ShaderTier::High => "settings.preview.work_high",
         ShaderTier::Top => "settings.preview.work_top",
+        ShaderTier::Cinema => "settings.preview.work_cinema",
     }
 }

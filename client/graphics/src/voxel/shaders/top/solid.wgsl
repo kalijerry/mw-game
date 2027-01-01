@@ -142,6 +142,7 @@ fn solid_layers(i: Solid) -> Layers {
     }
     if canopy && !slant && far_gap(i.at, i.normal, coarse, max(length(ux), length(uy))) { discard; }
     let skin = surface_grad(uv, i.tile, ux, uy);
+    let group_id = surface_group(i.tile);
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }
@@ -153,7 +154,10 @@ fn solid_layers(i: Solid) -> Layers {
     }
     if on(FX_RELIEF) {
         {
-            let tilt = (fine.xy * 255. - 128.) / 127.;
+            var tilt = (fine.xy * 255. - 128.) / 127.;
+            if g.physical.x > 0. && skin.a == 0. && drawn < 1.7 && away < RELIEF_FAR && !hole {
+                tilt = generated_tilt(uv, i.tile, ux, uy, side, drawn, tex.rgb);
+            }
             let rise = sqrt(max(1. - dot(tilt, tilt), 0.));
             n = normalize(unit_or_zero(f.u) * tilt.x + unit_or_zero(f.v) * tilt.y + n * max(rise, 0.05));
             if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep * 0.7)); }
@@ -164,7 +168,7 @@ fn solid_layers(i: Solid) -> Layers {
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, i.at.xz + (g.eye_time.xz - eye));
-    let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), sunken(skin.a), soaks_up(fine.z));
+    let wet = dampness(spot, exposed_sky(i.light.x, i.at), f32(i.face == 2u && !slant && !sways), sunken(skin.a), soaks_up(fine.z));
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {
         // 积水把凹凸填平，只剩水面自己的波纹。
@@ -172,16 +176,22 @@ fn solid_layers(i: Solid) -> Layers {
         sun = mix(sun, 1., pool);
     }
     let kind = soaked_kind(skin.g, fine.z);
+    var metal = select(skin.g, 0., kind > 0u);
+    if skin.a == 0. && kind == 0u && !sways && g.physical.y > 0. {
+        metal = local_metal(tex.rgb, group_id);
+        rough = mix(rough, 0.34, metal);
+    }
     // 缝的侧壁没有打磨过，不映东西。
     rough = mix(rough, max(rough, 0.75), steep);
     // 发光的方块整个记成最亮。材质图说不发光的部分（火把的杆、灯框）只当作紧挨着火，灯弱时照得也弱。
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
     let lamp = facing_lamp(select(i.light.y, min(i.block + 0.13, BESIDE_FLAME), beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
-    let code = select(select(i.face, TURNED, slant && !sways && i.face != LOFTY), SOAKED + kind, kind > 0u && i.face == 2u && !slant && !sways);
+    let code = select(select(i.face, TURNED, slant && !sways && i.face != LOFTY), SOAKED + kind, kind > 0u && (g.rain_surface.x == 0. || wet > 0.) && i.face == 2u && !slant && !sways);
     o.albedo = vec4(hurt_rgb(tex.rgb, i.hurt), f32(code) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
+    if group_id == 2u { thin = max(thin, crystal_thin(tex.rgb, metal)); }
     if slant && sways && sunk >= 0. {
         // 根部埋在草丛里，照不到天。草片的顶点已经带了这份遮蔽。
         if (i.flags & CARD) != CARD { ao *= mix(1., ROOT_SHADE, smoothstep(0.2, 1., sunk)); }
@@ -200,47 +210,10 @@ fn solid_layers(i: Solid) -> Layers {
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
     o.light = vec4(i.light.x, lamp.block, glow, thin);
-    o.material = vec4(rough, select(skin.g, 0., kind > 0u), sqrt(lamp.shine / LAMP_SHINE), wet);
+    o.material = vec4(rough, metal, sqrt(lamp.shine / LAMP_SHINE), wet);
     if BRUSHED_LIGHT && brushed_tile(u32(fine.z * 255. + 0.5)) && on(FX_RELIEF) && away < RELIEF_FAR && wet < 0.5 && !slant && !sways && skin.a > 0.99 && steep == 0. && dot(n, to) < -0.2 { return pack_brush(o, f, n, code); }
     return o;
 }
-// 雨后有多湿：0 干，0.5 湿透，再往上是积水，1 时完全是水面。露天才湿，屋檐下和洞里是干的。
-// 水先积在缝里（`deep` 是贴图上凹下去多少格，远处凹凸画平了也不变），再漫上来。
-fn dampness(p: Spot, sky: f32, top: f32, deep: f32, soaks: bool) -> f32 {
-    let wet = g.far.w * smoothstep(0.93, 0.99, sky);
-    if wet <= 0. { return 0.; }
-    // 细丝之间留着空气，不会像石头那样湿得发亮。
-    if soaks { return 0.3 * wet; }
-    // 积水连成片，边缘由两层大小不同的起伏决定，越湿漫得越开。
-    let low = soft_noise(lattice(p, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(p, 5, 8, vec2(17.))) * 0.3;
-    let edge = 1. - wet * 0.62;
-    let pool = top * wet * smoothstep(edge, edge + 0.12, low + min(deep * 5., 0.3));
-    return 0.5 * wet + 0.5 * pool * (2. - wet);
-}
-
-// 雨点在积水上砸出的一圈圈涟漪，给出法线的偏移。雨停了就平静下来。
-fn drops(p: Spot, away: f32) -> vec3<f32> {
-    let rain = smoothstep(0.5, 0.9, g.shadow.w) * (1. - smoothstep(12., 30., away));
-    if rain <= 0. { return vec3(0.); }
-    var bend = vec2(0.);
-    for (var k = 0; k < 3; k++) {
-        // 三层网格错开，每格每隔一阵落一滴，位置每次都换。
-        let q = lattice(p, 9, 4, f32(k) * vec2(3.7, 9.1));
-        let cell = q.cell;
-        let clock = g.eye_time.w * 1.3 + cell_hash(cell + k * 57) * 8.;
-        let turn = i32(floor(clock));
-        let age = clock - floor(clock);
-        let seed = cell + turn * vec2(31, 17);
-        let spot = vec2(cell_hash(seed), cell_hash(seed + 91)) * 0.5 + 0.25;
-        let out = q.at - spot;
-        let r = length(out);
-        let front = r - age * 0.5;
-        let ring = sin(front * 55.) * exp(-front * front * 180.) * (1. - age) * (1. - smoothstep(0.2, 0.25, r));
-        bend += out / max(r, 1e-3) * ring;
-    }
-    return vec3(bend.x, 0., bend.y) * 0.07 * rain;
-}
-
 // 地面上的一点：离相机最近的整格，加上离它多远。
 struct Spot { base: vec2<i32>, local: vec2<f32> }
 

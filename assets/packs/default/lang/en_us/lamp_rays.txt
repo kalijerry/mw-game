@@ -1,0 +1,3 @@
+settings.field.lamp_ray_query = Hardware Lamp Occlusion (Experimental)
+settings.desc.lamp_ray_query = Takes effect after restart. Requires Vulkan ray tracing and a built-in High or higher shader preset, with Lamp Shadows on and Voxel Range off.
+desk.lamp_query.reset = The graphics device was lost. Experimental hardware lamp occlusion is now off. You can enable it again in graphics settings.

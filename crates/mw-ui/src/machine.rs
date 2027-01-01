@@ -22,6 +22,8 @@ pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotS
 pub use crate::machine_status::Tone;
 mod blocks;
 mod deposit;
+#[cfg(test)]
+mod disabled_tests;
 mod draw;
 mod faces;
 mod gauges;
@@ -254,6 +256,16 @@ impl MachineScreen {
                 self.sounds.push(UiSound::Click);
                 return vec![UiAction::CoverHall];
             }
+        }
+        if matches!(
+            ev,
+            UiEvent::Press {
+                button: Button::Right,
+                shift: false,
+            }
+        ) && self.toggle_slot_click(player, machine)
+        {
+            return Vec::new();
         }
         let mut ctx = Ctx { player, machine };
         let events = self.panel.event(ev, data.items, &mut ctx);

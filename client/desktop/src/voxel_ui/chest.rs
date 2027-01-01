@@ -5,78 +5,19 @@ mod crafter;
 pub(super) use crafter::Clip as CrafterClip;
 #[cfg(test)]
 mod crafter_lookup_tests;
+#[cfg(test)]
+mod crafter_slot_tests;
+mod layout;
 mod remote;
 
 use super::{title, VoxelUi};
+use layout::layout;
 use mw_items::{Inventory, ItemId, ItemStack};
 use mw_play::{Chest, FrameOutput, VoxelGame, CRAFTER_SLOTS};
-use mw_ui::machine::{MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
+use mw_ui::machine::{MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
-
-const CHEST_COLS: usize = 9;
-
-/// 只有合成器是这个格数：左边 3×3 合成格，中间是配方按钮，右边一格出成品。
-fn crafter_layout(title: &str) -> MachineSpec {
-    let mut slots: Vec<SlotSpec> = (0..CRAFTER_SLOTS - 1)
-        .map(|i| SlotSpec {
-            x: (i % 3) as f32 * 39.0,
-            y: (i / 3) as f32 * 39.0,
-            role: SlotRole::Input,
-        })
-        .collect();
-    slots.push(SlotSpec {
-        x: 6.0 * 39.0,
-        y: 39.0,
-        role: SlotRole::Output,
-    });
-    MachineSpec {
-        title: title.to_string(),
-        height: 3.0 * 39.0,
-        slots,
-        gauges: Vec::new(),
-    }
-}
-
-/// 发射器与投掷器固定 3×3 九格窗口。
-fn emitter_layout(title: &str) -> MachineSpec {
-    let slots = (0..9)
-        .map(|i| SlotSpec {
-            x: (i % 3) as f32 * 39.0 + 3.0 * 39.0,
-            y: (i / 3) as f32 * 39.0,
-            role: SlotRole::Input,
-        })
-        .collect();
-    MachineSpec {
-        title: title.to_string(),
-        height: 3.0 * 39.0,
-        slots,
-        gauges: Vec::new(),
-    }
-}
-
-fn layout(title: &str, slots: usize, emitter: bool) -> MachineSpec {
-    if slots == CRAFTER_SLOTS {
-        return crafter_layout(title);
-    }
-    if emitter && slots == 9 {
-        return emitter_layout(title);
-    }
-    let rows = slots.div_ceil(CHEST_COLS);
-    MachineSpec {
-        title: title.to_string(),
-        height: rows as f32 * 39.0,
-        slots: (0..slots)
-            .map(|i| SlotSpec {
-                x: (i % CHEST_COLS) as f32 * 39.0,
-                y: (i / CHEST_COLS) as f32 * 39.0,
-                role: SlotRole::Input,
-            })
-            .collect(),
-        gauges: Vec::new(),
-    }
-}
 
 struct ChestAdapter<'a> {
     chest: &'a mut Chest,
@@ -137,6 +78,14 @@ impl MachineModel for ChestAdapter<'_> {
     fn ghost(&self, slot: usize) -> Option<ItemId> {
         self.crafter.as_ref()?.ghost(slot)
     }
+    fn slot_disabled(&self, slot: usize) -> bool {
+        self.crafter.as_ref().is_some_and(|c| c.slot_disabled(slot))
+    }
+    fn toggle_slot_disabled(&mut self, slot: usize) -> bool {
+        self.crafter
+            .as_mut()
+            .is_some_and(|c| c.toggle_slot(slot, &self.slots))
+    }
 
     fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
         let takes = self.crafter.as_ref().is_none_or(|c| c.takes(slot, item));
@@ -165,7 +114,8 @@ impl MachineModel for ChestAdapter<'_> {
 
     /// 换算抽屉的第二格只收对应的储块。
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
-        !self.chest.converting() || slot != 1 || self.chest.accepts_large(item)
+        self.crafter.as_ref().is_none_or(|c| c.accepts(slot))
+            && (!self.chest.converting() || slot != 1 || self.chest.accepts_large(item))
     }
 
     fn sortable(&self) -> bool {

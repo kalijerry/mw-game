@@ -1,0 +1,7 @@
+picture.group.blur = 景深与散景
+picture.name.blur_roundness = 光圈圆度
+picture.desc.blur_roundness = 在镜头页开启景深后生效。数值越低，焦外光斑越能看出光圈叶片的棱角。
+picture.name.blur_rim = 光斑边缘亮度
+picture.desc.blur_rim = 负值让边缘柔和渐隐，正值让边缘亮成一圈。零保留镜头原有的明暗分布。
+picture.name.blur_axial = 轴向色差
+picture.desc.blur_axial = 让失焦的前景高光边缘偏紫、背景偏绿。零关闭焦外色边。

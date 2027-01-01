@@ -57,6 +57,8 @@ fn chunks_outside_the_server_window_are_not_asked_for() {
         q.want(p, now);
     }
     assert_eq!(q.next_new(), [ChunkPos::new(8, 4, -8)]);
+    // 够不着的两个交给诊断表撤掉。
+    assert_eq!(q.take_dropped().len(), 2);
     assert!(q.next_new().is_empty());
 }
 

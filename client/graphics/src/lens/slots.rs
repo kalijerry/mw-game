@@ -44,6 +44,9 @@ pub struct LensOutput {
 pub struct LensRack {
     /// 现在的设置。
     pub settings: LensSettings,
+    pub(crate) tape: crate::post::analog::Tape,
+    pub(crate) cube_lut: Option<crate::post::look::CubeLut>,
+    pub(crate) lut_revision: u64,
     passes: [Option<Box<dyn LensPass>>; 3],
     /// 自带的高级镜头在这块显卡上建不出来。
     failed: bool,
@@ -112,12 +115,41 @@ impl Renderer {
                 settings.optics = Default::default();
             }
         }
+        if let Some(v) = self.voxel.as_mut() {
+            v.set_polarizer(settings.basic.camera.cpl_uniform());
+        }
         self.lens.settings = settings;
     }
 
     /// 现在的镜头设置。
     pub fn lens_settings(&self) -> LensSettings {
         self.lens.settings
+    }
+
+    /// 设置 3D `.cube` LUT（`None` 恢复单位表）。不影响画质档位，并跨管线重建保留。
+    pub fn set_cube_lut(&mut self, lut: Option<crate::post::look::CubeLut>) {
+        self.lens.cube_lut = lut;
+        self.lens.lut_revision = self.lens.lut_revision.wrapping_add(1);
+        if let Some(post) = self.stage.post.as_mut() {
+            post.sync_cube_lut(self.lens.lut_revision, self.lens.cube_lut.as_ref());
+        }
+    }
+
+    /// 解析并应用 `.cube` 文本；非法时自动回退单位表并返回具体错误。
+    pub fn load_cube_lut_from_str(
+        &mut self,
+        text: &str,
+    ) -> Result<(), crate::post::look::CubeLutError> {
+        match crate::post::look::cube::parse_cube_lut(text) {
+            Ok(lut) => {
+                self.set_cube_lut(Some(lut));
+                Ok(())
+            }
+            Err(err) => {
+                self.set_cube_lut(None);
+                Err(err)
+            }
+        }
     }
 
     /// 在一个位置装上镜头通道。创建时显卡报错就返回原因，那个位置保持原样。

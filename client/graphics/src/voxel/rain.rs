@@ -182,6 +182,10 @@ impl VoxelRenderer {
     /// `height` 是镜头的高度，格；在云层上面时头顶没有雨。
     pub fn set_rain(&mut self, amount: f32, cover: &RainCover, height: f32) {
         self.rain.amount = amount.clamp(0., 1.) * rain_left(self.tier(), height);
+        self.material_state.rain = self.rain.amount;
+        self.material_state.cover = self.rain.amount > 0.
+            && self.enhanced_materials()
+            && self.surfaces.write_cover(&self.queue, cover);
         self.rain.fine = self.layered();
         if self.rain.count() == 0 {
             return;

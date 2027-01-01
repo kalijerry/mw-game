@@ -50,21 +50,22 @@ impl AuthorityState {
         let Some((_, terrain)) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
-        let chunks = terrain.chunks.clone();
-        let names = self.catalog.block_names.clone();
+        // 只借用：这里每拍都跑，整份复制驻留地形和方块表会占掉模拟线程大半时间。
+        let chunks = &terrain.chunks;
+        let names = &self.catalog.block_names;
         let reg = reference()?;
 
         let is_solid_opaque = |cell: Cell| {
-            let Some(name) = name_at(&chunks, &names, cell) else {
+            let Some(name) = name_at(chunks, names, cell) else {
                 return false;
             };
             reg.lookup(&name)
                 .is_some_and(|id| reg.is_solid(id) && reg.is_opaque(id))
         };
 
-        let items = self.dim.chests.items().clone();
+        let items = self.dim.chests.items();
         let read_analog = |cell: Cell| -> Option<u8> {
-            let name = name_at(&chunks, &names, cell)?;
+            let name = name_at(chunks, names, cell)?;
             // 唱片机读唱片信号，不按容器装填量算。
             if name == "base:jukebox" {
                 let record = self.dim.chests.jukebox.records.get(&cell);
@@ -96,8 +97,7 @@ impl AuthorityState {
         let stepped: Vec<Cell> = cur_feet.difference(prev_feet).copied().collect();
         *prev_feet = cur_feet.clone();
 
-        let is_wool =
-            |cell: Cell| name_at(&chunks, &names, cell).is_some_and(|n| is_wool_block(&n));
+        let is_wool = |cell: Cell| name_at(chunks, names, cell).is_some_and(|n| is_wool_block(&n));
         let site = self.dim.circuit.site_mut();
         site.update_comparators(is_solid_opaque, read_analog);
         site.update_extra_plates(feet, &[]);
@@ -116,16 +116,17 @@ impl AuthorityState {
         let Some((_, terrain)) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
-        let chunks = terrain.chunks.clone();
+        // 响铃要独占借用整个状态，先把收到信号的格子叫什么抄出来，不复制整份地形。
         let names = self.catalog.block_names.clone();
+        let named: Vec<(Change, String)> = signals
+            .iter()
+            .filter_map(|c| Some((*c, name_at(&terrain.chunks, &names, c.cell)?)))
+            .collect();
         let mut edits: Vec<(BlockPos, BlockId)> = Vec::new();
         let mut vibrations: Vec<(Cell, u8)> = Vec::new();
 
-        for change in signals {
+        for (change, name) in named {
             let cell = change.cell;
-            let Some(name) = name_at(&chunks, &names, cell) else {
-                continue;
-            };
             let pos = BlockPos::new(cell[0], cell[1], cell[2]);
             let want_open = change.new > 0;
             match name.as_str() {
@@ -167,8 +168,13 @@ impl AuthorityState {
             let _ = self.land_block_edits(edits);
         }
         if !vibrations.is_empty() {
-            let is_wool =
-                |cell: Cell| name_at(&chunks, &names, cell).is_some_and(|n| is_wool_block(&n));
+            let Some((_, terrain)) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            else {
+                return Ok(());
+            };
+            let is_wool = |cell: Cell| {
+                name_at(&terrain.chunks, &names, cell).is_some_and(|n| is_wool_block(&n))
+            };
             let site = self.dim.circuit.site_mut();
             for (cell, freq) in vibrations {
                 site.emit_vibration(cell, freq, is_wool);

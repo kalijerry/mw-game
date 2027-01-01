@@ -52,7 +52,7 @@ impl Shade {
         });
         let values = device.create_buffer(&BufferDescriptor {
             label: Some("vignette"),
-            size: 32,
+            size: 64,
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -79,7 +79,24 @@ impl Shade {
         strength: f32,
     ) {
         // 布局同 `post.wgsl` 的 `Look`，这里只有暗角一项有用。
-        let values = [0., 0., 0., 0., 1., strength.clamp(0., 1.), 0., 0f32];
+        let values = [
+            0.,
+            0.,
+            0.,
+            0.,
+            1.,
+            strength.clamp(0., 1.),
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0f32,
+        ];
         queue.write_buffer(&self.values, 0, bytemuck::cast_slice(&values));
         fill(encoder, &self.pipeline, &self.group, to, LoadOp::Load);
     }

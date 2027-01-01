@@ -16,6 +16,7 @@ fn map_tier(tier: mw_graphics::voxel::pack::Tier) -> MetalTier {
         mw_graphics::voxel::pack::Tier::Medium => MetalTier::Medium,
         mw_graphics::voxel::pack::Tier::High => MetalTier::High,
         mw_graphics::voxel::pack::Tier::Top => MetalTier::Top,
+        mw_graphics::voxel::pack::Tier::Cinema => MetalTier::Cinema,
     }
 }
 

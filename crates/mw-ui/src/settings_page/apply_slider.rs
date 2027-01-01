@@ -57,7 +57,7 @@ impl SettingsPage {
                         self.drag_to(&g, &entries, y, t);
                     }
                 } else if let Some(k) = self.picture.drag {
-                    return self.drag_knob(&g, k, x, s);
+                    return self.drag_knob(&g, k, (x, y), s);
                 } else if let Some(f) = self.dragging {
                     self.apply_slider(&g, f, x, s);
                     return Outcome::Changed;

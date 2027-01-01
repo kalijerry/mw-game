@@ -17,11 +17,20 @@ pub enum ShaderTier {
     High,
     /// 画质优先。没有多重采样，锯齿交给时域抗锯齿。
     Top,
+    /// 影视拍摄：独立于五档日常基准，承接新增电影级效果。
+    Cinema,
 }
 
 impl ShaderTier {
     /// 设置页里从左到右的顺序。
-    pub const ALL: [Self; 5] = [Self::Basic, Self::Low, Self::Medium, Self::High, Self::Top];
+    pub const ALL: [Self; 6] = [
+        Self::Basic,
+        Self::Low,
+        Self::Medium,
+        Self::High,
+        Self::Top,
+        Self::Cinema,
+    ];
 
     /// 界面标签键。
     pub fn label_key(self) -> &'static str {
@@ -31,6 +40,7 @@ impl ShaderTier {
             Self::Medium => "settings.val.shaders_medium",
             Self::High => "settings.val.shaders_high",
             Self::Top => "settings.val.shaders_top",
+            Self::Cinema => "settings.val.shaders_cinema",
         }
     }
 
@@ -58,6 +68,7 @@ impl From<String> for ShaderTier {
             "medium" => Self::Medium,
             "high" => Self::High,
             "top" => Self::Top,
+            "cinema" => Self::Cinema,
             _ => Self::Basic,
         }
     }
@@ -93,6 +104,8 @@ mod tests {
         assert_eq!(s.shaders, ShaderTier::High);
         let s = Settings::from_json(r#"{"shaders": "top"}"#).unwrap();
         assert_eq!(s.shaders, ShaderTier::Top);
+        let s = Settings::from_json(r#"{"shaders": "cinema"}"#).unwrap();
+        assert_eq!(s.shaders, ShaderTier::Cinema);
         let s = Settings::from_json(r#"{"shaders": "later", "fov": 90}"#).unwrap();
         assert_eq!((s.shaders, s.fov), (ShaderTier::Basic, 90.));
     }

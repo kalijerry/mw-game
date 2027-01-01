@@ -60,13 +60,14 @@ pub(super) fn open_main_wildlife_carts(
 pub(super) fn attach_and_recover(
     state: &mut AuthorityState,
     dimensions: &[mw_worldgen::dimension::DimensionDef],
-    save_dir: &std::path::Path,
+    store: &mut mw_save::DirStore,
+    meta: &WorldMeta,
     host: dim_build::Host<'_>,
     (applied_upto, replay_before): (u64, u64),
 ) -> Result<BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>> {
-    state.story.quest.build(save_dir);
-    state.route.maker = Some(dim_new::Maker::new(save_dir, &host));
-    let handles = dim_build::attach(state, dimensions, save_dir, host)?;
+    state.story.quest.build(store.dir());
+    state.route.maker = Some(dim_new::Maker::new(store.dir(), &host));
+    let handles = dim_build::attach(state, dimensions, store, meta, host)?;
     // 先重放交接日志，再开放入场。
     let replay_start = std::time::Instant::now();
     let replayed =
@@ -88,6 +89,7 @@ pub(super) fn attach_and_recover(
     state.enable_loose_bodies()?;
     let gamerules = state.server.srv_world.gamerules;
     state.wildlife.apply_gamerules(&gamerules)?;
+    state.set_random_tick_speed(gamerules.random_tick_speed);
     super::bonus_chest::ensure_bonus_chest(state)?;
     for dim in state.extra_dims() {
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;

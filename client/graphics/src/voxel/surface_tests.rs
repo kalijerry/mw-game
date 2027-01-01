@@ -240,16 +240,33 @@ fn a_metal_or_cutout_boundary_is_not_a_polished_ridge() {
 
 #[test]
 fn steep_ridges_are_bounded_and_skip_wettable_or_clear_surfaces() {
-    let rough = |soaks, medium| {
+    let rough = |soaks, inside| {
         let map = four(|_, y| [255, 0, 0, if y.is_multiple_of(2) { 1 } else { 255 }]);
-        let mut surface = Surface::new(Some(map), 1, 1, Glow { soaks, ..OPAQUE });
-        surface.medium = medium;
+        let surface = Surface::new(
+            Some(map),
+            1,
+            1,
+            Glow {
+                soaks,
+                inside,
+                ..OPAQUE
+            },
+        );
         mips(&surface, &[255; 16], 4).material[1][0]
     };
     // 即使相邻高度差接近整张图的范围，也只补到 0.01 的四次方根。
-    assert_eq!(rough(Soaks::No, 0), 81);
-    assert_eq!(rough(Soaks::Turf, 0), 0);
-    assert_eq!(rough(Soaks::No, 1), 0);
+    assert_eq!(rough(Soaks::No, None), 81);
+    assert_eq!(rough(Soaks::Turf, None), 0);
+    assert_eq!(
+        rough(
+            Soaks::No,
+            Some(mw_scene::voxel::glow::Inside {
+                tint: [255; 3],
+                cloudy: 0
+            })
+        ),
+        0
+    );
 }
 
 #[test]

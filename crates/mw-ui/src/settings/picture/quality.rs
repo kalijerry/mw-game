@@ -16,6 +16,8 @@ pub enum QualityItem {
     Water,
     /// 材质细节。
     MaterialDetail,
+    /// 体素网格范围和远距遮挡。
+    VoxelRange,
     /// 体素反射。
     VoxelReflection,
     /// 灯光遮挡。
@@ -30,11 +32,12 @@ pub enum QualityItem {
 
 impl QualityItem {
     /// 设置页里的顺序。
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Shadows,
         Self::CloudsFog,
         Self::Water,
         Self::MaterialDetail,
+        Self::VoxelRange,
         Self::VoxelReflection,
         Self::LampShadows,
         Self::IndirectLight,
@@ -57,6 +60,8 @@ pub enum QualityLevel {
     High,
     /// 最高。
     Top,
+    /// 影视。
+    Cinema,
 }
 
 /// 单项覆盖，只记和预设不同的项。
@@ -72,11 +77,13 @@ pub fn preset_level(tier: ShaderTier, item: QualityItem) -> QualityLevel {
         ShaderTier::Medium => L::Medium,
         ShaderTier::High => L::High,
         ShaderTier::Top => L::Top,
+        ShaderTier::Cinema => L::Cinema,
     };
     match item {
         I::Shadows | I::CloudsFog | I::Water | I::MaterialDetail => same,
+        I::VoxelRange if same == L::Cinema => L::Cinema,
         I::VoxelReflection | I::LampShadows | I::IndirectLight if same >= L::High => same,
-        I::HandLight | I::ActorShadows if same == L::Top => same,
+        I::HandLight | I::ActorShadows if same >= L::Top => L::Top,
         _ => L::Off,
     }
 }

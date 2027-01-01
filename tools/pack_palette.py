@@ -19,7 +19,7 @@ RAMPS = {
     "basalt": ramp("#252427", "#333236", "#444246", "#57575e", "#6d6d75"),
     "soil": ramp("#35272a", "#4c372f", "#664a39", "#826149", "#9d7b5c"),
     "leaf": ramp("#2a3f36", "#3b5b3c", "#52793f", "#72973f", "#99b552"),
-    "herb": ramp("#2f3a26", "#46542f", "#606f36", "#80893f", "#a8a852"),  # wild plants: quieter than "leaf", close to the turf
+    "herb": ramp("#4c5636", "#637045", "#7a8b54", "#92a566", "#aab97e"),  # wild plants: gray-green, close to the turf
     "gray_tint": ramp("#6a6a6a", "#8a8a8a", "#a8a8a8", "#c4c4c4", "#e0e0e0"),
     "sand": ramp("#8c7458", "#a98e66", "#c5a974", "#dcc386", "#ecd9a0"),
     "snow": ramp("#9aa7c8", "#b5c2de", "#cfd9ec", "#e6edf8", "#f8fbff"),

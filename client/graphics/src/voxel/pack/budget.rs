@@ -10,7 +10,7 @@ pub(super) fn source(tier: Tier, source: &str) -> String {
 }
 
 fn select_source(tier: Tier, source: &str, setting: Option<&OsStr>) -> String {
-    if tier == Tier::Top && setting.is_none_or(|value| value == "1") {
+    if matches!(tier, Tier::Top | Tier::Cinema) && setting.is_none_or(|value| value == "1") {
         return source.replacen(DISABLED, ENABLED, 1);
     }
     source.to_owned()

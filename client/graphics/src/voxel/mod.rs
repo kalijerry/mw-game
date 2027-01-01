@@ -15,6 +15,7 @@ mod breach;
 mod chunk_store;
 mod chunk_table;
 mod clear;
+pub use clear::optics::GlassOptics;
 mod clouds;
 pub mod compose;
 mod crack;
@@ -43,6 +44,7 @@ pub mod layers;
 pub mod lighting;
 mod lite_light;
 mod lite_water;
+pub mod materials;
 mod mirror;
 pub(crate) mod monitor;
 mod motion;
@@ -65,6 +67,7 @@ mod plume;
 mod quads;
 mod rain;
 mod range_alloc;
+mod ray_lamps;
 mod rebase;
 mod reflection_history;
 pub mod scene_quality;
@@ -76,6 +79,7 @@ mod shadow_cache;
 #[cfg(test)]
 mod shadow_cache_tests;
 mod shadow_layer;
+pub mod sky_astro;
 mod sky_probe;
 mod spaces;
 mod stained;
@@ -88,6 +92,7 @@ mod swap;
 pub mod textures;
 mod water;
 
+pub use clouds::WeatherClouds;
 pub(crate) use pipelines::origin_layout;
 pub use spaces::ShadowPace;
 pub use stats::VoxelStats;
@@ -131,6 +136,8 @@ struct Globals {
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
     cabin_half: [f32; 4],
+    physical: [f32; 4],
+    rain_surface: [f32; 4],
 }
 
 pub struct VoxelRenderer {
@@ -146,6 +153,7 @@ pub struct VoxelRenderer {
     globals: Buffer,
     /// 这一帧写进 `globals` 的内容。
     globals_now: Globals,
+    material_state: materials::State,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,
     /// 最高档的天空和主光，第 0 组的其余几项。
@@ -159,6 +167,8 @@ pub struct VoxelRenderer {
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
     clear_failed: bool,
+    glass: GlassOptics,
+    glass_sent: [f32; 4],
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
@@ -192,6 +202,8 @@ pub struct VoxelRenderer {
     shadow_on: bool,
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
     pub hand_lamp: [f64; 4],
+    /// 圆偏振镜参数：`0.0` 为关闭，`1.0..=2.0` 为 `1.0 + sin²(θ)`，经 `g.horizon.w` 传给水与湿地着色器。
+    polarizer: f32,
     local_lights: Vec<lighting::LocalLight>,
     held_lights: Vec<lighting::LocalLight>,
     moving_lights: Vec<lighting::LocalLight>,

@@ -72,13 +72,36 @@ fn base() -> Settings {
 fn defaults_leave_the_picture_as_it_was() {
     let s = base();
     assert!(request(&s, Tier::High, false).is_none());
-    let plain = lens_settings(&s.shown_lens(), false);
+    let plain = lens_settings(
+        &s.shown_lens(),
+        &s.camera,
+        &s.shown_optics(),
+        &s.look,
+        false,
+    );
     assert_eq!(plain, lens::LensSettings::default());
     let mut blurred = base();
     blurred.depth_blur = true;
     let shown = blurred.shown_lens();
-    assert_eq!(lens_settings(&shown, false), lens::LensSettings::default());
-    let film = lens_settings(&shown, true).basic.depth_of_field;
+    assert_eq!(
+        lens_settings(
+            &shown,
+            &blurred.camera,
+            &blurred.shown_optics(),
+            &blurred.look,
+            false
+        ),
+        lens::LensSettings::default()
+    );
+    let film = lens_settings(
+        &shown,
+        &blurred.camera,
+        &blurred.shown_optics(),
+        &blurred.look,
+        true,
+    )
+    .basic
+    .depth_of_field;
     assert_eq!(film, DepthBlur::Background);
 }
 
@@ -90,7 +113,7 @@ fn command_line_tiers_and_comfort_mode_come_first() {
     s.depth_blur = true;
     s.lens.flare = 1.;
     s.accessibility.comfort = true;
-    let made = lens_settings(&s.shown_lens(), true);
+    let made = lens_settings(&s.shown_lens(), &s.camera, &s.shown_optics(), &s.look, true);
     assert_eq!(made.basic.depth_of_field, DepthBlur::Off);
     assert!(!made.optics.any());
 }

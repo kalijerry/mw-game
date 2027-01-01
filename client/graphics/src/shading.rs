@@ -136,6 +136,7 @@ impl Renderer {
         v.rebase(self.origin);
         v.set_air_model(&s.device, self.air_model);
         v.set_layered_sky(self.layered_sky);
+        v.set_polarizer(self.lens.settings.basic.camera.cpl_uniform());
         self.voxel = Some(*v);
         self.voxel_source = source;
         self.begin_voxel_world();
@@ -159,6 +160,7 @@ impl Renderer {
 
     /// 新装和复用渲染器都要清掉上一世界的历史。只重建超分管线时保留曝光和焦点。
     fn begin_voxel_world(&mut self) {
+        self.lens.tape.restart();
         // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;
         self.stage.restart();

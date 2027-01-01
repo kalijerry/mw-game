@@ -2,11 +2,12 @@
 // 第 2 组另外用到 behind_color、behind_depth 和 wave_sampler，与水面同号，绑的是自己的那份。
 struct Media {
     liquids: vec4<u32>,          // 哪些贴图层是液体
-    items: array<vec4<f32>, 16>, // 每格吸收多少（红绿蓝）、散射多少；第 0 项是薄片，不用
+    optics: vec4<f32>,          // 折射模式、反射率、玻璃和冰的聚光强度
+    items: array<vec4<f32>>, // 按分页层号取吸收系数和散射，负散射表示没有介质
 }
 // 红是最近的冰背面、绿是最近的水面，沿视线方向的格数；没有就是一个很大的数。
 @group(2) @binding(12) var marks: texture_2d<f32>;
-@group(2) @binding(13) var<uniform> media: Media;
+@group(2) @binding(13) var<storage, read> media: Media;
 
 struct Thick {
     @builtin(position) clip: vec4<f32>,
@@ -48,10 +49,10 @@ fn thick_of(i: In, inst: u32) -> Thick {
     return o;
 }
 
-// 介质编号，0 是没有厚度的薄片。
-fn medium_of(tile: u32) -> u32 {
-    let packed = u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5);
-    return select(0u, packed >> 4u, (packed & 8u) != 0u);
+// 与材质图同一层号。图集及末尾没有介质的层都按薄片处理。
+fn medium_of(tile: u32) -> vec4<f32> {
+    if tile >= arrayLength(&media.items) { return vec4(0., 0., 0., -1.); }
+    return media.items[tile];
 }
 
 @fragment fn marks_fs(i: Thick, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
@@ -63,7 +64,7 @@ fn medium_of(tile: u32) -> u32 {
     // 加载范围之外的海不是网格，要等水面通道才补上，这里先认出它的记号（见 water_far.wgsl），冰留到它后面画。
     let at = vec2<i32>(i.clip.xy);
     let sea = select(60000., ahead_of(textureLoad(behind_depth, at, 0)), textureLoad(behind_color, at, 0).a < -0.5);
-    if front || medium_of(i.tile) == 0u {
+    if front || medium_of(i.tile).w < 0. {
         if sea > 50000. { discard; }
         return vec4(60000., sea, 0., 0.);
     }

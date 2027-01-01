@@ -13,12 +13,6 @@ impl TitleScene {
         })
     }
 
-    /// 重新列出世界。
-    pub(super) fn refresh_worlds(&mut self) {
-        let worlds = storage::world_entries();
-        self.title.set_worlds(worlds);
-    }
-
     pub(super) fn manage_world(&mut self, action: TitleAction) {
         if let TitleAction::OpenTrial { id } = action {
             self.push_toast(
@@ -150,12 +144,10 @@ impl TitleScene {
                 }),
             _ => return,
         };
-        self.refresh_worlds();
+        let select = res.as_ref().ok().and_then(|(_, slug)| slug.clone());
+        self.worlds = super::worlds::Scan::start(&mut self.title, select);
         match res {
-            Ok((msg, select)) => {
-                if let Some(s) = select {
-                    self.title.set_selected_world(&s);
-                }
+            Ok((msg, _)) => {
                 self.title.set_status(Some(msg.clone()));
                 self.push_toast(msg, mw_ui::NoticeLevel::Success);
             }

@@ -77,6 +77,14 @@ pub trait MachineModel {
     fn ghost(&self, _slot: usize) -> Option<ItemId> {
         None
     }
+    /// 这一格是否已禁用（例如自动合成器中锁闭的空槽位）。
+    fn slot_disabled(&self, _slot: usize) -> bool {
+        false
+    }
+    /// 空手右键点击空机器格时尝试切换禁用状态；返回 `true` 表示设备已接管本次点击。
+    fn toggle_slot_disabled(&mut self, _slot: usize) -> bool {
+        false
+    }
     /// 配方按钮旁的小按钮（最多三个）的文字。
     fn buttons(&self) -> Vec<String> {
         Vec::new()

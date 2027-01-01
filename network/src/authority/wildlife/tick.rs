@@ -108,6 +108,9 @@ impl Wildlife {
                 self.loaded.contains(&pos) && grants.subscription(player, pos).is_some()
             }));
         }
+        if query.body == b"E" {
+            return self.encode_ecology_meta(player, grants);
+        }
         self.streams.reply(player, &query.body, |pos| {
             grants
                 .subscription(player, pos)

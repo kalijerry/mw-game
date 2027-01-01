@@ -1,7 +1,10 @@
 //! 纯底座生物繁殖配对、幼体成长/停长金花、命名牌与拴绳状态维护。
 
-use super::super::base_ecology::{passive_animal_spec, BreedPairState};
-use super::rules::{dist_sq_mm, BREED_RADIUS_MM, LOVE_WINDOW_MS, MAX_NAME_TAG_CHARS};
+use super::super::base_ecology::{mix64, passive_animal_spec, BreedPairState};
+use super::rules::{
+    dist_sq_mm, egg_lay_interval_ms, spawn_wool_color, BREED_RADIUS_MM, LOVE_WINDOW_MS,
+    MAX_NAME_TAG_CHARS,
+};
 use super::{BreedResult, EcologyHost, LeashTarget};
 use mw_coord::Coord;
 
@@ -105,8 +108,82 @@ impl EcologyHost {
         true
     }
 
+    /// 按种类初始化自然生成动物的毛色与下蛋计时（确保确定性且可持久化）。
+    pub(in crate::authority) fn init_spawned(
+        &mut self,
+        id: u64,
+        kind: &str,
+        seed: u64,
+        now_ms: u64,
+    ) {
+        if kind == "base:meadow_sheep" {
+            let color = spawn_wool_color(seed, id);
+            if let Some(rec) = self.records.get_mut(&id) {
+                rec.wool_color = color;
+                self.rev = self.rev.wrapping_add(1);
+            }
+        } else if kind == "base:farm_fowl" {
+            let seq = self.egg_seq;
+            self.egg_seq = seq.wrapping_add(1);
+            let wait = egg_lay_interval_ms(seed, id, seq);
+            if let Some(rec) = self.records.get_mut(&id) {
+                rec.next_egg_ms = Some(now_ms.saturating_add(wait));
+                self.rev = self.rev.wrapping_add(1);
+            }
+        }
+    }
+
+    /// 设定绵羊毛色（限定 0..=15），用于繁殖继承或染色。
+    pub(in crate::authority) fn set_wool_color(&mut self, id: u64, color: u8) -> bool {
+        let Some(rec) = self.records.get_mut(&id) else {
+            return false;
+        };
+        let next = color % 16;
+        if rec.wool_color == next {
+            return false;
+        }
+        rec.wool_color = next;
+        self.rev = self.rev.wrapping_add(1);
+        true
+    }
+
+    /// 从双亲确定性推导幼体毛色（优先按种子奇偶在父母毛色间选择）。
+    pub(in crate::authority) fn inherit_wool_color(
+        &self,
+        seed: u64,
+        child_id: u64,
+        parent_a: u64,
+        parent_b: u64,
+    ) -> u8 {
+        let ca = self.records.get(&parent_a).map_or(0, |r| r.wool_color);
+        let cb = self.records.get(&parent_b).map_or(ca, |r| r.wool_color);
+        if mix64(seed ^ child_id) & 1 == 0 {
+            ca
+        } else {
+            cb
+        }
+    }
+
+    /// 解开绑在指定栅栏坐标上的全部生物，返回被解开的生物编号列表。
+    pub(in crate::authority) fn untie_fence(
+        &mut self,
+        fence: [Coord; 3],
+        new_target: Option<LeashTarget>,
+    ) -> Vec<u64> {
+        let mut changed = Vec::new();
+        for (&id, rec) in &mut self.records {
+            if rec.leash == Some(LeashTarget::Fence(fence)) {
+                rec.leash = new_target;
+                changed.push(id);
+            }
+        }
+        if !changed.is_empty() {
+            self.rev = self.rev.wrapping_add(1);
+        }
+        changed
+    }
+
     /// 把指定玩家手持牵引的全部生物拴系到栅栏坐标，返回转移数量。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn tie_leashed_to_fence(
         &mut self,
         holder: u64,

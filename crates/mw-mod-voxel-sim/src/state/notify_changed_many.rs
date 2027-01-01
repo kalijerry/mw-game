@@ -1,6 +1,7 @@
 //! 从 `state` 拆出：`notify_changed_many`、`notify_chunk`、`forget_chunks` 等。
 
 use super::*;
+use std::collections::BTreeSet;
 
 impl PhysicsState {
     /// 宿主一次改了许多格：排队结果与逐格调用 [`Self::notify_changed`] 相同，
@@ -19,11 +20,12 @@ impl PhysicsState {
 
     /// 区块卸载：丢弃其中的待查项。
     pub fn forget_chunks(&mut self, chunks: &[Pos]) {
+        let chunks: BTreeSet<Pos> = chunks.iter().copied().collect();
         let inside = |p: Pos| chunks.contains(&p.map(|c| c.div_euclid(coord(CHUNK_SIZE))));
         self.fluid.due.retain(|(_, p)| !inside(*p));
         self.flood.retain(|p| !inside(p));
-        self.fall.gravity.forget(chunks);
-        self.fall.support.forget(chunks);
+        self.fall.gravity.forget(&chunks);
+        self.fall.support.forget(&chunks);
         self.fall
             .handed
             .retain(|k| !inside(crate::fall::pos_of(*k)));

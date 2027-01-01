@@ -9,14 +9,6 @@ struct Saved {
 @group(0) @binding(3) var<storage, read_write> past: array<Saved>;
 @group(0) @binding(4) var result: texture_storage_2d<rgba16float, write>;
 
-fn gather(pos: vec2u) -> Input {
-    let a = textureLoad(features, pos, 0, 0);
-    let b = textureLoad(features, pos, 1, 0);
-    let c = textureLoad(features, pos, 2, 0);
-    return Input(unpack4(a.xy), unpack4(a.zw), unpack4(b.xy), unpack4(b.zw),
-                 unpack4(c.xy), unpack4(c.zw));
-}
-
 fn previous(i: u32) -> Previous {
     let old = past[i];
     let x = unpack2x16float(old.bc);

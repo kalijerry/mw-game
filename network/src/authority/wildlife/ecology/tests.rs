@@ -30,7 +30,9 @@ fn specs_cover_all_roles_and_lookups() {
     assert!(NIGHT_MOBS
         .iter()
         .all(|m| m.max_hp > 0 && !m.drops.is_empty()));
-    assert_eq!(PASSIVE_ANIMALS.len(), 3);
+    assert_eq!(PASSIVE_ANIMALS.len(), 4);
+    let cow = passive_animal_spec("base:meadow_cow").unwrap();
+    assert!(accepts_base_breed_item(cow, "produce_wheat"));
     let sheep = passive_animal_spec("base:meadow_sheep").unwrap();
     assert!(accepts_breed_item(sheep, "base:wheat_bundle"));
     assert!(!accepts_breed_item(sheep, "base:grain_seed"));

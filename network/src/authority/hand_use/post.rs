@@ -25,6 +25,14 @@ pub(in crate::authority) enum PostUse {
         player: PlayerId,
         note: String,
     },
+    /// 雪球/鸡蛋投掷消耗提交后落地击退与鸡蛋孵化。
+    Throw {
+        player: PlayerId,
+        kind: crate::authority::wildlife::ecology::ThrownKind,
+        impact: [Coord; 3],
+        hit_actor: Option<u64>,
+        dir: [f64; 3],
+    },
 }
 
 impl PostUse {
@@ -51,6 +59,15 @@ impl PostUse {
                 st.tools.cauldrons.cauldrons.insert((dim, pos), cauldron);
                 let _ = st.online.chat.tell(player, note);
             }
+            Self::Throw {
+                player,
+                kind,
+                impact,
+                hit_actor,
+                dir,
+            } => crate::authority::wildlife::ecology::apply_throw(
+                st, player, kind, impact, hit_actor, dir,
+            ),
         }
     }
 }

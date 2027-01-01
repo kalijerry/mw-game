@@ -32,9 +32,9 @@ fn make_save(dir: &Path) -> Result<Registry> {
     chunk.set(LocalPos::new(0, 0, 0), STONE);
     // 玩家出生点在 (0.5, y, 0.5)，y ∈ {0.0, 1.0}，眼高 1.62：
     // - [5, 3, 0] 最近点距眼位 <= 4.71 <= 5.0，方块中心距眼位 >= 5.014 > 5.0。
-    // - [6, 2, 0] 最近点 X 分量至少 5.5 > 5.0，应当被拒绝。
+    // - [7, 2, 0] 最近点 X 分量至少 6.5 > 6.0（5 格加位置晚到的余量），应当被拒绝。
     chunk.set(LocalPos::new(5, 3, 0), STONE);
-    chunk.set(LocalPos::new(6, 2, 0), STONE);
+    chunk.set(LocalPos::new(7, 2, 0), STONE);
     store.begin_batch();
     store.put(POS, &chunk);
     store.flush()?;
@@ -72,7 +72,7 @@ async fn server_breaks_extreme_reach_block_and_rejects_beyond_nearest_point() ->
         .await?;
     assert_eq!(view.scene().chunk.get(LocalPos::new(5, 3, 0)), AIR);
 
-    let far = dig([6, 2, 0]);
+    let far = dig([7, 2, 0]);
     assert!(client
         .submit_command(Mode::Tcp, OpId(2), &far)
         .await
@@ -87,7 +87,7 @@ async fn server_breaks_extreme_reach_block_and_rejects_beyond_nearest_point() ->
     let (_, _, view) = client
         .fetch_scene(Mode::Tcp, OpId(11), POS, None, &blocks, None)
         .await?;
-    assert_eq!(view.scene().chunk.get(LocalPos::new(6, 2, 0)), STONE);
+    assert_eq!(view.scene().chunk.get(LocalPos::new(7, 2, 0)), STONE);
 
     task.abort();
     Ok(())
