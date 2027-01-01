@@ -25,11 +25,11 @@ class RoadItems(ItemsView):
 
 
 class Roads(MutableMapping):
-    def __init__(self, bounds):
+    def __init__(self, bounds, cells=None):
         self.bounds = bounds
         self.x, self.z, xmax, zmax = bounds
         self.width = xmax - self.x
-        self.cells = np.zeros((zmax - self.z, self.width), dtype='B')
+        self.cells = (np.zeros((zmax - self.z, self.width), dtype='B') if cells is None else cells)
         self._flat = memoryview(self.cells.reshape(-1))
 
     def get(self, key, default=None):
@@ -78,10 +78,12 @@ class Roads(MutableMapping):
             for x, code in zip(xs.tolist(), kinds[xs].tolist()):
                 yield (x + self.x, z), NAMES[code]
 
-    def walk_lamp_sites(self):
-        for z, row in enumerate(self.cells, self.z):
-            x0 = self.x + (-self.x - z * 613 * LAMP_X_FACTOR) % LAMP_PERIOD
-            sites = row[x0 - self.x::LAMP_PERIOD] & KIND == CODES['walk']
+    def walk_lamp_sites(self, bounds=None):
+        left, front, right, back = self.bounds if bounds is None else bounds
+        for z in range(front, back):
+            row = self.cells[z - self.z]
+            x0 = left + (-left - z * 613 * LAMP_X_FACTOR) % LAMP_PERIOD
+            sites = row[x0 - self.x:right - self.x:LAMP_PERIOD] & KIND == CODES['walk']
             for index in sites.nonzero()[0].tolist():
                 yield x0 + index * LAMP_PERIOD, z
 
@@ -164,8 +166,8 @@ def road_shapes(rows, river):
         yield line.buffer(6), 'rail', False
 
 
-def cover(data, selection, bounds):
-    roads = Roads(bounds)
+def cover(data, selection, bounds, *, cells=None):
+    roads = Roads(bounds, cells)
     x0, z0 = roads.x, roads.z
     river = False
     for area in data['water']:
