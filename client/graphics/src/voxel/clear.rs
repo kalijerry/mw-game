@@ -15,6 +15,7 @@ use wgpu::*;
 mod draw_clear;
 pub(super) mod media;
 mod nearest;
+pub(super) mod optics;
 pub(super) mod pipelines;
 mod soften;
 
@@ -96,7 +97,7 @@ impl VoxelRenderer {
         clear.beyond_hidden = clear.beyond.begin_frame(device);
         let table = media::Table {
             liquids: self.water.liquids.0,
-            items: self.surfaces.media(),
+            items: self.optical_media(),
         };
         self.queue.write_buffer(&clear.table, 0, bytes_of(&table));
         let missing = self.spaces.all.iter().filter(|(_, s)| s.clear.is_none());

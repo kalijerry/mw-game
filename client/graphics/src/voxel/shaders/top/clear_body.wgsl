@@ -65,7 +65,7 @@ fn through_ice(i: Thick, leave: vec3<f32>, on_far: f32, dir: vec3<f32>, blur: f3
     return textureSampleLevel(behind_color, wave_sampler, uv, log2(max(blur * size.x, 1.))).rgb;
 }
 
-fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: vec4<f32>, y: vec4<f32>) -> Slab {
+fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, nearest: bool, x: vec4<f32>, y: vec4<f32>) -> Slab {
     let first_exit = mark.x;
     let far = length(i.near);
     let dir = i.near / far;
@@ -90,7 +90,12 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     let straight = max(leave_at - ahead, 0.) * stretch;
     // 光进了冰走得更陡，斜着看时路程比直线短。
     let bent = refract(dir, n, INTO_ICE);
-    let path = straight * c / max(-dot(bent, i.normal), 0.1);
+    let full = nearest && media.items[0].x > 1.5 && far < 80.;
+    var exit_ray = ExitRay(straight * c / max(-dot(bent, i.normal), 0.1), dir);
+    if full && first_exit > ahead + 0.003 * ahead && first_exit <= floor_at {
+        exit_ray = solid_exit(i, dir, bent, straight, exit_ray.path, INTO_ICE);
+    }
+    let path = exit_ray.path;
 
     let soak = medium.rgb;
     let cloud = medium.a;
@@ -175,7 +180,12 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     left *= 1. - back;
     let beyond = max(floor_at - leave_at, 0.) * stretch;
     let blur = min(cloud * path, 1.5) * 0.025 * min(path + beyond, 6.) / max(ahead, 0.5);
-    let moved = through_ice(i, i.near + bent * path, min(beyond, 400.), dir, blur, smoothstep(0.05, 0.4, c));
+    var moved: vec3<f32>;
+    if full {
+        moved = solid_view(i, i.near + bent * path, exit_ray.dir, floor_at, blur, smoothstep(0.05, 0.4, c));
+    } else {
+        moved = through_ice(i, i.near + bent * path, min(beyond, 400.), dir, blur, smoothstep(0.05, 0.4, c));
+    }
     let old = textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb;
     var add = echoed + left * max(moved - old, vec3(0.));
     left *= min(moved / max(old, vec3(1e-4)), vec3(1.));

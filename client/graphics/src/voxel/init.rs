@@ -78,6 +78,7 @@ impl VoxelRenderer {
             lite_water: Default::default(),
             clear: None,
             clear_failed: false,
+            glass: Default::default(),
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,

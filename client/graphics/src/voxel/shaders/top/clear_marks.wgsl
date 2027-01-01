@@ -2,7 +2,7 @@
 // 第 2 组另外用到 behind_color、behind_depth 和 wave_sampler，与水面同号，绑的是自己的那份。
 struct Media {
     liquids: vec4<u32>,          // 哪些贴图层是液体
-    items: array<vec4<f32>, 16>, // 每格吸收多少（红绿蓝）、散射多少；第 0 项是薄片，不用
+    items: array<vec4<f32>, 16>, // 每格吸收多少（红绿蓝）、散射多少；第 0 项存模式、反射率和两种聚光强度
 }
 // 红是最近的冰背面、绿是最近的水面，沿视线方向的格数；没有就是一个很大的数。
 @group(2) @binding(12) var marks: texture_2d<f32>;

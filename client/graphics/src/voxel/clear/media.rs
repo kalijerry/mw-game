@@ -13,7 +13,7 @@ const LEAST_LEFT: f32 = 0.002;
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Table {
     pub liquids: [u32; 4],
-    /// 每格吸收多少（红绿蓝）和散射多少，第 0 项不用。
+    /// 每格吸收多少（红绿蓝）和散射多少，第 0 项存透明体参数。
     pub items: [[f32; 4]; MOST + 1],
 }
 

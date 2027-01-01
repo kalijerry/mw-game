@@ -19,7 +19,14 @@ fn from_prefs(p: MaterialPrefs) -> Settings {
 
 pub(super) fn sync(gpu: &mut Renderer, prefs: Option<MaterialPrefs>) {
     if let Some((v, _)) = gpu.voxels() {
-        v.set_material_settings(prefs.map(from_prefs).unwrap_or_default());
+        let p = prefs.unwrap_or_default();
+        v.set_material_settings(from_prefs(p));
+        v.set_glass_optics(mw_graphics::voxel::GlassOptics {
+            mode: p.glass_mode,
+            reflection: p.glass_reflection,
+            glass_focus: p.glass_focus,
+            ice_focus: p.ice_focus,
+        });
     }
 }
 

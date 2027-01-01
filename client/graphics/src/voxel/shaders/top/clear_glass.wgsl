@@ -26,7 +26,7 @@ fn lit_clear(i: Thick, world: vec3<f32>, needed: f32) -> Lit {
     return Lit(around, sun);
 }
 
-// 不做折射：平的玻璃看出去几乎不变形，按画面去挪，后面的细框会撕开或变成两条。
+// 远层只吸收。侧面校正只在有可靠背面时用，简化模式走平板解。
 // `nearest`：最靠近眼睛的那块，只有它在画面里找倒影，后面的只映天。
 fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: vec2<f32>, uv_y: vec2<f32>) -> Slab {
     let far = length(i.near);
@@ -42,11 +42,20 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     let leave_at = min(select(ahead + 1., first_exit, first_exit > ahead + 0.003 * ahead), floor_at);
     let straight = max(leave_at - ahead, 0.) * stretch;
     let bent = refract(dir, n, INTO_GLASS);
-    let path = straight * c / max(-dot(bent, n), 0.1);
+    let optics = media.items[0];
+    let full = nearest && optics.x > 1.5 && far < 80.;
+    var exit_ray = ExitRay(straight * c / max(-dot(bent, n), 0.1), dir);
+    if full && first_exit > ahead + 0.003 * ahead && first_exit <= floor_at {
+        exit_ray = solid_exit(i, dir, bent, straight, exit_ray.path, INTO_GLASS);
+    }
+    let path = exit_ray.path;
     let tinted = exp(-soak * GLASS_DEEP * (1. - exp(-max(path, GLASS_LEAST) / GLASS_DEEP)));
 
     let m = 1. - c;
-    let shine = min(GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m, GLASS_VEIL);
+    var shine = min(GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m, GLASS_VEIL);
+    if optics.x > 0. {
+        shine = optics.y + (1. - optics.y) * min(m * m * m * m * m, GLASS_VEIL);
+    }
     let r = reflect(dir, n);
     let open = smoothstep(0.1, 0.8, i.light.x);
     var echo = Echo(vec3(0.), 0., 0., vec3(0.));
@@ -66,5 +75,13 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
     add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
     add += min(light.sun * glare, vec3(20.));
-    return Slab(add, left);
+    let s = Slab(add, left);
+    if !nearest || optics.x < 0.5 || far >= 80. || shine >= 0.995 || path < 0.001 { return s; }
+    let leave = i.near + bent * path;
+    let keep = smoothstep(0.05, 0.4, c) * (1. - smoothstep(45., 80., far));
+    if full {
+        return shifted_slab(i, s, solid_view(i, leave, exit_ray.dir, floor_at, 0., keep));
+    }
+    let beyond = clamp((floor_at - leave_at) * stretch, 0., 400.);
+    return shifted_slab(i, s, through_ice(i, leave, beyond, dir, 0., keep));
 }

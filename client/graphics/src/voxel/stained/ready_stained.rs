@@ -5,8 +5,12 @@ use super::*;
 impl VoxelRenderer {
     /// 近处阴影图要重画时备好图和绑定。范围里第一次有玻璃时才建图，建过就一直留着。
     pub(in super::super) fn ready_stained(&mut self, device: &Device) {
+        if !self.casters[0].dirty {
+            return;
+        }
+        let items = self.optical_media();
         let near = &self.casters[0];
-        let Some(shadow) = self.shadow.as_mut().filter(|_| near.dirty) else {
+        let Some(shadow) = self.shadow.as_mut() else {
             return;
         };
         let still = shadow.still.as_ref().unwrap_or(&shadow.view);
@@ -45,7 +49,7 @@ impl VoxelRenderer {
         ));
         let table = media::Table {
             liquids: self.water.liquids.0,
-            items: self.surfaces.media(),
+            items,
         };
         self.queue.write_buffer(&stained.table, 0, bytes_of(&table));
         if fresh {

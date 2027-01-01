@@ -132,7 +132,11 @@ fn skipping_empty_stretches_and_far_cells_never_changes_the_picture() {
         }
     });
     // 把找倒影整个关掉，画面要变，说明上面真的比到了倒影。
-    let blind = without("if line.lost { return none; }\n    var walk = EchoWalk(0., line.near, false);\n    var k = 1;", "return none;\n    var walk = EchoWalk(0., line.near, false);\n    var k = 1;");
+    // 只改透明块函数内的早退，避免依赖文件换行符，也不禁用水面倒影。
+    let blind = without(
+        "fn clear_echo(start: vec3<f32>, dir: vec3<f32>, steps: i32) -> Echo {",
+        "fn clear_echo(start: vec3<f32>, dir: vec3<f32>, steps: i32) -> Echo { if true { return Echo(vec3(0.), 0., 0., vec3(0.)); }",
+    );
     if let Some(quick) = shot([240, 160], &ShaderPack::builtin_top(), true) {
         assert!(quick != shot([240, 160], &blind, true).unwrap());
     }
