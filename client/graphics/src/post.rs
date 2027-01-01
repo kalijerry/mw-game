@@ -7,6 +7,7 @@ use wgpu::*;
 
 pub(crate) mod blur;
 mod parts;
+pub(crate) mod shutter;
 pub(crate) mod warp;
 pub(crate) use parts::fill;
 use parts::layout;
@@ -44,6 +45,17 @@ pub struct Look {
     pub vignette: f32,
     /// 物理相机曝光三角、测光模式、直方图与滤镜。
     pub camera: crate::camera_opt::CameraExposure,
+}
+
+impl Look {
+    pub(crate) fn glow(strength: f32, enabled: bool) -> f32 {
+        let glow = if strength > 0. {
+            strength
+        } else {
+            f32::from(enabled)
+        };
+        glow * Self::default().bloom
+    }
 }
 
 impl Default for Look {
@@ -85,6 +97,7 @@ pub struct Post {
     adapted: bool,
     /// 这个世界测过光没有，曝光锁定时据此保持原值。
     measured: bool,
+    pub(crate) shutter: shutter::Integration,
     /// 景深，打开时才建。
     pub(crate) blur: Option<blur::Blur>,
     /// 光学镜头畸变/鱼眼/TAA 重建，启用光学镜头时才建。
@@ -181,6 +194,7 @@ impl Post {
             glow: None,
             adapted: false,
             measured: false,
+            shutter: Default::default(),
             blur: None,
             warp: None,
             layout,
@@ -197,6 +211,7 @@ impl Post {
         if self.adapted {
             init_exposure(queue, &self.exposure);
         }
+        self.shutter.reset();
         self.measured = false;
         self.reset();
     }

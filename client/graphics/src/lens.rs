@@ -26,9 +26,19 @@ pub use slots::{LensOutput, LensPass, LensRack, Slot};
 
 use crate::caps::Level;
 
+/// 光照积分方式。两种曝光都使用相机面板指定的快门时间。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Shutter {
+    #[default]
+    Off,
+    Motion,
+    Long,
+}
+
 /// 全部镜头设置。默认值是中性的。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LensSettings {
+    pub shutter: Shutter,
     /// 曝光、光晕、景深和暗角。
     pub basic: Basic,
     /// 眩光、鬼影和光斑这组。
@@ -42,6 +52,7 @@ pub struct LensSettings {
 impl Default for LensSettings {
     fn default() -> Self {
         Self {
+            shutter: Shutter::Off,
             basic: Basic::default(),
             optics: Optics::default(),
             optical: crate::optics::OpticalLens::default(),

@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use wgpu::*;
 
-const KEYS: [&str; 15] = [
+const KEYS: [&str; 21] = [
     "exposure_compensation",
     "glow_strength",
     "depth_of_field",
@@ -19,6 +19,10 @@ const KEYS: [&str; 15] = [
     "blur_amount",
     "vignette",
     "lens_quality",
+    "camera_exposure",
+    "camera_metering",
+    "camera_nd_filter",
+    "camera_cpl_filter",
     "flare",
     "ghosts",
     "light_spots",
@@ -27,6 +31,8 @@ const KEYS: [&str; 15] = [
     "dirt",
     "haze_glare",
     "point_spread",
+    "optical_lens_preset",
+    "optical_warp",
 ];
 
 fn find(all: &[LensReport], key: &str) -> LensReport {

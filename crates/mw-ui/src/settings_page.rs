@@ -23,6 +23,7 @@ mod picture_cells;
 mod picture_cinema;
 mod picture_optics;
 mod picture_run;
+mod picture_shutter;
 mod picture_ui;
 mod picture_values;
 mod preview;
