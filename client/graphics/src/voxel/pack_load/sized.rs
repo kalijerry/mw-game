@@ -13,8 +13,9 @@ pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     };
     // Block textures by plain name, item icons as `item/<name>`.
     let mut textures = pngs_named(&dir.join("textures/block"), "");
-    let surfaces = take_surfaces(&mut textures);
     textures.extend(pngs_named(&dir.join("textures/item"), "item/"));
+    let mut surfaces = take_surfaces(&mut textures);
+    let (normals, masks) = super::super::materials::channels::extract(&mut textures, &mut surfaces);
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
         blocks: if dir.join("blocks.json").is_file() {
@@ -24,6 +25,8 @@ pub fn load_dir(dir: &Path) -> Result<Pack, String> {
         },
         textures,
         surfaces,
+        normals,
+        masks,
         colormaps: pngs_named(&dir.join("colormaps"), ""),
     })
 }
@@ -33,8 +36,13 @@ pub fn load_sized(dir: &Path, size: u32) -> Result<Pack, String> {
     let mut pack = load_dir(dir)?;
     let drawn = dir.join(format!("sizes/{size}/textures"));
     let mut textures = pngs_named(&drawn.join("block"), "");
-    let surfaces = take_surfaces(&mut textures);
     textures.extend(pngs_named(&drawn.join("item"), "item/"));
+    let mut surfaces = take_surfaces(&mut textures);
+    let (normals, masks) = super::super::materials::channels::extract(&mut textures, &mut surfaces);
+    pack.normals.retain(|name, _| !textures.contains_key(name));
+    pack.normals.extend(normals);
+    pack.masks.retain(|name| !textures.contains_key(name));
+    pack.masks.extend(masks);
     // 换了颜色图就不再配原来的材质图。
     pack.surfaces.retain(|name, _| !textures.contains_key(name));
     pack.surfaces.extend(surfaces);

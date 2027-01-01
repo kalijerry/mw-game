@@ -66,6 +66,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     } else {
         s = pane(i, shown, i.normal);
     }
+    if front { s = wet_slab(i, s); }
     // 不能按颜色留光时，最近的一层把后面读出来自己乘，有色玻璃照样染色；再远的几层只按亮度留。 // 单源
     if nearest { s = Slab(s.add + s.left * textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb, vec3(0.)); } // 单源
     // 加载范围的边缘融进天空；后面的东西自己已经融过了。大环比地形融得晚，见 spaces.rs 的 CLEAR。

@@ -113,6 +113,8 @@ pub struct Settings {
     pub optics: OpticalLensPrefs,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     pub look: LookPrefs,
+    /// 物理材质与雨水效果。
+    pub materials: picture::MaterialPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
     pub graphics_backend: GraphicsBackend,
     /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
@@ -241,6 +243,7 @@ impl Default for Settings {
             camera: CameraPrefs::default(),
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
+            materials: Default::default(),
             graphics_backend: GraphicsBackend::Auto,
             active_backend: None,
             backend_override: false,

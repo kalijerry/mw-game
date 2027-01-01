@@ -22,6 +22,7 @@ mod picture_camera;
 mod picture_cells;
 mod picture_cinema;
 mod picture_look;
+mod picture_materials;
 mod picture_optics;
 mod picture_run;
 mod picture_ui;

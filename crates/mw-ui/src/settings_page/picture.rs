@@ -18,6 +18,8 @@ pub enum Sub {
     Camera,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     Look,
+    /// 物理材质与雨水。
+    Materials,
     /// 光学镜头预设、自定义镜组与畸变/鱼眼/TAA 重建。
     Optics,
 }
@@ -35,6 +37,8 @@ pub enum Group {
     Camera,
     /// 全部画面风格项。
     Look,
+    /// 物理材质与雨水。
+    Materials,
     /// 全部光学镜头预设项。
     Optics,
 }
@@ -64,6 +68,8 @@ pub enum Knob {
     Camera(super::picture_camera::CameraKnob),
     /// 画面风格控件。
     Look(super::picture_look::LookKnob),
+    /// 物理材质与雨水。
+    Materials(super::picture_materials::MaterialKnob),
     /// 光学镜头预设控件。
     OpticsLens(super::picture_optics::OpticsKnob),
 }
@@ -200,6 +206,7 @@ pub(super) fn lock_key(state: &PictureState, pic: Pic, s: &Settings) -> Option<&
         Pic::Knob(Knob::Focus | Knob::Blur) if !s.depth_blur => Some("picture.lock.needs_depth"),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::lock_key(c, s),
         Pic::Knob(Knob::Look(l)) => super::picture_look::lock_key(l, s),
+        Pic::Knob(Knob::Materials(l)) => super::picture_materials::lock_key(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::lock_key(o, s),
         Pic::Apply | Pic::Undo if !state.dirty(s) => Some("picture.lock.clean"),
         _ => None,
