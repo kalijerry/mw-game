@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "rain": 95,
+  "snow_line": 430,
+  "vegetation": 80,
+  "palette": "ranges:palettes/chalk"
+}

@@ -4,6 +4,7 @@
 //! 各类别共用 JSON 对象格式检查，配方还校验对宿主物品表的引用。
 
 mod directory;
+mod landscapes;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -16,8 +17,10 @@ use mw_cheats::datapack::{
     CURRENT_PACK_FORMAT,
 };
 use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_worldgen::landscape::Definition;
 use serde_json::{Map, Value};
 
+pub use landscapes::{discover, discover_default};
 pub use mw_cheats::datapack::{DataPackEntry, ResourceCategory};
 
 /// 宿主提供的一份清单及其归属的全部原始资源。
@@ -57,6 +60,7 @@ pub fn check_data_pack_directory(root: &Path, items: &ItemRegistry) -> Result<Re
 pub struct DataPackStore {
     registry: ReloadableRegistry<Map<String, Value>>,
     summaries: BTreeMap<String, PackSummary>,
+    landscapes: Vec<Definition>,
 }
 
 impl Default for DataPackStore {
@@ -64,6 +68,7 @@ impl Default for DataPackStore {
         Self {
             registry: ReloadableRegistry::new(CURRENT_PACK_FORMAT),
             summaries: BTreeMap::new(),
+            landscapes: Vec::new(),
         }
     }
 }
@@ -79,6 +84,12 @@ impl DataPackStore {
     #[must_use]
     pub fn summaries(&self) -> &BTreeMap<String, PackSummary> {
         &self.summaries
+    }
+
+    /// 本代可用于新建世界的完整预设。运行中的世界持有独立的定义副本。
+    #[must_use]
+    pub fn landscapes(&self) -> &[Definition] {
+        &self.landscapes
     }
 
     /// 读取目录中的完整批次并原子替换当前数据。
@@ -114,7 +125,7 @@ impl DataPackStore {
         items: &ItemRegistry,
         sources: &[&Path],
     ) -> Result<(ReloadPlan, ReloadReport)> {
-        let (packs, order) = prepare_batch(batch)?;
+        let (packs, order, deps) = prepare_batch(batch)?;
         let mut tx = ReloadTransaction::plan(
             &self.registry,
             &self.summaries,
@@ -124,6 +135,7 @@ impl DataPackStore {
         )?;
 
         validate_recipes(&packs, items, sources)?;
+        let landscapes = landscapes::compile(&packs, &order, &deps)?;
 
         // 禁用包不进快照，仍需检查其内容，以便检查结果覆盖提交的整批资源。
         for pack in packs.iter().filter(|pack| !pack.manifest.enabled) {
@@ -143,11 +155,12 @@ impl DataPackStore {
             parse_resource(payload)
         })?;
         self.summaries = summaries;
+        self.landscapes = landscapes;
         Ok((plan, report))
     }
 }
 
-fn prepare_batch(batch: &[DataPackInput<'_>]) -> Result<(Vec<DataPack>, PackOrder)> {
+fn prepare_batch(batch: &[DataPackInput<'_>]) -> Result<(Vec<DataPack>, PackOrder, Vec<PackDeps>)> {
     let mut packs = Vec::with_capacity(batch.len());
     let mut deps = Vec::with_capacity(batch.len());
     let mut enabled = BTreeSet::new();
@@ -173,14 +186,23 @@ fn prepare_batch(batch: &[DataPackInput<'_>]) -> Result<(Vec<DataPack>, PackOrde
             pack_id: manifest.id.clone(),
             requires: parsed.requires,
         });
-        packs.push(DataPack {
-            manifest,
-            entries: input.entries.to_vec(),
-        });
+        let mut entries = input.entries.to_vec();
+        for entry in &mut entries {
+            if entry.category == ResourceCategory::WorldgenOverrides {
+                ensure!(
+                    !entry.id.contains(':'),
+                    "{}/worldgen_overrides/{}.json: id 必须是包内相对路径",
+                    manifest.id,
+                    entry.id
+                );
+                entry.id = format!("{}:{}", manifest.id, entry.id);
+            }
+        }
+        packs.push(DataPack { manifest, entries });
     }
 
-    let order = PackOrder::new(resolve_load_order(&deps, &enabled)?);
-    Ok((packs, order))
+    let order = PackOrder::new(resolve_load_order(&deps, &enabled).context("pack.txt id/depends")?);
+    Ok((packs, order, deps))
 }
 
 fn validate_recipes(packs: &[DataPack], items: &ItemRegistry, sources: &[&Path]) -> Result<()> {

@@ -147,7 +147,7 @@ python3 -B -m unittest discover -s tools
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
 | `mw-gridstore` | `mw-coord` |
-| `mw-worldgen` | `mw-world`、`mw-fluidfield` |
+| `mw-worldgen` | `mw-world`、`mw-fluidfield`，地形包格式与快照使用 `serde`、`serde_json` |
 | `mw-ruins` | `mw-world`、`mw-worldgen` |
 | `mw-sites` | `mw-world`、`mw-worldgen` |
 | `mw-expedition` | `mw-world`、`mw-worldgen` |

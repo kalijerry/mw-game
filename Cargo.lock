@@ -3055,6 +3055,8 @@ dependencies = [
  "mw-fluidfield",
  "mw-pack-index",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

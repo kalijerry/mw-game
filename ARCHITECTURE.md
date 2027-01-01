@@ -89,7 +89,7 @@
 - `mw-save` 保存世界：只存玩家改过的区块（8×8×8 区块一个区域文件，游程编码，整体换名写入，带校验）和元数据（种子、出生点、方块名称表、调用方自定记录）。方块写名称表，读档按名称换成当前编号，名称表只增不改。存储在 `ChunkStore` trait 之后，`SavedSource` 把存档接到 `ChunkSource`：存过的读档，其余交给生成器。只依赖 `mw-world` 与 `mw-coord`，不认识具体生成器；出生点和保底点由调用方编码成文本记录。损坏的区域文件改名留存，不覆盖。方块以外的状态（机器库存、燃料、物流标签表等）经 `StateStore` 按域名整体存取（带校验、换名写入，坏文件改名留存），持有者实现 `Persist` 说出域名、编码和还原自己的状态，`Writer`/`Reader`/`encode_entries` 提供小端编码和“每个方块位置一段”的排列；本包不认识这些内容。
 - `mw-console-auth` 管理一次性配对码、设备令牌摘要及撤销记录。随机值和时间由外部传入，不建立网络连接。
 - `mw-migrate` 在存档边界按版本迁移数据，使用存档层提供的读写接口，具体版本的转换与文件提交分开处理。
-- `mw-worldgen` 从种子按区块生成地形、群系、洞穴（隧道、深处空腔、很深的裂谷）、洞穴植物、矿床、稀有矿团（别的包登记的矿块，经 `Palette::with_rare_ores` 交给生成器）、树木、地表花草、深层岩与随地貌带变化的岩层（石灰岩、砂岩、冻土、淤泥、苔石），并搜索出生点。只用整数运算，只依赖 `mw-world`，经 `ChunkSource` 接入。高度、气候、矿床来源和各生成阶段都在 trait 之后，可单独替换。
+- `mw-worldgen` 从种子按区块生成地形、群系、洞穴（隧道、深处空腔、很深的裂谷）、洞穴植物、矿床、稀有矿团（别的包登记的矿块，经 `Palette::with_rare_ores` 交给生成器）、树木、地表花草、深层岩与随地貌带变化的岩层（石灰岩、砂岩、冻土、淤泥、苔石），并搜索出生点。只用整数运算，依赖 `mw-world` 与 `mw-fluidfield`，经 `ChunkSource` 接入。高度、气候、矿床来源和各生成阶段都在 trait 之后，可单独替换。`landscape` 用 `serde` 与 `serde_json` 解析[地形包](docs/design/foundation/landscape-packs.md)和存档快照。宿主 `mw-network` 读取目录、校验清单和依赖并原子发布，规则库运行时只接收内存数据。
 - `mw-ruins` 根据种子与环境计算遗迹、浮礁布局，生成规则独立于客户端及实际区块写入。遗迹档案柜位置、遗迹锚点查询和试验地块的格布局也在此（见 `docs/design/world/late-placement.md`）。`home` 子模块给出底座版遗迹阶段与宝箱内容，客户端 `mw-play` 在默认预设上接入（`client/play/src/openable/ruins.rs`）。
 - `mw-hamlet` 决定自然小村的选址与布局并给出生成阶段，只依赖种子与高度来源；客户端远景轮廓经 `mw-far-terrain`（`client/play/src/spaces/hamlet_landmarks.rs`）接入，服务端（`network/src/authority/hamlets.rs`）在默认预设上接入，村民住进去和交易归各宿主与 `mw-village`。
 - `mw-expedition` 是废城探险的规则库与第一张固定地图（工程单缺口、积水排出、维修间物资、地图坐标与生成阶段），设计见 `docs/design/world/expedition-first-map.md`。
