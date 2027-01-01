@@ -1,5 +1,6 @@
 //! 建新世界（单机/独服共用）：写方块表、出生点与生成器钉选的空存档，[`NewWorldSpec`] 含全部建档选项。
 
+mod landscape;
 mod pick_spawn;
 
 use super::block_table;
@@ -168,10 +169,13 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     );
     let plan = pack_plan(spec.packs.as_deref(), spec.edition)?;
     let blocks = block_registry(&plan).map_err(anyhow::Error::msg)?;
+    let landscape = landscape::resolve(spec)?;
     // 空岛版只有一种地形，选了版本就定了预设。
     let preset = match spec.edition {
         Edition::Sky => SKYBLOCK_PRESET,
-        Edition::Full | Edition::Light => &spec.preset,
+        Edition::Full | Edition::Light => landscape
+            .as_ref()
+            .map_or(spec.preset.as_str(), |d| d.id.as_str()),
     };
     if preset == EXPEDITION_PRESET {
         for name in mw_packs::expedition::STAGE_BLOCKS {
@@ -181,7 +185,7 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
             );
         }
     }
-    let (spawn, overrides) = pick_spawn::pick_spawn(spec.seed, preset)?;
+    let (spawn, overrides) = pick_spawn::pick_spawn(spec.seed, preset, landscape.as_ref())?;
     let mut meta = WorldMeta {
         seed: spec.seed,
         spawn: Some(spawn),
@@ -193,6 +197,9 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
         ..GeneratorPin::default()
     };
     write_pin(&mut meta.records, &pin);
+    if let Some(def) = landscape {
+        landscape::record(&mut meta, &def)?;
+    }
     let profile = WorldProfile {
         packs: profile_packs(&plan),
         ..spec.profile.clone()

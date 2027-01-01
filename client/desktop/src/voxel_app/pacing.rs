@@ -37,7 +37,9 @@ impl Play {
             return;
         };
         let land = session.far_land();
-        let far = land.map(|l| (l.seed, l.version, l.flat));
+        let far = land
+            .filter(|l| l.landscape.is_none())
+            .map(|l| (l.seed, l.version, l.flat));
         self.game.set_remote_far(far);
         if session.open_radius().is_none() {
             return;

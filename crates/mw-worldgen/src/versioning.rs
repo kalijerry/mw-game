@@ -84,6 +84,35 @@ pub fn write_pin(records: &mut BTreeMap<String, String>, pin: &GeneratorPin) {
     records.insert(RECORD_GENERATOR_PRESET.to_owned(), pin.preset.clone());
 }
 
+/// 完整快照与其规范化摘要，独立于当前已安装的地形包。
+pub const LANDSCAPE_SNAPSHOT: &str = "generator.landscape";
+pub const LANDSCAPE_DIGEST: &str = "generator.landscape.digest";
+
+/// 预设 ID、算法版本、快照和摘要必须成套出现。只有历史预设允许缺键。
+pub fn read_landscape(
+    records: &BTreeMap<String, String>,
+) -> Result<Option<crate::landscape::Definition>, String> {
+    let pin = read_pin(records)?;
+    let data = records.get(LANDSCAPE_SNAPSHOT);
+    let digest = records.get(LANDSCAPE_DIGEST);
+    if data.is_none() && digest.is_none() && !pin.preset.contains(":presets/") {
+        return Ok(None);
+    }
+    if pin.version != 1 || !records.contains_key(RECORD_GENERATOR_VERSION) {
+        return Err("地形包生成器版本缺失或不支持".into());
+    }
+    let bytes = data.ok_or("缺少地形定义快照")?.as_bytes();
+    let def = crate::landscape::Definition::decode(bytes)
+        .map_err(|e| format!("地形定义快照无效，{e}"))?;
+    if def.id != pin.preset {
+        return Err("地形快照与存档预设不符".into());
+    }
+    if digest.ok_or("缺少地形定义摘要")? != &format!("{:016x}", def.digest()) {
+        return Err("地形快照摘要不符".into());
+    }
+    Ok(Some(def))
+}
+
 type GeneratorFactory<G> = Box<dyn Fn(i64, &str) -> Result<G, String> + Send + Sync>;
 
 /// 按版本号管理可共存世界生成器的目录。

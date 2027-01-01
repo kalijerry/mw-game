@@ -13,6 +13,8 @@ const DEFAULT_BACKUP_MINUTES: u32 = 30;
 const TEMPLATE: &str = "# 服务器设置。改完关掉窗口重新启动。以 # 开头的行不生效。
 # 第一次建世界时用的版本：full 完整版，light 轻量版。世界建好后改这里不起作用
 edition = full
+# 仅首次建档读取。留空使用默认地形，山海大陆填 ranges:presets/grand
+landscape =
 # 监听地址和端口
 listen = 0.0.0.0:28080
 # 邀请码：填了以后，只有知道它的人能注册新账号。留空表示谁都能注册。
@@ -35,6 +37,7 @@ map_item =
 #[derive(Debug, Default, PartialEq)]
 struct Settings {
     edition: Edition,
+    landscape: Option<String>,
     listen: Option<String>,
     invite: Option<String>,
     admins: Vec<String>,
@@ -63,6 +66,11 @@ fn parse(text: &str) -> Result<Settings> {
                     format!("{SETTINGS} 第 {} 行只能填 full 或 light", number + 1)
                 })?;
             }
+            "landscape" if value.is_empty() => {}
+            "landscape" if value.contains(":presets/") => {
+                settings.landscape = Some(value.into());
+            }
+            "landscape" => bail!("{SETTINGS} 第 {} 行需要地形预设 ID", number + 1),
             "listen" if !value.is_empty() => settings.listen = Some(value.into()),
             "invite" if !value.is_empty() => settings.invite = Some(value.into()),
             "admin" => settings.admins.extend(
@@ -109,10 +117,13 @@ fn prepare(dir: &Path) -> Result<Vec<String>> {
             .fill(&mut seed)
             .map_err(|_| anyhow::anyhow!("取随机种子失败"))?;
         println!("第一次启动，正在建新世界……");
-        let spec = NewWorldSpec {
+        let mut spec = NewWorldSpec {
             edition: settings.edition,
             ..NewWorldSpec::new(i64::from_le_bytes(seed))
         };
+        if let Some(id) = settings.landscape {
+            spec.preset = id;
+        }
         create_world_with(&world, &spec)?;
         println!("世界建在 {}", world.display());
     }
@@ -196,5 +207,9 @@ mod tests {
         assert_eq!(parse(TEMPLATE).unwrap().edition, Edition::Full);
         assert_eq!(parse("edition = light").unwrap().edition, Edition::Light);
         assert!(parse("edition = heavy").is_err());
+        assert!(parse(TEMPLATE).unwrap().landscape.is_none());
+        let choice = parse("landscape = ranges:presets/grand").unwrap();
+        assert_eq!(choice.landscape.as_deref(), Some("ranges:presets/grand"));
+        assert!(parse("landscape = ./pack.txt").is_err());
     }
 }
