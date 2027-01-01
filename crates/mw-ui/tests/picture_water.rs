@@ -12,17 +12,24 @@ fn press(menu: &mut Menu, key: Key, count: usize) {
 }
 
 fn click(menu: &mut Menu, name: &str, x: f32) {
-    let mut list = DrawList::default();
-    menu.draw(&mut list);
     let label = tr(&format!("picture.name.{name}"));
-    // 最下面的河流分区和上面的湖泊有同名滑条。
-    let y = list
-        .cmds
-        .iter()
-        .rev()
-        .find_map(|c| match c {
-            DrawCmd::Text { y, text, .. } if text.starts_with(&label) => Some(*y),
-            _ => None,
+    // 入口位置随其他影视子页变化。滚到可点击区，再从下往上找同名水域滑条。
+    let y = (0..32)
+        .find_map(|_| {
+            let mut list = DrawList::default();
+            menu.draw(&mut list);
+            let row = list.cmds.iter().rev().find_map(|c| match c {
+                DrawCmd::Text { y, text, .. }
+                    if text.starts_with(&label) && (name != "open_water" || *y < 560.) =>
+                {
+                    Some(*y)
+                }
+                _ => None,
+            });
+            if row.is_none() {
+                press(menu, Key::Down, 1);
+            }
+            row
         })
         .unwrap_or_else(|| panic!("未显示 {label}"));
     menu.event(&UiEvent::Move { x, y: y + 24. });
@@ -43,7 +50,6 @@ fn cinematic_water_has_three_independent_profiles() {
     menu.page = Page::Settings;
     press(&mut menu, Key::Down, 10);
     press(&mut menu, Key::Enter, 1);
-    press(&mut menu, Key::Down, 9);
     click(&mut menu, "open_water", 340.);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 1);
