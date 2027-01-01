@@ -14,6 +14,36 @@ from tools.real_district.production.walk import verify
 
 @skipUnless(environ.get('MW_DISTRICT_BRIDGE'), '需要已编译的原生街区桥')
 class NativeBoundsTest(TestCase):
+    def test_packed_signed_columns_and_batch_readback(self):
+        bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
+        bounds = (-2049, -1, 2049, 1)
+        blank = bytes(256 * HEIGHT)
+        tiles = {(x, z): blank for x in range(-129, 129) for z in (-1, 0)}
+        spawn = (-2049, 64, 0)
+        world = SimpleNamespace(bounds=bounds, tiles=tiles, version='wide')
+        west = bytearray(blank)
+        west[15 * HEIGHT + 63] = CODES['stone'][0]
+        west[15 * HEIGHT + 383] = CODES['metal'][0]
+        east = bytearray(blank)
+        east[63] = CODES['brick'][0]
+        tiles[-129, 0], tiles[128, 0] = west, bytes(east)
+        boxes = [[2048, 63, 0, 2048, 63, 0], [-2049, 383, 0, -2049, 383, 0],
+                 [-2049, 64, 0, -2049, 64, 0], [2048, 63, 0, 2048, 63, 0]]
+        expected = [[[2048, 63, 0, 'brick']], [[-2049, 383, 0, 'metal']], [],
+                    [[2048, 63, 0, 'brick']]]
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp, 'base')
+            native.save(bridge, base, world, spawn, (f'{x}_{z}' for x, z in tiles))
+            self.assertEqual(native.snapshots(bridge, base, boxes),
+                             [dict(version='wide', blocks=blocks) for blocks in expected])
+            west[15 * HEIGHT + 383] = 0
+            world.version = 'updated'
+            update = Path(tmp, 'update')
+            native.save(bridge, update, world, spawn, ['-129_0'], previous='base')
+            expected[1] = []
+            self.assertEqual(native.snapshots(bridge, update, boxes),
+                             [dict(version='updated', blocks=blocks) for blocks in expected])
+
     def test_build_walk_and_update_across_legacy_edge(self):
         bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
         bounds = (-513, -17, 513, 17)
@@ -79,5 +109,22 @@ class NativeBoundsTest(TestCase):
                 args = [bridge, 'import', Path(tmp, f'world-{i}'), '-', 'v', '-2048', '64', '0',
                         '--bounds', '-2048', '-1', '2048', '1']
                 result = subprocess.run(args, input=palette + columns, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(reason, result.stderr.decode())
+
+    def test_invalid_packed_payload_is_rejected(self):
+        bridge = Path(environ['MW_DISTRICT_BRIDGE']).resolve()
+        palette = (' '.join(f'base:{name}' for name in PALETTE.values()) + '\n').encode()
+        prefix = palette + struct.pack('<hhH', -129, 0, 1)
+        with TemporaryDirectory() as tmp:
+            invalid = [
+                (bytes([1]) * 256, '体素柱字典索引越界'),
+                (bytes(256) + struct.pack('<H', HEIGHT + 1), '体素柱高度越界'),
+                (bytes(256) + b'\x01\x00\xff', '调色板索引越界'),
+            ]
+            for i, (payload, reason) in enumerate(invalid):
+                args = [bridge, 'import-packed', Path(tmp, f'invalid-{i}'), '-', 'v', '-2049', '64', '0',
+                        '--bounds', '-2049', '-1', '2049', '1']
+                result = subprocess.run(args, input=prefix + payload, capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(reason, result.stderr.decode())

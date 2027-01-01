@@ -30,12 +30,11 @@ impl Bounds {
         let [x_min, z_min, x_max, z_max]: [Coord; 4] =
             coords.try_into().ok().context("场地需要四个边界坐标")?;
         ensure!(
-            (1..=2048).contains(&x_max)
-                && (1..=2048).contains(&z_max)
+            (1..=8192).contains(&x_max)
+                && (1..=8192).contains(&z_max)
                 && x_min == -x_max
-                && z_min == -z_max
-                && 4 * x_max * z_max <= 4_194_304,
-            "场地边界无效或超过面积上限"
+                && z_min == -z_max,
+            "场地边界无效或边长超过 16384 米"
         );
         Ok(Self {
             x_min,
@@ -93,5 +92,9 @@ impl Bounds {
 
     pub(super) fn column_count(self) -> usize {
         self.x_chunks().count() * self.z_chunks().count()
+    }
+
+    pub(super) fn wide_columns(self) -> bool {
+        self.x_max > 2048 || self.z_max > 2048
     }
 }
