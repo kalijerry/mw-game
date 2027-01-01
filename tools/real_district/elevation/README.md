@@ -129,3 +129,17 @@ py -3.12 -B -m tools.real_district.elevation.recheck match --building-records $r
 ```
 
 Windows、Python 3.12 本轮找到三个通过资料匹配的低可信候选。南头 5.73 米的设计记录按游戏米制重放为 6 米。西门町许可为 49.8 米，白模核对主体高度 49.79 米，重放为 50 米。中环地政双塔高差为 45.76 米，使用半米雷达屋面估高 43.53 米，重放为 44 米。其余 318 栋保留宽度估高。小面积许可、同一门牌的增建，以及同一轮廓内混杂的局部屋面高度均可在逐栋审计查看。
+
+## 英国环境署分期雷达复核
+
+英国原始 DSM 与 DTM 采用同一航次、同一网格的瓦片相减。2012 年归档使用 0.5 米瓦片，2020 年使用全国雷达计划 12 月 12 日航次的 1 米瓦片。每个街区的归档摘要锁同时记录原始建筑身份快照。生产回放与之前的宽度回退编号和轮廓摘要逐项核对。
+
+- 通过 [环境署调查下载目录](https://environment.data.gov.uk/survey) 下载归档。使用目录返回的 `/tiles/collections/survey/<产品>/<年份>/<分辨率>/<格号>` 地址。格号包括 `TQ2580`、`TQ3080`（中心区）和 `TQ3075`、`TQ3080`（河畔）。2012 年产品为 `lidar_tiles_dsm`、`lidar_tiles_dtm`，分辨率字段为 `0.5`。2020 年产品为 `national_lidar_programme_dsm`、`national_lidar_programme_dtm`，分辨率字段为 `1`。每组文件按 `<年份>-<格号>-dsm.zip` 与 `<年份>-<格号>-dtm.zip` 命名。
+- 河畔另需保存 [原始建筑对象](https://api.openstreetmap.org/api/0.6/way/24838681/full.json) 为 `way-24838681.json`。逐栋复核限定为本轮核实过现址身份的对象。见来源说明。
+- 历史航次须有至少 8 个留出样本，平均绝对误差须不超过对应宽度基线的 80%。2020 年航次单独核对稳定屋面。两期屋面核心和外围覆盖率均须通过同一套稳定屋面条件。所有通过稳定性采样的屋面高度相差不得超过高度的 5%，下限 0.5 米，上限 1.5 米。
+- 建筑轮廓交并比和双向覆盖均至少为 90%、轮廓质心相差至多 3 米。原始对象若另覆盖占其面积 10% 及以上的轮廓则保留宽度值。已查到较晚改造的建筑保留宽度值。采用值来自 2020 航次并记为低可信估算。餐馆在 2023 年加建，旧屋面记录会保留在审计中。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.gb_lidar $gbLidar gb gb_towerbridge
+py -3.12 -B -m tools.real_district.elevation.recheck match --baseline $baseline --previous-work $previousWork --tiles $tiles --gb-lidar $gbLidar --output $output
+```
