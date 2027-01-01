@@ -51,6 +51,8 @@ def item(slug, source, shots, review, dest):
     evidence.mkdir(parents=True)
     for p in (source/'inputs.json', source/'audit.json', shots/'capture.json', source/'result.json'):
         copyfile(p, evidence/p.name)
+    if (source/'height-report.json').is_file():
+        copyfile(source/'height-report.json', evidence/'height-report.json')
     write(evidence/'review.json', review)
     name = escape(info['name'])
     sx, _, sz = info['spawn']
@@ -58,9 +60,12 @@ def item(slug, source, shots, review, dest):
     x, _, z, *_ = poses['views']['street']
     summary = dict(footprints=base['footprints'], estimated=base['estimated'],
                    clear_entries=checks['clear_entries'], steps=checks['access']['steps'])
+    walk = checks.get('walk')
+    movement = (f'自动实走到 {escape(walk["door"])}，{walk["ticks"]} 次移动更新。'
+                if walk and walk.get('ok') else '没有自动实走记录。')
     html = [f'<section id="{slug}"><h2><small>{slug[:2].upper()}</small>　{name}</h2>',
-            f'<p>源数据有 {base["footprints"]} 个建筑轮廓，其中 {base["estimated"]} 个缺少有效高度。'
-            f'　{checks["clear_entries"]} 个入口净空通过，抽查路线 {checks["access"]["steps"]} 步。</p>',
+            f'<p>源数据有 {base["footprints"]} 个建筑轮廓，其中 {base["estimated"]} 个采用估算。'
+            f'　{checks["clear_entries"]} 个入口净空通过。{movement}</p>',
             f'<p>出生点 ({sx}, {sz})　·　街景取景点 ({int(x)}, {int(z)})　·　抽查入口 ({dx}, {dz})</p><article>']
     for i, image in enumerate(poses['images']):
         filename = image['file']
@@ -108,7 +113,7 @@ def deliver(args, slugs):
                 f'<h1>现实街区 · {len(rows)} 份独立存档</h1>'
                 '<p>Windows 下双击 Play-Districts.cmd 进入单人游戏。坐标按 X、Z 标注。点击图片查看离屏原图。</p>'
                 '<p>本地制作样板。楼高、室内、桥梁和街道设施含推定或原创设计。高处可见有限边界。'
-                '离散入口检查不代替玩家实走。外发前复核各地授权。</p>'
+                '通行验收只覆盖抽查路线。外发前复核各地授权。</p>'
                 f'<nav>{"".join(nav)}</nav>{"".join(pages)}'
                 '<footer>© OpenStreetMap contributors · OpenFreeMap · © OpenMapTiles · Mapzen Terrain Tiles'
                 '<p>完整署名和许可见各区数据署名。<a href="release.json">版本清单</a></p></footer>'

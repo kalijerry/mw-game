@@ -13,8 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SCENES = ROOT / 'districts'
 
 
-def load(slug):
+def load(slug, selection=None):
     code(slug)
+    if selection is not None:
+        spec = read(selection)
+        if (not slug.startswith('zz_local') or spec.get('slug') != slug
+                or spec.get('schema') != 1 or not spec.get('automatic')):
+            raise ValueError('本地选区与制作清单不匹配')
+        return spec
     if len(slug) == 2:
         return read(ROOT / 'regions' / (slug + '.json'))
     spec = read(SCENES / (slug + '.json'))
@@ -25,6 +31,9 @@ def load(slug):
 
 
 def scene_for(slug, spec):
+    if spec.get('automatic'):
+        from .automatic import Neighborhood
+        return Neighborhood(spec)
     scene = import_module(f'tools.real_district.districts.{code(slug)}')
     if list(scene.CENTER) != spec['center'] or scene.NAME != spec.get('name', scene.NAME):
         raise ValueError('快照中心或显示名与精修模块不一致')
@@ -60,7 +69,9 @@ def sync(cache, spec):
 
 
 def recipe(slug, spec):
-    files = [SCENES / (code(slug)+'.py'), ROOT / 'regions/SOURCES.md', ROOT / 'regions/requirements.txt']
+    files = [ROOT / 'regions/SOURCES.md', ROOT / 'regions/requirements.txt']
+    if not spec.get('automatic'):
+        files.append(SCENES / (code(slug)+'.py'))
     for part in ('regions', 'production', 'build', 'edits', 'buildings', 'furniture'):
         files.extend(p for p in (ROOT / part).glob('*.py') if not p.name.startswith('test_') and p.name != 'delivery.py')
     deps = {k: version(k) for k in ('shapely', 'pillow', 'mapbox-vector-tile', 'mercantile', 'numpy')}
