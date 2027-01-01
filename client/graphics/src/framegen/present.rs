@@ -3,8 +3,9 @@
 //! 图形库只有一条命令队列，先提交的先画。推算的画面必须在主线程提交下一帧之前就铺到窗口贴图上，
 //! 否则显卡占满时它要等下一帧画完才能送出。主线程可以同时录制，提交时等最后一张铺好
 //! （[`Presenter::request_turn`]）。如果它提前录完，多帧模式放弃还没铺的生成帧。
-//! 送出的时刻从显卡真正画完那一刻算起，不从提交算起。
+//! 从真实帧呈现返回时刻安排相位，首张生成帧还要等真实帧完成回调，二者的等待不叠加。
 mod batch;
+mod timing;
 mod turn;
 
 pub(crate) use turn::PendingTurn;
@@ -12,7 +13,7 @@ pub(crate) use turn::PendingTurn;
 use super::Presented;
 use crate::blit::Blit;
 use batch::{Batch, FrameKind};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -43,8 +44,8 @@ enum Order {
 
 #[derive(Default)]
 struct Shared {
-    /// 下一张真实帧已经录好，正在等提交机会。
-    waiting: AtomicBool,
+    /// 下一真实帧请求提交和呈现线程临时出让许可共用的状态。
+    gate: turn::Gate,
     real: AtomicU64,
     generated: AtomicU64,
     /// 真实帧到生成帧、生成帧到真实帧的平均间隔，微秒；0 表示还没有。
@@ -139,11 +140,8 @@ impl Presenter {
 
     /// 立刻请求提交机会，调用方收尾后再等尚未放行的许可。
     pub fn request_turn(&self) -> Option<PendingTurn<'_>> {
-        PendingTurn::request(
-            &self.turn,
-            &self.shared.waiting,
-            self.thread.as_ref()?.thread(),
-        )
+        self.thread.as_ref()?;
+        PendingTurn::request(&self.turn, &self.shared.gate)
     }
 
     pub fn show(&self, pair: Pair) {
@@ -211,8 +209,8 @@ impl Window {
         turn: &Sender<()>,
         shared: &Shared,
     ) -> Result<(), String> {
-        // 上一张生成帧送出的时刻。
-        let mut last: Option<Instant> = None;
+        // 中断和换窗口后丢弃上批的计时。
+        let mut last = None;
         while let Ok(order) = inbox.recv() {
             match order {
                 Order::Stop => return Ok(()),
@@ -270,12 +268,17 @@ impl Window {
         self.queue.on_submitted_work_done(move || {
             let _ = tell.send(Instant::now());
         });
+        // 先非阻塞轮询一次，避免取下一张窗口贴图时挡住已就绪的回调。
+        let _ = self.device.poll(PollType::Poll);
         drawn
     }
 
     /// 等显卡画完。不用图形库的阻塞等待：它等的时候占着锁，主线程提交不了下一帧。
     fn wait_drawn(&self, drawn: &Receiver<Instant>, batch: &mut Batch<'_>) -> Instant {
         mw_trace::zone!("framegen.drawn_wait");
+        if let Ok(at) = drawn.try_recv() {
+            return at;
+        }
         let start = Instant::now();
         while start.elapsed() < LOST {
             batch.release_if_waiting();
