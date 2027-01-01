@@ -85,3 +85,17 @@ fn independent_starlight_controls_survive_tier_and_json() {
     );
     assert_eq!(Settings::from_json("{}").unwrap().sky, Default::default());
 }
+
+#[test]
+fn comfort_pauses_only_twinkle_and_preserves_settings() {
+    let mut menu = open_sky();
+    let original = menu.settings.sky;
+    menu.settings.accessibility.comfort = true;
+    let mut expected = original;
+    expected.twinkle = 0;
+    assert_eq!(menu.settings.shown_sky(), expected);
+    let mut saved = Settings::from_json(&menu.settings.to_json()).unwrap();
+    assert_eq!(saved.sky, original);
+    saved.accessibility.comfort = false;
+    assert_eq!(saved.shown_sky(), original);
+}

@@ -125,6 +125,8 @@ impl SkyKnob {
             Some("picture.status.sky_tier")
         } else if !s.sky.enabled.unwrap_or(s.shaders == ShaderTier::Cinema) {
             Some("picture.status.sky_off")
+        } else if self == Twinkle && s.accessibility.comfort {
+            Some("picture.status.sky_comfort")
         } else {
             None
         }

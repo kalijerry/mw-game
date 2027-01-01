@@ -18,6 +18,7 @@ picture.name.sky_galaxy = Galactic glow
 picture.desc.sky_galaxy = Adjust the tilted galactic band and its dust lanes. Zero keeps only the stars.
 picture.status.sky_tier = Settings saved. Available with the built-in Top and Cinema tiers.
 picture.status.sky_off = Settings saved. Enable the celestial sky to see them.
+picture.status.sky_comfort = Comfort mode pauses twinkling and keeps your saved strength.
 picture.sky.auto = Auto
 picture.sky.off = Off
 picture.sky.on = On

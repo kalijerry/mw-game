@@ -1,4 +1,5 @@
 //! 天文天空仅改变绘制效果，不参与逻辑时间与世界天气计算。
+use crate::settings::Settings;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,5 +42,16 @@ impl SkyPrefs {
         self.twinkle = self.twinkle.min(100);
         self.galaxy = self.galaxy.min(200);
         self.twilight = self.twilight.clamp(100, 300);
+    }
+}
+
+impl Settings {
+    /// 防晕模式只抑制星点闪烁，保留存盘参数，退出后恢复。
+    pub fn shown_sky(&self) -> SkyPrefs {
+        let mut shown = self.sky;
+        if self.accessibility.comfort {
+            shown.twinkle = 0;
+        }
+        shown
     }
 }

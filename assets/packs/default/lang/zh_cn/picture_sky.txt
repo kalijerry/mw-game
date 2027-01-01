@@ -18,6 +18,7 @@ picture.name.sky_galaxy = 银河亮度
 picture.desc.sky_galaxy = 调整倾斜银河与暗尘带的亮度。调至零保留星点。
 picture.status.sky_tier = 已保留参数。内置最高与影视档可启用。
 picture.status.sky_off = 已保留参数。开启天文夜空后生效。
+picture.status.sky_comfort = 防晕模式已临时关闭星点闪烁，保留原有强度。
 picture.sky.auto = 跟随档位
 picture.sky.off = 关
 picture.sky.on = 开
