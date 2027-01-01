@@ -8,6 +8,7 @@ from ..build import native
 from ..build.__main__ import digest, index, write
 from ..build.preview import draw
 from ..build.world import PALETTE
+from .heights import resolve
 from .terrain import make
 from .vectors import extract
 
@@ -69,6 +70,7 @@ def route(w, doors, origin=None):
 
 def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
     data, heights = extract(cache, scene.CENTER, manifest)
+    data['buildings'], report = resolve(data['buildings'], manifest)
     world, doors, lamps = generator(data, heights, manifest['gain'])
     start = getattr(scene, 'START', None)
     origin = None
@@ -82,9 +84,10 @@ def prepare(bridge, folder, scene, manifest, cache, *, generator=make):
     native.save(bridge, folder / 'base', world, spawn, columns, name=scene.NAME)
     write(folder / 'inputs.json', manifest)
     write(folder / 'entrances.json', doors)
+    write(folder / 'height-report.json', report)
     write(folder / 'base-info.json', dict(version=world.version, columns=columns, spawn=spawn,
                                          access=access, lamps=lamps, footprints=len(data['buildings']),
-                                         estimated=sum(not b['height'] for b in data['buildings'])))
+                                         estimated=report['summary']['estimated']))
     draw(world, folder / 'base.png')
     return world, doors, data, spawn
 

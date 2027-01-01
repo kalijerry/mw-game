@@ -117,7 +117,11 @@ def make(data, elevation, gain):
     doors = buildings.generate(world, data)
     if not doors:
         raise ValueError('无可用入口')
+    sources = {plot['id']: plot['height_source'] for plot in data['buildings']
+               if 'height_source' in plot}
     for door in doors:
-        if door['height_source'] == 'measured':
+        if door['id'] in sources:
+            door['height_source'] = sources[door['id']]
+        elif door['height_source'] == 'measured':
             door['height_source'] = 'render_estimate'
     return world, doors, lamps(world, doors)

@@ -126,7 +126,7 @@ def extract(cache, center, manifest):
             if p.area < 8:
                 continue
             plots.append(dict(**next(areas(p)), height=h if h > 5 else None,
-                              id=f'plot-{len(plots):05d}'))
+                              render_height=h, id=f'plot-{len(plots):05d}'))
     if not roads or not plots:
         raise ValueError('缺路网或轮廓')
     return dict(roads=roads, buildings=plots, water=water, green=green), relief(images, cx, cy, scale)
