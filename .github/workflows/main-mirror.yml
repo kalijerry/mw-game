@@ -1,0 +1,69 @@
+name: 定时同步主线
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: ${{ github.ref == 'refs/heads/main' && vars.MIRROR_URL != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: 获取主线完整历史
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 保留目标历史并同步主线文件树
+        shell: bash
+        env:
+          MIRROR_SSH_KEY: ${{ secrets.MIRROR_SSH_KEY }}
+          MIRROR_URL: ${{ vars.MIRROR_URL }}
+          MIRROR_INITIAL: ${{ vars.MIRROR_INITIAL }}
+        run: |
+          set -euo pipefail
+          : "${MIRROR_SSH_KEY:?缺少同步密钥}"
+          # 固定目标地址，避免配置误改后将凭据发送到其他仓库。
+          [[ "$(printf %s "$MIRROR_URL" | sha256sum | cut -d' ' -f1)" == 8cf88dac88126307a706c40b4bb56bd9a48d812a7c024a17788f8fa57368dd2f ]]
+          echo "::add-mask::$MIRROR_URL"
+          git remote add target "$MIRROR_URL"
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -f "$keys/key" "$keys/hosts"; rmdir "$keys"' EXIT
+          printf '%s\n' "$MIRROR_SSH_KEY" | tr -d '\r' > "$keys/key"
+          unset MIRROR_SSH_KEY
+          echo 'mirror ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf' > "$keys/hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $keys/key -o IdentitiesOnly=yes -o BatchMode=yes -o HostKeyAlias=mirror -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/hosts"
+          git fetch --quiet --no-tags target refs/heads/main
+          old=$(git rev-parse FETCH_HEAD)
+          src=$(git rev-parse refs/heads/main)
+          tree=$(git rev-parse "$src^{tree}")
+          if [[ "$old" != "$MIRROR_INITIAL" ]]; then
+            # 只接受上次同步生成的双亲提交，目标有独立改动时停止。
+            prev=$(git rev-parse --verify --quiet "$old^2") || { echo '目标主线出现独立提交，暂停同步'; exit 1; }
+            [[ "$(git show -s --format=%s "$old")" == "同步主线 $prev" ]]
+            [[ "$(git rev-parse "$old^{tree}")" == "$(git rev-parse "$prev^{tree}")" ]]
+            git merge-base --is-ancestor "$prev" "$src"
+            if [[ "$prev" == "$src" ]]; then
+              echo "主线未变化 $src"
+              exit 0
+            fi
+          fi
+          git config user.name '主线同步'
+          git config user.email 'mirror@users.noreply.local'
+          next=$(git commit-tree "$tree" -p "$old" -p "$src" -m "同步主线 $src")
+          git push --quiet target "$next:refs/heads/main"
+          [[ "$(git ls-remote target refs/heads/main | cut -f1)" == "$next" ]]
+          echo "主线 $src 已同步到 $next，文件树 $tree"
