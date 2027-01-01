@@ -10,7 +10,7 @@ mod brick;
 mod cover;
 mod gate;
 use brick::Mesh;
-use cover::{Cover, MAX_BOXES, can_block, cover, solid};
+use cover::{can_block, cover, solid, Cover, MAX_BOXES};
 
 type GridKey = [i32; 3];
 const RADIUS: i32 = 2;

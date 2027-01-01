@@ -1,5 +1,6 @@
 //! 游戏打光的可选硬件遮挡粗筛。只在实验设备上分配资源。
 use crate::upscale::{self, Method, Source};
+use std::sync::atomic::{AtomicBool, Ordering};
 use wgpu::*;
 
 pub(crate) mod cube_cache;
@@ -14,8 +15,18 @@ pub(crate) fn enabled(device: &Device) -> bool {
     device.features().contains(QUERY) && device.limits().max_bind_groups >= BIND_GROUPS
 }
 
+static REQUESTED: AtomicBool = AtomicBool::new(false);
+
+/// 桌面启动时，在创建设备之前传入玩家偏好。显式的诊断选项优先。
+pub fn set_lamp_ray_query(enabled: bool) {
+    REQUESTED.store(enabled, Ordering::Relaxed);
+}
+
 pub(crate) fn cube_mode() -> bool {
-    std::env::var_os("MW_LAMP_RAY_QUERY").is_some_and(|v| v == "1" || v == "cache")
+    std::env::var_os("MW_LAMP_RAY_QUERY").map_or_else(
+        || REQUESTED.load(Ordering::Relaxed),
+        |v| v == "1" || v == "cache",
+    )
 }
 
 pub(crate) fn height_range(heights: impl IntoIterator<Item = f32>) -> Option<[f32; 2]> {
@@ -30,9 +41,7 @@ pub(crate) fn open_device(
     method: Method,
     compat: bool,
 ) -> Result<(Device, Queue, Source), RequestDeviceError> {
-    if std::env::var_os("MW_LAMP_RAY_QUERY")
-        .is_none_or(|v| v != "1" && v != "cache" && v != "inline")
-    {
+    if !cube_mode() && std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "inline") {
         return upscale::open_device(adapter, base, method);
     }
     let info = adapter.get_info();

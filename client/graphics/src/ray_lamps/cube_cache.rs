@@ -2,6 +2,11 @@
 use bytemuck::{Pod, Zeroable};
 use wgpu::*;
 
+pub(crate) const SOURCE: &str = concat!(
+    "enable wgpu_ray_query;\n",
+    include_str!("cube_mapping.wgsl"),
+    include_str!("cube_bake.wgsl"),
+);
 const SIZE: u32 = 32;
 const LIGHTS: usize = 4;
 
@@ -92,14 +97,9 @@ impl Layout {
             bind_group_layouts: &[Some(scene), Some(&storage)],
             immediate_size: 0,
         });
-        let src = concat!(
-            "enable wgpu_ray_query;\n",
-            include_str!("cube_mapping.wgsl"),
-            include_str!("cube_bake.wgsl"),
-        );
         let shader = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("bake lamp directions"),
-            source: ShaderSource::Wgsl(src.into()),
+            source: ShaderSource::Wgsl(SOURCE.into()),
         });
         let compute = device.create_compute_pipeline(&ComputePipelineDescriptor {
             label: Some("bake lamp directions"),

@@ -87,7 +87,7 @@ fn strip(at: [i32; 3], across: usize, dy: i32, solid: &mut impl FnMut([i32; 3]) 
     left == 4 || (1..=4 - left).all(|i| full(i as i32))
 }
 
-use super::{EDGE, GridKey, Scene};
+use super::{GridKey, Scene, EDGE};
 use crate::ray_lamps::cube_cache::Lights;
 use glam::Vec3;
 

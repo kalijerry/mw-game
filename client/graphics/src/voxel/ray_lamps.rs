@@ -91,7 +91,7 @@ impl Layout {
 
 // 前面按行拼接的着色器统一用 LF，检出时的模板也可能用 CRLF。
 // 只有一个明确的替换点才安装变体，避免静默编译回原来的体素入口。
-fn install(source: &str, template: &str, cache: bool) -> Option<String> {
+pub(super) fn install(source: &str, template: &str, cache: bool) -> Option<String> {
     let template = template.replace("\r\n", "\n");
     let (before, after) = source.split_once(&template)?;
     if after.contains(&template) {

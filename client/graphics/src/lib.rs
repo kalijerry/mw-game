@@ -34,6 +34,7 @@ mod pipeline;
 pub mod players;
 mod post;
 mod ray_lamps;
+pub use ray_lamps::set_lamp_ray_query;
 pub mod room;
 mod scene;
 
