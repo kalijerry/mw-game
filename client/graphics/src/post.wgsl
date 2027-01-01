@@ -77,7 +77,12 @@ fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     let x = mix(vec3(luma(seen)), seen, 0.95);
     let y = pow(x, vec3(CURVE_A)) / (pow(x, vec3(CURVE_AD)) * CURVE_B + CURVE_C);
     let grey = luma(y);
-    return clamp(grey + (y - grey) / 0.95, vec3(0.), vec3(1.));
+    let rgb = grey + (y - grey) / 0.95;
+    // 最高通道过肩后整体压缩，保留高光梯度和通道比例。
+    let peak = max(rgb.r, max(rgb.g, rgb.b));
+    let over = max(peak - 0.90, 0.);
+    let kept = over / (1. + over / (1. - 0.90));
+    return clamp(rgb * (1. - (over - kept) / max(peak, 1e-4)), vec3(0.), vec3(1.));
 }
 
 fn noise(p: vec2<u32>, k: u32) -> f32 {

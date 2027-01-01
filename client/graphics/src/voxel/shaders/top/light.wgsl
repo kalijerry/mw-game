@@ -179,6 +179,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 远处湿台阶的顶面窄得不到一个像素，照旧映出太阳就成了雾里一条条亮线。
     if mat.w > 0. { skin.rough = max(skin.rough, FAR_WET_ROUGH * smoothstep(60., 160., length(to)) * (1. - skin.metal)); }
     skin.albedo = dulled(skin.albedo, skin.thin, face.y);
+    skin.albedo = daylight_grass(skin, turf, kind, face.y, lit.x);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     var traced = vec4(0.);
@@ -215,6 +216,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         crown = mix(1., crowned(face, to), canopy);
         canopy_leak = max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao * crown);
     }
+    from_sky = daylight_side(from_sky, skin, face, lit.x);
     let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * (ao * crown);
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
     let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
