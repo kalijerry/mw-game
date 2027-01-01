@@ -4,7 +4,7 @@
 
 ## 两步制作
 
-在仓库根执行。先按 [来源说明](../source/README.md) 核实年度包。示例里的 `citygml.zip` 指已取得的本地归档，下载目录可以不同。示例可执行文件路径适用于未覆盖构建目录的环境，Windows 下可加 .exe。
+在仓库根执行。先按 来源模块（#7577）的说明 核实年度包。示例里的 `citygml.zip` 指已取得的本地归档，下载目录可以不同。示例可执行文件路径适用于未覆盖构建目录的环境，Windows 下可加 .exe。
 
 ```sh
 cargo build --locked --manifest-path client/Cargo.toml -p mw-local-host --example district
@@ -14,7 +14,7 @@ python -B -m tools.real_district.build versions draft --archive citygml.zip --br
 - `draft/base` 是自动底图。不要拿它试玩，重建前会核对文件摘要。
 - `draft/work/worlds/jp-shibuya` 是独立的制作副本。将环境变量 `MW_SAVE_DIR` 设成 work 的绝对路径，关闭客户端并确认存档写完后再导出。
 - `base.png` 供俯视检查。设施和入口表、原始数据版本与署名、各柱摘要和体素缓存独立存放。
-- `--design` 另外生成 `proposal.json` 和 `route.json`。人工配方放在 [样板](../shibuya/README.md)，不会写进自动底图。可省略这一开关只生成带工作副本的底图。
+- `--design` 另外生成 `proposal.json` 和 `route.json`。人工配方放在 样板模块（#7581），不会写进自动底图。可省略这一开关只生成带工作副本的底图。
 
 审阅要发布的补丁后执行第二步。未解决的冲突、版本错配、来源校验失败或已有输出都会中止。每次换一个新目录名，避免覆盖工作成果。
 
@@ -34,7 +34,7 @@ python -B -m tools.real_district.build.native bridge versions/draft/work/worlds/
 python -B -m tools.real_district.edits compare old.json new.json --bounds -12 62 -36 8 75 -25 > manual.json
 ```
 
-手工对比默认按格定位。需要跨年匹配时先给快照附上已核实的对象范围及持久标识，参见 [补丁说明](../edits/README.md)。无法确定同一栋楼时保留人工复核。导出只支持制作调色板内的方块，遇到其他材质明确报错。审阅 manual.json 后可用它作为第二步的补丁。
+手工对比默认按格定位。需要跨年匹配时先给快照附上已核实的对象范围及持久标识，参见 补丁模块（#7576）的说明。无法确定同一栋楼时保留人工复核。导出只支持制作调色板内的方块，遇到其他材质明确报错。审阅 manual.json 后可用它作为第二步的补丁。
 
 ## 稳定性和范围
 
