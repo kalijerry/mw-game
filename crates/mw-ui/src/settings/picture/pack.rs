@@ -15,6 +15,7 @@ pub struct ParkedPack {
     pub preset: ShaderTier,
     /// 该光影包的天气云参数。
     pub clouds: super::CloudPrefs,
+    pub lamps: super::LampPrefs,
     /// 单项覆盖。
     pub quality: QualityOverrides,
     /// 影视水面参数。
@@ -28,6 +29,7 @@ impl Default for ParkedPack {
         Self {
             preset: ShaderTier::default(),
             clouds: Default::default(),
+            lamps: Default::default(),
             quality: QualityOverrides::new(),
             water: WaterPrefs::default(),
             global_light: true,
@@ -48,6 +50,7 @@ impl Settings {
         });
         let previous = ParkedPack {
             clouds: std::mem::replace(&mut self.clouds, next.clouds),
+            lamps: std::mem::replace(&mut self.lamps, next.lamps),
             preset: self.shaders,
             water: std::mem::replace(&mut self.water, next.water),
             quality: std::mem::replace(&mut self.quality, next.quality),

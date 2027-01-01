@@ -195,6 +195,14 @@ fn local_lamp_visibility_same_scene() {
     let folder = std::path::PathBuf::from(folder);
     std::fs::create_dir_all(&folder).unwrap();
     let mut r = renderer();
+    let detail = std::env::var_os("MW_RAY_FIXTURE_DETAIL").is_some();
+    if detail {
+        let style = mw_graphics::voxel::LampStyle {
+            enabled: Some(true),
+            ..Default::default()
+        };
+        r.voxels().unwrap().0.set_lamp_style(style);
+    }
 
     // 第一个阶段无区块网格内容，后续测试增添遮挡、换形状、重新排队和卸载。
     r.grid_writer().unwrap().expect(CHUNK);
@@ -241,6 +249,11 @@ fn local_lamp_visibility_same_scene() {
         .unwrap()
         .set(CHUNK, &wall(cell(2, 0, 0) | SHAPED));
     shot(&mut r, wall_frame(), Some(&folder.join("long-shape.png")));
+    if detail {
+        let glass = cell(3, 0, 0) | LEAFY | mw_graphics::grid::LAMP_GLASS;
+        r.grid_writer().unwrap().set(CHUNK, &wall(glass));
+        shot(&mut r, wall_frame(), Some(&folder.join("long-glass.png")));
+    }
     std::fs::write(folder.join("frames.csv"), samples).unwrap();
 }
 

@@ -100,6 +100,8 @@ macro_rules! layered_with {
             "../shaders/top/flame.wgsl",
             "../shaders/top/panel_light.wgsl",
             "../shaders/top/lamps.wgsl",
+            "../shaders/top/lamps_shape.wgsl",
+            "../shaders/top/lamps_tint.wgsl",
             "../shaders/top/lamps_more.wgsl",
             "../shaders/top/lamps_budget.wgsl",
             "../shaders/top/lamp_movers.wgsl",

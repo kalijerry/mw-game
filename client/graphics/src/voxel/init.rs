@@ -112,6 +112,8 @@ impl VoxelRenderer {
             local_lights: Vec::new(),
             held_lights: Vec::new(),
             moving_lights: Vec::new(),
+            lamp_style: Default::default(),
+            spark_lights: Vec::new(),
             split_beam_occlusion: false,
             sky_override: None,
             environment: Default::default(),

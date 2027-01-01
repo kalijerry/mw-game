@@ -39,6 +39,7 @@ mod hit_history;
 mod indirect;
 mod init;
 mod lamp_maps;
+pub use lamp_maps::shapes::LampStyle;
 pub mod layers;
 pub mod lighting;
 mod lite_light;
@@ -204,6 +205,8 @@ pub struct VoxelRenderer {
     local_lights: Vec<lighting::LocalLight>,
     held_lights: Vec<lighting::LocalLight>,
     moving_lights: Vec<lighting::LocalLight>,
+    lamp_style: LampStyle,
+    spark_lights: Vec<lighting::LocalLight>,
     split_beam_occlusion: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],

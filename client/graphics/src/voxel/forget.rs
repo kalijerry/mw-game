@@ -37,6 +37,7 @@ impl VoxelRenderer {
         self.local_lights.clear();
         self.held_lights.clear();
         self.moving_lights.clear();
+        self.spark_lights.clear();
         self.sky_override = None;
         self.cloud_clock = Default::default();
         self.forget_cloud_history();

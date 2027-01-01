@@ -31,6 +31,7 @@ struct NearLamps {
     bins: array<vec4<u32>, 384>,
     beams: vec4<u32>, // 当前画面投进空气的聚光灯号，0 到头
     smoke: array<vec4<f32>, 8>, // 相对眼睛的烟团中心和随透明度缩小的半径
+    control: vec4<f32>, // 选项位、饱和度、火光摇曳、保留
 }
 @group(2) @binding(0) var<uniform> near: NearLamps;
 @group(2) @binding(1) var lamp_maps: texture_depth_2d_array;
@@ -223,7 +224,13 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         if bright < 1e-4 { continue; }
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
         // 灯影图的投影原点仍在板心，整块板共用一次可见性查询。
-        light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - center));
+        let visible = lamp_seen(k, side - center);
+        var energy = lamp.color.rgb * bright * visible;
+        if near.control.x > 0. && visible > 0. {
+            energy *= lamp_filter(eye_to + side, center - side, lamp.at.xyz, true, true);
+            energy *= emitting_face(lamp, center);
+        }
+        light += material_direct(s, v, to / max(d, 1e-3), energy);
     }
     let more = more_lamps(s, v, eye_to, face, block, pixel, bounced);
     // 同一盏灯可能两边各算了几成，加起来才是全部。

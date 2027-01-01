@@ -45,8 +45,12 @@ fn lamp_cube_blocked(id: u32, start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp
     return mat != 0u && (cell & GRID_SHAPED) == 0u && ((grid_materials[mat].x >> 24u) & 15u) == 0u;
 }
 
+fn lamp_opaque_status(id: u32, start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>) -> u32 {
+    return select(MET_LIMIT, MET_BLOCK, lamp_cube_blocked(id, start, dir, reach, lamp));
+}
+
 fn lamp_visibility(id: u32, start: vec3<f32>, dir: vec3<f32>, reach: f32, lamp: vec3<i32>) -> Met {
-    if lamp_cube_blocked(id, start, dir, reach, lamp) {
+    if lamp_opaque_status(id, start, dir, reach, lamp) == MET_BLOCK {
         return Met(MET_BLOCK, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u, 0., false);
     }
     return walk_grid_visibility(start, dir, reach, lamp, false);

@@ -66,5 +66,6 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: v
     // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
     add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
     add += min(light.sun * glare, vec3(20.));
+    add += clear_lamp_highlights(i.near, n, n);
     return Slab(add, left);
 }

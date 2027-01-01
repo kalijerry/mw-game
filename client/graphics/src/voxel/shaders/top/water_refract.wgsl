@@ -6,6 +6,8 @@ const LOOKS = 4;
 // 体素网格的槽位和格子，布局见 grid.rs；没有网格时绑的是很短的空缓冲。
 @group(2) @binding(12) var<storage, read> wet_slots: array<GridSlot>;
 @group(2) @binding(13) var<storage, read> wet_cells: array<u32>;
+@group(2) @binding(14) var<uniform> wet_lamps: NearLamps;
+@group(2) @binding(15) var wet_maps: texture_depth_2d_array;
 // 光在水里最多往前查这么多格，再远早已吸收完。
 const SWUM_FAR = 24;
 // 格子的标志，与 grid.rs 的 WATER 和 SPRIG 相同；材质编号为 0 时才算。

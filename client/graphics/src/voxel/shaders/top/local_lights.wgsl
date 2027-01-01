@@ -63,10 +63,15 @@ fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> ve
         let dir = normalize(lamp.at.xyz - world);
         let start = eye_to + face * select(-0.04, 0.04, dot(face, dir) > 0.);
         let aim = lamp.at.xyz - (g.eye_time.xyz + start);
-        let hit = lamp_visibility(which[k], start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)));
-        if hit.end != MET_NOTHING { continue; }
+        var power = lamp.power.rgb;
+        if near.control.x > 0. {
+            power *= lamp_detail(which[k], start, aim, lamp.at.xyz);
+        } else {
+            let hit = lamp_visibility(which[k], start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)));
+            if hit.end != MET_NOTHING { continue; }
+        }
         let weight = local_weight(lamp, world, face, s.thin);
-        result += material_direct(s, v, dir, lamp.power.rgb * weight);
+        result += material_direct(s, v, dir, power * weight);
     }
     return result * (1. - smoothstep(48., 56., length(eye_to)));
 }

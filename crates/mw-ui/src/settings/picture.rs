@@ -9,6 +9,7 @@ mod camera;
 mod cinema;
 mod clouds;
 mod grade;
+mod lamps;
 mod lens;
 mod look;
 mod materials;
@@ -24,6 +25,7 @@ pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
 pub use clouds::CloudPrefs;
 pub use grade::GradePrefs;
+pub use lamps::LampPrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
 pub use materials::MaterialPrefs;
@@ -51,6 +53,7 @@ pub struct PictureSnapshot {
     camera: CameraPrefs,
     clouds: CloudPrefs,
     optics: OpticalLensPrefs,
+    lamps: LampPrefs,
     look: LookPrefs,
     sky: SkyPrefs,
     materials: MaterialPrefs,
@@ -121,6 +124,7 @@ impl Settings {
             camera: self.camera.clone(),
             clouds: self.clouds,
             optics: self.optics.clone(),
+            lamps: self.lamps,
             look: self.look.clone(),
             sky: self.sky,
             materials: self.materials,
@@ -142,6 +146,7 @@ impl Settings {
         self.clouds = saved.clouds;
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
+        self.lamps = saved.lamps;
         self.sky = saved.sky;
         self.materials = saved.materials;
         self.tape = saved.tape;

@@ -20,6 +20,8 @@ pub enum Sub {
     Clouds,
     /// 独立七段调色台。
     Grade,
+    /// 局部灯影与透光。
+    Lamps,
     /// 独立画面风格（Look）、夜视偏移、雾化泛光、HDR/CAS/颗粒与 3D LUT。
     Look,
     /// 物理材质与雨水。
@@ -49,6 +51,8 @@ pub enum Group {
     Clouds,
     /// 独立七段调色台。
     Grade,
+    /// 局部灯影与透光。
+    Lamps,
     /// 全部画面风格项。
     Look,
     /// 物理材质与雨水。
@@ -90,6 +94,8 @@ pub enum Knob {
     Clouds(super::picture_clouds::CloudKnob),
     /// 独立七段调色台。
     Grade(super::picture_grade::GradeKnob),
+    /// 局部灯影与透光。
+    Lamps(super::picture_lamps::LampKnob),
     /// 画面风格控件。
     Look(super::picture_look::LookKnob),
     /// 物理材质与雨水。
@@ -214,6 +220,9 @@ fn lite_limit(i: QualityItem) -> QualityLevel {
 
 /// 能调但要说明的情况：选的级别超过了轻量画法的上限。
 pub(super) fn note_key(pic: Pic, s: &Settings) -> Option<&'static str> {
+    if let Pic::Knob(Knob::Lamps(k)) = pic {
+        return k.note(s);
+    }
     if let Pic::Knob(Knob::Sky(k)) = pic {
         return k.note(s);
     }

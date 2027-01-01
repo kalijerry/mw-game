@@ -281,6 +281,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     under /= f32(max(looks, 1));
 
     var c = mix(under, mirrored, shine);
+    c += clear_lamp_highlights(to, up, frame * n);
     if !lively { c = plain_water(i, c); }
     var foam = select(0., froth(mean, width, i.flow), lively);
     if exposed { foam = broken_crests(profile, height / f32(max(taps, 1)), width, foam, mean); }

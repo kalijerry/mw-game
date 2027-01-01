@@ -219,6 +219,9 @@ impl Moving {
             glow::block_glow(game, block)
         };
         self.glow.begin(eye);
+        self.glow.flame_strength = voxels
+            .active_lamp_style()
+            .map(|p| f32::from(p.flicker.min(100)) / 100.);
         self.glow
             .drops(self.drop_fx.poses(), |id| of_item(ItemId(id)));
         let people = &self.people;

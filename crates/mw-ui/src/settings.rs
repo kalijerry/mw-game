@@ -52,13 +52,9 @@ pub use sim_distance::{
 };
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
-use io::{default_one, default_true};
+use io::{default_locale, default_one, default_true};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-fn default_locale() -> String {
-    crate::i18n::DEFAULT_LOCALE.to_owned()
-}
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -105,6 +101,7 @@ pub struct Settings {
     pub look: LookPrefs,
     /// 天文夜空、日月和晨昏拉长。
     pub sky: picture::SkyPrefs,
+    pub lamps: picture::LampPrefs,
     /// 物理材质与雨水效果。
     pub materials: picture::MaterialPrefs,
     /// 复古摄像机独立保存，不随画质预设改变。
@@ -243,6 +240,7 @@ impl Default for Settings {
             optics: OpticalLensPrefs::default(),
             look: LookPrefs::default(),
             sky: picture::SkyPrefs::default(),
+            lamps: picture::LampPrefs::default(),
             materials: Default::default(),
             tape: Default::default(),
             water: WaterPrefs::default(),

@@ -2,11 +2,14 @@
 
 use super::picture::BUILTIN_PACK;
 use super::{
-    default_locale, default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS, MAX_THREADS,
-    MAX_VIEW_CHUNKS,
+    default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+
+pub(super) fn default_locale() -> String {
+    crate::i18n::DEFAULT_LOCALE.to_owned()
+}
 
 pub(super) fn default_true() -> bool {
     true
@@ -53,9 +56,11 @@ impl Settings {
         self.clouds.clamp();
         for pack in self.parked_packs.values_mut() {
             pack.clouds.clamp();
+            pack.lamps.clamp();
         }
         self.optics.clamp();
         self.look.clamp();
+        self.lamps.clamp();
         self.sky.clamp();
         self.materials.clamp();
         self.tape.clamp();

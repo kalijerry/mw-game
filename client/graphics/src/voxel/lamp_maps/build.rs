@@ -60,6 +60,7 @@ impl LampMaps {
             beams: None,
             ray_heights: None,
             ray_lights: Default::default(),
+            control: [0.; 4],
             stained,
             roster: Roster::default(),
             order: NearFar::default(),

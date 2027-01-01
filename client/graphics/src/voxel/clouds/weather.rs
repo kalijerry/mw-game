@@ -155,6 +155,7 @@ impl VoxelRenderer {
         view: &View,
         size: [u32; 2],
     ) -> u32 {
+        let sparks = self.cloud_sparks();
         let scale = self.detail().cloud_shrink;
         let active = self.caps().deferred
             && self.pack.is_builtin()
@@ -173,7 +174,7 @@ impl VoxelRenderer {
         let local = f64::from(g.eye_time[3]);
         let seconds = self.cloud_clock.start(local) + local;
         let origin = self.origin.units();
-        let full = active && h.prefs.checkerboard;
+        let full = active && h.prefs.checkerboard && sparks[0][3] == 0.;
         h.next(full.then(|| Sample {
             basis: Mat3::from_mat4(view.steady),
             eye: Vec3::from_slice(&g.eye_time),
@@ -185,7 +186,7 @@ impl VoxelRenderer {
         }));
         clouds
             .grains
-            .write(queue, origin, seconds, h.parameters(active));
+            .write(queue, origin, seconds, h.parameters(active), sparks);
         if full {
             1
         } else {

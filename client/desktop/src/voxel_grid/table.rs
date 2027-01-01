@@ -122,7 +122,7 @@ fn assemble(game: &VoxelGame, blocks: &[(String, [u16; 6])], tiles: &TileSet) ->
         let Some(id) = registry.lookup(name) else {
             continue;
         };
-        let Some((def, flags)) = registry.def(id).and_then(|d| {
+        let Some((def, mut flags)) = registry.def(id).and_then(|d| {
             let glass = || is_glass(d, tiles, faces[2]).then_some(LEAFY);
             Some((d, kind(d).or_else(glass)?))
         }) else {
@@ -141,6 +141,14 @@ fn assemble(game: &VoxelGame, blocks: &[(String, [u16; 6])], tiles: &TileSet) ->
         };
         if flags == LAMP_ONLY {
             material.lamp = Some(lamp_look(def, tiles, faces[2], slot));
+            let frame = super::lamps::lamp_frame(def);
+            if !frame.is_empty() {
+                material.shape = Some(next);
+                shapes.push(frame);
+            }
+            if matches!(&def.shape, Shape::Parts(parts) if parts.boxes().iter().any(|p| p.flame)) {
+                flags |= mw_graphics::grid::LAMP_FLAME;
+            }
         }
         if flags == SHAPED {
             let boxes = shape_boxes(&def.shape, *faces, slot);
@@ -160,6 +168,10 @@ fn assemble(game: &VoxelGame, blocks: &[(String, [u16; 6])], tiles: &TileSet) ->
         } else {
             def.emission_color
         };
+        // 玻璃的边框贴图常是灰色，透过一格的色光由内部介质给出。
+        if flags == LEAFY && is_glass(def, tiles, faces[2]) {
+            flags |= mw_graphics::grid::LAMP_GLASS;
+        }
         material.metal = metalness;
         table.cells[at] = cell(number, 0, 0) | flags;
         materials[usize::from(number)] = material;

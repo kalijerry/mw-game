@@ -1,8 +1,7 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
 use super::{
-    bricks, reflection_bricks, shape, summary, GridRange, Material, ShapeBox, VoxelGrid, CELLS,
-    SHAPED,
+    bricks, reflection_bricks, shape, GridRange, Material, ShapeBox, VoxelGrid, CELLS, SHAPED,
 };
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
@@ -169,6 +168,7 @@ impl VoxelGrid {
         chunk: [i32; 3],
         cells: &[u32; CELLS],
     ) {
+        let mut refresh = false;
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
@@ -177,11 +177,8 @@ impl VoxelGrid {
         let mut ray_changed = !already_loaded;
         let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
             stats.write(queue, buffer, first, new);
-            if let Some(bricks) = self
-                .bricks
-                .as_mut()
-                .filter(|_| material_changed || cell_bits_changed(old, new, SHAPED))
-            {
+            refresh = material_changed || cell_bits_changed(old, new, SHAPED | super::LAMP_GLASS);
+            if let Some(bricks) = self.bricks.as_mut().filter(|_| refresh) {
                 bricks.update(at, cells, &self.table, |first, words| {
                     stats.write(queue, buffer, first, words);
                 });
@@ -202,14 +199,13 @@ impl VoxelGrid {
         if let Some(rays) = self.ray_lamps.as_mut().filter(|_| ray_changed) {
             rays.replace(self.held[at], chunk, cells);
         }
-        if material_changed || !already_loaded {
-            let (filled, mask) = summary(cells);
-            self.uploads
-                .slots
-                .update(at, record(chunk, filled, mask, false));
-        } else {
-            let mut loaded = previous;
-            loaded[7] = i32::from(chunk[0] != i32::MAX);
+        if refresh || previous[7] == 0 || !already_loaded {
+            let (filled, mask, detail) = shape::summary_with_lamps(cells);
+            let mut loaded = record(chunk, filled, mask, false);
+            // 低位仍标识就绪。只在近格的次低位记录需要补查的灯影细节。
+            if loaded[7] != 0 && detail {
+                loaded[7] |= 2;
+            }
             self.uploads.slots.update(at, loaded);
         }
         if material_changed || !already_loaded || !shadow.lights_current {

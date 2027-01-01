@@ -100,6 +100,16 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(PLACE_BINDING, both, uniform),
             entry(MARKS_BINDING, ShaderStages::FRAGMENT, texture(float)),
             entry(MEDIA_BINDING, both, uniform),
+            entry(14, ShaderStages::FRAGMENT, uniform),
+            entry(
+                15,
+                ShaderStages::FRAGMENT,
+                BindingType::Texture {
+                    sample_type: TextureSampleType::Depth,
+                    view_dimension: TextureViewDimension::D2Array,
+                    multisampled: false,
+                },
+            ),
         ],
     })
 }

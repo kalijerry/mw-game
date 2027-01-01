@@ -35,6 +35,7 @@ fn value_text(pic: Pic, s: &Settings) -> String {
         Knob::Materials(l) => super::picture_materials::value_text(l, s),
         Knob::Tape(t) => super::picture_analog::value_text(t, s),
         Knob::OpticsLens(o) => super::picture_optics::value_text(o, s),
+        Knob::Lamps(k) => k.text(v),
         Knob::Sky(k) => k.text(v),
         _ => format!("{}%", (v * 100.0).round()),
     }
