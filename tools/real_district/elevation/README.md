@@ -114,3 +114,18 @@ py -3.12 -B -m tools.real_district.elevation.guard --baseline $audit428 --replay
 工具核对基准文件摘要、逐栋轮廓和实际应用的估高依据，按建筑标识比较入口。新估高导致原入口消失时，从输出的 `evidence` 中剔除对应新增依据，并在 `rejections.json` 中保留原因和来源。请用筛选结果重新生成受影响的街区，再核对入口、实走和离屏画面。原始候选记录不变。
 
 本轮巴黎小丘广场的一处候选取整后只有 3 米，生成时失去原入口。该处保留上轮估高，最终采用 5 栋新估算，321 栋仍按宽度估高。
+
+## 以实际交付的 321 栋清单续核
+
+以实际交付审计和证据目录为起点。候选地址和地物编号取自原始建筑对象，继续遵守一对一轮廓门槛。台北市使用执照只考虑有明确米数、层数和建筑面积的单体新建记录，要求建筑面积在当前唯一轮廓的 80% 至 120% 之间。市府白模中与许可高度同带的主楼屋面须覆盖轮廓至少 55%，高差容差为参考高度的 6%，下限 1.5 米，上限 3 米。
+
+南头设计说明中的米数由制作方查对并记录。可在联网锁定前于同一缓存目录准备 `design-values.json`。文件的 `source` 是 [来源说明](SOURCES.md) 登记的项目说明网址，`published` 为发表日期，`facts` 按原始建筑对象（`way/编号` 或 `relation/编号`）列 `label`（设计编号）、`area_m2`（说明中的面积）与 `height_m`（米制高度）。模型只用资料中的米数，平面以当前底图轮廓为准。
+
+中环双塔须共同覆盖轮廓至少 85%，塔顶高差不超过 2 米，每塔至少占轮廓 10%，相互重叠受限。核对两塔底面是否接近同一裙房顶面，再比较地政有效高差与半米扫描栅格。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.recheck fetch-building-records $recordCache
+py -3.12 -B -m tools.real_district.elevation.recheck match --building-records $recordCache --taipei $taipei --hk-lidar $lidar --hk-cadastre $vectorCache --baseline $audit326 --previous-work $previousWork --tiles $tiles --output $output
+```
+
+Windows、Python 3.12 本轮找到三个通过资料匹配的低可信候选。南头 5.73 米的设计记录按游戏米制重放为 6 米。西门町许可为 49.8 米，白模核对主体高度 49.79 米，重放为 50 米。中环地政双塔高差为 45.76 米，使用半米雷达屋面估高 43.53 米，重放为 44 米。其余 318 栋保留宽度估高。小面积许可、同一门牌的增建，以及同一轮廓内混杂的局部屋面高度均可在逐栋审计查看。
