@@ -9,6 +9,7 @@ fn every_shader_the_renderer_builds_is_valid() {
         ("blit", include_str!("blit.wgsl")),
         ("post", crate::post::SOURCE),
         ("post/blur", include_str!("post/blur.wgsl")),
+        ("post/look", crate::post::look::SOURCE),
         ("post/warp", crate::post::warp::SOURCE),
         (
             "glass_backdrop/blur",

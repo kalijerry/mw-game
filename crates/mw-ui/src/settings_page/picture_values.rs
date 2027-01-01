@@ -14,6 +14,7 @@ pub(super) const fn range(k: Knob) -> Option<(f32, f32, f32)> {
         // 0 是自动对焦画面中间。
         Knob::Focus => Some((0.0, 128.0, 1.0)),
         Knob::Camera(c) => super::picture_camera::range(c),
+        Knob::Look(l) => super::picture_look::range(l),
         Knob::OpticsLens(o) => super::picture_optics::range(o),
     }
 }
@@ -30,6 +31,7 @@ pub(super) fn knob_value(k: Knob, s: &Settings) -> f32 {
         Knob::Blur => lens.blur_amount,
         Knob::Optics(i) => *lens.strength_mut(i),
         Knob::Camera(c) => super::picture_camera::knob_value(c, s),
+        Knob::Look(l) => super::picture_look::knob_value(l, s),
         Knob::OpticsLens(o) => super::picture_optics::knob_value(o, s),
         Knob::Style | Knob::Quality | Knob::Depth => 0.0,
     }
@@ -48,6 +50,7 @@ pub(super) fn set_knob(k: Knob, v: f32, s: &mut Settings) {
         Knob::Blur => s.lens.blur_amount = v,
         Knob::Optics(i) => *s.lens.strength_mut(i) = v,
         Knob::Camera(c) => super::picture_camera::set_knob(c, v, s),
+        Knob::Look(l) => super::picture_look::set_knob(l, v, s),
         Knob::OpticsLens(o) => super::picture_optics::set_knob(o, v, s),
         Knob::Style | Knob::Quality | Knob::Depth => {}
     }
@@ -114,6 +117,7 @@ pub(super) fn choices(pic: Pic, s: &Settings) -> Option<(&'static [&'static str]
             },
         )),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::choices(c, s),
+        Pic::Knob(Knob::Look(l)) => super::picture_look::choices(l, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choices(o, s),
         _ => None,
     }
@@ -126,6 +130,7 @@ pub(super) fn choose(pic: Pic, n: usize, s: &mut Settings) {
         Pic::Knob(Knob::Style) => s.set_lens_style(STYLES[n.min(3)]),
         Pic::Knob(Knob::Depth) => s.set_depth_mode(DEPTHS[n.min(2)]),
         Pic::Knob(Knob::Camera(c)) => super::picture_camera::choose(c, n, s),
+        Pic::Knob(Knob::Look(l)) => super::picture_look::choose(l, n, s),
         Pic::Knob(Knob::OpticsLens(o)) => super::picture_optics::choose(o, n, s),
         _ => {}
     }
@@ -146,6 +151,7 @@ pub(super) fn reset(group: Group, s: &mut Settings) {
             s.depth_blur = fresh.depth_blur;
         }
         Group::Camera => super::picture_camera::reset(s),
+        Group::Look => super::picture_look::reset(s),
         Group::Optics => super::picture_optics::reset(s),
     }
 }

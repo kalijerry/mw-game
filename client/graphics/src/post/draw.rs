@@ -84,6 +84,8 @@ impl Post {
             filter_stops,
             0.,
         ];
+        self.last_look = look;
+        self.last_gain = gain;
         queue.write_buffer(&self.look, 0, bytemuck::cast_slice(&values));
         let Some(glow) = &self.glow else { return };
         let views = &glow.views;
@@ -103,7 +105,7 @@ impl Post {
             let last = &views[views.len() - 1];
             run(&self.meter, last, &self.exposure_view, load);
         }
-        if look.bloom > 0. {
+        if look.bloom > 0. || self.extra_glow {
             for k in (glow.lead + 1..views.len()).rev() {
                 run(&self.up, &views[k], &views[k - 1], LoadOp::Load);
             }
@@ -130,6 +132,88 @@ impl Post {
         );
         let clear = LoadOp::Clear(Color::BLACK);
         fill(encoder, &self.finish, &group, to, clear);
+    }
+
+    /// 统一执行最终合成（中性时直通 `post.wgsl`，否则按需走 `LookPass`）以及可选光学畸变通道。
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn finish_frame(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        (color, target): (&TextureView, &TextureView),
+        size: [u32; 2],
+        light: Option<&TextureView>,
+        look_ext: &look::LookSettings,
+        optical: &crate::optics::OpticalLens,
+        fovy: f32,
+    ) {
+        if look_ext.is_neutral() {
+            self.look_pass = None;
+            self.lut_dirty = self.saved_lut.is_some();
+        } else {
+            if self.look_pass.is_none() {
+                self.look_pass = Some(look::LookPass::new(device, queue, self.window));
+                self.lut_dirty = self.saved_lut.is_some();
+            }
+            if self.lut_dirty {
+                if let Some(pass) = self.look_pass.as_mut() {
+                    pass.set_lut(device, queue, self.saved_lut.as_ref());
+                }
+                self.lut_dirty = false;
+            }
+        }
+        let mut draw_into = |post: &Self, to: &TextureView| match (&post.look_pass, &post.glow) {
+            (Some(pass), Some(glow)) => pass.draw(
+                device,
+                queue,
+                encoder,
+                (
+                    color,
+                    &glow.views[glow.lead],
+                    &post.exposure_view,
+                    light.unwrap_or(&post.blank),
+                ),
+                to,
+                (
+                    post.last_look.bloom,
+                    post.last_look.film,
+                    post.last_gain,
+                    post.last_look.vignette,
+                ),
+                look_ext,
+            ),
+            _ => post.compose(device, encoder, (color, to), light),
+        };
+        if optical.warp_active() {
+            if self.warp.is_none() {
+                self.warp = Some(warp::Warp::new(device, self.window));
+            }
+            let staged = self.warp.as_mut().and_then(|w| {
+                w.fit(device, size);
+                w.staged_view().cloned()
+            });
+            if let Some(staged) = staged {
+                draw_into(self, &staged);
+                if let Some(w) = self.warp.as_mut() {
+                    w.draw(
+                        device,
+                        queue,
+                        encoder,
+                        target,
+                        size,
+                        fovy,
+                        [0., 0.],
+                        false,
+                        optical,
+                    );
+                }
+                return;
+            }
+        } else {
+            self.warp = None;
+        }
+        draw_into(self, target);
     }
 
     /// 1×1 曝光倍率的视图。
