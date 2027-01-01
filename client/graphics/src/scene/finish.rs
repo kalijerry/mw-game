@@ -135,6 +135,7 @@ impl Renderer {
                 }
                 if let Some(blur) = post.blur.as_mut() {
                     blur.set_detail(detail);
+                    blur.set_lens(&s.queue, &settings);
                     // 在水里时按水后面的东西对焦：头顶的水面近在眼前，看的却是它映出和透出的东西。
                     // 水里本来就看不远，再虚就什么都看不清了。
                     let sunk = self.voxel.as_ref().and_then(|v| v.depth_behind_water());

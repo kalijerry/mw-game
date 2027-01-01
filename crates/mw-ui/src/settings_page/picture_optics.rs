@@ -1,6 +1,7 @@
 //! 光学镜头预设子页：0 号自定义 + 1–18 号原创镜头、15 种镜组拓扑与畸变/鱼眼/TAA 重建。
 
 use super::picture::{Group, Knob, Pic};
+use super::picture_blur::BlurKnob;
 use super::tabs::Cell;
 use crate::i18n::tr;
 use crate::settings::picture::{
@@ -13,6 +14,7 @@ use crate::settings::Settings;
 pub enum OpticsKnob {
     /// 光学镜头总开关。
     Enabled,
+    Blur(BlurKnob),
     /// 镜头预设（0 自定义，1–18 原创预设）。
     Preset,
     /// 自定义镜组拓扑（15 种）。
@@ -62,6 +64,9 @@ pub(super) const OPTICS_CELLS: &[Cell] = &[
     opt(OpticsKnob::Fisheye),
     opt(OpticsKnob::FisheyeCrop),
     opt(OpticsKnob::Recon),
+    opt(OpticsKnob::Blur(BlurKnob::Roundness)),
+    opt(OpticsKnob::Blur(BlurKnob::Rim)),
+    opt(OpticsKnob::Blur(BlurKnob::Axial)),
 ];
 
 const BOOL_KEYS: [&str; 2] = ["picture.optics.off", "picture.optics.on"];
@@ -108,6 +113,9 @@ const RECON_KEYS: [&str; 3] = [
 /// 光学镜头子页内部分节标题。
 pub(super) const fn header(pic: Pic) -> Option<&'static str> {
     match pic {
+        Pic::Knob(Knob::OpticsLens(OpticsKnob::Blur(BlurKnob::Roundness))) => {
+            Some("picture.group.blur")
+        }
         Pic::Knob(Knob::OpticsLens(OpticsKnob::Enabled)) => Some("picture.group.optics_preset"),
         Pic::Knob(Knob::OpticsLens(OpticsKnob::Design)) => Some("picture.group.optics_custom"),
         Pic::Knob(Knob::OpticsLens(OpticsKnob::Fisheye)) => Some("picture.group.optics_warp"),
@@ -118,6 +126,7 @@ pub(super) const fn header(pic: Pic) -> Option<&'static str> {
 /// 控件名后缀。
 pub(super) const fn name(k: OpticsKnob) -> &'static str {
     match k {
+        OpticsKnob::Blur(b) => b.name(),
         OpticsKnob::Enabled => "optics_enabled",
         OpticsKnob::Preset => "optics_preset",
         OpticsKnob::Design => "optics_design",
@@ -169,6 +178,7 @@ pub(super) const fn range(k: OpticsKnob) -> Option<(f32, f32, f32)> {
         | OpticsKnob::Fisheye
         | OpticsKnob::FisheyeCrop
         | OpticsKnob::Recon => None,
+        OpticsKnob::Blur(b) => Some(b.range()),
         OpticsKnob::Preset => Some((0.0, 18.0, 1.0)),
         OpticsKnob::Design => Some((0.0, 14.0, 1.0)),
         OpticsKnob::Blades => Some((5.0, 15.0, 1.0)),
@@ -180,10 +190,10 @@ pub(super) const fn range(k: OpticsKnob) -> Option<(f32, f32, f32)> {
     }
 }
 
-/// 读取滑条值。
 pub(super) fn knob_value(k: OpticsKnob, s: &Settings) -> f32 {
     let prefs = &s.optics;
     match k {
+        OpticsKnob::Blur(b) => b.get(prefs),
         OpticsKnob::Preset => f32::from(prefs.preset_id),
         OpticsKnob::Design => prefs.design.index() as f32,
         OpticsKnob::Blades => f32::from(prefs.blades),
@@ -196,10 +206,10 @@ pub(super) fn knob_value(k: OpticsKnob, s: &Settings) -> f32 {
     }
 }
 
-/// 写入滑条值。
 pub(super) fn set_knob(k: OpticsKnob, v: f32, s: &mut Settings) {
     let prefs = &mut s.optics;
     match k {
+        OpticsKnob::Blur(b) => b.set(prefs, v),
         OpticsKnob::Preset => prefs.preset_id = v.round().clamp(0.0, 18.0) as u8,
         OpticsKnob::Design => {
             prefs.design = OpticalDesign::from_index(v.round().clamp(0.0, 14.0) as usize)
@@ -264,10 +274,10 @@ pub(super) fn choose(k: OpticsKnob, n: usize, s: &mut Settings) {
     }
 }
 
-/// 滑条读数文本。
 pub(super) fn value_text(k: OpticsKnob, s: &Settings) -> String {
     let prefs = &s.optics;
     match k {
+        OpticsKnob::Blur(b) => format!("{:.0}%", b.get(prefs) * 100.),
         OpticsKnob::Preset => tr(&format!("picture.optics.preset.{}", prefs.preset_id)),
         OpticsKnob::Design => tr(&format!("picture.optics.design.{}", prefs.design.index())),
         OpticsKnob::Blades => format!("{}", prefs.blades),

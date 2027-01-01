@@ -155,6 +155,11 @@ fn lens_settings(
             point_spread: p.point_spread,
         },
         optical: optical_lens(opt),
+        bokeh: lens::Bokeh {
+            roundness: opt.roundness,
+            rim: opt.rim,
+            axial: opt.axial,
+        },
         quality: level(p.lens_quality),
     }
 }

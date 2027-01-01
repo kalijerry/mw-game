@@ -25,6 +25,9 @@ struct Blur {
     front: f32,    // 同 aperture，管焦点前面的，0 为始终清楚
     closest: f32,  // 对焦最近按多近算，距离的倒数；比它近的东西不会让身后的都虚掉
     manual: f32,   // 手动对焦距离的倒数，负数为对准画面中间
+    shaped: f32,
+    optics: vec4<f32>, // 涡旋、口径蚀、横向压缩、轴向色差
+    pupil: array<vec4<f32>, 80>,
 }
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
@@ -103,8 +106,63 @@ fn spiral(k: f32) -> vec3<f32> {
 
 struct Layers { @location(0) behind: vec4<f32>, @location(1) front: vec4<f32> }
 
+// 离轴光瞳在径向收窄，切向伸长。口径蚀向切线两端加重，得到尖角而非等比椭圆。
+fn shaped_layers(uv: vec2<f32>, own: vec4<f32>) -> Layers {
+    let field = (uv * 2. - 1.) * vec2(blur.aspect, 1.);
+    let d2 = dot(field, field);
+    let radial = field * inverseSqrt(max(d2, 1e-8));
+    let tangent = vec2(-radial.y, radial.x);
+    let off_axis = min(1., d2 / (1. + blur.aspect * blur.aspect) * 1.65);
+    let swirl = blur.optics.x * off_axis;
+    let cat = blur.optics.y * off_axis;
+    let scale = vec2(blur.optics.z / blur.aspect, 1.);
+    // 只虚背景时没有前景向外铺开，缩小采样域，避免小光斑丢掉外圈特征。
+    let span = select(blur.widest, min(blur.widest, -own.a), blur.front == 0.);
+    let gap = span * inverseSqrt(blur.samples);
+    let area = span * span / blur.samples;
+    var most = max(own.a, 0.);
+    var far = own.rgb * 0.05;
+    var fw = vec3(0.05);
+    var near = vec3(0.);
+    var nw = vec3(0.);
+    var cover = 0.;
+    for (var k = 0u; k < u32(blur.samples); k++) {
+        let tap = blur.pupil[k];
+        let t = dot(tap.xy, tangent);
+        let r = dot(tap.xy, radial);
+        let squeeze = min(0.9, 0.52 * swirl + cat * (0.38 + 0.65 * t * t));
+        let xy = tap.xy + tangent * (t * 0.32 * swirl) - radial * (r * squeeze);
+        let s = textureSampleLevel(image, smooth_sampler, uv + xy * scale * span, 0.);
+        let dist = tap.z * span;
+        // 紫、绿共用一次纹理读取，前后焦的边缘色反向，逐通道归一避免均匀面偏色。
+        let tint = blur.optics.w * (1.8 * tap.z * tap.z - 0.9);
+        let shift = vec3(tint, -tint, tint);
+        if s.a > 0. {
+            let c = max(s.a, 2. * gap);
+            let w = tap.w * area / (c * c) * smoothstep(dist - gap, dist + gap, c);
+            if s.a > dist { most = max(most, s.a); }
+            cover += w;
+            near += s.rgb * (1. + shift) * w;
+            nw += (1. + shift) * w;
+        } else {
+            let c = select(min(-s.a, -own.a), own.a, own.a > 0.);
+            let w = tap.w * smoothstep(dist - gap, dist + gap, c);
+            far += s.rgb * (1. - shift) * w;
+            fw += (1. - shift) * w;
+        }
+    }
+    let seen = min(cover, 1.) * smoothstep(1., 3., most / blur.line);
+    return Layers(vec4(far / fw, 1.), vec4(near / max(nw, vec3(1e-6)), 1.) * seen);
+}
+
 @fragment fn gather(i: Out) -> Layers {
     let own = textureSampleLevel(image, smooth_sampler, i.uv, 0.);
+    if blur.shaped > 0. {
+        if blur.front == 0. && -own.a <= 0.5 * blur.line {
+            return Layers(vec4(own.rgb, 1.), vec4(0.));
+        }
+        return shaped_layers(i.uv, own);
+    }
     // 相邻取样点大约隔这么远，边缘在这个宽度里过渡。
     let gap = blur.widest / sqrt(blur.samples);
     // 自己占一小份：周围没有合适的样本时，颜色就是自己的。
@@ -136,7 +194,9 @@ struct Layers { @location(0) behind: vec4<f32>, @location(1) front: vec4<f32> }
     let sharp = textureSampleLevel(image, smooth_sampler, i.uv, 0.).rgb;
     // 抗锯齿后的颜色和深度在轮廓上会错开一个像素。紧挨着虚掉的前景也算虚，
     // 不然那一条清楚的原色会留在外面，成了一圈细黑线。
-    let c = max(abs(radius(nearness(i.uv))), radius(nearest(i.uv))) / blur.line;
+    var c = abs(radius(nearness(i.uv)));
+    if blur.front > 0. { c = max(c, radius(nearest(i.uv))); }
+    c /= blur.line;
     let back = textureSampleLevel(behind, smooth_sampler, i.uv, 0.).rgb;
     let over = textureSampleLevel(front, smooth_sampler, i.uv, 0.);
     // 焦点前的像素由前景层盖住，盖不满的地方露出身后的颜色。
