@@ -3,6 +3,8 @@ from dataclasses import dataclass, replace
 from math import log2
 
 from ..atlas.projection import meters_per_pixel, project, unproject
+from ..build.world import HEIGHT
+from ..regions.extent import field, validate
 
 FULL = (500,500)
 
@@ -18,9 +20,27 @@ class Area:
         return f'{w} × {h} 米'
 
     @property
-    def valid(self):
+    def error(self):
         lat,lon = self.center
-        return -80 <= lat <= 80 and -179 <= lon <= 179 and all(2 <= n <= 500 for n in self.extent)
+        if not (-80 <= lat <= 80 and -179 <= lon <= 179):
+            return '中心超出支持范围，请移回纬度 ±80°、经度 ±179° 内。'
+        try:
+            validate(self.extent)
+        except ValueError as exc:
+            return str(exc)
+        return ''
+
+    @property
+    def valid(self):
+        return not self.error
+
+    @property
+    def cost(self):
+        width,depth = self.extent
+        w,h = field(self.extent)
+        columns = 4*((w+31)//32)*((h+31)//32)
+        mib = columns*16*16*HEIGHT/(1024**2)
+        return f'{width*depth/1e6:.3f} km²  ·  体素缓冲约 {mib:.0f} MiB'
 
     def fit(self, size):
         mpp = max(n/max(1,d-106) for n,d in zip(self.extent,size))

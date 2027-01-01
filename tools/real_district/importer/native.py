@@ -63,6 +63,12 @@ def _metadata(data, info):
         records[key] = re.sub(r'\\(.)', lambda m: {'n': '\n', 'r': '\r'}.get(m[1], m[1]), value)
     else:
         raise ValueError('原生方块名称表缺失')
+    expected = info.get('expected_bounds',(-250,-250,250,250))
+    if records.get('world.bounds','-250,-250,250,250') != ','.join(map(str,expected)):
+        raise ValueError('存档的街区边界与选区清单不一致')
+    left,top,right,bottom = expected
+    if not (left <= spawn[0] < right and top <= spawn[2] < bottom):
+        raise ValueError('出生点超出街区边界')
     if (records.get('local_host') != '1' or 'overrides' not in records
             or records.get('district.version') != info['version']
             or records.get('world.name') != info['name']):

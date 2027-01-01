@@ -24,9 +24,9 @@ def outline(canvas, view, area):
     canvas.create_rectangle(x,y,a,b,outline=color,width=3,**common)
     for i,j in ((x,y),(x,b),(a,y),(a,b)):
         canvas.create_rectangle(i-4,j-4,i+4,j+4,fill='white',outline=color,width=2,**common)
-    cx = max(82,min(w-82,(x+a)/2))
+    cx = max(106,min(w-106,(x+a)/2))
     cy = min(h-18,max(17,y-16))
-    canvas.create_rectangle(cx-73,cy-13,cx+73,cy+13,fill=color,outline='',**common)
+    canvas.create_rectangle(cx-98,cy-13,cx+98,cy+13,fill=color,outline='',**common)
     canvas.create_text(cx,cy,text=area.label,fill='white',font=(screen.FONT,10,'bold'),**common)
     return True
 
@@ -120,7 +120,7 @@ class MapCanvas:
                     self.canvas.create_image(0,0,image=self.photo,anchor='nw',tags='map')
                     self.loaded = self.view
                     if missing:
-                        hint = '稍后重试' if self.online.get() else '可勾选联网补图'
+                        hint = '点刷新补图' if self.online.get() else '可勾选联网补图'
                         self.status(f'视野内缺少 {missing} 块精细底图，{hint}')
                     else:
                         self.status('左键框选或单击定位，右键拖动地图，滚轮缩放')

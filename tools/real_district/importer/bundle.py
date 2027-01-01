@@ -166,7 +166,10 @@ def checked_world(package, slug):
         row = releases[slug]
         prefix = f'evidence/{slug}/'
         result = read_sealed(prefix + 'result.json')
-        _sources(read_sealed(prefix + 'inputs.json'), slug, row['name'])
+        inputs = read_sealed(prefix + 'inputs.json')
+        _sources(inputs, slug, row['name'])
+        from ..regions.extent import bounds, field
+        result['expected_bounds'] = bounds(field(inputs.get('extent_m',[500,500])))
         _review(row, result, read_sealed(prefix + 'capture.json'), read_sealed(prefix + 'review.json'),
                 read_sealed(prefix + 'audit.json'), slug, actual)
         world = f'player/worlds/district-{slug}'
