@@ -19,8 +19,13 @@ const RED: u8 = 2;
 const BLACK: u8 = 3;
 const SIZE: [u32; 2] = [256, 160];
 
-/// 抄出来的受光贴图和它的宽高。
-type Copied = Arc<Mutex<Option<(Buffer, [u32; 2])>>>;
+/// 本帧受光贴图和计算它时的网格版本。
+struct Capture {
+    buffer: Buffer,
+    size: [u32; 2],
+    revision: [u64; 2],
+}
+type Copied = Arc<Mutex<Option<Capture>>>;
 
 /// 照常工作，另外每帧把受光贴图抄出来。
 struct Spy {
@@ -59,7 +64,12 @@ impl SceneEffect for Spy {
             layout,
         };
         encoder.copy_texture_to_buffer(texture.as_image_copy(), to, texture.size());
-        *self.copy.lock().unwrap() = Some((buffer, size));
+        let revision = inputs.grid.expect("体素网格").lighting_revision();
+        *self.copy.lock().unwrap() = Some(Capture {
+            buffer,
+            size,
+            revision,
+        });
     }
     fn indirect(&self) -> Option<&TextureView> {
         self.inner.indirect()
@@ -76,6 +86,7 @@ fn half(bits: u16) -> f32 {
 }
 
 pub struct Lab {
+    pub revision: [u64; 2],
     gpu: Renderer,
     copy: Copied,
 }
@@ -139,7 +150,11 @@ impl Lab {
             })
         })
         .expect("全局光照");
-        Some(Self { gpu, copy })
+        Some(Self {
+            gpu,
+            copy,
+            revision: [0; 2],
+        })
     }
 
     /// 按坐标摆一个区块：0 空气，1 白，2 红，3 黑，外加这一格空气里的天光。
@@ -194,9 +209,15 @@ impl Lab {
         let output = ctx.run_ui(Default::default(), |_| {});
         self.gpu.draw(&frame, &ctx, output, None).expect("绘制");
         // 头一两帧管线和天空还没备好。
-        let Some((buffer, size)) = self.copy.lock().unwrap().take() else {
+        let Some(Capture {
+            buffer,
+            size,
+            revision,
+        }) = self.copy.lock().unwrap().take()
+        else {
             return Vec::new();
         };
+        self.revision = revision;
         let (_, device) = self.gpu.voxels().expect("区块");
         buffer.map_async(MapMode::Read, .., |r| r.expect("读回"));
         device.poll(PollType::wait_indefinitely()).expect("等待");

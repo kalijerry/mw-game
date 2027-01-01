@@ -53,8 +53,15 @@ fn full_resolution_eight_directions_and_lamp_cut() {
     let on = mean(&light)[0];
     assert!(light.len() > 128 * 80);
     assert!(on > 0.005);
+    // 内容相同的重传要保留历史。单独灭灯没有改变遮挡几何，也必须让受光重新计算。
+    let before = lab.revision;
+    lab.build_lit(room(true));
+    assert_eq!(lab.frame().len(), light.len());
+    assert_eq!(lab.revision, before);
     lab.build_lit(room(false));
     let off = lab.frame();
+    assert_eq!(lab.revision[0], before[0]);
+    assert_ne!(lab.revision[1], before[1]);
     assert_eq!(off.len(), light.len());
     assert!(off.iter().flatten().all(|&v| v < 0.001));
     let moved = lab.frame_at(11.);
