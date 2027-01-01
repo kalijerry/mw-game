@@ -33,6 +33,7 @@ pub mod peek;
 mod pipeline;
 pub mod players;
 mod post;
+mod ray_lamps;
 pub mod room;
 mod scene;
 

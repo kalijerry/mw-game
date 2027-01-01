@@ -126,6 +126,7 @@ pub struct VoxelGrid {
     slots: Buffer,
     materials: Buffer,
     held: Vec<Option<[i32; 3]>>,
+    pub(crate) ray_lamps: Option<crate::ray_lamps::Scene>,
     /// 材质表在内存里的一份，找发光格用。
     table: Vec<Material>,
     uploads: upload::Uploads,
@@ -171,6 +172,7 @@ impl VoxelGrid {
             slots: buffer("voxel grid slots", SLOTS * SLOT_BYTES),
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
             held: vec![None; SLOTS as usize],
+            ray_lamps: crate::ray_lamps::enabled(device).then(Default::default),
             table: Vec::new(),
             uploads: upload::Uploads::default(),
             lights: LightList::default(),
@@ -247,6 +249,9 @@ impl VoxelGrid {
     /// 写入一个区块，顶掉槽位里原来的。
     pub fn set(&mut self, queue: &Queue, chunk: [i32; 3], cells: &[u32; CELLS]) {
         let at = slot(chunk);
+        if let Some(rays) = &mut self.ray_lamps {
+            rays.replace(self.held[at as usize], chunk, cells);
+        }
         self.update_cells(queue, at as usize, chunk, cells);
         self.flush_slots_if_unbatched(queue);
     }
@@ -255,6 +260,11 @@ impl VoxelGrid {
     /// 已经写过内容的区块保持原样，等新内容来换。
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = slot(chunk);
+        if let Some((rays, old)) = self.ray_lamps.as_mut().zip(self.held[at as usize]) {
+            if old != chunk {
+                rays.remove(old);
+            }
+        }
         self.mark_expected(at as usize, chunk);
         self.flush_slots_if_unbatched(queue);
     }
@@ -263,6 +273,9 @@ impl VoxelGrid {
     pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = slot(chunk);
         if self.held[at as usize] == Some(chunk) {
+            if let Some(rays) = &mut self.ray_lamps {
+                rays.remove(chunk);
+            }
             self.clear_slot(at as usize);
             self.held[at as usize] = None;
             self.lights.remove(chunk);

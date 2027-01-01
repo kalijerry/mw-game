@@ -65,6 +65,7 @@ mod plume;
 mod quads;
 mod rain;
 mod range_alloc;
+mod ray_lamps;
 mod rebase;
 mod reflection_history;
 pub mod scene_quality;

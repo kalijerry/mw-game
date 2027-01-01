@@ -1,7 +1,7 @@
 use crate::device_select::{pick_mode, supports_mdi, BackendPreference, OPTIONAL_FEATURES};
 use crate::pipeline::{Output, DEPTH};
 use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
-use crate::upscale::{open_device, Method, Source};
+use crate::upscale::{Method, Source};
 use wgpu::*;
 
 mod backlog;
@@ -151,7 +151,8 @@ impl Screen {
             ..DeviceDescriptor::default()
         };
         let (device, queue, upscalers) =
-            open_device(adapter, &desc, method).map_err(|e| e.to_string())?;
+            super::ray_lamps::open_device(adapter, &desc, method, compat)
+                .map_err(|e| e.to_string())?;
         let limits = device.limits();
         let size = size.map(|v| v.clamp(1, limits.max_texture_dimension_2d));
         let mut format = TextureFormat::Rgba8Unorm;

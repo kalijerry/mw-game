@@ -59,7 +59,7 @@ impl VoxelRenderer {
     pub(crate) fn draw_light(
         &self,
         device: &Device,
-        (indirect, grid): (Option<&TextureView>, Option<&VoxelGrid>),
+        (indirect, mut grid): (Option<&TextureView>, Option<&mut VoxelGrid>),
         mut rays: crate::view::Rays,
         encoder: &mut CommandEncoder,
         color: &TextureView,
@@ -88,7 +88,22 @@ impl VoxelRenderer {
         let count_hits = hits.is_some_and(|(_, buffer)| {
             super::super::hit_history::begin(&self.queue, buffer, hit_stamp)
         });
-        let fresh = self.read_geometry(device, indirect, grid);
+        let ray = self
+            .active()
+            .light_rays
+            .as_ref()
+            .zip(self.layouts.light_rays.as_ref())
+            .filter(|_| hits.is_none() && test.is_none())
+            .filter(|_| shadow.lamps.as_ref().is_some_and(|lamps| lamps.ray_lamps))
+            .and_then(|(pipeline, layout)| {
+                let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
+                let [x, y, z, _] = self.globals_now.eye_time;
+                let eye = glam::Vec3::new(x, y, z);
+                rays.group(device, encoder, &layout.group, eye)
+                    .cloned()
+                    .map(|group| (pipeline, group))
+            });
+        let fresh = self.read_geometry(device, indirect, grid.as_deref());
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("light"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -108,13 +123,20 @@ impl VoxelRenderer {
             ..Default::default()
         });
         let ordinary = test.map_or(pipeline, |test| &test.pipeline);
-        pass.set_pipeline(hits.map_or(ordinary, |(pipeline, _)| pipeline));
+        pass.set_pipeline(if let Some((pipeline, _)) = &ray {
+            pipeline
+        } else {
+            hits.map_or(ordinary, |(pipeline, _)| pipeline)
+        });
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, fresh.as_ref().unwrap_or(&geometry.group), &[]);
         if let Some(lamps) = &shadow.lamps {
             pass.set_bind_group(2, &lamps.group, &[]);
         }
         pass.set_bind_group(3, &shadow.group, &[]);
+        if let Some((_, group)) = &ray {
+            pass.set_bind_group(4, group, &[]);
+        }
         pass.draw(0..3, 0..1);
         drop(pass);
         if let Some((_, buffer)) = hits.filter(|_| count_hits) {

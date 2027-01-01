@@ -72,6 +72,7 @@ pub(super) struct LampMaps {
     whole: TextureView,
     pub group: BindGroup,
     pub beams: Option<lighting::BeamBounds>,
+    pub ray_lamps: bool,
     /// 和灯影绑在同一组。
     pub stained: Stained,
     roster: Roster,
@@ -126,6 +127,7 @@ impl VoxelRenderer {
             static_lamps: bins::Table::zeroed(),
         };
         maps.beams = None;
+        maps.ray_lamps = false;
         if self.effects.has(Effects::LAMP) {
             if let Some((area, mut table)) = lighting::gather(
                 self.origin,
@@ -248,6 +250,7 @@ impl VoxelRenderer {
         block.lamps = maps.roster.entries();
         maps.roster.rest(&mut block.more);
         let active = bins::active(&block.more);
+        maps.ray_lamps = lamp_rays && (active > 0 || block.local[3] > 0.);
         block.static_lamps = bins::Table::build(eye, &block.more[..active]);
         bins::record(&block.static_lamps, active);
         block.upload(&self.queue, &maps.lamps);

@@ -1,20 +1,9 @@
 //! 编译整组管线。管线彼此独立，分到多个线程上一起编。
 use super::*;
-use crate::voxel::pack::Caps;
 use std::thread::ScopedJoinHandle;
 
 #[cfg(test)]
 mod tests;
-
-// 快速光栅只在这两种窗口或离屏格式下确定直写显示颜色。线性亮度和时域超分用宽格式。
-fn color_constants(caps: Caps, format: TextureFormat) -> &'static [(&'static str, f64)] {
-    use TextureFormat::{Bgra8Unorm, Rgba8Unorm};
-    if caps.fast_raster && matches!(format, Bgra8Unorm | Rgba8Unorm) {
-        &[("direct_display", 1.)]
-    } else {
-        &[]
-    }
-}
 
 impl Layouts {
     /// 编译整组管线。着色器有错时返回原因，不影响正在用的那组。
@@ -129,6 +118,11 @@ impl Layouts {
                 let light = caps
                     .deferred
                     .then(|| job!(deferred::light_pipeline(device, &module, &self.lit, output)));
+                let light_rays = self
+                    .light_rays
+                    .as_ref()
+                    .filter(|_| caps.deferred && pack.is_builtin())
+                    .map(|layout| job!(layout.pipeline(device, pack, output)));
                 let light_hits =
                     (pack.is_builtin() && pack.tier.top_class() && self.hit_fallback.is_some())
                         .then(|| {
@@ -257,6 +251,13 @@ impl Layouts {
                 Ok::<_, String>(PipelineSet {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
+                    light_rays: light_rays.and_then(|job| {
+                        wait(job)
+                            .map_err(|error| {
+                                eprintln!("硬件灯光查询管线不可用，沿用体素步进（{error}）");
+                            })
+                            .ok()
+                    }),
                     light_hits: light_hits.and_then(|job| match wait(job) {
                         Ok(pipeline) => Some(pipeline),
                         Err(error) => {
