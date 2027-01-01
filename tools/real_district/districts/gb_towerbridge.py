@@ -190,7 +190,7 @@ def _night(world, transform, deck):
                 continue
             y = world.ground(x, z)
             if all(world.get(x, y + h, z) == "air" for h in (1, 2, 3)):
-                return _look((x + .5, y + 2.45, z + .5), (tx + .5, deck + 23, tz + .5))
+                return _look((x + .5, y + 2.45, z + .5), (tx + .5, deck + 12, tz + .5))
     raise ValueError("塔桥南跨没有无遮挡的近距离夜景机位")
 def _look(eye, target):
     x, y, z = eye
@@ -291,7 +291,7 @@ def polish(world, doors, data):
     mx, mz = transform(length / 2, 0)
     result = {"street": _shot(world, plan, deck, length, transform, (-127, 22)),
               "night": _night(world, transform, deck),
-              "above": _look((mx + 63, deck + 139, mz - 25), (SOUTH[0], deck + 13, SOUTH[1] - 8)),
+              "above": _look((mx - 92, deck + 66, mz + 21), (mx, deck + 23, mz)),
               "report": {"towers": 2, "landmark_cells": len(built), "upper_walkways": 2,
                          "ground_route_cells": len(set(deck_line.values())), "bridge_lights": len(lights & built),
                          "stair_cells": sum(kind.startswith("stair_") for _, kind in ramp),
