@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, Context, Result};
 use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
-use mw_world::Registry;
+use mw_world::{BlockDef, BlockRegistry, Registry};
 use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::versioning::DEFAULT_PRESET;
 use mw_worldgen::{
@@ -26,7 +26,18 @@ pub(super) fn pick_spawn(
     let mut scratch = Registry::new();
     let palette = Palette::register(&mut scratch).map_err(anyhow::Error::msg)?;
     if let Some(def) = landscape {
+        let palette = palette
+            .with_loose_layers(&mut scratch)
+            .map_err(anyhow::Error::msg)?;
+        for name in mw_hamlet::BLOCKS.into_iter().skip(1) {
+            if scratch.lookup(name).is_none() {
+                scratch
+                    .register(BlockDef::solid(name, 1))
+                    .map_err(anyhow::Error::msg)?;
+            }
+        }
         let wg = WorldGen::mountains(seed, palette, def).map_err(anyhow::Error::msg)?;
+        let wg = mw_hamlet::dress(wg, preset, |n| scratch.lookup(n));
         return pick_preset_spawn(&wg);
     }
     let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));

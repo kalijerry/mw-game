@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "素岩山海",
+  "description": "保留山形、岩土和河湖，留出整片空地自由建造。",
+  "surface_mode": "basic",
+  "settlements": false,
+  "sea": 62,
+  "coast_warp": 90,
+  "hydrology_version": 1,
+  "continents": [
+    {"id": "ranges:continents/crest", "weight": 4},
+    {"id": "ranges:continents/inlet", "weight": 3},
+    {"id": "ranges:continents/spires", "weight": 3}
+  ]
+}

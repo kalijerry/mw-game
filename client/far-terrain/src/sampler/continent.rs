@@ -2,7 +2,7 @@
 
 use super::{FarTerrain, Palette, Registry, WorldGen};
 use mw_world::Coord;
-use mw_worldgen::landscape::{Definition, Recipe};
+use mw_worldgen::landscape::{Definition, Recipe, SurfaceMode};
 
 pub(super) struct Profile {
     digest: u64,
@@ -34,7 +34,7 @@ impl FarTerrain {
         }
         let mut names = Registry::new();
         let palette = Palette::register(&mut names).map_err(|_| "远景方块表注册失败")?;
-        let gen = WorldGen::mountains(seed, palette, definition)?;
+        let gen = WorldGen::mountains(seed, palette.with_loose_layers(&mut names)?, definition)?;
         Ok(Self {
             gen,
             names,
@@ -77,6 +77,12 @@ impl FarTerrain {
             let water = bed < m.sea;
             let cover = if water {
                 "base:water"
+            } else if m.surface_mode == SurfaceMode::Basic {
+                if bed > m.sea + r.relief * 3 / 4 {
+                    "base:stone"
+                } else {
+                    "base:dirt"
+                }
             } else if bed >= m.sea + r.snow_line {
                 "base:snow"
             } else if bed <= m.sea + 1 {

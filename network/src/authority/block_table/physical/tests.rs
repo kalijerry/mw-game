@@ -48,7 +48,10 @@ fn the_server_table_agrees_with_the_pack_registrations() {
         let empty = matches!(table.walk_boxes(&world, pos), WalkBoxes::Empty);
         let sunk = truth.submerged_in(truth.lookup(name).unwrap()).is_some();
         let pointed = !air && (def.solid || (def.visible && (!def.liquid || sunk)));
-        let replaceable = !air && !def.solid && !def.liquid && def.break_ms == 0;
+        let replaceable = !air
+            && !def.liquid
+            && def.break_ms == 0
+            && (!def.solid || name.starts_with("base:loose_"));
         for (what, same) in [
             ("实心", table.is_solid(id) == solid),
             ("挡身体", hull || empty == (!solid || let_through)),

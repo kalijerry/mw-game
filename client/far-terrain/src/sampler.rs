@@ -102,19 +102,33 @@ impl FarTerrain {
     }
 
     /// 预计算 `[min, max]` 范围内的自然小村整平地块索引，供远景采样 O(1) 查询。
-    /// 超平坦世界返回空索引。
+    /// 超平坦和未启用聚落的旧山海快照返回空索引。
     pub fn hamlet_clearings(&self, min: [i64; 2], max: [i64; 2]) -> HamletClearings {
-        if self.flat || self.definition.is_some() {
+        if self.flat
+            || self
+                .gen
+                .height
+                .mountains()
+                .is_some_and(|m| !m.permits_settlements())
+        {
             return HamletClearings::empty();
         }
         let ctx = self.gen.ctx();
         let cmin = [
-            (min[0] - mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
-            (min[1] - mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
+            min[0]
+                .saturating_sub(mw_hamlet::RADIUS)
+                .div_euclid(mw_hamlet::CELL),
+            min[1]
+                .saturating_sub(mw_hamlet::RADIUS)
+                .div_euclid(mw_hamlet::CELL),
         ];
         let cmax = [
-            (max[0] + mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
-            (max[1] + mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
+            max[0]
+                .saturating_add(mw_hamlet::RADIUS)
+                .div_euclid(mw_hamlet::CELL),
+            max[1]
+                .saturating_add(mw_hamlet::RADIUS)
+                .div_euclid(mw_hamlet::CELL),
         ];
         let cols = (cmax[0] - cmin[0] + 1).max(0) as usize;
         let rows = (cmax[1] - cmin[1] + 1).max(0) as usize;

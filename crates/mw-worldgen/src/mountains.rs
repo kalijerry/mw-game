@@ -1,8 +1,10 @@
 //! 山海大陆的实体地形。地表、积水、土层和生态由一次水平取样决定。
 
+mod foundation;
+mod surface;
 use crate::access::{ChunkAccess, SIZE};
 use crate::climate::{Biome, ClimateSource};
-use crate::landscape::{Definition, Shape};
+use crate::landscape::{Definition, Shape, SurfaceMode};
 use crate::massif::{self, Atlas};
 use crate::presets::palette_block;
 use crate::strata::Strata;
@@ -10,6 +12,7 @@ use crate::terrain::HeightSource;
 use crate::{GenCtx, Palette, WorldGen};
 use mw_world::{BlockId, Coord};
 use std::sync::Arc;
+pub use surface::{register_loose_layers, LooseLayers};
 
 struct Material {
     ground: BlockId,
@@ -25,6 +28,10 @@ pub struct Mountains {
     palette: Palette,
     /// 世界海平面，湖泊和支流拥有自己的水位。
     pub sea: Coord,
+    /// 决定生成哪些地表与装饰阶段。
+    pub surface_mode: SurfaceMode,
+    /// 只有新定义显式要求聚落时，宿主才安装建筑阶段。
+    pub settlements: bool,
 }
 
 /// 生成和绘制使用的同一列，坐标均指方块本身。
@@ -78,8 +85,22 @@ impl WorldGen {
             materials,
             palette: palette.clone(),
             sea: definition.sea,
+            surface_mode: definition.surface_mode,
+            settlements: definition.settlements,
         });
         let mut gen = Self::standard(seed, palette);
+        match map.surface_mode {
+            SurfaceMode::Classic => {}
+            SurfaceMode::Basic => gen.stages.truncate(1),
+            SurfaceMode::Smooth => {
+                let layers = gen
+                    .palette
+                    .loose_layers
+                    .clone()
+                    .ok_or("平缓地表需要登记松散表层")?;
+                gen.stages.push(Box::new(layers));
+            }
+        }
         gen.height = Box::new(map.clone());
         gen.climate = Box::new(map);
         Ok(gen)
@@ -143,6 +164,16 @@ impl Mountains {
             Some(_) => p.water,
             None => top,
         };
+        let (top, cover, vegetation) = if self.surface_mode == SurfaceMode::Basic {
+            let ground = if c.rock || c.soil == 0 {
+                p.stone
+            } else {
+                p.dirt
+            };
+            (ground, if c.water.is_some() { p.water } else { ground }, 0)
+        } else {
+            (top, cover, vegetation)
+        };
         Surface {
             bed: c.bed,
             top,
@@ -183,6 +214,10 @@ impl ClimateSource for Arc<Mountains> {
 pub(crate) fn fill_chunk(ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
     let (ox, oy, oz) = chunk.origin();
     let p = ctx.palette;
+    let basic = ctx
+        .height
+        .mountains()
+        .is_some_and(|m| m.surface_mode == SurfaceMode::Basic);
     if oy + SIZE <= 1 {
         chunk.fill_cells(p.bedrock);
         return;
@@ -212,6 +247,7 @@ pub(crate) fn fill_chunk(ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
                             c.top
                         }
                     }
+                    _ if basic => p.stone,
                     _ if y < 24 => p.decor.deep_stone,
                     _ if base - y >= Strata::MAX_DEPTH => c.rock,
                     _ => strata

@@ -8,6 +8,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     let mut reg = build_reference()?;
     mw_sandbox::concrete::register_blocks(&mut reg)?;
     mw_sandbox::cave_biomes::register_cave_biome_blocks(&mut reg)?;
+    mw_worldgen::mountains::register_loose_layers(&mut reg)?;
     Ok(reg)
 });
 
