@@ -6,6 +6,8 @@
 
 外部预设可声明 `surface_mode`（`classic`、`smooth` 或 `basic`，默认 `classic`）及 `settlements`（是否启用聚落，默认关闭）。旧快照省略这些字段，建档后切换数据包不会更改已选模式。
 
+预设字段 `ecology_version` 默认 0，保留原有树木、植被与地下资源分布。新建的“山海大陆”和“平缓山海”填 1，按当地降雨、水位、树冠和海拔选择生态。素岩模式不种植林木。
+
 ## 加一个预设
 
 [山海大陆](../../../crates/mw-worldgen/data/ranges/)是内置包，[潮汐石林](../../../examples/worldgen/tide/)是可直接复制的外置包。把整个 `tide` 文件夹放到 `worldgen/` 下。若设置了 `MW_SAVE_DIR`，就在该目录下找 `worldgen/`，否则从运行目录找。也可以设置 `MW_WORLDGEN_PACKS` 直接指定所有包的父目录。目录缺失时仍有内置包。
