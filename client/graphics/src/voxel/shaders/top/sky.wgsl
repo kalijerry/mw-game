@@ -125,7 +125,9 @@ fn disc(dir: vec3<f32>, body: vec4<f32>) -> f32 {
 fn moon_face(dir: vec3<f32>) -> f32 {
     let right = normalize(cross(vec3(0., 1., 0.), day.moon.xyz));
     let up = cross(day.moon.xyz, right);
-    let p = vec2(dot(dir, right), dot(dir, up)) / day.moon.w;
+    var p = vec2(dot(dir, right), dot(dir, up)) / day.moon.w;
+    // 将方盘边界压到单位圆上，否则四角会被球面阴影切掉。
+    if day.air.w == 1. { p *= max(abs(p.x), abs(p.y)) / max(length(p), 1e-6); }
     // 几块月海，边界用两层正弦揉碎。
     let q = p * 2.1 + 0.35 * sin(p.yx * 5.3 + vec2(1.1, 0.4));
     let seas = smoothstep(0.15, 0.75, sin(q.x * 1.7 + 0.8) * cos(q.y * 1.9 - 0.5) + 0.25 * sin(q.x * 5. + q.y * 3.));
@@ -212,19 +214,23 @@ fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     let moon = disc(dir, day.moon);
     // 星星在月亮后面，也被地平线的霭挡住；月亮升高后天空发亮，只剩最亮的几颗。
     if day.air.w > 0. {
-        let pixel = max(length(dpdx(dir)),length(dpdy(dir)));
+        let pixel = max(length(dpdx(dir)), length(dpdy(dir)));
         let outshone = 1. - 0.85 * day.sky[3].w * smoothstep(0.05, 0.3, day.moon.y);
-        c += astro_night(dir,pixel) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0.,0.25,dir.y);
+        c += astro_night(dir, pixel) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0., 0.25, dir.y);
     } else {
         let outshone = 1. - 0.85 * smoothstep(0.05, 0.3, day.moon.y);
         c += stars(dir) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
     }
     // 白天也看得见淡淡的月亮。
-    c += vec3(0.055, 0.066, 0.082) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    // 月海噪声和球面阴影只在圆盘内求值，月光通过相位曲线另算。
+    if moon > 0. {
+        let radiance = select(vec3(0.055, 0.066, 0.082), vec3(0.44, 0.48, 0.56), day.air.w > 0.);
+        c += radiance * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    }
     // 月光被高处的薄云和水汽散开，月亮周围有一圈柔光；离得越远越淡。
     let apart = length(dir - day.moon.xyz);
     let halo = 0.026 * exp(-apart / 0.035) + 0.009 * exp(-apart / 0.16);
-    c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown * select(mix(0.5, 1., moon_full()),day.sky[3].w,day.air.w > 0.);
+    c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown * select(mix(0.5, 1., moon_full()), day.sky[3].w, day.air.w > 0.);
     let cloud = cloud_seen_at(s.ndc * vec2(0.5, -0.5) + 0.5);
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     // 圆盘比云亮几十倍，云薄薄一层就要把它遮暗，不然像贴在云前面。

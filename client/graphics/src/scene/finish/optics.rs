@@ -2,11 +2,10 @@
 use crate::effect::FrameInputs;
 use crate::lens::SkySource;
 use crate::view::{Lens, View};
+use crate::voxel::sky_astro::Disc;
 use crate::{Frame, Renderer};
 use glam::Vec3;
 use mw_scene::voxel::sky::DayCycle;
-
-use crate::voxel::sky_astro::Disc;
 
 impl Renderer {
     /// 这一帧的相机输入，以及太阳和月亮在画面上的样子。

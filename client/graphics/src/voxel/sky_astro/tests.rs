@@ -57,3 +57,24 @@ fn twilight_is_continuous_and_respects_weather() {
         }
     }
 }
+
+#[test]
+fn the_same_phase_dims_clouds_surface_and_lens_source() {
+    use mw_scene::voxel::daylight::{AirModel, Daylight};
+    let sky = DayCycle::new(0.).state();
+    let illumination = |phase| Daylight::of_air_with_moon(&sky, AirModel::Tuned, moon_gain(phase));
+    let [new, half, full] = [0., 0.25, 0.5].map(illumination);
+    assert!(!full.by_sun);
+    for lights in [
+        [
+            new.moon.body.light,
+            half.moon.body.light,
+            full.moon.body.light,
+        ],
+        [new.main.light, half.main.light, full.main.light],
+        [new.cloud, half.cloud, full.cloud],
+    ] {
+        assert!(lights.windows(2).all(|p| p[0].length() < p[1].length()));
+    }
+    assert_eq!(full.main.light, Daylight::of(&sky).main.light);
+}

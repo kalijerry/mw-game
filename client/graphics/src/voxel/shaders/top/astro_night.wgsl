@@ -27,7 +27,7 @@ fn astro_galaxy(d: vec3<f32>, lat: f32) -> vec3<f32> {
     let core = smoothstep(-0.5, 1.15, basis.y);
     let glow = (0.48 + clouds * 0.6 + 0.45 * wisps) * (0.55 + core);
     let tint = mix(vec3(0.44, 0.67, 1.), vec3(1., 0.8, 0.64), core);
-    return tint * (0.005 * day.sky[2].w * glow * band * dust);
+    return tint * (0.012 * day.sky[2].w * glow * band * dust);
 }
 
 // 两个等积圆盘覆盖全天，半径平方为 1 - |y|。每格用整数种子选出至多一颗星。
@@ -61,9 +61,12 @@ fn astro_star(d: vec3<f32>, lat: f32, height: f32, pixel: f32) -> vec3<f32> {
 
 fn astro_night(dir: vec3<f32>, pixel: f32) -> vec3<f32> {
     if day.moon_light.w <= 0. || dir.y <= 0. || day.cloud.w >= 0.6 { return vec3(0.); }
+    if day.sky[0].w <= 0. && day.sky[2].w <= 0. { return vec3(0.); }
     // 跟随昼夜自转。沿日行轨道的法线确定天极，直视天顶也不翻转。
-    let pole = normalize(vec3(0.44, 0., -0.9));
-    let v = cross(pole, day.sun.xyz);
+    let normal = normalize(vec3(0.44, 0., -0.9));
+    let axis = select(normal, vec3(0., 1., 0.), abs(dot(normal, day.sun.xyz)) > 0.999);
+    let v = normalize(cross(axis, day.sun.xyz));
+    let pole = cross(day.sun.xyz, v);
     let d = vec3(dot(dir, day.sun.xyz), dot(dir, pole), dot(dir, v));
     let lat = dot(d, normalize(vec3(0.73, -0.43, 0.53)));
     var result = astro_galaxy(d, lat);

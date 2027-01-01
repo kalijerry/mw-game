@@ -1,12 +1,11 @@
 //! 着色器读的天光数据块。
+use super::super::sky_astro::{Astronomy, Disc};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_scene::voxel::daylight::{AirModel, Daylight};
 use mw_scene::voxel::environment::EnvironmentPack;
 use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
-
-use super::super::sky_astro::{Astronomy, Disc};
 
 /// 布局与 `shaders/top/daylight.wgsl` 的 `Daylight` 一致。
 #[repr(C)]
