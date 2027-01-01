@@ -3,6 +3,7 @@ from functools import lru_cache
 from hashlib import sha256
 
 from ..build.world import CODES, HEIGHT
+from .terrain_preview import preview_rows
 
 MATERIALS = ('air', 'grass', 'pavement', 'asphalt', 'water', 'grass', 'pavement', 'asphalt')
 GRASS, PAVEMENT, ASPHALT, WATER, BRIDGE_OFFSET = 1, 2, 3, 4, 4
@@ -42,9 +43,6 @@ class TerrainTiles:
         columns = tuple(tuple(column(y, material, level if i >= WATER else None)
                               for y in range(191)) for i, material in enumerate(MATERIALS))
         self.columns = columns
-        self.top_codes = b''.join(CODES[material] for material in MATERIALS).ljust(256, b'\0')
-        self.top_levels = tuple(bytes(len(data.rstrip(b'\0')) for data in variants)
-                                for variants in columns)
         tile = lru_cache(maxsize=32)(lambda mats, ys: _pack(columns, mats, ys))
         self._tile = tile
         self._digest = lru_cache(maxsize=4096)(
@@ -90,7 +88,7 @@ class TerrainTiles:
             return self.columns[self.materials[index]][self.heights[index]][y]
         return 0
 
-    def top(self, key):
-        materials, heights = self._layout(key)
-        return (materials.translate(self.top_codes),
-                bytes(self.top_levels[mat][y] for mat, y in zip(materials, heights)))
+    def preview(self, shades, changed, get):
+        colors = [[shades[CODES[material][0]][len(data.rstrip(b'\0'))] for data in variants]
+                  for material, variants in zip(MATERIALS, self.columns)]
+        return preview_rows(self.bounds, self.heights, self.materials, colors, shades, changed, get)

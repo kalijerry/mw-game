@@ -30,26 +30,18 @@ def _stripes(world, shades):
     xmin, zmin, xmax, zmax = world.bounds
     stride = 1 + 3 * (xmax - xmin)
     store = world.tiles
-    top_of = store.top if isinstance(store, TileStore) else None
     for tz in range(zmin // 16, (zmax - 1) // 16 + 1):
         z0 = tz * 16
         rows = range(max(zmin, z0) - z0, min(zmax, z0 + 16) - z0)
         stripe = bytearray(stride * len(rows))
         for tx in range(xmin // 16, (xmax - 1) // 16 + 1):
             x0 = tx * 16
-            key = tx, tz
             left, right = max(xmin, x0), min(xmax, x0 + 16)
             first, stop = left - x0, right - x0
-            tops = top_of(key) if top_of else None
-            tile = store.get(key, b'') if tops is None else None
+            tile = store.get((tx, tz), b'')
             start = (left - xmin) * 3 + 1
             for row in rows:
-                if tops is None:
-                    colors = _top(tile, row, first, stop, shades)
-                else:
-                    codes, heights = tops
-                    span = slice(row * 16 + first, row * 16 + stop)
-                    colors = b''.join(shades[code][y] for code, y in zip(codes[span], heights[span]))
+                colors = _top(tile, row, first, stop, shades)
                 stripe[start:start + len(colors)] = colors
                 start += stride
         yield stripe
@@ -62,9 +54,10 @@ def draw(world, path):
                for y in range(HEIGHT + 1)] for color in colors]
     header = struct.pack(">IIBBBBB", xmax - xmin, zmax - zmin, 8, 2, 0, 0, 0)
     compressor = zlib.compressobj(level=1)
+    stripes = world.tiles.preview(shades) if isinstance(world.tiles, TileStore) else _stripes(world, shades)
     with path.open('wb') as stream:
         stream.write(b'\x89PNG\r\n\x1a\n' + _chunk(b'IHDR', header))
-        for stripe in _stripes(world, shades):
+        for stripe in stripes:
             encoded = compressor.compress(stripe)
             if encoded:
                 stream.write(_chunk(b'IDAT', encoded))

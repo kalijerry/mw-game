@@ -165,10 +165,9 @@ class TileStore(MutableMapping):
             return 0
         return self.source.cell(x, y, z)
 
-    def top(self, key):
-        if self._modified(key) or key not in self:
-            return None
-        return self.source.top(key)
+    def preview(self, shades):
+        changed = self._dirty | self._saved.keys() | self._compressed.keys() | self._removed
+        return self.source.preview(shades, changed, self.get)
 
     def hashes(self):
         self._last_edit = False
