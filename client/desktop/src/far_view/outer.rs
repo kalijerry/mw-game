@@ -17,7 +17,7 @@ pub(super) struct Outer {
 }
 
 impl Outer {
-    pub fn start(terrain: FarTerrain, colors: Arc<BlockColors>, at: Point) -> Option<Self> {
+    pub fn start(terrain: Arc<FarTerrain>, colors: Arc<BlockColors>, at: Point) -> Option<Self> {
         let (ask, asked) = sync_channel::<(Point, Arc<AtomicBool>)>(1);
         let (done, ready) = sync_channel(1);
         std::thread::Builder::new()
@@ -26,7 +26,15 @@ impl Outer {
                 let mut sampler = RingSampler::default();
                 while let Ok((center, cancel)) = asked.recv() {
                     let expired = || cancel.load(Ordering::Relaxed);
-                    let rings = sampler.sample(center, expired, |x, z| {
+                    let rings = sampler.sample_tiered(center, expired, |x, z, step| {
+                        if step >= 128 {
+                            if let Some(s) = terrain.land_sample(x, z, step) {
+                                if s.water {
+                                    return (s.level as f32 + 0.7, None);
+                                }
+                                return (s.level as f32 + 1., Some(colors.of(s.cover)));
+                            }
+                        }
                         outer_column(&terrain, &colors, x, z)
                     });
                     if done.send(rings).is_err() {

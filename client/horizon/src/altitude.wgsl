@@ -64,7 +64,11 @@ fn high_read(page: HighPage, col: vec2<f32>) -> vec4<f32> {
     let slot = page.slot - 1u;
     let base = vec2<f32>(vec2(slot % 60u, slot / 60u) * 34u + 1u);
     let xy = base + clamp(col, vec2(-0.5), vec2(32.5));
-    return textureSampleLevel(high_tiles, band_linear, xy / 2040., 0.);
+    let texel = textureSampleLevel(high_tiles, band_linear, xy / 2040., 0.);
+    // 与高空色图写入端对应。低地保留逐格精度，山地恢复到实际高度后再求坡度。
+    let h = texel.a * 255.;
+    let upper = max(0., h - 64.);
+    return vec4(texel.rgb, h + upper * upper / 12.);
 }
 
 struct HighSample { rgb: vec3<f32>, slope: vec2<f32> }
@@ -84,7 +88,7 @@ fn high_sample(page: HighPage, p: vec2<f32>, dir: vec3<f32>, pixel: f32) -> High
     let t = 0.36 * smoothstep(0.25, 1.2, width);
     let avg = sample.rgb * (1. - s - t) + 0.5 * (s * (a.rgb + b.rgb) + t * (c.rgb + d.rgb));
     let slope = axis * (a.a - b.a) + right * (c.a - d.a);
-    return HighSample(avg, slope * (255. / page.stride));
+    return HighSample(avg, slope / page.stride);
 }
 
 fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {

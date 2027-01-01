@@ -39,9 +39,7 @@ impl SpaceHost {
         out: &mut SpaceDraws,
     ) {
         let seed = world.map(|(seed, _)| seed);
-        let seed_v2 = world
-            .filter(|&(_, version)| version == 2)
-            .map(|(seed, _)| seed);
+
         let drawn = |c| streamer.draws(c);
         let hamlets = self.hamlets.villages.paint(
             seed,
@@ -52,7 +50,7 @@ impl SpaceHost {
             drawn,
         );
         let relief = self.hamlets.relief.paint(
-            seed_v2,
+            world,
             self.outlook.eye,
             self.outlook.sight,
             self.registry.as_ref(),
@@ -84,6 +82,9 @@ impl VoxelGame {
             return None;
         }
         if let Some(edits) = &self.remote_edits {
+            if edits.landscape.is_some() {
+                return None;
+            }
             return edits
                 .far
                 .filter(|&(_, version, flat)| !flat && matches!(version, 1 | 2))

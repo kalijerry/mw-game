@@ -27,7 +27,11 @@ fn crown_of(cell: vec2<i32>) -> Crown {
 fn clamped(c: vec2<i32>) -> vec2<i32> { return clamp(c, vec2<i32>(0), vec2<i32>(i32(SIZE) - 1)); }
 
 // 贴图里的高度，和 `field.rs` 的 `level_of` 对应。
-fn metres(v: vec2<u32>) -> vec2<f32> { return vec2<f32>(v) / 32.0 - 512.0; }
+fn metres(v: vec2<u32>) -> vec2<f32> {
+    let n = vec2<f32>(v);
+    let low = min(n, vec2(32768.));
+    return low / 32. - 512. + (n - low) / 8.;
+}
 
 // 一格的四角：实地高度和水面高度，没有水时水面极低。
 struct Corners { land: vec4<f32>, water: vec4<f32> }
