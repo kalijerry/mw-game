@@ -155,7 +155,13 @@ impl Loader {
         };
         let home_ores = mw_worldgen::home_ores::HOME_ORE_BLOCKS.map(|n| original.lookup(n));
         let flat_palette = palette.clone();
+        let landscape = if def.is_none() {
+            mw_worldgen::versioning::read_landscape(&meta.records).map_err(anyhow::Error::msg)?
+        } else {
+            None
+        };
         let catalog = presets::build_catalog(presets::PresetDeps {
+            landscape,
             palette,
             hamlet_ids,
             site_ids,

@@ -1,17 +1,19 @@
 //! 进服回复里的远景种子：客户端据此用同一套生成规则算出远处地表，不向服务端要区块。
 //!
-//! 只有主世界钉选默认或超平坦预设时给得出来。种子能推算矿和遗迹的位置，开服可以关掉
+//! 主世界可以共享默认、超平坦或带完整快照的地形包。种子能推算矿和遗迹的位置，开服可以关掉
 //! （[`super::AuthorityGrants::set_share_seed`]）。
 
 mod map_rules;
 pub use map_rules::MapRules;
 
 use anyhow::{bail, ensure, Result};
+use mw_worldgen::landscape::{Definition, MAX_FILE_BYTES};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::path::Path;
+use std::sync::Arc;
 
 /// 一个世界的远景取样参数。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FarLand {
     /// 世界种子。
     pub seed: i64,
@@ -19,30 +21,59 @@ pub struct FarLand {
     pub version: u32,
     /// 超平坦预设。
     pub flat: bool,
+    /// 仅地形包预设携带。已对照版本与内容摘要。
+    pub landscape: Option<Arc<Definition>>,
 }
 
 impl FarLand {
-    /// 一个标记字节；有内容时再跟种子 8 字节、版本 4 字节、超平坦 1 字节。
+    /// 0 和 1 延续原有编码。2 额外携带摘要、长度及完整快照。
     pub(super) fn encode(land: Option<Self>, out: &mut Vec<u8>) {
         let Some(land) = land else {
             return out.push(0);
         };
-        out.push(1);
+        out.push(if land.landscape.is_some() { 2 } else { 1 });
         out.extend(land.seed.to_le_bytes());
         out.extend(land.version.to_le_bytes());
         out.push(u8::from(land.flat));
+        if let Some(def) = land.landscape {
+            let data = def.encode();
+            out.extend(def.digest().to_le_bytes());
+            out.extend((data.len() as u32).to_le_bytes());
+            out.extend(data);
+        }
     }
 
     /// 读出一份，返回它和剩下的字节。
     pub(super) fn decode(bytes: &[u8]) -> Result<(Option<Self>, &[u8])> {
         match bytes.split_first() {
             Some((0, rest)) => Ok((None, rest)),
-            Some((1, rest)) => {
+            Some((&tag @ (1 | 2), rest)) => {
                 ensure!(rest.len() >= 13, "truncated far land");
                 let (body, rest) = rest.split_at(13);
+                let version = u32::from_le_bytes(body[8..12].try_into()?);
+                let (landscape, rest) = if tag == 2 {
+                    ensure!(
+                        version == 1 && body[12] == 0,
+                        "unsupported landscape generator"
+                    );
+                    ensure!(rest.len() >= 12, "truncated landscape header");
+                    let digest = u64::from_le_bytes(rest[..8].try_into()?);
+                    let len = u32::from_le_bytes(rest[8..12].try_into()?) as usize;
+                    ensure!(
+                        len <= MAX_FILE_BYTES && len <= rest.len() - 12,
+                        "invalid landscape length"
+                    );
+                    let (data, tail) = rest[12..].split_at(len);
+                    let def = Definition::decode(data).map_err(anyhow::Error::msg)?;
+                    ensure!(def.digest() == digest, "landscape digest mismatch");
+                    (Some(Arc::new(def)), tail)
+                } else {
+                    (None, rest)
+                };
                 let land = Self {
+                    landscape,
                     seed: i64::from_le_bytes(body[..8].try_into()?),
-                    version: u32::from_le_bytes(body[8..12].try_into()?),
+                    version,
                     flat: body[12] != 0,
                 };
                 Ok((Some(land), rest))
@@ -58,7 +89,11 @@ pub(super) fn read(dir: &Path) -> Option<FarLand> {
     let pin = read_pin(&meta.records).ok()?;
     let flat = pin.preset == mw_worldgen::FLAT_PRESET;
     let usual = (flat || pin.preset == DEFAULT_PRESET) && matches!(pin.version, 1 | 2);
-    usual.then_some(FarLand {
+    let landscape = mw_worldgen::versioning::read_landscape(&meta.records)
+        .ok()?
+        .map(Arc::new);
+    (usual || landscape.is_some()).then_some(FarLand {
+        landscape,
         seed: meta.seed,
         version: pin.version,
         flat,
@@ -70,15 +105,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_snapshot_must_be_complete_and_match_its_digest() {
+        let land = FarLand {
+            seed: 42,
+            version: 1,
+            flat: false,
+            landscape: Some(Arc::new(mw_worldgen::landscape::builtin())),
+        };
+        let mut bytes = Vec::new();
+        FarLand::encode(Some(land.clone()), &mut bytes);
+        assert_eq!(FarLand::decode(&bytes).unwrap(), (Some(land), &[][..]));
+        assert!(FarLand::decode(&bytes[..bytes.len() - 1]).is_err());
+        for i in [9, 13, 14, 25] {
+            bytes[i] ^= 1;
+            assert!(FarLand::decode(&bytes).is_err());
+            bytes[i] ^= 1;
+        }
+    }
+
+    #[test]
     fn far_land_round_trips_and_leaves_the_rest_alone() {
         let land = FarLand {
             seed: -7,
             version: 2,
             flat: true,
+            landscape: None,
         };
         for case in [None, Some(land)] {
             let mut bytes = Vec::new();
-            FarLand::encode(case, &mut bytes);
+            FarLand::encode(case.clone(), &mut bytes);
             bytes.push(9);
             assert_eq!(FarLand::decode(&bytes).unwrap(), (case, [9].as_slice()));
         }

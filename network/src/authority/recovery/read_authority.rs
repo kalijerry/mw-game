@@ -6,10 +6,15 @@ impl LiveClient {
     pub(super) async fn read_authority(&self, mode: Mode, req: &[u8]) -> Result<Vec<u8>> {
         let (_, reply) = self.session.request(mode, req).await?;
         let mut buf = Vec::new();
+        let extra = if req.starts_with(SPAWN_REQUEST) {
+            mw_worldgen::landscape::MAX_FILE_BYTES as u64 + 12
+        } else {
+            0
+        };
         timeout(
             REQUEST_DEADLINE,
             reply
-                .take(160 + MAX_SCOPE_BYTES as u64)
+                .take(160 + MAX_SCOPE_BYTES as u64 + extra)
                 .read_to_end(&mut buf),
         )
         .await

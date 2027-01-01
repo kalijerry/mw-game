@@ -194,7 +194,7 @@ impl AuthorityService {
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
             bytes.extend(self.grants.view_of(player));
-            FarLand::encode(self.land, &mut bytes);
+            FarLand::encode(self.land.clone(), &mut bytes);
             self.grants.map_rules().encode(&mut bytes);
             self.dims.current(player).encode_into(&mut bytes);
             bytes.push(self.grants.sim_distance());
