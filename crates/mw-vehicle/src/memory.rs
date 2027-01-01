@@ -11,6 +11,7 @@ use crate::wheel::Wheel;
 use crate::{BallastControl, BallastStatus};
 use rapier3d::prelude::Vector;
 use std::collections::BTreeSet;
+mod hydraulic;
 
 /// 已破损但仍需追踪进水与壳壁排水的船舱记录。
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -24,7 +25,7 @@ pub struct BreachedHold {
 /// 格子和姿态之外还要存的东西。读档时交给 [`crate::World::recall`]，否则热量、船水和破损舱会凭空消失。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Memory {
-    /// 压载与活动舱口状态，供冻结和区域间移交。宿主的旧版持久化格式不包含此字段。
+    /// 压载与活动舱口状态，供存档、冻结和区域间移交。旧档缺少此字段时按空舱、闭阀处理。
     pub hydraulics: Option<Box<HydraulicMemory>>,
     /// 操作杆的位置。
     pub controls: Controls,
@@ -80,7 +81,7 @@ impl crate::drive::ballast::Ballast {
                     open,
                     status: BallastStatus {
                         capacity: capacity as f32,
-                        volume: self.status.volume * ratio,
+                        volume: (self.status.volume * ratio).min(capacity as f32),
                         mass: self.status.mass * ratio,
                         ..BallastStatus::default()
                     },
@@ -113,6 +114,9 @@ impl Craft {
         Memory {
             hydraulics: (!self.ballast.tanks.is_empty() || !self.ballast.hatches.is_empty()).then(
                 || {
+                    // 运行时按舱室聚集，保存时只按局部格排序，避免依赖临时舱号。
+                    let mut open: Vec<_> = self.ballast.hatches.iter().map(|h| h.cell).collect();
+                    open.sort_unstable();
                     Box::new(HydraulicMemory {
                         control: self.ballast.control,
                         available: self.ballast.available,
@@ -122,7 +126,7 @@ impl Craft {
                         } else {
                             self.hydro_status.displacement
                         },
-                        open: self.ballast.hatches.iter().map(|h| h.cell).collect(),
+                        open,
                     })
                 },
             ),
@@ -185,7 +189,7 @@ impl Craft {
             .collect();
         b.hatches.sort_unstable_by_key(|h| (h.hold, h.cell));
         b.hold_count = self.holds.len();
-        if !b.tanks.is_empty() {
+        if !b.tanks.is_empty() || m.hydraulics.is_some() {
             let saved = if memory.status.capacity == b.status.capacity {
                 memory
             } else {

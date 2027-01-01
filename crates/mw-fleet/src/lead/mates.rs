@@ -63,7 +63,7 @@ impl Lead {
     pub(super) fn rewind_mates(&mut self, fixes: &[Fix], step: u64) {
         for f in fixes {
             if let Some(g) = self.mates.get_mut(&f.key) {
-                let controls = self.region.physics.memory(g.id).map(|m| m.controls);
+                let controls = self.region.physics.controls(g.id);
                 g.rewind(&mut self.region, step, &f.at(step));
                 self.region
                     .physics

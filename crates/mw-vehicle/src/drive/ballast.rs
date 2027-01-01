@@ -80,7 +80,8 @@ impl Ballast {
                 .count();
             let retained = kept as f32 / self.status.capacity.max(1.0);
             self.status.mass *= retained;
-            self.status.volume *= retained;
+            // 满舱拆格时，比例乘回去可能向上舍入到比新容量多一个浮点间距。
+            self.status.volume = (self.status.volume * retained).min(kept as f32);
             self.status.capacity = tanks.len() as f32;
             self.distribution = distribution::Distribution::of(&tanks);
             self.tanks = tanks;

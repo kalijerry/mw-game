@@ -216,7 +216,7 @@ fn has_unknown_domain(ext: &[u8]) -> bool {
 }
 
 fn find_armor_span(ext: &[u8]) -> Result<Option<(usize, usize)>, ArmorError> {
-    let Some(pos) = ext.windows(ARMOR_TAG.len()).position(|w| w == ARMOR_TAG) else {
+    let Some(pos) = crate::note::extensions::position(ext, ARMOR_TAG) else {
         return Ok(None);
     };
     let len_start = pos + ARMOR_TAG.len();

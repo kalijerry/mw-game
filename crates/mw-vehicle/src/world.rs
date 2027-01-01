@@ -121,6 +121,12 @@ impl World {
         }
     }
 
+    /// 只读取当前驾驶输入，避免为查询操作杆而复制整船的舱室、泵和车轮状态。
+    #[must_use]
+    pub fn controls(&self, id: CraftId) -> Option<Controls> {
+        self.crafts.get(&id).map(|c| c.controls)
+    }
+
     /// 驾驶输入。一直有效，直到下次设置。
     pub fn control(&mut self, id: CraftId, controls: Controls) {
         let Some(c) = self.crafts.get_mut(&id) else {
