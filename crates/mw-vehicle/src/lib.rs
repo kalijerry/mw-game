@@ -67,12 +67,13 @@ pub use centers::{
 };
 pub use craft::{CraftId, Status};
 pub use deck::{DeckContactReport, RingDeck};
+pub use drive::ballast::{BallastControl, BallastStatus};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
 pub use hydro::HydroStatus;
 pub use lightweight::{draw_factor, LEAST_DRAW, STEEL_MASS};
 pub use mass_cache::{self_inertia_factor, CargoMassDelta, MassCache, RECOMPUTE_AFTER_EDITS};
-pub use memory::{BreachedHold, Memory};
+pub use memory::{BreachedHold, HydraulicMemory, Memory};
 pub use propulsion::{
     air_thrust_factor, gas_lift_per_cell, BURNER_HEAT_RATE, BURNER_MAX_DELTA_K, GAS_BUOYANCY_GAIN,
     GAS_COOLING_RATE,

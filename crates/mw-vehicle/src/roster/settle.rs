@@ -48,6 +48,7 @@ impl World {
             events.push(Event::Gone(id));
             return;
         };
+        let mut water = craft.ballast.split_water(parts.as_slice()).into_iter();
         if let Some(craft) = self.crafts.get_mut(&id) {
             craft.grid = main;
             craft.refresh(&self.tune);
@@ -56,6 +57,15 @@ impl World {
         self.place(id, &pose);
         for part in parts {
             let into = self.insert(part, &pose, false);
+            if let Some(hydraulics) = water.next().flatten() {
+                self.recall(
+                    into,
+                    &crate::Memory {
+                        hydraulics: Some(hydraulics),
+                        ..crate::Memory::default()
+                    },
+                );
+            }
             events.push(Event::Split { from: id, into });
         }
     }

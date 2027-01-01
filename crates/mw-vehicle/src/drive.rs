@@ -8,6 +8,7 @@ use crate::propulsion::Propulsors;
 use crate::tune::Tune;
 use mw_physics::MediumSample;
 use rapier3d::prelude::Vector;
+pub(crate) mod ballast;
 
 /// 驾驶输入，每项在 -1 到 1 之间。没人驾驶时用默认值，等于拉着手刹。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,9 +69,9 @@ pub(crate) struct Works {
 }
 
 impl Works {
-    pub fn read(grid: &Grid, center: Vector) -> Self {
+    pub fn read(grid: &Grid, center: Vector, ballast: &mut ballast::Ballast) -> Self {
         Self {
-            propulsors: Propulsors::read(grid, center),
+            propulsors: Propulsors::read(grid, center, ballast),
             aero: AeroSurfaceSet::read(grid, center),
             saved: grid.saved(),
         }

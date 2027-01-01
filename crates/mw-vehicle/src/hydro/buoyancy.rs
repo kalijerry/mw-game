@@ -46,13 +46,44 @@ impl<'a> Total<'a> {
         self.moment += at * volume;
     }
 
-    /// 一个实心格：中心在外面坐标 `p_w`，水深 `d`。
-    pub fn solid(&mut self, f: &Frame, c: &HydroCell, p_w: Vector, d: f32) {
-        if !d.is_finite() {
-            return;
+    /// 涌浪下按半对角线与最陡坡度保守估计截断所需的竖直半高。
+    pub fn bound(&self, f: &Frame) -> f32 {
+        if f.water().waves.is_some() {
+            1.0
+        } else {
+            self.ext
         }
+    }
+
+    /// 一次解析采样给出水深与切平面。只有相交的格子需要做多面体截断。
+    fn clip(&self, f: &Frame, p: Vector, level: f32) -> (f32, f32, Vector) {
+        let mut d = (level - p.y) * f.water().normal.y;
+        let (n, dist) = if let Some(waves) = &f.water().waves {
+            let wave = waves.sample([p.x.into(), 0.0, p.z.into()], 0.0);
+            d += wave.height as f32;
+            let n = Vector::from(wave.normal.map(|v| v as f32));
+            (f.un_turn(n), d * n.y)
+        } else {
+            (self.local_n, d)
+        };
+        let ext = 0.5 * (n.x.abs() + n.y.abs() + n.z.abs());
+        if dist >= ext {
+            return (d, 1.0, Vector::ZERO);
+        }
+        if dist <= -ext {
+            return (d, 0.0, Vector::ZERO);
+        }
+        let (sub, offset) = cell_submerged(dist, n);
+        (d, sub, offset)
+    }
+
+    /// 一个实心格：中心在外面坐标 `p_w`，静水高度为 `level`。
+    pub fn solid(&mut self, f: &Frame, c: &HydroCell, p_w: Vector, level: Option<f32>) {
+        let Some(level) = level.filter(|v| v.is_finite()) else {
+            return;
+        };
         let ext = self.ext;
-        let (sub, off_l) = cell_submerged(d, self.local_n);
+        let (d, sub, off_l) = self.clip(f, p_w, level);
         if sub <= 0.0 {
             if c.hull_wall && !self.has_openings {
                 self.freeboard = self.freeboard.min(-d + ext);
@@ -73,11 +104,11 @@ impl<'a> Total<'a> {
     }
 
     /// 一个舱室空格，返回它没在水下的体积。
-    pub fn room(&mut self, f: &Frame, at: Vector, p_w: Vector, d: f32) -> f32 {
-        if !d.is_finite() {
+    pub fn room(&mut self, f: &Frame, at: Vector, p_w: Vector, level: Option<f32>) -> f32 {
+        let Some(level) = level.filter(|v| v.is_finite()) else {
             return 0.0;
-        }
-        let (sub, off_l) = cell_submerged(d, self.local_n);
+        };
+        let (d, sub, off_l) = self.clip(f, p_w, level);
         if sub <= 0.0 {
             return 0.0;
         }
@@ -141,7 +172,7 @@ pub(crate) fn apply_buoyancy(
         HydroCells::Each(cells) => {
             for c in cells {
                 let p_w = f.out(c.at);
-                total.solid(f, c, p_w, f.water().depth(p_w));
+                total.solid(f, c, p_w, f.water().level_at(p_w));
             }
         }
         HydroCells::Bulk { solids, .. } => bulk::solids(f, solids, &mut total),
@@ -154,7 +185,7 @@ pub(crate) fn apply_buoyancy(
             let mut sum = 0.0f32;
             for &c_at in &h.cells {
                 let p_w = f.out(c_at);
-                sum += total.room(f, c_at, p_w, f.water().depth(p_w));
+                sum += total.room(f, c_at, p_w, f.water().level_at(p_w));
             }
             sum
         };

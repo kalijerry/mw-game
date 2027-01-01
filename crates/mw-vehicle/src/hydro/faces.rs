@@ -2,7 +2,7 @@
 //!
 //! 合并后的面组在面积形心取一次速度。直线运动时与逐面累加一致；
 //! 转动时丢掉块内的速度差，误差随船变大而变小。
-use super::tree::{Sum, Tree, BULK_OVER};
+use super::tree::{Level, Sum, Tree, BULK_OVER};
 use crate::body::Frame;
 use crate::skin::Face;
 use rapier3d::prelude::Vector;
@@ -61,6 +61,8 @@ impl Sum<Face> for Sides {
 pub(crate) enum Skin {
     Each(Vec<Face>),
     Bulk(Tree<Face, Sides>),
+    /// 仅本步有效。浸没比例与轨道速度共同取样一次，供气阻、水阻及两次限幅统计复用。
+    Sampled(Vec<(Patch, f32, Vector)>),
 }
 
 impl Default for Skin {
@@ -82,15 +84,59 @@ impl Skin {
         match self {
             Self::Each(faces) => faces.is_empty(),
             Self::Bulk(tree) => tree.items.is_empty(),
+            Self::Sampled(patches) => patches.is_empty(),
         }
+    }
+
+    pub fn for_step<'a>(&'a self, f: &Frame, scratch: &'a mut Skin) -> &'a Skin {
+        if f.water().waves.is_none() {
+            return self;
+        }
+        if !matches!(scratch, Self::Sampled(_)) {
+            *scratch = Self::Sampled(Vec::new());
+        }
+        if let Self::Sampled(patches) = scratch {
+            patches.clear();
+            self.visit_flow(f, |patch, wet, velocity| {
+                patches.push((patch, wet, velocity))
+            });
+        }
+        scratch
     }
 
     /// 依次给出各面（组）和它没在水里的比例。
     pub fn visit(&self, f: &Frame, mut take: impl FnMut(Patch, f32)) {
+        self.visit_flow(f, |patch, wet, _| take(patch, wet));
+    }
+
+    pub fn visit_flow(&self, f: &Frame, mut take: impl FnMut(Patch, f32, Vector)) {
+        let surface = |at: Vector, level: Level| {
+            let p = f.out(at);
+            let Some(h) = level.level(f, p) else {
+                return (0.0, Vector::ZERO);
+            };
+            let mut d = h - p.y;
+            let mut v = Vector::ZERO;
+            if let Some(w) = &f.water().waves {
+                if d < -0.5 - w.amplitude() as f32 {
+                    return (0.0, Vector::ZERO);
+                }
+                let s = w.sample([p.x.into(), p.y.into(), p.z.into()], h.into());
+                d = (s.height - f64::from(p.y)) as f32;
+                v = Vector::from(s.velocity.map(|x| x as f32));
+            }
+            ((d * f.water().normal.y + 0.5).clamp(0.0, 1.0), v)
+        };
         match self {
+            Self::Sampled(patches) => {
+                for &(patch, wet, v) in patches {
+                    take(patch, wet, v);
+                }
+            }
             Self::Each(faces) => {
                 for face in faces {
-                    take(Patch::one(face), f.wet(f.out(face.at)));
+                    let (wet, v) = surface(face.at, Level::Mixed);
+                    take(Patch::one(face), wet, v);
                 }
             }
             Self::Bulk(tree) => {
@@ -107,13 +153,18 @@ impl Skin {
                             return false;
                         };
                         for side in node.sum.0.iter().filter(|s| s.count > 0.0) {
-                            (take.borrow_mut())(*side, wet);
+                            let v = if wet > 0.0 && f.water().waves.is_some() {
+                                surface(side.at, level).1
+                            } else {
+                                Vector::ZERO
+                            };
+                            (take.borrow_mut())(*side, wet, v);
                         }
                         true
                     },
                     |face, level| {
-                        let wet = (level.depth(f, f.out(face.at)) + 0.5).clamp(0.0, 1.0);
-                        (take.borrow_mut())(Patch::one(face), wet);
+                        let (wet, v) = surface(face.at, level);
+                        (take.borrow_mut())(Patch::one(face), wet, v);
                     },
                 );
             }

@@ -2,45 +2,71 @@
 
 use super::*;
 
-/// 求解舱内积水体积 `v_flood` 在局部上方向 `local_n` 下的水平自由液面位置、质心与自由液面二次矩。
-pub(super) fn solve_internal_water(
-    cells: &[Vector],
-    v_flood: f32,
-    local_n: Vector,
-    has_free_surface: bool,
-) -> (Vector, (f32, f32)) {
+fn fill(d: f32, local_n: Vector, ext: f32) -> (f32, Vector) {
+    if d >= ext {
+        (1.0, Vector::ZERO)
+    } else if d <= -ext {
+        (0.0, Vector::ZERO)
+    } else {
+        cell_submerged(d, local_n)
+    }
+}
+
+/// 舱内水位。二分时只有可能被切到的格子需要更新体积。
+pub(super) fn waterline(cells: &[Vector], v_flood: f32, local_n: Vector) -> f32 {
+    let ext = 0.5 * (local_n.x.abs() + local_n.y.abs() + local_n.z.abs());
     let (mut lo, mut hi) = (f32::INFINITY, f32::NEG_INFINITY);
     for &c in cells {
         let proj = c.dot(local_n);
-        lo = lo.min(proj - 0.87);
-        hi = hi.max(proj + 0.87);
+        lo = lo.min(proj);
+        hi = hi.max(proj);
     }
-    let ext = 0.5 * (local_n.x.abs() + local_n.y.abs() + local_n.z.abs());
-    // 离液面超过半个格对角投影的格子不用切：不是全满就是全空。
-    let fill = |d: f32| {
-        if d >= ext + 1e-3 {
-            (1.0, Vector::ZERO)
-        } else if d <= -ext - 1e-3 {
-            (0.0, Vector::ZERO)
-        } else {
-            cell_submerged(d, local_n)
-        }
-    };
+    // 水平单层舱的水量与液位线性对应。多层水平舱只需把每个格子的水深夹到 [0,1]。
+    let aligned = ext == 0.5;
+    if aligned && hi == lo {
+        return lo - ext + v_flood / cells.len() as f32;
+    }
+    lo -= ext;
+    hi += ext;
     for _ in 0..SURFACE_ITERS {
         let mid = 0.5 * (lo + hi);
-        let vol: f32 = cells.iter().map(|&c| fill(mid - c.dot(local_n)).0).sum();
+        let vol: f32 = if aligned {
+            cells
+                .iter()
+                .map(|&c| (mid - c.dot(local_n) + 0.5).clamp(0.0, 1.0))
+                .sum()
+        } else {
+            cells
+                .iter()
+                .map(|&c| fill(mid - c.dot(local_n), local_n, ext).0)
+                .sum()
+        };
         if vol < v_flood {
             lo = mid;
         } else {
             hi = mid;
         }
     }
-    let h_int = 0.5 * (lo + hi);
+    0.5 * (lo + hi)
+}
+
+/// 求解舱内积水质心与自由液面二次矩。
+pub(super) fn solve_internal_water(
+    cells: &[Vector],
+    v_flood: f32,
+    local_n: Vector,
+    has_free_surface: bool,
+) -> (Vector, (f32, f32)) {
+    if v_flood >= cells.len() as f32 {
+        return (mean_pos(cells), (0.0, 0.0));
+    }
+    let ext = 0.5 * (local_n.x.abs() + local_n.y.abs() + local_n.z.abs());
+    let h_int = waterline(cells, v_flood, local_n);
     let (mut vol_sum, mut moment) = (0.0f32, Vector::ZERO);
     let (mut fs_a, mut sx, mut sz, mut sxx, mut szz) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
     for &c in cells {
         let d_int = h_int - c.dot(local_n);
-        let (frac, off) = fill(d_int);
+        let (frac, off) = fill(d_int, local_n, ext);
         if frac > 0.0 {
             vol_sum += frac;
             moment += (c + off) * frac;

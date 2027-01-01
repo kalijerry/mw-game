@@ -6,8 +6,10 @@
 //!
 //! 所有计算只依赖显式输入，不读取墙钟或使用线程；对非有限与越界输入均做安全钳制。
 mod atmosphere;
+mod waves;
 
 pub use atmosphere::AtmosphereProfile;
+pub use waves::{WaveFrame, WaveSample, Waves};
 
 use crate::gravity::DimensionId;
 use crate::types::PhysicsError;
@@ -35,6 +37,8 @@ pub const DEFAULT_MIN_TEMP_K: f64 = 216.65;
 /// 在特定 `(维度, 位置, 游戏时刻)` 采样得到的介质样本。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MediumSample {
+    /// 水域波浪配置。用 [`Self::water_surface`] 结合地形静水高度求实际水面。
+    pub waves: Waves,
     /// 采样游戏时刻（整数毫秒）。
     pub time_ms: u64,
     /// 采样点在惯性系中的位置（格）。
@@ -143,6 +147,7 @@ impl Default for UniformMedium {
 impl MediumField for UniformMedium {
     fn sample(&self, _dim: &str, pos: [f64; 3], time_ms: u64) -> MediumSample {
         MediumSample {
+            waves: Waves::default(),
             time_ms,
             position: pos,
             air_density: clean_non_neg(self.air_density),

@@ -8,7 +8,10 @@ pub(crate) fn apply_water_drag(f: &mut Frame, skin: &Skin, rho_water: f32, dt: f
     if !f.near_water() || rho_water <= 0.0 || dt <= 0.0 || skin.is_empty() {
         return;
     }
-    if f.velocity.length_squared() < 1e-5 && f.spin.length_squared() < 1e-5 {
+    if f.water().waves.is_none()
+        && f.velocity.length_squared() < 1e-5
+        && f.spin.length_squared() < 1e-5
+    {
         return;
     }
     let normals: [Vector; 6] =
@@ -24,12 +27,12 @@ pub(crate) fn apply_water_drag(f: &mut Frame, skin: &Skin, rho_water: f32, dt: f
     }
     let share = (dt * wet_count).max(1e-6);
     let mut pushes = Vec::new();
-    skin.visit(f, |patch, wet| {
+    skin.visit_flow(f, |patch, wet, orbital| {
         if wet <= 0.0 {
             return;
         }
         let p = f.out(patch.at);
-        let v_rel = f.velocity_at(p);
+        let v_rel = f.velocity_at(p) - orbital;
         if v_rel.length_squared() < 1e-6 {
             return;
         }

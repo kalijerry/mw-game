@@ -55,9 +55,11 @@ pub(crate) struct Craft {
     pub controls: Controls,
     pub wheels: Vec<Wheel>,
     pub works: Works,
+    pub ballast: crate::drive::ballast::Ballast,
     /// 电动机一共分到几台的电。
     pub current: f32,
     pub faces: Skin,
+    pub wave_faces: Skin,
     pub hydro_cells: HydroCells,
     pub holds: Vec<Hold>,
     pub flood_deltas: Vec<CargoMassDelta>,
@@ -98,8 +100,10 @@ impl Craft {
             controls: Controls::default(),
             wheels: Vec::new(),
             works: Works::default(),
+            ballast: Default::default(),
             current: 0.0,
             faces: Skin::default(),
+            wave_faces: Skin::default(),
             hydro_cells: HydroCells::default(),
             holds: Vec::new(),
             flood_deltas: Vec::new(),
@@ -134,7 +138,7 @@ impl Craft {
         let Some(m) = self.grid.mass() else { return };
         self.mass = m.mass;
         self.center = point(m.center);
-        self.works = Works::read(&self.grid, self.center);
+        self.works = Works::read(&self.grid, self.center, &mut self.ballast);
         self.wheels = wheel::read(&self.grid, &self.wheels, tune.travel);
         let Some((dense, changed)) = Dense::refresh(&mut self.dense, &self.grid, single) else {
             return;
@@ -148,6 +152,7 @@ impl Craft {
             apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
         }
         self.hydro_cells = build_hydro_cells_in(&self.grid, &dense, &self.holds);
+        self.ballast.refresh_hatches(&self.grid, &self.holds);
         self.bounds = Some(dense.bounds());
         self.dense = Some(dense);
         self.sync_flood_cache();
@@ -224,7 +229,7 @@ impl Craft {
                 (a.mass - b.mass).abs() > 1e-4
                     || (0..3).any(|i| (a.local_offset[i] - b.local_offset[i]).abs() > 1e-3)
             });
-        if !changed {
+        if !changed && !self.ballast.changed {
             return false;
         }
         self.flood_deltas = deltas;
@@ -251,6 +256,7 @@ impl Craft {
             }
             combined.snapshot()?
         };
+        let m = self.ballast.combine(m);
         let [xx, yy, zz, xy, xz, yz] = m.inertia;
         let t = Matrix::from_cols(
             Vector::new(xx, xy, xz),

@@ -7,12 +7,13 @@ use crate::body::Frame;
 use crate::cell::Cell3;
 use crate::hydro_geom::cell_submerged;
 use crate::mass_cache::CargoMassDelta;
+use crate::seal::Hatch;
 use rapier3d::prelude::Vector;
 mod rebuild;
 mod solve_internal_water_ops;
 pub(crate) use rebuild::build_holds;
 use rebuild::mean_pos;
-use solve_internal_water_ops::solve_internal_water;
+use solve_internal_water_ops::{solve_internal_water, waterline};
 
 /// 孔口流量系数 / 单步最大归一化进水率 / 排水速率 / 液面二分次数 / 晃动阻尼。
 const ORIFICE_CD: f32 = 0.62;
@@ -57,6 +58,7 @@ impl Hold {
 /// 返回本步全部进水质量增量 [`CargoMassDelta`] 列表及总进水质量。
 pub(crate) fn step_holds(
     holds: &mut [Hold],
+    hatches: &[Hatch],
     f: &mut Frame,
     dt: f32,
     gravity: f32,
@@ -68,26 +70,52 @@ pub(crate) fn step_holds(
     let rho_w = rho_water.max(0.0);
     let local_n = f.un_turn(f.water().normal).normalize_or(Vector::Y);
 
-    for h in holds.iter_mut() {
+    let mut pending = hatches;
+    for (index, h) in holds.iter_mut().enumerate() {
+        let count = pending.iter().take_while(|op| op.hold == index).count();
+        let hatches = &pending[..count];
+        pending = &pending[count..];
         if h.gas || h.cells.is_empty() {
             h.free_surface_i = (0.0, 0.0);
             continue;
         }
         let vol = h.volume();
-        let rate = if !f.near_water() {
+        let rate = if !f.near_water() && (!h.openings.is_empty() || h.breached) {
             -OUT_OF_WATER_BAIL
-        } else if h.openings.is_empty() {
+        } else if h.openings.is_empty() && (hatches.is_empty() || h.flood >= 1.0) {
             0.0
         } else {
-            let mut sum_q = 0.0f32;
+            let mut hatch_q = 0.0f32;
+            // 活动舱口按内外压头差灌水，同舱多孔共用一次内水位求解。
+            let mut inner_level = None;
+            for hatch in hatches {
+                if h.flood >= 1.0 {
+                    break;
+                }
+                let outside = f.water().depth(f.out(hatch.port));
+                if outside <= 0.0 {
+                    continue;
+                }
+                let inner = *inner_level.get_or_insert_with(|| {
+                    if h.flood > 0.0 {
+                        waterline(&h.cells, h.flood * vol, local_n)
+                    } else {
+                        f32::NEG_INFINITY
+                    }
+                });
+                let back = (inner - local_n.dot(hatch.port)).max(0.0);
+                hatch_q += ORIFICE_CD * (2.0 * g * (outside - back).max(0.0)).sqrt();
+            }
+            // 舱口每孔一格²，直接按流量积分。旧漫舷边沿可能有多个代表点，保留原限幅。
+            let mut rim_q = 0.0f32;
             for &op in &h.openings {
                 let head = f.water().depth(f.out(op));
                 if head > 0.0 {
-                    sum_q += ORIFICE_CD * (2.0 * g * head).sqrt();
+                    rim_q += ORIFICE_CD * (2.0 * g * head).sqrt();
                 }
             }
-            if sum_q > 0.0 {
-                (sum_q / vol).min(MAX_FLOOD_RATE)
+            if hatch_q > 0.0 || rim_q > 0.0 {
+                hatch_q / vol + (rim_q / vol).min(MAX_FLOOD_RATE)
             } else if h.breached {
                 -DRY_DRAIN_BREACHED
             } else {
@@ -97,7 +125,6 @@ pub(crate) fn step_holds(
         h.flood = (h.flood + rate * dt).clamp(0.0, 1.0);
         if h.flood <= 1e-6 || rho_w <= 0.0 {
             h.flood = 0.0;
-            h.flood_center = mean_pos(&h.cells);
             h.free_surface_i = (0.0, 0.0);
             continue;
         }
