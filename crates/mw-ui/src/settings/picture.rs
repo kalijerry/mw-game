@@ -7,6 +7,7 @@
 mod camera;
 mod cinema;
 mod lens;
+mod look;
 mod optics_lens;
 mod pack;
 mod quality;
@@ -15,6 +16,7 @@ pub mod sample;
 pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
+pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
 pub use optics_lens::{
     FisheyeCrop, FisheyeKind, LensCoating, OpticalDesign, OpticalLensPrefs, WarpRecon,
 };
@@ -35,6 +37,7 @@ pub struct PictureSnapshot {
     lens: LensPrefs,
     camera: CameraPrefs,
     optics: OpticalLensPrefs,
+    look: LookPrefs,
 }
 
 impl Settings {
@@ -99,6 +102,7 @@ impl Settings {
             lens: self.lens.clone(),
             camera: self.camera.clone(),
             optics: self.optics.clone(),
+            look: self.look.clone(),
         }
     }
 
@@ -113,6 +117,7 @@ impl Settings {
         self.lens = saved.lens.clone();
         self.camera = saved.camera.clone();
         self.optics = saved.optics.clone();
+        self.look = saved.look.clone();
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();
     }
 }

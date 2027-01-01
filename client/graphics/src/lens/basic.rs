@@ -58,7 +58,7 @@ fn blurs(s: &LensSettings) -> bool {
 }
 
 /// 这一组各项的说明。实现见后处理。
-pub const SPECS: [LensSpec; 11] = [
+pub const SPECS: [LensSpec; 12] = [
     LensSpec {
         on: |s| s.basic.exposure != 0.,
         ready: true,
@@ -115,5 +115,10 @@ pub const SPECS: [LensSpec; 11] = [
         on: |s| s.basic.camera.cpl_enabled,
         ready: true,
         ..LensSpec::planned("camera_cpl_filter", Channels::NONE)
+    },
+    LensSpec {
+        on: |s| !s.look.is_neutral(),
+        ready: true,
+        ..LensSpec::planned("look_style", LINEAR)
     },
 ];

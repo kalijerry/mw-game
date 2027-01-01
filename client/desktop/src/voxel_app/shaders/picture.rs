@@ -3,8 +3,9 @@
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{camera_opt, caps, lens, optics, optics::Optics, DepthBlur, Renderer};
 use mw_ui::settings::picture::{
-    preset_level, CameraPrefs, DepthMode, ExposureMode, FisheyeCrop, FisheyeKind, LensCoating,
-    MeterMode, OpticalLensPrefs, QualityItem, QualityLevel, ShownLens, ShutterMode, WarpRecon,
+    preset_level, CameraPrefs, DepthMode, ExposureMode, FisheyeCrop, FisheyeKind, HdrMode,
+    LensCoating, LookPrefs, MeterMode, OpticalLensPrefs, QualityItem, QualityLevel, ShownLens,
+    ShutterMode, WarpRecon,
 };
 use mw_ui::settings::Settings;
 
@@ -103,6 +104,64 @@ fn optical_lens(o: &OpticalLensPrefs) -> optics::OpticalLens {
     .clamped()
 }
 
+fn look_settings(l: &LookPrefs) -> lens::LookSettings {
+    lens::LookSettings {
+        preset: lens::LookPresetId::from_index(l.preset.index()),
+        strength: l.strength,
+        custom: lens::LookParams {
+            contrast: l.custom.contrast,
+            saturation: l.custom.saturation,
+            vibrance: l.custom.vibrance,
+            temperature: l.custom.temperature,
+            tint: l.custom.tint,
+            shoulder: l.custom.shoulder,
+            shadow_lift: l.custom.shadow_lift,
+            split_warmth: l.custom.split_warmth,
+            bleach: l.custom.bleach,
+        },
+        purkinje: l.purkinje,
+        bloomy_fog: l.bloomy_fog,
+        hdr_mode: match l.hdr_mode {
+            HdrMode::Sdr => lens::HdrMode::Sdr,
+            HdrMode::Hdr400 => lens::HdrMode::Hdr400,
+            HdrMode::Hdr1000 => lens::HdrMode::Hdr1000,
+        },
+        cas_sharpness: l.cas_sharpness,
+        film_grain: l.film_grain,
+        lut_strength: l.lut_strength,
+    }
+    .clamped()
+}
+
+fn sync_cube_lut(gpu: &mut Renderer, path: &str) {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        gpu.set_cube_lut(None);
+        return;
+    }
+    let loaded = std::fs::metadata(trimmed)
+        .map_err(|e| format!("无法读取 LUT 文件 {trimmed}：{e}"))
+        .and_then(|meta| {
+            let max = lens::MAX_LUT_BYTES as u64;
+            if meta.len() > max {
+                Err(format!("LUT 文件过大：{} 字节（上限 {max}）", meta.len()))
+            } else {
+                std::fs::read_to_string(trimmed).map_err(|e| format!("读取 LUT 文本失败：{e}"))
+            }
+        });
+    match loaded {
+        Ok(text) => {
+            if let Err(err) = gpu.load_cube_lut_from_str(&text) {
+                eprintln!("3D LUT 校验失败，已回退为单位表：{err}");
+            }
+        }
+        Err(err) => {
+            gpu.set_cube_lut(None);
+            eprintln!("3D LUT 加载失败，已回退为单位表：{err}");
+        }
+    }
+}
+
 /// 玩家单独改过的项套在 `tier` 的预设上。没改过，或档位由启动参数临时指定时为 `None`。
 fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Request> {
     let own = QualityItem::ALL
@@ -120,6 +179,7 @@ fn lens_settings(
     shown: &ShownLens,
     cam: &CameraPrefs,
     opt: &OpticalLensPrefs,
+    look: &LookPrefs,
     film: bool,
 ) -> lens::LensSettings {
     let p = &shown.prefs;
@@ -160,6 +220,7 @@ fn lens_settings(
             point_spread: p.point_spread,
         },
         optical: optical_lens(opt),
+        look: look_settings(look),
         quality: level(p.lens_quality),
     }
 }
@@ -177,10 +238,12 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     stage(gpu, settings, tier, forced);
     let mut camera = settings.camera.clone();
     camera.integration = settings.shown_shutter();
+    sync_cube_lut(gpu, &settings.look.lut_path);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
         &camera,
         &settings.shown_optics(),
+        &settings.look,
         film,
     ));
     gpu.apply_scene_quality()
@@ -189,6 +252,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
 /// 快速光栅不带任何覆盖和镜头效果，存着的选择不动。
 pub(super) fn clear(gpu: &mut Renderer) {
     gpu.set_quality_request(None);
+    gpu.set_cube_lut(None);
     gpu.set_lens_settings(Default::default());
 }
 
@@ -196,6 +260,8 @@ pub(super) fn clear(gpu: &mut Renderer) {
 mod camera_tests;
 #[cfg(test)]
 mod cinema_tests;
+#[cfg(test)]
+mod look_tests;
 #[cfg(test)]
 mod optics_tests;
 #[cfg(test)]

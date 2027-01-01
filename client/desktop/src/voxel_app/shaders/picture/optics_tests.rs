@@ -75,6 +75,7 @@ fn five_baseline_tiers_keep_optical_warp_disabled() {
             &s.shown_lens(),
             &s.camera,
             &s.shown_optics(),
+            &s.look,
             tier != ShaderTier::Basic,
         );
         assert!(!mapped.optical.enabled);
