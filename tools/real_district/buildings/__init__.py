@@ -155,51 +155,67 @@ def generate(world, data, *, bounds=None):
         plots.sort(key=lambda p: (p[0]["ring"][0][1] // 128, p[0]["ring"][0][0] // 128))
     entrances = []
     for building, cells in counted(plots, len(plots), '生成建筑与入口', 37, 42):
-        faces = _faces(cells)
-        interior = {cell for cell, normals in faces.items() if not normals}
-        span, count, source = height_plan(building)
-        entry = _entry(world, bounds, claimed, faces, interior) if span >= 4 else None
-        boundary = [cell for cell, normals in faces.items() if normals]
-        datum = entry[6] if entry else round(median(world.ground(*cell) for cell in boundary))
-        roof = min(datum + span, 383)
-        span = roof - datum
-        if span < 3:
-            continue
-        count = min(count, span // 3)
-        if entry and span < 4:
-            entry = None
-        if entry and span // count < 4:
-            count = min(count, span // 4)
-        floor_y = [datum + (span * level + count - 1) // count for level in range(count)]
-        roof_cells = cells
-        if count > 1 and building.get("roof_ring"):
-            roof_cells = (_cells(building["roof_ring"], bounds) & cells) or cells
-        opening = ()
-        stairs = ()
-        if entry:
-            _, _, x, z, dx, dz, _, opening = entry
-            component = _component(interior, (x - dx, z - dz))
-            reachable = set(component)
-            if count > 1 and floor_y[1] - datum < 9:
-                upper = interior if count > 2 or roof_cells is cells else {cell for cell, normals in
-                                                    _faces(roof_cells).items() if not normals}
-                stairs = _stairs(reachable & upper)
-            path = set(opening)
-            if stairs:
-                position = min(stairs, key=lambda cell: abs(cell[0] - x) + abs(cell[1] - z))
-                while position is not None:
-                    path.add(position)
-                    position = component[position]
-            xs, zs = zip(*cells)
-            entrances.append(dict(id=building["id"], x=x, y=datum + 1, z=z, dx=dx, dz=dz,
-                                  interior=sorted(reachable), floor_y=floor_y,
-                                  bounds=[min(xs), min(zs), max(xs), max(zs)],
-                                  object_bounds=[min(xs), datum, min(zs),
-                                                 max(xs), min(383, roof + 1), max(zs)],
-                                  stairs=list(stairs), path=sorted(path), height_source=source))
-        style = STYLES[crc32(building["id"].encode("utf-8")) % len(STYLES)]
-        roof_faces = faces if roof_cells is cells else _faces(roof_cells)
-        paint(world, cells, faces, roof_cells, roof_faces, floor_y, roof, opening, stairs, style)
-        if building["id"] in featured:
-            decorate(world, claimed, faces, roof_cells, floor_y, roof, opening, building["id"])
-    return sorted(entrances, key=lambda entry: (entry["x"] ** 2 + entry["z"] ** 2, entry["id"]))
+        entrance = generate_plot(world, bounds, claimed, building, cells, featured)
+        if entrance is not None:
+            entrances.append(entrance)
+    return sorted(entrances, key=entrance_order)
+
+
+def entrance_order(entry):
+    return entry["x"] ** 2 + entry["z"] ** 2, entry["id"]
+
+
+def generate_plot(world, bounds, claimed, building, cells, featured, *, clipped=False):
+    """以完整建筑足迹规划外墙、层高与入口，可仅绘制当前核心。"""
+    faces = _faces(cells)
+    interior = {cell for cell, normals in faces.items() if not normals}
+    span, count, source = height_plan(building)
+    entry = _entry(world, bounds, claimed, faces, interior) if span >= 4 else None
+    boundary = [cell for cell, normals in faces.items() if normals]
+    datum = entry[6] if entry else round(median(world.ground(*cell) for cell in boundary))
+    roof = min(datum + span, 383)
+    span = roof - datum
+    if span < 3:
+        return None
+    count = min(count, span // 3)
+    if entry and span < 4:
+        entry = None
+    if entry and span // count < 4:
+        count = min(count, span // 4)
+    floor_y = [datum + (span * level + count - 1) // count for level in range(count)]
+    roof_cells = cells
+    if count > 1 and building.get("roof_ring"):
+        roof_cells = (_cells(building["roof_ring"], bounds) & cells) or cells
+    entrance = None
+    opening = ()
+    stairs = ()
+    if entry:
+        _, _, x, z, dx, dz, _, opening = entry
+        component = _component(interior, (x - dx, z - dz))
+        reachable = set(component)
+        if count > 1 and floor_y[1] - datum < 9:
+            upper = interior if count > 2 or roof_cells is cells else {cell for cell, normals in
+                                                _faces(roof_cells).items() if not normals}
+            stairs = _stairs(reachable & upper)
+        path = set(opening)
+        if stairs:
+            position = min(stairs, key=lambda cell: abs(cell[0] - x) + abs(cell[1] - z))
+            while position is not None:
+                path.add(position)
+                position = component[position]
+        xs, zs = zip(*cells)
+        entrance = dict(id=building["id"], x=x, y=datum + 1, z=z, dx=dx, dz=dz,
+                              interior=sorted(reachable), floor_y=floor_y,
+                              bounds=[min(xs), min(zs), max(xs), max(zs)],
+                              object_bounds=[min(xs), datum, min(zs),
+                                             max(xs), min(383, roof + 1), max(zs)],
+                              stairs=list(stairs), path=sorted(path), height_source=source)
+    style = STYLES[crc32(building["id"].encode("utf-8")) % len(STYLES)]
+    output = {cell for cell in cells if world.contains(*cell)} if clipped else cells
+    if not output:
+        return entrance
+    roof_faces = faces if roof_cells is cells else _faces(roof_cells)
+    paint(world, output, faces, roof_cells, roof_faces, floor_y, roof, opening, stairs, style)
+    if building["id"] in featured:
+        decorate(world, claimed, faces, roof_cells, floor_y, roof, opening, building["id"])
+    return entrance

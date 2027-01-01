@@ -46,7 +46,7 @@ def streets(rows, river, selection=LEGACY_BOUNDS):
     return roads, bridges & river
 
 
-def ground_heights(elevation, width, depth, gain, expanded):
+def ground_heights(elevation, width, depth, gain, expanded, *, output=None):
     if elevation.shape != (depth, width):
         raise ValueError('高程网格与场地范围不一致')
     center = elevation[depth // 2, width // 2]
@@ -62,7 +62,7 @@ def ground_heights(elevation, width, depth, gain, expanded):
             raise ValueError('地势超出样板范围')
         factor = min(1.0, 180 / (high - low))
         datum = float(np.clip(datum, 10 - low * factor, 190 - high * factor))
-    heights = np.empty((depth, width), dtype='B')
+    heights = np.empty((depth, width), dtype='B') if output is None else output
     for start in range(0, depth, 64):
         relative = (elevation[start:start + 64] - center) * gain
         if factor != 1:
@@ -91,7 +91,7 @@ def legacy_cover(world, data, selection):
     return cover
 
 
-def paint_materials(marks, heights, world_bounds, selection, expanded, locked_sample):
+def paint_materials(marks, heights, world_bounds, selection, expanded, locked_sample, *, output=None):
     xmin, zmin, xmax, zmax = world_bounds
     has_river = False
     lowest = 255
@@ -102,7 +102,7 @@ def paint_materials(marks, heights, world_bounds, selection, expanded, locked_sa
             lowest = min(lowest, int(np.min(heights[start:start + 64], where=river, initial=255)))
     level = (lowest if has_river else 64) - 4
     left, front, right, back = selection
-    materials = np.empty_like(heights)
+    materials = np.empty_like(heights) if output is None else output
     xs = np.arange(xmin, xmax)[None, :]
     for start in range(0, len(marks), 64):
         flags = marks[start:start + 64]
@@ -149,11 +149,11 @@ def ground(world, data, elevation, gain):
                          for z in range(zmin, zmax) for x in range(xmin, xmax)}
 
 
-def lamps(world, doors):
+def lamps(world, doors, *, bounds=None):
     # 在车行路边选稀疏点，预留入口和行人通道。
     protected = furniture._protected(doors)
     count = 0
-    candidates = (world.roads.walk_lamp_sites() if isinstance(world.roads, Roads) else
+    candidates = (world.roads.walk_lamp_sites(bounds or world.bounds) if isinstance(world.roads, Roads) else
                   (p for p, kind in world.roads.items() if kind == 'walk'))
     for x, z in sorted(candidates):
         if (x, z) in protected or hypot(x, z) < 14:

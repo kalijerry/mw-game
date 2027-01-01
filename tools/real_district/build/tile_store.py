@@ -33,6 +33,12 @@ class TileStore(MutableMapping):
         self._compressed.clear()
         self._last_key = self._last_tile = None
         self._last_edit = False
+        close = getattr(self.source, 'close', None)
+        if close is not None:
+            close()
+
+    def changed(self):
+        return self._dirty | self._saved.keys() | self._compressed.keys() | self._removed
 
     def __len__(self):
         return len(self.source) + len(self._extra) - len(self._removed)
@@ -166,8 +172,7 @@ class TileStore(MutableMapping):
         return self.source.cell(x, y, z)
 
     def preview(self, shades):
-        changed = self._dirty | self._saved.keys() | self._compressed.keys() | self._removed
-        return self.source.preview(shades, changed, self.get)
+        return self.source.preview(shades, self.changed(), self.get)
 
     def hashes(self):
         self._last_edit = False
