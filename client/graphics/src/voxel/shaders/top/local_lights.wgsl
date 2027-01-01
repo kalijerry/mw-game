@@ -65,9 +65,9 @@ fn local_lights(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>) -> ve
         let aim = lamp.at.xyz - (g.eye_time.xyz + start);
         var power = lamp.power.rgb;
         if near.control.x > 0. {
-            power *= lamp_filter(start, aim, lamp.at.xyz, false, false);
+            power *= lamp_detail(which[k], start, aim, lamp.at.xyz);
         } else {
-            let hit = walk_grid_visibility(start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)), false);
+            let hit = lamp_visibility(which[k], start, aim / max(length(aim), 1e-5), length(aim), vec3<i32>(floor(lamp.at.xyz)));
             if hit.end != MET_NOTHING { continue; }
         }
         let weight = local_weight(lamp, world, face, s.thin);

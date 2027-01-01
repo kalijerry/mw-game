@@ -106,22 +106,8 @@ pub fn occupied(cell: u32) -> bool {
 
 /// 区块里的占用格数，和每个 4×4×4 小块有没有东西（下标 `x + z*4 + y*16`）。
 pub fn summary(cells: &[u32; CELLS]) -> (i32, u64) {
-    let (filled, mask, _) = summary_with_lamps(cells);
+    let (filled, mask, _) = shape::summary_with_lamps(cells);
     (filled, mask)
-}
-
-fn summary_with_lamps(cells: &[u32; CELLS]) -> (i32, u64, bool) {
-    let mut filled = 0;
-    let mut mask = 0u64;
-    let mut detail = false;
-    for (i, &cell) in cells.iter().enumerate().filter(|(_, &c)| occupied(c)) {
-        // SHAPED 与灯具均有 LAMP_ONLY 位，普通叶片不需要灯影的第二次查询。
-        detail |= cell & LAMP_ONLY != 0 || cell & (LEAFY | LAMP_GLASS) == (LEAFY | LAMP_GLASS);
-        let (x, z, y) = (i % 16, i / 16 % 16, i / 256);
-        filled += 1;
-        mask |= 1 << (x / 4 + z / 4 * 4 + y / 4 * 16);
-    }
-    (filled, mask, detail)
 }
 
 /// 区块坐标落在哪个槽位。相距整数个 [`SPAN`] 的区块共用槽位。
@@ -140,6 +126,7 @@ pub struct VoxelGrid {
     slots: Buffer,
     materials: Buffer,
     held: Vec<Option<[i32; 3]>>,
+    pub(crate) ray_lamps: Option<crate::ray_lamps::Scene>,
     /// 材质表在内存里的一份，找发光格用。
     table: Vec<Material>,
     uploads: upload::Uploads,
@@ -184,6 +171,9 @@ impl VoxelGrid {
             slots: buffer("voxel grid slots", range.count() as u64 * SLOT_BYTES),
             materials: buffer("voxel grid materials", MATERIALS as u64 * MATERIAL_BYTES),
             held: vec![None; range.near()],
+            // 粗砖可以填补近景空槽，沿粗砖可见性时由原步进负责。
+            ray_lamps: (range.outer == 0 && crate::ray_lamps::enabled(device))
+                .then(Default::default),
             table: Vec::new(),
             uploads: upload::Uploads::new(range),
             lights: LightList::default(),
@@ -269,6 +259,11 @@ impl VoxelGrid {
     /// 已经写过内容的区块保持原样，等新内容来换。
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = self.range.index(chunk);
+        if let Some((rays, old)) = self.ray_lamps.as_mut().zip(self.held[at]) {
+            if old != chunk {
+                rays.remove(old);
+            }
+        }
         self.mark_expected(at, chunk);
         self.flush_slots_if_unbatched(queue);
     }
@@ -277,6 +272,9 @@ impl VoxelGrid {
     pub fn remove(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = self.range.index(chunk);
         if self.held[at] == Some(chunk) {
+            if let Some(rays) = &mut self.ray_lamps {
+                rays.remove(chunk);
+            }
             self.clear_slot(at);
             self.held[at] = None;
             self.lights.remove(chunk);

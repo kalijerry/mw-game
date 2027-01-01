@@ -1,8 +1,7 @@
 //! CPU 端保留已排入队列的精确字节，区块更新只写变化包围区间。
 use super::slots::{record, SlotUploads, EMPTY};
 use super::{
-    bricks, reflection_bricks, shape, summary_with_lamps, GridRange, Material, ShapeBox, VoxelGrid,
-    CELLS, SHAPED,
+    bricks, reflection_bricks, shape, GridRange, Material, ShapeBox, VoxelGrid, CELLS, SHAPED,
 };
 use std::ops::Range;
 use wgpu::{Buffer, Queue};
@@ -173,6 +172,9 @@ impl VoxelGrid {
         let shadow = &mut self.uploads.cells[at];
         let stats = &mut self.uploads.stats;
         let buffer = &self.cells;
+        let previous = self.uploads.slots.get(at);
+        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
+        let mut ray_changed = !already_loaded;
         let material_changed = shadow.write(at, cells, |first, old, new, material_changed| {
             stats.write(queue, buffer, first, new);
             refresh = material_changed || cell_bits_changed(old, new, SHAPED | super::LAMP_GLASS);
@@ -190,13 +192,15 @@ impl VoxelGrid {
                     stats.write(queue, buffer, first, words);
                 });
             }
+            if self.ray_lamps.is_some() && !ray_changed {
+                ray_changed = crate::ray_lamps::occlusion_changed(old, new);
+            }
         });
-        let previous = self.uploads.slots.get(at);
-        let light_changed = material_changed;
-        let material_changed = refresh || previous[7] == 0;
-        let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
-        if material_changed || !already_loaded {
-            let (filled, mask, detail) = summary_with_lamps(cells);
+        if let Some(rays) = self.ray_lamps.as_mut().filter(|_| ray_changed) {
+            rays.replace(self.held[at], chunk, cells);
+        }
+        if refresh || previous[7] == 0 || !already_loaded {
+            let (filled, mask, detail) = shape::summary_with_lamps(cells);
             let mut loaded = record(chunk, filled, mask, false);
             // 低位仍标识就绪。只在近格的次低位记录需要补查的灯影细节。
             if loaded[7] != 0 && detail {
@@ -204,7 +208,7 @@ impl VoxelGrid {
             }
             self.uploads.slots.update(at, loaded);
         }
-        if light_changed || !already_loaded || !shadow.lights_current {
+        if material_changed || !already_loaded || !shadow.lights_current {
             if let Some(old) = self.held[at].replace(chunk) {
                 self.lights.remove(old);
             }

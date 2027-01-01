@@ -179,10 +179,10 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
         let far = length(aim);
         var energy = lamp.color.rgb * lamp_bright(lamp, d) * gain[j];
         if near.control.x > 0. {
-            energy *= lamp_filter(eye_to + side, aim, lamp.at.xyz, false, true);
+            energy *= lamp_detail(0u, eye_to + side, aim, lamp.at.xyz);
             energy *= emitting_face(lamp, lamp.at.xyz - world);
         } else {
-            let met = walk_grid_visibility(eye_to + side, aim / max(far, 1e-3), far, vec3<i32>(floor(lamp.at.xyz)), false);
+            let met = lamp_visibility(0u, eye_to + side, aim / max(far, 1e-3), far, vec3<i32>(floor(lamp.at.xyz)));
             if met.end == MET_BLOCK { continue; }
         }
         sum.light += material_direct(s, v, dir, energy);

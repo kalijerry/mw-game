@@ -103,6 +103,7 @@ pub(crate) fn open_backend(
     let experiment = std::env::var("MW_EXPERIMENTAL_SR").ok();
     let method = startup_upscale(settings.upscale.method, experiment.as_deref());
     let wake_window = Arc::downgrade(&window);
+    mw_graphics::set_lamp_ray_query(settings.lamp_ray_query);
     let mut gpu =
         Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
     crate::air::apply(&mut gpu);

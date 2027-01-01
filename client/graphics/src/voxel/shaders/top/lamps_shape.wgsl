@@ -103,3 +103,13 @@ fn lamp_filter(start: vec3<f32>, aim: vec3<f32>, at: vec3<f32>, mapped: bool, pl
     }
     return select(vec3(0.), kept, mapped || placed_lamp);
 }
+
+// 硬件能证实整格遮挡时直接拒绝。空射线仍须补查不进加速结构的灯框和火苗。
+// 其余情况只走一次带滤色的网格步进，避免先走普通步进把玻璃当成实心格。
+fn lamp_detail(id: u32, start: vec3<f32>, aim: vec3<f32>, at: vec3<f32>) -> vec3<f32> {
+    if !on(FX_SHADOW) { return vec3(1.); }
+    let far = length(aim);
+    let status = lamp_opaque_status(id, start, aim / max(far, 1e-5), far, vec3<i32>(floor(at)));
+    if status == MET_BLOCK { return vec3(0.); }
+    return lamp_filter(start, aim, at, status == MET_NOTHING, id == 0u);
+}

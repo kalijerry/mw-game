@@ -154,6 +154,26 @@ pub(super) struct Table {
     smoke: [[f32; 4]; 8],
 }
 
+impl Table {
+    pub(super) fn ray_lights(&self) -> crate::ray_lamps::cube_cache::Lights {
+        crate::ray_lamps::cube_cache::Lights::new(
+            self.sources
+                .iter()
+                .enumerate()
+                .filter_map(|(id, lamp)| (lamp.at[3] >= 12.).then_some((id as u32 + 1, lamp.at))),
+        )
+    }
+
+    pub(super) fn long_ray_heights(&self) -> Option<[f32; 2]> {
+        crate::ray_lamps::height_range(
+            self.sources
+                .iter()
+                .filter(|lamp| lamp.at[3] >= 12.)
+                .map(|lamp| lamp.at[1]),
+        )
+    }
+}
+
 pub(super) fn gather<const N: usize>(
     origin: Origin,
     eye: Vec3,

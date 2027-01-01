@@ -7,6 +7,7 @@ use super::deferred;
 use super::mirror::FORMAT as MIRROR;
 use super::pack::ShaderPack;
 use super::parts::INSTANCES;
+use super::ray_lamps;
 use super::surface_array;
 use super::water::pipelines::{self as water_pipelines, WaterPipelines};
 use crate::pipeline::{Output, DEPTH};
@@ -14,6 +15,19 @@ use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
 
 mod build;
+
+// 快速光栅只在这两种窗口或离屏格式下确定直写显示颜色。
+fn color_constants(
+    caps: super::pack::Caps,
+    format: TextureFormat,
+) -> &'static [(&'static str, f64)] {
+    use TextureFormat::{Bgra8Unorm, Rgba8Unorm};
+    if caps.fast_raster && matches!(format, Bgra8Unorm | Rgba8Unorm) {
+        &[("direct_display", 1.)]
+    } else {
+        &[]
+    }
+}
 
 /// 区块顶点的字段：位置、法线与贴图坐标、贴图编号与光照。
 const ATTRIBUTES: [VertexAttribute; 3] =
@@ -32,6 +46,7 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
+    pub(super) light_rays: Option<ray_lamps::Lazy>,
     /// 仅主视图符合静止命中复用条件时选用。
     pub light_hits: Option<RenderPipeline>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
@@ -93,6 +108,7 @@ pub(crate) struct Layouts {
     pub(super) wade: BindGroupLayout,
     /// 打光通道的，比 `lighting` 多一组灯影。
     pub(super) lit: PipelineLayout,
+    light_rays: Option<ray_lamps::Recipe>,
     pub(super) lamps: super::lamp_maps::Layout,
     pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
@@ -142,6 +158,7 @@ impl Layouts {
         let clear = clear_pipelines::layout(device);
         let lamps = super::lamp_maps::Layout::new(device, globals, tiles, origins);
         Self {
+            light_rays: ray_lamps::Recipe::new(device, [globals, &geometry, &lamps.maps, &shadow]),
             lit: layout(&[
                 Some(globals),
                 Some(&geometry),

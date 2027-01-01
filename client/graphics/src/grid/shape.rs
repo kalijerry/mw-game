@@ -1,12 +1,26 @@
 //! 不是整格的方块在网格里的样子：台阶、半砖、栅栏、管道、机器。几个盒子各带六面贴图，
 //! 连接臂另外记着朝哪个方向，那边连上了才算。
 
-use super::{Material, MATERIALS};
+use super::{occupied, Material, CELLS, LAMP_ONLY, LEAFY, MATERIALS};
 
 /// 透明玻璃沿用镂空材质。只有镂空格子解释这一位，盒子仍按连接臂处理。
 pub const LAMP_GLASS: u32 = 1 << 28;
 /// 有火苗的非整格光源。只供局部灯影读取。
 pub const LAMP_FLAME: u32 = 1 << 29;
+
+pub(super) fn summary_with_lamps(cells: &[u32; CELLS]) -> (i32, u64, bool) {
+    let mut filled = 0;
+    let mut mask = 0u64;
+    let mut detail = false;
+    for (i, &cell) in cells.iter().enumerate().filter(|(_, &c)| occupied(c)) {
+        // SHAPED 与灯具均有 LAMP_ONLY 位，普通叶片不需要灯影的第二次查询。
+        detail |= cell & LAMP_ONLY != 0 || cell & (LEAFY | LAMP_GLASS) == (LEAFY | LAMP_GLASS);
+        let (x, z, y) = (i % 16, i / 16 % 16, i / 256);
+        filled += 1;
+        mask |= 1 << (x / 4 + z / 4 * 4 + y / 4 * 16);
+    }
+    (filled, mask, detail)
+}
 
 /// 一种形状最多几个盒子，多的不要。和着色器里的 `SHAPE_BOXES` 一致。
 pub const SHAPE_BOXES: usize = 16;
