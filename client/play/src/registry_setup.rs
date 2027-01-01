@@ -219,5 +219,6 @@ pub(crate) fn build_noting(
     } else {
         palette
     };
+    let palette = palette.with_loose_layers(&mut registry)?;
     Ok((registry, palette, terrain_end, custom_blocks))
 }

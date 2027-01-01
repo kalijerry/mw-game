@@ -94,7 +94,10 @@ impl DoorIds {
 }
 
 fn replaceable(reg: &dyn BlockRegistry, ids: DoorIds, id: BlockId) -> bool {
-    id == AIR || (!reg.is_solid(id) && !reg.is_liquid(id) && !ids.is_door(id))
+    id == AIR
+        || (!ids.is_door(id)
+            && ((!reg.is_solid(id) && !reg.is_liquid(id))
+                || reg.def(id).is_some_and(|d| d.replace_on_place())))
 }
 
 /// 在 `at` 与其正上方两格能否放置关闭状态的木门。

@@ -91,7 +91,10 @@ pub(super) fn build_catalog(deps: PresetDeps) -> Result<GeneratorCatalog<WorldGe
                     .as_ref()
                     .filter(|d| d.id == other)
                     .ok_or("缺少已校验的地形定义")?;
-                WorldGen::mountains(seed, palette.clone(), def)
+                let world = WorldGen::mountains(seed, palette.clone(), def)?;
+                Ok(mw_hamlet::dress(world, preset, |n| {
+                    hamlet_ids.get(n).copied()
+                }))
             }
             other => custom_or_vista(seed, palette.clone(), other),
         })

@@ -207,6 +207,34 @@ base:life_altar_core_t2	2 0 2 30 6 30;8 6 8 24 24 24;4 24 4 28 32 28
 base:life_altar_core_t3	2 0 2 30 6 30;8 6 8 24 24 24;4 24 4 28 32 28
 base:life_altar_portable	2 0 2 30 6 30;8 6 8 24 24 24;4 24 4 28 32 28
 base:lift_pad	2 0 2 30 6 30;8 6 8 24 8 24
+base:loose_dirt_1	0 0 0 32 4 32
+base:loose_dirt_2	0 0 0 32 8 32
+base:loose_dirt_3	0 0 0 32 12 32
+base:loose_dirt_4	0 0 0 32 16 32
+base:loose_dirt_5	0 0 0 32 20 32
+base:loose_dirt_6	0 0 0 32 24 32
+base:loose_dirt_7	0 0 0 32 28 32
+base:loose_grass_1	0 0 0 32 4 32
+base:loose_grass_2	0 0 0 32 8 32
+base:loose_grass_3	0 0 0 32 12 32
+base:loose_grass_4	0 0 0 32 16 32
+base:loose_grass_5	0 0 0 32 20 32
+base:loose_grass_6	0 0 0 32 24 32
+base:loose_grass_7	0 0 0 32 28 32
+base:loose_gravel_1	0 0 0 32 4 32
+base:loose_gravel_2	0 0 0 32 8 32
+base:loose_gravel_3	0 0 0 32 12 32
+base:loose_gravel_4	0 0 0 32 16 32
+base:loose_gravel_5	0 0 0 32 20 32
+base:loose_gravel_6	0 0 0 32 24 32
+base:loose_gravel_7	0 0 0 32 28 32
+base:loose_snow_1	0 0 0 32 4 32
+base:loose_snow_2	0 0 0 32 8 32
+base:loose_snow_3	0 0 0 32 12 32
+base:loose_snow_4	0 0 0 32 16 32
+base:loose_snow_5	0 0 0 32 20 32
+base:loose_snow_6	0 0 0 32 24 32
+base:loose_snow_7	0 0 0 32 28 32
 base:mine_crusher	0 0 0 4 32 4;0 0 28 4 32 32;28 0 0 32 32 4;28 0 28 32 32 32;0 0 0 32 6 32;0 26 0 32 32 6;0 26 26 32 32 32;6 12 6 14 22 26;18 12 6 26 22 26;4 16 14 28 18 18
 base:mine_fan	0 0 0 4 32 4;0 0 28 4 32 32;28 0 0 32 32 4;28 0 28 32 32 32;0 0 0 32 6 32;4 14 14 28 18 18;14 4 14 18 28 18;10 10 12 22 22 20;0 28 0 32 32 32
 base:mine_hoist	0 0 0 4 32 4;0 0 28 4 32 32;28 0 0 32 32 4;28 0 28 32 32 32;0 0 0 32 6 32;4 26 12 28 30 20;10 18 10 22 26 22;14 6 14 18 18 18;8 6 8 24 12 24

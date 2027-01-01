@@ -134,6 +134,8 @@ pub struct Palette {
     pub markers: crate::fluid_markers::Markers,
     /// 别的包登记的稀有矿，见 [`crate::rare_ore`]。默认没有。
     pub rare: Vec<RareOre>,
+    /// 松散表层只追加在完整注册表末尾，旧存档无需这些编号。
+    pub loose_layers: Option<crate::mountains::LooseLayers>,
     /// 扩展矿石、矿团、露头与可选征兆岩（默认全 `None`，不改变 `v1` 编号）。
     pub extended_ores: crate::palette_ore::ExtendedOres,
 }
@@ -250,6 +252,7 @@ impl Palette {
             markers: crate::fluid_markers::Markers::register(reg, &mut adder)?,
             outer: crate::outer::Outer::register(reg, &mut adder)?,
             rare: Vec::new(),
+            loose_layers: None,
             extended_ores: crate::palette_ore::ExtendedOres::default(),
         };
         // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。

@@ -11,6 +11,7 @@ mod stage;
 pub use layout::{block_at, landmarks, residents, silhouette_at, silhouette_cells, Cell};
 pub use stage::{dress, HamletStage, BLOCKS};
 
+use mw_world::Coord;
 use mw_worldgen::hash::{below, hash3};
 use mw_worldgen::terrain::HeightSource;
 
@@ -43,13 +44,31 @@ pub struct Site {
 
 /// 单元 `(cx, cz)` 里的村子；地势不合适或没掷中时为空。
 pub fn site_in_cell(seed: i64, height: &dyn HeightSource, cx: i64, cz: i64) -> Option<Site> {
+    let [x, z] = candidate(seed, cx, cz)?;
+    fit(seed, height, [cx, cz], x, z)
+}
+
+fn candidate(seed: i64, cx: Coord, cz: Coord) -> Option<[Coord; 2]> {
     let roll = |slot, n| below(hash3(seed, SALT + slot, cx, 0, cz), n);
     if roll(0, 10_000) >= PRESENT {
         return None;
     }
     let span = (CELL - 2 * MARGIN) as u64;
-    let at = |c: i64, slot| Some(c.checked_mul(CELL)? + MARGIN + roll(slot, span) as i64);
-    let (x, z) = (at(cx, 1)?, at(cz, 2)?);
+    let at = |c: Coord, slot| {
+        c.checked_mul(CELL)?
+            .checked_add(MARGIN + roll(slot, span) as Coord)
+    };
+    Some([at(cx, 1)?, at(cz, 2)?])
+}
+
+fn fit(seed: i64, height: &dyn HeightSource, cell: [Coord; 2], x: Coord, z: Coord) -> Option<Site> {
+    if let Some(map) = height.mountains() {
+        if !map.permits_settlements() {
+            return None;
+        }
+        let y = map.foundation(x, z, RADIUS)?;
+        return Some(Site { cell, x, y, z });
+    }
     let y = height.surface(seed, x, z);
     if y < MIN_SURFACE {
         return None;
@@ -62,12 +81,7 @@ pub fn site_in_cell(seed: i64, height: &dyn HeightSource, cx: i64, cz: i64) -> O
             max = max.max(h);
         }
     }
-    (max - min <= MAX_SLOPE).then_some(Site {
-        cell: [cx, cz],
-        x,
-        y,
-        z,
-    })
+    (max - min <= MAX_SLOPE).then_some(Site { cell, x, y, z })
 }
 
 /// 坐标 `(x, z)` 是否落在村子的整平地块范围内。
@@ -77,19 +91,23 @@ pub fn in_clearing(s: &Site, x: i64, z: i64) -> bool {
 
 /// 地块和 `[min, max]`（x、z）范围相交的村子。
 pub fn sites_in(seed: i64, height: &dyn HeightSource, min: [i64; 2], max: [i64; 2]) -> Vec<Site> {
-    let cells = |i: usize| (min[i] - RADIUS).div_euclid(CELL)..=(max[i] + RADIUS).div_euclid(CELL);
+    let cells = |i: usize| {
+        min[i].saturating_sub(RADIUS).div_euclid(CELL)
+            ..=max[i].saturating_add(RADIUS).div_euclid(CELL)
+    };
     let mut out = Vec::new();
     for cx in cells(0) {
         for cz in cells(1) {
-            let Some(s) = site_in_cell(seed, height, cx, cz) else {
+            // 先确定占地与查询范围有交集，避免每个区块都重复扫描整片地基。
+            let Some([x, z]) = candidate(seed, cx, cz) else {
                 continue;
             };
-            if s.x + RADIUS >= min[0]
-                && s.x - RADIUS <= max[0]
-                && s.z + RADIUS >= min[1]
-                && s.z - RADIUS <= max[1]
+            if x.saturating_add(RADIUS) >= min[0]
+                && x.saturating_sub(RADIUS) <= max[0]
+                && z.saturating_add(RADIUS) >= min[1]
+                && z.saturating_sub(RADIUS) <= max[1]
             {
-                out.push(s);
+                out.extend(fit(seed, height, [cx, cz], x, z));
             }
         }
     }

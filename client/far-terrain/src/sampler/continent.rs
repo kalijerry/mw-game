@@ -34,7 +34,7 @@ impl FarTerrain {
         }
         let mut names = Registry::new();
         let palette = Palette::register(&mut names).map_err(|_| "远景方块表注册失败")?;
-        let gen = WorldGen::mountains(seed, palette, definition)?;
+        let gen = WorldGen::mountains(seed, palette.with_loose_layers(&mut names)?, definition)?;
         Ok(Self {
             gen,
             names,

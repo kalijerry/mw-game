@@ -94,6 +94,8 @@ pub(in crate::authority) struct ServerWorld {
     pub(in crate::authority) world_seed: u64,
     /// 种子、生成器版本与预设，`/seed` 用。
     pub(in crate::authority) world_info: (i64, u32, String),
+    /// 固定区块模式没有主维度加载器，独立保留聚落选址用的高度源。
+    pub(in crate::authority) fixed_mountains: Option<Arc<dyn mw_worldgen::terrain::HeightSource>>,
     pub(in crate::authority) srv_world: ServerWorldState,
     pub(in crate::authority) started: crate::authority::clock::Clock,
 }

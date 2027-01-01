@@ -151,6 +151,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::deposit::register_placed_ores(&mut blocks)?;
     mw_sandbox::concrete::register_blocks(&mut blocks)?;
     mw_sandbox::cave_biomes::register_cave_biome_blocks(&mut blocks)?;
+    mw_worldgen::mountains::register_loose_layers(&mut blocks)?;
     Ok(blocks)
 }
 
