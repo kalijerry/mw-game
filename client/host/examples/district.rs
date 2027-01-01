@@ -129,10 +129,8 @@ fn build(dir: &Path, args: &[String], input: &mut impl BufRead, mode: Import) ->
             writer.column([cx, cz], indices, templates, ids.len())?;
             if cx == x.div_euclid(16) && cz == z.div_euclid(16) {
                 for dy in [-1, 0, 1] {
-                    ensure!(
-                        (data.slot(x, y + dy, z) == 0) == (dy >= 0),
-                        "出生点缺地板或净空"
-                    );
+                    let block = ids[usize::from(data.slot(x, y + dy, z))];
+                    ensure!((block == AIR) == (dy >= 0), "出生点缺地板或净空");
                 }
             }
         } else {

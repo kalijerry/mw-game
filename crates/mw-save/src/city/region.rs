@@ -12,6 +12,10 @@ const INDEX: usize = 20;
 const START: usize = INDEX + 64 * 8;
 const LIMIT: usize = START + 64 * (2 + PILLARS * (3 + HEIGHT)) + 8;
 
+pub(super) fn valid_len(len: u64) -> bool {
+    (START as u64 + 8..=LIMIT as u64).contains(&len)
+}
+
 pub(super) struct Region {
     bytes: Vec<u8>,
 }
@@ -21,7 +25,7 @@ impl Region {
         let name = region_file(pos);
         let file = File::open(dir.join(&name))?;
         let len = file.metadata()?.len();
-        if !(START as u64 + 8..=LIMIT as u64).contains(&len) {
+        if !valid_len(len) {
             return Err(bad(format!("{name} 长度无效")));
         }
         let mut bytes = Vec::with_capacity(len as usize);

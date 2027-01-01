@@ -68,12 +68,13 @@ pub(crate) fn copy_dir_files(
     only: Option<&std::collections::BTreeSet<String>>,
     link: bool,
 ) -> Result<(), SaveError> {
+    let city = crate::city::CityFiles::new(src);
     for name in crate::backup_link::files(src)? {
         let managed = crate::generation::is_managed(&name);
         if managed && only.is_some_and(|o| !o.contains(&name)) {
             continue;
         }
-        let immutable = crate::city::region_coords(&name).is_some();
+        let immutable = city.contains(&name);
         crate::backup_link::place(
             &src.join(&name),
             &dst.join(name),
@@ -277,8 +278,9 @@ pub fn restore_backup(
         names.push(name.to_owned());
     }
     names.sort_by_key(|n| n == "world.txt");
+    let city = crate::city::CityFiles::new(&src_dir);
     for name in names {
-        if crate::city::region_coords(&name).is_some() {
+        if city.contains(&name) {
             crate::backup_link::place(&src_dir.join(&name), &world_dir.join(&name), true)?;
             continue;
         }

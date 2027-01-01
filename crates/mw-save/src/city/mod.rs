@@ -1,13 +1,15 @@
 //! 不可变城市配方。每个水平区域的模板在首次访问时校验，并以有界缓存服务区块读取。
 
+mod layout;
 mod recipe;
 mod region;
 mod writer;
 
+pub(crate) use layout::CityFiles;
 pub use writer::CityWriter;
 
 use crate::{SaveError, WorldMeta};
-use mw_coord::{Coord, HORIZONTAL_LIMIT};
+use mw_coord::Coord;
 use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, AIR, CHUNK_VOLUME};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -70,34 +72,9 @@ impl CitySource {
         meta: &WorldMeta,
         registry: &dyn BlockRegistry,
     ) -> Result<Option<Arc<Self>>, SaveError> {
-        match meta.records.get(VERSION_KEY).map(String::as_str) {
-            None => return Ok(None),
-            Some("1") => {}
-            _ => return Err(bad("不支持的版本")),
-        }
-        let mut values = meta
-            .records
-            .get("world.bounds")
-            .ok_or_else(|| bad("缺少边界"))?
-            .split(',');
-        let mut bounds = [0; 4];
-        for v in &mut bounds {
-            *v = values
-                .next()
-                .and_then(|s| s.parse().ok())
-                .ok_or_else(|| bad("边界无效"))?;
-        }
-        let [x0, z0, x1, z1] = bounds;
-        if values.next().is_some()
-            || !(-HORIZONTAL_LIMIT <= x0
-                && x0 < x1
-                && x1 <= HORIZONTAL_LIMIT
-                && -HORIZONTAL_LIMIT <= z0
-                && z0 < z1
-                && z1 <= HORIZONTAL_LIMIT)
-        {
-            return Err(bad("边界无效"));
-        }
+        let Some(bounds) = layout::bounds(meta)? else {
+            return Ok(None);
+        };
         let mut names = meta
             .records
             .get(PALETTE_KEY)
@@ -121,6 +98,10 @@ impl CitySource {
             ids,
             cache: Mutex::new(Cache::new()),
         })))
+    }
+
+    pub(crate) fn validate_files(&self) -> Result<(), SaveError> {
+        layout::validate_files(&self.dir, self.bounds)
     }
 
     pub(crate) fn covers(&self, pos: ChunkPos) -> bool {
@@ -151,7 +132,11 @@ impl CitySource {
         if !self.covers(pos) {
             return Ok(None);
         }
-        if !(0..(HEIGHT / 16) as Coord).contains(&pos.y) {
+        if pos.y < 0 {
+            // 保持平坦预设的地下基岩，场地边缘的地下也连续。
+            return Ok(Some(Chunk::filled(self.ids[1])));
+        }
+        if pos.y >= (HEIGHT / 16) as Coord {
             return Ok(Some(Chunk::default()));
         }
         let (key, i) = location(pos.x, pos.z);
@@ -164,12 +149,26 @@ impl CitySource {
         let [x0, z0, x1, z1] = self.bounds;
         let inside_x = x0..x1;
         let inside_z = z0..z1;
+        let origin = [pos.x * 16, pos.z * 16];
+        let full = inside_x.contains(&origin[0])
+            && inside_x.contains(&(origin[0] + 15))
+            && inside_z.contains(&origin[1])
+            && inside_z.contains(&(origin[1] + 15));
+        let sample = templates[usize::from(indices[0])];
+        if (full || (base >= 80 && sample[0] == 0))
+            && sample.iter().all(|&slot| slot == sample[0])
+            && indices
+                .iter()
+                .all(|&index| templates[usize::from(index)] == sample)
+        {
+            return Ok(Some(Chunk::filled(self.ids[usize::from(sample[0])])));
+        }
         let mut cells = [AIR; CHUNK_VOLUME];
         for (i, index) in indices.into_iter().enumerate() {
-            let x = pos.x * 16 + (i % 16) as Coord;
-            let z = pos.z * 16 + (i / 16) as Coord;
+            let x = origin[0] + (i % 16) as Coord;
+            let z = origin[1] + (i / 16) as Coord;
             let source = templates[usize::from(index)];
-            let inside = inside_x.contains(&x) && inside_z.contains(&z);
+            let inside = full || (inside_x.contains(&x) && inside_z.contains(&z));
             for (dy, &slot) in source.iter().enumerate() {
                 let slot = if inside { slot } else { flat_slot(base + dy) };
                 cells[dy * PILLARS + i] = self.ids[usize::from(slot)];

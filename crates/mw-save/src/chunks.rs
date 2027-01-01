@@ -18,7 +18,11 @@ impl ChunkStore for DirStore {
             return self.dim_get(&d, pos);
         }
         if self.bg.is_some() {
-            return self.bg_get(pos);
+            let result = self.bg_get(pos);
+            if self.owns_base(pos) {
+                return result.inspect_err(|err| self.note_problem(format!("区块 {pos:?}：{err}")));
+            }
+            return result;
         }
         let remap = self.remap.clone();
         let entries = self.ensure_region(region::region_of(pos))?;
@@ -26,7 +30,9 @@ impl ChunkStore for DirStore {
             Some(bytes) => decode_chunk(bytes, &remap).map(Some).inspect_err(|e| {
                 self.problems.push(format!("区块 {pos:?}：{e}"));
             }),
-            None => crate::city::get(self.city.as_ref(), pos),
+            None => crate::city::get(self.city.as_ref(), pos).inspect_err(|err| {
+                self.problems.push(format!("区块 {pos:?}：{err}"));
+            }),
         }
     }
 

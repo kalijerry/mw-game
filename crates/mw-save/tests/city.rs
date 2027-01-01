@@ -14,7 +14,11 @@ fn fixture(label: &str) -> (PathBuf, Registry) {
     std::fs::create_dir_all(folder.join("base")).unwrap();
     let mut registry = Registry::new();
     // 编号和模板调色板次序不同，重新打开时仍按材质键映射。
-    for name in PALETTE.split_whitespace().skip(1).rev() {
+    for name in PALETTE
+        .split_whitespace()
+        .rev()
+        .filter(|&name| name != "base:air")
+    {
         registry.register(BlockDef::solid(name, 1)).unwrap();
     }
     let mut ordinary = [0; HEIGHT];
@@ -54,6 +58,14 @@ fn absent_sections_and_all_air_overrides_survive_background_save_and_restart() {
     let grass_id = registry.lookup("base:grass").unwrap();
     let stone_id = registry.lookup("base:stone").unwrap();
     let mut store = DirStore::open(&dir, &registry).unwrap();
+    assert_eq!(
+        store
+            .get(ChunkPos::new(-1, -1, 0))
+            .unwrap()
+            .unwrap()
+            .uniform(),
+        registry.lookup("base:bedrock")
+    );
     assert_eq!(
         store.read_saved_cells(&[tower, stone]).unwrap(),
         vec![Some(grass_id), Some(stone_id)]
@@ -119,8 +131,11 @@ fn copies_forks_and_backups_retain_recipes_and_sidecars() {
         .unwrap()
         .unwrap();
     std::fs::remove_file(base.join("city.-1.0.mwc")).unwrap();
-    let incomplete = DirStore::open_readonly(&base, &registry).unwrap();
+    assert!(DirStore::open_writable(&base, &registry).is_err());
+    let mut incomplete = DirStore::open_readonly(&base, &registry).unwrap();
     assert!(incomplete.read_checked(tower.chunk()).is_err());
+    assert!(incomplete.get(tower.chunk()).is_err());
+    assert_eq!(incomplete.problems().len(), 1);
     drop(incomplete);
     restore_backup(&base, "b.2", 3).unwrap();
     for dir in [
@@ -141,5 +156,29 @@ fn copies_forks_and_backups_retain_recipes_and_sidecars() {
         );
         assert_eq!(std::fs::read(dir.join("city.horizon")).unwrap(), b"profile");
     }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn city_file_names_in_ordinary_worlds_remain_independent_sidecars() {
+    let (folder, registry) = fixture("sidecar");
+    let dir = folder.join("plain");
+    let name = "city.0.0.mwc";
+    DirStore::create(&dir, &registry, WorldMeta::default()).unwrap();
+    std::fs::write(dir.join(name), b"original").unwrap();
+    mw_save::manage::copy_world(&folder, "plain", "copy", None).unwrap();
+    create_backup_background(&dir, 1, 0)
+        .join()
+        .unwrap()
+        .unwrap();
+    std::fs::write(dir.join(name), b"later").unwrap();
+    assert_eq!(
+        std::fs::read(folder.join("copy").join(name)).unwrap(),
+        b"original"
+    );
+    assert_eq!(
+        std::fs::read(dir.join("backups/b.1").join(name)).unwrap(),
+        b"original"
+    );
     std::fs::remove_dir_all(folder).unwrap();
 }

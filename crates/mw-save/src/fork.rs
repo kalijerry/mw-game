@@ -28,8 +28,9 @@ impl DirStore {
         }
         let copied = (|| {
             if self.city.is_some() {
+                let city = crate::city::CityFiles::new(&self.dir);
                 for file in crate::backup_link::files(&self.dir)? {
-                    let immutable = crate::city::region_coords(&file).is_some();
+                    let immutable = city.contains(&file);
                     if immutable || file == "city.horizon" {
                         let dst = out.dir.join(&file);
                         if crate::backup::path_occupied(&dst)? {
