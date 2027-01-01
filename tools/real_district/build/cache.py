@@ -19,8 +19,8 @@ def recipe(modules):
 
 def store(path, world):
     with ZipFile(path, "x", compression=ZIP_DEFLATED, compresslevel=1) as cache:
-        for (x, z), data in sorted(world.tiles.items()):
-            cache.writestr(f"{x}_{z}", data)
+        for x, z in sorted(world.tiles):
+            cache.writestr(f"{x}_{z}", world.tiles[x, z])
 
 
 def restore(path, world, hashes):

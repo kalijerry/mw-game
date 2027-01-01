@@ -1,7 +1,11 @@
 """全区共用米制坐标，16×16 柱按区块对齐。"""
 from collections.abc import Mapping
+from contextvars import ContextVar
 from hashlib import sha256
 
+from .tile_store import TileStore
+
+scratch_path = ContextVar('district_scratch_path', default=None)
 HEIGHT = 384
 PALETTE = {
     'air': 'air', 'bedrock': 'bedrock', 'stone': 'stone', 'soil': 'dirt', 'grass': 'grass', 'leaves': 'leaves',
@@ -40,7 +44,7 @@ class Surface(Mapping):
             raise KeyError(key)
         xmin, zmin, xmax, _ = self.bounds
         x, z = key
-        return self.heights[(z - zmin) * (xmax - xmin) + x - xmin]
+        return int(self.heights[(z - zmin) * (xmax - xmin) + x - xmin])
 
 
 class World:
@@ -53,6 +57,13 @@ class World:
         self.high = max(bounds[2:])
         self.surface, self.roads, self.tiles = {}, {}, {}
 
+    def use_terrain(self, source):
+        self.tiles = TileStore(source, scratch=scratch_path.get())
+
+    def close(self):
+        if isinstance(self.tiles, TileStore):
+            self.tiles.close()
+
     def contains(self, x, z):
         xmin, zmin, xmax, zmax = self.bounds
         return xmin <= x < xmax and zmin <= z < zmax
@@ -63,18 +74,43 @@ class World:
     def paint(self, x, z, y0, y1, material):
         if not (self.contains(x, z) and 0 <= y0 <= y1 < HEIGHT):
             raise ValueError((x, z, y0, y1, material))
+        start = ((z % 16) * 16 + x % 16) * HEIGHT + y0
+        data = CODES[material] * (y1 - y0 + 1)
+        self._edit_tile(x, z)[start:start + len(data)] = data
+
+    def paint_profile(self, x, z, base, runs):
+        if (not self.contains(x, z) or
+                any(not (0 <= base + offset <= base + offset + len(data) <= HEIGHT)
+                    for offset, data in runs)):
+            raise ValueError((x, z, base, runs))
+        if not runs:
+            return
+        start = ((z % 16) * 16 + x % 16) * HEIGHT + base
+        tile = self._edit_tile(x, z)
+        for offset, data in runs:
+            first = start + offset
+            tile[first:first + len(data)] = data
+
+    def _edit_tile(self, x, z):
         key = x // 16, z // 16
+        if isinstance(self.tiles, TileStore):
+            return self.tiles._edit(key)
         tile = self.tiles.get(key)
         if not isinstance(tile, bytearray):
             tile = self.tiles[key] = bytearray(tile if tile is not None else 256 * HEIGHT)
-        start = ((z % 16) * 16 + x % 16) * HEIGHT
-        tile[start + y0:start + y1 + 1] = CODES[material] * (y1 - y0 + 1)
+        return tile
 
     def get(self, x, y, z):
+        if not 0 <= y < HEIGHT:
+            return 'air'
+        if isinstance(self.tiles, TileStore):
+            return NAMES[self.tiles.cell(x, y, z, HEIGHT)]
         tile = self.tiles.get((x // 16, z // 16))
-        if tile is None or not 0 <= y < HEIGHT:
+        if tile is None:
             return 'air'
         return NAMES[tile[((z % 16) * 16 + x % 16) * HEIGHT + y]]
 
     def hashes(self):
+        if isinstance(self.tiles, TileStore):
+            return {f'{x}_{z}': value for (x, z), value in self.tiles.hashes()}
         return {f'{x}_{z}': sha256(self.tiles[x, z]).hexdigest() for x, z in sorted(self.tiles)}
