@@ -248,7 +248,7 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
     // 散开得比材质该有的窄（见 BRUSHED），没散到的那部分按照在面上的光补，同一面墙上的明暗才接得上。
     let blunt = BLUNT * s.metal * smoothstep(0.1, 0.25, s.rough);
     if hit_mix >= 1. { return mix(hit.rgb, around, blunt); }
-    let sky_weight = lit.x * lit.x * ao;
+    let sky_weight = sky_reach(lit.x) * ao;
     var far = vec3(0.);
     if (sky_weight > 0. && known != 1.) || (traced.open > 0. && trust > 0.) {
         // 积水近乎镜面，环境贴图不够细，云单独算。

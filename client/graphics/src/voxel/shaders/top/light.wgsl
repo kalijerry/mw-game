@@ -198,7 +198,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
                 let up = max(face.y, 0.);
                 untraced = sky * mix(0.5, 1., up) + day.main_light.rgb * EARTH * (max(g.sun.y, 0.) * GROUND_GLOW * (0.65 - 0.35 * face.y));
             }
-            from_sky = untraced * lit.x * lit.x * (1. - traced.a);
+            from_sky = untraced * sky_reach(lit.x) * (1. - traced.a);
         }
         if traced.a > 0. {
             let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
@@ -210,10 +210,10 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 接触遮蔽只会取较暗的一项，到下限后再采样也不会变暗。
     if lit.w <= 0. && ao > CONTACT_LEAST { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
     let canopy = canopied(skin);
+    ao = airy(ao, lit.x);
     if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
-    var crown = 1.;
-    var canopy_leak = vec3(0.);
+    var crown = 1.; var canopy_leak = vec3(0.);
     if canopy > 0. {
         crown = mix(1., crowned(face, to), canopy);
         canopy_leak = max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao * crown);

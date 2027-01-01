@@ -6,6 +6,7 @@ const AIR_DUST_ALBEDO = vec3(0.97, 0.75, 0.68);
 const AIR_LOBES = vec2(0.76, 0.30);
 const AIR_NARROW = 0.6;
 const DROP_PEAK = 1.2; // 雾滴朝着光最多有照着它的光的几倍亮。
+const AIR_SKY = 0.6; // 晴朗的白天，远处的空气有几成是背后天空的颜色。
 const MOON_BEAM = 0.3; // 月光照到雾里只留这么多，夜里天边不泛白。
 
 fn dust_lobe(c: f32, g: f32) -> f32 {
@@ -52,7 +53,10 @@ fn gas_part(ray: Ray, low: f32) -> vec3<f32> {
 fn air_around(dir: vec3<f32>, sky: f32, open: f32, share: vec3<f32>) -> vec3<f32> {
     let drops = sky_on(vec3(0., 1., 0.)) * 0.65 + sky_on(vec3(0., -1., 0.)) * 0.35;
     let y = select(0.03, dir.y, dir.y < -0.03 && aloft(g.eye_time.y) > 0.);
-    return mix(mix(drops, day.air_many.rgb, share), sky_behind(vec3(dir.x, y, dir.z)), open) * sky;
+    let ahead = sky_behind(vec3(dir.x, y, dir.z));
+    // 白天远处的空气大半映着它背后的天，山一层比一层淡、一层比一层蓝，不会糊成一片灰褐。
+    let gas = mix(day.air_many.rgb, ahead, AIR_SKY * blue_day());
+    return mix(mix(drops, gas, share), ahead, open) * sky;
 }
 
 // `old` 是 air_glow 的结果，阴天用它。亮度单位是白面。
