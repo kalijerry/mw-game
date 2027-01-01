@@ -2,7 +2,7 @@
 
 use super::{Cell, Entry};
 use crate::draw::IconKind;
-use crate::settings::{Field, Settings, UiStyle, UpscaleMethod};
+use crate::settings::{Field, GraphicsBackend, Settings, UiStyle, UpscaleMethod};
 
 /// 设置项呈现的控件形态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,7 +157,26 @@ pub(super) fn describe_entry(
             }
             let key = match *f {
                 Field::GraphicsBackend if cfg!(target_os = "macos") => "settings.desc.native_metal",
+                Field::GraphicsBackend
+                    if s.graphics_backend.for_platform() == GraphicsBackend::NativePipeline =>
+                {
+                    "settings.desc.native_pipeline"
+                }
                 Field::GraphicsBackend => "settings.desc.graphics_backend",
+                Field::Shaders
+                | Field::LampRayQuery
+                | Field::Glow
+                | Field::GlobalLight
+                | Field::DepthBlur
+                | Field::RenderScale
+                | Field::Upscale
+                | Field::UpscaleMethod
+                | Field::Sharpness
+                | Field::FrameGen
+                    if s.native_pipeline_active() =>
+                {
+                    "settings.desc.native_preserved"
+                }
                 Field::LampRayQuery => "settings.desc.lamp_ray_query",
                 Field::UpscaleMethod
                     if s.upscale.method == UpscaleMethod::NssMid && s.upscale.scale() < 50 =>

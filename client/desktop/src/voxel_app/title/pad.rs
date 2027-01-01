@@ -124,6 +124,7 @@ impl TitleScene {
     /// 取走标题界面本帧 egui 输入并追加代理合成事件。
     pub(super) fn take_egui_input(&mut self) -> egui::RawInput {
         let mut raw = self.shell.gui.take_egui_input(&self.shell.window);
+        self.shell.gpu.map_pointer(&mut raw);
         raw.events.extend(crate::agent::take_egui_events());
         raw
     }

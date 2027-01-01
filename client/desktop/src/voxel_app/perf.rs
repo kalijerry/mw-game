@@ -155,6 +155,7 @@ impl PerfScene {
         self.shell.sfx.tick_ui(sfx_ms);
         let ctx = self.shell.gui.egui_ctx().clone();
         let mut raw = self.shell.gui.take_egui_input(&self.shell.window);
+        self.shell.gpu.map_pointer(&mut raw);
         raw.events.extend(crate::agent::take_egui_events());
         let mut back = false;
         let mut list = DrawList::default();

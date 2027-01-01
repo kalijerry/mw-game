@@ -17,6 +17,8 @@ pub enum GraphicsBackend {
     Dx12,
     /// 实验性的原生 Metal 渲染宿主。
     NativeMetal,
+    /// 桌面可选的本机栅格管线。
+    NativePipeline,
 }
 
 impl From<serde_json::Value> for GraphicsBackend {
@@ -25,6 +27,7 @@ impl From<serde_json::Value> for GraphicsBackend {
         match value.as_str() {
             Some("vulkan") => Self::Vulkan,
             Some("dx12") => Self::Dx12,
+            Some("native_pipeline") => Self::NativePipeline,
             Some("native_metal") => Self::NativeMetal,
             _ => Self::Auto,
         }
@@ -32,13 +35,16 @@ impl From<serde_json::Value> for GraphicsBackend {
 }
 
 impl GraphicsBackend {
-    pub(crate) const CHOICES: &'static [Self] = if cfg!(target_os = "windows") {
-        &[Self::Auto, Self::Vulkan, Self::Dx12]
-    } else if cfg!(target_os = "macos") {
-        &[Self::Auto, Self::NativeMetal]
-    } else {
-        &[Self::Auto]
-    };
+    pub(crate) const CHOICES: &'static [Self] =
+        if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+            &[Self::Auto, Self::Vulkan, Self::Dx12, Self::NativePipeline]
+        } else if cfg!(target_os = "windows") {
+            &[Self::Auto, Self::Vulkan, Self::Dx12]
+        } else if cfg!(target_os = "macos") {
+            &[Self::Auto, Self::NativeMetal]
+        } else {
+            &[Self::Auto]
+        };
 
     /// 本机能使用的启动偏好。其他平台的选择在本机按自动处理。
     pub fn for_platform(self) -> Self {
@@ -54,6 +60,7 @@ impl GraphicsBackend {
             Self::Auto => "settings.val.auto",
             Self::Vulkan => "settings.val.backend_vulkan",
             Self::Dx12 => "settings.val.backend_dx12",
+            Self::NativePipeline => "settings.val.backend_native_pipeline",
             Self::NativeMetal => "settings.val.backend_native_metal",
         }
     }
@@ -69,10 +76,15 @@ impl GraphicsBackend {
 }
 
 impl Settings {
+    pub(crate) fn native_pipeline_active(&self) -> bool {
+        self.active_backend.as_deref().map(str::trim) == Some("Vulkan (native)")
+    }
+
     /// 分组标题只显示已初始化的图形接口，不能由下一次启动的偏好推断。
     pub(crate) fn active_backend_label(&self) -> Option<String> {
         let backend = match self.active_backend.as_deref()?.trim() {
             "" => return None,
+            "Vulkan (native)" => tr("settings.backend.native_pipeline"),
             "Metal (native)" => tr("settings.val.backend_native_metal"),
             "Metal (wgpu)" => tr("settings.backend.wgpu_metal"),
             name => name.to_owned(),

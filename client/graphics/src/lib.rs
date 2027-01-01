@@ -5,7 +5,7 @@ mod blit;
 pub mod camera_opt;
 pub mod caps;
 mod capture;
-pub use capture::differing_pixels;
+pub use capture::{differing_pixels, write_png};
 pub mod debris;
 mod device;
 mod device_select;

@@ -27,6 +27,7 @@ pub fn run(
     raw_args: &[std::ffi::OsString],
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
+    backend: mw_ui::settings::GraphicsBackend,
 ) -> Result<(), String> {
     let args: Vec<String> = raw_args
         .iter()
@@ -54,10 +55,10 @@ pub fn run(
         return Ok(());
     }
     #[cfg(feature = "factory")]
-    return desktop::run(&cfg, compat, tier);
+    return desktop::run(&cfg, compat, tier, backend);
     #[cfg(not(feature = "factory"))]
     Err(format!(
-        "基准需要带工厂内容的构建（{} {compat} {tier:?}）",
+        "基准需要带工厂内容的构建（{} {compat} {tier:?} {backend:?}）",
         cfg.mode.as_str()
     ))
 }

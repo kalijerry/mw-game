@@ -10,13 +10,16 @@ pub(crate) fn preference(choice: GraphicsBackend) -> BackendPreference {
     match choice {
         GraphicsBackend::Vulkan => BackendPreference::Vulkan,
         GraphicsBackend::Dx12 => BackendPreference::Dx12,
-        GraphicsBackend::Auto | GraphicsBackend::NativeMetal => BackendPreference::Auto,
+        GraphicsBackend::Auto | GraphicsBackend::NativePipeline | GraphicsBackend::NativeMetal => {
+            BackendPreference::Auto
+        }
     }
 }
 
 /// 实际后端来自适配器。原生与通用宿主在系统上可能使用同一图形接口。
 fn name(host: &dyn RenderHost) -> String {
     match host.gpu_info().backend.as_str() {
+        "native-vulkan" => "Vulkan (native)".into(),
         "vulkan" => "Vulkan".into(),
         "dx12" => "DX12".into(),
         "metal" if host.backend_name() == "metal" => "Metal (native)".into(),
@@ -93,6 +96,17 @@ pub(crate) fn open_backend(
     } else {
         command.unwrap_or_else(|| settings.graphics_backend.for_platform())
     };
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if choice == GraphicsBackend::NativePipeline {
+        match super::native::Native::new(Some(window.clone()), size, settings.vsync, overridden) {
+            Ok(host) => return Ok((Box::new(host), None)),
+            Err(why) => {
+                let message = format!("本机管线未启用，回退默认后端，{why}");
+                crate::diag::log(mw_telemetry::Level::Warn, "render_host", &message);
+                eprintln!("{message}");
+            }
+        }
+    }
     if choice == GraphicsBackend::NativeMetal {
         match open_metal(window.clone(), size, settings.vsync, overridden) {
             Ok(host) => return Ok((host, None)),
@@ -119,7 +133,7 @@ pub(crate) fn open_backend(
         GraphicsBackend::Auto => false,
         GraphicsBackend::Dx12 => actual != "DX12",
         GraphicsBackend::Vulkan => actual != "Vulkan",
-        GraphicsBackend::NativeMetal => true,
+        GraphicsBackend::NativeMetal | GraphicsBackend::NativePipeline => true,
     };
     let message = format!("图形后端偏好 {choice:?}，实际使用 {actual}");
     crate::diag::log(mw_telemetry::Level::Info, "render_host", &message);

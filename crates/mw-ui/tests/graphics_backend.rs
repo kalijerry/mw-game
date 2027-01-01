@@ -58,11 +58,16 @@ fn missing_or_invalid_backend_keeps_other_preferences() {
 
 #[test]
 fn the_platform_filters_the_preference_without_erasing_it_or_saving_runtime_state() {
-    use GraphicsBackend::{Auto, Dx12, NativeMetal, Vulkan};
+    use GraphicsBackend::{Auto, Dx12, NativeMetal, NativePipeline, Vulkan};
     for (name, backend, supported) in [
         ("auto", Auto, true),
         ("vulkan", Vulkan, cfg!(target_os = "windows")),
         ("dx12", Dx12, cfg!(target_os = "windows")),
+        (
+            "native_pipeline",
+            NativePipeline,
+            cfg!(all(windows, target_arch = "x86_64")),
+        ),
         ("native_metal", NativeMetal, cfg!(target_os = "macos")),
     ] {
         let mut s = Settings {
@@ -119,6 +124,18 @@ fn graphics_page_shows_only_the_running_api_and_meaningful_choices() {
                 initial.texts().any(|s| s == native),
                 cfg!(target_os = "macos")
             );
+            let pipeline = tr("settings.val.backend_native_pipeline");
+            assert_eq!(
+                initial.texts().any(|s| s == pipeline),
+                cfg!(all(windows, target_arch = "x86_64"))
+            );
+            if cfg!(all(windows, target_arch = "x86_64")) {
+                assert!(initial.cmds.iter().any(|cmd| matches!(
+                    cmd,
+                    mw_ui::DrawCmd::Text { text, size, max_width: Some(limit), .. }
+                        if *text == pipeline && mw_ui::widgets::text_width_at(text, *size) <= *limit
+                )));
+            }
             let current = tr_args("settings.backend.active", &[("backend", "Vulkan")]);
             assert!(!initial.texts().any(|s| s == current));
             menu.settings.active_backend = Some("Vulkan".into());
@@ -156,6 +173,38 @@ mod selector {
             button: Button::Left,
         });
         actions
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[test]
+    fn native_and_return_via_mouse_survive_restart() {
+        let mut menu = page((960., 720.), Settings::default());
+        let label = tr("settings.val.backend_native_pipeline");
+        let changed = click(&mut menu, &label);
+        assert!(matches!(changed.as_slice(), [UiAction::SettingsChanged(_)]));
+        let detail = tr("settings.desc.native_pipeline");
+        assert!(draw(&menu).texts().any(|s| s == detail));
+        let mut settings = Settings::from_json(&menu.settings.to_json()).unwrap();
+        assert_eq!(
+            settings.graphics_backend.for_platform(),
+            GraphicsBackend::NativePipeline
+        );
+        settings.active_backend = Some("Vulkan (native)".into());
+        let mut menu = page((960., 720.), settings);
+        let active = tr("settings.backend.native_pipeline");
+        let current = tr_args("settings.backend.active", &[("backend", &active)]);
+        assert!(draw(&menu).texts().any(|s| s == current));
+        click(&mut menu, &tr("settings.val.backend_vulkan"));
+        assert!(draw(&menu).texts().any(|s| s == current));
+        click(&mut menu, &tr("settings.val.shaders_basic"));
+        let hint = tr("settings.desc.native_preserved");
+        assert!(draw(&menu).texts().any(|s| s == hint));
+        let next = Settings::from_json(&menu.settings.to_json()).unwrap();
+        assert_eq!(next.graphics_backend, GraphicsBackend::Vulkan);
+        assert_eq!(next.active_backend, None);
+        let mut returned = page((960., 720.), next);
+        click(&mut returned, &tr("settings.val.shaders_basic"));
+        assert!(!draw(&returned).texts().any(|s| s == hint));
     }
 
     #[test]

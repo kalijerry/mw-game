@@ -5,16 +5,31 @@ use super::Shell;
 use crate::render_host::open_backend;
 use mw_ui::settings::GraphicsBackend;
 use std::sync::Arc;
-use winit::{dpi::LogicalSize, event_loop::ActiveEventLoop, window::Window};
+#[cfg(feature = "factory")]
+use winit::dpi::PhysicalSize;
+use winit::{
+    dpi::LogicalSize,
+    event_loop::ActiveEventLoop,
+    window::{Window, WindowAttributes},
+};
 
 impl Shell {
-    pub(crate) fn open_sized(
+    /// 基准参数是物理像素，不能再乘系统的界面缩放。
+    #[cfg(feature = "factory")]
+    pub(crate) fn open_bench(
         events: &ActiveEventLoop,
         compat: bool,
-        size: [f64; 2],
+        backend: GraphicsBackend,
+        size: [u32; 2],
     ) -> Result<Self, String> {
-        Self::open_sized_with_backend(events, compat, size, Some(GraphicsBackend::Auto))
-            .map(|(shell, _)| shell)
+        let attrs =
+            Window::default_attributes().with_inner_size(PhysicalSize::new(size[0], size[1]));
+        let (shell, _) = Self::with_window(events, compat, Some(backend), attrs)?;
+        let actual: [u32; 2] = shell.window.inner_size().into();
+        if actual != size {
+            return Err(format!("桌面基准请求 {size:?} 像素，实际 {actual:?}"));
+        }
+        Ok(shell)
     }
 
     pub(crate) fn open_sized_with_backend(
@@ -24,9 +39,18 @@ impl Shell {
         backend: Option<GraphicsBackend>,
     ) -> Result<(Self, Option<String>), String> {
         let attrs = Window::default_attributes()
-            .with_title(format!("mw-game {}", crate::build_tag()))
             .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_min_inner_size(LogicalSize::new(960., 600.));
+        Self::with_window(events, compat, backend, attrs)
+    }
+
+    fn with_window(
+        events: &ActiveEventLoop,
+        compat: bool,
+        backend: Option<GraphicsBackend>,
+        attrs: WindowAttributes,
+    ) -> Result<(Self, Option<String>), String> {
+        let attrs = attrs.with_title(format!("mw-game {}", crate::build_tag()));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let dark = window.theme() == Some(winit::window::Theme::Dark);
         crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);

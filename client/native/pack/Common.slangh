@@ -1,0 +1,54 @@
+// 第 0..2 行为相机基，0.w、1.w、7.z 为实例原点相对头部的平移。第 3..6 行为天空和天气。
+// 7..8 为本帧绘制计数，9..10 为稳定阴影基，11..23 为时间与宿主状态。
+[[vk::binding(0)]] StructuredBuffer<float4> frame;
+float4 unpack(uint c) {
+    return float4(c & 255, (c >> 8) & 255, (c >> 16) & 255, c >> 24) * (1. / 255.);
+}
+// 四个向量描述一只眼，前三行作用于相机相对坐标，末行为左右下上正切。
+float3 eyePoint(float3 p, uint eye) {
+    uint base = 16 + eye * 4;
+    float4 v = float4(p, 1.);
+    return float3(dot(frame[base], v), dot(frame[base+1], v), dot(frame[base+2], v));
+}
+float4 project(float3 p, uint eye) {
+    float3 q = eyePoint(p, eye);
+    float4 t = frame[19 + eye * 4];
+    float f = frame[2].w;
+    float2 xy = (2. * q.xy + (t.xz - t.yw) * q.z) / (t.xz + t.yw);
+    return float4(xy.x, -xy.y, (q.z - .035) * f / (f - .035), q.z);
+}
+float3 worldRay(float2 pixel, uint eye) {
+    uint base = 16 + eye * 4;
+    float4 t = frame[base+3];
+    float2 uv = pixel / frame[8].zw;
+    float2 xy = lerp(float2(-t.x, t.w), float2(t.y, -t.z), uv);
+    return normalize(frame[base+2].xyz + xy.x * frame[base].xyz + xy.y * frame[base+1].xyz);
+}
+float3 sunPosition(float3 p) {
+    return float3((dot(frame[9].xyz, p) + frame[9].w) / 32.,
+                  (dot(frame[10].xyz, p) + frame[10].w) / 32.,
+                  .5 - dot(frame[5].xyz, p) / 160.);
+}
+
+// coverage 前四项为左眼数量、合计、单眼最大值、每眼网格大小。
+// 可见分块编号的高位表示分块内有隐藏像素，后接每块 16×16 位的精确遮罩。
+[[vk::binding(10)]] StructuredBuffer<uint> coverage;
+uint tileAt(uint2 pixel, uint eye) {
+    return eye * coverage[3] + (pixel.y >> 4) * uint(frame[13].y) + (pixel.x >> 4);
+}
+bool covered(uint2 pixel, uint eye) {
+    if (frame[13].z == 0.) return true;
+    uint bit = (pixel.y & 15) * 16 + (pixel.x & 15);
+    uint word = 4 + coverage[1] + tileAt(pixel, eye) * 8 + (bit >> 5);
+    return (coverage[word] & (1u << (bit & 31))) != 0;
+}
+uint2 corner(uint tile) {
+    uint columns = uint(frame[13].y), id = tile % coverage[3];
+    return uint2(id % columns, id / columns) * 16;
+}
+float3 grade(float3 c) {
+    if (frame[11].z == 1.) c *= float3(1.1,1.,.87);
+    if (frame[11].z == 2.) c = floor(c * 6. + .5) / 6.;
+    if (frame[11].z == 3.) c = dot(c, float3(.25,.65,.10)).xxx;
+    return c * frame[11].y;
+}

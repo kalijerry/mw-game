@@ -20,6 +20,11 @@ pub(super) struct Crack {
 }
 
 impl VoxelRenderer {
+    /// 同一套缺图退路供其他桌面宿主使用，不创建图形设备。
+    pub fn fallback_cracks() -> Vec<Vec<u8>> {
+        fallback::layers()
+    }
+
     /// 上传 10 阶段方块破坏裂纹贴图（`Rgba8Unorm`，正方形同尺寸）。
     pub fn set_crack_textures(
         &mut self,

@@ -58,7 +58,8 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
     rc.shell.gpu.fit_fog(rc.cfg.radius_h);
     let egui_ctx = rc.shell.gui.egui_ctx().clone();
     let far = (rc.cfg.radius_h as f32 * 16.0 * 1.5).max(220.0);
-    let aspect = rc.cfg.resolution[0] as f32 / rc.cfg.resolution[1] as f32;
+    let [width, height] = rc.shell.gpu.render_size().0;
+    let aspect = width as f32 / height.max(1) as f32;
     let fovy = mw_scene::scene::fovy(0., aspect);
     let mut non_empty_keys: HashSet<[Coord; 3]> = HashSet::new();
     let (mut playable_collision_us, mut playable_us) = (None, None);
@@ -81,7 +82,8 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             .gpu
             .set_time_of_day((env.phase_ms as f64 / env.day_length_ms.max(1) as f64) as f32);
         rc.shell.gpu.bench_sky(env);
-        let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
+        let mut raw = rc.shell.gui.take_egui_input(&rc.shell.window);
+        rc.shell.gpu.map_pointer(&mut raw);
         let full = egui_ctx.run_ui(raw, |_| {});
         let forward = world.game.player().look.direction();
         let frame = Frame {

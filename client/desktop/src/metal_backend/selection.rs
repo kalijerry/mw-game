@@ -33,6 +33,7 @@ fn parse(
     let choice = match raw.trim().to_ascii_lowercase().as_str() {
         "auto" | "wgpu" => GraphicsBackend::Auto,
         "metal" => GraphicsBackend::NativeMetal,
+        "native" if cfg!(all(windows, target_arch = "x86_64")) => GraphicsBackend::NativePipeline,
         "vulkan" if cfg!(windows) => GraphicsBackend::Vulkan,
         "dx12" if cfg!(windows) => GraphicsBackend::Dx12,
         other => return Err(format!("本平台不支持后端 `{other}`")),
@@ -40,6 +41,29 @@ fn parse(
     // Windows 兼容模式在窗口和离屏渲染器都固定使用 DX12，覆盖环境或参数中的其它偏好。
     if cfg!(windows) && args.iter().any(|v| v == "--compat") {
         return Ok(Some(GraphicsBackend::Auto));
+    }
+    if choice == GraphicsBackend::NativePipeline
+        && args.iter().any(|v| {
+            matches!(
+                v.to_str(),
+                Some(
+                    "--frame-bench"
+                        | "--dual-bench"
+                        | "--gpu-bench"
+                        | "--gpu-light-bench"
+                        | "--audit"
+                        | "--lab-bench"
+                )
+            )
+        })
+    {
+        return Err("该离屏工具未接入本机管线，请使用 --bench --mode desktop".into());
+    }
+    if args.iter().any(|arg| arg == "--scene-replay") {
+        if choice == GraphicsBackend::NativeMetal {
+            return Err("此后端未接入离屏回放".into());
+        }
+        return Ok(Some(choice));
     }
     if matches!(choice, GraphicsBackend::Dx12 | GraphicsBackend::Vulkan)
         && args.iter().any(|v| {
@@ -99,6 +123,29 @@ mod tests {
         assert_eq!(
             parse(&mut args, Some("metal")),
             Ok(Some(GraphicsBackend::Auto))
+        );
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[test]
+    fn pipeline_is_explicit_and_compat_still_owns_device_choice() {
+        let mut a = os(&["--backend=native", "--scene-replay", "scene.jsonl"]);
+        assert_eq!(
+            parse(&mut a, Some("dx12")),
+            Ok(Some(GraphicsBackend::NativePipeline))
+        );
+        assert_eq!(a, os(&["--scene-replay", "scene.jsonl"]));
+        assert_eq!(
+            parse_backend(&os(&["--compat"]), Some("native")),
+            Ok(Some(GraphicsBackend::Auto))
+        );
+        assert!(parse_backend(&os(&["--frame-bench"]), Some("native")).is_err());
+        assert_eq!(
+            parse_backend(
+                &os(&["--scene-replay", "frames", "--snapshot", "view.png"]),
+                Some("vulkan")
+            ),
+            Ok(Some(GraphicsBackend::Vulkan))
         );
     }
 

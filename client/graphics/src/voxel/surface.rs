@@ -48,6 +48,15 @@ pub struct SurfaceMips {
 
 /// `cover` 是同一槽位颜色图的透明度，一个像素一个字节；没有材质图时不看。
 pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
+    levels(surface, cover, size, false)
+}
+
+/// 只读取基础层的后端沿用同一套像素编码，跳过缩小、滤波和额外层的分配。
+pub fn base_level(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
+    levels(surface, cover, size, true)
+}
+
+fn levels(surface: &Surface, cover: &[u8], size: u32, base_only: bool) -> SurfaceMips {
     let thin = thin_and_level(surface);
     if surface.map.is_empty() {
         let kind = if surface.inside.is_none() {
@@ -55,7 +64,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
         } else {
             0.
         };
-        return plain(thin, kind, size);
+        return plain(thin, kind, size, base_only);
     }
     let mut texels = texels(surface, cover, size);
     if surface.inside.is_none() && surface.soaks != Soaks::No {
@@ -74,7 +83,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
             .push(texels.iter().flat_map(material).collect());
         out.detail
             .push(texels.iter().flat_map(|t| detail(t, thin)).collect());
-        if side == 1 {
+        if base_only || side == 1 {
             return out;
         }
         // 只在首次合并画上去的像素时估算细纹。放大的同一像素、渗水面和介质沿用原值。
@@ -92,7 +101,7 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
 }
 
 /// 没有材质图的层每级都是同一个值，直接填满。
-fn plain(thin: u8, metal: f32, size: u32) -> SurfaceMips {
+fn plain(thin: u8, metal: f32, size: u32, base_only: bool) -> SurfaceMips {
     let flat = Texel {
         normal: [0., 0., 1.],
         metal,
@@ -102,7 +111,7 @@ fn plain(thin: u8, metal: f32, size: u32) -> SurfaceMips {
     };
     let [rough, metal, glow, _] = material(&flat);
     let fill = |pixel: [u8; 4]| {
-        (0..=size.ilog2())
+        (0..=if base_only { 0 } else { size.ilog2() })
             .map(|level| pixel.repeat((size >> level).pow(2) as usize))
             .collect()
     };

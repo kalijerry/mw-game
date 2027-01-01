@@ -1,0 +1,4 @@
+settings.val.backend_native_pipeline = Native
+settings.backend.native_pipeline = Native · Basic lighting
+settings.desc.native_pipeline = Native uses basic lighting. Missing components fall back to Auto.
+settings.desc.native_preserved = Native uses basic lighting. This option is saved for other backends.

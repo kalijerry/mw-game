@@ -138,6 +138,7 @@ impl Play {
     /// `was_open` 是本帧开头有没有界面开着：这批输入发生时看到的画面。
     pub(super) fn egui_input(&mut self, was_open: bool) -> egui::RawInput {
         let mut raw = self.gui.take_egui_input(&self.window);
+        self.gpu.map_pointer(&mut raw);
         raw.events.extend(crate::agent::take_egui_events());
         if !was_open && self.vui.ui.open() {
             drop_opening_press(&mut raw.events);

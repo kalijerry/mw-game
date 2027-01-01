@@ -31,7 +31,7 @@ use mw_scene::voxel::rig::crowd::Viewpoint;
 use mw_scene::voxel::{actor_mesh, ChunkMesh};
 use std::time::Instant;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
 pub(crate) type HostMovingStep<'a> = (
     Vec<ChunkMesh>,
     Vec<ChunkMesh>,
@@ -120,7 +120,7 @@ impl Moving {
     }
 
     /// 跨后端复用的移动实体步进：返回 `(dynamic, unseen)` 合并网格与可选的机器部件库/姿态帧。
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
     pub(crate) fn step_for_host(
         &mut self,
         game: &mut VoxelGame,
@@ -144,19 +144,23 @@ impl Moving {
         (dynamic, unseen, machines)
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
     fn pose_machines(
         &mut self,
         game: &mut VoxelGame,
         frame: &Frame<'_>,
         frustum: mw_scene::voxel::Frustum,
     ) -> Option<(&[mw_scene::voxel::MeshPart], &PartFrame)> {
-        let crowd = self.stock.get(game)?;
         let view = Viewpoint {
             eye: frame.eye,
             frustum,
         };
-        crowd.pose(&game.rig_stands_seen(&view), &view, &mut self.parts);
+        let stands = game.rig_stands_seen(&view);
+        if stands.is_empty() {
+            return None;
+        }
+        let crowd = self.stock.get(game)?;
+        crowd.pose(&stands, &view, &mut self.parts);
         Some((crowd.shapes(), &self.parts))
     }
 

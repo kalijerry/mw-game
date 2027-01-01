@@ -108,6 +108,27 @@ fn run() -> Result<(), String> {
         metal_backend::RenderBackend::Wgpu
     };
     fast_raster::configure(&args, is_metal)?;
+    #[cfg(all(windows, target_arch = "x86_64", feature = "factory"))]
+    if command == Some(mw_ui::settings::GraphicsBackend::NativePipeline)
+        && (has("--smoke") || has("--snapshot") || has("--scene-replay"))
+    {
+        return render_host::native::offline::run(&args, snapshot_time())
+            .inspect_err(|e| diag::log(Level::Error, "render_host", e));
+    }
+    if has("--scene-replay") {
+        #[cfg(all(windows, target_arch = "x86_64", feature = "factory"))]
+        return render_host::native::replay::original(
+            &args,
+            if has("--compat") {
+                mw_graphics::BackendPreference::Dx12
+            } else {
+                render_host::preference(command.unwrap_or_default())
+            },
+        )
+        .inspect_err(|e| diag::log(Level::Error, "render_host", e));
+        #[cfg(not(all(windows, target_arch = "x86_64", feature = "factory")))]
+        return Err("场景离屏回放需要带工厂内容的 Windows x64 版本".into());
+    }
     if has("--gpu-light-bench") {
         if is_metal {
             metal_backend::reject_offline_tools(&args)?;
@@ -169,7 +190,7 @@ fn run() -> Result<(), String> {
         return gpu_bench::compare(Path::new(old), Path::new(new), again);
     }
     if has("--bench") {
-        return bench::run(&args, has("--compat"), tier);
+        return bench::run(&args, has("--compat"), tier, command.unwrap_or_default());
     }
     if let Some(i) = args.iter().position(|v| v == "--frame-bench") {
         let dir = args.get(i + 1).ok_or("--frame-bench 需要输出目录")?;
