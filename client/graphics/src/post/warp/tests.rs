@@ -283,3 +283,18 @@ fn taa_jitter_reconstruction_beats_final_stretch_at_center() {
         "taa_err={taa_err} should beat stretch_err={stretch_err}"
     );
 }
+
+#[test]
+fn a_rectilinear_lens_never_crops_an_individual_color_channel() {
+    let Some(mut b) = WarpBench::new() else {
+        return;
+    };
+    let lens = OpticalLens {
+        enabled: true,
+        preset_id: 0,
+        lateral_ca: 0.02,
+        ..Default::default()
+    };
+    let img = b.render(&lens, 1., [0., 0.], |_, _| [255; 4]);
+    assert!(img.iter().all(|p| p[..3] == [255; 3]));
+}
