@@ -241,7 +241,7 @@ def _market(world, protected, corridors, deck_cells):
     return stalls, len(paved)
 
 
-def _cameras(world, placed, anchor, deck):
+def _cameras(world, anchor, deck):
     mx, mz = MARKET
     tx, tz = anchor
     # 视线取广场与站体之间，两个步行机位从不同侧边构图。
@@ -252,7 +252,9 @@ def _cameras(world, placed, anchor, deck):
     above_pitch = degrees(atan2(world.ground(mx, mz) + 5 - above_y,
                                 hypot(target[0] - vx, target[1] - vz)))
     result = {"above": (vx, above_y, vz, round(above_yaw, 2), round(above_pitch, 2))}
-    for name, (cx, cz) in (("street", (mx + 15, mz - 12)), ("night", (mx - 18, mz - 14))):
+    poses = (("street", mx + 20, mz - 14, mx - 5.35, mz + 1.68, 3),
+             ("night", mx + 7, mz - 34, mx - 2.93, mz - 5.37, 2))
+    for name, cx, cz, fx, fz, pitch in poses:
         candidates = [(x, z) for x in range(cx - 17, cx + 18) for z in range(cz - 17, cz + 18)
                       if world.roads.get((x, z)) in WALK | {"road", "crossing"}
                       and _open(world, (x, z), world.ground(x, z) + 1, world.ground(x, z) + 3)]
@@ -260,10 +262,9 @@ def _cameras(world, placed, anchor, deck):
             continue
         x, z = min(candidates, key=lambda c: (world.roads.get(c) not in WALK,
                                              (c[0] - cx) ** 2 + (c[1] - cz) ** 2, c))
-        y = world.ground(x, z) + 2
-        focus = ((placed[0][0] * 2 + tx) / 3, (placed[0][1] * 2 + tz) / 3) if placed else target
-        direction = round(degrees(atan2(focus[0] - x, z - focus[1])) % 360, 2)
-        result[name] = (x, y, z, direction, 4 if name == "street" else 1)
+        y = world.ground(x, z) + 2.45
+        direction = round(degrees(atan2(fx - x - 0.5, z + 0.5 - fz)) % 360, 2)
+        result[name] = (x + 0.5, y, z + 0.5, direction, pitch)
     return result
 
 
@@ -288,7 +289,7 @@ def polish(world, doors, data):
     roof_cells = _station_roof(world, deck, columns)
     lights = _arch_lights(world, deck, columns)
     stalls, paved = _market(world, protected, corridors, columns.keys())
-    cameras = _cameras(world, stalls, anchor, deck)
+    cameras = _cameras(world, anchor, deck)
     cameras["report"] = {"rail_segments": len(segments), "deck_y": deck,
                          "deck_cells": len(columns), "support_cells": supports,
                          "station_roof_cells": roof_cells, "arch_lights": lights, "market_stalls": stalls,
