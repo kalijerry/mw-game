@@ -4,10 +4,13 @@ import json
 import unittest
 
 from shapely.geometry import box
+from shapely import STRtree
 
 from tools.real_district.regions.height_evidence import corrections, footprint
 from tools.real_district.elevation import providers, snapshot
 from tools.real_district.elevation.geometry import FootprintIndex, geographic, local
+from tools.real_district.elevation.hk_levels import supports
+from tools.real_district.elevation.recheck import reported_sites
 from tools.real_district.elevation.review import review
 
 
@@ -22,6 +25,35 @@ def report(buildings, methods):
 
 
 class TestElevation(unittest.TestCase):
+    def test_paris_requires_consistent_median_height(self):
+        props = dict(n_sq_eb=1, h_min=5, h_med=8.4, h_max=13)
+        self.assertEqual(providers.attributes('fr_apur', props), (1, True, 8.4, None))
+        self.assertIsNone(providers.attributes('fr_apur', dict(props, h_max=8))[2])
+        self.assertIsNone(providers.attributes('fr_apur', dict(props, h_med='8.4'))[2])
+
+    def test_roof_can_be_confirmed_against_attached_podium_ground(self):
+        tower = providers.Feature('tower', box(0, 0, 9, 10), 61)
+        podium = providers.Feature('podium', box(2, 0, 10, 10), 14)
+        records = [tower, podium]
+        tree = STRtree([feature.geometry for feature in records])
+        levels = {'tower': (19, 80), 'podium': (4, 18)}
+        target = box(0, 0, 10, 10)
+        match = supports(target, records, tree, levels, 75.95)
+        self.assertEqual(match['features'], ['tower', 'podium'])
+        self.assertEqual(match['height_m'], 76)
+        self.assertEqual(supports(target, records, tree, levels, 48)['reason'], 'cadastre_disagreement')
+        levels['podium'] = (4, 14)
+        self.assertEqual(supports(target, records, tree, levels, 76)['reason'], 'cadastre_disagreement')
+
+    def test_recheck_retains_empty_sites_and_rejects_duplicate_buildings(self):
+        pending = dict(slug='aa', id='plot-00001', method='footprint_width')
+        existing = dict(slug='bb', id='plot-00001', method='supplemental_override')
+        baseline = dict(sites=[{'slug': 'aa'}, {'slug': 'bb'}], buildings=[pending, existing])
+        self.assertEqual(reported_sites(baseline), {'aa': {'plot-00001': pending}, 'bb': {}})
+        baseline['buildings'].append(pending)
+        with self.assertRaises(ValueError):
+            reported_sites(baseline)
+
     def test_only_old_width_can_use_correction(self):
         four = [box(i * 20, 0, i * 20 + 10, 10) for i in range(4)]
         buildings = [plot(str(i), geom) for i, geom in enumerate(four)]
