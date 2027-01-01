@@ -104,9 +104,11 @@ impl VoxelRenderer {
                 let rays = grid.as_deref_mut()?.ray_lamps.as_mut()?;
                 let [x, y, z, _] = self.globals_now.eye_time;
                 let eye = glam::Vec3::new(x, y, z);
-                if let Some(cube) = &layout.cube
-                    && (lamps.ray_lights.is_empty() || !rays.worth_caching(eye, lamps.ray_lights) || !rays.prepare_cache(device, cube))
-                {
+                if layout.cube.as_ref().is_some_and(|cube| {
+                    lamps.ray_lights.is_empty()
+                        || !rays.worth_caching(eye, lamps.ray_lights)
+                        || !rays.prepare_cache(device, cube)
+                }) {
                     return None;
                 }
                 let (group, submitted) =

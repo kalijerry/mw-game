@@ -4,8 +4,8 @@ use wgpu::*;
 
 pub(crate) mod cube_cache;
 mod scene;
+pub(crate) use scene::{occlusion_changed, Scene};
 use scene::{BLAS_PRIMITIVES, INSTANCES};
-pub(crate) use scene::{Scene, occlusion_changed};
 
 const QUERY: Features = Features::EXPERIMENTAL_RAY_QUERY;
 const BIND_GROUPS: u32 = 5;
@@ -30,7 +30,9 @@ pub(crate) fn open_device(
     method: Method,
     compat: bool,
 ) -> Result<(Device, Queue, Source), RequestDeviceError> {
-    if std::env::var_os("MW_LAMP_RAY_QUERY").is_none_or(|v| v != "1" && v != "cache" && v != "inline") {
+    if std::env::var_os("MW_LAMP_RAY_QUERY")
+        .is_none_or(|v| v != "1" && v != "cache" && v != "inline")
+    {
         return upscale::open_device(adapter, base, method);
     }
     let info = adapter.get_info();

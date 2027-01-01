@@ -170,10 +170,19 @@ fn frame(x: f64) -> Frame<'static> {
     }
 }
 
-fn shot(r: &mut Renderer, eye: f64, path: Option<&Path>) {
+// 平视宽墙时多盏灯都在墙后，切换镂空和异形格可验证方向缓存的退出。
+fn wall_frame() -> Frame<'static> {
+    Frame {
+        eye: DVec3::new(-9.5, 2.25, 8.25),
+        forward: Vec3::new(0.65, -0.42, 1.).normalize(),
+        ..frame(-9.5)
+    }
+}
+
+fn shot(r: &mut Renderer, view: Frame<'static>, path: Option<&Path>) {
     let ctx = egui::Context::default();
     let output = ctx.run_ui(Default::default(), |_| {});
-    r.draw(&frame(eye), &ctx, output, path).unwrap();
+    r.draw(&view, &ctx, output, path).unwrap();
 }
 
 #[test]
@@ -187,44 +196,48 @@ fn local_lamp_visibility_same_scene() {
 
     // 第一个阶段无区块网格内容，后续测试增添遮挡、换形状、重新排队和卸载。
     r.grid_writer().unwrap().expect(CHUNK);
-    shot(&mut r, -7., Some(&folder.join("pending.png")));
+    shot(&mut r, frame(-7.), Some(&folder.join("pending.png")));
     r.grid_writer().unwrap().set(CHUNK, &cells(0));
-    shot(&mut r, -7., Some(&folder.join("open.png")));
+    shot(&mut r, frame(-7.), Some(&folder.join("open.png")));
     for (name, blocker) in [
         ("opaque", cell(1, 0, 0)),
         ("cutout", cell(3, 0, 0) | LEAFY),
         ("shape", cell(2, 0, 0) | SHAPED),
     ] {
         r.grid_writer().unwrap().set(CHUNK, &cells(blocker));
-        shot(&mut r, -7., Some(&folder.join(format!("{name}.png"))));
+        shot(
+            &mut r,
+            frame(-7.),
+            Some(&folder.join(format!("{name}.png"))),
+        );
     }
     r.grid_writer().unwrap().expect(CHUNK);
-    shot(&mut r, -7., Some(&folder.join("pending-update.png")));
+    shot(&mut r, frame(-7.), Some(&folder.join("pending-update.png")));
     r.grid_writer().unwrap().remove(CHUNK);
-    shot(&mut r, -7., Some(&folder.join("unloaded.png")));
+    shot(&mut r, frame(-7.), Some(&folder.join("unloaded.png")));
     r.grid_writer().unwrap().set(CHUNK, &cells(0));
-    shot(&mut r, 2., Some(&folder.join("moved.png")));
+    shot(&mut r, frame(2.), Some(&folder.join("moved.png")));
 
     let mut samples = String::from(
         "phase,frame,cpu_wall_ms,gpu_total_ms,gpu_light_ms,gpu_ray_build_ms,gpu_ray_cache_ms\n",
     );
     profile(&mut r, "short", &mut samples);
     long_lights(&mut r, 0.);
-    shot(&mut r, -7., Some(&folder.join("long-open.png")));
+    shot(&mut r, wall_frame(), Some(&folder.join("long-open.png")));
     profile(&mut r, "long-open", &mut samples);
     r.grid_writer().unwrap().set(CHUNK, &wall(cell(1, 0, 0)));
     profile(&mut r, "long-wall", &mut samples);
-    shot(&mut r, -7., Some(&folder.join("long-wall.png")));
+    shot(&mut r, wall_frame(), Some(&folder.join("long-wall.png")));
     profile(&mut r, "long-moving", &mut samples);
     long_lights(&mut r, 0.);
     r.grid_writer()
         .unwrap()
         .set(CHUNK, &wall(cell(3, 0, 0) | LEAFY));
-    shot(&mut r, -7., Some(&folder.join("long-cutout.png")));
+    shot(&mut r, wall_frame(), Some(&folder.join("long-cutout.png")));
     r.grid_writer()
         .unwrap()
         .set(CHUNK, &wall(cell(2, 0, 0) | SHAPED));
-    shot(&mut r, -7., Some(&folder.join("long-shape.png")));
+    shot(&mut r, wall_frame(), Some(&folder.join("long-shape.png")));
     std::fs::write(folder.join("frames.csv"), samples).unwrap();
 }
 
@@ -238,7 +251,15 @@ fn profile(r: &mut Renderer, name: &str, samples: &mut String) {
         }
         let _ = r.take_gpu_timings();
         let t = Instant::now();
-        shot(r, -7., None);
+        shot(
+            r,
+            if name == "short" {
+                frame(-7.)
+            } else {
+                wall_frame()
+            },
+            None,
+        );
         r.wait_idle().unwrap();
         let wall = t.elapsed().as_secs_f64() * 1000.;
         if i == 0 || i >= 12 {

@@ -1,5 +1,5 @@
 //! 将潜在遮挡格划成实心盒，碎块太多时用每个小块的保守外框。
-use crate::grid::{CELLS, LAMP_ONLY, SHAPED, occupied};
+use crate::grid::{occupied, CELLS, LAMP_ONLY, SHAPED};
 
 pub(super) const MAX_BOXES: usize = 256;
 

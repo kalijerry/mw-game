@@ -10,7 +10,7 @@ mod brick;
 mod cover;
 mod gate;
 use brick::Mesh;
-use cover::{Cover, MAX_BOXES, can_block, cover, solid};
+use cover::{can_block, cover, solid, Cover, MAX_BOXES};
 
 type GridKey = [i32; 3];
 const RADIUS: i32 = 2;
@@ -116,7 +116,11 @@ impl Scene {
         if self.centre != Some(centre) {
             // 平移时释放离开近场的底层结构，保留仍在近场的区块。
             for (key, chunk) in &mut self.chunks {
-                if key.iter().zip(centre).any(|(k, c)| k.abs_diff(c) > RADIUS as u32) {
+                if key
+                    .iter()
+                    .zip(centre)
+                    .any(|(k, c)| k.abs_diff(c) > RADIUS as u32)
+                {
                     chunk.blas = None;
                 }
             }
