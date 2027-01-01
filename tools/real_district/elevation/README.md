@@ -101,4 +101,16 @@ py -3.12 -B -m tools.real_district.elevation.recheck fetch-osm $osmCache $audit4
 py -3.12 -B -m tools.real_district.elevation.recheck match --paris $paris --paris-lidar $parisLidar --hk-lidar $lidar --hk-cadastre $vectorCache --osm $osmCache --baseline $audit428 --previous-work $previousWork --tiles $tiles --output $output
 ```
 
-原始底图查得 9 栋有一对一匹配的高度或层数标签。巴黎一栋的单层记录通过雷达核对，游戏楼高由 9 米改为 5 米。塔桥唯一的米制标签为 5 米，其对应雷达区域中位数为 25.66 米，保留上轮估值。最终共补充 6 栋估算，320 栋仍按宽度估高。
+原始底图查得 9 栋有一对一匹配的高度或层数标签。巴黎一栋的单层记录通过雷达核对，游戏楼高由 9 米改为 5 米。塔桥唯一的米制标签为 5 米，其对应雷达区域中位数为 25.66 米，保留上轮估值。共得到 6 栋候选估算，另有 320 栋继续按宽度估高。
+
+## 用实际入口筛选候选结果
+
+将候选依据放入独立工作区，执行一次批量生成。把本轮每个街区最后一次成功生成的记录汇成清单，例如 `{"sites":[{"slug":"fr","data":"F:/work/fr/版本号/data"}]}`。基准与本轮清单都须覆盖同一批街区，保留两轮生成目录。使用以下命令将可交付的依据写入新目录。
+
+```powershell
+py -3.12 -B -m tools.real_district.elevation.guard --baseline $audit428 --replay $replay --source $output --output $delivery
+```
+
+工具核对基准文件摘要、逐栋轮廓和实际应用的估高依据，按建筑标识比较入口。新估高导致原入口消失时，从输出的 `evidence` 中剔除对应新增依据，并在 `rejections.json` 中保留原因和来源。请用筛选结果重新生成受影响的街区，再核对入口、实走和离屏画面。原始候选记录不变。
+
+本轮巴黎小丘广场的一处候选取整后只有 3 米，生成时失去原入口。该处保留上轮估高，最终采用 5 栋新估算，321 栋仍按宽度估高。
