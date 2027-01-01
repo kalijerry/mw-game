@@ -5,11 +5,16 @@ import subprocess
 
 from .world import PALETTE
 
+LEGACY_BOUNDS = (-250, -250, 250, 250)
+
 
 def save(exe, directory, world, spawn, changed, previous="-", name=None):
     command = [exe, "import", directory, previous, world.version, *map(str, spawn)]
     if name is not None:
         command.append(name)
+    bounds = tuple(getattr(world, "bounds", LEGACY_BOUNDS))
+    if bounds != LEGACY_BOUNDS:
+        command.extend(["--bounds", *map(str, bounds)])
     with subprocess.Popen(command, stdin=subprocess.PIPE,
                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
         with child.stdin as pipe:
