@@ -137,6 +137,44 @@ pub fn find_preset_spawn(wg: &WorldGen) -> Result<Spawn, SpawnFailure> {
         reasons: Vec::new(),
     })?;
 
+    if let Some(map) = wg.height.mountains() {
+        let mut cache = ChunkCache::new(wg);
+        if let Some([cx, _, cz]) = map.atlas.spawn_candidate() {
+            for radius in 0..=8 {
+                for dx in -radius..=radius {
+                    for (x, z) in [
+                        (cx + dx, cz + radius),
+                        (cx - dx, cz - radius),
+                        (cx + radius, cz + dx),
+                        (cx - radius, cz - dx),
+                    ] {
+                        let c = map.sample(x, z);
+                        let gentle = PROBE_OFFSETS.iter().all(|(a, b)| {
+                            let n = map.sample(x + a / 2, z + b / 2);
+                            n.level == n.bed && n.bed.abs_diff(c.bed) <= 1
+                        });
+                        if gentle
+                            && is_preferred_ground(reg, &wg.palette, cache.block(x, c.bed, z))
+                            && cache.has_headroom(x, c.bed, z, 2)
+                        {
+                            return Ok(Spawn {
+                                index: 0,
+                                candidate: (cx, cz),
+                                x,
+                                y: c.bed + 1,
+                                z,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        return Err(SpawnFailure {
+            candidates: 1,
+            reasons: vec![(0, Reject::NoStandableCell)],
+        });
+    }
+
     // 第一级：尽量沿用默认平坦地块与水体/露头要求。
     let standard = SpawnPreset {
         rings: 2,

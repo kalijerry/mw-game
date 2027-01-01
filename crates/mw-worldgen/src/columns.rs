@@ -3,6 +3,7 @@
 
 use crate::access::SIZE;
 use crate::climate::{Biome, ClimateSource};
+use crate::mountains::{Mountains, Surface};
 use crate::province::{LandformProvince, ProvinceSource};
 use crate::terrain::HeightSource;
 use mw_world::{ChunkPos, Coord};
@@ -18,8 +19,29 @@ const PER_GENERATION: usize = 4096;
 #[derive(Default)]
 struct Tile {
     heights: OnceLock<Heights>,
+    land: OnceLock<Land>,
     biomes: OnceLock<Box<[Biome; AREA]>>,
     provinces: OnceLock<Box<[LandformProvince; AREA]>>,
+}
+
+struct Land {
+    cells: Box<[Surface; AREA]>,
+    bounds: (Coord, Coord),
+}
+
+impl Tile {
+    fn land(&self, map: &Mountains, x: Coord, z: Coord) -> &Land {
+        self.land.get_or_init(|| {
+            let mut bounds = (Coord::MAX, Coord::MIN);
+            let cells = fill(x, z, |x, z| {
+                let c = map.sample(x, z);
+                bounds.0 = bounds.0.min(c.bed);
+                bounds.1 = bounds.1.max(c.level);
+                c
+            });
+            Land { cells, bounds }
+        })
+    }
 }
 
 struct Heights {
@@ -59,11 +81,15 @@ pub struct ColumnCache(Mutex<Generations>);
 
 impl ColumnCache {
     fn tile(&self, at: (i64, i64)) -> Arc<Tile> {
+        self.limited_tile(at, PER_GENERATION)
+    }
+
+    fn limited_tile(&self, at: (i64, i64), limit: usize) -> Arc<Tile> {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(tile) = held.now.get(&at) {
             return Arc::clone(tile);
         }
-        if held.now.len() >= PER_GENERATION {
+        if held.now.len() >= limit {
             held.old = std::mem::take(&mut held.now);
         }
         let tile = held.old.remove(&at).unwrap_or_default();
@@ -90,6 +116,7 @@ impl ColumnCache {
 pub(crate) struct Columns<'a> {
     seed: i64,
     height: &'a dyn HeightSource,
+    map: Option<&'a Mountains>,
     climate: &'a dyn ClimateSource,
     cache: &'a ColumnCache,
     /// 西北角那一列的编号。
@@ -108,6 +135,7 @@ impl<'a> Columns<'a> {
         Columns {
             seed,
             height,
+            map: height.mountains(),
             climate,
             cache,
             corner: (pos.x - 1, pos.z - 1),
@@ -124,8 +152,16 @@ impl<'a> Columns<'a> {
         if seed != self.seed || !(0..3).contains(&dx) || !(0..3).contains(&dz) {
             return None;
         }
-        let tile = self.near[(dz * 3 + dx) as usize]
-            .get_or_init(|| self.cache.tile((self.corner.0 + dx, self.corner.1 + dz)));
+        let tile = self.near[(dz * 3 + dx) as usize].get_or_init(|| {
+            // 双代山系列数据一共最多 16 MiB。
+            let limit = if self.map.is_some() {
+                (8 << 20) / std::mem::size_of::<[Surface; AREA]>()
+            } else {
+                PER_GENERATION
+            };
+            self.cache
+                .limited_tile((self.corner.0 + dx, self.corner.1 + dz), limit)
+        });
         let at = z.rem_euclid(SIZE) * SIZE + x.rem_euclid(SIZE);
         Some((tile, at as usize))
     }
@@ -141,9 +177,26 @@ fn fill<T>(x: i64, z: i64, mut of: impl FnMut(i64, i64) -> T) -> Box<[T; AREA]> 
 }
 
 impl HeightSource for Columns<'_> {
+    fn mountains(&self) -> Option<&Mountains> {
+        self.map
+    }
+
+    fn land_column(&self, x: Coord, z: Coord) -> Option<Surface> {
+        let map = self.map?;
+        Some(match self.find(self.seed, x, z) {
+            Some((tile, at)) => tile.land(map, x, z).cells[at],
+            None => map.sample(x, z),
+        })
+    }
+
     fn surface_bounds(&self, seed: i64, x: Coord, z: Coord) -> Option<(Coord, Coord)> {
         // 仅在本次生成已取过该瓦片时读精确边界，避免为无效空间主动分配缓存。
         if x.rem_euclid(SIZE) == 0 && z.rem_euclid(SIZE) == 0 && seed == self.seed {
+            if let Some(map) = self.map {
+                return self
+                    .find(seed, x, z)
+                    .map(|(tile, _)| tile.land(map, x, z).bounds);
+            }
             let dx = x.div_euclid(SIZE) - self.corner.0;
             let dz = z.div_euclid(SIZE) - self.corner.1;
             if (0..3).contains(&dx) && (0..3).contains(&dz) {
@@ -159,6 +212,9 @@ impl HeightSource for Columns<'_> {
     }
 
     fn surface(&self, seed: i64, x: i64, z: i64) -> i64 {
+        if let Some(c) = self.land_column(x, z) {
+            return c.bed;
+        }
         let direct = |x, z| self.height.surface(seed, x, z);
         let small = |x, z| i32::try_from(direct(x, z)).expect("地表高度在世界坐标范围内");
         match self.find(seed, x, z) {
@@ -184,6 +240,9 @@ impl ClimateSource for Columns<'_> {
     }
 
     fn biome(&self, seed: i64, x: i64, z: i64) -> Biome {
+        if let Some(c) = self.land_column(x, z) {
+            return c.biome;
+        }
         let direct = |x, z| self.climate.biome(seed, x, z);
         match self.find(seed, x, z) {
             Some((tile, at)) => tile.biomes.get_or_init(|| fill(x, z, direct))[at],
@@ -193,57 +252,4 @@ impl ClimateSource for Columns<'_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::climate::LatticeClimate;
-    use crate::terrain::LayeredTerrain;
-
-    #[test]
-    fn cached_columns_match_the_sources_near_and_far() {
-        let (height, climate) = (LayeredTerrain::default(), LatticeClimate::default());
-        let cache = ColumnCache::default();
-        for pos in [ChunkPos::new(-1, 0, 2), ChunkPos::new(-1, 5, 2)] {
-            let c = Columns::new(7, &height, &climate, &cache, pos);
-            for x in -60..40 {
-                for z in 0..80 {
-                    assert_eq!(c.surface(7, x, z), height.surface(7, x, z), "{x} {z}");
-                    assert_eq!(c.biome(7, x, z), climate.biome(7, x, z), "{x} {z}");
-                }
-            }
-            assert_eq!(c.surface(8, -5, 40), height.surface(8, -5, 40), "别的种子");
-        }
-        assert_eq!(cache.0.lock().unwrap().now.len(), 9, "上下层共用同一批");
-    }
-
-    #[test]
-    fn old_columns_are_dropped_but_ones_in_use_survive() {
-        let cache = ColumnCache::default();
-        let kept = cache.tile((0, 0));
-        for i in 1..3 * PER_GENERATION as i64 {
-            cache.tile((i, 0));
-            if i % 1000 == 0 {
-                assert!(Arc::ptr_eq(&kept, &cache.tile((0, 0))));
-            }
-        }
-        let held = cache.0.lock().unwrap();
-        assert!(held.now.len() + held.old.len() <= 2 * PER_GENERATION);
-    }
-
-    #[test]
-    fn province_cache_is_compact_and_matches_source() {
-        use crate::province::LayeredProvinces;
-
-        assert_eq!(std::mem::size_of::<LandformProvince>(), 1);
-        assert!(std::mem::size_of::<[LandformProvince; AREA]>() * 2 * PER_GENERATION <= 2 << 20);
-        let cache = ColumnCache::default();
-        let src = LayeredProvinces::default();
-        for x in [-640, -17, 0, 120, 720] {
-            for z in [-520, -1, 0, 340, 810] {
-                assert_eq!(
-                    cache.province(&src, 42, x, z),
-                    src.sample(42, x, z).province
-                );
-            }
-        }
-    }
-}
+mod tests;
