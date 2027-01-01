@@ -34,7 +34,7 @@ pub(super) fn interior(solid: &[[i32; 3]]) -> Vec<([i32; 3], bool)> {
     for (&[y, z], &(from, to)) in &xs {
         for x in from..=to {
             // 横向两端之外一定缺一面；另外三面齐了的破口格由相邻排覆盖不到，少画无妨。
-            if set.contains(&[x, y, z]) || !ys.get(&[x, z]).is_some_and(|e| e.0 < y) {
+            if set.contains(&[x, y, z]) || ys.get(&[x, z]).is_none_or(|e| e.0 >= y) {
                 continue;
             }
             let along_z = zs.get(&[x, y]);

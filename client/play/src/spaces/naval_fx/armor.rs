@@ -27,12 +27,15 @@ pub(super) struct ArmorSeen {
     last_severed: BTreeSet<SeamId>,
 }
 
+/// 上次算船舱时的方块快照和舱内空格子。
+type Hold = (Snapshot, Vec<([i32; 3], bool)>);
+
 #[derive(Default)]
 pub(super) struct FloodSeen {
     last_pct: f32,
     lap_cd: f32,
     /// 上次算舱室时的方块和结果，方块没动过就不重算。
-    hold: Option<(Snapshot, Vec<([i32; 3], bool)>)>,
+    hold: Option<Hold>,
 }
 
 pub(super) struct FloodVisual {
