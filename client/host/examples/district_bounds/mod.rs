@@ -1,7 +1,8 @@
 //! 可制作的矩形场地及其在存档中的坐标。
+use super::district_columns::ColumnWidth;
 use anyhow::{ensure, Context, Result};
 use mw_save::WorldMeta;
-use mw_world::{coord, Coord, CHUNK_SIZE};
+use mw_world::{coord, Coord, CHUNK_SIZE, HORIZONTAL_LIMIT};
 use std::ops::RangeInclusive;
 
 const KEY: &str = "world.bounds";
@@ -30,11 +31,13 @@ impl Bounds {
         let [x_min, z_min, x_max, z_max]: [Coord; 4] =
             coords.try_into().ok().context("场地需要四个边界坐标")?;
         ensure!(
-            (1..=8192).contains(&x_max)
-                && (1..=8192).contains(&z_max)
-                && x_min == -x_max
-                && z_min == -z_max,
-            "场地边界无效或边长超过 16384 米"
+            -HORIZONTAL_LIMIT <= x_min
+                && x_min < x_max
+                && x_max <= HORIZONTAL_LIMIT
+                && -HORIZONTAL_LIMIT <= z_min
+                && z_min < z_max
+                && z_max <= HORIZONTAL_LIMIT,
+            "场地边界无效或超出世界坐标范围"
         );
         Ok(Self {
             x_min,
@@ -86,15 +89,27 @@ impl Bounds {
         self.z_min.div_euclid(coord(CHUNK_SIZE))..=(self.z_max - 1).div_euclid(coord(CHUNK_SIZE))
     }
 
-    pub(super) fn area(self) -> usize {
-        ((self.x_max - self.x_min) * (self.z_max - self.z_min)) as usize
+    pub(super) fn area(self) -> u128 {
+        u128::from(self.x_max.abs_diff(self.x_min)) * u128::from(self.z_max.abs_diff(self.z_min))
     }
 
-    pub(super) fn column_count(self) -> usize {
-        self.x_chunks().count() * self.z_chunks().count()
+    pub(super) fn column_count(self) -> u128 {
+        let width =
+            |range: RangeInclusive<Coord>| u128::from(range.end().abs_diff(*range.start())) + 1;
+        width(self.x_chunks()) * width(self.z_chunks())
     }
 
-    pub(super) fn wide_columns(self) -> bool {
-        self.x_max > 2048 || self.z_max > 2048
+    pub(super) fn column_width(self) -> ColumnWidth {
+        let x = self.x_chunks();
+        let z = self.z_chunks();
+        let lo = (*x.start()).min(*z.start());
+        let hi = (*x.end()).max(*z.end());
+        if lo >= Coord::from(i8::MIN) && hi <= Coord::from(i8::MAX) {
+            ColumnWidth::Byte
+        } else if lo >= Coord::from(i16::MIN) && hi <= Coord::from(i16::MAX) {
+            ColumnWidth::Short
+        } else {
+            ColumnWidth::World
+        }
     }
 }
