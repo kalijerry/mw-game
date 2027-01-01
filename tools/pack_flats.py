@@ -1,4 +1,4 @@
-"""Open ground that covers whole plains: shingle, bog, dry steppe and stony turf, at every size.
+"""Open ground that covers whole plains: river sand, needles, shingle, bog, dry steppe and stony turf, at every size.
 
 One such tile repeats hundreds of times in view, so a mark that stands out turns into a grid. Large
 patches stay faint here, dark and light marks are small and spread evenly over the tile, and nothing
@@ -7,10 +7,13 @@ import math
 from functools import lru_cache
 
 from pack_fine_terrain import fibres, lit, noise, tile
+from pack_nature import BARK, STONE, sand, turf
 from pack_palette import RAMPS, TILE, centered, h, mixed, pick, ramp
 
-STRAW = ramp("#6e5a2a", "#8f7838", "#b09a4a", "#cdb860", "#e6d484")
-MOSSY = ramp("#16322c", "#244a3e", "#34664c", "#4c8458", "#74a870")
+STRAW = ramp("#8b7c52", "#9b8c5e", "#ab9c6b", "#baab79", "#c8ba8a")
+MOSSY = ramp("#36483c", "#425647", "#506653", "#60775f", "#738a6e")
+NEEDLE = ramp("#3a4a3b", "#435444", "#4d5f4d", "#586b56", "#647761")  # the floor of a conifer forest
+HEATH = ramp("#566a4a", "#627755", "#6f8460", "#7d926c", "#8c9f7a")
 SHINGLE = ramp("#5c5b63", "#74737a", "#8c8b91", "#a4a3a7", "#bcbbbd")
 WARM = ramp("#5f5a5a", "#787170", "#918885", "#a9a09b", "#c0b8b2")  # some pebbles are of a browner rock
 BOG = mixed(RAMPS["water"][0], MOSSY[1], 0.45)
@@ -91,13 +94,34 @@ def highland(size):
     def color(xd, yd, x, y):
         dx, dy, radius, _, _, reach = nearest(xd, yd, chips)
         if reach < 1:
-            return RAMPS["slate"][3 if lit(dx, dy, radius) > 0 else 2]
+            return STONE[3 if lit(dx, dy, radius) > 0 else 2]
         v = 0.44 + centered(noise(xd, yd, 601, 1), 0.26) + centered(noise(xd, yd, 603, 2), 0.2) + centered(h(x, y, 604), 0.3)
-        return pick(RAMPS["leaf"], v)
+        return pick(HEATH, v)
     return tile(size, color)
+
+
+def strewn(img, marks):
+    """Lays small marks over a tile: each is a color and the 16 px cells it covers."""
+    k = img.width // TILE
+    for color, cells in marks:
+        for x, y in cells:
+            img.paste(color, (x * k, y * k, (x + 1) * k, (y + 1) * k))
+    return img
+
+
+def riverbank(size):
+    """The sand of the beach with a little washed-up green and a few pebbles."""
+    green, rock = RAMPS["herb"], STONE
+    return strewn(sand(size, seed=105), ((green[2], ((3, 5), (4, 5), (10, 12))), (green[3], ((3, 4), (11, 12))),
+                                         (rock[3], ((12, 4), (13, 4), (5, 11))), (rock[1], ((12, 5), (13, 5), (5, 12)))))
+
+
+def boreal(size):
+    """Dark turf under conifers with fallen needles."""
+    return strewn(turf(size, NEEDLE, 230), ((BARK[3], ((2, 2), (3, 2), (12, 9), (12, 10), (7, 13), (8, 13))), (BARK[2], ((8, 5), (9, 5), (4, 9)))))
 
 
 def flats(size):
     """The tiles by name."""
     return {"biome_surface_" + name: draw(size) for name, draw in
-            (("gravel_flat", shingle), ("wetland", bog), ("dry_steppe", steppe), ("highland", highland))}
+            (("riverbank", riverbank), ("boreal", boreal), ("gravel_flat", shingle), ("wetland", bog), ("dry_steppe", steppe), ("highland", highland))}

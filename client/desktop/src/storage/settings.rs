@@ -41,6 +41,24 @@ pub(super) fn read_settings() -> (mw_ui::Settings, Option<String>) {
     with_settings_io(read_now)
 }
 
+/// 异常退出时只回退本次实际启用的实验项，读取失败不重写文件。
+pub(crate) fn reset_lamp_query() -> Result<(), String> {
+    with_settings_io(|| {
+        let (mut settings, problem) = read_now();
+        if let Some(error) = problem {
+            return Err(error);
+        }
+        if settings.lamp_ray_query {
+            settings.lamp_ray_query = false;
+            if let Some(notice) = save_now(&settings)? {
+                eprintln!("{notice}");
+            }
+            eprintln!("{}", mw_ui::i18n::tr("desk.lamp_query.reset"));
+        }
+        Ok(())
+    })
+}
+
 fn read_now() -> (mw_ui::Settings, Option<String>) {
     let Ok(dir) = directory() else {
         return (Default::default(), None);

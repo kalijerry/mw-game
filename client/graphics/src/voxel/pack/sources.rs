@@ -103,6 +103,7 @@ macro_rules! layered_with {
             "../shaders/top/lamps_more.wgsl",
             "../shaders/top/lamps_budget.wgsl",
             "../shaders/top/lamp_movers.wgsl",
+            "../shaders/top/lamp_visibility.wgsl",
             "../shaders/top/local_lights.wgsl",
             "../shaders/top/light.wgsl",
             "../shaders/top/water_body.wgsl",

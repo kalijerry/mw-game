@@ -63,6 +63,7 @@ impl Settings {
             Field::Vsync => on_off(self.vsync),
             Field::Glow => on_off(self.glow),
             Field::GlobalLight => on_off(self.global_light),
+            Field::LampRayQuery => on_off(self.lamp_ray_query),
             Field::ImprovedFog => on_off(self.improved_fog),
             Field::DepthBlur => on_off(self.depth_blur),
             Field::Occlusion => on_off(self.occlusion_culling),

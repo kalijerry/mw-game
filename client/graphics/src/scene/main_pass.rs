@@ -182,7 +182,7 @@ impl Renderer {
             let indirect = self.effects.iter().find_map(|(_, e)| e.indirect());
             v.draw_light(
                 &s.device,
-                (indirect, self.grid.as_ref()),
+                (indirect, self.grid.as_mut(), timer),
                 view.rays,
                 encoder,
                 single,

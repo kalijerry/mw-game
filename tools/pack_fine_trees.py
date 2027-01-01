@@ -3,12 +3,12 @@
 The colors and seeds are those of `pack_world` and `pack_biomes`; the shapes come from `pack_fine_terrain`."""
 from pack_biomes import LEAVES, REDWOOD
 from pack_fine_terrain import bark, cut_end, fibres, leaf_tile, noise, tile
+from pack_nature import DARK_LEAF, LEAF, PALE_LEAF
 from pack_palette import RAMPS, TILE, blend, centered, h
 from pack_small_models import SAPLINGS, TRUNK
 from pack_world import BIRCH, PINE, STEAM
 
 SCARS = ((3.0, 2.4, 2.6), (11.5, 5.3, 3.2), (6.5, 8.6, 2.0), (14.6, 11.2, 2.4), (2.6, 13.4, 3.0), (9.4, 14.3, 1.5))  # x, y, half width
-GRAY = RAMPS["gray_tint"]
 
 
 def birch_bark(size):
@@ -65,8 +65,7 @@ def tree_tiles(size):
         out[f"log_{name}_top"] = cut_end(size, rind, RAMPS["wood"], 628 + i * 3)
         if name in ("pine", "steam"):
             out[f"log_{name}_side"] = bark(size, rind, 621 + i * 3)
-    lifted, lowered = [*GRAY[1:], GRAY[4]], [GRAY[0], *GRAY[:4]]
-    for name, colors, seed, gap in (("birch", lifted, 631, 0.36), ("pine", lowered, 641, 0.31), ("steam", GRAY, 651, 0.24)):
+    for name, colors, seed, gap in (("birch", PALE_LEAF, 621, 0), ("pine", DARK_LEAF, 624, 0), ("steam", LEAF, 627, 0)):
         out["leaves_" + name] = leaf_tile(size, colors, seed, gap)
     for i, (name, (colors, gap)) in enumerate(LEAVES.items()):
         out["leaves_" + name] = leaf_tile(size, colors, 751 + i * 3, gap)

@@ -14,6 +14,7 @@ mod fields;
 mod graphics_backend;
 mod io;
 mod light_grid;
+mod limits;
 mod live;
 mod map_info;
 mod map_marks;
@@ -32,9 +33,10 @@ mod upscale;
 pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
-pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use fields::{Field, FIELDS};
 pub use graphics_backend::GraphicsBackend;
 pub use light_grid::{LightField, LightGrid};
+pub use limits::{FPS_CAPS, HEAVY_VIEW_CHUNKS, MAX_THREADS, MAX_VIEW_CHUNKS};
 pub use live::FrameGenLive;
 pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
@@ -57,13 +59,6 @@ use std::collections::BTreeMap;
 fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
 }
-
-/// 视距和细节距离的上限（区块）。
-pub const MAX_VIEW_CHUNKS: u32 = 64;
-/// 视距超过它时，设置页提示内存和加载代价。
-pub const HEAVY_VIEW_CHUNKS: u32 = 32;
-/// 配置里线程数的上限，只挡住明显写错的值。
-pub const MAX_THREADS: u32 = 1024;
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -118,6 +113,8 @@ pub struct Settings {
     pub water: WaterPrefs,
     /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
     pub graphics_backend: GraphicsBackend,
+    /// 下次启动请求实验性的硬件灯光遮挡。
+    pub lamp_ray_query: bool,
     /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
     #[serde(skip)]
     pub active_backend: Option<String>,
@@ -250,6 +247,7 @@ impl Default for Settings {
             tape: Default::default(),
             water: WaterPrefs::default(),
             graphics_backend: GraphicsBackend::Auto,
+            lamp_ray_query: false,
             active_backend: None,
             backend_override: false,
             block_pack: BlockPack::default(),

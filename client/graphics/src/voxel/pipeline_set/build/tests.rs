@@ -1,6 +1,7 @@
 //! 在离线校验器里按实际管线展开常量，不依赖显卡或着色器源码的排版。
 use super::*;
 use crate::targets::WIDE;
+use crate::voxel::pack::Caps;
 use wgpu::naga::back::pipeline_constants::process_overrides;
 use wgpu::naga::front::wgsl;
 use wgpu::naga::valid::{Capabilities, ValidationFlags, Validator};

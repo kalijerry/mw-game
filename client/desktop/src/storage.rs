@@ -14,6 +14,7 @@ pub use folder::{open_folder, open_save_folder};
 pub use hotbar_presets::{load_hotbar_presets, save_hotbar_presets};
 pub use locale::{apply_locale, sync_locale};
 pub(crate) use outfit::{load_outfit, save_outfit};
+pub(crate) use settings::reset_lamp_query;
 pub use settings::{enqueue_settings, flush_settings, save_settings, take_settings_notice};
 #[cfg(test)]
 pub(crate) use worlds::to_world_entry;

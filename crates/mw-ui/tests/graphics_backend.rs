@@ -19,6 +19,22 @@ fn draw(menu: &Menu) -> DrawList {
 }
 
 #[test]
+fn lamp_ray_query_is_opt_in_and_survives_a_restart() {
+    let mut s = Settings::from_json(r#"{"render_distance":19}"#).unwrap();
+    assert!(!s.lamp_ray_query);
+    assert!(Settings::is_toggle(Field::LampRayQuery));
+    s.toggle(Field::LampRayQuery);
+    assert_eq!(s.fraction(Field::LampRayQuery), 1.);
+    let loaded = Settings::from_json(&s.to_json()).unwrap();
+    assert!(loaded.lamp_ray_query);
+    assert_eq!(loaded.render_distance, 19);
+
+    let old = Settings::from_json(r#"{"lamp_ray_query":"bad","render_distance":19}"#).unwrap();
+    assert!(!old.lamp_ray_query);
+    assert_eq!(old.render_distance, 19);
+}
+
+#[test]
 fn missing_or_invalid_backend_keeps_other_preferences() {
     assert_eq!(
         Settings::from_json("{}").unwrap().graphics_backend,

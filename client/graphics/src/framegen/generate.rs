@@ -28,11 +28,18 @@ impl Renderer {
             .map_or(1000. / 60., |t| (now - t).as_secs_f32() * 1000.);
         let slot = &images.slots[g.slot];
         let capacity = slot.extra.len();
+        g.state = State::NoMotion;
+        let Some((targets, temporal)) = self
+            .stage
+            .kit()
+            .and_then(|(_, t)| t.temporal.as_ref().map(|motion| (t, motion)))
+        else {
+            g.pace.arrive(now, false, 0);
+            g.generator.reset();
+            return None;
+        };
         let paced = g.pace.arrive(now, steady, capacity);
         let count = if offscreen { capacity } else { paced };
-        g.state = State::NoMotion;
-        let (_, targets) = self.stage.kit()?;
-        let temporal = targets.temporal.as_ref()?;
         g.state = g.pace.state();
         if !steady {
             g.generator.reset();
