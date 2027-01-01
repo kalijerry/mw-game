@@ -72,7 +72,8 @@ impl WorldGen {
             });
         }
         let map = Arc::new(Mountains {
-            atlas: Atlas::new(seed, definition.sea, recipes)?,
+            atlas: Atlas::new(seed, definition.sea, recipes)?
+                .with_coast_warp(definition.coast_warp),
             materials,
             palette: palette.clone(),
             sea: definition.sea,

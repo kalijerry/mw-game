@@ -6,7 +6,10 @@ use mw_worldgen::{find_preset_spawn, landscape, Palette, WorldGen};
 
 fn world(seed: i64) -> WorldGen {
     let p = Palette::register(&mut Registry::new()).unwrap();
-    WorldGen::mountains(seed, p, &landscape::builtin()).unwrap()
+    let mut def = landscape::builtin();
+    // 冻结无扭曲的旧档样点。内置新布局另行检查。
+    def.coast_warp = 0;
+    WorldGen::mountains(seed, p, &def).unwrap()
 }
 
 fn block(wg: &WorldGen, x: Coord, y: Coord, z: Coord) -> BlockId {
@@ -25,6 +28,44 @@ fn compare(wg: &WorldGen, x: Coord, z: Coord) {
     if level > bed + 1 {
         assert_eq!(block(wg, x, level - 1, z), wg.palette.water);
     }
+}
+
+#[test]
+fn bent_coasts_keep_peaks_rivers_and_legacy_snapshot_bytes() {
+    let mut def = landscape::builtin();
+    let wg =
+        WorldGen::mountains(42, Palette::register(&mut Registry::new()).unwrap(), &def).unwrap();
+    let map = wg.height.mountains().unwrap();
+    let legacy = world(42);
+    let old = legacy.height.mountains().unwrap();
+    // 三次平移依次逆推的雪峰、河谷、高湖和出生低地。
+    for ((a, b), (x, z)) in [
+        ((1260, 274), (1188, 966)),
+        ((-6794, 458), (-7039, -609)),
+        ((1168, -508), (1389, 327)),
+        ((-5184, 1102), (-5689, -281)),
+        ((0, 0), (0, 0)),
+    ] {
+        assert_eq!(map.sample(x, z), old.sample(a, b));
+        assert_eq!(map.atlas().overview(x, z), old.atlas().overview(a, b));
+        if x != 0 {
+            compare(&wg, x, z);
+        }
+    }
+    let spawn = find_preset_spawn(&wg).unwrap();
+    assert_eq!((spawn.x, spawn.y, spawn.z), (0, 78, 0));
+    assert_eq!(map.sample(39, 43).cover, wg.palette.water);
+    let changed = def.digest();
+    def.coast_warp = 0;
+    let previous = def.encode();
+    assert!(!std::str::from_utf8(&previous)
+        .unwrap()
+        .contains("coast_warp"));
+    let restored = landscape::Definition::decode(&previous).unwrap();
+    assert_eq!(restored.encode(), previous);
+    assert_ne!(restored.digest(), changed);
+    def.coast_warp = 101;
+    assert!(landscape::Definition::decode(&def.encode()).is_err());
 }
 
 #[test]
@@ -104,6 +145,7 @@ fn lake_beds_do_not_grow_ore_outcrops() {
 #[test]
 fn a_pack_can_move_the_snow_line_change_soil_and_disable_plants() {
     let mut def = landscape::builtin();
+    def.coast_warp = 0;
     for r in &mut def.recipes {
         r.snow_line = 1600;
         r.surface = "base:gravel".into();
