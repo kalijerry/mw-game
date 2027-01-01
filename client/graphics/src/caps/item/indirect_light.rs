@@ -11,7 +11,7 @@ pub(super) const SPEC: Spec = Spec {
     needs: Channels::of(&[Channel::Geometry, Channel::VoxelGrid]),
     ready: Ready::Alone,
     lite: Level::Off,
-    cost: "体素网格（和反射、灯影共用）、探针贴图和每帧固定条数的射线",
+    cost: "与反射、灯影共用网格，按档限制每帧射线，受光贴图宽高可各减半",
     running,
 };
 

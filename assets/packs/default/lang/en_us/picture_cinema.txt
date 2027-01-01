@@ -1,8 +1,8 @@
 settings.val.shaders_cinema = Cinema
 settings.preview.work_cinema = Dedicated cinema capture preset (reserved for new filmic effects; keeps the five baseline tiers unchanged)
 picture.level.cinema = Cinema
-picture.name.open_cinema = Cinema & Overview…
-picture.desc.open_cinema = Sixth tier (Cinema) and four-axis settings hub without altering the five default tiers.
+picture.name.open_cinema = Picture and photography…
+picture.desc.open_cinema = Switch between quality, camera and optics, style and grading, and retro filters. Compare the scene before and after your edits.
 picture.group.cinema_axes = Four-Axis Independent Settings
 picture.axis.pack = Shader Pack
 picture.axis.quality = Quality Preset

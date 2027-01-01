@@ -62,7 +62,8 @@ fn before(at: vec3<f32>) -> vec4<f32> {
     for (var i = 0; i < 4; i++) {
         let o = vec2<i32>(i & 1, i >> 1);
         let h = textureLoad(history, clamp(base + o, vec2<i32>(0), edge), 0);
-        if (abs(h.a - expected) > 0.02 * expected + 0.1) {
+        let tolerance = select(0.02 * expected + 0.1, min(0.18, 0.01 * expected + 0.035), u.gi.x > 0u);
+        if (abs(h.a - expected) > tolerance || (u.gi.x > 0u && h.a == 0.)) {
             continue;
         }
         let w = select(1.0 - f, f, o == vec2<i32>(1));
@@ -84,7 +85,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let found = gather(s);
     let now = found.light;
-    let old = before(s.at);
+    // 增强档关闭联合降噪时只插值当前探针，不再读取屏幕历史。旧档保持原有混合。
+    var old = vec4(0.);
+    if u.gi.x == 0u { old = before(s.at); }
     var light = now.rgb / max(now.a, 1e-4);
     if (old.a > 0.0) {
         let past = old.rgb / old.a;

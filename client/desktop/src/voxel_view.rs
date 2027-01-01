@@ -44,11 +44,17 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         crate::probe::timed("upload.chunks", || {
-            for key in out.removed.drain(..) {
-                voxels.remove(key.map(i64::from));
+            if !out.removed.is_empty() {
+                crate::trace::window::timed("upload.chunks.remove", || {
+                    for key in out.removed.drain(..) {
+                        voxels.remove(key.map(i64::from));
+                    }
+                });
             }
             if !out.meshes.is_empty() {
-                voxels.know_liquids(&game.liquid_tiles());
+                crate::trace::window::timed("upload.chunks.known_liquids", || {
+                    voxels.know_liquids(&game.liquid_tiles());
+                });
             }
             voxels.upload(device, &out.meshes);
         });

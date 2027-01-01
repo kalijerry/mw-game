@@ -12,6 +12,7 @@ struct Frame {
     sun_color: vec4<f32>,
     sky: array<vec4<f32>, 9>, // 天光球谐系数
     limits: vec4<u32>,        // x 受光贴图缩小几倍，y 一条射线最多走几步，z 历史可用，w 更新天光表
+    gi: vec4<u32>,            // x 每点方向数（0 原档），y 颜色溢出百分数，z 多次反弹
 }
 @group(0) @binding(0) var<uniform> u: Frame;
 
@@ -84,6 +85,9 @@ fn world_at(pixel: vec2<f32>, depth: f32) -> vec3<f32> {
     let p = u.inv_eye_proj * clip;
     return p.xyz / p.w + u.eye.xyz;
 }
+
+// 天光 `sky`（0..1）照到这里几成，和打光着色器的 `sky_reach` 是同一条公式。
+fn sky_reach(sky: f32) -> f32 { return sky * sky * (1.8 - 0.8 * sky); }
 
 // 天光落在朝 `n` 的白面上的亮度，和打光着色器的 `sky_on` 是同一条公式。
 fn sky_on(n: vec3<f32>) -> vec3<f32> {

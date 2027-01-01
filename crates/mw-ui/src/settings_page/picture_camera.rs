@@ -29,6 +29,7 @@ pub enum CameraKnob {
     MeterMode,
     /// 直方图截尾自动测光开关。
     HistogramMetering,
+    PhotoHistogram,
     /// ND 减光滤镜档数（0–20）。
     NdStops,
     /// 圆偏振镜（C-PL）开关。
@@ -61,6 +62,7 @@ pub(super) const CAMERA_CELLS: &[Cell] = &[
     cam(CameraKnob::CplEnabled),
     cam(CameraKnob::CplAngle),
     cam(CameraKnob::Integration),
+    cam(CameraKnob::PhotoHistogram),
 ];
 
 const EXPOSURE_MODES: [ExposureMode; 5] = [
@@ -123,6 +125,7 @@ pub(super) const fn name(k: CameraKnob) -> &'static str {
         CameraKnob::MinShutter => "camera_min_shutter",
         CameraKnob::MeterMode => "camera_meter",
         CameraKnob::HistogramMetering => "camera_histogram",
+        CameraKnob::PhotoHistogram => "photo_histogram",
         CameraKnob::NdStops => "camera_nd",
         CameraKnob::CplEnabled => "camera_cpl",
         CameraKnob::CplAngle => "camera_cpl_angle",
@@ -145,6 +148,7 @@ pub(super) const fn range(k: CameraKnob) -> Option<(f32, f32, f32)> {
         CameraKnob::ExposureMode
         | CameraKnob::AutoIso
         | CameraKnob::MeterMode
+        | CameraKnob::PhotoHistogram
         | CameraKnob::HistogramMetering
         | CameraKnob::Integration
         | CameraKnob::CplEnabled => None,
@@ -208,6 +212,7 @@ pub(super) fn choices(k: CameraKnob, s: &Settings) -> Option<(&'static [&'static
                 .unwrap_or(0),
         )),
         CameraKnob::AutoIso => Some((&BOOL_KEYS, usize::from(prefs.auto_iso))),
+        CameraKnob::PhotoHistogram => Some((&BOOL_KEYS, usize::from(prefs.photo_histogram))),
         CameraKnob::HistogramMetering => Some((&BOOL_KEYS, usize::from(prefs.histogram_metering))),
         CameraKnob::CplEnabled => Some((&BOOL_KEYS, usize::from(prefs.cpl_enabled))),
         _ => None,
@@ -222,6 +227,7 @@ pub(super) fn choose(k: CameraKnob, n: usize, s: &mut Settings) {
         CameraKnob::ExposureMode => c.exposure_mode = EXPOSURE_MODES[n.min(4)],
         CameraKnob::MeterMode => c.meter_mode = METER_MODES[n.min(5)],
         CameraKnob::AutoIso => c.auto_iso = n > 0,
+        CameraKnob::PhotoHistogram => c.photo_histogram = n > 0,
         CameraKnob::HistogramMetering => c.histogram_metering = n > 0,
         CameraKnob::CplEnabled => c.cpl_enabled = n > 0,
         _ => {}

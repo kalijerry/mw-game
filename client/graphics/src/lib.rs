@@ -30,6 +30,7 @@ mod motion;
 pub mod optics;
 pub mod origin;
 pub mod peek;
+mod photo;
 mod pipeline;
 pub mod players;
 mod post;
@@ -119,6 +120,7 @@ pub struct Renderer {
     generation_problem: Option<String>,
     shots: capture::Shots,
     peek: peek::Peeking,
+    photo: photo::Meter,
     /// 显卡坐标的原点，见 [`origin`]。
     origin: origin::Origin,
     /// 第一人称的手。
@@ -233,6 +235,7 @@ impl Renderer {
             generation_problem: None,
             shots: Default::default(),
             peek: Default::default(),
+            photo: Default::default(),
             origin: Default::default(),
             hand: Default::default(),
             monitors: Default::default(),

@@ -2,79 +2,7 @@
 
 use super::*;
 use mw_graphics::voxel::{pack::ShaderPack, textures::TileSet};
-use mw_ui::input::{Button, Key, UiEvent};
-use mw_ui::menu::{Menu, Page};
 use mw_ui::settings::ShaderTier;
-use mw_ui::UiAction;
-
-const SIZE: (f32, f32) = (480., 720.);
-
-fn open_settings(from: &Settings) -> Menu {
-    for downs in 0..20 {
-        let mut menu = Menu::new(SIZE, from.clone());
-        for _ in 0..=downs {
-            menu.event(&UiEvent::Key(Key::Down));
-        }
-        menu.event(&UiEvent::Key(Key::Enter));
-        if menu.page == Page::Settings {
-            return menu;
-        }
-    }
-    panic!("主菜单里找不到设置入口");
-}
-
-fn enter_camera_subpage(from: &Settings) -> Menu {
-    for cinema_row in 0..40 {
-        let mut menu = open_settings(from);
-        for _ in 0..cinema_row {
-            menu.event(&UiEvent::Key(Key::Down));
-        }
-        menu.event(&UiEvent::Key(Key::Enter));
-        for cam_row in 0..16 {
-            let mut probe = open_settings(from);
-            for _ in 0..cinema_row {
-                probe.event(&UiEvent::Key(Key::Down));
-            }
-            probe.event(&UiEvent::Key(Key::Enter));
-            for _ in 0..cam_row {
-                probe.event(&UiEvent::Key(Key::Down));
-            }
-            probe.event(&UiEvent::Key(Key::Enter));
-            // 物理相机子页的曝光模式切换会把 auto 改成 manual。
-            let mut check = open_settings(from);
-            for _ in 0..cinema_row {
-                check.event(&UiEvent::Key(Key::Down));
-            }
-            check.event(&UiEvent::Key(Key::Enter));
-            for _ in 0..cam_row {
-                check.event(&UiEvent::Key(Key::Down));
-            }
-            check.event(&UiEvent::Key(Key::Enter));
-            for probe_row in 0..10 {
-                let mut inner = open_settings(from);
-                for _ in 0..cinema_row {
-                    inner.event(&UiEvent::Key(Key::Down));
-                }
-                inner.event(&UiEvent::Key(Key::Enter));
-                for _ in 0..cam_row {
-                    inner.event(&UiEvent::Key(Key::Down));
-                }
-                inner.event(&UiEvent::Key(Key::Enter));
-                for _ in 0..probe_row {
-                    inner.event(&UiEvent::Key(Key::Down));
-                }
-                for act in inner.event(&UiEvent::Key(Key::Right)) {
-                    if let UiAction::SettingsChanged(next) = act {
-                        if next.camera.exposure_mode == ExposureMode::Manual {
-                            return inner;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    panic!("无头菜单键盘路径未能进入物理相机子页");
-}
 
 #[test]
 fn five_baseline_tiers_keep_camera_neutral() {
@@ -102,17 +30,8 @@ fn five_baseline_tiers_keep_camera_neutral() {
 #[test]
 fn headless_menu_updates_camera_and_cpl_on_renderer() {
     let start = Settings::default();
-    let mut menu = enter_camera_subpage(&start);
-    let mut chosen = start.clone();
-    // 再通过无头鼠标事件确认菜单受理不报错。
-    menu.event(&UiEvent::Press {
-        button: Button::Left,
-        shift: false,
-    });
-    menu.event(&UiEvent::Release {
-        button: Button::Left,
-    });
-    chosen.camera.exposure_mode = ExposureMode::Manual;
+    let mut chosen = super::cinema_tests::step_first(&start, 1, "camera");
+    assert_eq!(chosen.camera.exposure_mode, ExposureMode::Manual);
     chosen.camera.meter_mode = MeterMode::Spot;
     chosen.camera.histogram_metering = true;
     chosen.camera.nd_stops = 3;

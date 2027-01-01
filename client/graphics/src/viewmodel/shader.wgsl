@@ -90,6 +90,9 @@ fn basic(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return tex * lit * blend(n, FACE_SHADE) * mix(vec3(1.), warm, 0.5);
 }
 
+// 与 voxel/shaders/frame.wgsl 的同名函数相同。
+fn sky_reach(sky: f32) -> f32 { return sky * sky * (1.8 - 0.8 * sky); }
+
 // 手挨着镜头，背光的一面也给几成直射光，不然逆光时整只手发黑。
 fn sunward(n: vec3<f32>) -> f32 { return 0.35 + 0.65 * max(dot(n, g.sun.xyz), 0.); }
 
@@ -98,14 +101,14 @@ fn lit_high(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let sky = hand.light.x;
     let block = hand.light.y;
     let colour = mix(mix(g.horizon.rgb, g.zenith.rgb, 0.45), vec3(0.62, 0.48, 0.66), g.zenith.w * 0.6);
-    let day_sky = colour * colour * 1.35 + vec3(0.17, 0.18, 0.2) * g.sun.w + vec3(0.24, 0.26, 0.29) * g.shadow.w;
-    let ambient = (day_sky * g.sun.w + vec3(0.042, 0.058, 0.105)) * sky * sky * blend(n, SKY_SIDE);
+    let day_sky = colour * colour * 1.35 + vec3(0.23, 0.25, 0.28) * g.sun.w + vec3(0.24, 0.26, 0.29) * g.shadow.w;
+    let ambient = (day_sky * g.sun.w + vec3(0.042, 0.058, 0.105)) * sky_reach(sky) * blend(n, SKY_SIDE);
     var lamp = vec3(1.0, 0.86, 0.68) * block * block;
     if lamps_on() {
         let b2 = block * block;
         lamp = vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
     }
-    let sun_colour = mix(vec3(1.6, 1.47, 1.24), vec3(2.7, 1.2, 0.48), g.zenith.w);
+    let sun_colour = mix(vec3(1.54, 1.47, 1.30), vec3(2.7, 1.2, 0.48), g.zenith.w);
     let sun = sun_colour * sunward(n) * smoothstep(0.05, 0.16, g.sun.y) * g.sun.w
         * (1. - 0.92 * g.shadow.w) * smoothstep(0.35, 0.95, sky) * hand.light.z;
     return tex * tex * (ambient + lamp + vec3(0.006, 0.007, 0.010) + sun);
@@ -113,7 +116,7 @@ fn lit_high(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
 
 fn tone(c: vec3<f32>) -> vec3<f32> {
     let v = sqrt(1. - exp(-c * 1.25));
-    return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.16);
+    return mix(vec3(dot(v, vec3(0.30, 0.59, 0.11))), v, 1.08);
 }
 
 fn sky_on(n: vec3<f32>) -> vec3<f32> {
@@ -150,7 +153,7 @@ fn dusk_beam(light: vec3<f32>) -> vec3<f32> {
 // 最高档：天光球谐、主光、灯光，与世界同一套量。
 fn lit_top(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let sky = hand.light.x;
-    var light = sky_on(n) * sky * sky + lamp_light(hand.light.y) + vec3(0.0011, 0.0014, 0.0020);
+    var light = sky_on(n) * sky_reach(sky) + lamp_light(hand.light.y) + vec3(0.0011, 0.0014, 0.0020);
     light += dusk_beam(day.main_light.rgb) * sunward(n) * smoothstep(0.35, 0.95, sky) * hand.light.z;
     return pow(tex, vec3(2.2)) * light;
 }
@@ -195,7 +198,7 @@ fn luma(c: vec3<f32>) -> f32 { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // 与 post.wgsl 的最高档曲线相同。
 fn film_curve(seen: vec3<f32>) -> vec3<f32> {
     let x = mix(vec3(luma(seen)), seen, 0.95);
-    let y = pow(x, vec3(1.6)) / (pow(x, vec3(1.552)) * 1.091526 + vec3(0.338808));
+    let y = pow(x, vec3(1.42)) / (pow(x, vec3(1.3774)) * 1.066127 + vec3(0.464672));
     let grey = luma(y);
     return clamp(grey + (y - grey) / 0.95, vec3(0.), vec3(1.));
 }

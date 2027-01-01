@@ -5,7 +5,7 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
     let up = clamp(dir.y, 0., 1.);
     // 地平线附近一层亮而淡，很快转深。
     let rise = 1. - exp(-3.4 * up);
-    let deep = g.zenith.rgb * mix(vec3(1.), vec3(0.74, 0.88, 1.04), g.sun.w * (1. - g.shadow.w));
+    let deep = g.zenith.rgb * mix(vec3(1.), vec3(0.88, 0.95, 1.0), g.sun.w * (1. - g.shadow.w));
     var c = mix(g.horizon.rgb, deep, rise);
     let toward = dot(dir, g.sun.xyz);
     let s = max(toward, 0.);
@@ -13,11 +13,11 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
         // 只看水平方向上离太阳多近，决定地平线偏橙还是偏粉。
         let side = dot(normalize(dir.xz + vec2(1e-4, 0.)), normalize(g.sun.xz + vec2(1e-4, 0.))) * 0.5 + 0.5;
         let near = side * side * side;
-        let low = mix(vec3(0.74, 0.50, 0.62), vec3(1.0, 0.60, 0.30), near);
-        let mid = mix(vec3(0.46, 0.38, 0.62), vec3(0.86, 0.50, 0.46), near);
-        let dusk = mix(mix(low, mid, smoothstep(0., 0.25, up)), vec3(0.22, 0.25, 0.52), smoothstep(0.10, 0.70, up));
+        let low = mix(vec3(0.62, 0.50, 0.40), vec3(0.92, 0.62, 0.32), near);
+        let mid = mix(vec3(0.40, 0.42, 0.45), vec3(0.70, 0.52, 0.38), near);
+        let dusk = mix(mix(low, mid, smoothstep(0., 0.25, up)), vec3(0.20, 0.28, 0.40), smoothstep(0.10, 0.70, up));
         // 太阳落到地平线下以后，晚霞跟着暗下去。
-        let lit = smoothstep(-0.20, 0.08, g.sun.y);
+        let lit = smoothstep(-0.12, 0.08, g.sun.y);
         c = mix(c, dusk * lit, g.zenith.w * 0.88 * lit);
     }
     // 夜里天边留一层深蓝，山和海才分得开。

@@ -194,9 +194,11 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     let level = max(i.light.y, block * 0.92);
     let lit = mix(0.07, 1., pow(level, 1.35));
     let warm = vec3(1., 0.93, 0.82) * block + vec3(1.) * (1. - block);
-    let colour = tex.rgb * lit * i.shade * mix(vec3(1.), warm, 0.5);
+    let colour = tex.rgb * (lit * 0.88) * i.shade * mix(vec3(1.), warm, 0.5);
+    // 黄昏的日光偏金，和有光影的几档同一个时刻的颜色接近。
+    let golden = mix(vec3(1.), vec3(1.05, 0.80, 0.55), g.zenith.w * i.light.y);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
-    return mix(colour, fog_target(i.world), f);
+    return mix(colour * golden, fog_target(i.world), f);
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {

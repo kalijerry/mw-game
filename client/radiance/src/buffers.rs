@@ -43,6 +43,8 @@ struct Uniforms {
     sky: Sky,
     /// 受光贴图缩小几倍，一条射线最多走几步，能否复用历史，是否更新天光表。
     limits: [u32; 4],
+    /// 每点方向数（零沿用旧档）、溢色百分比、多次反弹、保留。
+    gi: [u32; 4],
 }
 
 /// 每帧最多发这么多条射线：单个方向格的计数只有 16 位。
@@ -51,7 +53,18 @@ pub const MOST_RAYS: u32 = 65535;
 /// 一条射线管的像素块边长。
 pub fn stride(size: [u32; 2], budget: u32) -> u32 {
     let rays = |s: u32| size[0].div_ceil(s) * size[1].div_ceil(s);
-    (2..64).find(|&s| rays(s) <= budget).unwrap_or(64)
+    // 很低的预算配上全分辨率也不能让单个方向格的计数溢出。
+    let mut lo = 2;
+    let mut hi = size[0].max(size[1]).max(lo);
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if rays(mid) > budget {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
 }
 
 /// 一帧的相机，留给下一帧找回历史值。
@@ -170,14 +183,23 @@ impl Buffers {
         let previous = history.unwrap_or_else(|| Camera::of(scene));
         let sky = day.sky.map(|c| c.extend(0.).to_array());
         let refresh = refresh_sky(&mut self.last_sky, &sky);
+        let gi = geometry.gi.map_or([0; 4], |s| {
+            [
+                s.samples.clamp(1, 8).into(),
+                s.bleed.min(100).into(),
+                s.multi.into(),
+                0,
+            ]
+        });
         let uniforms = Uniforms {
+            gi,
             eye_proj: scene.eye_proj.to_cols_array(),
             inv_eye_proj: scene.eye_proj.inverse().to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
             sun: day.main.dir.extend(sun.max_element()).to_array(),
             size: scene.size,
             frame,
-            stride: stride(scene.size, detail.rays),
+            stride: stride(scene.size, detail.rays / gi[0].max(1)),
             prev_eye_proj: previous.eye_proj,
             prev_eye: previous.eye,
             sun_color: sun.extend(0.).to_array(),
@@ -207,63 +229,4 @@ impl Buffers {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_moved_origin_keeps_the_last_camera_in_place() {
-        let last = Camera {
-            eye_proj: [0.; 16],
-            eye: [6200., 70., -10., 0.],
-            origin: [0, 4096],
-        };
-        assert_eq!(last.seen_from([0, 4096]).eye, last.eye);
-        assert_eq!(last.seen_from([4096, 0]).eye, [2104., 70., 4086., 0.]);
-    }
-
-    #[test]
-    fn history_checks_world_displacement_before_using_periodic_keys() {
-        let last = Camera {
-            eye_proj: [0.; 16],
-            eye: [4095., 64., 0., 0.],
-            origin: [0, 0],
-        };
-        let mut now = Camera {
-            eye: [0., 64., 0., 0.],
-            origin: [4096, 0],
-            ..last
-        };
-        assert_eq!(now.history(last).unwrap().eye[0], -1.);
-        now.eye[0] = 1023.;
-        assert!(now.history(last).is_none());
-        now.eye[0] = -1.;
-        now.eye[1] += 1024.;
-        assert!(now.history(last).is_none());
-    }
-
-    #[test]
-    fn sky_reuse_requires_all_bands_to_match() {
-        let mut last = None;
-        let mut sky = [[0.; 4]; 9];
-        assert!(refresh_sky(&mut last, &sky));
-        assert!(!refresh_sky(&mut last, &sky));
-        for band in 0..9 {
-            for channel in 0..3 {
-                sky[band][channel] = f32::EPSILON;
-                assert!(refresh_sky(&mut last, &sky));
-                assert!(!refresh_sky(&mut last, &sky));
-            }
-        }
-        assert!(refresh_sky(&mut last, &[[0.; 4]; 9]));
-    }
-
-    #[test]
-    fn rays_stay_within_budget_at_any_size() {
-        for size in [[640, 360], [1715, 965], [1920, 1080], [3840, 2160]] {
-            let s = stride(size, MOST_RAYS);
-            assert!(size[0].div_ceil(s) * size[1].div_ceil(s) <= MOST_RAYS);
-        }
-        assert_eq!(stride([640, 360], MOST_RAYS), 2);
-        assert_eq!(stride([3840, 2160], MOST_RAYS), 12);
-    }
-}
+mod tests;

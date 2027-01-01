@@ -25,7 +25,7 @@ fn dispatch_sizes() {
     let rays = (u.size + vec2<u32>(stride - 1u)) / vec2<u32>(stride);
     args[18] = select(0u, rays.x, (n[0] | n[1] | n[2]) != 0u);
     args[19] = rays.y;
-    args[20] = 1u;
+    args[20] = max(1u, u.gi.x);
 }
 
 // 一个方向格里的平均天光。

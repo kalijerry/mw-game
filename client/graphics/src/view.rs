@@ -101,7 +101,7 @@ impl Lens {
     }
 }
 
-/// 从像素位置和深度求出相对相机的位置，布局与 `shaders/top/light.wgsl` 的 `Lens` 一致。
+/// 从像素位置和深度求出相对相机的位置，布局与 `shaders/top/gi_depth.wgsl` 的 `Lens` 一致。
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Rays {

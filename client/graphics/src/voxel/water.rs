@@ -30,6 +30,8 @@ mod images;
 mod levels;
 mod liquids;
 mod looking;
+mod optics;
+pub use optics::WaterOptics;
 pub(super) mod pipelines;
 mod planar;
 mod rest;
@@ -90,6 +92,7 @@ pub(super) struct Wet {
     /// 同一设备共用的波谱、计算管线和光斑图，和画面尺寸、世界无关。
     waves: Option<Waves>,
     profiles: biomes::Profiles,
+    optics: WaterOptics,
     pub liquids: Liquids,
     cells: cells::Cells,
     pub levels: levels::Levels,
@@ -119,6 +122,7 @@ impl Wet {
     pub fn forget_world(&mut self) {
         *self = Self {
             profiles: self.profiles,
+            optics: self.optics,
             waves: self.waves.take(),
             ..Self::default()
         };

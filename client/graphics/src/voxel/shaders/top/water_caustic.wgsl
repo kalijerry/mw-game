@@ -21,7 +21,7 @@ fn net_at(p: vec2<f32>, start: vec2<f32>, wide: f32, width: f32) -> f32 {
 }
 
 // 从水面 `p` 进来、走了 `deep` 格深的光聚成多亮，平均为 1。`width` 是一个像素盖住多宽。
-fn caustic(p: vec2<f32>, deep: f32, width: f32) -> f32 {
+fn caustic_rgb(p: vec2<f32>, deep: f32, width: f32, disperse: bool) -> vec3<f32> {
     let t = g.eye_time.w;
     // 日月有大小，越深越糊。
     let blur = max(width, 0.012 + 0.014 * deep);
@@ -38,7 +38,13 @@ fn caustic(p: vec2<f32>, deep: f32, width: f32) -> f32 {
     let focus = smoothstep(CAUSTIC_START, 1.1, deep) * exp(-CAUSTIC_FADE * deep) * (1. - 0.8 * day.cloud.w);
     // 水面有的地方静有的地方皱，亮线一片明显一片淡，不铺满。
     let patchy = smoothstep(-0.35, 0.35, push.x + push.y);
-    return 1. + (0.6 * a + 0.4 * b - 1.) * CAUSTIC_GAIN * focus * mix(0.35, 1.3, patchy);
+    let green = 1. + (0.6 * a + 0.4 * b - 1.) * CAUSTIC_GAIN * focus * mix(0.35, 1.3, patchy);
+    if !disperse || blur > 0.35 { return vec3(green); }
+    // 相邻波长只偏离一点，共用焦点与次网。沿主网差分把颜色限制在亮边。
+    let delta = vec2(0.008, 0.004) * min(deep, 5.);
+    let red = net_at(p + push * 0.55 + vec2(0.16, 0.10) * t + delta, straight, NET_WIDE.x, blur);
+    let edge = clamp((red - a) * 0.18, -0.10, 0.10) * focus;
+    return max(vec3(green + edge, green, green - edge), vec3(0.));
 }
 
 // 光在水里的去向（指向日月）。
@@ -57,7 +63,7 @@ fn caustic_on(at: vec3<f32>, deep: f32, light: vec2<f32>, width: f32) -> f32 {
     if lit == 0. { return 1.; }
     let share = lit / (lit + surrounding(up, vec4(light, 0., 0.), 1.).g + 1e-5);
     let way = sun_in_water();
-    return 1. + share * (caustic(at.xz + way.xz / way.y * deep, deep, width) - 1.);
+    return 1. + share * (caustic_rgb(at.xz + way.xz / way.y * deep, deep, width, false).g - 1.);
 }
 
 fn caustic_shadow(s: vec3<f32>, world: vec3<f32>) -> f32 {

@@ -70,6 +70,9 @@ impl ChunkStreamer {
         self.timings.light += t.elapsed();
         let t = Instant::now();
         let group_committed = self.step_group(&mut out);
+        if group_committed {
+            mw_trace::zone!("stream.upload.atomic", out.meshes.len());
+        }
         self.request_meshes(&mut out);
         self.send_uploads(&mut out, group_committed);
         self.timings.meshes += t.elapsed();

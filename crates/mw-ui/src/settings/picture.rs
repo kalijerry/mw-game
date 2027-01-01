@@ -8,6 +8,7 @@ mod analog;
 mod camera;
 mod cinema;
 mod clouds;
+mod gi;
 mod grade;
 mod lens;
 mod look;
@@ -23,6 +24,7 @@ pub use analog::{TapeControls, TapePrefs};
 pub use camera::{CameraPrefs, ExposureMode, MeterMode, ShutterMode};
 pub use cinema::PictureAxis;
 pub use clouds::CloudPrefs;
+pub use gi::{GiPrefs, Occlusion};
 pub use grade::GradePrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
@@ -34,7 +36,7 @@ pub use pack::{ParkedPack, BUILTIN_PACK};
 pub use quality::{preset_level, QualityItem, QualityLevel, QualityOverrides};
 pub use sky::{SkyDisc, SkyPrefs};
 
-pub use water::WaterPrefs;
+pub use water::{WaterOpticsPrefs, WaterPrefs};
 
 use super::{Settings, ShaderTier};
 
@@ -50,6 +52,7 @@ pub struct PictureSnapshot {
     lens: LensPrefs,
     camera: CameraPrefs,
     clouds: CloudPrefs,
+    gi: GiPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
     sky: SkyPrefs,
@@ -120,6 +123,7 @@ impl Settings {
             lens: self.lens.clone(),
             camera: self.camera.clone(),
             clouds: self.clouds,
+            gi: self.gi,
             optics: self.optics.clone(),
             look: self.look.clone(),
             sky: self.sky,
@@ -140,6 +144,7 @@ impl Settings {
         self.lens = saved.lens.clone();
         self.camera = saved.camera.clone();
         self.clouds = saved.clouds;
+        self.gi = saved.gi;
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
         self.sky = saved.sky;
