@@ -1,2 +1,3 @@
 rasterio==1.5.2
 pyshp==3.0.3
+DracoPy==2.2.0
