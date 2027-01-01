@@ -1,5 +1,8 @@
 """城市远景使用带坐标的定长页。"""
 from pathlib import Path
+from types import SimpleNamespace
+import os
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -36,6 +39,26 @@ class TestHorizon(unittest.TestCase):
             self.assertEqual(data[3*PAGE-256:3*PAGE-224], after)
             self.assertEqual(data[8*PAGE:8*PAGE+32], after)
             self.assertFalse((target.parent/'city.horizon').exists())
+
+    @unittest.skipUnless(os.environ.get('MW_DISTRICT_BRIDGE'), '需要已编译的建档工具')
+    def test_city_and_polish_read_back(self):
+        from . import native
+        bridge = os.environ['MW_DISTRICT_BRIDGE']
+        if b'city-v1' not in subprocess.run([bridge, 'capabilities'], capture_output=True).stdout.split():
+            self.skipTest('旧建档工具不支持分层存档')
+        tile = bytearray((bytes(63)+bytes([2])+bytes(HEIGHT-64))*256)
+        world = SimpleNamespace(bounds=(0,0,16,16), version='skyline', tiles={(0,0):tile})
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            native.save(bridge, dest/'base', world, (2,64,2), ['0_0'], city=True)
+            for x,z in [(1,1), (1,2)]:
+                tile[(z*16+x)*HEIGHT+103] = 2
+            native.save(bridge, dest/'world', world, (2,64,2), ['0_0'], 'base', city=True)
+            cell = (dest/'world'/'city.horizon').read_bytes()[PAGE:PAGE+CELL.size]
+            self.assertEqual(CELL.unpack(cell)[0], 104 | 2 << 9)
+            box = (1,103,1,1,103,1)
+            self.assertEqual(native.snapshot(bridge,dest/'base',box)['blocks'], [])
+            self.assertEqual(native.snapshot(bridge,dest/'world',box)['blocks'], [[1,103,1,'stone']])
 
     def test_reject_missing_page(self):
         with TemporaryDirectory() as tmp:

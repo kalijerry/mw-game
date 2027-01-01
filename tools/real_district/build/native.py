@@ -43,12 +43,11 @@ def column_header(bounds):
     return struct.Struct('<qq')
 
 
-def save(exe, directory, world, spawn, changed, previous="-", name=None):
+def save(exe, directory, world, spawn, changed, previous="-", name=None, *, city=False):
     command = [exe, "import-packed", directory, previous, world.version, *map(str, spawn)]
     if name is not None:
         command.append(name)
     bounds = tuple(getattr(world, "bounds", LEGACY_BOUNDS))
-    city = horizon.enabled(bounds)
     base = previous == '-'
     if city and base:
         horizon.require_bridge(exe)
