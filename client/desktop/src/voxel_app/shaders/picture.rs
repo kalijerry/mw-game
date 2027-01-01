@@ -106,6 +106,17 @@ fn optical_lens(o: &OpticalLensPrefs) -> optics::OpticalLens {
 
 fn look_settings(l: &LookPrefs) -> lens::LookSettings {
     lens::LookSettings {
+        grade: lens::GradeSettings {
+            enabled: l.grade.enabled,
+            basic: l.grade.basic,
+            zones: l.grade.zones,
+            hsl: l.grade.hsl,
+            levels: l.grade.levels,
+            curve: l.grade.curve,
+            split: l.grade.split,
+            cdl: l.grade.cdl,
+            saturation: l.grade.saturation,
+        },
         preset: lens::LookPresetId::from_index(l.preset.index()),
         strength: l.strength,
         custom: lens::LookParams {

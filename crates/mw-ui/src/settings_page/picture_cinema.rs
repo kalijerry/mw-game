@@ -14,6 +14,7 @@ pub(super) const EXTRA_SUBS: &[Sub] = &[
     // 主题子页入口按名称排序插在此处。
     Sub::Camera,
     Sub::Cinema,
+    Sub::Grade,
     Sub::Look,
     Sub::Optics,
 ];
@@ -29,6 +30,7 @@ pub(super) const CINEMA_CELLS: &[Cell] = &[
     Cell::Pic(Pic::Open(Sub::Lens)),
     // 后续子单（#7202–#7217）的入口或控件按名称排序插在此处。
     Cell::Pic(Pic::Open(Sub::Camera)),
+    Cell::Pic(Pic::Open(Sub::Grade)),
     Cell::Pic(Pic::Open(Sub::Look)),
     Cell::Pic(Pic::Open(Sub::Optics)),
 ];
@@ -44,6 +46,7 @@ pub(super) const fn name(pic: Pic) -> Option<&'static str> {
     match pic {
         Pic::Open(Sub::Camera) => Some("open_camera"),
         Pic::Open(Sub::Cinema) => Some("open_cinema"),
+        Pic::Open(Sub::Grade) => Some("open_grade"),
         Pic::Open(Sub::Look) => Some("open_look"),
         Pic::Open(Sub::Optics) => Some("open_optics"),
         _ => None,

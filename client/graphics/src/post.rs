@@ -6,6 +6,7 @@ use crate::targets::{self, WIDE};
 use wgpu::*;
 
 pub(crate) mod blur;
+pub(crate) mod grade;
 pub(crate) mod look;
 mod parts;
 pub(crate) mod warp;
@@ -218,9 +219,12 @@ impl Post {
 
     pub(crate) fn sync_cube_lut(&mut self, rev: u64, lut: Option<&look::CubeLut>) {
         if self.lut_revision != rev {
-            self.saved_lut = lut.cloned();
-            self.lut_dirty = true;
             self.lut_revision = rev;
+            // 拖动调色控件也会同步风格。表内容不变时避免复制与重新上传三维贴图。
+            if self.saved_lut.as_ref() != lut {
+                self.saved_lut = lut.cloned();
+                self.lut_dirty = true;
+            }
         }
     }
 
