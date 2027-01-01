@@ -241,7 +241,11 @@ impl Screen {
             gpu.details
                 .extend(crate::upscale::system::fx::probe_gpu_details(&device));
         }
-        let backlog = backlog::Backlog::watch(&device);
+        gpu.details.push((
+            "lamp_query_device".into(),
+            crate::ray_lamps::enabled(&device).to_string(),
+        ));
+        let backlog = backlog::Backlog::watch(&device, surface.is_some());
         Ok(Self {
             gpu,
             timer,

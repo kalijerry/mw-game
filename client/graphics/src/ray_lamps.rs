@@ -16,6 +16,19 @@ pub(crate) fn enabled(device: &Device) -> bool {
 }
 
 static REQUESTED: AtomicBool = AtomicBool::new(false);
+static LOST: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn lost_window_device() {
+    // 显式实验不改动用户的持久偏好。
+    if REQUESTED.load(Ordering::Relaxed) && std::env::var_os("MW_LAMP_RAY_QUERY").is_none() {
+        LOST.store(true, Ordering::Release);
+    }
+}
+
+/// 仅在本次窗口实际启用了硬件查询且发生异常丢失时，提示宿主回退下次启动选项。
+pub fn take_lamp_device_loss() -> bool {
+    LOST.swap(false, Ordering::AcqRel)
+}
 
 /// 桌面启动时，在创建设备之前传入玩家偏好。显式的诊断选项优先。
 pub fn set_lamp_ray_query(enabled: bool) {
