@@ -220,7 +220,7 @@ fn held_velocity_kinds_are_not_double_integrated_on_advance() {
     let mut s = new_state(19);
     let held_kinds = ["base:mob_slime", "base:shot_arrow", "base:shot_ball"];
     for (idx, kind) in held_kinds.iter().enumerate() {
-        let pos = [coord(idx as i32 * 2_000), 0, 0];
+        let pos = [idx as Coord * 2_000, 0, 0];
         let evs = execute(&mut s, &Intent::new(spawn(kind, pos))).expect("生成");
         let id = evs[0].id();
         let p = pose(pos, [500, -100, 300], 45_000);
@@ -241,18 +241,14 @@ fn held_velocity_kinds_are_not_double_integrated_on_advance() {
     assert_eq!(s.clock_ms(), 5_000);
     for (idx, _) in held_kinds.iter().enumerate() {
         let rec = s.book().get(idx as u64).expect("实体仍在");
-        let expected = pose([coord(idx as i32 * 2_000), 0, 0], [500, -100, 300], 45_000);
+        let expected = pose([idx as Coord * 2_000, 0, 0], [500, -100, 300], 45_000);
         assert_eq!(rec.pose, expected);
     }
 }
 
 #[test]
 fn save_restore_and_system_boundaries_with_far_coords() {
-    let far_base: Coord = if std::mem::size_of::<Coord>() > 4 {
-        Coord::try_from(99_900_000_000_000_i64).expect("64 位坐标")
-    } else {
-        coord(1_000_000_000)
-    };
+    let far_base: Coord = 99_900_000_000_000;
     let mut s = new_state(23);
     let pos = [far_base, coord(64_000), -far_base];
     execute(&mut s, &Intent::new(spawn("base:cow", pos))).expect("远端生成");
