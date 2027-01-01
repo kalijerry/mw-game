@@ -163,9 +163,14 @@ impl Forest {
         for j in min[1].div_euclid(SPACING)..=max[1].div_euclid(SPACING) {
             for i in min[0].div_euclid(SPACING)..=max[0].div_euclid(SPACING) {
                 let h = hash2(self.seed, 0x3506, i, j);
-                let jitter = |v| 1 + below(v, (SPACING - 2) as u64) as Coord;
-                let x = i * SPACING + jitter(h);
-                let z = j * SPACING + jitter(h.rotate_left(13));
+                // 每个八格网点先选一个四格子区。远景每轴只存一位偏移，
+                // 用与桌面取样相同的两位选子区中的根列，树干中心就在 1.5 或 2.5。
+                let pick = |cell: Coord, v| cell * SPACING + 4 * below(v, 2) as Coord;
+                let x0 = pick(i, h);
+                let z0 = pick(j, h.rotate_left(13));
+                let mixed = (x0.wrapping_mul(0x1f35_1f35) ^ z0.wrapping_mul(0x5f35_6495)) >> 9;
+                let x = x0 + 1 + (mixed & 1);
+                let z = z0 + 1 + ((mixed >> 1) & 1);
                 if x < min[0] || x > max[0] || z < min[1] || z > max[1] {
                     continue;
                 }

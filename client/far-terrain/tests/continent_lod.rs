@@ -1,8 +1,46 @@
-//! 对照同一份山海定义的远景、交接带和逐格地表。统计只计地貌列，不请求实体区块。
+//! 对照同一份山海定义的远景、交接带、逐格地表和实体树干。
 
 use mw_far_terrain::FarTerrain;
 use mw_world::{Coord, Registry};
 use mw_worldgen::{landscape, Palette, WorldGen};
+
+#[test]
+fn four_block_cells_place_trunks_on_the_near_world_columns() {
+    let mut def = landscape::builtin();
+    def.surface_mode = landscape::SurfaceMode::Classic;
+    def.settlements = false;
+    let far = FarTerrain::mountains(42, 1, &def).unwrap();
+    let world =
+        WorldGen::mountains(42, Palette::register(&mut Registry::new()).unwrap(), &def).unwrap();
+    let ctx = world.ctx();
+    const RANGE: Coord = 96;
+    let mut trunks = 0;
+    for z in (-RANGE..RANGE).step_by(4) {
+        for x in (-RANGE..RANGE).step_by(4) {
+            let tree = far.far_tree(x, z, 4);
+            // 远景树干压缩为两个偏移位，按取样端的规则还原世界列。
+            let mixed = (x.wrapping_mul(0x1f35_1f35) ^ z.wrapping_mul(0x5f35_6495)) >> 9;
+            let root =
+                mw_worldgen::trees::tree_at(&ctx, x + 1 + (mixed & 1), z + 1 + ((mixed >> 1) & 1));
+            assert_eq!(tree.is_some(), root.is_some(), "格点 {x},{z}");
+            if let (Some((shape, name)), Some(t)) = (tree, root) {
+                let column = far.canopy(x, z, 4).unwrap();
+                assert_eq!(column, (t.base_y + shape.rise, name));
+                let p = mw_world::BlockPos::new(t.x, t.base_y + 1, t.z);
+                let trunk = world.chunk(p.chunk()).get(p.local());
+                assert_eq!(
+                    trunk,
+                    ctx.palette
+                        .land
+                        .wood(t.species, (ctx.palette.log, ctx.palette.leaves))
+                        .0
+                );
+                trunks += 1;
+            }
+        }
+    }
+    assert!(trunks > 10);
+}
 
 #[test]
 fn cliffs_snow_and_estuary_refine_at_the_shore() {
