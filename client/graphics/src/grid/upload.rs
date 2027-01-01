@@ -192,8 +192,10 @@ impl VoxelGrid {
             }
         });
         let previous = self.uploads.slots.get(at);
+        let light_changed = material_changed;
+        let material_changed = refresh || previous[7] == 0;
         let already_loaded = self.held[at] == Some(chunk) && previous[6] == 0;
-        if refresh || !already_loaded || previous[7] == 0 {
+        if material_changed || !already_loaded {
             let (filled, mask, detail) = summary_with_lamps(cells);
             let mut loaded = record(chunk, filled, mask, false);
             // 低位仍标识就绪。只在近格的次低位记录需要补查的灯影细节。
@@ -202,7 +204,7 @@ impl VoxelGrid {
             }
             self.uploads.slots.update(at, loaded);
         }
-        if material_changed || !already_loaded || !shadow.lights_current {
+        if light_changed || !already_loaded || !shadow.lights_current {
             if let Some(old) = self.held[at].replace(chunk) {
                 self.lights.remove(old);
             }

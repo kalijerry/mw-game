@@ -125,7 +125,8 @@ impl VoxelRenderer {
         let control = style.map_or([0.; 4], super::LampStyle::control);
         if control != maps.control {
             maps.control = control;
-            self.queue.write_buffer(&maps.lamps, CONTROL, bytemuck::bytes_of(&control));
+            self.queue
+                .write_buffer(&maps.lamps, CONTROL, bytemuck::bytes_of(&control));
         }
         let turned = cube::projections();
         let mut block = Block {

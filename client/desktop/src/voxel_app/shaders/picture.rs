@@ -10,9 +10,6 @@ use mw_ui::settings::picture::{
 use mw_ui::settings::Settings;
 
 mod clouds;
-mod lamps;
-mod lut;
-use lut::sync_cube_lut;
 mod tape;
 
 fn item(item: QualityItem) -> caps::Item {
@@ -150,6 +147,10 @@ fn look_settings(l: &LookPrefs) -> lens::LookSettings {
     }
     .clamped()
 }
+
+mod lamps;
+mod lut;
+use lut::sync_cube_lut;
 
 /// 玩家单独改过的项套在 `tier` 的预设上。没改过，或档位由启动参数临时指定时为 `None`。
 fn request(settings: &Settings, tier: Tier, forced: bool) -> Option<caps::Request> {
