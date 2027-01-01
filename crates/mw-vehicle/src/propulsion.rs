@@ -114,7 +114,12 @@ pub(crate) struct Propulsors {
 }
 
 impl Propulsors {
-    pub(crate) fn read(grid: &Grid, center: Vector) -> Self {
+    pub(crate) fn read(
+        grid: &Grid,
+        center: Vector,
+        ballast: &mut crate::drive::ballast::Ballast,
+    ) -> Self {
+        let (mut tanks, mut pumps) = (Vec::new(), Vec::new());
         let mut p = Self {
             center,
             twin: !grid.iter().any(|(_, c)| c.part == Part::Wheel),
@@ -125,6 +130,8 @@ impl Propulsors {
             match cell.part {
                 Part::Engine => p.engines += 1,
                 Part::Motor => p.motors.push(c),
+                Part::Ballast => tanks.push(c),
+                Part::Pump => pumps.push(at),
                 Part::Burner => p.burners += 1,
                 Part::Gyro => p.gyros += 1,
                 Part::Propeller(d) => {
@@ -135,6 +142,7 @@ impl Propulsors {
                 _ => {}
             }
         }
+        ballast.refresh(tanks, pumps);
         p
     }
 
@@ -234,7 +242,7 @@ impl Propulsors {
             if medium_f <= 0.0 {
                 continue;
             }
-            let flow = f.velocity_at(p).dot(d);
+            let flow = (f.velocity_at(p) - f.water().orbital(p) * wet).dot(d);
             let level = if dir.y != 0.0 {
                 // 竖直桨按倾斜后的真实矢量施力，垂向分量自然乘以 cos(tilt)。
                 let available = (share * self.props.len() as f32 * medium_f).max(1e-6);

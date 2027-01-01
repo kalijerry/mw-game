@@ -24,18 +24,49 @@ impl World {
         let grav_vec = Vector::new(g[0] as f32, g[1] as f32, g[2] as f32);
         let c = self.crafts.get_mut(&id).expect("checked");
         let ctl = c.controls;
+        let waves = med.waves.at(med.time_ms);
         if self.bodies[c.body].is_sleeping() {
-            if ctl.idle() {
+            if ctl.idle()
+                && !c.ballast.active(&ctl)
+                && c.ballast.hatches.is_empty()
+                && !(waves.is_some() && c.hydro_status.displacement > 0.0)
+            {
                 return;
             }
             self.bodies[c.body].wake_up(true);
         }
-        let water =
+        let mut water =
             hydro_geom::water_footprint(c.bounds, &self.bodies[c.body], ground, grav_vec, c.reach);
+        if water.near && water.normal.y > 0.99999 {
+            water.waves = waves;
+        }
         let mut f = Frame::new(&self.bodies[c.body], water);
-        let (mut holds, rho_w) = (std::mem::take(&mut c.holds), med.water_density as f32);
-        let (deltas, fm) = flood::step_holds(&mut holds, &mut f, dt, tune.gravity, rho_w);
-        c.holds = holds;
+        let rho_w = med.water_density as f32;
+        // 装甲断缝可在未编辑格子的情况下合并隔舱。
+        if c.holds.len() != c.ballast.hold_count {
+            c.ballast.refresh_hatches(&c.grid, &c.holds);
+        }
+        let (deltas, fm) = flood::step_holds(
+            &mut c.holds,
+            &c.ballast.hatches,
+            &mut f,
+            dt,
+            tune.gravity,
+            rho_w,
+        );
+        if !c.ballast.tanks.is_empty() {
+            c.ballast.step(
+                &f,
+                &ctl,
+                crate::drive::ballast::Load {
+                    rho: rho_w,
+                    gravity: tune.gravity,
+                    dt,
+                    displacement: c.hydro_status.displacement,
+                    fixed_mass: c.grid.mass().map_or(0.0, |m| m.mass) + fm,
+                },
+            );
+        }
         if c.apply_flood_mass(deltas, fm, &mut self.bodies[c.body], &self.colliders) {
             f.sync_mass(&self.bodies[c.body]);
         }
@@ -43,8 +74,15 @@ impl World {
         c.heat = c.works.step_heat(c.heat, &f, w, full, &ctl, dt);
         c.hydro_status =
             hydro::apply_buoyancy(&mut f, &c.hydro_cells, &c.holds, c.heat, &med, grav_vec, fm);
-        hydro::apply_water_drag(&mut f, &c.faces, rho_w, dt, &tune);
-        aero_drag::apply(&mut f, &c.faces, med.air_density as f32, Vector::ZERO, dt);
+        for h in &c.ballast.hatches {
+            c.hydro_status.freeboard = c
+                .hydro_status
+                .freeboard
+                .min(-f.water().depth(f.out(h.port)));
+        }
+        let faces = c.faces.for_step(&f, &mut c.wave_faces);
+        hydro::apply_water_drag(&mut f, faces, rho_w, dt, &tune);
+        aero_drag::apply(&mut f, faces, med.air_density as f32, Vector::ZERO, dt);
         c.works.apply(
             &mut f,
             (&ctl, c.current),

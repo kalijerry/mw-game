@@ -171,6 +171,7 @@ impl MediumField for AtmosphereProfile {
             0.0
         };
         MediumSample {
+            waves: super::Waves::default(),
             time_ms,
             position: pos,
             air_density,

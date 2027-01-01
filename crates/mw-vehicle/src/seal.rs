@@ -5,9 +5,89 @@
 //! 仅 [`crate::Cell::watertight`] 为真的实心格挡水（翼面、舵面等非水密件不参与封水）。
 use crate::cell::{Cell3, DIRS};
 use crate::dense::Dense;
+use crate::drive::ballast::Ballast;
+use crate::flood::Hold;
 use crate::grid::{step, Grid};
+use crate::skin::center;
+use crate::{CraftId, Part, World};
+use rapier3d::prelude::Vector;
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
+
+/// 舱口只接通舷外和一个水舱，隔舱门不能从外界引水。
+pub(crate) struct Hatch {
+    pub cell: Cell3,
+    pub hold: usize,
+    pub port: Vector,
+}
+
+impl Hatch {
+    pub(crate) fn locate(grid: &Grid, holds: &[Hold], cell: Cell3) -> Option<Self> {
+        if grid.get(cell)?.part != Part::Hatch {
+            return None;
+        }
+        let room = |at| {
+            holds
+                .iter()
+                .position(|h| h.raw_cells.binary_search(&at).is_ok())
+        };
+        for d in DIRS {
+            let inside = step(cell, d);
+            let outside = step(cell, d.map(|v| -v));
+            let Some(hold) = room(inside) else { continue };
+            if !holds[hold].gas
+                && room(outside).is_none()
+                && !grid.get(outside).is_some_and(|c| c.solid && c.watertight)
+            {
+                return Some(Self {
+                    cell,
+                    hold,
+                    port: (center(cell) + center(outside)) * 0.5,
+                });
+            }
+        }
+        None
+    }
+}
+
+impl Ballast {
+    pub fn refresh_hatches(&mut self, grid: &Grid, holds: &[Hold]) {
+        self.hold_count = holds.len();
+        self.hatches.retain_mut(|h| {
+            let Some(now) = Hatch::locate(grid, holds, h.cell) else {
+                return false;
+            };
+            *h = now;
+            true
+        });
+        self.hatches.sort_unstable_by_key(|h| (h.hold, h.cell));
+    }
+}
+
+impl World {
+    /// 在不拆除舱壁的情况下开闭外舱口。无此载具、不是外舱口或未通向水舱时返回假。
+    pub fn set_hatch(&mut self, id: CraftId, cell: Cell3, open: bool) -> bool {
+        let Some(c) = self.crafts.get_mut(&id) else {
+            return false;
+        };
+        let Some(hatch) = Hatch::locate(&c.grid, &c.holds, cell) else {
+            return false;
+        };
+        if c.ballast.hold_count != c.holds.len() {
+            c.ballast.refresh_hatches(&c.grid, &c.holds);
+        }
+        let list = &mut c.ballast.hatches;
+        match list.binary_search_by_key(&(hatch.hold, cell), |h| (h.hold, h.cell)) {
+            Ok(i) if !open => {
+                list.remove(i);
+            }
+            Err(i) if open => list.insert(i, hatch),
+            _ => return true,
+        }
+        self.bodies[c.body].wake_up(true);
+        true
+    }
+}
 
 /// 一个独立水密舱室（开口敞舱或封闭气室）。
 #[derive(Clone, Debug, PartialEq)]

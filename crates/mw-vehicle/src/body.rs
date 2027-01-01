@@ -8,6 +8,8 @@ use std::collections::HashMap;
 
 /// 局地水面取样：按世界体素列懒查询并缓存各点水面高度，避免跨岸线时对整船套用均值水面。
 pub(crate) struct Water<'a> {
+    /// 本步共用的波数、频率和相位，未注入涌浪时直接用静水路径。
+    pub waves: Option<mw_physics::medium::WaveFrame>,
     /// 局地水面单位法向（指向水上，与当地重力相反）。
     pub normal: Vector,
     /// 是否接近水域（载具最低点可能触水或部分构件在水中）。
@@ -21,6 +23,7 @@ impl<'a> Water<'a> {
     /// 构造干燥无水状态。
     pub fn dry(normal: Vector) -> Self {
         Self {
+            waves: None,
             normal,
             near: false,
             ground: None,
@@ -38,6 +41,7 @@ impl<'a> Water<'a> {
         cache: HashMap<Cell3, Option<f32>>,
     ) -> Self {
         Self {
+            waves: None,
             normal,
             near,
             ground: near.then_some(ground),
@@ -68,7 +72,25 @@ impl<'a> Water<'a> {
         let Some(level) = self.level_at(p) else {
             return f32::NEG_INFINITY;
         };
-        (Vector::new(p.x, level, p.z) - p).dot(self.normal)
+        self.depth_at(p, level)
+    }
+
+    /// 水位在这里取波动值；相邻区域共享周期，岸线无水列不会凭空产生波浪。
+    pub fn depth_at(&self, p: Vector, level: f32) -> f32 {
+        let d = (level - p.y) * self.normal.y;
+        d + self.waves.as_ref().map_or(0.0, |w| {
+            w.sample([p.x.into(), 0.0, p.z.into()], 0.0).height as f32
+        })
+    }
+
+    pub fn orbital(&self, p: Vector) -> Vector {
+        if let Some(w) = &self.waves {
+            if let Some(level) = self.level_at(p) {
+                let sample = w.sample([p.x.into(), p.y.into(), p.z.into()], level.into());
+                return Vector::from(sample.velocity.map(|v| v as f32));
+            }
+        }
+        Vector::ZERO
     }
 }
 
