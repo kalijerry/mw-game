@@ -110,7 +110,7 @@ pub fn extract_hydro(ext: &[u8]) -> Result<Option<HydroNote>, String> {
 }
 
 fn find_hydro_span(ext: &[u8]) -> Result<Option<(usize, usize)>, String> {
-    let Some(pos) = ext.windows(HYDRO_TAG.len()).position(|w| w == HYDRO_TAG) else {
+    let Some(pos) = crate::note::extensions::position(ext, HYDRO_TAG) else {
         return Ok(None);
     };
     let len_start = pos + HYDRO_TAG.len();

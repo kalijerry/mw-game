@@ -50,7 +50,7 @@ impl Fleet {
     #[must_use]
     pub fn controls(&self, key: SpaceKey) -> Option<Controls> {
         match &self.berths.get(&key)?.state {
-            State::Live(id) => Some(self.physics.memory(*id)?.controls),
+            State::Live(id) => self.physics.controls(*id),
             State::Frozen(_, memory) => Some(memory.controls),
             State::Mirrored(_, spin) => Some(spin.controls),
         }
