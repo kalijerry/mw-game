@@ -6,6 +6,7 @@
 
 mod camera;
 mod cinema;
+mod clouds;
 mod lens;
 mod look;
 mod optics_lens;
@@ -15,6 +16,7 @@ pub mod sample;
 
 pub use camera::{CameraPrefs, ExposureMode, MeterMode};
 pub use cinema::PictureAxis;
+pub use clouds::CloudPrefs;
 pub use lens::{DepthMode, LensItem, LensPrefs, LensStyle, ShownLens};
 pub use look::{HdrMode, LookCustomPrefs, LookPrefs, LookPresetId};
 pub use optics_lens::{
@@ -36,6 +38,7 @@ pub struct PictureSnapshot {
     depth_blur: bool,
     lens: LensPrefs,
     camera: CameraPrefs,
+    clouds: CloudPrefs,
     optics: OpticalLensPrefs,
     look: LookPrefs,
 }
@@ -101,6 +104,7 @@ impl Settings {
             depth_blur: self.depth_blur,
             lens: self.lens.clone(),
             camera: self.camera.clone(),
+            clouds: self.clouds,
             optics: self.optics.clone(),
             look: self.look.clone(),
         }
@@ -116,6 +120,7 @@ impl Settings {
         self.depth_blur = saved.depth_blur;
         self.lens = saved.lens.clone();
         self.camera = saved.camera.clone();
+        self.clouds = saved.clouds;
         self.optics = saved.optics.clone();
         self.look = saved.look.clone();
         self.upscale.needs_smoothing = saved.tier.needs_smoothing();

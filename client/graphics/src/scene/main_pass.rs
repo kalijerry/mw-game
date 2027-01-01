@@ -78,7 +78,7 @@ impl Renderer {
             }
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_lamps(&s.device, encoder, eye, view, lamp, s.timer.as_ref());
-            v.fit_clouds(&s.device, images.render);
+            v.fit_clouds(&s.device, &s.queue, view, images.render);
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
             v.draw_clouds_early(encoder);

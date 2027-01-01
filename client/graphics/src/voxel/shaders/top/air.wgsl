@@ -166,7 +166,8 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     if physical() { glow = scatter_glow(glow, dir, 1., ray.open, gas_part(ray, g.eye_time.y)); }
     let grey = day.cloud.w;
     let jitter = air_jitter(cell);
-    var light = 0.;
+    let stained = cloud_grains.sampling.z > 0.5 && g.shadow.x > 0.5 && arrayLength(&stained_map) >= 4u;
+    var light = vec3(0.);
     var around = 0.;
     var shaded = 0.;
     var total = 1e-6;
@@ -189,7 +190,9 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         let skylit = air_open(q, there);
         let bare = air_unshaded(q);
         let seen = bare * max(cloud_gap(q), 0.14 * grey * under_clouds()) * smoothstep(0., 0.2, skylit);
-        light += share * seen;
+        let direct = share * seen;
+        if stained && direct > 0. { light += direct * stained_beam(q, thick); }
+        else { light += vec3(direct); }
         around += share * skylit * bare;
         shaded += share * skylit * (1. - bare);
         if grey > 0. && away > 30. {

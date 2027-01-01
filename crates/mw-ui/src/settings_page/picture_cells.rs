@@ -65,6 +65,7 @@ impl Sub {
             Self::Lens => LENS_CELLS,
             Self::Cinema => super::picture_cinema::CINEMA_CELLS,
             Self::Camera => super::picture_camera::CAMERA_CELLS,
+            Self::Clouds => super::picture_clouds::CLOUDS_CELLS,
             Self::Look => super::picture_look::LOOK_CELLS,
             Self::Optics => super::picture_optics::OPTICS_CELLS,
         }
@@ -107,6 +108,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Open(Sub::Lens) => "open_lens",
         Pic::Open(Sub::Cinema) => "open_cinema",
         Pic::Open(Sub::Camera) => "open_camera",
+        Pic::Open(Sub::Clouds) => "open_clouds",
         Pic::Open(Sub::Look) => "open_look",
         Pic::Open(Sub::Optics) => "open_optics",
         Pic::Back => "back",
@@ -116,6 +118,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
         Pic::Reset(Group::Light) => "reset_light",
         Pic::Reset(Group::Lens) => "reset_lens",
         Pic::Reset(Group::Camera) => "reset_camera",
+        Pic::Reset(Group::Clouds) => "reset_clouds",
         Pic::Reset(Group::Look) => "reset_look",
         Pic::Reset(Group::Optics) => "reset_optics",
         Pic::Item(i) => match i {
@@ -149,6 +152,7 @@ pub(super) fn name(pic: Pic) -> &'static str {
                 LensItem::PointSpread => "point_spread",
             },
             Knob::Camera(c) => super::picture_camera::name(c),
+            Knob::Clouds(l) => super::picture_clouds::name(l),
             Knob::Look(l) => super::picture_look::name(l),
             Knob::OpticsLens(k) => super::picture_optics::name(k),
         },

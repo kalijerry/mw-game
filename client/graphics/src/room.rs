@@ -49,7 +49,9 @@ fn lite_fixed(tier: Tier) -> u64 {
 /// 这一档每个窗口像素占的字节。
 fn per_pixel(tier: Tier) -> u64 {
     match tier {
-        Tier::High | Tier::Top | Tier::Cinema => PER_PIXEL,
+        // 影视棋盘全尺寸的云图和运动图共 12 字节，原来半尺寸已计 3 字节。
+        Tier::Cinema => PER_PIXEL + 9,
+        Tier::High | Tier::Top => PER_PIXEL,
         // 标准档的水面另复制一份场景颜色。
         Tier::Medium => LITE_PER_PIXEL + texel(WIDE),
         Tier::Baseline | Tier::Low => LITE_PER_PIXEL,

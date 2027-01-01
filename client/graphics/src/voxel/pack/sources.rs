@@ -67,6 +67,7 @@ macro_rules! layered_with {
             "../shaders/top/sky.wgsl",
             "../shaders/top/clouds.wgsl",
             "../shaders/top/clouds_high.wgsl",
+            "../shaders/top/clouds_styles.wgsl",
             "../shaders/top/clouds_weather.wgsl",
             "../shaders/top/clouds_mid.wgsl",
             "../shaders/top/shade.wgsl",
@@ -122,6 +123,7 @@ macro_rules! layered_with {
             "../shaders/top/air_physical.wgsl",
             "../shaders/top/air_beams.wgsl",
             "../shaders/top/air_clouds.wgsl",
+            "../shaders/top/air_stained_beams.wgsl",
             "../shaders/top/water_caustic.wgsl",
             "../shaders/top/water_sunk.wgsl"
         )

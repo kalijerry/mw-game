@@ -9,6 +9,8 @@ use mw_ui::settings::picture::{
 };
 use mw_ui::settings::Settings;
 
+mod clouds;
+
 fn item(item: QualityItem) -> caps::Item {
     use caps::Item as To;
     use QualityItem as From;
@@ -232,6 +234,7 @@ pub(super) fn sync(gpu: &mut Renderer, settings: &Settings, forced: bool) -> Res
     let (tier, film) = voxels.unwrap_or((Tier::Baseline, false));
     stage(gpu, settings, tier, forced);
     sync_cube_lut(gpu, &settings.look.lut_path);
+    clouds::sync(gpu, settings.clouds);
     gpu.set_lens_settings(lens_settings(
         &settings.shown_lens(),
         &settings.camera,

@@ -88,6 +88,7 @@ mod swap;
 pub mod textures;
 mod water;
 
+pub use clouds::WeatherClouds;
 pub(crate) use pipelines::origin_layout;
 pub use spaces::ShadowPace;
 pub use stats::VoxelStats;
