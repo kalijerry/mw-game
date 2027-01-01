@@ -107,13 +107,23 @@ impl crate::voxel::VoxelRenderer {
     /// 每帧告诉渲染器世界已经过了多少秒，云从那一刻接着飘；`fresh` 表示刚进世界。见 [`Clock`]。
     pub fn set_cloud_clock(&mut self, world: f64, fresh: bool) {
         self.cloud_clock.set(world, fresh);
+        if fresh {
+            self.forget_cloud_history();
+        }
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Parameters {
+    lines: [[Line; 2]; COUNT],
+    style: [[f32; 4]; 2],
 }
 
 pub(super) struct Grains(Buffer);
 
 impl Grains {
-    pub const BYTES: u64 = (COUNT * size_of::<[Line; 2]>()) as u64;
+    pub const BYTES: u64 = size_of::<Parameters>() as u64;
 
     pub fn new(device: &Device) -> Self {
         Self(device.create_buffer(&BufferDescriptor {
@@ -125,8 +135,12 @@ impl Grains {
     }
 
     /// `origin` 是渲染原点，单位 4096 格。
-    pub fn write(&self, queue: &Queue, origin: [i64; 2], seconds: f64) {
-        queue.write_buffer(&self.0, 0, bytemuck::cast_slice(&lines(origin, seconds)));
+    pub fn write(&self, queue: &Queue, origin: [i64; 2], seconds: f64, style: [[f32; 4]; 2]) {
+        let data = Parameters {
+            lines: lines(origin, seconds),
+            style,
+        };
+        queue.write_buffer(&self.0, 0, bytemuck::bytes_of(&data));
     }
 
     pub fn binding(&self) -> BindingResource<'_> {

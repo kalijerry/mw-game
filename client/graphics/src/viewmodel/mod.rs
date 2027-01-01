@@ -128,6 +128,9 @@ impl Renderer {
         };
         let mut uniform = uniform;
         uniform.light[3] = mode;
+        for (axis, strength) in uniform.axes.iter_mut().zip(voxels.hand_materials()) {
+            axis[3] = strength;
+        }
         let s = &self.screen;
         let exposure = self.stage.post.as_ref().map(|p| p.exposure());
         let (globals, day) = voxels.light_buffers();

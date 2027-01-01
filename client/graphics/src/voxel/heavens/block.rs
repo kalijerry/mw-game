@@ -1,14 +1,11 @@
 //! 着色器读的天光数据块。
+use super::super::sky_astro::{Astronomy, Disc};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_scene::voxel::daylight::{AirModel, Daylight};
 use mw_scene::voxel::environment::EnvironmentPack;
 use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
-
-/// 日月看上去的角半径，弧度。比真实的大几倍，方块世界的视野里才像样。
-const SUN_RADIUS: f32 = 0.013;
-const MOON_RADIUS: f32 = 0.018;
 
 /// 布局与 `shaders/top/daylight.wgsl` 的 `Daylight` 一致。
 #[repr(C)]
@@ -44,7 +41,15 @@ fn tint_linear(base: Vec3, display_rgb: Option<[f32; 3]>) -> Vec3 {
 
 impl Block {
     /// `layered` 打开分层的新云。
-    pub fn new(day: &Daylight, sky: &SkyState, env: &EnvironmentPack, layered: bool) -> Self {
+    pub fn new(
+        day: &Daylight,
+        sky: &SkyState,
+        env: &EnvironmentPack,
+        layered: bool,
+        astro: Option<Astronomy>,
+        gain: f32,
+    ) -> Self {
+        let [sun_radius, moon_radius] = astro.map_or(Disc::Round, |s| s.disc).radii();
         let mist = Mist::of_air(sky, day.model);
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
@@ -69,10 +74,18 @@ impl Block {
             .map_or(Daylight::night(), |c| {
                 Vec3::new(c[0] * c[0], c[1] * c[1], c[2] * c[2])
             });
+        let mut coefficients = day.sky.map(|c| with(c, 0.));
+        // 球谐逐项只读 rgb。复用 w 存星空参数，避免增加绑定和每帧上传量。
+        if let Some(s) = astro {
+            coefficients[0][3] = f32::from(s.stars.min(200)) / 100.;
+            coefficients[1][3] = f32::from(s.twinkle.min(100)) / 100.;
+            coefficients[2][3] = f32::from(s.galaxy.min(200)) / 100.;
+            coefficients[3][3] = gain;
+        }
         Self {
-            sun: with(day.sun.body.dir, SUN_RADIUS),
+            sun: with(day.sun.body.dir, sun_radius),
             sun_light: with(sun_light, led_by_sun),
-            moon: with(day.moon.body.dir, MOON_RADIUS),
+            moon: with(day.moon.body.dir, moon_radius),
             moon_light: with(moon_light, dark),
             main_light: with(mist.gilded(main_base), day.strength()),
             cloud: with(day.cloud, day.overcast),
@@ -86,12 +99,12 @@ impl Block {
                 f32::from(day.by_sun),
             ],
             blush: with(day.blush, sky.mood.moon),
-            sky: day.sky.map(|c| with(c, 0.)),
+            sky: coefficients,
             air: [
                 f32::from(day.model == AirModel::Physical),
                 f32::from(layered),
                 day.dust,
-                0.,
+                astro.map_or(0., |s| s.disc.flag()),
             ],
             air_many: with(day.many, 0.),
         }

@@ -68,7 +68,8 @@ fn map_uv(uv: vec2<f32>, ca_sign: f32) -> vec3<f32> {
 
 fn sample_channel(uv: vec2<f32>, ch: i32, ca_sign: f32) -> f32 {
     let m = map_uv(uv, ca_sign);
-    if m.z < 0.5 { return 0.; }
+    // 普通镜头在边缘沿用采样器的钳位，避免某一色道越界时冒出彩线。
+    if params.fisheye_kind > 0.5 && m.z < 0.5 { return 0.; }
     let c = textureSampleLevel(src, samp, m.xy, 0.);
     if ch == 0 { return c.r; }
     if ch == 1 { return c.g; }
@@ -77,7 +78,8 @@ fn sample_channel(uv: vec2<f32>, ch: i32, ca_sign: f32) -> f32 {
 
 fn sample_warped(uv: vec2<f32>) -> vec3<f32> {
     let mg = map_uv(uv, 0.);
-    if mg.z < 0.5 { return vec3(0.); }
+    // 波浪畸变的最大倍率可能落在边中间，只有鱼眼投影需要裁黑。
+    if params.fisheye_kind > 0.5 && mg.z < 0.5 { return vec3(0.); }
     var col = textureSampleLevel(src, samp, mg.xy, 0.).rgb;
     if params.lateral_ca > 1e-5 {
         col.r = sample_channel(uv, 0, 1.);

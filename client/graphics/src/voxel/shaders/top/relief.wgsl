@@ -126,7 +126,7 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
     var landed = false;
     var above = 0.; // 上一格的底有多深
     var rise = 0.;
-    for (var k = 0; k < RELIEF_STEPS; k++) {
+    for (var k = 0; k < select(RELIEF_STEPS, RELIEF_STEPS * 2, g.physical.w > 0. && shrink > 0.75); k++) {
         let floor_at = hollow(cell, tile, side, level) * shrink;
         // 进来时已经低于这格的表面，就是撞上了它的侧壁。
         if z > floor_at + 1e-5 { landed = true; rise = above - floor_at; break; }
@@ -163,7 +163,7 @@ fn relief_sun(base: Relief, l: vec3<f32>, tile: u32, shrink: f32) -> f32 {
     let pace = 1. / max(abs(go), vec2(1e-5));
     let corner = 1e-4 * min(pace.x, pace.y);
     var next = (select(start - floor(start), floor(start) + 1. - start, go >= vec2(0.))) * pace;
-    for (var k = 0; k < RELIEF_SUN_STEPS; k++) {
+    for (var k = 0; k < select(RELIEF_SUN_STEPS, RELIEF_SUN_STEPS * 2, g.physical.w > 0. && shrink > 0.75); k++) {
         let risen = min(next.x, next.y);
         let z = base.deep - risen;
         if z <= 0. { return 1.; }

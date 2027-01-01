@@ -10,6 +10,7 @@ use wgpu::*;
 mod detail;
 pub use detail::Detail;
 mod group;
+mod pupil;
 use group::layout;
 use group::pass;
 use group::sheet;
@@ -32,6 +33,7 @@ struct Sheets {
 
 pub struct Blur {
     detail: Detail,
+    pupil: Option<pupil::Key>,
     layout: BindGroupLayout,
     sampler: Sampler,
     values: Buffer,
@@ -104,6 +106,7 @@ impl Blur {
         };
         Self {
             detail,
+            pupil: None,
             sampler: device.create_sampler(&SamplerDescriptor {
                 mag_filter: FilterMode::Linear,
                 min_filter: FilterMode::Linear,
@@ -111,7 +114,7 @@ impl Blur {
             }),
             values: device.create_buffer(&BufferDescriptor {
                 label: Some("depth blur"),
-                size: 48,
+                size: pupil::UNIFORM_SIZE,
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
@@ -161,13 +164,13 @@ impl Blur {
             APERTURE * shot.open[0] * shot.amount,
             WIDEST * shot.amount,
             adapt,
-            self.detail.samples.max(1) as f32,
+            self.detail.samples.clamp(1, Detail::BEST.samples) as f32,
             1. / half[1] as f32,
             width / height,
             APERTURE * shot.open[1] * shot.amount,
             1. / shot.closest.max(NEAR),
             shot.focus.map_or(-1., |d| 1. / d.max(NEAR)),
-            0.,
+            f32::from(self.pupil.is_some()),
         ];
         queue.write_buffer(&self.values, 0, bytemuck::cast_slice(&values));
         if self.sheets.as_ref().is_none_or(|s| s.size != shot.size) {

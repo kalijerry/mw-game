@@ -18,7 +18,8 @@ fn fn_body<'a>(src: &'a str, header: &str) -> &'a str {
         .find(header)
         .unwrap_or_else(|| panic!("missing {header}"));
     let rest = &src[start..];
-    let end = rest.find("\n}\n").unwrap_or(rest.len());
+    // 只认顶层右括号，括号后可以是 LF、CRLF 或文件末尾。
+    let end = rest.find("\n}").expect("shader function should end");
     &rest[..end]
 }
 
@@ -56,12 +57,34 @@ fn shaders_keep_two_paths_fallbacks_and_budgets() {
     );
     assert!(fn_body(RELIEF_WGSL, "fn sink(").contains("-vec2<f32>(turn)"));
     assert!(fn_body(RELIEF_WGSL, "fn relief_sun(").contains("next <= next.yx + corner"));
-    for tier in [Tier::Low, Tier::Medium, Tier::High, Tier::Top] {
+    for tier in [Tier::Low, Tier::Medium, Tier::High, Tier::Top, Tier::Cinema] {
         let src = ShaderPack::builtin_for(tier).compiled(true);
         let module = wgsl::parse_str(&src).expect("parse wgsl");
         Validator::new(ValidationFlags::all(), Capabilities::all())
             .validate(&module)
             .expect("validate wgsl");
+    }
+}
+
+#[test]
+fn cinema_increases_only_the_near_grazing_budget() {
+    let src = ShaderPack::builtin_for(Tier::Cinema).compiled(true);
+    assert_eq!(wgsl_const(&src, "SMOOTH_STEPS"), 72.);
+    assert_eq!(wgsl_const(&src, "SMOOTH_SUN_STEPS"), 12.);
+    let lf = src.replace("\r\n", "\n");
+    for text in [&lf, &lf.replace('\n', "\r\n")] {
+        let eye = fn_body(text, "fn sink_smooth(");
+        let sun = fn_body(text, "fn relief_sun_smooth(");
+        // 增加近处掠射角下的迭代上限，不在循环里多读高度图。
+        assert_eq!(eye.matches("hollow_smooth(").count(), 2);
+        assert_eq!(sun.matches("hollow_smooth(").count(), 1);
+        for body in [eye, sun] {
+            assert!(body.contains("g.physical.w * smoothstep(0.5, 1., shrink)"));
+            assert!(body.contains(", lean)"));
+        }
+        assert!(eye.contains("SMOOTH_STEPS * (1. + boost)"));
+        assert!(eye.contains("6., budget)"));
+        assert!(sun.contains("k <= budget;"));
     }
 }
 

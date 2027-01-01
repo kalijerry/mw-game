@@ -4,7 +4,7 @@
 //! 传播速度按深水重力波加表面张力算。取图时看不清的短波不能丢：它们的坡度方差记在
 //! [`Table::lost`]，着色器并进反光的粗糙度，远处的月光路由此拉成长条。
 use super::starts::starts;
-use crate::origin::Origin;
+use crate::voxel::VoxelRenderer;
 use std::f32::consts::TAU;
 use wgpu::*;
 
@@ -33,12 +33,17 @@ struct Table {
     frames: [[f32; 4]; LAYERS],
     /// 每一级缩小图里各张图丢掉的坡度方差，单个方向上的。
     lost: [[f32; LAYERS]; MIPS as usize],
-    /// 渲染原点落在每张图的哪里，见 [`super::starts`]。
+    frame: WaveFrame,
+}
+
+/// 一次写完连续的动态区，波谱和方差不动。
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct WaveFrame {
     starts: [[f32; 4]; LAYERS],
-    /// 液体的贴图层，见 `water::Liquids`。
     liquids: [u32; 4],
-    /// 第一个数：视野里透明的面只有冰时为 1，冰底下的水面可以画得省一些。
-    iced: [u32; 4],
+    flags: [u32; 4],
+    profiles: [[f32; 8]; 3],
 }
 
 /// 一列波。
@@ -111,9 +116,12 @@ fn table(waves: &[Vec<Wave>]) -> Table {
     Table {
         frames: std::array::from_fn(|i| [TURNS[i].cos(), TURNS[i].sin(), 1. / SPANS[i], SPANS[i]]),
         lost: std::array::from_fn(|mip| std::array::from_fn(|layer| lost(mip, layer))),
-        starts: [[0.; 4]; LAYERS],
-        liquids: [u32::MAX; 4],
-        iced: [0; 4],
+        frame: WaveFrame {
+            starts: [[0.; 4]; LAYERS],
+            liquids: [u32::MAX; 4],
+            flags: [0; 4],
+            profiles: [[1.; 8]; 3],
+        },
     }
 }
 
@@ -227,19 +235,23 @@ impl Waves {
     }
 
     /// 渲染原点和液体贴图层，每帧都要写。
-    pub fn aim(&self, queue: &Queue, origin: Origin, liquids: [u32; 4], iced: bool) {
-        let write = |at: usize, data: &[u8]| queue.write_buffer(&self.table, at as u64, data);
-        write(
-            std::mem::offset_of!(Table, liquids),
-            bytemuck::cast_slice(&liquids),
-        );
-        write(
-            std::mem::offset_of!(Table, iced),
-            bytemuck::bytes_of(&u32::from(iced)),
-        );
-        write(
-            std::mem::offset_of!(Table, starts),
-            bytemuck::bytes_of(&starts(origin)),
+    pub fn aim(&self, v: &VoxelRenderer, iced: bool) {
+        let profiles = v.water.profiles;
+        let frame = WaveFrame {
+            starts: starts(v.origin),
+            liquids: v.water.liquids.0,
+            flags: [
+                iced.into(),
+                v.cinematic_water().into(),
+                profiles.parallax.into(),
+                0,
+            ],
+            profiles: profiles.values,
+        };
+        v.queue.write_buffer(
+            &self.table,
+            std::mem::offset_of!(Table, frame) as u64,
+            bytemuck::bytes_of(&frame),
         );
     }
 
