@@ -207,7 +207,7 @@ def _camera(position, target):
     return x, y, z, round(degrees(atan2(dx, -dz)), 2), round(degrees(atan2(dy, hypot(dx, dz))), 2)
 
 
-def _street(world, center, axis, along, level):
+def _street(world, center, axis, along, level, aim_along=None):
     place = _project(center, axis, along, 0)
     area = [(x, z) for x in range(place[0] - 4, place[0] + 5) for z in range(place[1] - 4, place[1] + 5)
             if (x, z) in world.surface and world.roads.get((x, z)) != "water"
@@ -215,7 +215,7 @@ def _street(world, center, axis, along, level):
     if not area:
         raise ValueError("水街拱门外没有可拍摄的地面机位")
     x, z = min(area, key=lambda p: (hypot(p[0] - place[0], p[1] - place[1]), p))
-    aim = _project(center, axis, -along * 0.25, 0)
+    aim = _project(center, axis, -along * 0.25 if aim_along is None else aim_along, 0)
     return _camera((x + 0.5, world.ground(x, z) + 2.55, z + 0.5), (aim[0], level + 5, aim[1]))
 
 
@@ -231,10 +231,13 @@ def polish(world, doors, data):
     seats = _plaza(world, center, axis, path, protected)
     if not arch or not deck or not lights:
         raise ValueError("水街拱门或桥面未找到可精修的实体")
+    aerial_x, aerial_z = _project(center, axis, 47, 13)
+    mouth_x, mouth_z = _project(center, axis, 21, 2)
     return {
         "street": _street(world, center, axis, -32, level),
-        "night": _street(world, center, axis, 31, level),
-        "above": _camera((72, level + 66, -24), (center[0], level + 13, center[1] + 6)),
+        "night": _street(world, center, axis, 38, level, aim_along=13),
+        "above": _camera((aerial_x + 0.5, level + 41, aerial_z + 0.5),
+                         (mouth_x + 0.5, level + 12, mouth_z + 0.5)),
         "report": {"arch_voxels": arch, "deck_columns": deck, "arch_lights": lights,
                    "paved_columns": len(path), "plaza_seats": seats},
     }
