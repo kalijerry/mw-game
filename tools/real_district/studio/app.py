@@ -9,6 +9,7 @@ from tkinter import messagebox
 from PIL import Image
 
 from . import screen, settings, workflow
+from .activity import Activity
 
 
 class Studio:
@@ -20,6 +21,9 @@ class Studio:
         self.names = [v[0] for v in self.sites.values()] + ['＋  自定义经纬度']
         self.queue = Queue()
         self.busy = False
+        self.activity = None
+        self.display = None
+        self.timing_text = ''
         self.photo = None
         self.map_key = self.map_preview = None
         self.frame = None
@@ -42,6 +46,7 @@ class Studio:
             field.delete(0,'end')
             field.insert(0,value)
         self.stats.config(text='本地制作  ·  高画质离屏  ·  不占用游戏窗口')
+        self.show_timing('')
         self.status('可使用原有精修，或在地图上重新框选' if self.slug else '点击地图选区或填写坐标。新地区需要下载图块。',0)
         self.controls()
         self.redraw()
@@ -84,35 +89,62 @@ class Studio:
         from .heights import edit
         edit(self)
 
-    def status(self, text, value):
-        self.state.config(text=text)
+    def status(self, text, value, *, failed=False):
+        display = text, value, self.busy, failed
+        if display == self.display:
+            return
+        self.display = display
+        self.state.config(text=text, fg=screen.ERROR if failed else screen.TEAL)
+        self.percent.config(text='失败' if failed else f'{int(value)}%' if self.busy or value else '',
+                            fg=screen.ERROR if failed else screen.TEAL)
         self.progress['value'] = value
 
-    def work(self, task, done):
+    def show_timing(self, text):
+        if text != self.timing_text:
+            self.timing.config(text=text)
+            self.timing_text = text
+
+    def work(self, task, done, text, percent):
         if self.busy:
             return
+        activity = Activity(text, percent)
+        self.activity = activity, done
         self.busy = True
         self.controls()
+        self.status(text, percent)
+        self.show_timing(activity.timing(activity.snapshot()[0], True))
+        try:
+            Thread(target=activity.run, args=(task,), daemon=True).start()
+        except RuntimeError as exc:
+            self.error(str(exc))
 
-        def run():
-            def update(text, percent):
-                self.queue.put((self.status, (text,percent)))
-            try:
-                result = task(update)
-                self.queue.put((self.complete, (done,result)))
-            except Exception as exc:
-                self.queue.put((self.error, (str(exc),)))
-        Thread(target=run, daemon=True).start()
+    def poll_activity(self):
+        if self.activity is None:
+            return
+        activity, done = self.activity
+        progress, result = activity.snapshot()
+        self.show_timing(activity.timing(progress, result is None))
+        if result is None:
+            if progress.percent < 100:
+                self.status(progress.text, progress.percent)
+            return
+        self.activity = None
+        if result.error is not None:
+            self.error(result.error)
+        else:
+            self.complete(done, result.value)
 
     def poll(self):
         try:
+            try:
+                self.poll_activity()
+            except Exception as exc:
+                self.error(str(exc) or type(exc).__name__)
             while True:
                 callback, args = self.queue.get_nowait()
                 callback(*args)
         except Empty:
             pass
-        except Exception as exc:
-            self.error(str(exc))
         finally:
             self.root.after(100,self.poll)
 
@@ -123,7 +155,8 @@ class Studio:
 
     def error(self, text):
         self.busy = False
-        self.status('未交付  ·  修正问题后可以重试',0)
+        self.activity = None
+        self.status('任务失败，可修正后重试', 0, failed=True)
         self.controls()
         messagebox.showerror('街区工坊',text,parent=self.root)
 
@@ -131,6 +164,7 @@ class Studio:
         if self.review:
             self.select()
             return
+        self.show_timing('')
         try:
             project = settings.project(self.config,self.slug,self.network.get(),[p.get() for p in self.params])
             project = replace(project,extent=self.extent)
@@ -138,17 +172,18 @@ class Studio:
         except ValueError as exc:
             self.error(str(exc))
             return
-        self.work(lambda update: workflow.generate(project,update), self.ready)
+        self.work(lambda update: workflow.generate(project,update), self.ready, '准备生成街区', 0)
 
     def ready(self, review):
         self.paths = review.images()
         audit, heights = workflow.gate(review.data)
         walk = audit['walk']
+        self.show(0)
         self.stats.config(text=f'原生实走通过  ·  {walk["ticks"]} 次移动更新  ·  {audit["clear_entries"]} 处入口净空\n'
                           f'建筑轮廓 {heights["footprints"]}    图层或文档 {heights["source"]}    '
                           f'实测 {heights["measured"]}    估算 {heights["estimated"]}    预留 {heights["reserved"]}')
         self.review = review
-        self.show(0)
+        self.status('等待逐图复核', 90)
 
     def show(self, i):
         self.index = i
@@ -195,15 +230,18 @@ class Studio:
         self.status(f'已确认 {sum(self.checks)} / 3  ·  请核对地标、遮挡和夜间亮度',90)
 
     def deliver(self):
+        self.show_timing('')
         try:
             target = settings.path(self.config['save']) if self.autosave.get() else None
         except ValueError as exc:
             self.error(str(exc))
             return
-        self.work(lambda update:workflow.finish(self.review,self.checks,target,update),self.published)
+        self.work(lambda update:workflow.finish(self.review,self.checks,target,update),
+                  self.published, '准备交付街区', 90)
 
     def published(self, path):
         self.output = path
+        self.status('交付完成', 100)
         message = ('在游戏单人世界列表中选择此世界，必要时重新打开列表。'
                    if self.autosave.get() else '已生成独立试玩包。')
         messagebox.showinfo('交付完成',f'{message}\n\n{path}',parent=self.root)
@@ -213,6 +251,6 @@ class Studio:
 
     def close(self):
         if self.busy:
-            messagebox.showinfo('正在制作','请等待当前工作结束，以免中断存档写入。',parent=self.root)
+            self.root.iconify()
             return
         self.root.destroy()

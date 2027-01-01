@@ -4,6 +4,7 @@ from tkinter import font, ttk
 from PIL import Image, ImageTk, ImageOps
 
 BG, INK, MUTED, TEAL = '#f1f4f3', '#17342e', '#526b65', '#006e56'
+ERROR = '#9c3c2f'
 FONT = ''
 TITLES = ('日间街面','鸟瞰','夜景')
 
@@ -86,10 +87,19 @@ def layout(app):
     app.title.pack(fill='x',pady=(0,9))
     status = tk.Frame(right,bg=BG)
     status.pack(side='bottom',fill='x')
-    app.progress = ttk.Progressbar(status,maximum=100)
-    app.progress.pack(fill='x',side='bottom',pady=(9,0))
-    app.state = label(status,color=TEAL,bold=True,wraplength=550,justify='left')
-    app.state.pack(fill='x',side='bottom')
+    activity = tk.Frame(status,bg='#e3eee9',padx=12,pady=8)
+    activity.pack(side='bottom',fill='x')
+    headline = tk.Frame(activity,bg=activity.cget('bg'))
+    headline.pack(fill='x')
+    app.percent = label(headline,size=11,color=TEAL,bold=True)
+    app.percent.pack(side='right',padx=(10,0))
+    app.state = label(headline,color=TEAL,bold=True,wraplength=550,justify='left')
+    app.state.pack(side='left',fill='x',expand=True)
+    headline.bind('<Configure>',lambda event: app.state.config(wraplength=max(120,event.width-64)))
+    app.progress = ttk.Progressbar(activity,maximum=100,mode='determinate')
+    app.progress.pack(fill='x',pady=(5,3))
+    app.timing = label(activity,size=9,color=MUTED)
+    app.timing.pack(fill='x')
     app.stats = label(status,color=MUTED,wraplength=540,justify='left')
     app.stats.pack(fill='x',side='bottom',pady=(6,8))
     controls = tk.Frame(status,bg=BG)
