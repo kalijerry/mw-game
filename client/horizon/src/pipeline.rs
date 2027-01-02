@@ -71,7 +71,11 @@ pub fn source(samples: u32, early: bool) -> String {
          fn depth_at(p: vec2<i32>) -> f32 {{ return textureLoad(depth, p, 0); }}\n\
          fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}\n{}\n{}",
         mw_graphics::effect::WATER_BODY,
-        include_str!("cell.wgsl"),
+        concat!(
+            include_str!("surface.wgsl"),
+            "\n",
+            include_str!("cell.wgsl")
+        ),
         shader
     ) + "\n"
         + include_str!("rings.wgsl")

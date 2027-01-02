@@ -30,7 +30,7 @@ fn landscape(x: i64, z: i64) -> Cell {
             rise: 9,
             thick: 4,
             pointed: x > z,
-            nudge: [true, false],
+            nudge: [3, 0],
             color: [x as u8, 90, 40],
         }),
     }

@@ -1,14 +1,13 @@
 //! 后台生成完整高度场，旧请求失效时中止取样。
 use super::*;
 
-/// 远景里的一棵树。树干偏在哪边由位置定，免得一排排对齐。
-fn shape(tree: Canopy, color: [u8; 3], [x, z]: [Coord; 2]) -> Tree {
-    let mixed = (x.wrapping_mul(0x1f35_1f35) ^ z.wrapping_mul(0x5f35_6495)) >> 9;
+/// 保持生成器给出的根列，不再从远景格的原点猜测偏移。
+fn shape(tree: Canopy, color: [u8; 3], offset: [Coord; 2]) -> Tree {
     Tree {
         rise: tree.rise.clamp(1, 63) as u8,
         thick: tree.thick.clamp(1, 15) as u8,
         pointed: tree.pointed,
-        nudge: [mixed & 1 == 1, mixed & 2 == 2],
+        nudge: offset.map(|d| d as u8),
         color,
     }
 }
@@ -77,10 +76,10 @@ pub(super) fn worker(
                     }
                     let size = Coord::from(CELL);
                     let tree = (!hamlets.touches(x, z, size))
-                        .then(|| terrain.far_tree(x, z, size))
+                        .then(|| terrain.rooted_tree(x, z, size))
                         .flatten()
                         // 树叶贴图镂空，远看比平均色暗一些。
-                        .map(|(tree, leaves)| shape(tree, paint(leaves, 92), [x, z]));
+                        .map(|(offset, tree, leaves)| shape(tree, paint(leaves, 92), offset));
                     let (y, name) = terrain.column(x, z);
                     let water = name.ends_with("water").then(|| {
                         let (bed, name, tone) = terrain.under_water(x, z);

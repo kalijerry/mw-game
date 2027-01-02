@@ -86,8 +86,15 @@ impl HamletLandmarks {
         drawn: impl Fn(ChunkPos) -> bool,
     ) -> LandmarkUpdate {
         let Some(seed) = seed else {
-            return LandmarkUpdate::default();
+            let gone = self.withdraw();
+            *self = Self::default();
+            return LandmarkUpdate {
+                gone,
+                draws: Vec::new(),
+            };
         };
+        let previous = self.last_key;
+        let first = self.landmarks.is_none();
         let radius = (sight as i64).clamp(MIN_QUERY_RADIUS, MAX_QUERY_RADIUS);
         let center = [eye.x.floor() as i64, eye.z.floor() as i64];
         self.refresh(seed, center, radius);
@@ -107,12 +114,17 @@ impl HamletLandmarks {
         let Some(all) = &mut self.landmarks else {
             return LandmarkUpdate::default();
         };
-        let wanted: Vec<Name> = self.sites.keys().copied().collect();
-        let sites = &self.sites;
-        all.follow(&wanted, |name| {
-            let site = sites.get(name).copied();
-            move |registry: &Registry| site.map_or_else(Cells::new, |s| hamlet_cells(&s, registry))
-        });
+        // 在同一选址窗口内只处理网格交接，不必每帧重建站点清单。
+        if first || previous != self.last_key {
+            let wanted: Vec<Name> = self.sites.keys().copied().collect();
+            let sites = &self.sites;
+            all.follow(&wanted, |name| {
+                let site = sites.get(name).copied();
+                move |registry: &Registry| {
+                    site.map_or_else(Cells::new, |s| hamlet_cells(&s, registry))
+                }
+            });
+        }
         LandmarkUpdate {
             gone: all.take_gone(),
             draws: all.frame(eye, sight, drawn),

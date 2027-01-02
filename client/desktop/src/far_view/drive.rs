@@ -41,6 +41,9 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
         let radius = game.view_distance();
         // 本帧已提交区块按交点遮挡。半径不再替代提交状态。
         inbox.near = 0.;
+        if let Some(surface) = &mut state.surface {
+            surface.update(at, wait, high || state.motion.fast, &mut inbox);
+        }
         inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         let was = state.extended;
         if high {

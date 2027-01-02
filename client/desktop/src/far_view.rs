@@ -54,6 +54,7 @@ mod aerial_tests;
 mod drive;
 mod outer;
 mod stream;
+mod surface;
 mod tiles;
 pub(crate) use drive::prepare;
 use drive::{fog_range, frame, wait};
@@ -67,6 +68,7 @@ struct State {
     feed: Feed,
     flight: Option<aerial::Flight>,
     outer: Option<outer::Outer>,
+    surface: Option<surface::Worker>,
     motion: drive::Motion,
     extended: bool,
     ask: Requests,
@@ -138,6 +140,10 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     let (colors, color_identity) = colors(game);
     let skyline = game.city_horizon().map(ToOwned::to_owned);
     let colors = Arc::new(colors);
+    let surface = skyline
+        .is_none()
+        .then(|| surface::Worker::new(terrain.clone(), colors.clone()))
+        .transpose()?;
     let (mut ask, ready) = worker(Arc::clone(&terrain), colors.clone(), skyline)?;
     let world = world_key(game);
     let sea = terrain.sea();
@@ -147,6 +153,7 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     let key = identity::fingerprint((world.terrain, world.digest, world.dimension, color_identity));
     let buildings = Buildings::start(game, terrain.clone(), colors.clone(), key);
     let feed = Feed::default();
+    feed.borrow_mut().materials = Some(colors.atlas.clone());
     let own = feed.clone();
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
     let center = here(game);
@@ -165,6 +172,7 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
         flight,
         outer,
         extended: false,
+        surface,
         motion: drive::Motion::default(),
         ask,
         ready,

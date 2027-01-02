@@ -207,7 +207,7 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
         let tx = ((cell + ahead) * width - o) / d;
         let exit = max(min(tx.x, tx.y), t);
         let top = metres(textureLoad(heights, vec2<i32>(cell), level).rr).x;
-        if (min(y, u.eye.y + dir.y * exit) <= top) {
+        if (min(y, u.eye.y + dir.y * exit) <= surface_bound(top, p, width)) {
             if (level > 0) {
                 level -= 1;
                 continue;
@@ -236,10 +236,10 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
         var albedo = BARK;
         var broad = hit.smooth_;
         if (hit.kind == 0u) {
-            albedo = pow(ground_color(here, hit.block, u.eye.y + dir.y * hit.t - 0.01), vec3<f32>(2.2));
+            albedo = pow(textured_color(here, hit.block, u.eye.y + dir.y * hit.t - 0.01, hit.face, u.eye.xyz + dir * hit.t, hit.t * pixel), vec3<f32>(2.2));
             broad = slope(here, hit.block);
         }
-        if (hit.kind == 2u) { albedo = pow(crown.color, vec3<f32>(2.2)); }
+        if (hit.kind == 2u) { albedo = pow(hit.leaf_color, vec3<f32>(2.2)); }
         let seen = smoothstep(STEPS_SEEN.x, STEPS_SEEN.y, 1.0 / max(hit.t * pixel, 1e-4));
         let normal = normalize(mix(broad, hit.face, seen));
         return Ground(true, here, normal, hit.t * flat_len, hit.t, u.eye.xyz + dir * hit.t, albedo, false, hit.shade);

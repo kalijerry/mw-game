@@ -234,7 +234,7 @@ fn field_bounds_tree_clamping_water_and_determinism() {
             rise: 200,
             thick: 99,
             pointed: true,
-            nudge: [true, true],
+            nudge: [3, 3],
             color: [255, 255, 255],
         });
         Cell {

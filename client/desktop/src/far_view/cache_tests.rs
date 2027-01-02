@@ -23,7 +23,7 @@ fn cell() -> Cell {
             rise: 63,
             thick: 15,
             pointed: true,
-            nudge: [true, false],
+            nudge: [3, 0],
             color: [7, 8, 9],
         }),
     }

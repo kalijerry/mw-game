@@ -14,10 +14,12 @@
 #![forbid(unsafe_code)]
 
 pub mod detail;
+mod markers;
 mod mesh;
 mod relief;
 mod site;
 
+pub use markers::Markers;
 pub use relief::Relief;
 pub use site::{Draw, Landmarks, Name};
 

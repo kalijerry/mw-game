@@ -35,7 +35,7 @@ pub(super) fn fingerprint(value: impl Hash) -> u64 {
 pub(super) fn colors(game: &VoxelGame) -> (BlockColors, u64) {
     let blocks = game.tile_blocks();
     let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
-    let colors = BlockColors::from_tiles(&blocks, &tiles);
+    let colors = BlockColors::for_horizon(&blocks, &tiles);
     let mut names: Vec<_> = blocks.iter().map(|(name, _)| name.as_str()).collect();
     names.sort_unstable();
     names.dedup();

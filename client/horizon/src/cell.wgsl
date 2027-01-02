@@ -17,11 +17,15 @@ struct Crown {
     trunk: vec2<f32>, // 树干在这一格的哪里（方块）
 }
 
+fn foliage(v: u32) -> vec3<f32> {
+    return vec3<f32>(f32(v & 31u) / 31.0, f32((v >> 5u) & 63u) / 63.0, f32((v >> 11u) & 31u) / 31.0);
+}
+
 fn crown_of(cell: vec2<i32>) -> Crown {
     let v = textureLoad(crowns, cell, 0).r;
-    let color = vec3<f32>(f32(v & 31u) / 31.0, f32((v >> 5u) & 63u) / 63.0, f32((v >> 11u) & 31u) / 31.0);
+    let color = vec3(f32(v & 31u) / 31.0, f32((v >> 5u) & 31u) / 31.0, f32((v >> 10u) & 15u) / 15.0);
     return Crown(color, f32((v >> 16u) & 63u), f32((v >> 22u) & 15u), ((v >> 26u) & 1u) == 1u,
-        vec2<f32>(f32((v >> 27u) & 1u), f32((v >> 28u) & 1u)) + 1.5);
+        vec2<f32>(f32((v >> 14u) & 3u), f32((v >> 27u) & 3u)) + 0.5);
 }
 
 fn clamped(c: vec2<i32>) -> vec2<i32> { return clamp(c, vec2<i32>(0), vec2<i32>(i32(SIZE) - 1)); }
@@ -78,7 +82,7 @@ fn crown_span(crown: Crown, foot: f32, off: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(base + rim, top - min(floor(radius2 * 0.42), crown.thick));
 }
 
-// 树干离格边至少 1.5 格，遮蔽到达格边之前归零，换取样格时不会跳变。
+// 粗层按生成器给出的实际树干偏移估计遮蔽。
 fn crown_cover(crown: Crown, local: vec2<f32>) -> f32 {
     let off = local - crown.trunk;
     return smoothstep(1.0, 5.0, crown.top) * (1.0 - smoothstep(0.18, 2.25, dot(off, off)));
@@ -115,12 +119,14 @@ struct Struck {
     kind: u32,         // 0 地面，1 水面，2 树叶，3 树干
     shade: f32,        // 被树冠挡住天光后剩几成
     block: vec2<f32>,  // 碰上的那个方块在格里的位置
+    leaf_color: vec3<f32>,
 }
 
 // 从 `t0` 到 `t1` 穿过竖直的一段 `span`，返回碰上的距离，没碰上为负；`from_side` 是从侧面进去的。
 struct Cross { t: f32, from_side: bool }
 fn crossing(span: vec2<f32>, y0: f32, y1: f32, climb: f32, t0: f32) -> Cross {
     if (span.x >= span.y) { return Cross(-1.0, false); }
+    if (climb == 0.0) { return Cross(select(-1.0, t0, y0 > span.x && y0 <= span.y), true); }
     // 跨格时多走的一小步会略低于顶面，那不算撞在侧面上。
     if (y0 > span.x && y0 <= span.y - 0.1) { return Cross(t0, true); }
     // 很薄的一段可能同时满足两侧的判定，沿用顶面优先。
@@ -140,11 +146,12 @@ fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>,
     var size = 1.0;
     let small = start * pixel * FINEST;
     if (small > 1.0) { size = 2.0; }
-    if (small > 2.0 || u.detail.y > 0.0) { size = u.field.z; }
+    if (small > 2.0 || u.detail.y > 0.0 || start > u.range.x) { size = u.field.z; }
     let from_ = (o - vec2<f32>(cell)) * u.field.z;
     let way = d * u.field.z;
     let ahead = step(vec2<f32>(0.0), way);
     let last = u.field.z / size - 1.0;
+    let detailed = u.surface.z > 0.0 && size < u.field.z && !built_here(cell);
     var t = start;
     var came = side;
     var at = clamp(floor((from_ + way * t) / size), vec2<f32>(0.0), vec2<f32>(last));
@@ -152,16 +159,46 @@ fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>,
         let next = ((at + ahead) * size - from_) / way;
         let out = min(max(min(next.x, next.y), t), end);
         let middle = (at + 0.5) * size;
-        let land = terrace(c, middle);
+        var col = vec4(0u);
+        if (detailed) { col = precise_column(cell, middle); }
+        let real = (col.r & 65535u) > 1u;
+        let land = select(terrace(c, middle), f32(col.r & 65535u) - 32768.0, real);
         let y0 = u.eye.y + climb * t;
         let y1 = u.eye.y + climb * out;
-        let is_wet = land < wet;
+        let is_wet = !real && land < wet;
         let top = select(land, wet, is_wet);
         var hit = crossing(vec2<f32>(-1e5, top), y0, y1, climb, t);
         var kind = select(0u, 1u, is_wet);
         var shade = 1.0;
         var smooth_ = vec3<f32>(0.0, 1.0, 0.0);
-        if (crown.top > 0.0) {
+        if (u.range.z > 0.0 && (col.a >> 26u) > 0u) {
+            hit = rock_hit(top, col.a, y0, y1, climb, t);
+            let depth = top - (u.eye.y + hit.t * climb);
+            shade = 1.0 - 0.54 * smoothstep(1.0, 4.0, depth);
+        }
+        var leaf_color = crown.color;
+        let trees = t < u.controls.z;
+        if (trees && col.r != 0u) {
+            if (col.g != 0u) {
+                let leaves = leaf_hit(col, top, y0, y1, climb, t);
+                if (leaves.t >= 0.0 && (hit.t < 0.0 || leaves.t <= hit.t)) {
+                    hit = leaves;
+                    kind = 2u;
+                    leaf_color = foliage(col.b);
+                    shade = 1.0 - 0.28 * smoothstep(0.0, 4.0, f32(col.g >> 16u) - 32768.0 - (u.eye.y + climb * hit.t));
+                }
+            }
+            if ((col.a & 65535u) != 0u) {
+                let high = f32(col.a & 65535u) - 32768.0;
+                let low = max(top, high - f32((col.a >> 16u) & 31u));
+                let wood = crossing(vec2(low, high), y0, y1, climb, t);
+                if (wood.t >= 0.0 && (hit.t < 0.0 || wood.t <= hit.t)) {
+                    hit = wood;
+                    kind = 3u;
+                    shade = 0.65;
+                }
+            }
+        } else if (trees && crown.top > 0.0) {
             let off = middle - crown.trunk;
             // 粗看时整格是一团树冠。
             let span = crown_span(crown, foot, select(off, vec2<f32>(0.5), size >= u.field.z));
@@ -182,11 +219,18 @@ fn inside(cell: vec2<i32>, c: Corners, crown: Crown, o: vec2<f32>, d: vec2<f32>,
             }
         }
         if (hit.t >= 0.0) {
-            if (kind == 0u) { shade = forest_shade(cell, crown, from_ + way * hit.t, hit.t * pixel); }
+            if (kind == 0u && trees && u.controls.w > 0.0) {
+                let local = from_ + way * hit.t;
+                if (col.r != 0u) {
+                    shade *= canopy_shadow(cell, local, col, hit.t * pixel);
+                } else {
+                    shade *= forest_shade(cell, crown, local, hit.t * pixel);
+                }
+            }
             var face = vec3<f32>(0.0, select(1.0, -1.0, climb > 0.0 && !hit.from_side), 0.0);
             if (hit.from_side && came == 0) { face = vec3<f32>(-sign(d.x), 0.0, 0.0); }
             if (hit.from_side && came == 1) { face = vec3<f32>(0.0, 0.0, -sign(d.y)); }
-            return Struck(true, hit.t, face, smooth_, kind, shade, middle);
+            return Struck(true, hit.t, face, smooth_, kind, shade, middle, leaf_color);
         }
         if (out >= end) { break; }
         if (next.x < next.y) { at.x += sign(way.x); came = 0; } else { at.y += sign(way.y); came = 1; }

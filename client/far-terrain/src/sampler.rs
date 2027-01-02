@@ -6,7 +6,7 @@ use mw_worldgen::portals::NoPortals;
 use mw_worldgen::province::LayeredProvinces;
 use mw_worldgen::surface_ctx::{NoExclusion, SurfaceCtx};
 use mw_worldgen::terrain::SEA_LEVEL;
-use mw_worldgen::trees::{canopy_in, Canopy};
+use mw_worldgen::trees::{tree_at, Canopy, Shape, Tree};
 use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_SURFACE};
 
@@ -16,12 +16,9 @@ mod source;
 pub use continent::LandSample;
 pub use source::{FarKey, FarSource, FarSources};
 
-/// 高于这里不长树。
-const TREE_LINE: i64 = 150;
-
 /// 一个世界的远处地表取样器。可以挪到后台线程里用。
 pub struct FarTerrain {
-    gen: WorldGen,
+    pub(crate) gen: WorldGen,
     names: Registry,
     /// 超平坦：到处是同一高度的草地，没有树。
     flat: bool,
@@ -164,51 +161,61 @@ impl FarTerrain {
 
     /// 以 `(x, z)` 为西北角、边长 `size` 的一小块上的树冠：`(顶面 y, 树叶名)`。
     pub fn canopy(&self, x: i64, z: i64, size: i64) -> Option<(i64, &str)> {
-        let (ground, tree) = self.tree(x, z, size)?;
-        Some((ground + tree.rise, self.name(tree.leaves)))
+        let (root, tree) = self.tree(x, z, size)?;
+        Some((root.base_y + tree.rise, self.name(tree.leaves)))
     }
 
     /// 同一小块上那棵树的廓形和树叶名。
-    /// 新版山海逐棵查实体树形，历史预设仍用掷点估算树林。
     pub fn far_tree(&self, x: i64, z: i64, size: i64) -> Option<(Canopy, &str)> {
         let (_, tree) = self.tree(x, z, size)?;
         Some((tree, self.name(tree.leaves)))
     }
 
-    /// 新版山海取实际根列高度，旧算法沿用格心高度。
-    fn tree(&self, x: i64, z: i64, size: i64) -> Option<(i64, Canopy)> {
-        if self.flat {
+    /// 低分辨率格里的代表树，给出相对西北角的精确根列偏移。
+    pub fn rooted_tree(
+        &self,
+        x: Coord,
+        z: Coord,
+        size: Coord,
+    ) -> Option<([Coord; 2], Canopy, &str)> {
+        let (root, tree) = self.tree(x, z, size)?;
+        Some(([root.x - x, root.z - z], tree, self.name(tree.leaves)))
+    }
+
+    // 简化山海只执行地形阶段；旧快照可能仍携带植被参数。
+    pub(crate) fn supports_relief(&self) -> bool {
+        !self.flat
+            && self
+                .gen
+                .height
+                .mountains()
+                .is_none_or(|m| m.surface_mode != mw_worldgen::landscape::SurfaceMode::Basic)
+    }
+
+    fn tree(&self, x: Coord, z: Coord, size: Coord) -> Option<(Tree, Canopy)> {
+        if !self.supports_relief() || size <= 0 {
             return None;
         }
         let ctx = self.gen.ctx();
         if let Some(forest) = mw_worldgen::woodland::active(&ctx) {
-            return forest
-                .first(&ctx, x, z, size)
-                .map(|s| (s.tree.base_y, s.canopy));
+            return forest.first(&ctx, x, z, size).map(|s| (s.tree, s.canopy));
         }
-        let (cx, cz) = (x + size / 2, z + size / 2);
-        let ground = ctx.height.surface(ctx.seed, cx, cz);
-        let biome = if let Some(m) = ctx.height.mountains() {
-            let c = m.sample(cx, cz);
-            if c.vegetation == 0 {
-                return None;
-            }
-            c.biome
-        } else {
-            if ground <= SEA_LEVEL + 1 || ground >= TREE_LINE {
-                return None;
-            }
-            ctx.climate.biome(ctx.seed, cx, cz)
-        };
-        let tree = canopy_in(&ctx, biome, x, z, size)?;
-        // 陡坡上不长树，和生成时一样。
-        let steep = [(x, z), (x + size, z + size)]
-            .into_iter()
-            .any(|(x, z)| (ctx.height.surface(ctx.seed, x, z) - ground).abs() > 3);
-        if steep {
-            return None;
-        }
-        Some((ground, tree))
+        // tree_at 内部先做坐标哈希早退；只找到第一棵就停，不再额外取格心地貌和坡度。
+        let t = (z..z + size).find_map(|j| (x..x + size).find_map(|i| tree_at(&ctx, i, j)))?;
+        let p = ctx.palette;
+        let (_, leaves) = p.land.wood(t.species, (p.log, p.leaves));
+        let crown = t.shape.crown();
+        let low = crown.first()?.0;
+        let high = crown.last()?.0;
+        Some((
+            t,
+            Canopy {
+                rise: t.trunk + high,
+                thick: high - low + 1,
+                pointed: matches!(t.shape, Shape::Cone | Shape::Giant),
+                leaves,
+            },
+        ))
     }
 
     pub(crate) fn name(&self, id: BlockId) -> &str {
