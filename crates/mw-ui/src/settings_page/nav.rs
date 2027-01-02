@@ -79,6 +79,10 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPerf
             }
+            Entry::Cell(Cell::ShaderPacks) => {
+                self.sounds.push(UiSound::Click);
+                Outcome::OpenShaderPacks
+            }
             Entry::Cell(Cell::Pic(pic)) => self.press_pic(*pic, cell_r, at, s),
             Entry::Cell(Cell::Field(f)) if lock_reason(*f, s).is_some() => {
                 self.sounds.push(UiSound::Denied);
@@ -243,6 +247,10 @@ impl SettingsPage {
             Some(Entry::Cell(Cell::PerfTest)) => {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPerf
+            }
+            Some(Entry::Cell(Cell::ShaderPacks)) => {
+                self.sounds.push(UiSound::Click);
+                Outcome::OpenShaderPacks
             }
             Some(Entry::Cell(Cell::Pic(pic))) => self.activate_pic(*pic, s),
             Some(Entry::Cell(Cell::Field(field))) if lock_reason(*field, s).is_some() => {

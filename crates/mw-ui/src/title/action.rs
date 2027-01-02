@@ -183,6 +183,7 @@ impl EditionChoice {
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
+    ShaderPack(crate::shader_packs::PackIntent),
     /// 创建并进入新世界。`seed_text` 是玩家在新建页输入的种子文字，留空表示随机；
     /// 数字与文字怎么换成种子由调用方决定。
     CreateWorld {

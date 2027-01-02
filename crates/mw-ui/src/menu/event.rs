@@ -8,6 +8,8 @@ impl Menu {
             return self.keys_event(ev);
         } else if self.page == Page::SoundMute {
             return self.sound_mute_event(ev);
+        } else if self.page == Page::ShaderPacks {
+            return self.shader_pack_event(ev);
         } else if self.page == Page::PadBinds {
             if let Some(actions) = self.pad_binds_nav_event(ev) {
                 return actions;

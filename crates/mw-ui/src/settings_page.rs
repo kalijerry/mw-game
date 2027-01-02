@@ -96,6 +96,8 @@ pub enum Outcome {
     OpenSoundMute,
     /// 点了“性能测试…”。
     OpenPerf,
+    /// 点了“光影包…”。
+    OpenShaderPacks,
 }
 
 /// 设置页的状态：当前页签、滚动像素偏移、正在拖的控件、网格焦点、悬停项与音频设备状态。

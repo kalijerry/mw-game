@@ -6,6 +6,7 @@ mod lab;
 mod lan;
 mod lan_draw;
 mod nav;
+mod shader_packs;
 mod sound_mute;
 
 use crate::action::UiAction;
@@ -14,6 +15,7 @@ use crate::keys_page::KeysPage;
 use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
+use crate::shader_packs::ShaderPackPage;
 use crate::sound_mute_page::{SoundMutePage, SoundMuteState};
 use crate::ui_audio::UiSound;
 mod event;
@@ -25,6 +27,7 @@ pub enum Page {
     Keys,
     PadBinds,
     SoundMute,
+    ShaderPacks,
     Lab,
     Lan,
     Advancements,
@@ -61,6 +64,7 @@ pub struct Menu {
     pad_binds: PadBindsPage,
     sound_mute: SoundMutePage,
     sound_mute_state: SoundMuteState,
+    shader_packs: ShaderPackPage,
     /// 实验项；为空时主菜单没有实验功能入口。
     pub lab: Vec<LabRow>,
     /// 局域网开放页；`None` 时主菜单没有这个入口。
@@ -97,6 +101,7 @@ impl Menu {
             pad_binds: PadBindsPage::default(),
             sound_mute: SoundMutePage::default(),
             sound_mute_state: SoundMuteState::default(),
+            shader_packs: ShaderPackPage::default(),
             lab: Vec::new(),
             lan: None,
             advancements: crate::advancements_screen::AdvancementsScreen::default(),
@@ -200,6 +205,11 @@ impl Menu {
                 vec![]
             }
             Outcome::OpenPerf => vec![UiAction::OpenPerfTest],
+            Outcome::OpenShaderPacks => {
+                self.shader_packs.open();
+                self.page = Page::ShaderPacks;
+                vec![]
+            }
             Outcome::OpenPadBinds => {
                 self.page = Page::PadBinds;
                 vec![]

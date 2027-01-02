@@ -77,6 +77,7 @@ mod scale;
 pub mod scene_hint;
 pub mod settings;
 mod settings_page;
+pub mod shader_packs;
 pub mod site_diagram;
 mod site_grid;
 pub mod site_screen;

@@ -76,6 +76,11 @@ impl Title {
         self.menu.set_sound_catalog(catalog);
     }
 
+    /// 换上宿主给的光影包内容。
+    pub fn set_shader_packs(&mut self, view: crate::shader_packs::ShaderPackView) {
+        self.menu.set_shader_packs(view);
+    }
+
     /// 同步最近听到的声音列表给标题设置静音子页。
     pub fn set_recent_sounds(
         &mut self,
@@ -169,6 +174,20 @@ impl Title {
                 self.focus = Some(i);
                 break;
             }
+        }
+    }
+}
+
+impl TitleAction {
+    /// 标题设置页里要原样交给宿主的界面动作。
+    pub(super) fn forwarded(action: &crate::UiAction) -> Option<Self> {
+        match action {
+            crate::UiAction::PreviewSound { id, channel } => Some(Self::PreviewSound {
+                id: id.clone(),
+                channel: *channel,
+            }),
+            crate::UiAction::ShaderPack(intent) => Some(Self::ShaderPack(intent.clone())),
+            _ => None,
         }
     }
 }
