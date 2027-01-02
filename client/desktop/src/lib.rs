@@ -282,6 +282,7 @@ pub fn main() -> std::process::ExitCode {
             std::process::ExitCode::SUCCESS
         }
         Err(e) => {
+            diag::log(Level::Error, "mw_desktop", &e);
             eprintln!("{e}");
             std::process::ExitCode::FAILURE
         }
