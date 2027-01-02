@@ -60,6 +60,19 @@ impl SettingsPage {
                 draw_button(out, r, &crate::i18n::tr(key), &opts);
                 return;
             }
+            Entry::Cell(Cell::Renderer(x)) => {
+                lighting_draw::draw_card(out, r, *x, hover, focused, s);
+                return;
+            }
+            Entry::Cell(Cell::Restart(why)) => {
+                let over = hover && lighting::restart_button(r).contains(pointer.0, pointer.1);
+                lighting_draw::draw_restart(out, r, *why, (over, focused, reduced), s, g);
+                return;
+            }
+            Entry::Cell(Cell::FixedLook) => {
+                lighting_draw::draw_note(out, r, focused, s);
+                return;
+            }
             Entry::Cell(Cell::Pic(pic)) => {
                 self.draw_pic(out, r, *pic, hover, focused, s, reduced, g);
                 return;

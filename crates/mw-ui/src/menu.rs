@@ -205,6 +205,7 @@ impl Menu {
                 vec![]
             }
             Outcome::OpenPerf => vec![UiAction::OpenPerfTest],
+            Outcome::Restart => vec![UiAction::Restart],
             Outcome::OpenShaderPacks => {
                 self.shader_packs.open();
                 self.page = Page::ShaderPacks;

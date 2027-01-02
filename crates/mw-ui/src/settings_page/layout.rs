@@ -1,7 +1,7 @@
 //! 设置页响应式布局几何与分组表定义（桌面左侧导航栏 / Compact 顶部页签 + 分区行模型）。
 
 use super::sections::section_header_before;
-use super::{spans_row, Entry, TABS};
+use super::{spans_row, Cell, Entry, TABS};
 use crate::draw::Rect;
 use crate::settings::{Field, FIELDS};
 use crate::theme::PAD;
@@ -48,6 +48,16 @@ pub(super) fn is_audio_tab(tab: usize) -> bool {
         .is_some_and(|(key, _)| *key == "settings.tab.audio")
 }
 
+/// 一行的高度，含行距。渲染器卡片比普通控件高。
+pub(super) fn row_height(entries: &[Entry], items: &[usize]) -> f32 {
+    let card = |&i: &usize| matches!(entries.get(i), Some(Entry::Cell(Cell::Renderer(_))));
+    if items.iter().any(card) {
+        super::lighting::CARD_H
+    } else {
+        ROW_H
+    }
+}
+
 /// 把一页的条目按分组标题和列数切分为表单行，并返回 `(行列表, 每行顶端偏移, 内容总高度)`。
 pub(super) fn build_rows(
     tab: usize,
@@ -85,7 +95,7 @@ pub(super) fn build_rows(
         offsets.push(y);
         y += match row {
             FormRow::Header(_) => HEADER_H,
-            FormRow::Items(_) => ROW_H,
+            FormRow::Items(items) => row_height(entries, items),
         };
     }
     (rows, offsets, y)

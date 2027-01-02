@@ -145,6 +145,11 @@ impl TitleScene {
                         // 同游戏内：宿主侧还没接上。
                         TitleAction::ShaderPack(_) => {}
                         TitleAction::Exit => events.exit(),
+                        TitleAction::Restart => {
+                            self.save_title_settings();
+                            crate::restart::request();
+                            events.exit();
+                        }
                         other => self.manage_world(other),
                     }
                 }

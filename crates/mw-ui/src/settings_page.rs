@@ -5,7 +5,7 @@
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::keybinds::gamepad::{GridFocus, NavDir};
-use crate::settings::{Field, Settings, HEAVY_VIEW_CHUNKS};
+use crate::settings::{Field, Renderer, Settings, HEAVY_VIEW_CHUNKS};
 use crate::ui_audio::UiSound;
 use crate::widgets::{TOGGLE_HEIGHT, TOGGLE_WIDTH};
 
@@ -15,6 +15,8 @@ mod draw;
 mod entry_draw;
 mod interface_rows;
 mod layout;
+mod lighting;
+mod lighting_draw;
 mod minimap_rows;
 mod nav;
 mod picture;
@@ -58,13 +60,15 @@ mod picture_tests;
 #[cfg(test)]
 mod tests;
 
-use layout::{build_rows, geometry, is_audio_tab, label, FormRow, Geometry, BAR_W, GAP, ROW_H};
+use layout::{
+    build_rows, geometry, is_audio_tab, label, row_height, FormRow, Geometry, BAR_W, GAP, ROW_H,
+};
 #[cfg(test)]
 use picture::{Group, ItemLock};
 pub use picture::{Knob, Pic, Sub};
 #[cfg(test)]
 use picture_camera::CameraKnob;
-pub use tabs::{Cell, TABS};
+pub use tabs::{Cell, Pending, TABS};
 
 /// 设置页中的一个实际条目：静态控件或声音页动态列出的输出设备选项。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,9 +78,13 @@ enum Entry {
     Device(Option<String>),
 }
 
-/// 独占一整行的条目：输出设备名和界面风格的五个长选项在半宽里放不下。
+/// 独占一整行的条目：输出设备名、界面风格的五个长选项和整句提示在半宽里放不下。
 fn spans_row(entry: &Entry) -> bool {
-    matches!(entry, Entry::Device(_)) || *entry == Entry::Cell(Cell::Field(Field::UiStyle))
+    matches!(
+        entry,
+        Entry::Device(_)
+            | Entry::Cell(Cell::Field(Field::UiStyle) | Cell::Restart(_) | Cell::FixedLook)
+    )
 }
 
 /// 一次输入的结果，由菜单转成动作。
@@ -98,6 +106,8 @@ pub enum Outcome {
     OpenPerf,
     /// 点了“光影包…”。
     OpenShaderPacks,
+    /// 点了“保存并重启”。
+    Restart,
 }
 
 /// 设置页的状态：当前页签、滚动像素偏移、正在拖的控件、网格焦点、悬停项与音频设备状态。
@@ -144,7 +154,10 @@ impl SettingsPage {
     }
 
     fn geo(&self, size: (f32, f32), s: &Settings) -> Geometry {
-        let preview = self.tab == 0 && self.picture.sub.is_none();
+        // 示意图画的是内置光影的档位。
+        let preview = self.tab <= lighting::TAB
+            && self.picture.sub.is_none()
+            && s.shown_renderer() == Renderer::Builtin;
         geometry(size, preview && s.look() == crate::skin::Look::Glass)
     }
 
@@ -157,6 +170,7 @@ impl SettingsPage {
         let key = match () {
             () if !has_view => return None,
             () if s.render_distance > HEAVY_VIEW_CHUNKS => "settings.view.heavy",
+            () if !s.shown_renderer().supports(Field::RenderScale) => return None,
             () if s.upscale.blurry() => "settings.view.blurry",
             () => return None,
         };
@@ -168,7 +182,11 @@ impl SettingsPage {
     }
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
-        let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        let cells = self.cells().iter().copied();
+        let mut out: Vec<Entry> = cells
+            .filter(|c| lighting::visible(*c, s))
+            .map(Entry::Cell)
+            .collect();
         if let Some(sub) = self.picture.sub {
             if sub == Sub::Cinema {
                 out.retain(|e| match e {
@@ -214,7 +232,7 @@ impl SettingsPage {
                 continue;
             };
             let y = g.viewport.y + off - scroll;
-            let h = ROW_H - 4.0;
+            let h = row_height(entries, items) - 4.0;
             if y + h <= g.viewport.y || y >= g.viewport.bottom() {
                 return None;
             }

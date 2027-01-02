@@ -187,6 +187,7 @@ impl TitleAction {
                 channel: *channel,
             }),
             crate::UiAction::ShaderPack(intent) => Some(Self::ShaderPack(intent.clone())),
+            crate::UiAction::Restart => Some(Self::Restart),
             _ => None,
         }
     }

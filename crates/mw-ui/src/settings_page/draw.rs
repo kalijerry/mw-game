@@ -1,6 +1,6 @@
 //! 设置页主框架绘制：外框面板、左侧/顶部页签导航栏、裁切滚动分组视口与底部完成按钮。
 
-use super::layout::{build_rows, FormRow, HEADER_H, ROW_H};
+use super::layout::{build_rows, row_height, FormRow, HEADER_H};
 use super::sections::tab_icon;
 use super::spans_row;
 use super::*;
@@ -101,7 +101,10 @@ impl SettingsPage {
                         }
                         let mut width = g.viewport.w - 4.0;
                         let status = match *key {
-                            "settings.group.shading" => s.active_backend_label(),
+                            "settings.group.advanced" => s.active_backend_label(),
+                            "settings.group.renderer" if s.backend_override => {
+                                s.active_backend_label()
+                            }
                             "settings.group.upscale" if cfg!(target_os = "windows") => {
                                 s.upscale.active_label()
                             }
@@ -138,7 +141,8 @@ impl SettingsPage {
                         );
                     }
                     FormRow::Items(indices) => {
-                        if y + ROW_H < g.viewport.y || y > g.viewport.bottom() {
+                        let row_h = row_height(&entries, indices);
+                        if y + row_h < g.viewport.y || y > g.viewport.bottom() {
                             continue;
                         }
                         for (col, &idx) in indices.iter().enumerate() {
@@ -152,7 +156,7 @@ impl SettingsPage {
                                 g.viewport.x + col as f32 * (g.cell_w + GAP),
                                 y,
                                 w,
-                                ROW_H - 4.0,
+                                row_h - 4.0,
                             );
                             if g.preview.is_some()
                                 && self.hovered.is_some()

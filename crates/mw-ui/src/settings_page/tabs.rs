@@ -1,11 +1,12 @@
 //! 设置页的页签表和控件种类。
 
 use super::interface_rows::INTERFACE;
-use super::picture::{Pic, Sub};
-use crate::settings::Field;
+use super::lighting::LIGHTING;
+use super::picture::Pic;
+use crate::settings::{Field, Renderer};
 
-/// 页签：名称和这一页的控件（图形页按 4 大分组顺序排列，辅助页接入减弱动态效果）。
-pub const TABS: [(&str, &[Cell]); 6] = [
+/// 页签：名称和这一页的控件（画面页按 4 大分组顺序排列，辅助页接入减弱动态效果）。
+pub const TABS: [(&str, &[Cell]); 7] = [
     (
         "settings.tab.graphics",
         &[
@@ -17,23 +18,10 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::BushyLeaves),
             Cell::Field(Field::GroundCover),
             Cell::Field(Field::BasicHorizon),
-            // ② 光影与材质
-            Cell::Field(Field::Shaders),
-            Cell::Pic(Pic::Open(Sub::Quality)),
-            Cell::Pic(Pic::Open(Sub::Lens)),
-            Cell::Pic(Pic::Open(Sub::Cinema)),
-            Cell::ShaderPacks,
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            Cell::Field(Field::GraphicsBackend),
-            #[cfg(any(target_os = "windows", target_os = "linux"))]
-            Cell::Field(Field::LampRayQuery),
+            // ② 材质与粒子
             Cell::Field(Field::BlockPack),
             Cell::Field(Field::TextureSize),
             Cell::Field(Field::Particles),
-            Cell::Field(Field::Glow),
-            Cell::Field(Field::GlobalLight),
-            Cell::Field(Field::DepthBlur),
-            Cell::Field(Field::ImprovedFog),
             // ③ 超分与帧生成
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
@@ -49,6 +37,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::PerfTest,
         ],
     ),
+    ("settings.tab.lighting", LIGHTING),
     (
         "settings.tab.controls",
         &[Cell::Field(Field::Sensitivity), Cell::Keys, Cell::PadBinds],
@@ -115,6 +104,21 @@ pub enum Cell {
     PerfTest,
     /// 打开光影包页。
     ShaderPacks,
+    /// 一张渲染器卡片。
+    Renderer(Renderer),
+    /// 改动要重启才生效的提示和重启按钮，跟在对应的选项后面。
+    Restart(Pending),
+    /// 画质固定的渲染器，用一行字代替画质选项。
+    FixedLook,
     /// 画质与镜头子页里的控件和入口。
     Pic(Pic),
+}
+
+/// 等着重启的是哪一类改动。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pending {
+    /// 换了渲染器。
+    Renderer,
+    /// 换了图形接口或硬件灯光遮挡。
+    Device,
 }

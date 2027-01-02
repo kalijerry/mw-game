@@ -1,11 +1,18 @@
 //! 功能试玩页：双列/单列响应式卡片布局与焦点导航；绘制实现见 `trials_draw.rs`。
 
-use super::{Title, TitleAction, TrialGroup};
+use super::{Title, TitleAction};
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::PAD;
 use crate::tokens::Breakpoint;
 use crate::ui_audio::UiSound;
+
+/// 试玩页里的一类场景，宿主用 `Title::with_trials` 交给标题菜单。
+pub struct TrialGroup {
+    pub id: &'static str,
+    /// 场景标识，按显示顺序。
+    pub trials: Vec<&'static str>,
+}
 
 const CARD_H: f32 = 64.0;
 const GAP: f32 = 8.0;

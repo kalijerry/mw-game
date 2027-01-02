@@ -14,6 +14,46 @@ pub fn text_width_at(text: &str, size: f32) -> f32 {
     text_width(text) * (size / TEXT_SIZE)
 }
 
+/// 按估算宽度换行；英文尽量在空格处断开，收尾标点不放在行首。
+pub(crate) fn wrap(text: &str, width: f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    for part in text.split('\n') {
+        let mut line = String::new();
+        for c in part.chars() {
+            line.push(c);
+            if text_width(&line) <= width || line.chars().count() == 1 {
+                continue;
+            }
+            match line.rfind(' ').filter(|&i| i > 0 && c.is_ascii()) {
+                Some(i) => {
+                    let rest = line.split_off(i + 1);
+                    lines.push(line.trim_end().to_owned());
+                    line = rest;
+                }
+                None => {
+                    line.pop();
+                    let carried = if "、，。；：！？）」”…".contains(c) && line.chars().count() > 1
+                    {
+                        line.pop()
+                    } else {
+                        None
+                    };
+                    lines.push(std::mem::take(&mut line));
+                    line.extend(carried);
+                    line.push(c);
+                }
+            }
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+/// 同 [`wrap`]，按指定字号估算宽度。
+pub(crate) fn wrap_at(text: &str, width: f32, size: f32) -> Vec<String> {
+    wrap(text, width * (TEXT_SIZE / size))
+}
+
 /// 多行的鼠标提示，第一行是标题，其余行颜色淡一些；配色随外观变化。
 pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen: (f32, f32)) {
     let w = lines.iter().map(|l| text_width(l)).fold(0.0, f32::max) + 12.0;

@@ -37,7 +37,7 @@ fn click(page: &mut SettingsPage, s: &mut Settings, cell: Cell, x: f32) -> Outco
 }
 
 fn open(sub: Sub) -> (SettingsPage, Settings) {
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     s.select_preset(ShaderTier::High);
     click(&mut page, &mut s, Cell::Pic(Pic::Open(sub)), 0.5);
     (page, s)

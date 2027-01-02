@@ -39,7 +39,7 @@ fn click(page: &mut SettingsPage, s: &mut Settings, cell: Cell, x: f32) -> Outco
 
 #[test]
 fn mouse_operates_look_presets_custom_locks_and_roundtrip() {
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     let before = s.clone();
     let tier_before = s.shaders;
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)), 0.5);
@@ -102,7 +102,7 @@ fn mouse_operates_look_presets_custom_locks_and_roundtrip() {
 #[test]
 fn keyboard_navigates_to_look_and_steps_preset() {
     let narrow = (480.0, 720.0);
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     let enter = |page: &mut SettingsPage, s: &mut Settings, cell: Cell| {
         let entries = page.entries(s);
         let target = entries

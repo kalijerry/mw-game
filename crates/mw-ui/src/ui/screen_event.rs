@@ -89,7 +89,7 @@ impl Ui {
         if actions.iter().any(|a| {
             matches!(
                 a,
-                UiAction::Closed | UiAction::QuitToTitle | UiAction::ExitGame
+                UiAction::Closed | UiAction::QuitToTitle | UiAction::ExitGame | UiAction::Restart
             )
         }) {
             let ops = self.screen_ops();
