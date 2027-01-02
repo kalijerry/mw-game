@@ -79,7 +79,7 @@ fn remote_chunk_source_deferred_fifo_and_high_coords() {
 
     for (idx, &pos) in positions.iter().enumerate() {
         assert_eq!(source.water_tones(pos), None);
-        if idx % 2 == 0 {
+        if idx.is_multiple_of(2) {
             assert!(source.try_generate(pos).is_none());
         } else {
             assert_eq!(source.generate(pos), Chunk::default());

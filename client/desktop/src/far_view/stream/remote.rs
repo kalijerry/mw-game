@@ -77,11 +77,10 @@ pub(crate) fn sync(gpu: &mut Renderer, game: &VoxelGame, want: bool) {
         if slot.as_ref().is_some_and(|old| {
             link.as_ref()
                 .is_none_or(|link| !old.link.ptr_eq(&Arc::downgrade(link)))
-        }) {
-            if slot.take().is_some_and(|s| s.shown) {
-                gpu.remove_scene_effect(ID);
-                changed = true;
-            }
+        }) && slot.take().is_some_and(|s| s.shown)
+        {
+            gpu.remove_scene_effect(ID);
+            changed = true;
         }
         let Some(link) = link else {
             return changed;
