@@ -100,6 +100,8 @@ runs:
         key: ${{ steps.vulkan.outputs.cache-primary-key }}
     - name: 编译可选渲染库
       if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes'
+      # 运行器控制台默认编码写不出脚本里的中文。
+      env: { PYTHONUTF8: '1' }
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'

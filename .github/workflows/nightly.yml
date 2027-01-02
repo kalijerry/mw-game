@@ -176,7 +176,7 @@ jobs:
             bash tools/verify_server.sh "$SRV"
           fi
           if [ "$RUNNER_OS" = Windows ] && [ "${{ inputs.windows_cross }}" != true ]; then
-            export MW_NATIVE_BUNDLE="$(dirname "$EXE")/mw-native.zip"
+            export MW_NATIVE_BUNDLE="$(dirname "$EXE")/mw-native.zip" PYTHONUTF8=1
           fi
           MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "${{ matrix.name }}" tools/nightly/README-测试版.txt \
             "build $MW_BUILD commit $GITHUB_SHA"
