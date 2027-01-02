@@ -40,9 +40,11 @@ impl Share {
         shapes: usize,
         stands: &[Stand],
         view: &Viewpoint,
+        history: &TierHistory,
     ) {
         self.bins.resize_with(shapes, Default::default);
         self.bins.iter_mut().flatten().for_each(Vec::clear);
+        self.seen_tiers.clear();
         self.order = Print::default();
         for s in stands {
             let Some(kind) = kinds.get(s.rig as usize) else {
@@ -54,18 +56,33 @@ impl Share {
             // 部件会伸出机身，烟会往上飘。
             let (lo, hi) = (-Vec3::splat(1.), wide + Vec3::new(1., 3., 1.));
             let (lo, hi) = turned_box(s.placed.tilt, lo, hi);
-            // 相对眼睛的外框。
-            let (lo, hi) = (at + lo, at + hi);
-            let seen = view.frustum.intersects_aabb(lo.into(), hi.into());
-            let away = Vec3::ZERO.clamp(lo, hi).length().max(1.);
-            if !seen && away > 48. {
+            // 相对眼睛的外框，用于视锥剔除。
+            let seen = view
+                .frustum
+                .intersects_aabb((at + lo).into(), (at + hi).into());
+            // 选档使用机器实际占用外框的最近点距离，并按体量系数放大。
+            let scale = size_scale(kind.rig.size);
+            let occupied_away = occupied_distance(&kind.rig, &s.placed, view.eye);
+            let away = occupied_away.max(1.);
+            let tier = select_tier(occupied_away, scale, history.get(s.id));
+            self.seen_tiers.push((s.id, tier));
+            if !seen && occupied_away > MID_DIST * scale {
                 continue;
             }
             let world = kind.rig.stand(&s.placed, s.placed.at);
             for (i, part) in kind.parts.iter().enumerate() {
                 let ratio = part.radius / UNITS / away;
-                let fine = ratio > FINE;
-                if ratio < GONE || !(seen || fine) || !part.group.shown(s.placed.look) {
+                if ratio < GONE || !part.group.shown(s.placed.look) {
+                    continue;
+                }
+                let casts_shadow = match tier {
+                    Tier::Near => ratio > FINE,
+                    Tier::Mid => {
+                        ratio > FINE && occupied_away <= NEAR_DIST * scale * SHADOW_MID_SCALE
+                    }
+                    Tier::Far => false,
+                };
+                if !(seen || casts_shadow) {
                     continue;
                 }
                 // 机身不动，省掉一次相乘。
@@ -76,24 +93,41 @@ impl Share {
                 } else {
                     continue;
                 };
-                let shape = part.shape + u32::from(!fine);
-                let bin = match (seen, fine) {
-                    (false, _) => 0,
-                    (true, true) => 1,
-                    (true, false) => 2,
-                };
                 // 转动按单精度算，最后才加上世界位置。
                 let mut rows = [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array().map(f64::from));
                 for (row, at) in rows.iter_mut().zip(s.placed.at) {
                     row[3] += at;
                 }
-                self.bins[shape as usize][bin].push(PartInstance {
+                let inst = PartInstance {
                     rows,
                     light: s.placed.light,
-                });
-                self.order.add(s.id);
-                self.order
-                    .add((i as u64) << 32 | u64::from(shape) << 2 | bin as u64);
+                };
+                let visual = part.shape + tier.offset();
+                if matches!(tier, Tier::Near) {
+                    let bin = match (seen, casts_shadow) {
+                        (false, _) => 0,
+                        (true, true) => 1,
+                        (true, false) => 2,
+                    };
+                    self.bins[visual as usize][bin].push(inst);
+                    self.order.add(s.id);
+                    self.order
+                        .add((i as u64) << 32 | u64::from(visual) << 2 | bin as u64);
+                } else {
+                    if seen {
+                        self.bins[visual as usize][2].push(inst);
+                        self.order.add(s.id);
+                        self.order
+                            .add((i as u64) << 32 | u64::from(visual) << 2 | 2);
+                    }
+                    // 中档影子降一档使用远档轮廓，避免增加高精细阴影绘制。
+                    if casts_shadow {
+                        let shadow = part.shape + Tier::Far.offset();
+                        self.bins[shadow as usize][0].push(inst);
+                        self.order.add(s.id);
+                        self.order.add((i as u64) << 32 | u64::from(shadow) << 2);
+                    }
+                }
             }
         }
     }
