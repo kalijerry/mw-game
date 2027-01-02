@@ -38,7 +38,7 @@ fn click(page: &mut SettingsPage, s: &mut Settings, cell: Cell, x: f32) -> Outco
 
 #[test]
 fn mouse_operates_camera_controls_locks_undo_and_roundtrips() {
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     let before = s.clone();
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)), 0.5);
     click(&mut page, &mut s, Cell::Pic(Pic::Tabs), 0.375);
@@ -135,7 +135,7 @@ fn mouse_operates_camera_controls_locks_undo_and_roundtrips() {
 #[test]
 fn keyboard_navigates_to_camera_and_steps_exposure_mode() {
     let narrow = (480.0, 720.0);
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     let enter = |page: &mut SettingsPage, s: &mut Settings, cell: Cell| {
         let entries = page.entries(s);
         let target = entries

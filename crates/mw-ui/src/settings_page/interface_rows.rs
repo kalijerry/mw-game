@@ -17,7 +17,7 @@ const fn radar(m: MapMark) -> Cell {
 }
 
 /// 这一页签的下标。
-pub(super) const TAB: usize = 4;
+pub(super) const TAB: usize = 5;
 
 /// 按页面上的先后。
 pub(super) const INTERFACE: &[Cell] = &[

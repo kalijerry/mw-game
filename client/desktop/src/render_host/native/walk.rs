@@ -45,10 +45,12 @@ fn settings(old: Settings, key: &str) -> Settings {
         menu.event(&e);
     }
     assert_eq!(menu.page, Page::Settings);
-    let mut list = DrawList::default();
-    menu.draw(&mut list);
-    for e in click(&list, key) {
-        menu.event(&e);
+    for key in ["settings.tab.lighting", key] {
+        let mut list = DrawList::default();
+        menu.draw(&mut list);
+        for e in click(&list, key) {
+            menu.event(&e);
+        }
     }
     menu.event(&UiEvent::Key(Key::Escape));
     Settings::from_json(&menu.settings.to_json()).unwrap()
@@ -129,7 +131,7 @@ fn legacy(s: &Settings) -> Result<(), String> {
 fn headless_keyboard_mouse() -> Result<(), String> {
     let mut s = Settings::default();
     legacy(&s)?;
-    s = settings(s, "settings.val.backend_native_pipeline");
+    s = settings(s, "settings.renderer.pipeline.name");
     assert_eq!(
         s.graphics_backend.for_platform(),
         GraphicsBackend::NativePipeline
@@ -208,6 +210,7 @@ fn headless_keyboard_mouse() -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(2));
     }
     drop(host);
+    s = settings(s, "settings.renderer.builtin.name");
     s = settings(s, "settings.val.backend_vulkan");
     assert_eq!(s.graphics_backend, GraphicsBackend::Vulkan);
     legacy(&s)

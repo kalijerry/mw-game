@@ -42,8 +42,8 @@ fn indirect_light_controls_share_the_preview_and_save_path() {
     let before = settings.picture_snapshot();
     let mut menu = Menu::new((480., 720.), settings);
     menu.page = Page::Settings;
-    press(&mut menu, Key::Down, 10);
-    press(&mut menu, Key::Enter, 1);
+    press(&mut menu, Key::Tab, 1);
+    click(&mut menu, "open_cinema", 200.);
     click(&mut menu, "open_gi", 340.);
     press(&mut menu, Key::Down, 5);
     press(&mut menu, Key::Right, 2);

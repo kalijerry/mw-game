@@ -201,4 +201,6 @@ pub enum UiAction {
     LanClose,
     QuitToTitle,
     ExitGame,
+    /// 存盘退出，再把游戏开起来，让要重启的设置生效。
+    Restart,
 }

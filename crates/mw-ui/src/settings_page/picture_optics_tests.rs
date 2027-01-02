@@ -39,7 +39,7 @@ fn click(page: &mut SettingsPage, s: &mut Settings, cell: Cell, x: f32) -> Outco
 
 #[test]
 fn mouse_operates_optics_presets_custom_locks_comfort_and_roundtrip() {
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     let before = s.clone();
     click(&mut page, &mut s, Cell::Pic(Pic::Open(Sub::Cinema)), 0.5);
     click(&mut page, &mut s, Cell::Pic(Pic::Tabs), 0.375);
@@ -117,7 +117,7 @@ fn mouse_operates_optics_presets_custom_locks_comfort_and_roundtrip() {
 #[test]
 fn keyboard_navigates_to_optics_and_enables_lens() {
     let narrow = (480.0, 720.0);
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     let enter = |page: &mut SettingsPage, s: &mut Settings, cell: Cell| {
         let entries = page.entries(s);
         let target = entries

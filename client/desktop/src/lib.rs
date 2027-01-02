@@ -44,6 +44,7 @@ pub mod particles;
 mod probe;
 mod probe_ext;
 mod render_host;
+mod restart;
 mod sfx;
 mod smoke;
 mod storage;
@@ -276,7 +277,10 @@ pub fn main() -> std::process::ExitCode {
     #[cfg(feature = "lab")]
     lab::exit();
     match result {
-        Ok(()) => std::process::ExitCode::SUCCESS,
+        Ok(()) => {
+            restart::relaunch();
+            std::process::ExitCode::SUCCESS
+        }
         Err(e) => {
             eprintln!("{e}");
             std::process::ExitCode::FAILURE

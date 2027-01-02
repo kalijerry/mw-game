@@ -44,6 +44,7 @@ fn open_sky() -> Menu {
     settings.select_preset(ShaderTier::Cinema);
     let mut menu = Menu::new((480., 720.), settings);
     menu.page = Page::Settings;
+    press(&mut menu, Key::Tab, 1);
     click(&mut menu, "open_cinema", 220., 4.);
     click(&mut menu, "open_sky", 220., 4.);
     menu

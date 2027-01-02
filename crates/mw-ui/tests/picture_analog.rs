@@ -41,8 +41,8 @@ fn tape_can_be_tuned_without_switching_quality() {
     menu.settings.look.film_grain = 0.37;
     let quality = menu.settings.shaders;
     let original = menu.settings.picture_snapshot();
-    press(&mut menu, Key::Down, 10);
-    press(&mut menu, Key::Enter, 1);
+    press(&mut menu, Key::Tab, 1);
+    click(&mut menu, "open_cinema", 200.);
     press(&mut menu, Key::Down, 1);
     press(&mut menu, Key::Right, 3);
     click(&mut menu, "open_tape", 340.);

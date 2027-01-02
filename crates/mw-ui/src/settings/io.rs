@@ -2,14 +2,17 @@
 
 use super::picture::BUILTIN_PACK;
 use super::{
-    default_locale, default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS, MAX_THREADS,
-    MAX_VIEW_CHUNKS,
+    default_sim_distance, sim_distance_bounds, Settings, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 pub(super) fn default_true() -> bool {
     true
+}
+
+pub(super) fn default_locale() -> String {
+    crate::i18n::DEFAULT_LOCALE.to_owned()
 }
 
 pub(super) fn default_one() -> u32 {

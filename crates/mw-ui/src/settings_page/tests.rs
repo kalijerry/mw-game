@@ -7,6 +7,14 @@ use crate::keybinds::gamepad::GridFocus;
 use crate::settings::Field;
 use crate::ui_audio::UiSound;
 
+/// 停在“光影”页签上的设置页。
+pub(super) fn lighting_page() -> SettingsPage {
+    SettingsPage {
+        tab: lighting::TAB,
+        ..SettingsPage::default()
+    }
+}
+
 #[test]
 fn migrated_options_are_editable_by_mouse_and_keyboard() {
     let mut page = SettingsPage::default();
@@ -152,12 +160,12 @@ fn graphics_tab_has_four_sections_and_accessibility_toggles_reduced_motion() {
         headers,
         vec![
             "settings.group.view",
-            "settings.group.shading",
+            "settings.group.materials",
             "settings.group.upscale",
             "settings.group.fps"
         ]
     );
-    page.tab = 2;
+    page.tab = 3;
     let idx = page
         .cells()
         .iter()

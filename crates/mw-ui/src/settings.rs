@@ -21,6 +21,7 @@ mod map_marks;
 mod minimap;
 mod particles;
 pub mod picture;
+mod renderer;
 mod scene_hints;
 mod shaders;
 mod sim_distance;
@@ -45,6 +46,8 @@ pub use particles::ParticleDensity;
 pub use picture::{
     CameraPrefs, LensPrefs, LookPrefs, OpticalLensPrefs, ParkedPack, QualityOverrides, WaterPrefs,
 };
+pub(crate) use renderer::RendererState;
+pub use renderer::{Renderer, StartupDevice};
 pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
 pub use sim_distance::{
@@ -52,13 +55,9 @@ pub use sim_distance::{
 };
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
-use io::{default_one, default_true};
+use io::{default_locale, default_one, default_true};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-fn default_locale() -> String {
-    crate::i18n::DEFAULT_LOCALE.to_owned()
-}
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -123,6 +122,9 @@ pub struct Settings {
     /// 本次启动是否有外部指定的后端优先于玩家设置。
     #[serde(skip)]
     pub backend_override: bool,
+    /// 创建窗口时的设备选择，由客户端填入。
+    #[serde(skip)]
+    pub startup: Option<StartupDevice>,
     /// 材质包，下次进世界生效。
     pub block_pack: BlockPack,
     /// 材质精度，像素；0 或无效值用默认档，见 [`Settings::pack_size`]。
@@ -253,6 +255,7 @@ impl Default for Settings {
             lamp_ray_query: false,
             active_backend: None,
             backend_override: false,
+            startup: None,
             block_pack: BlockPack::default(),
             texture_size: 0,
             bushy_leaves: true,

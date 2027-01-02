@@ -120,6 +120,7 @@ fn gamepad_only_rebinds_a_pad_button_from_title_and_persists() {
     }
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
     press_btn(&mut adapter, &mut stick, PadButton::RightBumper, &mut title);
+    press_btn(&mut adapter, &mut stick, PadButton::RightBumper, &mut title);
     press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title);
     press_btn(&mut adapter, &mut stick, PadButton::DpadDown, &mut title);
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
@@ -170,6 +171,7 @@ fn title_keyboard_rebind_listens_binds_and_round_trips_json() {
         title.event(&UiEvent::Key(Key::Down));
     }
     title.event(&UiEvent::Key(Key::Enter));
+    title.event(&UiEvent::Key(Key::NextPage));
     title.event(&UiEvent::Key(Key::NextPage));
     title.event(&UiEvent::Key(Key::Right));
     title.event(&UiEvent::Key(Key::Enter));

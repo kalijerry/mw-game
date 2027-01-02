@@ -104,8 +104,15 @@ fn headless_menu_switches_to_cinema_and_compiles_on_renderer() {
 pub(super) fn step_first(from: &Settings, page: usize, topic: &str) -> Settings {
     use mw_ui::{DrawCmd, DrawList};
     let mut menu = open_settings_with_keyboard(from);
+    // 有两套渲染器可选的平台，页首多两张卡片。
+    let cards = if cfg!(any(windows, target_os = "macos")) {
+        2
+    } else {
+        0
+    };
     for (key, n) in [
-        (Key::Down, 10),
+        (Key::Tab, 1),
+        (Key::Down, 4 + cards),
         (Key::Enter, 1),
         (Key::Down, 1),
         (Key::Right, page),

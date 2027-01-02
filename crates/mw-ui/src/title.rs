@@ -43,14 +43,13 @@ pub(crate) use text::wrap_measured;
 mod trials;
 mod trials_draw;
 mod world_options;
-pub use action::{
-    ConnectMode, EditionChoice, PackSelection, TitleAction, TrialGroup, WorldProfileKind,
-};
+pub use action::{ConnectMode, EditionChoice, PackSelection, TitleAction, WorldProfileKind};
 pub use gamerules::{
     GameruleGroup, GameruleKind, GameruleSelection, GameruleSpec, GameruleValue, GAMERULE_SPECS,
 };
 pub use landscapes::{LandscapeChoice, LandscapeSelection};
 pub use manage_types::{WorldEntry, WorldHealthBadge};
+pub use trials::TrialGroup;
 pub use world_options::{
     CreateModeChoice, DifficultyChoice, FlatLayersSelection, WorldOptionsSelection,
     WorldPresetChoice, BIOME_SLUGS,

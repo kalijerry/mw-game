@@ -5,7 +5,7 @@ use mw_quest::{Keys, Task};
 
 use crate::i18n::{item_def_name, tr, tr_args};
 use crate::recipe_window::fluid_name;
-use crate::widgets::text_width;
+pub(crate) use crate::widgets::wrap;
 
 /// 章节文件里按 `zh`、`en` 写，界面语言写的是 `zh_cn`、`en_us`。
 pub(crate) fn lang(locale: &str) -> &str {
@@ -86,34 +86,6 @@ pub(crate) fn task_item(items: &ItemRegistry, task: &Task) -> Option<ItemId> {
         _ => return None,
     };
     keys.all().iter().find_map(|k| items.id(k))
-}
-
-/// 按估算宽度换行；英文尽量在空格处断开。
-pub(crate) fn wrap(text: &str, width: f32) -> Vec<String> {
-    let mut lines = Vec::new();
-    for part in text.split('\n') {
-        let mut line = String::new();
-        for c in part.chars() {
-            line.push(c);
-            if text_width(&line) <= width || line.chars().count() == 1 {
-                continue;
-            }
-            match line.rfind(' ').filter(|&i| i > 0 && c.is_ascii()) {
-                Some(i) => {
-                    let rest = line.split_off(i + 1);
-                    lines.push(line.trim_end().to_owned());
-                    line = rest;
-                }
-                None => {
-                    line.pop();
-                    lines.push(std::mem::take(&mut line));
-                    line.push(c);
-                }
-            }
-        }
-        lines.push(line);
-    }
-    lines
 }
 
 #[cfg(test)]

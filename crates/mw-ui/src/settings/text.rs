@@ -69,9 +69,7 @@ impl Settings {
             Field::Occlusion => on_off(self.occlusion_culling),
             Field::BasicHorizon => on_off(self.basic_horizon),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
-            Field::GraphicsBackend => {
-                crate::i18n::tr(self.graphics_backend.for_platform().label_key())
-            }
+            Field::GraphicsBackend => self.graphics_backend.for_platform().label(),
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),
             Field::Particles => crate::i18n::tr(self.particles.label_key()),
             Field::SceneHints => crate::i18n::tr(self.scene_hints.label_key()),
