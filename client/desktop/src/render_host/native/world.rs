@@ -290,8 +290,4 @@ impl World {
     pub fn pending_uploads(&self) -> usize {
         self.queue.len()
     }
-
-    pub fn resident(&self) -> usize {
-        self.meshes.keys().filter(|k| k.0.is_none()).count()
-    }
 }
