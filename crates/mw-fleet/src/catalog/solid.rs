@@ -103,11 +103,15 @@ pub(super) fn cell(
 }
 
 impl Catalog {
-    pub(crate) fn solid(&self, id: BlockId) -> bool {
+    /// 该方块在物理上是不是实心。
+    #[must_use]
+    pub fn solid(&self, id: BlockId) -> bool {
         self.solid.get(id.0 as usize).copied().unwrap_or(true)
     }
 
-    pub(crate) fn liquid(&self, id: BlockId) -> bool {
+    /// 该方块在物理上是不是液体。
+    #[must_use]
+    pub fn liquid(&self, id: BlockId) -> bool {
         self.liquid.get(id.0 as usize).copied().unwrap_or(false)
     }
 

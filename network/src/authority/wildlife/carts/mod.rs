@@ -164,4 +164,8 @@ impl CartStore {
     pub(super) fn retain_ids(&mut self, live: &BTreeSet<u64>) {
         self.records.retain(|id, _| live.contains(id));
     }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.records.is_empty() && self.active_detectors.is_empty()
+    }
 }

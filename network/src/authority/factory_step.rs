@@ -58,8 +58,7 @@ impl AuthorityState {
             .context("missing terrain snapshot")?
             .1;
         let now = self.world.now_ms();
-        let weather = mw_world::environment::WeatherRegistry::new();
-        let raining = self.wildlife.environment().view(&weather).precipitation >= 50;
+        let raining = self.wildlife.env_view().precipitation >= 50;
         let (seed, main) = (self.wildlife.seed() as i64, self.route.cur_dim.is_main());
         // 拉得动转盘的只有大牲口。
         let animals: Vec<mw_world::BlockPos> = self

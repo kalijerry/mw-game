@@ -58,7 +58,11 @@ fn digging_wild_plants_follows_the_server_table() {
         b.set([2, 0, 0], block).unwrap();
         b.aim([2.05, 0.5, 0.5]);
         b.dig([2, 0, 0]).unwrap();
-        b.beats(3).unwrap();
+        if want.is_some() {
+            let _ = b.beats_until(block, 3, |b| b.game.loose_items().next().is_some());
+        } else {
+            b.beats(3).unwrap();
+        }
         let got: Vec<_> = b.game.loose_items().map(|d| (d.item, d.count)).collect();
         let want: Vec<_> = want
             .into_iter()
@@ -66,6 +70,18 @@ fn digging_wild_plants_follows_the_server_table() {
             .collect();
         assert_eq!(got, want, "{block}");
     }
+}
+
+/// 平缓地表的 1/8..7/8 松散表层（与 `mw_sandbox::mapping::is_no_drop` / `base:snow_layer` 一致）破坏无掉落。
+fn is_loose_layer(name: &str) -> bool {
+    let Some((material, layer)) = name
+        .strip_prefix("base:loose_")
+        .and_then(|s| s.rsplit_once('_'))
+    else {
+        return false;
+    };
+    matches!(material, "grass" | "dirt" | "gravel" | "snow")
+        && matches!(layer, "1" | "2" | "3" | "4" | "5" | "6" | "7")
 }
 
 #[test]
@@ -83,6 +99,7 @@ fn every_breakable_block_drops_an_item() {
         if OWNED_ELSEWHERE.iter().any(|x| def.name.contains(x))
             || APPEARANCE_ONLY.contains(&def.name.as_str())
             || NO_DROP.contains(&def.name.as_str())
+            || is_loose_layer(&def.name)
             || FARM_DYNAMIC_DROPS.contains(&def.name.as_str())
             || PLANT_DROPS.iter().any(|(b, _)| *b == def.name)
         {

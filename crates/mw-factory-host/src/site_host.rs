@@ -42,6 +42,7 @@ pub struct SiteHost {
     pub(crate) sim: Sim,
     bound: Vec<(BlockId, SiteBinding)>,
     pub(crate) ops: u64,
+    pub(crate) loaded_state: bool,
     dismantled: Vec<Dismantled>,
     pub(crate) world: crate::world_pump::WorldState,
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
@@ -107,6 +108,7 @@ impl SiteHost {
             sim,
             bound,
             ops: 0,
+            loaded_state: false,
             dismantled: Vec::new(),
             world: crate::world_pump::WorldState::new(registry),
             blocked: None,
@@ -147,6 +149,11 @@ impl SiteHost {
     /// 这个方块是否由本宿主托管。
     pub fn owns(&self, block: BlockId) -> bool {
         self.binding(block).is_some()
+    }
+
+    /// 尚无任何命令、无恢复状态、无出货盘或溢出物时视作空闲。
+    pub(crate) fn is_idle(&self) -> bool {
+        self.ops == 0 && !self.loaded_state && self.trays.is_empty() && self.spilled.is_empty()
     }
 
     /// 向站点发一条命令：`<op> x y z <args>`。返回站点的回执数据。

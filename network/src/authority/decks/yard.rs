@@ -82,10 +82,25 @@ impl Yard {
 
     /// 地形改过的地方告诉物理。
     fn observe(&mut self, terrain: &TerrainSnapshot) {
-        let events = self.seen.and_then(|seq| terrain.log.since(seq));
-        for e in events.into_iter().flatten() {
-            if let TerrainEvent::Edited { at, .. } = e {
-                self.fleet.ground_changed(at);
+        if let Some(seq) = self.seen {
+            match terrain.log.since(seq) {
+                Some(events) => {
+                    for e in events {
+                        match e {
+                            TerrainEvent::Edited { at, old, new } => {
+                                if self.catalog.solid(old) != self.catalog.solid(new) {
+                                    self.fleet.ground_changed(at);
+                                } else if self.catalog.liquid(old) != self.catalog.liquid(new) {
+                                    self.fleet.wake_ground(at);
+                                }
+                            }
+                            TerrainEvent::Mounted(pos) | TerrainEvent::Dropped(pos) => {
+                                self.fleet.ground_chunk_changed(pos);
+                            }
+                        }
+                    }
+                }
+                None => self.fleet.ground_reset(),
             }
         }
         self.seen = Some(terrain.log.end());
@@ -106,6 +121,44 @@ impl Decks {
     ) -> Option<[Coord; 3]> {
         let pose = self.yard.as_ref()?.fleet.pose(key)?;
         Some(pose.point_out(at).map(|v| v.floor() as Coord))
+    }
+
+    /// 全部载具在主世界中的整数方块包围盒（含旋转），用于遮蔽露天结冰等环境判定。
+    pub(in crate::authority) fn craft_aabbs(&self) -> Vec<([Coord; 3], [Coord; 3])> {
+        let Some(yard) = self.yard.as_ref() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for key in yard.fleet.keys() {
+            let (Some(pose), Some((lo, hi))) = (yard.fleet.pose(key), yard.fleet.bounds(key))
+            else {
+                continue;
+            };
+            let mut min_c = [Coord::MAX; 3];
+            let mut max_c = [Coord::MIN; 3];
+            let mut min_f = [f64::INFINITY; 3];
+            let mut max_f = [f64::NEG_INFINITY; 3];
+            for mask in 0..8 {
+                let corner = std::array::from_fn(|k| {
+                    if mask & (1 << k) == 0 {
+                        f64::from(lo[k])
+                    } else {
+                        f64::from(hi[k]) + 1.0
+                    }
+                });
+                let wp = pose.point_out(corner);
+                for k in 0..3 {
+                    min_f[k] = min_f[k].min(wp[k]);
+                    max_f[k] = max_f[k].max(wp[k]);
+                }
+            }
+            for k in 0..3 {
+                min_c[k] = min_f[k].floor() as Coord;
+                max_c[k] = (max_f[k] - 1e-6).floor().max(min_c[k] as f64) as Coord;
+            }
+            out.push((min_c, max_c));
+        }
+        out
     }
 
     /// 需要时才建车队：没有载具的服务器不付这份开销。

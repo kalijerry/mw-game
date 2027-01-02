@@ -8,8 +8,7 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let sim = self.sim_range();
         let blocks = self.physics_blocks()?;
-        let weather = mw_world::environment::WeatherRegistry::new();
-        let env_view = self.wildlife.environment().view(&weather);
+        let env_view = self.wildlife.env_view();
         let snowing = env_view.precipitation > 0;
         let thundering = env_view.thunder;
         let outdoors = self.route.cur_dim.is_main();
@@ -18,6 +17,7 @@ impl AuthorityState {
         let skip_managed = self.dim.farm.is_some();
         let prev_ms = self.wildlife.physics.state.now_ms();
         let steps = snow_steps(prev_ms, now);
+        let craft_cover = self.dim.decks.craft_aabbs();
         let proposed = {
             let (_, terrain) = self
                 .dim
@@ -92,6 +92,7 @@ impl AuthorityState {
                     },
                     &active_list,
                     &all_list,
+                    &craft_cover,
                     snowing,
                     thundering,
                     kind,

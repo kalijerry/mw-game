@@ -139,6 +139,38 @@ impl CombatServer {
         }
         self.hits.push_back(hit);
     }
+
+    pub(in crate::authority) fn is_dormant(&self) -> bool {
+        self.hits.is_empty() && self.told.is_empty()
+    }
+
+    pub(in crate::authority) fn skip_dormant_to(&mut self, now_ms: u64) {
+        self.last_ms = self.last_ms.max(now_ms);
+    }
+}
+
+pub(super) fn despawn_far(
+    host: &mut CombatHost,
+    wildlife: &mut Wildlife,
+    now: u64,
+    player_positions: &[[i64; 3]],
+) {
+    let candidates: Vec<mw_mod_combat::host::MobCandidate> = wildlife
+        .active_records_of_any(&MOB_KINDS)
+        .into_iter()
+        .map(|r| mw_mod_combat::host::MobCandidate {
+            id: r.id,
+            pose: r.pose,
+            residency: r.residency,
+        })
+        .collect();
+    let far = host.step_despawn(now, &candidates, player_positions);
+    if !far.is_empty() {
+        for id in far {
+            wildlife.despawn(id);
+        }
+        host.sync_gone(now, &wildlife.live_ids());
+    }
 }
 
 impl crate::authority::state::AuthorityState {

@@ -220,3 +220,18 @@ fn single_cell_edit_on_4000_cell_grid_is_sub_millisecond() {
         "4000-cell single-cell edit must be <= 1.0 ms, got {avg_ms:.6} ms"
     );
 }
+
+#[test]
+fn from_cells_matches_full_recompute_without_repeated_rebuilds() {
+    let entries = (0..600).map(|i| {
+        let pos = [i % 20, (i / 20) % 10, i / 200];
+        let mass = 0.5 + (i % 7) as f32 * 0.4;
+        let vf = 0.25 + (i % 4) as f32 * 0.25;
+        (pos, Cell::block(mass, 60.0).with_physics(vf, 1.0, true))
+    });
+    let g = Grid::from_cells(entries);
+    assert_eq!(g.len(), 600);
+    assert_eq!(g.mass_cache().edits_since_recompute(), 0);
+    assert!(!g.mass_cache().needs_rebuild());
+    assert_mass_close(g.mass().unwrap(), full_recompute(&g), 1e-4, "from_cells");
+}

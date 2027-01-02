@@ -60,6 +60,10 @@ impl SiteHost {
         self.sim
             .load(&mut Prefixed(store))
             .map(drop)
-            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
+            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))?;
+        if self.ops > 0 || !self.trays.is_empty() {
+            self.loaded_state = true;
+        }
+        Ok(())
     }
 }

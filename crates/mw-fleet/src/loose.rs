@@ -63,7 +63,7 @@ impl Fleet {
         let Some((&anchor, _)) = unique.first_key_value() else {
             return Err(Stop::Empty);
         };
-        let mut grid = Grid::new();
+        let mut entries = Vec::with_capacity(unique.len());
         for (&p, &block) in &unique {
             let Some(c) = catalog.cell(block) else {
                 return Err(Stop::OutOfRange);
@@ -73,8 +73,9 @@ impl Fleet {
                 p.y.checked_sub(anchor.y).ok_or(Stop::OutOfRange)?,
                 p.z.checked_sub(anchor.z).ok_or(Stop::OutOfRange)?,
             ];
-            grid.set(delta3(at, [0; 3]), c);
+            entries.push((delta3(at, [0; 3]), c));
         }
+        let grid = Grid::from_cells(entries);
         let pose = Pose {
             at: [anchor.x as f64, anchor.y as f64, anchor.z as f64],
             ..rest(Quat::IDENTITY)
@@ -137,7 +138,7 @@ impl Fleet {
         self.check_active_loose()?;
         let pose = normalize_pose(pose).ok_or(Stop::OutOfRange)?;
         let unique = collect_unique(cells)?;
-        let mut grid = Grid::new();
+        let mut entries = Vec::with_capacity(unique.len());
         for (&p, &block) in &unique {
             if ![p.x, p.y, p.z]
                 .iter()
@@ -151,8 +152,9 @@ impl Fleet {
             let Some(c) = catalog.cell(block) else {
                 return Err(Stop::OutOfRange);
             };
-            grid.set(delta3([p.x, p.y, p.z], [0; 3]), c);
+            entries.push((delta3([p.x, p.y, p.z], [0; 3]), c));
         }
+        let grid = Grid::from_cells(entries);
         // 先让物理点头，再创建空间，确保任何失败都不污染 Spaces 或 berths。
         let id = self
             .physics

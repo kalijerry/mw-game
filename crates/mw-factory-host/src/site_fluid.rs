@@ -66,7 +66,7 @@ impl SiteHost {
 impl FactoryState {
     /// 搬一轮：缺得最多的站点先取，一样多按位置升序，免得几座共用一个入口时排前面的独占。
     pub(crate) fn pump_site_fluids(&mut self) -> Result<(), String> {
-        let Some(sites) = &mut self.sites else {
+        let Some(sites) = self.sites.as_mut().filter(|s| !s.is_idle()) else {
             return Ok(());
         };
         for w in sites.fluids.clone() {

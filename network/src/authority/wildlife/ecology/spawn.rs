@@ -23,7 +23,7 @@ const SURFACE_SCAN: i32 = 16;
 
 /// 供纯底座刷怪与视线判定的方块轻量属性。
 #[derive(Clone, Copy, Default)]
-pub(super) struct CellFlags {
+pub(in crate::authority) struct CellFlags {
     pub solid: bool,
     pub opaque: bool,
     pub liquid: bool,

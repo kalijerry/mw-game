@@ -64,6 +64,19 @@ impl Grid {
         Self::default()
     }
 
+    /// 批量由格子集合构建，只在最后全量重算一次质量缓存，避免逐格插入触发多次全量重算。
+    #[must_use]
+    pub fn from_cells(iter: impl IntoIterator<Item = (Cell3, Cell)>) -> Self {
+        let cells: BTreeMap<Cell3, Cell> = iter.into_iter().collect();
+        let mut cache = MassCache::new();
+        cache.rebuild(&cells, &[]);
+        Self {
+            cells,
+            cargo: Vec::new(),
+            cache,
+        }
+    }
+
     /// 轻蒙皮一共比钢板省下的质量。
     #[must_use]
     pub fn saved(&self) -> f32 {
@@ -242,32 +255,37 @@ impl Grid {
         let mut left = self.cells.clone();
         let mut out: Vec<Grid> = Vec::new();
         while let Some((c, cell)) = left.pop_first() {
-            let mut part = Grid::new();
-            part.set(c, cell);
+            let mut part = BTreeMap::from([(c, cell)]);
             let mut todo = vec![c];
             while let Some(c) = todo.pop() {
                 for d in DIRS {
                     let n = step(c, d);
                     if let Some(cell) = left.remove(&n) {
-                        part.set(n, cell);
+                        part.insert(n, cell);
                         todo.push(n);
                     }
                 }
-                if !cloth(&part.cells, c) {
+                if !cloth(&part, c) {
                     continue;
                 }
                 for n in EDGES.map(|d| step(c, d)) {
                     if cloth(&left, n) {
                         if let Some(cell) = left.remove(&n) {
-                            part.set(n, cell);
+                            part.insert(n, cell);
                             todo.push(n);
                         }
                     }
                 }
             }
-            out.push(part);
+            out.push(Grid::from_cells(part));
         }
         out.sort_by_key(|g| std::cmp::Reverse(g.len()));
         out
+    }
+}
+
+impl FromIterator<(Cell3, Cell)> for Grid {
+    fn from_iter<I: IntoIterator<Item = (Cell3, Cell)>>(iter: I) -> Self {
+        Self::from_cells(iter)
     }
 }

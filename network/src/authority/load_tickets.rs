@@ -241,6 +241,11 @@ impl TicketHost {
     pub(in crate::authority) fn forced_chunks(&self) -> &BTreeSet<ChunkPos> {
         self.tickets.forced_chunks()
     }
+
+    /// 是否没有任何加载票或兼容出生保护区块。
+    pub(in crate::authority) fn is_empty(&self) -> bool {
+        self.tickets.is_empty() && self.extra_spawn.is_empty()
+    }
 }
 
 impl super::state::AuthorityState {

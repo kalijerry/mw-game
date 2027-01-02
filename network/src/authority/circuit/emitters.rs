@@ -222,3 +222,10 @@ impl AuthorityState {
         Ok(true)
     }
 }
+
+impl super::CircuitHost {
+    /// 未观察过任何地形且无在线玩家脚步记录时可跳过每拍电路扫描。
+    pub(in crate::authority) fn is_dormant(&self) -> bool {
+        self.seen.is_none() && self.prev_feet.is_empty()
+    }
+}

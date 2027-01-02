@@ -124,6 +124,8 @@ pub(in crate::authority) struct PendingShot {
     pub knockback_mm_s: [i32; 3],
 }
 
+pub(in crate::authority) use spawn::CellFlags;
+
 /// 纯底座生物生态宿主状态（按维度各存一份）。
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(in crate::authority) struct EcologyHost {

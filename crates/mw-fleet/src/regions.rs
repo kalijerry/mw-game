@@ -18,7 +18,7 @@ use mw_vehicle::{
     Cell, Cell3, Controls, CraftId, DeckContactReport, Event, Grid, Memory, OriginAndCenter,
     Refuse, RingDeck, Status, Tune, Wheel,
 };
-use mw_world::{BlockAccess, BlockPos};
+use mw_world::{BlockAccess, BlockPos, ChunkPos};
 use std::collections::BTreeMap;
 mod last_deck_contacts;
 
@@ -111,9 +111,9 @@ impl Regions {
     }
 
     /// 走一步，返回每片区域里发生的事。
-    pub fn step<W: BlockAccess + ?Sized>(
+    pub fn step(
         &mut self,
-        world: &W,
+        world: &dyn BlockAccess,
         catalog: &Catalog,
         time_ms: u64,
     ) -> Vec<(u32, Vec<Event>)> {
@@ -144,6 +144,24 @@ impl Regions {
     pub fn ground_changed(&mut self, at: BlockPos) {
         for r in self.all.values_mut() {
             r.ground_changed(at);
+        }
+    }
+
+    pub fn ground_chunk_changed(&mut self, pos: ChunkPos) {
+        for r in self.all.values_mut() {
+            r.ground_chunk_changed(pos);
+        }
+    }
+
+    pub fn ground_reset(&mut self) {
+        for r in self.all.values_mut() {
+            r.ground_reset();
+        }
+    }
+
+    pub fn wake_ground(&mut self, at: BlockPos) {
+        for r in self.all.values_mut() {
+            r.wake_ground(at);
         }
     }
 

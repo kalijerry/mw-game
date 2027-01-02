@@ -172,6 +172,12 @@ impl CombatHost {
     /// 推进整秒结算到 `now_ms`：每个整秒边界结算一次，与调用频率无关。返回命中与倒下的敌人；
     /// `players` 是玩家键与所在整格，用来算警报。
     pub fn settle(&mut self, now_ms: u64, players: &[(u64, [Coord; 3])]) -> Settled {
+        let before = self.settled_ms;
+        let floor = now_ms.saturating_sub(MAX_CATCH_UP_STEPS * 1000);
+        self.settled_ms = self.settled_ms.max(floor);
+        if self.settled_ms.saturating_add(1000) > now_ms && self.view().later.loot.is_empty() {
+            return Settled::default();
+        }
         let mut out = Settled::default();
         let elite: Vec<u64> = self
             .view()
@@ -180,9 +186,6 @@ impl CombatHost {
             .filter(|(_, e)| e.elite.is_some())
             .map(|(&id, _)| id)
             .collect();
-        let before = self.settled_ms;
-        let floor = now_ms.saturating_sub(MAX_CATCH_UP_STEPS * 1000);
-        self.settled_ms = self.settled_ms.max(floor);
         while self.settled_ms.saturating_add(1000) <= now_ms {
             self.settled_ms += 1000;
             for hit in self.sys.settle(self.settled_ms) {
@@ -214,7 +217,7 @@ impl CombatHost {
             .is_none_or(|p| p.hostile_may_target(now_ms))
     }
 
-    fn ensure_joined(&mut self, now_ms: u64, key: u64) {
+    pub(super) fn ensure_joined(&mut self, now_ms: u64, key: u64) {
         if !self.view().later.protection.contains_key(&key) {
             self.send(now_ms, &format!("join {key} {now_ms}"));
         }

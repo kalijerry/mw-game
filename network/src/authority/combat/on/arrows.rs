@@ -181,9 +181,8 @@ impl AuthorityState {
         };
         let stray: Vec<u64> = self
             .wildlife
-            .active_of(ARROW_KIND)
+            .active_of_any(&[ARROW_KIND, BALL_KIND])
             .into_iter()
-            .chain(self.wildlife.active_of(BALL_KIND))
             .map(|(id, _)| id)
             .filter(|&id| !combat.host.tracks_arrow(id))
             .collect();

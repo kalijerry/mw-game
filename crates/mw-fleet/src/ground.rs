@@ -7,9 +7,26 @@ use std::cell::Cell;
 
 type ChunkCache<'a> = [Cell<Option<(ChunkPos, &'a Chunk)>>; 64];
 
+/// 把泛型引用转成动态接口，让物理步主循环只编进 `mw-fleet` 一份。
+pub(crate) struct WorldRef<'a, W: ?Sized>(pub &'a W);
+
+impl<W: BlockAccess + ?Sized> BlockAccess for WorldRef<'_, W> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        self.0.block(pos)
+    }
+
+    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
+        self.0.chunk_ref(pos)
+    }
+
+    fn is_uniform_air(&self, pos: ChunkPos) -> bool {
+        self.0.is_uniform_air(pos)
+    }
+}
+
 /// 能逐块取到区块的世界都行：单机是整个世界，服务端是地形快照。
-pub(crate) struct Land<'a, W: ?Sized> {
-    pub world: &'a W,
+pub(crate) struct Land<'a> {
+    pub world: &'a dyn BlockAccess,
     pub catalog: &'a Catalog,
     /// 物理的原点在世界哪一格。
     pub origin: [Coord; 3],
@@ -36,7 +53,7 @@ pub(crate) fn cell(p: BlockPos) -> Cell3 {
     delta3([p.x, p.y, p.z], [0; 3])
 }
 
-impl<'a, W: BlockAccess + ?Sized> Land<'a, W> {
+impl<'a> Land<'a> {
     fn chunk(&self, pos: ChunkPos) -> Option<&'a Chunk> {
         let index = (pos.x & 3) + ((pos.y & 3) << 2) + ((pos.z & 3) << 4);
         let slot = &self.chunks[index as usize];
@@ -105,7 +122,7 @@ impl<'a, W: BlockAccess + ?Sized> Land<'a, W> {
     }
 }
 
-impl<W: BlockAccess + ?Sized> Ground for Land<'_, W> {
+impl Ground for Land<'_> {
     /// 没加载的地方当实心，载具不会掉出尚未生成的地面。
     fn solid(&self, at: Cell3) -> bool {
         self.block(at).is_none_or(|b| self.catalog.solid(b))
@@ -122,6 +139,41 @@ impl<W: BlockAccess + ?Sized> Ground for Land<'_, W> {
         self.water_edge(at, wet, if wet { 256 } else { reach })
     }
 
+    fn water_span(&self, at: Cell3, reach: i32) -> (i32, i32, Option<f32>) {
+        let wet = self.block(at).is_some_and(|b| self.catalog.liquid(b));
+        let Some(level) = self.water_edge(at, wet, if wet { 256 } else { reach }) else {
+            return (at[1], at[1], None);
+        };
+        let top = level as i32;
+        if wet {
+            return (at[1], (top - 1).max(at[1]), Some(level));
+        }
+        let water_y = top - 1;
+        let mut hi = at[1];
+        if let Some(pos) = out(self.origin, at) {
+            if let Some(chunk) = self.chunk(pos.chunk()) {
+                let mut local = pos.local();
+                let start = i32::from(local.y);
+                let room = (CHUNK_SIZE - 1 - start)
+                    .min(water_y.saturating_add(reach).saturating_sub(at[1]));
+                if room > 0 {
+                    if chunk.uniform().is_some() {
+                        hi = at[1].saturating_add(room);
+                    } else {
+                        for i in 1..=room {
+                            local.y = (start + i) as u8;
+                            if self.catalog.liquid(chunk.get(local)) {
+                                break;
+                            }
+                            hi = at[1].saturating_add(i);
+                        }
+                    }
+                }
+            }
+        }
+        (water_y.min(at[1]), hi, Some(level))
+    }
+
     fn empty(&self, lo: Cell3, hi: Cell3) -> bool {
         // 物理按区块大小来问，两头落在同一个区块里。
         let (Some(a), Some(b)) = (out(self.origin, lo), out(self.origin, hi)) else {
@@ -133,11 +185,7 @@ impl<W: BlockAccess + ?Sized> Ground for Land<'_, W> {
 }
 
 /// 载具外面两格以内的区块是不是都加载了。
-pub(crate) fn loaded<W: BlockAccess + ?Sized>(
-    world: &W,
-    pose: &Pose,
-    (lo, hi): (Cell3, Cell3),
-) -> bool {
+pub(crate) fn loaded(world: &dyn BlockAccess, pose: &Pose, (lo, hi): (Cell3, Cell3)) -> bool {
     required(pose, (lo, hi)).all(|at| world.chunk_ref(at).is_some())
 }
 
@@ -228,7 +276,13 @@ mod tests {
                             .take_while(|&h| world.block(BlockPos::new(-1, coord(h), 0)).is_some())
                             .find(|&h| wet(h))
                     };
-                    assert_eq!(land.water([0, y, 0], reach), top.map(|h| h as f32 + 1.0));
+                    let expected = top.map(|h| h as f32 + 1.0);
+                    assert_eq!(land.water([0, y, 0], reach), expected);
+                    let (lo, hi, got) = land.water_span([0, y, 0], reach);
+                    assert!(lo <= y && y <= hi && got == expected);
+                    for h in lo..=hi {
+                        assert_eq!(land.water([0, h, 0], reach), got);
+                    }
                 }
             }
         }

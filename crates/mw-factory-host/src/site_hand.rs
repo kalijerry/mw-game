@@ -57,6 +57,9 @@ impl SiteHost {
 
     /// 按动手站点位置升序、邻格固定顺序各做一下。
     pub(crate) fn pump_hands(&mut self) -> Result<(), String> {
+        if self.is_idle() {
+            return Ok(());
+        }
         const AROUND: [[i32; 3]; 6] = [
             [1, 0, 0],
             [-1, 0, 0],

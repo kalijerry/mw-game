@@ -1,7 +1,7 @@
 //! 推进：走物理步，把撞碎和断开落到方块上，按加载情况冻结和解冻。
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, Lost, State, RATE};
-use crate::ground::{cell, loaded, pos};
+use crate::ground::{cell, loaded, pos, WorldRef};
 use crate::heading::Heading;
 use crate::launch::{bounds, grid_of};
 use crate::regions::Body;
@@ -33,6 +33,16 @@ impl Fleet {
     pub fn step<W: BlockAccess + ?Sized>(
         &mut self,
         world: &W,
+        spaces: &mut Spaces,
+        catalog: &Catalog,
+        now_ms: u64,
+    ) -> Outcome {
+        self.step_with(&WorldRef(world), spaces, catalog, now_ms)
+    }
+
+    fn step_with(
+        &mut self,
+        world: &dyn BlockAccess,
         spaces: &mut Spaces,
         catalog: &Catalog,
         now_ms: u64,
@@ -72,7 +82,7 @@ impl Fleet {
     }
 
     /// 周围没加载齐的冻结，加载齐了的放回物理世界。
-    fn settle<W: BlockAccess + ?Sized>(&mut self, world: &W, spaces: &Spaces, catalog: &Catalog) {
+    fn settle(&mut self, world: &dyn BlockAccess, spaces: &Spaces, catalog: &Catalog) {
         let keys: Vec<SpaceKey> = self.berths.keys().copied().collect();
         for key in keys {
             let Some(b) = self.berths.get(&key) else {

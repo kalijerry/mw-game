@@ -155,6 +155,7 @@ impl AuthorityState {
                 combat_hulls: None,
                 physics_blocks: None,
                 deck_blocks: None,
+                ecology_flags: None,
             },
             motion: super::shared::Motion {
                 physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),

@@ -67,6 +67,9 @@ const REMIND_MS: u64 = 10_000;
 impl CombatServer {
     /// 把电路给警报器的通断告诉战斗宿主，只发变了的。
     fn power_sirens(&mut self, signal: &dyn Fn([Coord; 3]) -> bool, now: u64) {
+        if self.host.view().later.sites.sirens.is_empty() && self.sites.powered.is_empty() {
+            return;
+        }
         let sirens: BTreeMap<_, _> = self
             .host
             .sites()
@@ -91,7 +94,7 @@ impl CombatServer {
             self.sites.charged_ms += 1_000;
             steps += 1;
         }
-        if steps == 0 {
+        if steps == 0 || self.host.view().later.rigs.is_empty() {
             return;
         }
         let rigs: Vec<_> = self

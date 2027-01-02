@@ -5,7 +5,7 @@ use crate::catalog::Catalog;
 use crate::ground::Land;
 use mw_motion::Pose;
 use mw_vehicle::{CraftId, Event, Grid, OriginAndCenter, Refuse, RingDeck, Tune, World as Physics};
-use mw_world::{delta3, BlockAccess, BlockPos, Coord};
+use mw_world::{delta3, BlockAccess, BlockPos, ChunkPos, Coord, CHUNK_SIZE};
 
 /// 离区域原点水平多少格以内留在这片区域。这么远时位置还能分清 1/256 格。
 pub(crate) const REACH: f64 = 32_768.0;
@@ -114,7 +114,36 @@ impl Region {
         }
     }
 
-    pub fn step<W: BlockAccess + ?Sized>(&mut self, world: &W, catalog: &Catalog) -> Vec<Event> {
+    /// 整块地形装入或卸载了。
+    pub fn ground_chunk_changed(&mut self, pos: ChunkPos) {
+        let origin = pos.origin();
+        let near = delta3([origin.x, origin.y, origin.z], self.origin);
+        if near
+            .iter()
+            .all(|v| v.unsigned_abs() < BEYOND.unsigned_abs())
+        {
+            self.physics
+                .ground_chunk_changed(near.map(|v| v.div_euclid(CHUNK_SIZE)));
+        }
+    }
+
+    /// 地形事件流水溢出后重装所有已装入的块。
+    pub fn ground_reset(&mut self) {
+        self.physics.ground_reset();
+    }
+
+    /// 只叫醒附近的载具，不重装地形碰撞体（例如液体变化）。
+    pub fn wake_ground(&mut self, at: BlockPos) {
+        let near = delta3([at.x, at.y, at.z], self.origin);
+        if near
+            .iter()
+            .all(|v| v.unsigned_abs() < BEYOND.unsigned_abs())
+        {
+            self.physics.wake(near, 4.0);
+        }
+    }
+
+    pub fn step(&mut self, world: &dyn BlockAccess, catalog: &Catalog) -> Vec<Event> {
         self.physics.step(&Land {
             world,
             catalog,

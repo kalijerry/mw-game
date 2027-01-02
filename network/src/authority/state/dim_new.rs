@@ -21,7 +21,6 @@ pub(in crate::authority) struct Maker {
     seed: i64,
     wildlife: crate::authority::WildlifeLimits,
     policy: mw_runtime::MissingPackPolicy,
-    spawn_load_radius: u8,
     tables: Arc<crate::authority::pack_wire::Tables>,
     /// 请求线程那边的维度表，服务层装配完后接上。
     pub(in crate::authority) publish: Option<(Arc<ExtraDims>, ThreadBudget)>,
@@ -37,7 +36,6 @@ impl Maker {
             seed: host.seed,
             wildlife: host.wildlife,
             policy: host.policy,
-            spawn_load_radius: host.spawn_load_radius,
             tables: Arc::clone(host.tables),
             publish: None,
             created: Vec::new(),
@@ -87,7 +85,6 @@ impl Maker {
             seed: self.seed,
             wildlife: self.wildlife,
             policy: self.policy,
-            spawn_load_radius: self.spawn_load_radius,
             tables: &self.tables,
         };
         let speed = st.server.srv_world.gamerules.random_tick_speed;

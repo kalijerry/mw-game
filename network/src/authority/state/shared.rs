@@ -131,6 +131,9 @@ pub(in crate::authority) struct Catalog {
     pub(in crate::authority) physics_blocks: Option<Arc<crate::authority::wildlife::PhysicsBlocks>>,
     /// 各维度共用的只读载具方块定义表（含玩法包方块，按需构建一次）。
     pub(in crate::authority) deck_blocks: Option<Arc<crate::authority::wildlife::PhysicsBlocks>>,
+    /// 各维度共用的只读纯底座生态方块属性表（按需构建一次）。
+    pub(in crate::authority) ecology_flags:
+        Option<Arc<[crate::authority::wildlife::ecology::CellFlags]>>,
 }
 
 /// 全服物理配置和受力请求。
@@ -148,7 +151,8 @@ pub(in crate::authority) struct Dimensions {
     /// 当前换进状态里运行的维度；主维度的字段平时就在 `dim` 里。
     pub(in crate::authority) cur_dim: mw_worldgen::dimension::DimensionId,
     pub(in crate::authority) dims: Arc<crate::dimension::DimGate>,
-    pub(super) parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimensionState>,
+    pub(in crate::authority) parked:
+        BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimensionState>,
     pub(in crate::authority) maker: Option<dim_new::Maker>,
     /// 额外维度定义里的出生点。
     pub(in crate::authority) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,

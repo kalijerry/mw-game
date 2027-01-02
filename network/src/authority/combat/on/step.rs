@@ -9,7 +9,7 @@ use crate::authority::wildlife::Wildlife;
 use anyhow::{Context, Result};
 use mw_coord::Coord;
 use mw_mod_combat::host::{
-    count_mobs_within_cap, sky_penalty, MobCandidate, Target, MAX_HOSTILE_MOBS, MOB_KINDS,
+    count_mobs_within_cap, sky_penalty, Target, MAX_HOSTILE_MOBS, MOB_KINDS,
 };
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
@@ -171,11 +171,10 @@ fn advance_in(
 ) -> Vec<SuffocationSpoil> {
     let dt = now.saturating_sub(combat.last_ms);
     combat.last_ms = now;
+    let active_with_kind = wildlife.active_with_kind(&MOB_KINDS);
     // 召唤出来的敌怪没有生成记录：按它自己的种类登记，不然远程、震荡、瞬移的都当近战怪。
-    for kind in MOB_KINDS {
-        for (id, pose) in wildlife.active_of(kind) {
-            combat.host.adopt(now, id, kind, &pose);
-        }
+    for &(id, kind, pose) in &active_with_kind {
+        combat.host.adopt(now, id, kind, &pose);
     }
     let ground = ServerGround {
         terrain,
@@ -183,10 +182,17 @@ fn advance_in(
         hulls: &combat.hulls,
         penalty,
     };
+    let mut active_mobs: Vec<_> = active_with_kind
+        .into_iter()
+        .map(|(id, _, pose)| (id, pose))
+        .collect();
+    let has_tracked =
+        !combat.host.view().enemies.is_empty() || !combat.host.view().later.hounds.is_empty();
     if players.is_empty() {
-        combat.host.sync_gone(now, &wildlife.live_ids());
-        let mobs: Vec<_> = wildlife
-            .active_of_any(&MOB_KINDS)
+        if has_tracked {
+            combat.host.sync_gone(now, &wildlife.live_ids());
+        }
+        let mobs: Vec<_> = active_mobs
             .into_iter()
             .filter(|(_, pose)| pose_in_sim(sim, pose))
             .collect();
@@ -194,14 +200,14 @@ fn advance_in(
             wildlife.stride(id, pose);
         }
         super::hound::sync_down(&combat.host, wildlife, now);
-        return suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
+        return suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, &mobs);
     }
     // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。
     // 名额只统计本轮目标玩家 64 格内的活跃敌怪；已满的玩家跳过，避免堵住远处玩家。
-    let active_mobs = wildlife.active_of_any(&MOB_KINDS);
     let feet_mm = |f: [f64; 3]| f.map(|v| (v * 1_000.0).round() as i64);
     let n = players.len();
     let start = combat.host.view().spawn_counter as usize % n;
+    let mut spawned = false;
     for offset in 0..n {
         let turn = (start + offset) % n;
         let near = count_mobs_within_cap(&active_mobs, feet_mm(players[turn].1));
@@ -222,12 +228,18 @@ fn advance_in(
                 } else {
                     wildlife.spawn_with(plan.kind, pos_mm, plan.residency)
                 };
+                spawned |= id.is_some();
                 combat.host.finish_spawn(&plan, id, now);
             }
         }
         break;
     }
-    combat.host.sync_gone(now, &wildlife.live_ids());
+    if spawned {
+        active_mobs = wildlife.active_of_any(&MOB_KINDS);
+    }
+    if has_tracked || spawned {
+        combat.host.sync_gone(now, &wildlife.live_ids());
+    }
     // 和平难度下的所有玩家以及创造玩家都不会被锁定或追赶。
     let targets: Vec<Target> = players
         .iter()
@@ -238,9 +250,9 @@ fn advance_in(
             eye_y_mm: ((f[1] + EYE_HEIGHT) * 1_000.0) as i64,
         })
         .collect();
-    let mobs: Vec<_> = wildlife
-        .active_of_any(&MOB_KINDS)
-        .into_iter()
+    let mobs: Vec<_> = active_mobs
+        .iter()
+        .copied()
         .filter(|(_, pose)| pose_in_sim(sim, pose))
         .collect();
     let out = combat.host.step_ai(now, dt, &mobs, &targets, &ground);
@@ -255,24 +267,9 @@ fn advance_in(
     for burst in out.bursts {
         wildlife.despawn(burst.mob);
     }
-    let player_positions: Vec<[i64; 3]> = players.iter().map(|&(_, f)| feet_mm(f)).collect();
-    let candidates: Vec<MobCandidate> = wildlife
-        .active_records_of_any(&MOB_KINDS)
-        .into_iter()
-        .map(|r| MobCandidate {
-            id: r.id,
-            pose: r.pose,
-            residency: r.residency,
-        })
-        .collect();
-    let far = combat
-        .host
-        .step_despawn(now, &candidates, &player_positions);
-    if !far.is_empty() {
-        for id in far {
-            wildlife.despawn(id);
-        }
-        combat.host.sync_gone(now, &wildlife.live_ids());
+    if !active_mobs.is_empty() {
+        let player_positions: Vec<[i64; 3]> = players.iter().map(|&(_, f)| feet_mm(f)).collect();
+        super::despawn_far(&mut combat.host, wildlife, now, &player_positions);
     }
     let told = super::hound::advance(
         (&mut combat.host, &mut combat.owners),
@@ -282,7 +279,7 @@ fn advance_in(
         (now, dt),
         sim,
     );
-    let spoils = suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
+    let spoils = suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, &mobs);
     combat.told.extend(told);
     for hit in out.hits {
         combat.push_hit(MobHit {

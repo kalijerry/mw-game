@@ -121,3 +121,36 @@ mw-core = { path = "../crates/mw-core", features = ["client-i18n"] }
 mw-pack-index = { path = "../crates/mw-pack-index" }
 glam = "0.29"
 mw-trace-model = { path = "../crates/mw-trace-model" }
+
+# 大船与地形集成测试在未优化构建下耗时过长，只给底层空间、地形、载具、物理及序列化包开 opt-level=1；
+# 确定性测试与浮点语义不受影响。
+[profile.dev.package.mw-core]
+opt-level = 1
+[profile.dev.package.mw-world]
+opt-level = 1
+[profile.dev.package.mw-worldgen]
+opt-level = 1
+[profile.dev.package.mw-space]
+opt-level = 1
+[profile.dev.package.mw-space-store]
+opt-level = 1
+[profile.dev.package.mw-armor]
+opt-level = 1
+[profile.dev.package.mw-vehicle]
+opt-level = 1
+[profile.dev.package.mw-fleet]
+opt-level = 1
+[profile.dev.package.rapier3d]
+opt-level = 1
+[profile.dev.package.parry3d]
+opt-level = 1
+[profile.dev.package.nalgebra]
+opt-level = 1
+[profile.dev.package.glamx]
+opt-level = 1
+[profile.dev.package.mw-save]
+opt-level = 1
+[profile.dev.package.mw-journal]
+opt-level = 1
+[profile.dev.package.miniz_oxide]
+opt-level = 1

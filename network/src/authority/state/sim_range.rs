@@ -142,7 +142,7 @@ impl ForcedSim {
     }
 
     /// 当前生效的强制模拟区块集合。
-    pub(super) fn effective(&self) -> &BTreeSet<ChunkPos> {
+    pub(in crate::authority) fn effective(&self) -> &BTreeSet<ChunkPos> {
         &self.effective
     }
 }

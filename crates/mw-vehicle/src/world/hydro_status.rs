@@ -77,6 +77,24 @@ impl World {
         self.wake(at, 4.0);
     }
 
+    /// 整块地形装入或卸载了，下一步会重新读它与相邻块，并叫醒附近载具。
+    pub fn ground_chunk_changed(&mut self, chunk: Cell3) {
+        self.terrain.change_chunk(chunk);
+        let center = chunk.map(|v| {
+            v.saturating_mul(crate::terrain::SIDE)
+                .saturating_add(crate::terrain::SIDE / 2)
+        });
+        self.wake(center, crate::terrain::SIDE as f32);
+    }
+
+    /// 地形事件流水溢出后重装所有已装入的块，并叫醒全部载具。
+    pub fn ground_reset(&mut self) {
+        self.terrain.invalidate_all();
+        for c in self.crafts.values() {
+            self.bodies[c.body].wake_up(true);
+        }
+    }
+
     /// 叫醒这一点附近停着的载具：水位变了、下面的机关动了时用。
     pub fn wake(&mut self, at: Cell3, radius: f32) {
         let p = Vector::new(at[0] as f32, at[1] as f32, at[2] as f32);

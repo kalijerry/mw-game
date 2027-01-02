@@ -165,6 +165,9 @@ impl CameraLoads {
 impl FactoryState {
     /// 放下、拆掉或改视距之后，推进前把用电口对齐。
     pub(crate) fn sync_camera_loads(&mut self) {
+        if self.sites.as_ref().is_none_or(crate::SiteHost::is_idle) {
+            return;
+        }
         let want = self
             .cameras()
             .into_iter()
@@ -176,6 +179,9 @@ impl FactoryState {
 
     /// 把本段求解结果喂给站点；`before` 是本段开始前的游戏时间。
     pub(crate) fn apply_camera_power(&mut self, before: u64) -> Result<(), String> {
+        if self.sites.as_ref().is_none_or(crate::SiteHost::is_idle) {
+            return Ok(());
+        }
         let results = self.camera_loads.results();
         for (pos, on) in results {
             let Some(view) = self.camera_at(pos) else {

@@ -11,6 +11,29 @@ use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 
 impl Wildlife {
+    /// 无已加载区块、无活跃实体、无物理/爆炸/生态/工程队/矿车状态时可跳过每拍推进。
+    pub(in crate::authority) fn is_dormant(&self) -> bool {
+        self.loaded.is_empty()
+            && self.actors.book().active().next().is_none()
+            && self.riders.is_empty()
+            && self.blast.is_empty()
+            && self.ecology.is_empty()
+            && self.physics.is_dormant()
+            && self.crews.is_empty()
+            && self.carts.is_empty()
+    }
+
+    /// 休眠维度跳过空拍时对齐物理内部时钟，唤醒时不产生补算欠时。
+    pub(in crate::authority) fn skip_dormant_to(&mut self, now_ms: u64) {
+        self.physics.skip_to(now_ms);
+    }
+
+    /// 使用宿主已持有的天气注册表读取当前环境视图，避免每拍重建注册表。
+    pub(in crate::authority) fn env_view(&self) -> mw_world::environment::EnvironmentView {
+        use mw_mod_environment::EnvironmentRead;
+        self.env.env().view(self.env.weather())
+    }
+
     /// 推进环境与全部已加载区块内的生物（无模拟距离过滤）。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn tick(&mut self, dt: u64) -> Result<()> {

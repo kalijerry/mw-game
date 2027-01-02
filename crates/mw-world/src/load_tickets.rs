@@ -41,6 +41,11 @@ impl LoadTickets {
         }
     }
 
+    /// 是否没有任何加载票。
+    pub fn is_empty(&self) -> bool {
+        self.tickets.is_empty()
+    }
+
     /// 当前预算上限。
     pub fn budget(&self) -> TicketBudget {
         self.budget

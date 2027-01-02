@@ -60,6 +60,12 @@ pub(super) struct CrewHost {
     let_go: BTreeSet<PlayerId>,
 }
 
+impl CrewHost {
+    pub(super) fn is_empty(&self) -> bool {
+        self.works.is_empty()
+    }
+}
+
 /// 哪些方块能挖、能拿来填、能被填掉。
 #[derive(Clone)]
 pub(in crate::authority) struct Ground {

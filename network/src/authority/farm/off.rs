@@ -31,6 +31,14 @@ impl FarmServer {
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }
+
+    pub(in crate::authority) fn is_dormant(&self) -> bool {
+        match self.0 {}
+    }
+
+    pub(in crate::authority) fn skip_dormant_to(&mut self, _: u64) {
+        match self.0 {}
+    }
 }
 
 pub(in crate::authority) fn open(

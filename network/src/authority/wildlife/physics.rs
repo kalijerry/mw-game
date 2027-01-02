@@ -73,6 +73,14 @@ impl PhysicsHost {
         Ok(())
     }
 
+    pub(super) fn is_dormant(&self) -> bool {
+        self.seen.is_empty() && self.pending_compost.is_none()
+    }
+
+    pub(super) fn skip_to(&mut self, now_ms: u64) {
+        self.state.skip_to(now_ms);
+    }
+
     /// 吸收自上次以来的区块装卸与外部改动。
     fn observe(&mut self, view: &Cells, revs: &BTreeMap<[Coord; 3], u64>) {
         let now = &view.terrain.chunks;

@@ -141,7 +141,7 @@ impl FactoryState {
     pub(crate) fn sync_site_generation(&mut self) {
         self.generation.open.clear();
         self.generation.beams.clear();
-        let Some(sites) = &self.sites else {
+        let Some(sites) = self.sites.as_ref().filter(|s| !s.is_idle()) else {
             return;
         };
         let rows = sites.generator_rows();
@@ -199,7 +199,7 @@ impl FactoryState {
 
     /// 电网结算后把用掉的能量记回站点，光束沿途的损耗余数记回各中继。
     pub(crate) fn apply_site_generation(&mut self, dt_ms: u64) -> Result<(), String> {
-        let Some(sites) = &mut self.sites else {
+        let Some(sites) = self.sites.as_mut().filter(|s| !s.is_idle()) else {
             return Ok(());
         };
         let grid = self.industry.shop.factory.plant.grid();

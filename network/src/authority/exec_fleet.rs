@@ -13,7 +13,7 @@ use mw_coord::Coord;
 use mw_fleet::{Fleet, Heading, Kit, SpaceKey};
 use mw_mod_player::PlayerRead;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, CHUNK_SIZE};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 
@@ -105,6 +105,16 @@ pub(super) fn receipt(st: &AuthorityState, at: [Coord; 3]) -> CommandReceipt {
     }
 }
 
+fn boundary_steps(local: u8) -> &'static [Coord] {
+    if local == 0 {
+        &[-1, 0]
+    } else if i32::from(local) + 1 == CHUNK_SIZE {
+        &[0, 1]
+    } else {
+        &[0]
+    }
+}
+
 fn launch(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, Digest),
@@ -143,10 +153,28 @@ fn launch(
             .all(|&p| st.grants.can_edit_player(player, p)),
         "这里不许改动"
     );
-    let mut around = BTreeSet::new();
+    let mut around = moved_chunks;
     for p in &cells {
+        let local = p.local();
+        let (dx, dy, dz) = (
+            boundary_steps(local.x),
+            boundary_steps(local.y),
+            boundary_steps(local.z),
+        );
+        if dx.len() == 1 && dy.len() == 1 && dz.len() == 1 {
+            continue;
+        }
         // 出发时还要看邻格是什么，邻格的区块也抄进来。
-        around.extend((0..8).map(|i| p.offset([0, 1, 2].map(|k| (i >> k & 1) * 2 - 1)).chunk()));
+        let base = p.chunk();
+        for &sx in dx {
+            for &sy in dy {
+                for &sz in dz {
+                    if sx != 0 || sy != 0 || sz != 0 {
+                        around.insert(ChunkPos::new(base.x + sx, base.y + sy, base.z + sz));
+                    }
+                }
+            }
+        }
     }
     let mut world = st.piece_of_world(&around)?;
     let now = st.world.now_ms();

@@ -1,10 +1,11 @@
 //! 一个物理步里载具的运动状态，和攒起来的力。
-use crate::cell::Cell3;
 use crate::centers::ForceLedger;
 use crate::terrain::Ground;
 use rapier3d::prelude::{AngularInertia, RigidBody, Rotation, Vector};
 use std::cell::RefCell;
 use std::collections::HashMap;
+
+type WaterCache = HashMap<(i32, i32), (i32, i32, Option<f32>)>;
 
 /// 局地水面取样：按世界体素列懒查询并缓存各点水面高度，避免跨岸线时对整船套用均值水面。
 pub(crate) struct Water<'a> {
@@ -16,7 +17,7 @@ pub(crate) struct Water<'a> {
     pub near: bool,
     ground: Option<&'a dyn Ground>,
     ask: i32,
-    cache: RefCell<HashMap<Cell3, Option<f32>>>,
+    cache: RefCell<WaterCache>,
 }
 
 impl<'a> Water<'a> {
@@ -38,7 +39,7 @@ impl<'a> Water<'a> {
         near: bool,
         ground: &'a dyn Ground,
         ask: i32,
-        cache: HashMap<Cell3, Option<f32>>,
+        cache: HashMap<(i32, i32), (i32, i32, Option<f32>)>,
     ) -> Self {
         Self {
             waves: None,
@@ -58,12 +59,15 @@ impl<'a> Water<'a> {
         }
         let ground = self.ground?;
         let cell = [p.x, p.y, p.z].map(|v| v.floor() as i32);
-        if let Some(&cached) = self.cache.borrow().get(&cell) {
-            return cached;
+        let col = (cell[0], cell[2]);
+        if let Some(&(lo, hi, level)) = self.cache.borrow().get(&col) {
+            if (lo..=hi).contains(&cell[1]) {
+                return level;
+            }
         }
-        let level = ground.water(cell, self.ask);
-        self.cache.borrow_mut().insert(cell, level);
-        level
+        let span = ground.water_span(cell, self.ask);
+        self.cache.borrow_mut().insert(col, span);
+        span.2
     }
 
     /// 世界坐标点 `p` 在局地水面以下的有符号深度（正值为水下，负值为水上；无水返回 `NEG_INFINITY`）。

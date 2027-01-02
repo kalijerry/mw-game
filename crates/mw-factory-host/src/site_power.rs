@@ -57,21 +57,25 @@ impl SiteHost {
 impl FactoryState {
     /// 推进前把取电站点的申请对齐现有线缆。
     pub(crate) fn sync_site_loads(&mut self) {
-        let want = self.sites.as_ref().map_or_else(Vec::new, |s| {
-            s.power_demands()
-                .into_iter()
-                .map(|(_, p, d, _)| (p, d))
-                .collect()
-        });
+        let want = self
+            .sites
+            .as_ref()
+            .filter(|s| !s.is_idle())
+            .map_or_else(Vec::new, |s| {
+                s.power_demands()
+                    .into_iter()
+                    .map(|(_, p, d, _)| (p, d))
+                    .collect()
+            });
         self.site_loads.sync(&mut self.industry.shop.factory, want);
     }
 
     /// 把本段求解结果喂给站点。
     pub(crate) fn apply_site_power(&mut self) -> Result<(), String> {
-        let results = self.site_loads.results();
-        let Some(sites) = &mut self.sites else {
+        let Some(sites) = self.sites.as_mut().filter(|s| !s.is_idle()) else {
             return Ok(());
         };
+        let results = self.site_loads.results();
         for (target, pos, _, was) in sites.power_demands() {
             let on = results.iter().any(|&(p, on)| p == pos && on);
             if on != was {

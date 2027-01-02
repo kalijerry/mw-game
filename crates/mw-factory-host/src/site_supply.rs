@@ -52,6 +52,9 @@ impl SiteHost {
 
     /// 按缺料站点位置升序、邻格固定顺序搬一轮。
     pub(crate) fn pump_supplies(&mut self) -> Result<(), String> {
+        if self.is_idle() {
+            return Ok(());
+        }
         const AROUND: [[i32; 3]; 6] = [
             [1, 0, 0],
             [-1, 0, 0],

@@ -23,6 +23,10 @@ pub trait Ground {
         let _ = (lo, hi);
         false
     }
+    /// 查询 `at` 所在列的局地水面高度，以及结果保证相同的竖直格闭区间 `[lo_y, hi_y]`。
+    fn water_span(&self, at: Cell3, reach: i32) -> (i32, i32, Option<f32>) {
+        (at[1], at[1], self.water(at, reach))
+    }
 }
 
 /// 地形块边长。
@@ -66,12 +70,36 @@ impl Terrain {
         self.chunks.values().filter(|c| c.loaded).count()
     }
 
+    fn mark(&mut self, chunk: Cell3) {
+        if self.chunks.get(&chunk).is_some_and(|c| c.loaded) {
+            self.dirty.insert(chunk);
+        }
+    }
+
     /// 某一格变了：下一步重装它所在的块，以及贴着它的邻块。
     pub fn change(&mut self, at: Cell3) {
-        self.dirty.insert(chunk_of(at));
+        self.mark(chunk_of(at));
         for d in DIRS {
-            self.dirty.insert(chunk_of(step(at, d)));
+            self.mark(chunk_of(step(at, d)));
         }
+    }
+
+    /// 整块地形装入或卸载了：下一步重装该块及六个相邻面上的邻块。
+    pub fn change_chunk(&mut self, chunk: Cell3) {
+        self.mark(chunk);
+        for d in DIRS {
+            self.mark(step(chunk, d));
+        }
+    }
+
+    /// 事件流水溢出时，把当前所有已装入的块都标为待重装。
+    pub fn invalidate_all(&mut self) {
+        self.dirty.extend(
+            self.chunks
+                .iter()
+                .filter(|(_, c)| c.loaded)
+                .map(|(k, _)| *k),
+        );
     }
 
     /// 登记一辆载具现在要用哪些块。`had` 是它上次登记的，会改成 `want`。
@@ -102,12 +130,14 @@ impl Terrain {
         true
     }
 
-    /// 重装改过的块，卸掉空闲太久的块。
-    pub fn tidy(&mut self, p: &mut Parts, ground: &dyn Ground, now: u64) {
+    /// 重装改过的块，卸掉空闲太久的块。返回有没有重装过已加载的块。
+    pub fn tidy(&mut self, p: &mut Parts, ground: &dyn Ground, now: u64) -> bool {
+        let mut changed = false;
         for at in std::mem::take(&mut self.dirty) {
             let Some(chunk) = self.chunks.get_mut(&at).filter(|c| c.loaded) else {
                 continue;
             };
+            changed = true;
             let new = shape(ground, at);
             match (chunk.collider, new) {
                 (Some(h), Some(s)) => {
@@ -128,10 +158,10 @@ impl Terrain {
         }
         for _ in 0..DROP {
             let Some(&(t, at)) = self.idle.front() else {
-                return;
+                return changed;
             };
             if now < t + KEEP {
-                return;
+                return changed;
             }
             self.idle.pop_front();
             // 中途又有人用过的，等它自己那次离开的记录。
@@ -145,6 +175,7 @@ impl Terrain {
                 }
             }
         }
+        changed
     }
 }
 
@@ -189,4 +220,56 @@ fn shape(ground: &dyn Ground, chunk: Cell3) -> Option<SharedShape> {
         );
     }
     Some(SharedShape::new(voxels))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct SwitchGround(bool);
+
+    impl Ground for SwitchGround {
+        fn solid(&self, _at: Cell3) -> bool {
+            self.0
+        }
+
+        fn toughness(&self, _at: Cell3) -> f32 {
+            1.0
+        }
+
+        fn water(&self, _at: Cell3, _reach: i32) -> Option<f32> {
+            None
+        }
+    }
+
+    #[test]
+    fn change_chunk_and_invalidate_all_clear_stale_colliders() {
+        let mut colliders = ColliderSet::new();
+        let mut islands = IslandManager::new();
+        let mut bodies = RigidBodySet::new();
+        let mut soft = SoftBodySet::new();
+        let mut parts = Parts {
+            colliders: &mut colliders,
+            islands: &mut islands,
+            bodies: &mut bodies,
+            soft: &mut soft,
+        };
+        let mut terrain = Terrain::default();
+        let mut held = BTreeSet::new();
+        let chunks = BTreeSet::from([[0, 0, -7], [1, 0, -7], [2, 0, -7]]);
+        terrain.hold(&mut held, chunks.clone(), 1);
+        for c in chunks {
+            assert!(terrain.fill(&mut parts, &SwitchGround(true), c));
+        }
+        assert_eq!(parts.colliders.len(), 3);
+
+        terrain.change_chunk([0, 0, -7]);
+        assert!(terrain.tidy(&mut parts, &SwitchGround(false), 2));
+        assert_eq!(parts.colliders.len(), 1);
+
+        terrain.invalidate_all();
+        assert!(terrain.tidy(&mut parts, &SwitchGround(false), 3));
+        assert_eq!(parts.colliders.len(), 0);
+        assert!(!terrain.tidy(&mut parts, &SwitchGround(false), 4));
+    }
 }

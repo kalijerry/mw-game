@@ -25,20 +25,13 @@ pub(super) fn settle(
     ground: &ServerGround<'_>,
     now: u64,
     dt: u64,
-    sim: Option<&mw_world::sim_range::SimRange>,
+    mobs: &[(u64, mw_runtime::ActorPose)],
 ) -> Vec<SuffocationSpoil> {
-    let mobs: Vec<_> = wildlife
-        .active_of_any(&MOB_KINDS)
-        .into_iter()
-        .filter(|(_, pose)| {
-            sim.is_none_or(|range| {
-                let c = pose.chunk();
-                range.contains_arr([c.x, c.y, c.z])
-            })
-        })
-        .collect();
+    if mobs.is_empty() {
+        return Vec::new();
+    }
     let mut spoils = Vec::new();
-    for outcome in host.step_suffocation(now, dt, &mobs, ground) {
+    for outcome in host.step_suffocation(now, dt, mobs, ground) {
         match outcome {
             SuffocationOutcome::Hurt { id } => {
                 wildlife.mark_hurt(id);
