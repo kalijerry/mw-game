@@ -1,4 +1,4 @@
-//! 真实会话的容器内容查询：内容字节与手推的 `chests` v4 编码一致，无容器与越权各有明确事件。
+//! 真实会话的容器内容查询：读入旧版 v4 存档后返回升级的 `chests` v5 编码，无容器与越权各有明确事件。
 
 use mw_net::{Mode, NetSession, RemoteConfig, SessionEvent, Trust};
 use mw_network::{
@@ -32,6 +32,13 @@ fn expected_v4() -> Vec<u8> {
     out.extend(8u32.to_le_bytes());
     out.extend(0u32.to_le_bytes());
     out.extend(0u16.to_le_bytes());
+    out
+}
+
+/// 读入 v4 存档后，容器包按当前 `VERSION = 5` 编码返回。
+fn expected_v5() -> Vec<u8> {
+    let mut out = expected_v4();
+    out[0] = 5;
     out
 }
 
@@ -122,7 +129,7 @@ fn session_query_returns_contents_empties_and_refusals() {
             }
             full.is_some() && empty.is_some() && refused
         });
-        assert_eq!(full, Some((0, Some(expected_v4()))), "{mode:?}");
+        assert_eq!(full, Some((0, Some(expected_v5()))), "{mode:?}");
         assert_eq!(empty, Some((0, None)), "{mode:?}");
         session.disconnect();
     }

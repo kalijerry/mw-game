@@ -1,7 +1,9 @@
 //! 远端帧仅运行输入、位置预测、方块预测与网格更新。不开本地模拟、拾取或玩法包回调。
+#[cfg(feature = "factory")]
+use crate::survival::Hand;
 use crate::{
     game::{FrameOutput, VoxelGame},
-    survival::{Hand, Survival},
+    survival::Survival,
 };
 use mw_player::{FrameInput, UseAction};
 use mw_world::{BlockPos, BlockRegistry as _};

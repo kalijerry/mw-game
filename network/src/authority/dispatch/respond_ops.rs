@@ -15,6 +15,14 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(super::super::wildlife::reply_for(st, query));
         }
         SimRequest::Stage(job) => job(st),
+        SimRequest::SettleVillageRaid {
+            victory_seq,
+            victory_sim_ms,
+            snapshot,
+            reply,
+        } => {
+            let _ = reply.send(st.settle_village_raid(victory_seq, victory_sim_ms, &snapshot));
+        }
         SimRequest::Tick(reply) => {
             let _ = reply.send(super::super::tick::tick(st));
         }

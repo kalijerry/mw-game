@@ -250,4 +250,20 @@ impl AuthorityService {
         );
         rx.recv().context("authority stopped")?
     }
+
+    #[cfg(test)]
+    pub(in crate::authority) fn on_sim<R: Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut AuthorityState) -> Result<R> + Send + 'static,
+    ) -> Result<R> {
+        let (reply, rx) = mpsc::channel();
+        let job: Job = Box::new(move |st| {
+            let _ = reply.send(work(st));
+        });
+        ensure!(
+            self.queue.control(SimRequest::Stage(job)),
+            "authority stopped"
+        );
+        rx.recv().context("authority stopped")?
+    }
 }
