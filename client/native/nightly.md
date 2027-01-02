@@ -6,7 +6,7 @@
 
 ## 编译机
 
-使用支持 SHA-256 的 Git、PowerShell 7.3 以上、仓库指定的 Rust、MSVC x64 和 Windows SDK、CMake 3.28 以上、Ninja、Python 3.11 以上、Node 20 以上及 npm。把 `VULKAN_SDK` 指向已核对署名的 1.4.350.0 目录，包含 `Bin/slangc.exe`、头文件、导入库和 `Source/SPIRV-Reflect` 源码。需能运行 `dumpbin`。首次按锁取依赖。可用 `FRAME_WORK` 指向工作树之外的缓存目录，默认使用运行器的临时目录。构建不要求显卡。
+使用支持 SHA-256 的 Git、PowerShell 7.3 以上、仓库指定的 Rust、MSVC x64 和 Windows SDK、CMake 3.28 以上、Ninja、Python 3.11 以上、Node 20 以上及 npm。把 `VULKAN_SDK` 指向已核对署名的 1.4.350.0 目录，包含 `Bin/slangc.exe`、头文件、导入库、SPIRV-Tools 静态库（C 运行时用静态链接）与其头文件，以及 `Source/SPIRV-Reflect` 源码。需能运行 `dumpbin`。首次按锁取依赖。可用 `FRAME_WORK` 指向工作树之外的缓存目录，默认使用运行器的临时目录。构建不要求显卡。
 
 在 `tools/nightly/build/action.yml` 的原生 `windows-x64-client` 任务中，沿用已有客户端编译、时间线录制功能、符号拆分和冒烟检查。将本次客户端复制到 `bin` 后、上传编译产物前调用。
 
