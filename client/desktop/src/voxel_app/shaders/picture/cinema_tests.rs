@@ -60,6 +60,7 @@ fn headless_menu_switches_to_cinema_and_compiles_on_renderer() {
     let mut found = None;
     for row in 0..40 {
         let mut probe = open_settings_with_keyboard(&start);
+        probe.event(&UiEvent::Key(Key::Tab));
         for _ in 0..row {
             probe.event(&UiEvent::Key(Key::Down));
         }
@@ -74,7 +75,7 @@ fn headless_menu_switches_to_cinema_and_compiles_on_renderer() {
             break;
         }
     }
-    let chosen = found.expect("键盘在画面页应能切到第六档「影视」");
+    let chosen = found.expect("键盘在光影页应能切到第六档「影视」");
     assert_eq!(chosen.shaders, ShaderTier::Cinema);
 
     // 验证无头鼠标事件可被菜单正常受理而不误改设置档位。
