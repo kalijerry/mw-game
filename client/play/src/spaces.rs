@@ -29,6 +29,7 @@ mod rotors;
 mod shell;
 mod sound;
 mod stance;
+mod vehicle_hud;
 mod walk;
 
 pub use aim::SpaceAim;
@@ -44,6 +45,9 @@ pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
 pub use stance::Stance;
+pub use vehicle_hud::{
+    vehicle_hud_feedback, CraftGuideKind, VehicleAlert, VehicleHudFeedback, VehicleHudInput,
+};
 pub(crate) use walk::Loaded;
 
 use crate::game::VoxelGame;
