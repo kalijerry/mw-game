@@ -46,8 +46,10 @@ EACH_FEATURE = ("mw-packs",)
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
-# 桌面测试反复生成全部方块贴图，图形包不优化时单个测试要一分半以上；只在跑桌面测试时多开它。
-DESKTOP_HOT = ["--config", "profile.dev.package.mw-graphics.opt-level=2"]
+# 桌面测试反复生成全部方块贴图和机器造型网格：图形包不优化时单个测试要一分半以上，
+# 场景包不优化时拼两遍造型的那个测试要十一分钟。只在跑桌面测试时多开它们。
+DESKTOP_HOT = [arg for name in ("mw-graphics", "mw-scene")
+               for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
 
 
 def workspace_of(folder):
