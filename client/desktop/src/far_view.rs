@@ -124,7 +124,9 @@ pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
     stream::remote::sync(
         gpu,
         game,
-        want && game.far_terrain_cache_identity().is_none() && game.city_horizon().is_none(),
+        want && game.far_terrain_cache_identity().is_none()
+            && game.city_horizon().is_none()
+            && crate::far_options::current().enabled,
     );
     if want && !installed && !FAILED.get() {
         if let Some(terrain) = game.far_terrain() {
@@ -193,6 +195,9 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
 
 /// 开着远景时，雾要推到远处；返回 `None` 表示照原来的。
 pub fn fog(radius_chunks: i32) -> Option<[f32; 2]> {
+    if !crate::far_options::current().enabled {
+        return None;
+    }
     STATE
         .with_borrow(|state| state.as_ref().map(|s| fog_range(radius_chunks, s.extended)))
         .or_else(|| stream::remote::fog(radius_chunks))

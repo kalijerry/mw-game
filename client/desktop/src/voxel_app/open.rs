@@ -12,6 +12,14 @@ use std::{
 
 use super::{gamepad, shaders};
 
+impl Shell {
+    /// 本地开局和远程进服共用。先结束上一局的临时对照，再按当前设置计算雾距。
+    pub(super) fn start_world_view(&mut self, radius_h: i32) {
+        crate::far_options::new_session();
+        self.gpu.fit_fog(radius_h);
+    }
+}
+
 impl Play {
     /// 把已装配完毕的世界、音频、界面与着色器打包为可玩的 `Play`，并重置局内计时。
     #[allow(clippy::too_many_arguments)]
@@ -25,7 +33,7 @@ impl Play {
         radius_h: i32,
         thread_auto: bool,
     ) -> Self {
-        shell.gpu.fit_fog(radius_h);
+        shell.start_world_view(radius_h);
         let (window, gui, gpu, pacer) = shell.into_parts();
         let focused = window.has_focus();
         window.request_redraw();

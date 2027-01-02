@@ -74,6 +74,21 @@ impl Play {
             crate::probe::bundle_key(&format!("{raw:?}"), down, repeat);
         }
         self.input.track(raw, down);
+        let panel = crate::far_options::open();
+        if panel || (down && !typing && self.locked && !self.command.active()) {
+            let chord = self.input.chord(raw);
+            if crate::far_options::key(
+                &mut self.overlay,
+                &chord,
+                !panel,
+                down && !repeat && !is_synthetic,
+            ) {
+                if panel != crate::far_options::open() {
+                    self.sync_cursor();
+                }
+                return;
+            }
+        }
         // 切场景后先处理原来按住的键，避免连发改写映射或新场景吞掉松开。
         // 输入框仍按原始键处理文字连发。
         if !down || !typing {
@@ -168,6 +183,9 @@ impl Play {
 
     pub(super) fn mouse_button_game(&mut self, button: MouseButton, down: bool) {
         self.pad.notify_keyboard_mouse();
+        if crate::far_options::open() {
+            return;
+        }
         if button == MouseButton::Left {
             self.left_down = down;
         }

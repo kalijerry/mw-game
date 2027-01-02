@@ -105,7 +105,7 @@ impl Play {
         CursorContext {
             focused: self.cursor_state.focused,
             ui_open: self.vui.ui.open(),
-            overlay_captures: self.overlay.captures(),
+            overlay_captures: self.overlay.captures() || crate::far_options::open(),
             command_active: self.command.active(),
             dead: self.game.vitals_view().dead,
         }

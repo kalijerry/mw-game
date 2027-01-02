@@ -212,6 +212,7 @@ impl Play {
                     self.remote_inv.draw_config_copies(c);
                 }
                 crate::probe::draw_netsim_badge(c);
+                crate::far_options::draw(c, perf.1);
                 paused_card.then(|| overlay.draw_web_pairing_card(c, look));
                 dock_act.set(command::panel::draw_opt(c, look, dock.as_ref()));
                 touch.inspect(|t| t.draw(c, look));
