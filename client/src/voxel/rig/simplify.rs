@@ -178,7 +178,7 @@ fn simplify_drum(d: &mut Drum, tier: Tier) {
         }
         Tier::Far => {
             d.hollow = 0.0;
-            d.sides = d.sides.min(FAR_DRUM_MAX_SIDES).max(3);
+            d.sides = d.sides.clamp(3, FAR_DRUM_MAX_SIDES);
         }
     }
 }
