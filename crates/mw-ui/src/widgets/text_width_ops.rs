@@ -14,7 +14,7 @@ pub fn text_width_at(text: &str, size: f32) -> f32 {
     text_width(text) * (size / TEXT_SIZE)
 }
 
-/// 按估算宽度换行；英文尽量在空格处断开。
+/// 按估算宽度换行；英文尽量在空格处断开，收尾标点不放在行首。
 pub(crate) fn wrap(text: &str, width: f32) -> Vec<String> {
     let mut lines = Vec::new();
     for part in text.split('\n') {
@@ -32,7 +32,14 @@ pub(crate) fn wrap(text: &str, width: f32) -> Vec<String> {
                 }
                 None => {
                     line.pop();
+                    let carried = if "、，。；：！？）」”…".contains(c) && line.chars().count() > 1
+                    {
+                        line.pop()
+                    } else {
+                        None
+                    };
                     lines.push(std::mem::take(&mut line));
+                    line.extend(carried);
                     line.push(c);
                 }
             }

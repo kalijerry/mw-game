@@ -96,6 +96,7 @@ mod tests {
     fn wraps_words_and_han_text() {
         assert_eq!(wrap("one two three", 56.0), ["one two", "three"]);
         assert_eq!(wrap("一二三四五", 40.0), ["一二三", "四五"]);
+        assert_eq!(wrap("一二三，四", 40.0), ["一二", "三，四"]);
         assert!(wrap("abcdefghij", 21.0).iter().all(|l| l.len() <= 3));
     }
 }
