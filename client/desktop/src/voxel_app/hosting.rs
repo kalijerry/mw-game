@@ -1,7 +1,5 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
-//!
-//! 两种单机的存档不通用：旧单机建的世界打不开（文件原样留着）；交给过本地宿主的世界一直由它打开，
-//! 因为两边各存一份玩家数据，轮流打开会对不上。没有可写的存档目录时开不了单人世界。
+//! 宿主只接手可写目录。旧单机存档原样保留，两种布局的玩家数据不混用。
 
 mod lan;
 pub(super) use lan::LanState;
@@ -153,9 +151,27 @@ pub(super) fn open(
     view: mw_stream::StreamConfig,
     budget: mw_play::ThreadBudget,
 ) -> Result<Opened, String> {
+    let host = start_host(dir, &view)?;
+    connect(host, models, view, budget)
+}
+
+/// 开服只依赖玩法包和视距，可以和画面资源装配重叠。
+pub(super) fn start_host(
+    dir: PathBuf,
+    view: &mw_stream::StreamConfig,
+) -> Result<LocalHost, String> {
     let mut config = crate::headless_host::host_config(dir)?;
     config.range.view = [view.radius_h, view.radius_v].map(chunks);
-    let host = LocalHost::open(config)?;
+    LocalHost::open(config)
+}
+
+/// 资源与宿主都准备好以后才建立会话。
+pub(super) fn connect(
+    host: LocalHost,
+    models: &mw_scene::voxel::models::Models,
+    view: mw_stream::StreamConfig,
+    budget: mw_play::ThreadBudget,
+) -> Result<Opened, String> {
     let packs = mw_play::pack_config_from_requirements(host.requirements())?;
     let (source, wanted) = RemoteChunkSource::pair();
     let game = VoxelGame::open_remote_with_budget(

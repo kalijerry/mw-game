@@ -29,5 +29,6 @@ pub(crate) use names::{manifest_name, valid_domain};
 pub use patrol::{PatrolHandle, PatrolState};
 pub use pins::{PinHandle, PinTable};
 pub use region_ops::RegionDeltaInfo;
+pub(crate) use scan::schedule_scan;
 pub use scan::set_scan_scheduler;
 pub use store::GenStore;

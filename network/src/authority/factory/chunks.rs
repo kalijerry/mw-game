@@ -128,6 +128,11 @@ impl FactoryHost {
     pub(super) fn scan_saved(&self, store: &mut mw_save::DirStore) -> Vec<ChunkPos> {
         use mw_save::ChunkStore;
         let is_container = |id| self.containers.is_container_block(id);
+        if let Some(found) =
+            store.scan_saved_blocks(|id| self.state.is_factory_block(id, &is_container))
+        {
+            return found;
+        }
         let mut out = Vec::new();
         for r in region_files(store.dir()) {
             for (dx, dy, dz) in region_offsets() {

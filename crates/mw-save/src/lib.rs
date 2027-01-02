@@ -20,6 +20,7 @@ pub use backup_link::create_backup_background;
 mod backup_dirs;
 mod backup_link;
 mod bgstore;
+mod block_scan;
 mod bytes;
 pub mod checksum;
 mod chunks;

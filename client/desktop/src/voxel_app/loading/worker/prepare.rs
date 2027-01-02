@@ -81,14 +81,35 @@ pub(in crate::voxel_app::loading) fn prepare_one(
     }
     on_phase(LoadingPhase::LoadPacks);
     let settings = storage::load_settings().0;
-    let (models, problems, icons) = crate::voxel_pack::models_and_icons();
-    problems.iter().for_each(|p| eprintln!("{p}"));
     let (budget, view_cfg) = super::super::super::pacing::requested_view(&settings);
     let radius_h = view_cfg.radius_h;
+    // 仅在加载线程内等待。取消、失败时先收回本次任务的资源，绝不交给下一次进档。
+    let (route, host, (models, problems, icons)) = std::thread::scope(|scope| {
+        let assets = std::thread::Builder::new()
+            .name("load-world-assets".into())
+            .spawn_scoped(scope, crate::voxel_pack::models_and_icons);
+        let route = hosting::plan(world.as_deref())?;
+        let host = match &route {
+            Route::Hosted(dir) if !is_cancelled(cancel) => {
+                on_phase(LoadingPhase::LoadWorld);
+                Some(crate::probe::timed("load.host", || {
+                    hosting::start_host(dir.clone(), &view_cfg)
+                })?)
+            }
+            _ => None,
+        };
+        let resources = match assets {
+            Ok(task) => task
+                .join()
+                .unwrap_or_else(|err| std::panic::resume_unwind(err)),
+            Err(_) => crate::voxel_pack::models_and_icons(),
+        };
+        Ok::<_, String>((route, host, resources))
+    })?;
+    problems.iter().for_each(|p| eprintln!("{p}"));
     if is_cancelled(cancel) {
         return Ok(None);
     }
-    let route = hosting::plan(world.as_deref())?;
     if let Route::Create(dir) = &route {
         on_phase(LoadingPhase::LoadWorld);
         hosting::create_with_options(
@@ -101,7 +122,10 @@ pub(in crate::voxel_app::loading) fn prepare_one(
             (preset, gamerules.as_deref(), world_options.as_deref()),
         )?;
     }
-    let (mut game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
+    let (mut game, hosted, notes) = match host {
+        Some(host) => hosting::connect(host, &models, view_cfg, budget)?,
+        None => hosting::open_existing(&route, &models, &view_cfg, budget)?,
+    };
     game.bind_city_horizon(hosted.host.dir());
     if is_cancelled(cancel) {
         return Ok(None);
