@@ -143,6 +143,12 @@ pub struct Rig {
     /// 干活时发哪一类声音；不写按怎么动推，见 [`Rig::voice`]。
     #[serde(default)]
     pub voice: Option<Voice>,
+    /// 手做的中档低模组；有它就替代自动简化结果。
+    #[serde(default)]
+    pub lod_mid: Option<Vec<Group>>,
+    /// 手做的远档低模组；有它就替代自动简化结果（中档影子也优先用它）。
+    #[serde(default)]
+    pub lod_far: Option<Vec<Group>>,
 }
 
 /// 摆在世界里的一台。
@@ -241,11 +247,21 @@ pub fn parse(text: &str) -> Result<BTreeMap<String, Rig>, String> {
     serde_json::from_str(text).map_err(|e| format!("机器造型：{e}"))
 }
 
+impl Rig {
+    /// 全部组（含手做的中档、远档覆盖组），用于收集贴图。
+    pub fn all_groups(&self) -> impl Iterator<Item = &Group> {
+        self.groups
+            .iter()
+            .chain(self.lod_mid.iter().flatten())
+            .chain(self.lod_far.iter().flatten())
+    }
+}
+
 /// 造型里用到的全部贴图名，去重、有序。
 pub fn textures(rigs: &BTreeMap<String, Rig>) -> Vec<String> {
     let solids = rigs
         .values()
-        .flat_map(|r| &r.groups)
+        .flat_map(Rig::all_groups)
         .flat_map(|g| &g.solids);
     let names: std::collections::BTreeSet<_> = solids
         .flat_map(|s| s.tex.values().chain(s.skin.iter().map(|f| &f.tile)))

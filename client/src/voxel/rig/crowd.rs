@@ -7,7 +7,7 @@ use glam::{DVec3, Mat3, Mat4, Quat, Vec3};
 use std::collections::BTreeMap;
 mod fill;
 mod lod;
-use fill::still_groups;
+use fill::{still_groups, still_groups_of};
 use lod::TierHistory;
 pub use lod::{
     lod_solids, occupied_distance, select_tier, size_scale, Tier, LOD_COUNT, MID_DIST, NEAR_DIST,
@@ -50,9 +50,18 @@ struct Part {
     radius: f32,
 }
 
+/// 手做低模覆盖的单组部件，只占一个形状下标。
+struct TierPart {
+    group: Group,
+    shape: u32,
+    radius: f32,
+}
+
 struct Kind {
     rig: Rig,
     parts: Vec<Part>,
+    /// 手做的中档（`[0]`）与远档（`[1]`）低模覆盖；`None` 表示沿用自动简化。
+    overrides: [Option<Vec<TierPart>>; 2],
 }
 
 /// 全部造型的会动部件。
@@ -77,6 +86,21 @@ struct Share {
     order: Print,
 }
 
+fn mesh_radius(mesh: &MeshPart) -> f32 {
+    if mesh.vertices.is_empty() {
+        return 0.;
+    }
+    let lo = mesh
+        .vertices
+        .iter()
+        .fold(Vec3::MAX, |a, v| a.min(Vec3::from(v.pos)));
+    let hi = mesh
+        .vertices
+        .iter()
+        .fold(Vec3::MIN, |a, v| a.max(Vec3::from(v.pos)));
+    (hi - lo).length() / 2.
+}
+
 impl Crowd {
     /// 只含会动的部件，机身由调用方用 [`Rig::still`] 并进区块网格。`slots` 是贴图名到驻留槽位的表。
     pub fn new(rigs: &BTreeMap<String, Rig>, slots: &Slots) -> Self {
@@ -91,20 +115,32 @@ impl Crowd {
     fn build(rigs: &BTreeMap<String, Rig>, slots: &Slots, bodies: bool) -> Self {
         let mut crowd = Self::default();
         for (name, rig) in rigs {
-            let bodies = if bodies {
+            let still = if bodies {
                 still_groups(rig)
             } else {
                 Vec::new()
             };
             let moving = rig.groups.iter().filter(|g| !g.ops.is_empty());
-            let parts = bodies
+            let parts = still
                 .iter()
                 .chain(moving)
                 .map(|g| crowd.part(g, slots))
                 .collect();
+            let overrides = [
+                rig.lod_mid
+                    .as_deref()
+                    .map(|gs| crowd.override_parts(gs, bodies, slots)),
+                rig.lod_far
+                    .as_deref()
+                    .map(|gs| crowd.override_parts(gs, bodies, slots)),
+            ];
             let rig = rig.clone();
             crowd.names.insert(name.clone(), crowd.kinds.len() as u32);
-            crowd.kinds.push(Kind { rig, parts });
+            crowd.kinds.push(Kind {
+                rig,
+                parts,
+                overrides,
+            });
         }
         crowd
     }
@@ -128,17 +164,48 @@ impl Crowd {
             }
             self.shapes.push(mesh);
         }
-        let points = || {
-            let fine = &self.shapes[shape as usize].vertices;
-            fine.iter().map(|v| Vec3::from(v.pos))
-        };
-        let lo = points().fold(Vec3::MAX, Vec3::min);
-        let hi = points().fold(Vec3::MIN, Vec3::max);
         Part {
             group: group.clone(),
             shape,
-            radius: (hi - lo).length() / 2.,
+            radius: mesh_radius(&self.shapes[shape as usize]),
         }
+    }
+
+    fn override_parts(&mut self, groups: &[Group], bodies: bool, slots: &Slots) -> Vec<TierPart> {
+        let still = if bodies {
+            still_groups_of(groups)
+        } else {
+            Vec::new()
+        };
+        let moving = groups.iter().filter(|g| !g.ops.is_empty());
+        still
+            .iter()
+            .chain(moving)
+            .map(|g| {
+                let shape = self.shapes.len() as u32;
+                let around = g
+                    .ops
+                    .is_empty()
+                    .then(|| occlude::Around::of(std::iter::once(g)));
+                let mut mesh = MeshPart::default();
+                let style = solid::Style {
+                    slots,
+                    light: [0; 2],
+                    near: around.as_ref(),
+                    coarse: true,
+                };
+                for s in &g.solids {
+                    solid::push(s, Mat4::IDENTITY, &style, &mut mesh);
+                }
+                let radius = mesh_radius(&mesh);
+                self.shapes.push(mesh);
+                TierPart {
+                    group: g.clone(),
+                    shape,
+                    radius,
+                }
+            })
+            .collect()
     }
 
     /// 造型编号。

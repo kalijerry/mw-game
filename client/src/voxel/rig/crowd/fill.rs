@@ -17,8 +17,13 @@ pub(super) fn turned_box(turn: Quat, lo: Vec3, hi: Vec3) -> (Vec3, Vec3) {
 
 /// 静止的组按出现的状态并成几组，一组一次画完。
 pub(super) fn still_groups(rig: &Rig) -> Vec<Group> {
+    still_groups_of(&rig.groups)
+}
+
+/// 合并给定组列表里的静止组。
+pub(super) fn still_groups_of(groups: &[Group]) -> Vec<Group> {
     let mut out: Vec<Group> = Vec::new();
-    for g in rig.groups.iter().filter(|g| g.ops.is_empty()) {
+    for g in groups.iter().filter(|g| g.ops.is_empty()) {
         match out.iter_mut().find(|o| o.when == g.when) {
             Some(same) => same.solids.extend(g.solids.iter().cloned()),
             None => out.push(g.clone()),
@@ -33,7 +38,51 @@ impl Default for Print {
     }
 }
 
+fn instance_for(s: &Stand, world: Mat4, group: &Group) -> Option<PartInstance> {
+    // 机身不动，省掉一次相乘。
+    let m = if group.ops.is_empty() {
+        world
+    } else {
+        world * group.pose(&s.placed)?
+    };
+    // 转动按单精度算，最后才加上世界位置。
+    let mut rows = [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array().map(f64::from));
+    for (row, at) in rows.iter_mut().zip(s.placed.at) {
+        row[3] += at;
+    }
+    Some(PartInstance {
+        rows,
+        light: s.placed.light,
+    })
+}
+
 impl Share {
+    fn emit(&mut self, stand_id: u64, idx: usize, shape: u32, bin: usize, inst: PartInstance) {
+        self.bins[shape as usize][bin].push(inst);
+        self.order.add(stand_id);
+        self.order
+            .add((idx as u64) << 32 | u64::from(shape) << 2 | bin as u64);
+    }
+
+    fn emit_override(
+        &mut self,
+        parts: &[TierPart],
+        s: &Stand,
+        world: Mat4,
+        away: f32,
+        min_ratio: f32,
+        bin: usize,
+    ) {
+        for (i, part) in parts.iter().enumerate() {
+            if part.radius / UNITS / away < min_ratio || !part.group.shown(s.placed.look) {
+                continue;
+            }
+            if let Some(inst) = instance_for(s, world, &part.group) {
+                self.emit(s.id, i, part.shape, bin, inst);
+            }
+        }
+    }
+
     pub(super) fn fill(
         &mut self,
         kinds: &[Kind],
@@ -70,62 +119,79 @@ impl Share {
                 continue;
             }
             let world = kind.rig.stand(&s.placed, s.placed.at);
-            for (i, part) in kind.parts.iter().enumerate() {
-                let ratio = part.radius / UNITS / away;
-                if ratio < GONE || !part.group.shown(s.placed.look) {
-                    continue;
-                }
-                let casts_shadow = match tier {
-                    Tier::Near => ratio > FINE,
-                    Tier::Mid => {
-                        ratio > FINE && occupied_away <= NEAR_DIST * scale * SHADOW_MID_SCALE
+            match tier {
+                Tier::Near => {
+                    for (i, part) in kind.parts.iter().enumerate() {
+                        let ratio = part.radius / UNITS / away;
+                        if ratio < GONE || !part.group.shown(s.placed.look) {
+                            continue;
+                        }
+                        let casts_shadow = ratio > FINE;
+                        if !(seen || casts_shadow) {
+                            continue;
+                        }
+                        let Some(inst) = instance_for(s, world, &part.group) else {
+                            continue;
+                        };
+                        let bin = match (seen, casts_shadow) {
+                            (false, _) => 0,
+                            (true, true) => 1,
+                            (true, false) => 2,
+                        };
+                        self.emit(s.id, i, part.shape, bin, inst);
                     }
-                    Tier::Far => false,
-                };
-                if !(seen || casts_shadow) {
-                    continue;
                 }
-                // 机身不动，省掉一次相乘。
-                let m = if part.group.ops.is_empty() {
-                    world
-                } else if let Some(pose) = part.group.pose(&s.placed) {
-                    world * pose
-                } else {
-                    continue;
-                };
-                // 转动按单精度算，最后才加上世界位置。
-                let mut rows = [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array().map(f64::from));
-                for (row, at) in rows.iter_mut().zip(s.placed.at) {
-                    row[3] += at;
-                }
-                let inst = PartInstance {
-                    rows,
-                    light: s.placed.light,
-                };
-                let visual = part.shape + tier.offset();
-                if matches!(tier, Tier::Near) {
-                    let bin = match (seen, casts_shadow) {
-                        (false, _) => 0,
-                        (true, true) => 1,
-                        (true, false) => 2,
-                    };
-                    self.bins[visual as usize][bin].push(inst);
-                    self.order.add(s.id);
-                    self.order
-                        .add((i as u64) << 32 | u64::from(visual) << 2 | bin as u64);
-                } else {
+                Tier::Mid => {
                     if seen {
-                        self.bins[visual as usize][2].push(inst);
-                        self.order.add(s.id);
-                        self.order
-                            .add((i as u64) << 32 | u64::from(visual) << 2 | 2);
+                        if let Some(mid_parts) = &kind.overrides[0] {
+                            self.emit_override(mid_parts, s, world, away, GONE, 2);
+                        } else {
+                            for (i, part) in kind.parts.iter().enumerate() {
+                                if part.radius / UNITS / away < GONE
+                                    || !part.group.shown(s.placed.look)
+                                {
+                                    continue;
+                                }
+                                if let Some(inst) = instance_for(s, world, &part.group) {
+                                    self.emit(s.id, i, part.shape + Tier::Mid.offset(), 2, inst);
+                                }
+                            }
+                        }
                     }
-                    // 中档影子降一档使用远档轮廓，避免增加高精细阴影绘制。
-                    if casts_shadow {
-                        let shadow = part.shape + Tier::Far.offset();
-                        self.bins[shadow as usize][0].push(inst);
-                        self.order.add(s.id);
-                        self.order.add((i as u64) << 32 | u64::from(shadow) << 2);
+                    // 中档影子降一档使用远档轮廓（有手做远档覆盖时优先用覆盖）。
+                    if occupied_away <= NEAR_DIST * scale * SHADOW_MID_SCALE {
+                        if let Some(far_parts) = &kind.overrides[1] {
+                            self.emit_override(far_parts, s, world, away, FINE.max(GONE), 0);
+                        } else {
+                            for (i, part) in kind.parts.iter().enumerate() {
+                                if part.radius / UNITS / away <= FINE
+                                    || !part.group.shown(s.placed.look)
+                                {
+                                    continue;
+                                }
+                                if let Some(inst) = instance_for(s, world, &part.group) {
+                                    self.emit(s.id, i, part.shape + Tier::Far.offset(), 0, inst);
+                                }
+                            }
+                        }
+                    }
+                }
+                Tier::Far => {
+                    if !seen {
+                        continue;
+                    }
+                    if let Some(far_parts) = &kind.overrides[1] {
+                        self.emit_override(far_parts, s, world, away, GONE, 2);
+                    } else {
+                        for (i, part) in kind.parts.iter().enumerate() {
+                            if part.radius / UNITS / away < GONE || !part.group.shown(s.placed.look)
+                            {
+                                continue;
+                            }
+                            if let Some(inst) = instance_for(s, world, &part.group) {
+                                self.emit(s.id, i, part.shape + Tier::Far.offset(), 2, inst);
+                            }
+                        }
                     }
                 }
             }

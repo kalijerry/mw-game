@@ -24,6 +24,20 @@
     python3 -B tools/gen_bodies.py
     python3 -B tools/gen_default_pack.py
 
+## 机器中远档低模覆盖
+
+默认情况下，中远两档由引擎自动简化；如需手做覆盖，在 `art/machines/` 或 `art/ships/` 放 `<造型名>_lod_mid.bbmodel` 或 `<造型名>_lod_far.bbmodel`（与精细模型同名加后缀，画风不设限制）：
+
+    python3 -B tools/rig_model.py export <造型名> --lod mid   # 导出自动简化结果作起点
+    python3 -B tools/rig_model.py export <造型名> --lod far
+    python3 -B tools/rig_model.py check art/machines/<造型名>_lod_far.bbmodel
+    python3 -B tools/gen_default_pack.py
+
+- 只覆盖中档或远档其一时，另一档继续用自动简化结果；两份都放时分别替换中档和远档（中档影子也优先用远档低模）。
+- 可选使用展开图（名字不以 `rig_` 开头）；低模展开图按 `<造型名>_lod_mid` / `<造型名>_lod_far` 独立拼图，不与精细模型冲突。
+- `check` 会校验低模非空、各可见状态（`run`、`idle`、`fault`）不空、以及外框相对精细模型偏差不超过约定值（中档 4 单位、远档 8 单位）。
+- 低模不改变碰撞与占格，本机预览只需跑 `gen_default_pack.py`，不必跑 `gen_bodies.py`。
+
 ## 新做一个造型
 
 用“通用模型”（不是只能画方块物品的那几种），软件版本 5.0 以上。在文件旁边放同名的 `<造型名>.json`：

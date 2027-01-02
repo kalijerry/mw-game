@@ -17,15 +17,43 @@ from rig_skin import is_sheet, layout, paint
 
 ART = Path(__file__).resolve().parent.parent / "art"
 FOLDERS = ("machines", "ships")  # 机器造型格式的目录
+LOD_SUFFIXES = (("_lod_mid", "mid"), ("_lod_far", "far"))
+
+
+def split_lod(stem):
+    """把 `<造型名>_lod_mid` / `_lod_far` 拆成 `(造型名, 档位)`；普通名字返回 `(stem, None)`。"""
+    for suffix, tier in LOD_SUFFIXES:
+        if stem.endswith(suffix) and len(stem) > len(suffix):
+            return stem.removesuffix(suffix), tier
+    return stem, None
+
+
+def _all_files(folder=ART):
+    return sorted([p for kind in FOLDERS for p in (folder / kind).glob("**/*.bbmodel")] + [*folder.glob("*.bbmodel")])
 
 
 def files(folder=ART):
     found = {}
-    paths = [p for kind in FOLDERS for p in (folder / kind).glob("**/*.bbmodel")] + [*folder.glob("*.bbmodel")]
-    for path in sorted(paths):
+    for path in _all_files(folder):
+        if split_lod(path.stem)[1] is not None:
+            continue
         if path.stem in found:
             raise ModelError(f"art/ 里有两个 {path.stem}.bbmodel")
         found[path.stem] = path
+    return found
+
+
+def lod_files(folder=ART):
+    """中远档低模覆盖文件：`(基础造型名, "mid"|"far") -> Path`。"""
+    found = {}
+    for path in _all_files(folder):
+        base, tier = split_lod(path.stem)
+        if tier is None:
+            continue
+        key = (base, tier)
+        if key in found:
+            raise ModelError(f"art/ 里有两个 {base}_lod_{tier}.bbmodel")
+        found[key] = path
     return found
 
 
@@ -90,7 +118,7 @@ def read(path, original=None):
         rig.update({k: own[k] for k in ("size", "slot", "voice") if k in own})
         rig.setdefault("size", footprint(groups))
         rig["groups"] = groups
-        if original and not sheet_sizes(model) and untouched(path.stem, groups, original):
+        if original and "groups" in original and not sheet_sizes(model) and untouched(path.stem, groups, original):
             rig["groups"] = groups = original["groups"]
         for group in groups:
             for solid in [] if group.get("ops") or group.get("when") else group["solids"]:
@@ -124,13 +152,26 @@ def apply(modules, folder=ART):
                 raise ModelError(f"{path.name} 是新造型，旁边的 {name}.json 要写 blocks")
         rigs = {name: lambda path=path: load(path) for name, path in found.items()}
         modules["art"] = SimpleNamespace(RIGS=rigs, BLOCKS=blocks, CELLS="shape")
+    for (base, tier), path in lod_files(folder).items():
+        owner = next((m for m in modules.values() if base in m.RIGS), None)
+        if owner is None:
+            raise ModelError(f"{path.name}：找不到对应的精细造型 {base}")
+        make = owner.RIGS[base]
+        field = f"lod_{tier}"
+
+        def _with_lod(make=make, path=path, field=field):
+            rig = dict(make())
+            rig[field] = load(path, {"size": rig["size"]})["groups"]
+            return rig
+
+        owner.RIGS[base] = _with_lod
     return modules
 
 
 def tiles(folder=ART):
     """工程文件自带的现成材质（`rig_` 开头的新材质）：名字 → PNG 字节。"""
     out = {}
-    for path in files(folder).values():
+    for path in [*files(folder).values(), *lod_files(folder).values()]:
         for texture in json.loads(path.read_text("utf-8")).get("textures", []):
             source = texture.get("source") or ""
             if not is_sheet(texture["name"]) and source.startswith("data:image/png;base64,"):
@@ -141,7 +182,8 @@ def tiles(folder=ART):
 def sheet_tiles(size=16, folder=ART):
     """展开贴图切出的材质层：名字 → `size` 见方的图（要 Pillow）。"""
     out = {}
-    for name, path in files(folder).items():
+    all_paths = [*files(folder).items(), *((p.stem, p) for p in lod_files(folder).values())]
+    for name, path in all_paths:
         if not sheet_sizes(json.loads(path.read_text("utf-8"))):
             continue
         _, places, pages, model = read(path, {"size": [4096] * 3})  # 这里只要贴图，占地不查

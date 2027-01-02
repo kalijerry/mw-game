@@ -72,6 +72,7 @@ impl Models {
                 rigs.insert(name, rig);
             }
         }
+        attach_lod_overrides(&mut rigs)?;
         let table = root.get("blocks").and_then(Value::as_object);
         let mut blocks = BTreeMap::new();
         for (block, entry) in table.into_iter().flatten() {
@@ -89,6 +90,35 @@ impl Models {
         self.rigs = RigBook { rigs, blocks };
         Ok(())
     }
+}
+
+/// 把独立的 `<名>_lod_mid` / `<名>_lod_far` 条目并入对应精细造型，不占用造型编号。
+fn attach_lod_overrides(rigs: &mut BTreeMap<String, Rig>) -> Result<(), String> {
+    let mut extras = Vec::new();
+    for key in rigs.keys() {
+        for (suffix, is_mid) in [("_lod_mid", true), ("_lod_far", false)] {
+            if let Some(base) = key.strip_suffix(suffix).filter(|b| !b.is_empty()) {
+                extras.push((key.clone(), base.to_owned(), is_mid));
+                break;
+            }
+        }
+    }
+    for (key, base, is_mid) in extras {
+        let entry = rigs.remove(&key).expect("key exists");
+        let Some(target) = rigs.get_mut(&base) else {
+            return Err(format!("{key}：找不到对应的精细造型 {base}"));
+        };
+        let slot = if is_mid {
+            &mut target.lod_mid
+        } else {
+            &mut target.lod_far
+        };
+        if slot.is_some() {
+            return Err(format!("{key}：与 {base} 内嵌的低模覆盖重复"));
+        }
+        *slot = Some(entry.groups);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
