@@ -1,5 +1,6 @@
 """机器中远档低模导出、校验与 `art/` 覆盖打包测试。"""
 import base64
+import importlib.util
 import io
 import json
 import subprocess
@@ -9,10 +10,11 @@ import unittest
 from pathlib import Path
 
 import rig_art
-from gen_rigs import dump
 from pack_rig_topics import topics
 from rig_lod_simplify import CHECK_AABB_TOL, simplify_rig, validate_lod_override
 from rig_model_export import embed
+
+HAS_PIL = importlib.util.find_spec("PIL") is not None
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -83,7 +85,10 @@ class RigLodTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "x.max"):
             validate_lod_override("toy_lod_mid.bbmodel", _box_rig(), drifted, "mid")
 
+    @unittest.skipUnless(HAS_PIL, "Pillow is not installed")
     def test_export_edit_check_and_apply_round_trip(self):
+        from gen_rigs import dump
+
         all_rigs = {n: make for module in topics().values() for n, make in module.RIGS.items()}
         name = next(n for n in sorted(all_rigs) if len(all_rigs[n]()["groups"]) >= 1)
         base_rig = all_rigs[name]()
@@ -132,6 +137,7 @@ class RigLodTest(unittest.TestCase):
             dumped = dump({name: applied})
             self.assertIn('"lod_far":', dumped)
 
+    @unittest.skipUnless(HAS_PIL, "Pillow is not installed")
     def test_lod_unwrapped_sheet_uses_own_tile_prefix(self):
         try:
             import PIL  # noqa: F401
