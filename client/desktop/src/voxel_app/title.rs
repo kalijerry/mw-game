@@ -85,6 +85,9 @@ impl TitleScene {
         ));
         title.set_audio_devices(crate::sfx::Sfx::list_output_devices());
         title.set_sound_catalog(crate::sfx::Sfx::sound_catalog());
+        if let Some(state) = shell.gpu.shader_packs(None) {
+            title.update_shader_packs(state);
+        }
         for msg in extra
             .into_iter()
             .chain(problem)

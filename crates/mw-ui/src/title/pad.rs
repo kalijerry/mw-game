@@ -76,6 +76,11 @@ impl Title {
         self.menu.set_sound_catalog(catalog);
     }
 
+    /// 接收宿主回传的光影列表、参数与待确认的操作。
+    pub fn update_shader_packs(&mut self, update: crate::shader_packs::EditorUpdate) {
+        self.menu.update_shader_packs(update);
+    }
+
     /// 换上宿主给的光影包内容。
     pub fn set_shader_packs(&mut self, view: crate::shader_packs::ShaderPackView) {
         self.menu.set_shader_packs(view);

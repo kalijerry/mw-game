@@ -1,4 +1,4 @@
-#include "host.hpp"
+#include "packs/package.hpp"
 #include <cstdio>
 
 namespace {
@@ -21,17 +21,24 @@ extern "C" __declspec(dllexport) int32_t mw_render_v1(uint32_t abi, uint32_t op,
     if (abi != 1 || !reply || outSize != sizeof(MwReply)) return -2;
     *reply = {};
     try {
-        if (op == MW_OPEN) {
-            ensure(!handle && input && size == sizeof(MwConfig), "Invalid open request");
+        if (op==MW_PACK) {
+            ensure(input && size==sizeof(MwRequest),"Invalid lighting request");
+            packs::request(location(),*static_cast<const MwRequest*>(input));
+        } else if (op == MW_OPEN || op==MW_OPEN_CLIENT) {
+            ensure(!handle && input && size == (op==MW_OPEN ? sizeof(MwConfig) : sizeof(MwClient)), "Invalid open request");
+            std::optional<nlohmann::json> settings;
+            if (op==MW_OPEN_CLIENT) settings=packs::parse(static_cast<const MwClient*>(input)->profile);
+            auto& config=op==MW_OPEN_CLIENT ? static_cast<const MwClient*>(input)->config : *static_cast<const MwConfig*>(input);
             std::unique_ptr<Host> h;
             unsigned disabled=0;
             bool both=false;
             for (;;) {
                 h=std::make_unique<Host>();
                 try {
-                    h->init(*static_cast<const MwConfig*>(input),location(),disabled);
+                    h->init(config,location(),disabled,settings ? &*settings : nullptr);
                     break;
                 } catch (const std::exception& e) {
+                    if (!h->attempted || disabled==3) throw;
                     if (!disabled && h->generating() && h->scaling()) {
                         both=true;
                         disabled=2;

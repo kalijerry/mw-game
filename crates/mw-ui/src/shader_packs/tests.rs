@@ -85,6 +85,7 @@ fn enter_on_a_fresh_dialog_denies_and_escape_says_nothing() {
     assert_eq!(
         sc.key(Key::Enter),
         PageOutcome::Intent(PackIntent::Deny {
+            use_basic: false,
             pack: "local:sample".into(),
             library: "bin/sample_sky.dll".into()
         })
@@ -108,6 +109,7 @@ fn grants_carry_the_digest_and_scope() {
                 library: "bin/sample_sky.dll".into(),
                 digest: "d1".into(),
                 scope,
+                after: None,
             })
         );
     }

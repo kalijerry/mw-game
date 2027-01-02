@@ -6,8 +6,8 @@ use crate::draw::Rect;
 use crate::settings::Settings;
 use crate::theme::PAD;
 
-const WIDTH: f32 = 700.0;
-const HEIGHT: f32 = 460.0;
+const WIDTH: f32 = 842.0;
+const HEIGHT: f32 = 568.0;
 /// 面板窄于这个宽度时改为列表进入详情。
 const NARROW: f32 = 520.0;
 pub(super) const ROW_H: f32 = 36.0;
@@ -25,6 +25,7 @@ pub(super) struct Layout {
     /// 标题下面的状态行。
     pub(super) status: Rect,
     pub(super) list: Option<Rect>,
+    pub(super) side: Option<super::sidebar::Sidebar>,
     /// 列表里看得见的行：在 `view.packs` 里的下标和位置。
     pub(super) rows: Vec<(usize, Rect)>,
     pub(super) detail: Option<Rect>,
@@ -106,11 +107,11 @@ impl ShaderPackPage {
             note.y - status.bottom() - 10.0,
         );
         let narrow = w < NARROW;
-        let list = (!narrow || !self.detail).then(|| {
+        let mut list = (!narrow || !self.detail).then(|| {
             let lw = if narrow {
                 inner
             } else {
-                (inner * 0.34).floor()
+                (inner * 0.29).floor()
             };
             Rect::new(area.x, area.y, lw, area.h)
         });
@@ -118,6 +119,13 @@ impl ShaderPackPage {
             let left = list.map_or(area.x, |l| l.right() + 10.0);
             Rect::new(left, area.y, area.right() - left, area.h)
         });
+        let side = (self.tab == Tab::Effects && !narrow)
+            .then(|| {
+                let pack = self.looking(view, s)?;
+                let form = self.editor.forms.get(&pack.key)?;
+                super::sidebar::reserve(list.as_mut()?, view.packs.len(), form)
+            })
+            .flatten();
         let mut rows = Vec::new();
         if let Some(list) = list {
             let visible = ((list.h / ROW_H).floor() as usize).max(1);
@@ -140,6 +148,9 @@ impl ShaderPackPage {
                     enabled: true,
                 });
             }
+        }
+        if let Some(nav) = &side {
+            nav.hits(&mut hits);
         }
         let (mut body_r, mut lines, mut placed) = (Rect::new(0.0, 0.0, 0.0, 0.0), vec![], vec![]);
         if let (Some(d), Some(pack)) = (detail, self.looking(view, s)) {
@@ -164,7 +175,12 @@ impl ShaderPackPage {
             }
             y += 28.0;
             let foot = Rect::new(d.x, d.bottom() - 26.0, d.w, 26.0);
-            let mut actions = vec![(Target::Use, pack.status.usable())];
+            let mut actions = vec![(
+                Target::Use,
+                pack.status.usable()
+                    || (self.editor.forms.contains_key(&pack.key)
+                        && pack.status == super::PackStatus::NeedsConsent),
+            )];
             if !pack.builtin {
                 actions.push((Target::Unregister, true));
                 actions.push((Target::Locate, pack.status != super::PackStatus::Missing));
@@ -179,10 +195,27 @@ impl ShaderPackPage {
                 });
             }
             body_r = Rect::new(d.x, y, d.w, (foot.y - y - 4.0).max(0.0));
-            lines = body::wrap(body::detail(view, pack, self.tab), body_r.w);
+            let mut contents = Vec::new();
+            if self.tab == Tab::Effects {
+                self.tools(&pack.key, body_r.w, &mut contents);
+                self.parameters(&pack.key, body_r.w, side.is_none(), &mut contents);
+            } else if self.tab == Tab::Diagnostics && self.editor.selected.is_some() {
+                super::editor::guide(&mut contents);
+            }
+            if !side.as_ref().is_some_and(|s| s.summary.is_some())
+                && (self.tab != Tab::Effects
+                    || !pack.effects.is_empty()
+                    || !self.editor.forms.contains_key(&pack.key))
+            {
+                contents.extend(body::detail(view, pack, self.tab));
+            }
+            lines = body::wrap(contents, body_r.w);
             let first = self.body_scroll.min(max_scroll(&lines, body_r));
             placed = place(&lines, body_r, first);
             for &(i, r) in &placed {
+                if let Block::Field(f) = &lines[i] {
+                    super::fields::hits(f, r, &mut hits);
+                }
                 if let Block::Buttons(row) = &lines[i] {
                     let r = Rect::new(r.x, r.y + 2.0, r.w, r.h - 4.0);
                     for (b, rect) in row.iter().zip(split(r, row.len())) {
@@ -199,6 +232,7 @@ impl ShaderPackPage {
             panel,
             status,
             list,
+            side,
             rows,
             detail,
             body: body_r,

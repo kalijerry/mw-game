@@ -53,10 +53,14 @@ void normalize(Json& root) {
     }
     for (auto& resource : root.at("resources")) if (resource.at("name")=="quality") {
         auto& words=resource.at("initial");
-        ensure(words.size()==48+std::size(controls),"Invalid preset table");
+        ensure(words.size()==48+std::size(controls)+8,"Invalid preset table");
         constexpr float limit[]={4,192,40,32,16,3,32,.75f};
         for (size_t i=0;i<words.size();i++) {
             float x=std::bit_cast<float>(words[i].get<uint32_t>());
+            if (i>=48+std::size(controls)) {
+                ensure(x>=0 && x<=3 && x==float(int(x)),"Diffuse depth exceeds budget");
+                continue;
+            }
             ensure(x>=0 && x<=(i<48 ? limit[i%8] : 2.f),"Preset exceeds sample or distance budget");
             if (i<48 && i%8!=7) ensure(x==float(int(x)),"Invalid discrete preset");
         }
@@ -85,6 +89,21 @@ core::Document replacement(core::Document&& original,const std::filesystem::path
     return std::move(original);
 }
 
+void Advanced::tune(const Json& input) {
+    ensure(active,"No active advanced lighting pack");
+    unsigned level=input.at("quality"), mode=input.at("debug");
+    float ev=input.at("exposure");
+    bool ray=input.at("ray"), temporal=input.at("taa"), filter=input.at("denoise");
+    auto next=changes(input,look);
+    ensure(level<=5 && mode<=22 && ev>=.125f && ev<=8.f,"Invalid lighting settings");
+    overrides=describeLook(next).dump();
+    quality=level; debug=mode; exposure=ev; allow=ray; taa=temporal; denoise=filter;
+    look=next;
+    history=false;
+    ordinal=0;
+    invalid="tune";
+    ++revision;
+}
 void Advanced::appearance() {
     look.fill(-1.f);
     if (const char* option=std::getenv("MW_NATIVE_LOOK");option && *option) {
@@ -147,6 +166,7 @@ void Host::reload(Flight& slot,const MwFrame& f) {
             candidate.dual=program.dual;
             candidate.slots=program.slots;
             candidate.folder=program.folder;
+            candidate.bundle=program.bundle;
             candidate.live=program.live;
             auto& next=candidate.advanced;
             next.active=true;

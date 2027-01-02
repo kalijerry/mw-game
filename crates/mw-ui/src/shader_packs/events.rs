@@ -16,11 +16,19 @@ impl ShaderPackPage {
         ev: &UiEvent,
         s: &mut Settings,
     ) -> PageOutcome {
+        if matches!(ev, UiEvent::Move { .. }) {
+            return PageOutcome::None;
+        }
         let view = self.view(s);
         if self.dialog.is_some() {
             return self.dialog_event(size, pointer, ev, &view);
         }
         let g = self.layout(size, &view, s);
+        if let Some(pack) = self.looking(&view, s) {
+            if let Some(result) = self.field_event(&g, pointer, ev, &pack.key) {
+                return result;
+            }
+        }
         match *ev {
             UiEvent::Key(Key::Escape) => {
                 // 窄窗口里先从详情退回列表。
@@ -82,10 +90,23 @@ impl ShaderPackPage {
         let mut usable: Vec<(Target, Option<usize>)> = g
             .hits
             .iter()
-            .filter(|h| h.enabled && !in_body(&h.target) && !at_foot(&h.target))
+            .filter(|h| {
+                h.enabled
+                    && (!in_body(&h.target)
+                        || (g.side.is_some() && matches!(h.target, Target::Group(_))))
+                    && !at_foot(&h.target)
+            })
             .map(|h| (h.target.clone(), None))
             .collect();
         for (line, l) in g.lines.iter().enumerate() {
+            if let Block::Field(f) = l {
+                if f.enabled {
+                    usable.push((
+                        Target::Field(f.id.clone(), super::fields::Part::Value),
+                        Some(line),
+                    ))
+                }
+            }
             if let Block::Buttons(row) = l {
                 let row = row.iter().filter(|b| b.enabled);
                 usable.extend(row.map(|b| (b.target.clone(), Some(line))));
@@ -143,6 +164,7 @@ impl ShaderPackPage {
             Target::Refresh => PackIntent::Refresh,
             Target::Row(key) => {
                 self.looking = Some(key);
+                self.editor.group = 0;
                 self.detail = true;
                 self.body_scroll = 0;
                 return PageOutcome::None;
@@ -167,6 +189,13 @@ impl ShaderPackPage {
             Target::Recheck => PackIntent::Recheck(pack),
             Target::Revoke(file) => PackIntent::Revoke { pack, file },
             Target::RevokeAll => PackIntent::RevokeAll,
+            Target::Group(i) => {
+                self.editor.group = i;
+                self.body_scroll = 0;
+                return PageOutcome::None;
+            }
+            Target::Field(..) => return PageOutcome::None,
+            Target::Config(action) => return self.config(pack, action),
             Target::Review(library) => {
                 if let Some(l) = view.library(&pack, &library) {
                     self.tab = Tab::Native;
@@ -177,6 +206,7 @@ impl ShaderPackPage {
                         focus: 0,
                         scroll: 0,
                         opened_at: None,
+                        after: None,
                     });
                 }
                 return PageOutcome::None;
@@ -187,7 +217,15 @@ impl ShaderPackPage {
 }
 
 fn in_body(t: &Target) -> bool {
-    matches!(t, Target::Review(_) | Target::Revoke(_) | Target::RevokeAll)
+    matches!(
+        t,
+        Target::Group(_)
+            | Target::Field(..)
+            | Target::Config(_)
+            | Target::Review(_)
+            | Target::Revoke(_)
+            | Target::RevokeAll
+    )
 }
 
 fn at_foot(t: &Target) -> bool {

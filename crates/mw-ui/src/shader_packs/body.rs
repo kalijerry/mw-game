@@ -30,6 +30,7 @@ pub(super) struct Button {
 pub(super) enum Block {
     Text(String, Tone),
     Buttons(Vec<Button>),
+    Field(super::Parameter),
 }
 
 /// 排版后的一行。
@@ -55,6 +56,7 @@ pub(super) fn height(line: &Line) -> f32 {
     match line {
         Block::Text(..) => LINE_H,
         Block::Buttons(_) => BUTTON_H,
+        Block::Field(_) => 32.0,
     }
 }
 
@@ -160,7 +162,10 @@ fn native(pack: &PackRow, out: &mut Vec<Block>) {
         out.push(Block::Buttons(row));
         shared(library, out);
     }
-    let any = pack.libraries.iter().any(|l| l.grant.revocable());
+    let any = pack
+        .libraries
+        .iter()
+        .any(|l| l.grant.revocable() || l.files.iter().any(|f| f.allowed));
     let mut row = Vec::new();
     if any {
         row.push(button(
@@ -184,7 +189,7 @@ fn native(pack: &PackRow, out: &mut Vec<Block>) {
 /// 已经允许过的共用依赖可以单独撤销，撤了带着它的主库都停。
 fn shared(library: &NativeLibrary, out: &mut Vec<Block>) {
     for f in &library.files {
-        if f.allowed && !f.shared_with.is_empty() {
+        if f.allowed && f.role == super::FileRole::Dependency {
             out.push(Block::Buttons(vec![Button {
                 target: Target::Revoke(Some(f.path.clone())),
                 label: tr_args("shaderpack.button.revoke_file", &[("file", &f.path)]),

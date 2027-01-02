@@ -184,7 +184,7 @@ def check_modes(path):
         if "SCALE" in mode:
             assert last["internal"] == [429, 239] and last["output"] == [641, 357]
         if last["sr"]:
-            assert last["internal"] == [427, 238] and not last["taa"]
+            assert last["internal"] == [429, 239] and not last["taa"]
             assert {"upscale0", "upscale1"} <= set(last["steps_ms"])
         print(mode, last["internal"], last["output"], last["counts"][:8])
 

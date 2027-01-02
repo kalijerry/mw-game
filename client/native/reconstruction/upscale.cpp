@@ -28,6 +28,7 @@ struct Upscale {
     xess_context_handle_t handle{};
     VkDevice device{};
     VkExtent2D output{};
+    uint32_t percent{};
     bool reset=true;
     ~Upscale() { if (handle) close(handle); }
 };
@@ -41,6 +42,9 @@ void check(xess_result_t rc,const char* where) {
 int32_t prepare(const StudioRenderCreate* c,void** out) try {
     if (!c || !out || c->size<sizeof(*c) || c->abi!=1 || c->viewCount!=1 || !c->views ||
         c->views[0].portCount!=5 || !c->views[0].ports) return STUDIO_PASS_INCOMPATIBLE;
+    if (c->configWords!=1 || !c->config) return STUDIO_PASS_INCOMPATIBLE;
+    auto percent=c->config[0];
+    if (percent<34 || percent>100) return STUDIO_PASS_INCOMPATIBLE;
     auto ports=c->views[0].ports;
     constexpr VkFormat fmt[]={VK_FORMAT_R16G16B16A16_SFLOAT,VK_FORMAT_R32_SFLOAT,
         VK_FORMAT_R16G16_SFLOAT,VK_FORMAT_R8_UNORM,VK_FORMAT_R16G16B16A16_SFLOAT};
@@ -56,19 +60,32 @@ int32_t prepare(const StudioRenderCreate* c,void** out) try {
     static thread_local std::weak_ptr<Upscale> previous[2];
     unsigned eye=std::strcmp(c->views[0].id,"eye1")==0;
     auto extent=ports[4].extent;
-    if (auto cached=previous[eye].lock();cached && cached->device==c->device &&
+    if (auto cached=previous[eye].lock();cached && cached->device==c->device && cached->percent==percent &&
         cached->output.width==extent.width && cached->output.height==extent.height) {
         *out=new std::shared_ptr<Upscale>(cached);
         return STUDIO_PASS_OK;
     }
     auto s=std::make_shared<Upscale>();
     s->device=c->device;
+    s->percent=percent;
     s->output={extent.width,extent.height};
     check(API(xessVKCreateContext)(c->instance,c->physicalDevice,c->device,&s->handle),"context");
     check(API(xessForceLegacyScaleFactors)(s->handle,true),"scale");
     xess_vk_init_params_t init{};
     init.outputResolution={ports[4].extent.width,ports[4].extent.height};
-    init.qualitySetting=XESS_QUALITY_SETTING_QUALITY;
+    // UI 指定真实输入尺寸。在运行库给出的合法区间里选最接近的质量模型。
+    uint64_t best=UINT64_MAX;
+    for (auto mode:{XESS_QUALITY_SETTING_AA,XESS_QUALITY_SETTING_ULTRA_QUALITY,
+                    XESS_QUALITY_SETTING_QUALITY,XESS_QUALITY_SETTING_BALANCED,
+                    XESS_QUALITY_SETTING_PERFORMANCE,XESS_QUALITY_SETTING_ULTRA_PERFORMANCE}) {
+        xess_2d_t optimal{},lo{},hi{};
+        if (API(xessGetOptimalInputResolution)(s->handle,&init.outputResolution,mode,&optimal,&lo,&hi)<0) continue;
+        auto input=ports[0].extent;
+        if (input.width<lo.x || input.width>hi.x || input.height<lo.y || input.height>hi.y) continue;
+        uint64_t delta=uint64_t(std::abs(int64_t(input.width)-optimal.x))+std::abs(int64_t(input.height)-optimal.y);
+        if (delta<best) {best=delta;init.qualitySetting=mode;}
+    }
+    if (best==UINT64_MAX) throw std::runtime_error("Unsupported input percentage");
     init.initFlags=XESS_INIT_FLAG_ENABLE_AUTOEXPOSURE|XESS_INIT_FLAG_RESPONSIVE_PIXEL_MASK;
     check(API(xessVKInit)(s->handle,&init),"init");
     std::fprintf(stderr,"Upscale ready %s %ux%u -> %ux%u\n",c->views[0].id,ports[0].extent.width,

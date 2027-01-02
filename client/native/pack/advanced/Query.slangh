@@ -108,7 +108,8 @@ float bottomVisibility(float3 p,float3 l,float depth) {
     }
     return lerp(sum/max(w,.0001),1.,smoothstep(.86,1.,max(abs(q.x),abs(q.y))));
 }
-float4 traceSurface(float3 p,float3 d,float distance,float openness,bool bottom,out float sun) {
+float4 traceHit(float3 p,float3 d,float distance,float openness,bool bottom,out float sun,out Triangle h) {
+    h=(Triangle)0;
     sun=0.;
     RayQuery<RAY_FLAG_NONE> q;
     q.TraceRayInline(scene,RAY_FLAG_NONE,255,makeRay(p,d,distance));
@@ -118,7 +119,7 @@ float4 traceSurface(float3 p,float3 d,float distance,float openness,bool bottom,
             q.CommitNonOpaqueTriangleHit();
     }
     if (q.CommittedStatus()!=COMMITTED_TRIANGLE_HIT) return float4(skyLight(d)*openness,0.);
-    Triangle h = decodeHit(q.CommittedInstanceID(),q.CommittedPrimitiveIndex(),q.CommittedTriangleBarycentrics());
+    h = decodeHit(q.CommittedInstanceID(),q.CommittedPrimitiveIndex(),q.CommittedTriangleBarycentrics());
     float t=q.CommittedRayT();
     float3 hit=p+t*d, l=keyDirection();
     if (dot(h.normal,d)>0.) h.normal=-h.normal;
@@ -132,6 +133,10 @@ float4 traceSurface(float3 p,float3 d,float distance,float openness,bool bottom,
     float3 light=h.sky*(lightStyle().x*sky*(.71+.29*h.normal.y)+keyLight()*nl*sun);
     light+=float3(1.43,.72,.32)*h.block*h.block+h.glow*lightingStyle().z;
     return float4(min(h.albedo*(.014+light),12.),t);
+}
+float4 traceSurface(float3 p,float3 d,float distance,float openness,bool bottom,out float sun) {
+    Triangle hit;
+    return traceHit(p,d,distance,openness,bottom,sun,hit);
 }
 float4 traceColor(float3 p,float3 d,float distance,float openness) {
     float sun;

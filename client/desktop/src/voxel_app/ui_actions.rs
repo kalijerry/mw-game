@@ -16,6 +16,11 @@ impl Play {
         }
         match action {
             UiAction::Opened => {
+                if let mw_ui::Screen::Menu(menu) = &mut self.vui.ui.ui.screen {
+                    if let Some(state) = self.gpu.shader_packs(None) {
+                        menu.update_shader_packs(state);
+                    }
+                }
                 self.vui
                     .ui
                     .ui
@@ -71,7 +76,13 @@ impl Play {
                 self.leave = true;
             }
             // 宿主侧的导入与授权还没接上，页面上这些按钮目前不可用（决策 0021）。
-            UiAction::ShaderPack(_) => {}
+            UiAction::ShaderPack(action) => {
+                if let mw_ui::Screen::Menu(menu) = &mut self.vui.ui.ui.screen {
+                    if let Some(state) = self.gpu.shader_packs(Some(action)) {
+                        menu.update_shader_packs(state);
+                    }
+                }
+            }
             UiAction::OpenPerfTest => {
                 self.save_settings_now();
                 self.save_on_exit();

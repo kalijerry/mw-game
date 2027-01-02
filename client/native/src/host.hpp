@@ -5,6 +5,7 @@
 #include "renderer/Session.hpp"
 #include "runtime/control/Port.hpp"
 #include <array>
+#include <nlohmann/json_fwd.hpp>
 #include <chrono>
 #include <deque>
 #include <filesystem>
@@ -34,7 +35,7 @@ template<class T> std::span<const T> items(MwSpan data) {
 struct Views {
     VkExtent2D size{}, output{};
     bool upscale{};
-    uint32_t scale=100;
+    uint32_t scale=100, percent=67;
     uint32_t eyes{}, active[2]{}, columns{};
     bool masked{};
     std::vector<uint32_t> words;
@@ -46,12 +47,14 @@ struct Display {
     Device& dev;
     VkSurfaceKHR surface{};
     VkSwapchainKHR chain{};
-    VkExtent2D size{};
+    VkExtent2D size{}, fixed{};
+    VkExtent2D output() const { return fixed.width ? fixed : size; }
+    bool blit() const { return dual || size.width!=output().width || size.height!=output().height; }
     VkFormat format = VK_FORMAT_R8G8B8A8_UNORM;
     VkPresentModeKHR mode{};
     uint32_t current{};
     bool upscale{}, proxy{};
-    uint32_t scale=100;
+    uint32_t scale=100, percent=67;
     bool stale{}, dual{}, hdr{}, wantHDR{}, requestQuery{}, advanced{};
     std::vector<Image> images;
     std::vector<VkSemaphore> done;
@@ -129,6 +132,7 @@ struct Record {
 };
 static_assert(sizeof(Record) == 80);
 
+namespace packs { struct Bundle; }
 struct Advanced {
     bool upscale{}, generate{}, vsync{};
     uint64_t hwnd{};
@@ -137,7 +141,7 @@ struct Advanced {
     void describe(Flight&);
     const char* planDigest(bool) const;
     std::string variant(bool dual,bool trace) const;
-    bool developer{}, allow=true;
+    bool developer{}, managed{}, allow=true;
     Clock::time_point nextPoll{};
     std::filesystem::file_time_type checked{};
     std::string inspection;
@@ -155,9 +159,11 @@ struct Advanced {
     bool sameObjects{};
     std::shared_ptr<Image> blank;
     std::shared_ptr<Hierarchy> scene;
+    void openDetail();
     std::unique_ptr<FILE, decltype(&std::fclose)> detail{nullptr,std::fclose};
     void configure(Display&);
     void appearance();
+    void tune(const nlohmann::json&);
     void prepare(Flight&, const MwFrame&, const Views&);
     bool canTrace(const MwFrame&, const Stream&, unsigned level, bool allowed) const;
     void accept(const MwFrame&);
@@ -170,6 +176,7 @@ struct Advanced {
 
 struct Program {
     Device& dev;
+    std::shared_ptr<packs::Bundle> bundle;
     std::unique_ptr<Session> session;
     Unit unit{};
     std::vector<HostValue> values;
@@ -216,7 +223,12 @@ class Host {
     std::vector<uint8_t> visibility;
     MwReply report{};
     uint64_t next{};
-    bool maskDirty = true, resized = true;
+    bool maskDirty = true, resized = true, managed{};
+    float skyExposure=1,skyColor=1;
+    void sky(MwFrame&) const;
+    void tune(const nlohmann::json&);
+    void profile(const nlohmann::json&);
+    void clientReport(MwReply&) const;
     void collect(Flight&, bool);
     void retireAll(bool wait, Flight* skip=nullptr);
     void resize(const MwConfig&);
@@ -229,10 +241,11 @@ class Host {
     Flight& begin();
     void poll();
 public:
+    bool attempted{};
     bool generating() const { return program.advanced.generate; }
     bool scaling() const { return program.advanced.upscale; }
     ~Host();
-    void init(const MwConfig&, std::filesystem::path, unsigned disabled);
+    void init(const MwConfig&, std::filesystem::path, unsigned disabled,const nlohmann::json* settings);
     void run(uint32_t, const void*, uint32_t, MwReply&);
 };
 }

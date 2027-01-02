@@ -1,4 +1,5 @@
 #include "host.hpp"
+#include "packs/package.hpp"
 #include <algorithm>
 #include <cstring>
 #include <DirectXPackedVector.h>
@@ -12,18 +13,20 @@ Host::~Host() {
     }
 }
 
-void Host::init(const MwConfig& c, std::filesystem::path folder,unsigned disabled) {
+void Host::init(const MwConfig& c, std::filesystem::path folder,unsigned disabled,const nlohmann::json* settings) {
     ensure(c.width && c.height && !c.reserved && c.flags < 32, "Invalid host configuration");
     config.hwnd = c.hwnd;
     program.folder = std::move(folder);
     program.dual = c.flags & MW_DUAL;
     program.counters = c.flags & MW_COUNTERS;
     program.extension = c.flags & MW_EXTENSION;
-    program.advanced.configure(display);
-    if (program.advanced.active) program.extension=false;
+    if (settings) profile(*settings); else program.advanced.configure(display);
+    if (managed || program.advanced.active) program.extension=false;
     program.advanced.module(c,display,disabled);
+    attempted=display.upscale || display.proxy;
     views.upscale=display.upscale;
     views.scale=display.scale;
+    views.percent=display.percent;
     display.init(c,program.folder);
     stream.advanced=program.advanced.active;
     stream.query=display.requestQuery && dev.raySupport && dev.raySupport->queries;
@@ -51,10 +54,7 @@ void Host::init(const MwConfig& c, std::filesystem::path folder,unsigned disable
     program.install(views, stream, empty, display.format);
     if (!program.extension) report.flags &= ~MW_EXTENSION;
     maskDirty = resized = false;
-    if (program.advanced.active) if (auto file=_wgetenv(L"MW_NATIVE_DETAIL");file && *file) {
-        program.advanced.detail.reset(_wfopen(file,L"wx"));
-        if (!program.advanced.detail) std::fprintf(stderr,"Cannot create lighting diagnostics (use a new file)\n");
-    }
+    program.advanced.openDetail();
 }
 
 void Host::poll() {
@@ -111,7 +111,7 @@ void Host::resize(const MwConfig& c) {
     report.mode = display.mode;
     report.flags = c.flags & (program.extension ? ~0u : ~MW_EXTENSION);
     if (!report.width || !report.height) return;
-    views.build(display.size, c);
+    views.build(display.output(), c);
     report.tiles[0] = views.active[0];
     report.tiles[1] = views.active[1];
     maskDirty = resized = true;
@@ -147,6 +147,7 @@ void Host::submit(MwFrame f) {
         return;
     }
     if (program.advanced.active) program.advanced.environment(f);
+    else if (managed) sky(f);
     views.apply(f);
     auto& slot = begin();
     slot.builds=slot.updates=slot.refits=slot.topBuilds=slot.pages=slot.shared=0;
@@ -286,9 +287,11 @@ void Host::run(uint32_t op, const void* data, uint32_t size, MwReply& result) {
     case MW_RESIZE: resize(input.operator()<MwConfig>()); break;
     case MW_PIXELS: pixels(input.operator()<MwPixels>()); break;
     case MW_UPLOAD: upload(input.operator()<MwDelta>()); break;
+    case MW_TUNE: ensure(managed,"Unmanaged session"); tune(packs::parse(input.operator()<MwSpan>())); break;
     case MW_POLL: break;
     default: throw std::runtime_error("Unknown native request");
     }
     result = report;
+    if (managed) clientReport(result);
 }
 }

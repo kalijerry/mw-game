@@ -103,6 +103,7 @@ impl Canvas {
         full: egui::FullOutput,
         layout: super::layout::Layout,
         size: [u32; 2],
+        output: [u32; 2],
     ) {
         self.update(full.textures_delta);
         if full.shapes.is_empty() {
@@ -113,7 +114,9 @@ impl Canvas {
         let jobs = ctx.tessellate(full.shapes, full.pixels_per_point);
         let scale = full.pixels_per_point;
         let size = egui::vec2(size[0] as f32, size[1] as f32);
-        let project = |p: egui::Pos2| layout.map(p * scale, size);
+        let target = egui::vec2(output[0] as f32, output[1] as f32);
+        let factor = target / size.max(egui::Vec2::splat(1.));
+        let project = |p: egui::Pos2| (layout.map(p * scale, size).to_vec2() * factor).to_pos2();
         let total = jobs
             .iter()
             .map(|j| match &j.primitive {

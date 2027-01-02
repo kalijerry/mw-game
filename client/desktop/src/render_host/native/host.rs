@@ -5,6 +5,12 @@ impl RenderHost for Native {
     fn backend_name(&self) -> &'static str {
         "native"
     }
+    fn shader_packs(
+        &mut self,
+        intent: Option<mw_ui::shader_packs::PackIntent>,
+    ) -> Option<mw_ui::shader_packs::EditorUpdate> {
+        self.packs(intent)
+    }
     fn backend_override(&self) -> bool {
         self.overridden
     }

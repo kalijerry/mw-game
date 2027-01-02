@@ -8,8 +8,8 @@ use crate::input::{Button, Key, UiEvent};
 use crate::theme::PAD;
 use crate::ui_audio::UiSound;
 
-const WIDTH: f32 = 520.0;
-const HEIGHT: f32 = 420.0;
+const WIDTH: f32 = 665.0;
+const HEIGHT: f32 = 548.0;
 /// 面板窄于这个宽度时三个按钮竖排。
 const STACK: f32 = 460.0;
 
@@ -50,7 +50,7 @@ impl ShaderPackPage {
             w,
             h,
         );
-        let choices: Vec<(Choice, &'static str)> = if library.allowable() {
+        let mut choices: Vec<(Choice, &'static str)> = if library.allowable() {
             let deny = if library.required() {
                 "shaderpack.choice.deny"
             } else {
@@ -64,6 +64,14 @@ impl ShaderPackPage {
         } else {
             vec![(Choice::Close, "shaderpack.choice.close")]
         };
+        if self
+            .editor
+            .forms
+            .get(&d.pack)
+            .is_some_and(|f| f.session_only)
+        {
+            choices.retain(|(c, _)| *c != Choice::Remember);
+        }
         let inner = Rect::new(panel.x + PAD, panel.y, w - 2.0 * PAD, h);
         let stacked = w < STACK;
         let foot_h = if stacked {
@@ -179,6 +187,7 @@ impl ShaderPackPage {
             Choice::Deny => {
                 self.sounds.push(UiSound::Click);
                 return PageOutcome::Intent(PackIntent::Deny {
+                    use_basic: matches!(d.after, Some(super::AfterGrant::Use)),
                     pack: d.pack,
                     library: d.library,
                 });
@@ -192,6 +201,7 @@ impl ShaderPackPage {
             library: d.library,
             digest: d.digest,
             scope,
+            after: d.after,
         })
     }
 }

@@ -51,38 +51,38 @@ pub(crate) trait RenderHost: SceneSink {
 
     /// 返回当前后端标识（如 `"wgpu"`、`"metal"`），用于标题页标签与诊断展示。
     fn backend_name(&self) -> &'static str;
+    /// 本地光影包。无管理宿主时继续显示内置配置。
+    fn shader_packs(
+        &mut self,
+        _intent: Option<mw_ui::shader_packs::PackIntent>,
+    ) -> Option<mw_ui::shader_packs::EditorUpdate> {
+        None
+    }
     /// 本次启动用了覆盖存盘选项的参数。
     fn backend_override(&self) -> bool {
         false
     }
-
     /// 调整窗口/交换链视口尺寸（物理像素）。
     fn resize(&mut self, size: [u32; 2]);
     /// 窗口被系统回收前释放显示表面，保留设备与已上传资源。
     fn suspend_window(&mut self);
     /// 窗口恢复时在现有设备上重建显示表面。
     fn resume_window(&mut self, window: Arc<Window>, size: [u32; 2]) -> Result<(), String>;
-
     /// 当前昼夜时间（一天的 `0.0..1.0`）。
     fn time_of_day(&self) -> f32;
     /// 设置当前昼夜时间（一天的 `0.0..1.0`）。
     fn set_time_of_day(&mut self, time: f32);
-
     /// 按水平视距（区块）自动匹配距离雾起止范围。
     fn fit_fog(&mut self, radius_chunks: i32);
     /// 显式设置距离雾的起止距离（世界格）。
     fn set_fog_range(&mut self, near: f32, far: f32);
-
     /// 体素渲染基线（贴图数组与着色器）是否已就绪（供 #4302 替代后端查询）。
     #[allow(dead_code)]
     fn voxels_ready(&self) -> bool;
-
     /// 在未实际提交画面（例如取消或快照失效）时消化 `egui` 纹理增量。
     fn apply_egui_textures(&mut self, delta: egui::TexturesDelta);
-
     /// 在后台不可见节拍中冲洗暂存的 GPU 上传命令。
     fn flush(&mut self);
-
     /// 提交一帧场景与界面绘制；`screenshot` 非空时将该帧异步导出为 PNG。
     fn draw(
         &mut self,
@@ -91,7 +91,6 @@ pub(crate) trait RenderHost: SceneSink {
         full: egui::FullOutput,
         screenshot: Option<&Path>,
     ) -> Result<(), String>;
-
     /// 公共只读输入。基准同步提交后检查可见性，游戏窗口允许异步呈现。
     fn submit_picture(
         &mut self,
@@ -114,7 +113,6 @@ pub(crate) trait RenderHost: SceneSink {
         }
         self.draw(frame, ctx, full, shot)
     }
-
     /// 取回已完成或失败的异步截图回报。
     fn take_shots(&mut self) -> Vec<(PathBuf, Result<(), String>)>;
 

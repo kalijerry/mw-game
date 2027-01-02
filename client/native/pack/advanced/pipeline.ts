@@ -28,6 +28,7 @@ export function advanced(layers: 1 | 2, trace: boolean, sr=false, fg=false) {
     const extra = g.buffer('extra',128)
     const lighting = g.buffer('lighting',1<<20)
     const counts = g.buffer('counts',64)
+    const horizon = g.buffer('horizon', 16, Array(4).fill(0x3f800000))
     const palette = g.buffer('palette',16,Array(4).fill(0x3f800000))
     const depth = {format:'depth32-float',semantic:'depth'} as const
     const hdr = {...screen, format:'rgba16-float',semantic:'linear'} as const
@@ -48,7 +49,7 @@ export function advanced(layers: 1 | 2, trace: boolean, sr=false, fg=false) {
     const stable=sr ? composite : resolve
     const dispatch = {indirect:g.slice(extra,32,12),limit:[65535,64,1]} as const
     g.elements('visibility',g.bind(classify,{frame,quality,objects,solid,glass,sun,roofs,covers,extra,coverage,tableOut:lighting},{}),slots)
-    g.dispatch('visibleTiles',g.bind(lightTiles,{frame,coverage,lamps,palette,tableOut:lighting},{}),dispatch)
+    g.dispatch('visibleTiles',g.bind(lightTiles,{frame,coverage,lamps,palette,horizon,tableOut:lighting},{}),dispatch)
     const batch = {indices, vertices:1<<26, instances:slots*2, drawCount:slots}
     const geometry = {frame,quality,objects,vertices}
     g.draw({...batch,name:'sunlight',indirect:sun,vertex:g.bind(lightCaster,geometry,{}),

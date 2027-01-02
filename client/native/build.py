@@ -39,10 +39,10 @@ def check_lighting(graph, entry):
     if by_name["frame"]["width"] != 66 * 16 or by_name["extra"]["width"] != 128:
         raise RuntimeError("高级帧参数或间接参数布局不匹配")
     words = by_name["quality"]["initial"]
-    limits = [4, 192, 40, 32, 16, 3, 32, .75] * 6 + [2] * 48
+    limits = [4, 192, 40, 32, 16, 3, 32, .75] * 6 + [2] * 48 + [3] * 6 + [0, 0]
     for i, (word, limit) in enumerate(zip(words, limits, strict=True)):
         value, = struct.unpack("<f", struct.pack("<I", word))
-        if not 0 <= value <= limit or (i < 48 and i % 8 != 7 and not value.is_integer()):
+        if not 0 <= value <= limit or ((i >= 96 or (i < 48 and i % 8 != 7)) and not value.is_integer()):
             raise RuntimeError(f"质量参数 {i} 超出预算")
     eyes = 2 if "_pair" in entry else 1
     passes = [f"upscale{i}" for i in range(eyes)] if "_sr" in entry else []

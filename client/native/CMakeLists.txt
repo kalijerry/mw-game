@@ -39,6 +39,7 @@ foreach(plan IN LISTS plans)
 endforeach()
 file(CONFIGURE OUTPUT "plans.hpp" CONTENT "@known@" @ONLY)
 add_library(mw_native SHARED src/entry.cpp src/display.cpp src/session.cpp
+  src/packs/request.cpp src/packs/preflight.cpp src/packs/identity.cpp src/packs/profile.cpp src/packs/graph.cpp
   src/stream.cpp src/views.cpp src/host.cpp src/channel.cpp src/advanced.cpp src/rays.cpp src/diagnostics.cpp src/reload.cpp src/reconstruction.cpp)
 target_compile_features(mw_native PRIVATE cxx_std_23)
 target_compile_definitions(mw_native PRIVATE VK_USE_PLATFORM_WIN32_KHR _CRT_SECURE_NO_WARNINGS)
@@ -50,5 +51,9 @@ if(MW_SDK)
   include(reconstruction/imports.cmake)
   target_include_directories(mw_native PRIVATE "${MW_SDK}/inc")
 endif()
-target_link_libraries(mw_native PRIVATE studio_renderer studio_json studio_control_port)
+find_library(MW_VALIDATOR NAMES SPIRV-Tools HINTS "$ENV{VULKAN_SDK}/Lib" REQUIRED)
+find_path(MW_VALIDATOR_INCLUDE spirv-tools/libspirv.h HINTS "$ENV{VULKAN_SDK}/Include" REQUIRED)
+target_include_directories(mw_native PRIVATE "${MW_VALIDATOR_INCLUDE}")
+target_link_libraries(mw_native PRIVATE studio_renderer studio_json studio_control_port
+  "${MW_VALIDATOR}" wintrust crypt32 ole32 shell32 uuid)
 set_target_properties(mw_native PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${MW_OUTPUT}")

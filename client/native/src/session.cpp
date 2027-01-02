@@ -1,4 +1,5 @@
 #include "host.hpp"
+#include "packs/package.hpp"
 #include "core/Document.hpp"
 #include "core/Digest.hpp"
 #include "plans.hpp"
@@ -66,6 +67,7 @@ void specialize(Json& graph, const Views& views, const Sizes& sizes, uint32_t sl
         capacities.push_back(width);
     }
     for (auto& step : graph.at("steps")) {
+        if (step.at("name")=="upscale0" || step.at("name")=="upscale1") step["config"]={views.percent};
         if (step.at("name") == "visibility") step["groups"][0] = slots / 64;
         if (step.contains("drawCount")) {
             const bool translucent = step.at("name") == "transparent" || step.at("name") == "rainCover";
@@ -73,6 +75,9 @@ void specialize(Json& graph, const Views& views, const Sizes& sizes, uint32_t sl
             step["instances"] = slots * 2;
         }
         ranges(step, capacities);
+        // 写入端覆盖整个槽池，间接绘制只消费本次分配的命令前缀。
+        if (step.contains("drawCount") && step.contains("indirect"))
+            step["indirect"]["count"]=20u*step.at("drawCount").get<uint32_t>();
     }
 }
 }
@@ -99,6 +104,7 @@ void Program::install(const Views& views, const Stream& store, const MwFrame& f,
     auto installPlan = [&](std::string name, const char* digest) {
         auto doc = [&] {
             auto original=load(name+".ir.json",digest);
+            if (bundle) original=bundle->graph(std::move(original),name);
             if (!live.contains(name)) return original;
             auto& [id,hash]=live.at(name);
             return replacement(std::move(original),folder/"live"/id/(name+".ir.json"),hash);

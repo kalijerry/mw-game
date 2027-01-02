@@ -131,7 +131,10 @@ impl Reply {
 type Handle = *mut c_void;
 type Call = unsafe extern "C" fn(u32, u32, Handle, *const c_void, u32, *mut Reply, u32) -> i32;
 
+#[path = "abi/library.rs"]
 mod library;
+#[path = "abi/lighting.rs"]
+mod lighting;
 use library::Library;
 
 pub(super) struct Device {
@@ -160,12 +163,7 @@ impl Device {
         flags: u32,
         mask: &[u8],
     ) -> Result<(Self, Reply), String> {
-        let (library, call) = Library::load()?;
-        let mut api = Self {
-            _library: library,
-            call,
-            host: ptr::null_mut(),
-        };
+        let mut api = Self::bind()?;
         let reply = api.invoke(
             1,
             &Config {
@@ -273,8 +271,6 @@ impl Device {
 
 impl Drop for Device {
     fn drop(&mut self) {
-        if !self.host.is_null() {
-            let _ = self.invoke(6, &());
-        }
+        let _ = self.close();
     }
 }

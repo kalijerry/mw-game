@@ -7,7 +7,8 @@
 extern "C" {
 #endif
 
-enum MwOperation { MW_OPEN=1, MW_SUBMIT, MW_POLL, MW_RESIZE, MW_PIXELS, MW_CLOSE, MW_UPLOAD };
+enum MwOperation { MW_OPEN=1, MW_SUBMIT, MW_POLL, MW_RESIZE, MW_PIXELS, MW_CLOSE, MW_UPLOAD,
+                   MW_OPEN_CLIENT, MW_PACK, MW_TUNE };
 enum MwFlags { MW_VSYNC=1, MW_VALIDATE=2, MW_DUAL=4, MW_COUNTERS=8, MW_EXTENSION=16 };
 enum MwPool { MW_VERTICES, MW_INDICES, MW_TILES, MW_ATLAS, MW_COVERAGE };
 typedef struct MwSpan { const void* data; uint64_t bytes; } MwSpan;
@@ -19,6 +20,8 @@ typedef struct MwConfig {
     MwSpan visibility;
 } MwConfig;
 
+typedef struct MwClient { MwConfig config; MwSpan profile; } MwClient;
+typedef struct MwRequest { MwSpan input; char* output; uint64_t capacity; } MwRequest;
 typedef struct MwPatch {
     uint32_t pool, offset;
     MwSpan source;

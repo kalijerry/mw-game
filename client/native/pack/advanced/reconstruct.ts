@@ -12,7 +12,7 @@ export function reconstruct(g:Renderer,layers:1|2,color:Image,depth:Image,motion
     const result=g.image('upscaled',{width:1920,height:1080,layers,format:'rgba16-float',semantic:'linear'})
     for (let eye=0;eye<layers;eye++) {
         const at=(image:Image)=>g.slice(image,eye,1)
-        g.external({name:'upscale'+eye,extension:sr,budgetBytes:512<<20,
+        g.external({name:'upscale'+eye,extension:sr,config:[67],budgetBytes:512<<20,
             bindings:[{id:'eye'+eye,ports:{color:sample(at(color)),depth:sample(at(depth)),
                 motion:sample(at(motion)),response:sample(at(response)),result:{view:at(result),access:'write'}}}]})
     }

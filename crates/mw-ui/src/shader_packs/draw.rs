@@ -11,7 +11,7 @@ use crate::tokens::{Radius, FONT_BODY, FONT_CAPTION, FONT_H2};
 use crate::widgets::{draw_button, draw_focus_ring, ButtonOptions, ButtonState, ButtonVariant};
 
 #[allow(clippy::too_many_arguments)]
-fn text(out: &mut DrawList, r: Rect, s: impl Into<String>, size: f32, tone: Tone) {
+pub(super) fn text(out: &mut DrawList, r: Rect, s: impl Into<String>, size: f32, tone: Tone) {
     let tokens = out.look.tokens();
     let (color, style) = match tone {
         Tone::Normal => (tokens.text_primary, FontStyle::Regular),
@@ -48,7 +48,7 @@ fn panel(out: &mut DrawList, r: Rect) {
     });
 }
 
-fn button(
+pub(super) fn button(
     out: &mut DrawList,
     r: Rect,
     label: &str,
@@ -72,14 +72,18 @@ fn button(
 
 fn lines(out: &mut DrawList, all: &[Line], placed: &[(usize, Rect)]) {
     for &(i, r) in placed {
-        if let Block::Text(s, tone) = &all[i] {
-            text(out, r, s.clone(), FONT_BODY, *tone);
+        match &all[i] {
+            Block::Text(s, tone) => text(out, r, s, FONT_BODY, *tone),
+            Block::Field(f) => super::fields::draw(out, r, f),
+            _ => {}
         }
     }
 }
 
 fn label(target: &Target, g: &Layout) -> String {
     let key = match target {
+        Target::Field(id, part) => return super::fields::label(g, id, *part),
+        Target::Group(i) if g.side.is_some() => return super::sidebar::label(g, *i),
         Target::Add => "shaderpack.button.add",
         Target::Refresh => "shaderpack.button.refresh",
         Target::Done => "shaderpack.button.done",
@@ -98,7 +102,7 @@ fn label(target: &Target, g: &Layout) -> String {
                 .iter()
                 .filter_map(|l| match l {
                     Block::Buttons(row) => row.iter().find(|b| b.target == *target),
-                    Block::Text(..) => None,
+                    _ => None,
                 })
                 .map(|b| b.label.clone())
                 .next()
@@ -177,7 +181,9 @@ impl ShaderPackPage {
                 Tone::Muted,
             );
             out.with_clip(g.body, |out| lines(out, &g.lines, &g.placed));
+            super::sidebar::scroll(out, g.body, &g.placed, g.lines.len());
         }
+        super::sidebar::summary(out, &g, &view);
         for h in &g.hits {
             if matches!(h.target, Target::Row(_)) {
                 if self.focus.as_ref() == Some(&h.target) {
@@ -185,9 +191,14 @@ impl ShaderPackPage {
                 }
                 continue;
             }
+            if super::fields::draw_choice(out, &g, h, &self.focus, hover(h.rect), reduced) {
+                continue;
+            }
             let variant = match h.target {
                 Target::Tab(t) if t == self.tab => ButtonVariant::Primary,
-                Target::Tab(_) => ButtonVariant::Ghost,
+                Target::Group(i) if i == self.editor.group => ButtonVariant::Primary,
+                Target::Config(super::ConfigAction::Save) if h.enabled => ButtonVariant::Primary,
+                Target::Group(_) | Target::Tab(_) => ButtonVariant::Ghost,
                 _ => ButtonVariant::Secondary,
             };
             let state = (
@@ -195,7 +206,11 @@ impl ShaderPackPage {
                 self.focus.as_ref() == Some(&h.target),
                 h.enabled,
             );
+            if super::fields::toggle(out, &g, h, state, reduced) {
+                continue;
+            }
             button(out, h.rect, &label(&h.target, &g), variant, state, reduced);
+            self.track(out, &g, h, pointer.0);
         }
         if !self.note.is_empty() {
             text(out, g.note, self.note.clone(), FONT_CAPTION, Tone::Warn);
@@ -219,7 +234,7 @@ impl ShaderPackPage {
         let parts = [
             tr_args(
                 "shaderpack.head.selected",
-                &[("name", pack_name(view, &s.shader_pack))],
+                &[("name", pack_name(view, self.selected(s)))],
             ),
             tr_args("shaderpack.head.in_use", &[("name", &used)]),
             tr_args("shaderpack.head.backend", &[("name", &backend)]),
@@ -251,6 +266,7 @@ impl ShaderPackPage {
             Tone::Heading,
         );
         out.with_clip(g.body, |out| lines(out, &g.lines, &g.placed));
+        super::sidebar::scroll(out, g.body, &g.placed, g.lines.len());
         for (i, &(_, r, key)) in g.buttons.iter().enumerate() {
             let state = (r.contains(pointer.0, pointer.1), d.focus == i, true);
             button(out, r, &tr(key), ButtonVariant::Secondary, state, reduced);

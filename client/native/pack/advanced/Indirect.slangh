@@ -20,19 +20,44 @@ bool reuseBounce(uint3 at,float4 previous,float3 n,float depth,float block,uint 
 // 余弦加权半球。被附近物体截住的样本只取回次交点辐射，避免重复叠加天空。
 float3 ambientBounce(float3 pos,float3 n,float2 rnd,float radius,float openSky,float distance,
                      inout float3 ambient,inout uint diffuse,inout uint hits) {
-    uint paths=frame[48].x>=5. && distance<19. ? 2 : 1;
+#ifdef MW_RASTER_ONLY
+    return 0.;
+#else
+    uint preset=uint(frame[48].x);
+    uint depth=min(3u,uint(quality[24+(preset>>2)][preset&3u]));
+    if (depth==0) return 0.;
+    uint paths=preset>=5 && distance<19. ? 2 : 1;
     float skyFraction=0.;
     float3 indirect=0.;
     for (uint j=0;j<paths;j++) {
-        float2 u=frac(rnd+j*float2(.5,.54));
-        float3 bounce=scatter(u,n,rsqrt(max(.0001,1.-u.y)));
-        float4 b=traceColor(pos+n*.018,bounce,radius,openSky);
-        indirect+=(b.a>0. ? min(b.rgb,4.)*.53 : min(b.rgb,1.4)*.18)/paths;
-        skyFraction+=b.a>0. ? 0. : 1./paths;
-        diffuse++;
-        hits+=b.a>0. ? 1 : 0;
+        float3 p=pos,axis=n,throughput=1.;
+        float sky=openSky;
+        // 余弦加权半球采样。每跳在命中面重新起射，吞吐量逐色乘上材质反照率。
+        [loop] for (uint k=0;k<depth;k++) {
+            float2 u=frac(rnd+j*float2(.5,.54)+k*float2(.75487767,.56984029));
+            float3 direction=scatter(u,axis,rsqrt(max(.0001,1.-u.y)));
+            float3 origin=p+axis*.018;
+            float sun;
+            Triangle hit;
+            float4 b=traceHit(origin,direction,radius,sky,false,sun,hit);
+            diffuse++;
+            if (b.a<=0.) {
+                if (k==0) skyFraction+=1./paths;
+                indirect+=throughput*min(b.rgb,1.4)*(.18/paths);
+                break;
+            }
+            hits++;
+            indirect+=throughput*min(b.rgb,4.)*(.53/paths);
+            if (k+1>=depth) break;
+            throughput*=min(hit.albedo,.92)*.72;
+            if (max(throughput.r,max(throughput.g,throughput.b))<.014) break;
+            p=origin+direction*b.a;
+            axis=hit.normal;
+            sky=hit.sky;
+        }
     }
     float reach=(1.-smoothstep(2.31,3.,distance/radius))*lightingStyle().x;
     ambient*=lerp(1.,lerp(.43,.91,skyFraction),saturate(reach));
     return indirect*reach;
+#endif
 }

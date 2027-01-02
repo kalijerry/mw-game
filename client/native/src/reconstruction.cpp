@@ -97,11 +97,13 @@ void Advanced::module(const MwConfig& c, Display& display, unsigned disabled) {
         return value && !std::strcmp(value,"1");
     };
     bool full=!c.visibility.bytes;
-    upscale=display.upscale=full && requested("MW_NATIVE_SR") && !(disabled&1);
-    generate=display.proxy=full && requested("MW_NATIVE_FG") && c.hwnd && !(c.flags&MW_DUAL) && !(disabled&2);
-    if (requested("MW_NATIVE_FG") && !generate)
+    bool wantSR=managed ? upscale : requested("MW_NATIVE_SR");
+    bool wantFG=managed ? generate : requested("MW_NATIVE_FG");
+    upscale=display.upscale=full && wantSR && !(disabled&1);
+    generate=display.proxy=full && wantFG && c.hwnd && !(c.flags&MW_DUAL) && !(disabled&2);
+    if (wantFG && !generate)
         std::fprintf(stderr,"Frame generation off: requires a compatible unmasked mono window\n");
-    if (requested("MW_NATIVE_SR") && !upscale)
+    if (wantSR && !upscale)
         std::fprintf(stderr,"Upscale off: using native resolution\n");
     hwnd=c.hwnd;
     vsync=(c.flags&MW_VSYNC)!=0;

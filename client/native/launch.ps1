@@ -4,6 +4,7 @@ param(
     [ValidateRange(0,5)][int]$Quality = 3,
     [switch]$NoRayQuery,
     [switch]$SuperResolution,
+    [ValidateRange(34,100)][int]$SuperPercent = 67,
     [switch]$FrameGeneration,
     [switch]$Hdr,
     [switch]$Stereo,
@@ -81,6 +82,7 @@ Set-LightingOption 'VALIDATE' $Validation
 $start.Environment['MW_NATIVE_PACK'] = if ($Base) { 'base' } else { 'advanced' }
 $start.Environment['MW_NATIVE_QUALITY'] = "$Quality"
 $start.Environment['MW_NATIVE_MASK'] = if ($Mask) { 'lens' } else { '' }
+$start.Environment['MW_NATIVE_SR_PERCENT'] = "$SuperPercent"
 $start.Environment['MW_NATIVE_SCALE'] = "$Scale"
 $start.Environment['MW_NATIVE_DEBUG'] = "$ViewMode"
 $start.Environment['MW_NATIVE_EXPOSURE'] = $Exposure.ToString([Globalization.CultureInfo]::InvariantCulture)
@@ -94,6 +96,17 @@ if ($Look) {
         $values[$Matches[1]] = $val
     }
     $start.Environment['MW_NATIVE_LOOK'] = ($values | ConvertTo-Json -Compress)
+}
+if (-not ($Scene -or $Snapshot)) {
+    # 只预选偏好，实际启用程序仍要求在光影页确认。
+    $preview = @{ exposure = [math]::Round($Exposure * 8) / 8 }
+    if (-not $Base) {
+        if ($Look) { foreach ($item in $values.GetEnumerator()) { $preview[$item.Key] = [math]::Round($item.Value, 2) } }
+        $preview += @{ quality = $Quality; ray = -not $NoRayQuery; hdr = [bool]$Hdr; debug = $ViewMode
+            sr = [bool]$SuperResolution; percent = $SuperPercent; fg = [bool]$FrameGeneration
+            denoise = -not $NoDenoise; taa = -not $NoTaa }
+    }
+    $start.Environment['MW_NATIVE_PREVIEW'] = ($preview | ConvertTo-Json -Compress)
 }
 if (($SuperResolution -or $FrameGeneration) -and ($kind -eq 'lighting' -or $Base -or $Mask)) {
     Write-Warning '本次构建或遮罩配置将关闭外部超分与插帧'

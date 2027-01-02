@@ -6,6 +6,11 @@ use crate::input::UiEvent;
 use crate::shader_packs::{PageOutcome, ShaderPackView};
 
 impl Menu {
+    /// 接收宿主回传的光影列表、参数与待确认的操作。
+    pub fn update_shader_packs(&mut self, update: crate::shader_packs::EditorUpdate) {
+        self.shader_packs.update(update);
+    }
+
     /// 换上宿主给的光影包内容。
     pub fn set_shader_packs(&mut self, view: ShaderPackView) {
         self.shader_packs.set_view(view);

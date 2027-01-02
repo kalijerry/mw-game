@@ -3,6 +3,7 @@
 #include "plans.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cerrno>
 #include <cstring>
 
 namespace desktop {
@@ -13,6 +14,19 @@ float halton(uint32_t n,uint32_t radix) {
     while (n) { weight/=radix; result+=float(n%radix)*weight; n/=radix; }
     return result-.5f;
 }
+}
+
+void Advanced::openDetail() {
+    auto file=_wgetenv(L"MW_NATIVE_DETAIL");
+    if (!active || !file || !*file) return;
+    std::filesystem::path path(file);
+    for (unsigned n=0; n<1024; ++n) {
+        auto dest=n ? path.parent_path() / (path.stem().wstring()+L"-"+std::to_wstring(n)+path.extension().wstring()) : path;
+        detail.reset(_wfopen(dest.c_str(),L"wx"));
+        if (detail) return;
+        if (errno!=EEXIST) break;
+    }
+    std::fprintf(stderr,"Cannot create lighting diagnostics file\n");
 }
 
 void Advanced::configure(Display& display) {
@@ -40,6 +54,7 @@ void Advanced::configure(Display& display) {
     developer=enabled("MW_NATIVE_DEV");
     display.advanced=true;
     display.scale=uint32_t(number("MW_NATIVE_SCALE",100,50,100));
+    display.percent=uint32_t(number("MW_NATIVE_SR_PERCENT",67,34,100));
     display.wantHDR=enabled("MW_NATIVE_HDR");
     display.requestQuery=quality>=2 && enabled("MW_NATIVE_RAYQUERY",true);
 #endif
