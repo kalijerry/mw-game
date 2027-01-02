@@ -14,16 +14,17 @@ import unicodedata
 from urllib.parse import unquote
 
 from model_attribution import without_model_attribution
+from name_screen import screen_for, without_images
 from project_files import ROOT, WORKSPACES, changed, entries
 
 RULES = ROOT / "tools/name-rules.sha256"
-# 致谢名单是唯一可以写第三方名称的文件（维护者批准的命名豁免）。其他文件和提交材料照常检查。
+# 致谢名单是唯一可以写第三方名称的文件（维护者批准的命名豁免）。
 CREDITS = ROOT / "CREDITS.md"
 # 随游戏分发的许可证全文，必须保留原署名与地址，由 tools/gen_licenses.py 生成。
 LICENSES = ROOT / "THIRD_PARTY_LICENSES.txt"
 # 规则或检查器本身改了，要查全部文件。
 FULL_IF_CHANGED = ("tools/name-rules.sha256", "tools/check_names.py", "tools/project_files.py",
-                   "tools/model_attribution.py")
+                   "tools/model_attribution.py", "tools/name_screen.py")
 
 
 def read_rules(path):
@@ -98,6 +99,7 @@ def project_files():
 def inspect_files(paths, *, root, rules):
     # 缓存只限本批次内相同规则的重复行，仍逐次报告每个命中文件、行号。
     match = lru_cache(maxsize=16384)(partial(matches, rules=rules))
+    screen = screen_for(rules)
     messages = []
     for path in paths:
         name = path.relative_to(root)
@@ -120,14 +122,14 @@ def inspect_files(paths, *, root, rules):
         except UnicodeDecodeError:
             continue
         if name.parts[0] == "art" and name.suffix == ".bbmodel":
-            text = without_model_attribution(text)
+            text = without_images(without_model_attribution(text))
         if automation and label.startswith("workflows/"):
             # 工作流只豁免运行器预置的令牌、提交号、分支引用、工作流名、事件名、运行号等上下文引用（用于缓存键与并发组）和 $XXXX_ 开头的变量，其余正文仍检查。
             text = re.sub(r"\$[A-Z]+_EVENT_(?:NAME|PATH)\b", "", text)
             text = re.sub(r"\$\{\{[^}]*\b[a-z]+\.(?:token|sha|ref|workflow|event_name|run_id|run_attempt|event\.action|event\.changes\.base)\b[^}]*\}\}|\$\{?[A-Z]+_[A-Z]+\b", "", text)
             # 运行结束事件与仓库名是平台固定的字段名。
             text = re.sub(r"\b[a-z]+\.(?:event\.workflow_run\.\w+|repository(?:_owner)?)\b", "", text)
-        messages.extend(findings(label, text, match))
+        messages.extend(findings(label, text, match) if screen.may_match(normalize(text)) else ())
     return messages
 
 
@@ -137,9 +139,8 @@ def project(rules, jobs=1, paths=None):
     inspect = partial(inspect_files, root=ROOT, rules=rules)
     if jobs == 1:
         return sum(report(inspect(batch)) for batch in batches)
-    # map 按原路径顺序返回，子进程异常也会传回主进程。
     with ProcessPoolExecutor(max_workers=jobs) as pool:
-        return sum(report(batch) for batch in pool.map(inspect, batches))
+        return sum(report(batch) for batch in pool.map(inspect, batches))  # 按原路径顺序
 
 
 # 与命名规则一样只存摘要。署名目标是完整的工具名或 Markdown 链接，

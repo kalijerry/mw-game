@@ -15,7 +15,7 @@ pub use bridge::sample_bridge_columns;
 pub use frontier::{silhouette_to_cells, site_label, FrontierLandmarks};
 pub use hamlet::{hamlet_cells, HamletLandmarks};
 pub use relief::ReliefLandmarks;
-pub use sampler::{FarTerrain, HamletClearings, LandSample};
+pub use sampler::{FarKey, FarSource, FarSources, FarTerrain, HamletClearings, LandSample};
 
 use mw_landmark::Draw;
 use mw_scene::voxel::SpaceId;

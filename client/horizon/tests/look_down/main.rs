@@ -195,6 +195,18 @@ fn the_ground_below_is_the_ground_below() {
         feed.borrow_mut().floor = Some(GROUND - 80.);
         let near = middle(&mut r, GROUND + 20., PATCH);
         assert!(near == bare, "站在地面上：{tier:?}");
+        // 同一帧只提交西侧一块真地面。关闭旧半径，脚下和旁边的缺块分别由各自来源接手。
+        feed.borrow_mut().near = 0.;
+        assert_eq!(
+            middle(&mut r, GROUND + 20., PATCH),
+            bare,
+            "按提交批次遮挡：{tier:?}"
+        );
+        assert_eq!(
+            hue(center(&mut r, GROUND + 20., Vec3::new(8., GROUND, 8.))),
+            0,
+            "未提交邻格：{tier:?}"
+        );
     }
 }
 

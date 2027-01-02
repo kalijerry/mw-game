@@ -166,6 +166,8 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::DecksQuery(q) => q.respond(st),
         SimRequest::GunQuery(q) => q.respond(st),
         SimRequest::VehicleQuery(q) => q.respond(st),
+        SimRequest::Far(q) => q.respond(st),
+        SimRequest::FarWatch(q) => q.respond(st),
         SimRequest::Steer(q) => q.respond(st),
         SimRequest::MotionQuery(q) => q.respond(st),
         SimRequest::Quest {

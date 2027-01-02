@@ -1,10 +1,10 @@
 //! 后台维护显存槽位的归属。瓦片按世界位置复用，每批只交出变动的像素和对应页表。
 
-use mw_horizon::orbit::{plan, Node, View};
+use mw_horizon::orbit::{plan_with, Coverage, Node, View};
 use mw_world::Coord;
 use std::collections::{HashMap, VecDeque};
 
-/// 60×60 图集中的保留上限，包含父层。与高空着色器的页表容量相同。
+/// 60×60 图集中的保留上限，包含父层。与全高度着色器的页表容量相同。
 pub(super) const LIMIT: usize = 3584;
 /// 每帧最多新增约 578 KiB 的颜色和高度。
 const BATCH: usize = 128;
@@ -20,6 +20,7 @@ type Key = ([Coord; 2], u32);
 
 #[derive(Default)]
 pub(super) struct Cache {
+    pub(super) coverage: Coverage,
     slots: HashMap<Key, u32>,
 }
 
@@ -34,7 +35,7 @@ fn key(n: &Node) -> Key {
     (n.origin, n.level)
 }
 
-/// 容纳两个相反朝向的取样。只在高空分配，像素占用最多约 32 MiB。
+/// 容纳两个相反朝向的取样。按需分配，像素占用最多约 32 MiB。
 /// 每个世界的每个取样线程组各有一份，和显存槽位的淘汰顺序相互独立。
 #[derive(Default)]
 pub(super) struct Recent {
@@ -62,7 +63,11 @@ impl Recent {
 impl Cache {
     /// 不再需要的槽才可分配。只登记已交付的瓦片，中断时可直接按新相机再规划。
     pub fn select(&mut self, view: View) -> Pages {
-        let nodes = plan(view, LIMIT);
+        // 贴地只看外圈，按需增加望远预算。爬升时平滑放开，俯瞰交接前恢复全部槽位。
+        let zoom = (0.54 / (view.fov_y * 0.5).tan()).clamp(1., 3.);
+        let base = 768. * zoom;
+        let available = base + (LIMIT as f32 - base) * (view.height / 4096.).clamp(0., 1.);
+        let nodes = plan_with(view, (available as usize).clamp(16, LIMIT), self.coverage);
         let origin = nodes[0].origin;
         let mut keep = vec![false; LIMIT];
         let mut links = Vec::with_capacity(nodes.len());

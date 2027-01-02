@@ -26,3 +26,64 @@ fn through_air(rgb: vec3<f32>, hit: Ground) -> vec3<f32> {
     let share = aerial_share(hit);
     return mix(rgb, scatter, share);
 }
+
+// 以镜头正下方的切平面为基准。正曲率把地表压低，负曲率把它抬高。
+// 曲率只影响投影和光照，查表始终使用未弯曲的水平世界坐标。
+fn bend(d: f32) -> f32 {
+    return 0.5 * u.controls.x * d * d;
+}
+
+// h + t*dir.y + bend(t*length(dir.xz)) = 0，取镜头前方最近的根。
+// 朝下时有理化分母，曲率趋于零也稳定；朝上只有反向曲率能看见地面。
+fn projected_surface(h: f32, dir: vec3<f32>) -> f32 {
+    if (u.controls.x == 0.) {
+        if (dir.y >= -0.00001) { return -1.; }
+        return h / -dir.y;
+    }
+    let k = u.controls.x * dot(dir.xz, dir.xz);
+    let discriminant = dir.y * dir.y - 2. * k * h;
+    if (discriminant < 0.) { return -1.; }
+    let root = sqrt(discriminant);
+    if (dir.y < 0.) { return 2. * h / (root - dir.y); }
+    if (k >= 0.) { return -1.; }
+    return (root + dir.y) / -k;
+}
+
+// 同一条射线的相邻步点常在同一叶页。只复用完整邻域、无需层间过渡的叶页，
+// 避免在每一步都从根节点往下走。缺页、页边和跨层仍走与俯瞰相同的查表。
+fn ground_layers(p: vec2<f32>, width: f32, last: ptr<function, HighLayers>) -> HighLayers {
+    let leaf = (*last).fine;
+    let col = p - leaf.base;
+    if (leaf.slot != 0u && ((*last).entry >> 12u) == 0u && width <= leaf.stride &&
+        (*last).mix_in == 0. && all(col >= vec2(0.)) && all(col < vec2(32. * leaf.stride))) {
+        return *last;
+    }
+    *last = high_page(p, width);
+    return *last;
+}
+
+// 地面追踪只在四叉树比旧外圈细时接管。缺页或仅有粗略概览时沿用原本的连续外圈。
+fn terrain_band(p: vec2<f32>, d: f32, pixel: f32, last: ptr<function, HighLayers>) -> vec4<f32> {
+    var v = band_at(p, d);
+    if (u.aerial.w > 0.) {
+        let width = max(1., pixel * d);
+        let layers = ground_layers(p, width, last);
+        let fine = layers.fine;
+        let stride = mix(fine.stride, layers.coarse.stride, layers.mix_in);
+        let weight = 1. - smoothstep(0.45, 1., stride / max(32., d / 48.));
+        if (fine.slot != 0u && weight > 0.) {
+            var texel = high_read(fine, (p - fine.base) / fine.stride);
+            if (layers.mix_in > 0.) {
+                let parent = layers.coarse;
+                let old = high_read(parent, (p - parent.base) / parent.stride);
+                texel = mix(texel, old, layers.mix_in);
+            }
+            let wet = texel.a < 0.5;
+            let color = vec3(select(texel.r, -1., wet), texel.gb);
+            let height = u.aerial.z + select(texel.a + 0.225, 0., wet);
+            v = mix(v, vec4(color, height), weight);
+        }
+    }
+    v.a -= bend(d);
+    return v;
+}

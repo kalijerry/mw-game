@@ -1,6 +1,6 @@
-//! 高空瓦片在近空、极远和大世界坐标的误差与预算约束。
+//! 全高度瓦片在近空、极远和大世界坐标的误差与预算约束。
 
-use mw_horizon::orbit::{plan, Node, View};
+use mw_horizon::orbit::{plan, plan_with, Coverage, Node, View};
 
 type Coord = i64;
 const ROOT: Coord = 1 << 25;
@@ -123,4 +123,71 @@ fn negative_half_open_edges_and_large_integer_translation() {
         a.origin[1] += shift;
         assert_eq!(a, b);
     }
+}
+
+#[test]
+fn ground_climb_and_descent_prioritize_visible_relief() {
+    let mut v = camera();
+    for h in [0., 128., 1024., 4096., 6144., 8192., 32000.] {
+        v.height = h;
+        let z = (h * 2.).max(8192.);
+        v.forward = [0., -h / z, 1.];
+        let pages = plan(v, 768);
+        let front = step(&pages, [0, z as Coord]);
+        assert!(front <= z as Coord / 16, "高度 {h} 步长 {front}");
+        assert!(front < step(&pages, [0, -(z as Coord)]));
+        assert_eq!(pages, plan(v, 768));
+    }
+}
+
+#[test]
+fn zoom_spends_early_batches_on_the_center_then_releases_them() {
+    let mut v = camera();
+    v.height = 32.;
+    v.forward = [0., 0., 1.];
+    let normal = plan(v, 768);
+    let original = v.fov_y;
+    v.fov_y = 30_f32.to_radians();
+    let focused = plan(v, 768);
+    let cost = |pages: &[Node]| -> Coord {
+        [3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768]
+            .into_iter()
+            .map(|z| step(pages, [0, z]))
+            .sum()
+    };
+    // 同样的瓦片总数和早期上传量，比较视线中央覆盖的地表列宽。
+    for n in [512, 768] {
+        assert!(cost(&focused[..n]) < cost(&normal[..n]));
+    }
+    v.fov_y = original;
+    assert_eq!(normal, plan(v, 768));
+}
+
+#[test]
+fn overscan_keeps_the_edge_and_cruise_skips_unit_steps() {
+    let mut v = camera();
+    v.forward = [0., -1., 0.];
+    v.size = [500; 2];
+    let mut coverage = Coverage {
+        overscan: 1.,
+        fast: false,
+    };
+    let narrow = plan_with(v, 3584, coverage);
+    coverage.overscan = 1.5;
+    let wide = plan_with(v, 3584, coverage);
+    // 35 度半视角在十万格高度覆盖至 70021 格，外扩后覆盖至 105031。
+    // 取起点 98304 的独立瓦片，避免跨过原视锥边缘的同一父页同时细化两个样点。
+    assert_eq!(step(&narrow, [100_000, 0]), 1024);
+    assert_eq!(step(&wide, [100_000, 0]), 512);
+
+    v.height = 5.;
+    v.size = [64, 4096];
+    v.forward = [0., 0., 1.];
+    v.fov_y = 0.1;
+    let slow = plan_with(v, 3584, coverage);
+    assert!(slow.iter().any(|n| n.level == 0));
+    coverage.fast = true;
+    let fast = plan_with(v, 3584, coverage);
+    assert!(fast.iter().all(|n| n.level > 0));
+    assert!(fast.iter().any(|n| n.level == 1));
 }

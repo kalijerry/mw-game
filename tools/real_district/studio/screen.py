@@ -36,6 +36,8 @@ def layout(app):
     label(top,'    /    现实街区    ·    单人世界',10,'#abcac0').pack(side='left')
     app.configure = button(top,'路径设置',app.settings)
     app.configure.pack(side='right')
+    app.share = button(top,'导出公开地图包',app.export_map)
+    app.share.pack(side='right',padx=(10,0))
     app.heights = button(top,'逐栋高度',app.adjust)
     app.heights.pack(side='right',padx=10)
     body = tk.Frame(root,bg=BG)

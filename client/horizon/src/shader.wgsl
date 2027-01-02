@@ -14,6 +14,19 @@ struct Frame {
     aerial: vec4<f32>, // 高空根瓦片中心、海面和地表取景高度，零表示未启用
     plain_up: vec4<f32>,  // 轻量画法：天顶的颜色，w 不为 0 时启用，见 plain.wgsl
     plain_low: vec4<f32>, // 地平线的颜色，w 是薄霭最浓几成
+    covered: vec4<f32>,
+    controls: vec4<f32>,
+    surface: vec4<f32>,
+    range: vec4<f32>,
+}
+@group(0) @binding(12) var<uniform> submitted: array<vec4<u32>, 1024>;
+
+// 三维掩码以本帧相机附近的整区块为原点。只查交点，不在空旷处逐格遍历。
+fn meshed(point: vec3<f32>) -> bool {
+    let q = floor((point - u.covered.xyz) / 16.);
+    if (any(q < vec3(0.)) || any(q >= vec3(64.,32.,64.))) { return false; }
+    let i = u32(q.x) + 64u * u32(q.z);
+    return (submitted[i >> 2u][i & 3u] & (1u << u32(q.y))) != 0u;
 }
 @group(0) @binding(4) var beds: texture_2d<f32>;
 @group(0) @binding(5) var waters: texture_2d<f32>;
@@ -87,7 +100,7 @@ fn far(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     if (depth_at(vec2<i32>(at.xy)) < 1.0) { discard; }
     let size = vec2<f32>(depth_size());
     let hit = horizon_ground(at.xy, size, true).hit;
-    if (!hit.found) { discard; }
+    if (!hit.found || hit.flat_distance > u.range.y) { discard; }
     return shade(hit);
 }
 
@@ -103,7 +116,7 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     // 这里和真方块比深度，不能画进它们管的范围，否则会和脚下的地面叠在一起。
     let result = horizon_ground(at.xy, size, false);
     let hit = result.hit;
-    if (!hit.found) { discard; }
+    if (!hit.found || hit.flat_distance > u.range.y) { discard; }
     let ratio = flight_distance(hit) / max(hit.distance, 1e-5);
     let clip = u.eye_proj * vec4<f32>((hit.at - u.eye.xyz) * ratio, 1.0);
     let depth = clamp(clip.z / clip.w, 0.0, 0.999999);
@@ -204,7 +217,12 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
             corners = corners_of(here);
             crown = crown_of(here);
             hit = inside(here, corners, crown, o, d, dir.y, t, exit, side, pixel);
-            if (hit.found) { break; }
+            if (hit.found) {
+                let at_hit = u.eye.xyz + dir * hit.t;
+                if (!meshed(at_hit - hit.face * 0.02)) { break; }
+                // 被真实地形接管后继续找后方尚未提交的区块，不能丢弃整条视线。
+                hit.found = false;
+            }
         }
         side = select(1, 0, tx.x < tx.y);
         t = exit + 0.02;

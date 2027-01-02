@@ -33,6 +33,11 @@ pub struct TerrainLog {
 }
 
 impl TerrainLog {
+    /// 流水可提供的第一条变化编号，供远景首次订阅或断档时重建。
+    pub(in crate::authority) fn first(&self) -> u64 {
+        self.first
+    }
+
     /// 下一条的编号。
     pub fn end(&self) -> u64 {
         self.first + self.events.len() as u64

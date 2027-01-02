@@ -1,4 +1,4 @@
-//! 高空自然地表色。每列只查询一次高度和生态，不扫描邻列、树冠或三维区块。
+//! 全高度自然地表色。每列只查询一次高度和生态，不扫描邻列、树冠或三维区块。
 
 use super::{FarTerrain, FLAT_SURFACE, SEA_LEVEL};
 use mw_world::Coord;
@@ -20,7 +20,7 @@ impl FarTerrain {
         self.aerial_color(x, z, 1, false)
     }
 
-    /// 高空格片中心的地色。粗层只用构造地貌，细层识别高山湖、冰和局部雪线。
+    /// 远景格片中心的地色。粗层只用构造地貌，细层识别高山湖、冰和局部雪线。
     /// 图集高度通道超过 64 格后按平方根压缩，供高空着色器恢复山体坡度。
     pub fn aerial_step(&self, x: Coord, z: Coord, step: Coord) -> [u8; 4] {
         self.aerial_color(x, z, step, true)

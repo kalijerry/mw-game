@@ -30,3 +30,18 @@ fn biome_names_follow_the_seed_from_the_server() {
     game.set_remote_far(Some((local, 1, false)));
     assert_eq!(names(&game), before);
 }
+
+#[test]
+fn a_world_seed_does_not_authorize_extra_remote_dimensions() {
+    use mw_worldgen::dimension::DimensionId;
+    let mut game = remote();
+    game.set_remote_far(Some((42, 2, false)));
+    assert!(game.far_terrain_cache_identity().is_some());
+    game.enter_remote_dimension(&DimensionId::parse("base:outer_island").unwrap());
+    game.set_remote_far(Some((42, 2, false)));
+    assert!(game.far_terrain().is_none());
+    assert!(game.far_terrain_cache_identity().is_none());
+    game.enter_remote_dimension(&DimensionId::main());
+    game.set_remote_far(Some((42, 2, false)));
+    assert_eq!(game.far_terrain_cache_identity(), Some((42, 2, false)));
+}

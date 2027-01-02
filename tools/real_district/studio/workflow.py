@@ -173,16 +173,30 @@ def _generate(project, update):
     return result
 
 
-def finish(review, checks, save_root, update):
+def approve_review(review, checks):
     if tuple(checks) != (True,True,True):
         raise ValueError('请逐一核对街景、俯视和夜景')
     slug, args = review.slug, review.args
-    update('验证实走和复核记录', 92)
     gate(review.data)
     review.images()
     args.decisions = {slug:review.token}
     args.note = '制作端逐图确认街景、俯视和夜景'
     jobs.approve(args, slug, jobs.current(args,slug))
+
+
+def export_map(review, checks, update):
+    from ..publication.archive import export
+    update('验证实走和复核记录', 2)
+    approve_review(review, checks)
+    args = review.args
+    dest = args.work.parent/'public'/review.slug/review.token
+    return export(review.data, review.evidence, args.cache, dest, update)
+
+
+def finish(review, checks, save_root, update):
+    update('验证实走和复核记录', 92)
+    approve_review(review, checks)
+    slug, args = review.slug, review.args
     args.output = args.work.parent/'releases'/slug/review.token
     if args.output.exists():
         jobs.accepted(args, slug)

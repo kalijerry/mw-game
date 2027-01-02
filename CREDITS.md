@@ -12,6 +12,12 @@ mw-game 是独立项目，与这些项目及其作者没有隶属、授权或合
 
 mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraft 没有关联，也未获其认可或授权。我们借鉴的是方块沙盒这类玩法，没有使用 Minecraft、其他模组或光影包的代码、贴图、模型、音效和字体。贴图与默认音效由本项目的脚本程序合成（爆炸声例外，取自公有领域 CC0 录音）；第三方开源库和字体按各自的许可证使用。
 
+## 街区工坊地图数据
+
+- 街道、水系与建筑轮廓 © OpenStreetMap contributors，按 ODbL 1.0 提供。www.openstreetmap.org/copyright
+- 矢量图块来自 OpenFreeMap，图层结构 © OpenMapTiles，按 CC BY 4.0 提供。
+- 地形取自 Mapzen Terrain Tiles。不同选区的高程来源、署名及改动详见各地图的 SOURCE.txt 与 LICENSES.json。
+
 ## 整合包
 
 - [GT New Horizons](https://github.com/GTNewHorizons/GT-New-Horizons-Modpack)（GTNH 团队）：整体的长线进度、工业阶段划分和内容范围的主要参照

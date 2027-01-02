@@ -22,9 +22,10 @@ const EDGE: Coord = 99_900_000_000;
 const PAST_32_BITS: Coord = (1 << 31) + 4096;
 const KEYS: [[u8; 32]; 2] = [[41; 32], [42; 32]];
 
-/// 只含一个箱子的当前版本存档：格 0 为 8 个 `cobble`，格 1 为空。
-fn one_chest(at: BlockPos) -> Vec<u8> {
-    let mut out = vec![4];
+/// 第四版旧档由两人同时读取，第五版回包仅在有合成配方时追加槽位掩码。
+/// 普通箱子两版布局相同，格 0 为 8 个 `cobble`，格 1 为空。
+fn one_chest(at: BlockPos, version: u8) -> Vec<u8> {
+    let mut out = vec![version];
     out.extend(1u32.to_le_bytes());
     mw_world::put_pos(&mut out, at);
     out.extend(2u32.to_le_bytes());
@@ -130,7 +131,7 @@ fn play_at(x: Coord, z: Coord) {
         }
     }
     store.put(corner.chunk(), &floor);
-    store.write_state("chests", &one_chest(chest)).unwrap();
+    store.write_state("chests", &one_chest(chest, 4)).unwrap();
     store.flush().unwrap();
     drop(store);
 
@@ -201,7 +202,7 @@ fn play_at(x: Coord, z: Coord) {
         all.iter().all(|c| c.chest.is_some())
     });
     for c in &s.all {
-        assert_eq!(c.chest, Some(Some(one_chest(chest))));
+        assert_eq!(c.chest, Some(Some(one_chest(chest, 5))));
     }
 
     s.all[0].session.disconnect();

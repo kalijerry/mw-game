@@ -48,6 +48,7 @@ struct Change {
 /// 等着的请求与最近变过的区块。
 #[derive(Default)]
 pub(super) struct NewsHost {
+    far: Option<tokio::sync::watch::Sender<u64>>,
     waiting: BTreeMap<PlayerId, Watch>,
     /// 从 1 起递增的变化序号，和它说的那次变化。
     log: VecDeque<(u64, Change)>,
@@ -62,6 +63,7 @@ impl NewsHost {
         revision: u64,
         chunks: impl Iterator<Item = ChunkPos>,
     ) {
+        let before = self.last;
         for pos in chunks {
             self.last += 1;
             let change = Change {
@@ -73,6 +75,33 @@ impl NewsHost {
         }
         let extra = self.log.len().saturating_sub(LOG);
         self.log.drain(..extra);
+        if before != self.last {
+            if let Some(far) = &self.far {
+                far.send_replace(self.last);
+            }
+        }
+    }
+
+    /// 按游标重放同维度的变化，等待与检查在模拟线程一次完成，避免丢掉订阅交界的改动。
+    pub(super) fn far_since(
+        &mut self,
+        from: u64,
+        dim: &DimensionId,
+        mut accept: impl FnMut(ChunkPos) -> bool,
+    ) -> (u64, tokio::sync::watch::Receiver<u64>) {
+        let ready = self
+            .far
+            .get_or_insert_with(|| tokio::sync::watch::channel(0).0)
+            .subscribe();
+        if from > 0 {
+            let first = self.log.partition_point(|(seq, _)| *seq < from);
+            for (seq, change) in self.log.range(first..) {
+                if change.dim == *dim && !accept(change.pos) {
+                    return (*seq, ready);
+                }
+            }
+        }
+        (self.cursor(), ready)
     }
 
     /// 游标，恒不为 0。

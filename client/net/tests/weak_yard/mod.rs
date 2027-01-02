@@ -140,7 +140,9 @@ impl Yard {
         let auth = AuthorityService::open(AuthorityConfig::new(&save, grants)).unwrap();
         let id = Identity::load_or_create(&home.join("id")).unwrap();
         let proxy = rt.block_on(async {
-            let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Auto, &id)
+            // 代理只转发一种传输。两套协议的动态保留端口不同，不共用随机选中的端口。
+            let transport = if tcp { Mode::Tcp } else { Mode::Quic };
+            let server = Server::bind("127.0.0.1:0".parse().unwrap(), transport, &id)
                 .await
                 .unwrap()
                 .with_authority(auth.clone());
