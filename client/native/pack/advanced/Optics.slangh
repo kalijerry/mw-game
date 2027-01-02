@@ -1,0 +1,124 @@
+// 对没有硬件查询或落在查询半径之外的表面，只在本眼的有效像素中寻找不透明交点。
+float4 screenHit(uint eye,float3 pos,float3 d,float distance) {
+    float4 empty=float4(0.);
+    if (frame[48].x<1.) return empty;
+    uint steps=frame[48].x>=3. ? 20 : 9;
+    float extent=min(distance,frame[48].x>=3. ? 26. : 12.);
+    float prev=.012;
+    for (uint i=1;i<=steps;i++) {
+        float t=float(i)/steps;
+        float reach=extent*t*t+.065;
+        float3 p=pos+d*reach;
+        float4 clip=project(p,eye);
+        if (clip.w<.035) break;
+        int2 q=int2(floor((clip.xy/clip.w*.5+.5)*frame[8].zw-jitter()));
+        if (!validPixel(q,eye)) break;
+        int4 addr=int4(q,eye,0);
+        float4 data=illumination.Load(addr);
+        float delta=clip.w-data.w;
+        if (data.w>0. && delta>=0. && delta<.094+.87*(reach-prev)) {
+            float3 n=decodeN(surfaceMap.Load(addr).xy);
+            if (dot(n,d)>.11) return empty;
+            float3 base=albedo.Load(addr).rgb;
+            float3 light=data.y*(float3(.24,.34,.48)*(.14+daylight())+
+                keyLight()*saturate(dot(n,keyDirection()))*sunMap(shadow,p+n*.035,.001));
+            light+=float3(1.21,.66,.31)*data.x*data.x+data.z;
+            return float4(base*(.015+light),reach);
+        }
+        prev=reach;
+    }
+    return empty;
+}
+float3 mirrorSky(float3 dir,float3 p,float distance) {
+    float trans;
+    float3 c=skyMirror(dir,p,trans);
+    if (frame[48].x>=4. && dir.y>.034 && airStyle().x>0. && distance<74.) {
+        // 远处掠射角回退到投影云影，仰视水面和近岸清晰倒影保留云的厚度。
+        int n=frame[48].x>=5. ? 9 : 6;
+        float4 cloud=cloudRay(dir,.47,p,min(n,int(rays().w)));
+        float w=smoothstep(.034,.22,dir.y)*.84*(1.-smoothstep(46.,74.,distance));
+        c=lerp(c,skyLight(dir)*cloud.w+cloud.rgb,w);
+        trans=lerp(trans,cloud.w,w);
+    }
+    float alignment=dot(dir,frame[5].xyz);
+    float sun=pow(saturate(alignment),1470.);
+    float moon=pow(saturate(-alignment),897.);
+    c+=trans*(sunlight()*sun*2.47+gradeStyle().w*float3(.56,.7,1.06)*moon*moonGain()*(1.-daylight()));
+    if (frame[5].y<-.03 && dir.y>0. && trans>.01 && frame[6].z<.99)
+        c+=(stars(dir)*.68+northernSky(dir))*trans*(1.-frame[6].z)*(1.-daylight());
+    return rainBow(c,dir);
+}
+
+struct InterfaceLight {
+    float3 color;
+    float reflectance;
+    float path;
+};
+InterfaceLight waterInterface(uint eye,float3 pos,float3 dir,float3 n,float exposure,float distance,
+                              bool query,inout uint raysCast,inout uint hits) {
+    InterfaceLight v=(InterfaceLight)0;
+    bool inside=submerged();
+    float3 refracted=refract(dir,n,inside ? 1.333 : .75019);
+    if (dot(refracted,refracted)<.1) {
+        v.reflectance=1.;
+        return v;
+    }
+    float cosine=saturate(inside ? dot(-n,refracted) : dot(-n,dir));
+    v.reflectance=.02037+.97963*pow(1.-cosine,5.);
+    float3 start=pos-n*.018;
+    float4 b;
+    float lit=1.;
+    if (query && distance<rays().y) {
+        b=traceSurface(start,refracted,min(64.,rays().y),exposure,!inside,lit);
+        raysCast++;
+        hits+=b.w>0.?1:0;
+    } else b=screenHit(eye,start,refracted,24.);
+    if (inside) {
+        if (b.w>0.) v.color=b.rgb;
+        else if (frame[48].x>=3.) {
+            float4 cloud=cloudRay(refracted,.48,stable(pos),min(16,int(rays().w)));
+            v.color=rainBow(heavens(refracted)*cloud.w+cloud.rgb,refracted)*exposure;
+        } else v.color=mirrorSky(refracted,stable(pos),distance)*exposure;
+        return v;
+    }
+    v.path=b.w>0. ? b.w : 32.;
+    float3 bottom=stable(start+refracted*v.path);
+    float focus=lit>0. ? caustics(bottom,max(0.,-refracted.y*v.path))*lit : 0.;
+    v.color=waterPath(b.rgb*(.82+focus*.83),v.path,exposure,0.);
+    v.color+=float3(.42,.59,.69)*foam(stable(pos),v.path)*exposure*(.12+.88*daylight());
+    return v;
+}
+
+// 透明面按薄的平行玻璃板处理。出射方向与入射方向平行，平移量取决于折射角。
+// 无查询时从当前眼的实体层恢复背景。不能用玻璃的法线替代背后物体的法线。
+float3 paneBackground(uint eye,float3 pos,float3 n,float3 dir,float distance,float alpha,
+                      float openness,bool query,inout uint total,inout uint hits) {
+    float3 inside=refract(dir,n,.667);
+    float3 start=pos+inside*((.036+.045*alpha)/max(.14,dot(-n,inside)));
+    if (query && distance<min(44.,rays().y)) {
+        float4 sample=traceColor(start,dir,min(56.,rays().y),openness);
+        total++;
+        if (sample.w>0.) {
+            hits++;
+            return sample.rgb;
+        }
+    }
+    float4 clip=project(start,eye);
+    int2 q=int2(floor((clip.xy/clip.w*.5+.5)*frame[8].zw-jitter()));
+    if (validPixel(q,eye)) {
+        int4 loc=int4(q,eye,0);
+        float4 mask=illumination.Load(loc);
+        if (mask.w>=clip.w-.09) {
+            float3 background=albedo.Load(loc).rgb;
+            float3 surface=decodeN(surfaceMap.Load(loc).xy);
+            float3 v=worldRay(float2(q)+.5+jitter(),eye);
+            float3 p=eyeOffset(eye)+v*(mask.w/max(.001,dot(v,frame[18+4*eye].xyz)));
+            float key=saturate(dot(surface,keyDirection()))*sunMap(shadow,p+surface*.03,.00067);
+            float3 energy=lightStyle().x*float3(.241,.33,.49)*(.17+daylight());
+            float3 light=mask.y*(energy+keyLight()*key*cloudCover(stable(p)));
+            light+=float3(1.24,.67,.29)*mask.x*mask.x+mask.z*lightingStyle().z;
+            return background*(.012+light);
+        }
+    }
+    return mirrorSky(dir,stable(pos),distance)*openness;
+}

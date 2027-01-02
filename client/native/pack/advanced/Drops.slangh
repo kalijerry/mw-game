@@ -1,0 +1,51 @@
+// 雨线、落点和扩散的水环都使用随风移动的同一格网。朝下为正行程。
+uint mixBits(uint n) {
+    n^=n>>16;
+    n*=0x7feb352du;
+    n^=n>>15;
+    n*=0x846ca68bu;
+    return n^(n>>16);
+}
+float randomCell(uint h) { return float(mixBits(h)>>8)/16777216.; }
+uint dropKey(int3 cell) {
+    uint3 bits=asuint(cell)*uint3(73856093,19349663,83492791);
+    return bits.x^bits.y^bits.z;
+}
+float3 dropOffset(uint key) {
+    return float3(randomCell(key+2),randomCell(key+3),randomCell(key+4));
+}
+float dropSpeed() { return 11.4+storm()*3.3; }
+float3 dropScale() { return float3(1.,frame[48].x>=3. ? 1.5 : 3.,1.); }
+float3 rainGrid(float3 p) {
+    p.xz+=p.y*rainSlope();
+    p.y+=frame[6].x*dropSpeed();
+    return p;
+}
+// 近景查询刚穿过表面的微滴，屏幕位置和眼睛编号不参与随机数。
+float2 impactSlope(float3 p) {
+    float3 grid=rainGrid(p)/dropScale();
+    int3 cell=int3(floor(grid));
+    float2 uv=frac(grid.xz);
+    int2 other=select(uv<.5,-1,1);
+    float2 slope=0.;
+    float dt=dropScale().y/dropSpeed();
+    for (int i=0;i<4;i++) {
+        int2 shift=int2(i&1,i>>1)*other;
+        if ((shift.x!=0 && abs(uv.x-.5)<.27) || (shift.y!=0 && abs(uv.y-.5)<.27)) continue;
+        int3 q=cell+int3(shift.x,0,shift.y);
+        for (int j=0;j<3;j++) {
+            uint key=dropKey(q-int3(0,j,0));
+            if (randomCell(key+1)>frame[15].w*waterStyle().w) continue;
+            float3 offset=dropOffset(key);
+            float age=(frac(grid.y)+j-offset.y)*dt;
+            if (age<=0. || age>=.205) continue;
+            float2 v=uv-float2(shift)-offset.xz;
+            float r2=dot(v,v);
+            if (r2>.0529) continue;
+            float r=sqrt(r2), s=r-age*.96;
+            float falloff=smoothstep(0.,.024,age)*(1.-smoothstep(.024,.205,age));
+            slope+=v/max(.012,r)*falloff*exp2(-s*s*1553.)*sin(161.*s)*.099;
+        }
+    }
+    return slope;
+}

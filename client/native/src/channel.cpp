@@ -57,7 +57,7 @@ void Channel::publish(const MwFrame& input, const MwReply& reply) {
 void Channel::complete(const Flight& f, float ms, const Program& program) {
     if (!port || f.world + 1 != uint64_t(epoch)) return;
     // 每个图形步骤录制一次间接绘制。这里按命令批次计，不把槽位数当成可见物体数。
-    auto readback = f.capture + (program.counters ? 16u : 0u);
+    auto readback = f.capture + (program.counters ? (program.advanced.active ? 80u : 16u) : 0u);
     status.gpu = wire::RuntimeGpu{int64_t(f.frame), ms, int64_t(f.bytes),
                                   int64_t(readback), program.drawBatches};
 }

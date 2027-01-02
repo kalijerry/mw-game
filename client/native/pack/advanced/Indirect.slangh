@@ -1,0 +1,38 @@
+// 漫反射允许部分静止像素交错更新。每次只跳过一帧，避免沿运动矢量无限传递旧值。
+#ifndef MW_RASTER_ONLY
+[[vk::binding(40)]] Texture2DArray<float4> priorMoments;
+#endif
+bool reuseBounce(uint3 at,float4 previous,float3 n,float depth,float block,uint lampsHere) {
+#ifdef MW_RASTER_ONLY
+    return false;
+#else
+    if (((at.x+at.y+uint(frame[48].y))&1u)==0 || frame[48].z<=0. ||
+        frame[48].w!=0. || abs(frame[51].w)!=1. || lampsHere!=0 || block>.024) return false;
+    if (any(abs(previous.xy)>.36) || abs(frame[6].z-frame[30].z)>.009 ||
+        abs(frame[6].y-frame[30].y)>.018 || dot(frame[5].xyz,frame[29].xyz)<.99998) return false;
+    int4 old=int4(at,0);
+    float4 g=skyGuide.Load(old);
+    if (g.w!=previous.w || abs(g.z-previous.z)>.03+.004*depth || dot(decodeN(g.xy),n)<.986) return false;
+    float4 m=priorMoments.Load(old);
+    return m.z>4. && m.w>.79 && m.y-m.x*m.x<.009;
+#endif
+}
+// 余弦加权半球。被附近物体截住的样本只取回次交点辐射，避免重复叠加天空。
+float3 ambientBounce(float3 pos,float3 n,float2 rnd,float radius,float openSky,float distance,
+                     inout float3 ambient,inout uint diffuse,inout uint hits) {
+    uint paths=frame[48].x>=5. && distance<19. ? 2 : 1;
+    float skyFraction=0.;
+    float3 indirect=0.;
+    for (uint j=0;j<paths;j++) {
+        float2 u=frac(rnd+j*float2(.5,.54));
+        float3 bounce=scatter(u,n,rsqrt(max(.0001,1.-u.y)));
+        float4 b=traceColor(pos+n*.018,bounce,radius,openSky);
+        indirect+=(b.a>0. ? min(b.rgb,4.)*.53 : min(b.rgb,1.4)*.18)/paths;
+        skyFraction+=b.a>0. ? 0. : 1./paths;
+        diffuse++;
+        hits+=b.a>0. ? 1 : 0;
+    }
+    float reach=(1.-smoothstep(2.31,3.,distance/radius))*lightingStyle().x;
+    ambient*=lerp(1.,lerp(.43,.91,skyFraction),saturate(reach));
+    return indirect*reach;
+}

@@ -133,6 +133,7 @@ impl RenderHost for Native {
         self.canvas.hand.clear();
         self.canvas.lamp = 0.;
         self.immersed = 0.;
+        self.water = None;
         self.draws.dynamic.clear();
         self.draws.forget_parts(&mut self.world.geometry);
     }
@@ -147,6 +148,7 @@ impl RenderHost for Native {
             .update_hand(hand, game, view, sky.sun_dir.into(), sky.daylight);
     }
     fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
+        self.water = state.water.filter(|_| !state.in_lava);
         self.immersed = if state.in_lava {
             1.
         } else if state.water.is_some() {

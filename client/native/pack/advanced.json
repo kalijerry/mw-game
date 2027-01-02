@@ -1,0 +1,195 @@
+{
+  "classify": {
+    "file": "advanced/Dispatch.slang",
+    "stage": "compute",
+    "entry": "classify"
+  },
+  "cutout": {
+    "file": "World.slang",
+    "stage": "fragment",
+    "entry": "cutout"
+  },
+  "skyVertex": {
+    "file": "Sky.slang",
+    "stage": "vertex",
+    "entry": "skyVertex"
+  },
+  "sky": {
+    "file": "Sky.slang",
+    "stage": "fragment",
+    "entry": "sky"
+  },
+  "widget": {
+    "file": "advanced/Overlay.slang",
+    "stage": "vertex",
+    "entry": "widget"
+  },
+  "palm": {
+    "file": "advanced/Overlay.slang",
+    "stage": "vertex",
+    "entry": "palm"
+  },
+  "paint": {
+    "file": "advanced/Overlay.slang",
+    "stage": "fragment",
+    "entry": "paint"
+  },
+  "handColor": {
+    "file": "advanced/Overlay.slang",
+    "stage": "fragment",
+    "entry": "handColor"
+  },
+  "lightTiles": {
+    "file": "Sky.slang",
+    "stage": "compute",
+    "entry": "lightTiles",
+    "updates": [
+      "tableOut"
+    ]
+  },
+  "materialVertex": {
+    "file": "advanced/Geometry.slang",
+    "stage": "vertex",
+    "entry": "materialVertex"
+  },
+  "material": {
+    "file": "advanced/Geometry.slang",
+    "stage": "fragment",
+    "entry": "material"
+  },
+  "paneVertex": {
+    "file": "advanced/Geometry.slang",
+    "stage": "vertex",
+    "entry": "paneVertex"
+  },
+  "transparent": {
+    "file": "advanced/Geometry.slang",
+    "stage": "fragment",
+    "entry": "transparent"
+  },
+  "clearStats": {
+    "file": "advanced/Lighting.slang",
+    "stage": "compute",
+    "entry": "clearStats"
+  },
+  "lightRaster": {
+    "file": "advanced/Raster.slang",
+    "stage": "compute",
+    "entry": "lightRaster",
+    "updates": [
+      "counts"
+    ]
+  },
+  "lightQuery": {
+    "file": "advanced/Lighting.slang",
+    "stage": "compute",
+    "entry": "lightQuery",
+    "updates": [
+      "counts"
+    ],
+    "queries": true
+  },
+  "temporal": {
+    "file": "advanced/Filter.slang",
+    "stage": "compute",
+    "entry": "temporal",
+    "updates": [
+      "counts"
+    ]
+  },
+  "spatial": {
+    "file": "advanced/Filter.slang",
+    "stage": "compute",
+    "entry": "spatial"
+  },
+  "prepareSR": {
+    "file": "advanced/Filter.slang",
+    "stage": "compute",
+    "entry": "prepareSR"
+  },
+  "antialias": {
+    "file": "advanced/Filter.slang",
+    "stage": "compute",
+    "entry": "antialias"
+  },
+  "full": {
+    "file": "advanced/Present.slang",
+    "stage": "vertex",
+    "entry": "full"
+  },
+  "present": {
+    "file": "advanced/Present.slang",
+    "stage": "fragment",
+    "entry": "present"
+  },
+  "clipped": {
+    "file": "advanced/Clear.slang",
+    "stage": "vertex",
+    "entry": "clipped"
+  },
+  "clearTargets": {
+    "file": "advanced/Clear.slang",
+    "stage": "fragment",
+    "entry": "clearTargets"
+  },
+  "highlights": {
+    "stage": "compute",
+    "file": "advanced/Bloom.slang",
+    "entry": "highlights"
+  },
+  "radial": {
+    "stage": "compute",
+    "file": "advanced/Bloom.slang",
+    "entry": "radial"
+  },
+  "clearGlow": {
+    "stage": "fragment",
+    "file": "advanced/Bloom.slang",
+    "entry": "clearGlow"
+  },
+  "captureOnly": {
+    "stage": "vertex",
+    "file": "advanced/Present.slang",
+    "entry": "captureOnly"
+  },
+  "mirror": {
+    "stage": "fragment",
+    "file": "advanced/Present.slang",
+    "entry": "mirror"
+  },
+  "lightCaster": {
+    "file": "advanced/Precipitation.slang",
+    "stage": "vertex",
+    "entry": "lightCaster"
+  },
+  "rainCaster": {
+    "file": "advanced/Precipitation.slang",
+    "stage": "vertex",
+    "entry": "rainCaster"
+  },
+  "rainVertex": {
+    "file": "advanced/Precipitation.slang",
+    "stage": "vertex",
+    "entry": "rainVertex"
+  },
+  "streak": {
+    "file": "advanced/Precipitation.slang",
+    "stage": "fragment",
+    "entry": "streak"
+  },
+  "clearAir": {
+    "file": "advanced/Volume.slang",
+    "stage": "fragment",
+    "entry": "clearAir"
+  },
+  "inscatter": {
+    "file": "advanced/Volume.slang",
+    "stage": "compute",
+    "entry": "inscatter"
+  },
+  "diffuseGlow": {
+    "file": "advanced/Bloom.slang",
+    "stage": "compute",
+    "entry": "diffuseGlow"
+  }
+}

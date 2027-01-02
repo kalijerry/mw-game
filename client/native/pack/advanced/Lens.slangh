@@ -1,0 +1,39 @@
+// 输出曝光和色彩参数对双眼保持一致。只在单目叠加与镜头中心相关的眩光与暗角。
+float3 glare(float2 uv,uint eye) {
+    if (lensStyle().y<=0. || frame[13].x>1. || frame[48].x<3. || frame[11].w>0.) return 0.;
+    float3 sun=frame[5].xyz;
+    float4 screen=project(eyeOffset(eye)+sun,eye);
+    if (screen.w<=.1 || sun.y<=-.024) return 0.;
+    float2 center=.5+.5*screen.xy/screen.w;
+    float guard=min(min(center.x,1.-center.x),min(center.y,1.-center.y));
+    if (guard<=0.) return 0.;
+    int2 pixel=int2(center*frame[8].zw);
+    if (!validPixel(pixel,eye)) return 0.;
+    float3 visible=glow.SampleLevel(linearClamp,float3(center,eye),0.).rgb;
+    float disk=smoothstep(.24,3.27,luma(visible))*smoothstep(.0,.053,guard);
+    if (disk<=.001) return 0.;
+    float2 scale=float2(frame[8].z/frame[8].w,1.);
+    float2 p=(uv-.5)*scale, axis=(center-.5)*scale, delta=p-axis;
+    float2 line=abs(delta);
+    float thin=exp2(-line.x*4.1-line.y*241.);
+    float radius=dot(delta,delta);
+    float star=(thin+.41*exp2(-line.y*16.-line.x*205.))*exp2(-radius*7.);
+    float3 sunHalo=float3(1.14,.69,.36)*(.26*star+.124*exp2(-radius*28.));
+    float3 ghost=0.;
+    if (frame[48].x>=4.) {
+        float d=length(p+axis*.65);
+        float ring=abs(d-.071);
+        ghost=float3(.09,.18,.25)*(.069*exp2(-ring*615.)+.064*exp2(-d*d*225.));
+        float e=length(p-axis*.41);
+        ghost+=float3(.47,.22,.06)*.093*exp2(-e*e*654.);
+    }
+    return lensStyle().y*disk*(sunHalo+ghost);
+}
+float3 finish(float3 c,float2 uv) {
+    float value=luma(c);
+    c=max(0.,lerp(value,c,lensStyle().w));
+    if (gradeStyle().y!=1.) c*=pow(max(.0001,value/.18),gradeStyle().y-1.);
+    float2 p=uv-.5;
+    if (frame[13].x==1.) c*=1.-min(.55,lensStyle().z*2.9*dot(p,p)*dot(p,p));
+    return tone(grade(c));
+}

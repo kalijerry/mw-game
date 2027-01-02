@@ -1,0 +1,138 @@
+[[vk::binding(37)]] Texture2D<float4> cloudGrid;
+[[vk::binding(38)]] SamplerState gridSampler;
+float4 weatherAt(float2 p) {
+    float2 uv=(frac(p/256.)*256.+.5)/257.;
+    return cloudGrid.SampleLevel(gridSampler,uv,0.);
+}
+float weatherNoise(float3 p) {
+    float3 i=floor(p), f=frac(p);
+    f=f*f*(3.-2.*f);
+    float2 v=weatherAt(i.xz+f.xz+float2(43,71)*i.y).xy;
+    return lerp(v.x,v.y,f.y);
+}
+float2 cloudUV(float2 p) {
+    return (p+frame[6].x*airStyle().y*float2(.64,.21))*.147;
+}
+float humidity() { return .143*frame[6].z+.019*storm()+.37*(frame[53].y-.5)+.47*(airStyle().x-1.); }
+float coverAt(float2 p) {
+    float2 uv=cloudUV(p);
+    float weather=weatherAt(uv).z;
+    return weather+humidity()+.116*(weatherAt(uv*.382+73.).w-.5);
+}
+float cloudCover(float3 p) {
+    float3 sun=keyDirection();
+    if (mistStyle().x==0. || airStyle().x==0. || rays().w==0. || sun.y<=0. || p.y>164.) return 1.;
+    float2 point=p.xz+sun.xz*max(0.,142.-p.y)/max(.071,sun.y);
+    float density=coverAt(point);
+    return saturate(1.-.58*mistStyle().x*smoothstep(.522,.727,density));
+}
+// 水面、地表与远景使用同一高度分布。积云底部平缓，向上逐层收窄。
+float billow(float3 p,float h,bool fine) {
+    float coverage=coverAt(p.xz);
+    float cap=saturate((coverage-.354)*2.13);
+    float field=coverage-.457-.247*h*h;
+    if (field<-.144) return 0.;
+    float3 q=p*.057;
+    q.xz+=frame[6].x*airStyle().y*float2(.029,.017);
+    float ridge=weatherNoise(q);
+    float shape=field+.302*(ridge-.51);
+    if (fine && shape>-.08) {
+        float3 eddy=q*3.16+ridge*1.31;
+        eddy.y-=frame[6].x*airStyle().y*.012;
+        float detail=weatherNoise(eddy);
+        float edges=1.-saturate(shape*3.);
+        float wisps=weatherNoise(eddy*2.37+detail*.66);
+        shape+=edges*(.172*(detail-.541)+.078*(wisps-.48));
+        ridge=lerp(ridge,detail,.38);
+    }
+    float base=.065*(1.-ridge)+.027*(1.-cap);
+    // 积雨云有起伏的低云底和更深的积云核。浓度接近饱和时仍保留云底高度差。
+    base+=storm()*(.183*(1.-ridge)+.126*(1.-cap));
+    float profile=smoothstep(base,base+.117,h)*(1.-smoothstep(.36+.31*cap,.51+.49*cap,h));
+    return saturate(shape*5.24)*profile;
+}
+float3 cloudLight(float density,float depth,float h,float mu) {
+    float day=daylight(), warm=twilight(), rain=frame[6].z;
+    float3 zenith=lerp(float3(.009,.018,.052),float3(.235,.354,.566),day);
+    float3 diffuse=zenith*(.443+.81*h)*(.86-.28*density);
+    diffuse+=float3(.592,.134,.064)*warm*(.18+.82*h)*saturate(1.-depth*.4);
+    float silver=mistStyle().z*pow(saturate(mu),16.)*(1.-.69*density);
+    float3 direct=sunlight()*(.69+1.47*silver);
+    float visibility=.82*exp2(-depth*1.94)+.27*exp2(-depth*.341);
+    float lining=exp2(-9.*density)*pow(saturate(.5+.5*mu),4.);
+    visibility+=mistStyle().z*.26*lining*exp2(-depth*.61);
+    float3 lunar=float3(.12,.187,.32)*pow(saturate(-mu),11.)*moonGain()*(1.-day);
+    float3 scattering=(diffuse+(direct+lunar)*visibility)*(1.-.41*rain-.29*storm());
+    if (storm()>.01) {
+        float gap=exp2(-depth*1.29)*(1.-density*.63);
+        float3 ambient=lerp(float3(.009,.014,.037),float3(.356,.4,.5),day);
+        scattering+=storm()*ambient*gap*(.79+.24*mu);
+    }
+    return scattering;
+}
+float3 veil(float3 sky,float3 d,float mu) {
+    if (airStyle().x==0. || rays().w<=0. || d.y<=.034) return sky;
+    float2 v=d.xz/(.63+.78*d.y);
+    float2 u=float2(v.x*.71+v.y*.7,v.x*-.7+v.y*.71);
+    float2 uv=u*float2(42.,127.)+cloudUV(stable(0.).xz)*.48;
+    float f=weatherAt(uv).w;
+    f=.74*f+.26*weatherAt(uv*2.78+f*11.).w;
+    float air=smoothstep(.585,.868,f)*smoothstep(.038,.36,d.y)*(.045+.51*frame[53].z);
+    return lerp(sky,cloudLight(.36,.61,.53,mu),air);
+}
+float3 skyMirror(float3 d,float3 pos,out float trans) {
+    trans=1.;
+    float3 sky=skyLight(d);
+    if (airStyle().x==0. || d.y<=.018 || rays().w<=0.) return sky;
+    float2 p=pos.xz+d.xz*max(0.,142.-pos.y)/d.y;
+    float f=coverAt(p);
+    float alpha=smoothstep(.479,.697,f)*smoothstep(.018,.16,d.y);
+    float3 lit=cloudLight(alpha,3.1*max(0.,f-.416),.365,dot(frame[5].xyz,d));
+    trans=1.-alpha;
+    return lerp(sky,lit,alpha);
+}
+// 按高度区间进行体积分。输出散射光与透射率，不把日月和星点写进云的交错历史。
+float4 cloudRay(float3 dir,float seed,float3 eye,int steps) {
+    float3 sun=keyDirection();
+    float mu=dot(dir,frame[5].xyz);
+    float4 empty=float4(0.,0.,0.,1.);
+    float h=dir.y;
+    const float bottom=126., thickness=42.;
+    if (airStyle().x==0. || steps==0 || abs(h)<.005 || (h<0. && eye.y<=bottom)) return empty;
+    float2 range=(float2(bottom,bottom+thickness)-eye.y)/h;
+    float start=max(0.,min(range.x,range.y)), end=min(2350.,max(range.x,range.y));
+    if (start>=end) return empty;
+    float ds=(end-start)/steps;
+    float3 color=0.;
+    float visibility=1.;
+    float3 lightDir=sun;
+    float3 horizon=skyLight(dir);
+    for (int k=0;k<steps && visibility>.008;k++) {
+        float t=start+(k+seed)*ds;
+        float3 p=eye+dir*t;
+        float u=saturate((p.y-bottom)/thickness);
+        float density=billow(p,u,steps>=8);
+        if (density<.002) continue;
+        float3 along=p+lightDir*8.1;
+        float nearby=billow(along,(along.y-bottom)/thickness,false);
+        float top=max(0.,coverAt(p.xz+lightDir.xz*26.)-.42);
+        float optical=.345*density+nearby*1.26+top*max(0.,1.-u)*3.21;
+        if (steps>=13) {
+            along=p+lightDir*19.;
+            optical+=.87*billow(along,(along.y-bottom)/thickness,false);
+        }
+        float loss=1.-exp(-density*ds*(.13+.056*storm()));
+        float3 lit=cloudLight(density,optical,u,mu);
+        // 雷雨时云底的起伏仍能辨认，远端在地平线前融入湿润空气。
+        lit*=1.-storm()*.53*saturate(.61*nearby+.89*top);
+        lit=lerp(lit,horizon,smoothstep(340.,1540.,t)*.81);
+        color+=visibility*loss*lit;
+        visibility*=1.-loss;
+    }
+    float fade=smoothstep(.016,.149,abs(h));
+    if (start==0.) fade=1.;
+    return lerp(empty,float4(color,visibility),fade);
+}
+float4 clouds(float3 dir,float seed,uint eyeIndex) {
+    return cloudRay(dir,seed,stable(eyeOffset(eyeIndex)),int(rays().w));
+}

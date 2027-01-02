@@ -1,0 +1,16 @@
+# 锁定版本的低延迟运行库静态依赖系统的设备配置管理器。
+# 仅扩展本机重建构建的系统库名表，保留上游导入表遍历、摘要、路径与隔离加载。
+get_target_property(engine studio_renderer SOURCE_DIR)
+set(imports "${engine}/src/renderer/modules/Imports.cpp")
+file(READ "${imports}" original)
+if(NOT original MATCHES "cfgmgr32[.]dll")
+  string(REPLACE "\"setupapi.dll\"" "\"cfgmgr32.dll\",\"setupapi.dll\"" patched "${original}")
+  if(patched STREQUAL original)
+    message(FATAL_ERROR "Review the renderer platform import table")
+  endif()
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${imports}")
+  file(CONFIGURE OUTPUT "system_imports.cpp" CONTENT "@patched@" @ONLY)
+  set_source_files_properties("${imports}" TARGET_DIRECTORY studio_renderer PROPERTIES HEADER_FILE_ONLY ON)
+  target_sources(studio_renderer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/system_imports.cpp")
+  target_include_directories(studio_renderer PRIVATE "${engine}/src/renderer/modules")
+endif()

@@ -7,6 +7,16 @@ void Views::build(VkExtent2D window, const MwConfig& c) {
     eyes = c.flags & MW_DUAL ? 2 : 1;
     size = {std::max(1u, window.width / eyes), window.height};
     ensure(size.width && size.height && size.width <= 16384 && size.height <= 16384, "Invalid eye size");
+    output=size;
+    if (!upscale && !c.visibility.bytes && scale<100) {
+        size.width=std::max(1u,(size.width*scale+50)/100);
+        size.height=std::max(1u,(size.height*scale+50)/100);
+    }
+    if (upscale) {
+        ensure(!c.visibility.bytes,"Scaling a custom lens requires a new native host");
+        size.width=std::max(1u,(size.width*2+1)/3);
+        size.height=std::max(1u,(size.height*2+1)/3);
+    }
     columns = (size.width + 15) / 16;
     uint32_t rows = (size.height + 15) / 16, plane = rows * columns;
     auto pixels = items<uint8_t>(c.visibility);

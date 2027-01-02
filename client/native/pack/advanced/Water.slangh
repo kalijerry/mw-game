@@ -1,0 +1,59 @@
+// 二维平滑值噪声的解析斜率。每个波段改变方向和尺度，远处滤掉小于像素的细纹。
+float2 rippleSlope(float2 p) {
+    float2 grid=floor(p), f=frac(p);
+    float2 s=f*f*(3.-2.*f);
+    float a=hash21(grid), b=hash21(grid+float2(1,0));
+    float c=hash21(grid+float2(0,1)), d=hash21(grid+1.);
+    return 6.*f*(1.-f)*(float2(b-a,c-a)+(a-b-c+d)*s.yx);
+}
+// 吸收和沿途散射分别随波长变化，岸边仍能看清浅水下的材质。
+float3 waterPath(float3 c,float path,float sky,float lamp) {
+    float3 extinction=fluidStyle().y*float3(.51,.197,.131);
+    float3 trans=exp(-path*extinction);
+    float3 scatter=float3(.005,.105,.164)*(.071+sky*(.13+.87*daylight()));
+    scatter+=float3(.115,.083,.037)*lamp;
+    return c*trans+scatter*(1.-trans);
+}
+float causticCells(float2 p,float t) {
+    float2 grid=floor(p), local=p-grid;
+    float a=4.,b=4.;
+    for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
+        float2 d=float2(x,y);
+        float h=hash21(grid+d);
+        float2 v=d+.5+.31*sin(t*float2(1.,.74)+h*float2(21.76,67.18))-local;
+        float q=dot(v,v);
+        b=min(b,max(q,a));
+        a=min(q,a);
+    }
+    float r=sqrt(b)-sqrt(a);
+    return exp2(-r*r*226.);
+}
+float caustics(float3 p,float depth) {
+    if (frame[48].x<2. || waterStyle().y<=0. || frame[5].y<.015 || depth>14.) return 0.;
+    float t=frame[6].x*fluidStyle().z;
+    float3 normal=float3(0,1,0);
+    float3 into=refract(-frame[5].xyz,normal,.75019);
+    float2 footprint=p.xz+into.xz*depth/min(-.1,into.y);
+    float2 bend=rippleSlope(footprint*.58+t*.27)*.16;
+    float2 uv=footprint*1.53+bend;
+    float focus=causticCells(uv,t);
+    if (frame[48].x>=4.) focus*=.65+.69*causticCells(uv*1.46-.15*t,-t*.81);
+    return waterStyle().y*focus*exp(-depth*.14)*smoothstep(.014,.34,frame[5].y)*(1.-frame[6].z*.89);
+}
+float foam(float3 p,float path) {
+    if (path>.66 || fluidStyle().x<=0.) return 0.;
+    float t=frame[6].x*fluidStyle().z;
+    float v=noise2(p.xz*8.1+t*.81);
+    float crest=.59+.3*sin(path*23.-t*3.6+v*3.8);
+    return fluidStyle().x*(1.-smoothstep(.14,.66,path))*smoothstep(.53,.83,v*crest+.32);
+}
+// 水底或岸边反向观察时，水面网格可能只留有朝上的三角形。
+// 取眼睛所在水柱的上界，并以最近实体截断，不能穿过岸壁。
+void surfaceAbove(float3 dir,uint eye,float opaque,inout float4 layer,inout float4 coat) {
+    if (!submerged() || dir.y<=.002 || layer.z<0.) return;
+    float t=(waterDepth()-eyeOffset(eye).y)/dir.y;
+    float z=dot(dir,frame[18+eye*4].xyz)*t;
+    if (t<=0. || t>56. || (opaque>0. && opaque<z) || (layer.w>0. && layer.w<z)) return;
+    layer=float4(encodeN(float3(0,-1,0)),-1.,z);
+    coat=float4(0.,0.,0.,frame[52].y);
+}

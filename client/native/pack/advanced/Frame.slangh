@@ -1,0 +1,129 @@
+// 帧块前 24 行沿用宿主，之后为上次实际提交的相机及本次重建控制。
+#include "../Common.slangh"
+[[vk::binding(14)]] StructuredBuffer<float4> quality;
+float4 rays() { return quality[uint(frame[48].x) * 2]; }
+float4 filterSettings() { return quality[uint(frame[48].x) * 2 + 1]; }
+float dust() { return saturate(frame[53].x); }
+float moonGain() { return .08+.92*pow(abs(sin(3.14159265*frame[53].w)),2.); }
+bool lunarLight() { return frame[5].y<-.041; }
+float3 keyDirection() { return lunarLight() ? -frame[5].xyz : frame[5].xyz; }
+float3 keyPosition(float3 p) {
+    float3 q=sunPosition(p);
+    if (lunarLight()) q.z=1.-q.z;
+    return q;
+}
+bool submerged() { return frame[11].w>0. && frame[11].w<.99; }
+float waterDepth() { return max(.00024,frame[52].x); }
+float storm() { return saturate(frame[52].w); }
+// 开发者临时覆盖和 TS 默认值分开。负数表示跟随编译时的调色表。
+float4 style(uint i) {
+    float4 value=quality[12+i];
+    if (frame[50].z>0.) {
+        float4 live=frame[54+i];
+        value=select(live>=0.,live,value);
+    }
+    return value;
+}
+float4 airStyle() { return style(0); }
+float4 skyStyle() { return style(1); }
+float4 waterStyle() { return style(2); }
+float4 lightingStyle() { return style(3); }
+float4 lensStyle() { return style(4); }
+float4 gradeStyle() { return style(5); }
+float4 detailStyle() { return style(6); }
+float4 cameraStyle() { return style(7); }
+float4 materialStyle() { return style(8); }
+float4 fluidStyle() { return style(9); }
+float4 lightStyle() { return style(10); }
+float4 mistStyle() { return style(11); }
+float lampGain(float3 p) {
+    if (lightStyle().z<=0.) return 1.;
+    float phase=dot(p,float3(.72,-.51,.43));
+    float t=frame[6].x;
+    return 1.+lightStyle().z*(.043*sin(12.1*t+phase)+.031*sin(18.13*t+2.1*phase));
+}
+float2 jitter() { return frame[49].xy; }
+float2 scaleSize() { return frame[49].zw; }
+float3 shift(uint k) { return float3(frame[k].w, frame[k+1].w, frame[k+7].z); }
+float3 eyeOffset(uint eye) {
+    uint i = 16 + eye * 4;
+    return -(frame[i].xyz * frame[i].w + frame[i+1].xyz * frame[i+1].w + frame[i+2].xyz * frame[i+2].w);
+}
+float3 oldPixel(float3 p, uint eye, bool sky) {
+    uint i = 40 + eye * 4;
+    float4 pt = float4(p, sky ? 0. : 1.);
+    float3 q = float3(dot(frame[i], pt), dot(frame[i+1], pt), dot(frame[i+2], pt));
+    float4 t = frame[i+3];
+    float2 uv = (float2(q.x,-q.y) / max(q.z,.001) + t.xw) / (t.xz + t.yw);
+    return float3(uv * frame[8].zw, q.z);
+}
+float2 encodeN(float3 n) {
+    n /= max(1.e-6, dot(abs(n),float3(1.)));
+    return n.z >= 0. ? n.xy : (1.-abs(n.yx))*select(n.xy>=0.,1.,-1.);
+}
+float3 decodeN(float2 e) {
+    float3 n = float3(e, 1.-abs(e.x)-abs(e.y));
+    n.xy -= select(n.xy>=0.,1.,-1.) * saturate(-n.z);
+    return normalize(n);
+}
+bool tilePixel(uint3 group, uint3 lane, out uint3 at) {
+    at = uint3(0,0,2);
+    uint count = coverage[1], rows = max(1u,(count+65534u)/65535u);
+    uint idx = group.y * ((count + rows - 1)/rows) + group.x;
+    if (idx >= count) return false;
+    uint tile = coverage[4 + idx] & 0x7fffffffu;
+    at = uint3(corner(tile) + lane.xy, tile / coverage[3]);
+    return all(at.xy < uint2(frame[8].zw));
+}
+bool locate(uint3 group,uint3 lane,out uint3 at) {
+    return tilePixel(group,lane,at) && covered(at.xy,at.z);
+}
+bool validPixel(int2 p, uint eye) {
+    return all(p>=0) && all(p<int2(frame[8].zw)) && covered(uint2(p),eye);
+}
+float luma(float3 c) { return dot(c, float3(.2126,.7152,.0722)); }
+float3 linearize(float3 c) { return c * (c * (.305306*c + .682171) + .012523); }
+float hash21(float2 p) {
+    float3 v = frac(p.xyx * float3(.1031,.11369,.13787));
+    v += dot(v,v.yzx + 19.19);
+    return frac((v.x + v.y)*v.z);
+}
+float noise2(float2 p) {
+    float2 i = floor(p), f = frac(p);
+    f = f*f*(3.-2.*f);
+    return lerp(lerp(hash21(i),hash21(i+float2(1,0)),f.x),
+                lerp(hash21(i+float2(0,1)),hash21(i+1.),f.x),f.y);
+}
+float3 stable(float3 p) { return p - shift(0) + frame[15].xyz; }
+float3 wind(float3 position,float t) {
+    float a=dot(position.xz,float2(.81,.49))+t*1.74;
+    float detail=sin(a*1.8+position.y*1.91);
+    return float3(sin(a)+.31*detail,0.,.47*cos(a*.81)+.29*detail)*(.025+.025*frame[15].w);
+}
+
+float2 rainSlope() { return float2(.094,.037)*(1.+storm()*1.13); }
+uint rainWidth() { return frame[48].x>=4. ? 48u : 32u; }
+uint rainCount() { return rainWidth()*rainWidth()*(frame[48].x>=3. ? 12u : 6u); }
+bool suspended() { return submerged() || frame[15].w<=.001; }
+uint suspendedCount() {
+    if (frame[48].x<3. || detailStyle().y<=0. || frame[11].w>=.99) return 0;
+    if (submerged()) return 1728;
+    float h=frame[5].y;
+    return h>.025 && h<.64 && airStyle().z*airStyle().w>0. ? 1728 : 0;
+}
+float3 fallAxis() { return float3(rainSlope().x,-1.,rainSlope().y); }
+// 从风向看屋顶。按纹素对齐，避免移动相机时地面的干湿边界爬动。
+float3 rainPosition(float3 p) {
+    float3 eye=stable(0.);
+    float2 origin=eye.xz+eye.y*rainSlope();
+    float2 uv=p.xz+p.y*rainSlope()+origin-round(origin*16.)/16.;
+    return float3(uv/32.,.5-p.y/224.);
+}
+float rainCeiling(Texture2D<float> roof,float3 p) {
+    float3 q=rainPosition(p);
+    if (any(abs(q.xy)>=1.)) return -112.;
+    return (.5-roof.Load(int3(int2((q.xy+1.)*512.),0)))*224.;
+}
+float3 movingLeaves(float3 p,float sky,float t) {
+    return wind(stable(p),t)*detailStyle().x*smoothstep(.1,.68,sky);
+}

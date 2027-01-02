@@ -110,21 +110,34 @@ impl Native {
         v[10] = snap(sy);
         v[11] = [1., 1., 0., self.immersed];
         v[12] = tint(sky.fog).extend(self.canvas.lamp).to_array();
+        // 图形宿主在填入本次视口和分块数之前，将环境量单独留给光照图。
+        let mood = self.fixed_sky.unwrap_or_else(|| {
+            mw_scene::voxel::mood::Mood::at(moment.map_or(0, |m| m.day_index), self.day)
+        });
+        v[8][2] = weather.storm;
+        v[8][3] = mood.dust;
+        v[11][2] = mood.heaps;
+        v[14] = [mood.veils, 0., 0., mood.moon];
+        if let Some(water) = self.water {
+            v[13][0] = (water.surface - f.eye.y as f32).max(0.);
+            v[13][1] = water.sky;
+            v[13][2] = water.lamp;
+        }
         v[13][3] = (self.draws.lamps.len() / 2) as f32;
         if let Some(m) = moment {
             v[14] = [
-                0.,
+                mood.veils,
                 m.dt,
                 (m.sim_ms % 1_000_000) as f32 / 1000.,
-                m.day_index as f32,
+                mood.moon,
             ];
-            v[15] = [
-                m.view.origin[0] as f32,
-                m.view.origin[1] as f32,
-                m.precipitation as f32,
-                m.wetness as f32,
-            ];
+            v[15][3] = weather.rain;
         }
+        // 周期性环境纹理使用双精度锚点取余，避免每次实例原点重置时水面和云影跳变。
+        let anchor = f.eye + self.draws.shift.as_dvec3();
+        v[15][0] = ((anchor.x + 32768.).rem_euclid(65536.) - 32768.) as f32;
+        v[15][1] = anchor.y as f32;
+        v[15][2] = ((anchor.z + 32768.).rem_euclid(65536.) - 32768.) as f32;
         for eye in 0..2 {
             let base = 16 + eye * 4;
             let offset = if self.eyes == 1 {
@@ -138,5 +151,40 @@ impl Native {
             v[base + 3] = [x, x, y, y];
         }
         v
+    }
+}
+
+pub(super) fn vector(name: &str, fallback: DVec3) -> Result<DVec3, String> {
+    if let Ok(raw) = std::env::var(name) {
+        let xyz = raw
+            .split(',')
+            .map(str::parse::<f64>)
+            .collect::<Result<Vec<_>, _>>();
+        let xyz = xyz.map_err(|_| format!("{name} 需要三个坐标"))?;
+        if xyz.len() != 3 || !xyz.iter().all(|v| v.is_finite()) {
+            return Err(format!("{name} 需要三个有限坐标"));
+        }
+        return Ok(DVec3::from_slice(&xyz));
+    }
+
+    Ok(fallback)
+}
+
+pub(super) fn fixed_weather(default: Option<&str>) -> Option<mw_scene::voxel::sky::Weather> {
+    use mw_scene::voxel::sky::Weather;
+    let preset = std::env::var("MW_WEATHER");
+    match preset.as_deref().or_else(|_| default.ok_or(())) {
+        Ok("clear") => Some(Weather::default()),
+        Ok("wet") => Some(Weather {
+            wet: 1.,
+            ..Default::default()
+        }),
+        Ok(kind @ ("rain" | "thunder")) => Some(Weather {
+            wet: 1.,
+            rain: 1.,
+            gloom: 0.65,
+            storm: if kind == "thunder" { 1. } else { 0. },
+        }),
+        _ => None,
     }
 }

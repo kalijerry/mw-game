@@ -23,8 +23,25 @@ extern "C" __declspec(dllexport) int32_t mw_render_v1(uint32_t abi, uint32_t op,
     try {
         if (op == MW_OPEN) {
             ensure(!handle && input && size == sizeof(MwConfig), "Invalid open request");
-            auto h = std::make_unique<Host>();
-            h->init(*static_cast<const MwConfig*>(input), location());
+            std::unique_ptr<Host> h;
+            unsigned disabled=0;
+            bool both=false;
+            for (;;) {
+                h=std::make_unique<Host>();
+                try {
+                    h->init(*static_cast<const MwConfig*>(input),location(),disabled);
+                    break;
+                } catch (const std::exception& e) {
+                    if (!disabled && h->generating() && h->scaling()) {
+                        both=true;
+                        disabled=2;
+                    } else if (both && disabled==2) disabled=1;
+                    else if (h->generating() || h->scaling()) disabled=3;
+                    else throw;
+                    std::fprintf(stderr,"Reconstruction fallback %u: %s\n",disabled,e.what());
+                    h.reset();
+                }
+            }
             h->run(MW_POLL, nullptr, 0, *reply);
             reply->host = h.release();
         } else {

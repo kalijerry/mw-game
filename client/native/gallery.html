@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光影手记 · 场景对照</title>
+<style>
+:root{color-scheme:dark;--ink:#eeefe7;--dim:#a4b3b5;--line:#314043;--leaf:#a5dbc3;--sun:#ebc391}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;max-width:min(1760px,max(74vw,133vh));padding:0 clamp(14px,3vw,54px) 45px;font:15px/1.65 system-ui,sans-serif;
+    background:#10181c;color:var(--ink)}
+header,footer,.top,.mode,.steps,.facts,.swatch,aside{display:flex;align-items:center;gap:12px}
+header,footer,.top,aside{justify-content:space-between}
+header{margin:20px 0;color:var(--dim);font-size:13px;letter-spacing:.1em}
+b{font-weight:600}
+.brand{display:flex;align-items:center;color:var(--ink);font-size:17px;gap:12px;letter-spacing:.18em}
+button,a,summary{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+button{border:0;background:transparent;transition:color .1s,background .1s;border-radius:6px}
+button:hover,a:hover,summary:hover{color:var(--leaf)}
+button:focus-visible,a:focus-visible,summary:focus-visible,.slider:focus-within{outline:2px solid var(--leaf);outline-offset:3px}
+.steps{font:14px ui-monospace,Consolas,monospace;letter-spacing:0}
+.steps button{border:1px solid var(--line);height:35px;width:42px;font-size:21px}
+h1{font:600 clamp(24px,2vw,36px)/1.28 "Songti SC",SimSun,serif;letter-spacing:.1em;margin:0}
+#group{color:var(--sun);font-size:13px;letter-spacing:.18em}
+.mode{gap:3px;border:1px solid var(--line);padding:3px;border-radius:9px}
+.mode button{padding:5px 17px;color:var(--dim);letter-spacing:.05em}
+.mode [aria-pressed=true]{color:#121e21;background:var(--leaf)}
+.stage{position:relative;overflow:hidden;background:#080d10;border-radius:10px;--cut:47%;margin:auto}
+.stage img,.stage video,.slider,.slider input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.stage img,.stage video{object-fit:contain}
+#left{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.slider input{cursor:ew-resize;opacity:0;touch-action:pan-y}
+.divide,.tag{position:absolute;pointer-events:none;user-select:none}
+.divide{top:0;bottom:0;left:var(--cut);width:2px;transform:translateX(-50%);background:#fff;box-shadow:0 0 4px #0009}
+.divide:before{content:'‹   ›';position:absolute;top:50%;transform:translate(-47%,-50%);width:38px;height:38px;
+    border-radius:50%;font:bold 23px/35px sans-serif;text-align:center;white-space:pre;color:#162828;background:white}
+.slider:focus-within .divide:before{box-shadow:0 0 0 5px #79edbc}
+.tag{top:14px;padding:4px 10px;background:#081417ce;border:1px solid #ffffff2b;border-radius:7px;font-size:13px}
+#before{left:14px}#after{right:14px}
+#note{margin:7px 0 13px;color:#ccd7d5}
+.top{flex-wrap:wrap}
+.facts{font:13px/1.8 ui-monospace,Consolas,monospace;gap:0;flex-wrap:wrap;color:var(--dim)}
+.facts span+span:before{content:"·";margin:0 .64em;color:#73908d}
+aside{margin:9px 0 17px;color:var(--leaf);font-size:13px}
+aside a{white-space:nowrap}
+nav{display:flex;gap:12px;overflow:auto;scrollbar-color:#4c6664 transparent;scrollbar-width:thin;
+    scroll-snap-type:x proximity;padding:4px 2px 8px}
+nav button{flex:0 0 clamp(145px,12vw,196px);text-align:left;padding:0;position:relative;
+    scroll-snap-align:start;color:var(--dim);font-size:14px}
+nav img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;margin-bottom:5px;
+    border:2px solid transparent;opacity:.77}
+nav button[aria-current=true] img,nav button:hover img{border-color:var(--leaf);opacity:1}
+nav button[aria-current=true]{color:var(--leaf)}
+nav small{color:var(--sun);margin-right:8px;font-family:Consolas,monospace}
+nav i{position:absolute;top:8px;right:10px;text-shadow:0 1px 4px black;font-size:11px;color:white}
+details{border-block:1px solid var(--line);margin:17px 0;padding:11px 0}
+summary{color:#cad9d6;font-size:14px}
+pre{background:#0a1216;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--leaf);
+    font:14px/1.6 Consolas,monospace;padding:11px 15px;user-select:all;margin:5px 0 11px}
+details p,footer,.swatch{color:var(--dim);font-size:13px}
+.swatch button{color:var(--leaf);border:1px solid var(--line);padding:2px 9px}
+@media(max-width:670px){.brand{font-size:14px}.mode button{padding:4px 9px}.mode{font-size:13px}
+    .steps{gap:6px}#group,header em,footer span:last-child{display:none}.tag{top:6px;font-size:11px;padding:2px 5px}
+    #before{left:6px}#after{right:6px}#note{font-size:13px}aside{align-items:start}}
+</style>
+<header>
+    <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M2 18h26M6 22h18M11 26h8" stroke="#a5dbc3"/>
+            <path d="M5 18a10 10 0 0 1 20 0M15 1v4M4 5l3 3M26 5l-3 3" stroke="#ebc391"/>
+        </svg><b>光影手记</b><em style="color:var(--dim);font-size:12px;font-style:normal">场景对照</em>
+    </div>
+    <div class="steps">
+        <span id="count"></span>
+        <button id="prev" aria-label="上一景" title="上一景（左方向键）">‹</button>
+        <button id="next" aria-label="下一景" title="下一景（右方向键）">›</button>
+    </div>
+</header>
+<main>
+    <div class="top">
+        <div class="swatch"><span id="group"></span><h1 id="title" style="color:var(--ink)" aria-live="polite"></h1></div>
+        <div class="mode" role="group" aria-label="显示方式">
+            <button id="main">主图</button><button id="split">对照</button><button id="play">动态</button><button id="route" hidden>移动</button>
+        </div>
+    </div>
+    <p id="note"></p>
+    <div class="stage" id="stage">
+        <img id="right" alt=""><img id="left" alt="" hidden>
+        <div id="slider" class="slider" hidden>
+            <input id="cut" type="range" min="0" max="100" value="47" step=".1" aria-label="调整左右画面分界">
+            <div class="divide"></div>
+            <div class="tag" id="before"></div><div class="tag" id="after"></div>
+        </div>
+        <video id="video" controls muted loop playsinline preload="none" hidden></video>
+    </div>
+    <aside><div class="facts" id="meta"></div><a id="full" target="_blank" rel="noopener">查看原图 ↗</a></aside>
+    <nav id="thumbs" aria-label="选择场景"></nav>
+    <details>
+        <summary>复现这个机位</summary>
+        <p>从仓库根目录运行，需先构建客户端和生成景观。导出动态画面时请选择一个新的序列目录。</p>
+        <div id="commands"></div>
+    </details>
+</main>
+<footer><span>本机离屏渲染 · 标准动态范围 · 连续帧无插帧</span><span>方向键切换场景，拖动分界线比较画面</span></footer>
+<script>
+const shots=/*SHOTS*/[];
+const el=id=>document.getElementById(id);
+const digits=n=>String(n).padStart(2,'0');
+let at=0, mode="main";
+function part(kind,text,parent){
+    const p=document.createElement(kind);
+    p.textContent=text;
+    parent.append(p);
+    return p;
+}
+function setCut(){
+    const cut=+el("cut").value;
+    el("stage").style.setProperty("--cut",cut+"%");
+    el("before").hidden=cut<20;
+    el("after").hidden=cut>80;
+}
+function show(next){
+    const row=shots[at], video=el("video"), split=next==="split";
+    mode=(next==="play" && !row.movie || next==="route" && !row.route) ? "main" : next;
+    const play=mode==="play" || mode==="route";
+    const source=mode==="route" ? row.route : play ? row.movie : row.primary;
+    if(split) el("left").src=row.compare.src;
+    if(play){
+        if(video.getAttribute("src")!==source.src) video.src=source.src;
+        video.play().catch(()=>{});
+    } else video.pause();
+    video.hidden=!play;
+    el("right").hidden=play;
+    el("left").hidden=el("slider").hidden=!split;
+    el("play").hidden=!row.movie;
+    el("route").hidden=!row.route;
+    el("route").textContent=row.key==="stereo" ? "横移" : "出水";
+    for(const m of ["main","split","play","route"]) el(m).setAttribute("aria-pressed",String(mode===m));
+    const meta=el("meta"), active=source.active;
+    meta.replaceChildren();
+    const pixels=active.output.join(" × ");
+    const sz=active.internal.join(" × ");
+    const label=(row.key==="stereo" ? "每眼 " : "")+(sz===pixels ? pixels : sz+" → "+pixels);
+    const parts=["画质 "+active.quality,label,active.query ? "RayQuery" : "光栅"];
+    if(active.denoise) parts.push("时空降噪");
+    if(active.taa) parts.push("TAA");
+    if(active.sr) parts.push("超分");
+    if(play) parts.push("30 帧/秒");
+    if(split) parts.push("拖动分界线");
+    for(const label of parts) part("span",label,meta);
+    el("full").href=source.src;
+    el("full").textContent=play ? "查看视频 ↗" : "查看原图 ↗";
+}
+function addCommand(heading,source){
+    const cmds=el("commands"), line=part("div",heading,cmds);
+    line.className="swatch";
+    const a=part("a","原文件 ↗",line);
+    a.href=source.src;
+    a.target="_blank";
+    a.rel="noopener";
+    if(!source.command) return;
+    const copy=part("button","复制命令",line), text=part("pre",source.command,cmds);
+    copy.onclick=async()=>{
+        try{await navigator.clipboard.writeText(source.command);copy.textContent="已复制";}
+        catch{
+            const range=document.createRange();
+            range.selectNodeContents(text);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+            copy.textContent="已选中，请复制";
+        }
+    };
+}
+function select(index){
+    at=(index+shots.length)%shots.length;
+    const row=shots[at], thumbs=el("thumbs");
+    for(const id of ["title","group","note"]) el(id).textContent=row[id];
+    el("count").textContent=digits(at+1)+" / "+digits(shots.length);
+    el("right").src=row.primary.src;
+    el("right").alt=row.title+" · "+row.right;
+    el("left").alt=row.title+" · "+row.left;
+    el("before").textContent=row.left;
+    el("after").textContent=row.right;
+    const pair=row.key==="stereo";
+    el("stage").style.aspectRatio=pair ? "32/9" : "16/9";
+    el("stage").style.maxWidth="100%";
+    el("commands").replaceChildren();
+    addCommand(row.right,row.primary);
+    addCommand(row.left,row.compare);
+    if(row.movie) addCommand("动态",row.movie);
+    if(row.route) addCommand("移动镜头",row.route);
+    for(let i=0;i<shots.length;i++) thumbs.children[i].setAttribute("aria-current",String(i===at));
+    const card=thumbs.children[at];
+    const dx=card.getBoundingClientRect().left-thumbs.getBoundingClientRect().left;
+    if(dx<0 || dx+card.offsetWidth>thumbs.clientWidth) thumbs.scrollLeft+=dx-(thumbs.clientWidth-card.offsetWidth)/2;
+    show(mode);
+    if(location.hash!=="#"+row.key) location.hash=row.key;
+}
+shots.forEach((row,i)=>{
+    const b=part("button","",el("thumbs"));
+    const img=part("img","",b);
+    img.alt="";
+    img.loading="lazy";
+    img.decoding="async";
+    img.src=row.primary.src;
+    if(row.movie) part("i","▶",b);
+    part("small",digits(i+1),b);
+    b.append(row.title);
+    b.onclick=()=>select(i);
+});
+for(const m of ["main","split","play","route"]) el(m).onclick=()=>show(m);
+el("cut").oninput=setCut;
+el("prev").onclick=()=>select(at-1);
+el("next").onclick=()=>select(at+1);
+document.addEventListener("keydown",e=>{
+    if(["INPUT","VIDEO"].includes(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if(e.key==="ArrowRight" || e.key==="ArrowLeft"){e.preventDefault();select(at+(e.key==="ArrowRight" ? 1 : -1));}
+});
+const linked=()=>Math.max(0,shots.findIndex(s=>"#"+s.key===location.hash));
+window.onhashchange=()=>{if(linked()!==at) select(linked());};
+if(shots.length){select(linked());setCut();}
+if(shots.filter(s=>s.movie && s.key!=="stereo").length>1){
+    const link=part("a","连续播放单目片段 ↗",document.querySelector("footer"));
+    link.href="preview.mp4";
+    link.target="_blank";
+    link.rel="noopener";
+    link.style.color="var(--leaf)";
+}
+</script>
+</html>

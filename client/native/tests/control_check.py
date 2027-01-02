@@ -5,7 +5,7 @@ import sys
 import time
 
 
-def check(source, pipe, probe, counters, expected_sample):
+def check(source, pipe, probe, counters, expected_sample, lighting=False, fg=False):
     sys.path.insert(0, str(Path(source).resolve() / "tools"))
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/playtest"))
     from control import Client
@@ -23,12 +23,13 @@ def check(source, pipe, probe, counters, expected_sample):
         epoch, status = reply["epoch"], reply["status"]
         sample, bus = status["sample"], status["bus"]
         assert status["desktop"] and status["gpu"]["totalMs"] > 0
-        assert status["gpu"]["draws"] == 6
+        expected_draws = 12 if fg else 11 if lighting else 6
+        assert status["gpu"]["draws"] == expected_draws, status["gpu"]
         assert not after["native.validation_issues"]
         if expected_sample is not None:
             assert after["native.sample_enabled"] == expected_sample
         if counters:
-            assert status["gpu"]["readbackBytes"] >= 16
+            assert status["gpu"]["readbackBytes"] >= (80 if lighting or fg else 16)
             assert after["native.gpu_world"] == after["native.world"]
             assert after["native.gpu_serial"] <= after["native.serial"]
             for eye in ("left", "right"):
@@ -83,4 +84,6 @@ if __name__ == "__main__":
     parser.add_argument("probe")
     parser.add_argument("--counters", action="store_true", help="启用分块计数时核对每眼派发")
     parser.add_argument("--sample", dest="expected_sample", type=int, choices=[0, 1], help="预期的样例启用状态")
+    parser.add_argument("--lighting", action="store_true", help="高级图")
+    parser.add_argument("--fg", action="store_true", help="高级图和插帧呈现")
     check(**vars(parser.parse_args()))
