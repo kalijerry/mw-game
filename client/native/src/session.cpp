@@ -25,6 +25,11 @@ Sizes requirements(const Stream& store) {
 uint32_t rows(const MwFrame& f) {
     return uint32_t(std::max(f.view[7][0], f.view[7][1]));
 }
+// 透明记录从头连续排列，单独按它的数量取档，避免跟着不透明区块提交上万条空绘制。
+// 起步 1024 条，之后按 2 的幂只增不减，重装计划的次数很少。
+uint32_t glassRows(const MwFrame& f) {
+    return std::bit_ceil(std::max(1024u, uint32_t(f.view[7][1])));
+}
 void ranges(Json& value, const std::vector<uint32_t>& capacities) {
     if (value.is_object()) {
         if (value.contains("index") && value.contains("count") && value.contains("first")) {
@@ -36,7 +41,7 @@ void ranges(Json& value, const std::vector<uint32_t>& capacities) {
 
 // 只在创建、调整尺寸或池增长时运行。所有动作、程序和扩展来自摘要已核对的本机模板。
 // 在 Session 做完整契约校验之前，仅改局部可写文档中的形状和对应的完整视图。
-void specialize(Json& graph, const Views& views, const Sizes& sizes, uint32_t slots) {
+void specialize(Json& graph, const Views& views, const Sizes& sizes, uint32_t slots, uint32_t glassSlots) {
     std::vector<uint32_t> capacities;
     for (auto& r : graph.at("resources")) {
         std::string name = r.at("name");
@@ -54,7 +59,7 @@ void specialize(Json& graph, const Views& views, const Sizes& sizes, uint32_t sl
     for (auto& step : graph.at("steps")) {
         if (step.at("name") == "visibility") step["groups"][0] = slots / 64;
         if (step.contains("drawCount")) {
-            step["drawCount"] = slots;
+            step["drawCount"] = step.at("name") == "transparent" ? std::min(slots, glassSlots) : slots;
             step["instances"] = slots * 2;
         }
         ranges(step, capacities);
@@ -63,7 +68,7 @@ void specialize(Json& graph, const Views& views, const Sizes& sizes, uint32_t sl
 }
 
 bool Program::changed(const Stream& store, const MwFrame& f) const {
-    return !session || widths != requirements(store) || rows(f) > slots;
+    return !session || widths != requirements(store) || rows(f) > slots || glassRows(f) > glass;
 }
 
 void Program::install(const Views& views, const Stream& store, const MwFrame& f, VkFormat format) {
@@ -79,10 +84,11 @@ void Program::install(const Views& views, const Stream& store, const MwFrame& f,
     auto sizes = requirements(store);
     auto count = std::max(slots, std::bit_ceil(rows(f)));
     ensure(count <= dev.props.limits.maxDrawIndirectCount, "Too many draw records");
+    const auto transparent = std::max(glass, glassRows(f));
     auto installPlan = [&](const char* prefix, const char* digest) {
         auto doc = load(std::string(prefix) + plans[index] + ".ir.json", digest);
         // Document::root 只提供只读视图。doc 本身为本次加载独有的可写对象，此后立即移交。
-        specialize(const_cast<Json&>(doc.root()), views, sizes, count);
+        specialize(const_cast<Json&>(doc.root()), views, sizes, count, transparent);
         const auto batches = std::ranges::count_if(doc.root().at("steps"), [](const Json& step) {
             return step.at("op") == "graphics";
         });
@@ -117,6 +123,7 @@ void Program::install(const Views& views, const Stream& store, const MwFrame& f,
     }
     widths = sizes;
     slots = count;
+    glass = transparent;
 }
 
 Receipt Program::execute(Flight& slot, const Stream& store, const MwFrame& f, Destination dst, uint64_t serial) {

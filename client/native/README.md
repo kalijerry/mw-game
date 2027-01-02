@@ -44,6 +44,7 @@ $env:MW_NATIVE_MASK = 'lens'
 - 游戏线程只在 `mw_render_v1` 调用期间借出数组，所有跨度为字节数。宿主单线程使用 `MW_OPEN / MW_UPLOAD / MW_SUBMIT / MW_POLL / MW_RESIZE / MW_PIXELS / MW_CLOSE`，核对接口版本、结构大小、设备句柄、场景代次和连续批次。未画面时可仅上送增量。调用返回前完成对借用内存的复制，调用方即可复用。
 - 场景清单负责完整快照、修订和卸载。区块及重复零件使用常驻池，姿态、灯、手和界面按需更新。每帧视图块 384 字节含时间、天气、雾、投影和相对变换。双目不复制区块网格。三份在途槽按完成信号回收，槽满仅等对应槽。设备重建后从快照恢复。普通绘制不读回像素，截图由调用方按 `capture` 领取。
 - `-Verify` 运行 [接口](tests/verify.py)、[双目与遮罩](tests/masks.py)、[材质](tests/surface.py)、[样例](tests/sample.py) 和无窗口键鼠走查。另用实机从标题设置启用，选同一存档进世界，检查拆建、背包、缩放、最小化恢复，重启切回。显式开启 `MW_NATIVE_VALIDATE=1` 可检查 API 用法，`MW_NATIVE_COUNTERS=1` 可核对异步完成的每眼工作组数。计时前关闭二者。
+- 不透明区块默认从近到远提交，`MW_NATIVE_SORT=0` 改回坐标序做对照。透明层的间接绘制条数单独按透明区块数取档（起步 1024）。
 - 用 `MW_NATIVE_METRICS` 指向一个新 CSV 路径。当前提交看 `world,frame,serial`，已完成的计时和组数看 `gpu_world,gpu_frame,gpu_serial`。同一回执可能出现在多行。`left_tiles,right_tiles` 为本帧有效块，`left_groups,right_groups` 仅在开启计数后有效。缩放时要按对应帧比较。设备字节数取分配器采样值，不含系统与驱动全部开销。
 - 在真实游戏中把 `MW_SCENE_CAPTURE` 设为新的本机 JSONL 路径，走动、转头、拆建后正常退出，清除该变量。录制含场景内容，仅使用自建可分享的世界，注意文件大小。下例用同一录制逐帧核对代次、帧和尺寸。基准在独立临时存档中运行。结果目录必须不存在。
 

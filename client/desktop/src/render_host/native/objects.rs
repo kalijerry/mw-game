@@ -8,6 +8,7 @@ use mw_scene::{
     scene::{Cube, Frame},
     voxel::{parts::PartFrame, vertex::ChunkVertex, ChunkMesh, MeshPart, Placement},
 };
+use std::sync::OnceLock;
 
 pub(super) type Row = [u32; 20];
 
@@ -91,6 +92,7 @@ impl Draws {
                 }
             }
         }
+        near_first(&mut self.rows);
         self.fixed = self.rows.len();
         world.dirty = false;
     }
@@ -231,6 +233,21 @@ impl Draws {
         std::mem::swap(&mut self.glass, &mut self.sorted);
         counts
     }
+}
+
+/// 不透明区块从近到远提交，让深度测试尽早挡掉后面的像素。
+/// `MW_NATIVE_SORT=0` 保持原来的坐标序，用于对照测量。
+fn near_first(rows: &mut [Row]) {
+    static OFF: OnceLock<bool> = OnceLock::new();
+    if *OFF.get_or_init(|| std::env::var_os("MW_NATIVE_SORT").is_some_and(|v| v == "0")) {
+        return;
+    }
+    // 第 12..15 个字是包围球中心（相对稳定原点）和半径。非负浮点按位比较即按大小比较。
+    rows.sort_by_cached_key(|row| {
+        Vec3::from_array(std::array::from_fn(|i| f32::from_bits(row[12 + i])))
+            .length_squared()
+            .to_bits()
+    });
 }
 
 fn unit_cube() -> MeshPart {

@@ -93,7 +93,7 @@ struct Program {
     std::unique_ptr<Session> session;
     Unit unit{};
     std::array<HostValue, 10> values;
-    uint32_t slots = 64, drawBatches{};
+    uint32_t slots = 64, glass = 1024, drawBatches{};
     std::array<uint32_t, 10> widths{};
     std::filesystem::path folder;
     bool counters{}, dual{}, extension{};
