@@ -19,6 +19,8 @@ pwsh -NoProfile -File ./client/native/build.ps1 -NightlyClient ./bin/mw-game.exe
 - 脚本读取原有的 `client/target/release/mw-game.exe`，如设置了 `CARGO_TARGET_DIR` 则按该目录定位。它检查输入客户端内容和内嵌的构建标记，不重新编译客户端。渲染 DLL 静态链接编译器运行库，检查宿主入口和动态依赖。玩家无需安装 SDK。
 - 输出 `bin/mw-native.zip`，和 `bin/mw-game.exe` 一起上传。保留完整 ZIP，防止传输丢失隐藏目录。中间包里没有第二份客户端、符号、工具链、源码或依赖缓存。目标 ZIP 已存在时拒绝覆盖。
 
+滚动任务用 `tools/nightly/vulkan_sdk.sh` 备齐这个目录：各组件按 1.4.350.0 标签从开源仓库取源码或官方发布包，不运行带授权页的 SDK 安装器，结果缓存复用。换版本时同时核对脚本里的提交号与下面的署名。
+
 ## 打包机
 
 只需 Git 和 Python 3.11 以上。无需检出渲染器。保留下载的 `bin-windows-x64-client` 目录结构。给 Windows 滚动打包步骤显式传入本次组件路径，仅对原生 Windows 滚动客户端启用以下两处调用。
