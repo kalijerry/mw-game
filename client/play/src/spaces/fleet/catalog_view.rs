@@ -4,6 +4,7 @@
 use super::dash::{classify_craft, finite_or_zero, Craft};
 use crate::game::VoxelGame;
 use mw_motion::Pose;
+use mw_vehicle_plan::PlanCategory;
 
 /// 载具姿态与升降速只读快照（用于驾驶舱人工地平线、航向弧与爬升率箭头）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -80,7 +81,7 @@ pub struct BlueprintView {
     pub parts: Vec<BlueprintPartView>,
 }
 
-/// 返回全部 6 类官方预设载具蓝图的只读材料与尺寸摘要。
+/// 返回全部官方预设载具蓝图的只读材料与尺寸摘要。
 #[must_use]
 pub fn vehicle_blueprints() -> Vec<BlueprintView> {
     mw_vehicle_plan::PLANS
@@ -111,10 +112,10 @@ pub fn vehicle_blueprints() -> Vec<BlueprintView> {
                 })
                 .collect();
             parts.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.key.cmp(&b.key)));
-            let kind = match id {
-                "boat" => BlueprintKind::Water,
-                "airship" | "plane" => BlueprintKind::Air,
-                _ => BlueprintKind::Land,
+            let kind = match mw_vehicle_plan::plan_category(id)? {
+                PlanCategory::Land => BlueprintKind::Land,
+                PlanCategory::Water => BlueprintKind::Water,
+                PlanCategory::Air => BlueprintKind::Air,
             };
             Some(BlueprintView {
                 id,
@@ -198,11 +199,20 @@ mod tests {
     use mw_motion::Quat;
 
     #[test]
-    fn blueprints_expose_all_six_presets_with_sizes_and_parts() {
+    fn blueprints_expose_all_presets_with_sizes_and_parts() {
         let list = vehicle_blueprints();
-        assert_eq!(list.len(), 6);
         let ids: Vec<&str> = list.iter().map(|b| b.id).collect();
-        assert_eq!(ids, ["car", "truck", "digger", "boat", "airship", "plane"]);
+        let want = [
+            "car",
+            "truck",
+            "digger",
+            "boat",
+            "submarine",
+            "balloon",
+            "airship",
+            "plane",
+        ];
+        assert_eq!(ids, want);
         for bp in &list {
             assert!(bp.total_blocks > 0, "{}", bp.id);
             assert!(bp.size.iter().all(|&s| s > 0), "{}", bp.id);
@@ -210,9 +220,9 @@ mod tests {
             let sum: u32 = bp.parts.iter().map(|p| p.count).sum();
             assert_eq!(sum, bp.total_blocks, "{}", bp.id);
         }
-        assert_eq!(list[3].kind, BlueprintKind::Water);
-        assert_eq!(list[4].kind, BlueprintKind::Air);
-        assert_eq!(list[5].kind, BlueprintKind::Air);
+        use BlueprintKind::{Air, Land, Water};
+        let kinds: Vec<BlueprintKind> = list.iter().map(|b| b.kind).collect();
+        assert_eq!(kinds, [Land, Land, Land, Water, Water, Air, Air, Air]);
     }
 
     #[test]
