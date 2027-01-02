@@ -54,11 +54,15 @@ impl SceneSink for Native {
         self.tiles = Some((source, tiles));
         Ok(())
     }
-    fn apply_resources(&mut self, _eye: DVec3, batch: &Batch) -> bool {
+    fn apply_resources(&mut self, eye: DVec3, batch: &Batch) -> bool {
         self.delivered = false;
+        self.last_eye = eye;
         let start = std::time::Instant::now();
-        let ok = crate::probe::timed("upload.chunks", || self.world.apply(batch));
+        let ok = crate::probe::timed("upload.chunks", || self.world.apply_at(eye, batch));
         self.metrics.pack += start.elapsed().as_secs_f32() * 1000.;
+        if ok {
+            self.drained_this_frame = true;
+        }
         ok
     }
     fn scene_capabilities(&self) -> Capabilities {

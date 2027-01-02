@@ -22,6 +22,14 @@ impl Native {
     }
     pub(super) fn background(&mut self) -> Result<(), String> {
         self.poll()?;
+        if self.world.has_pending_uploads() && !self.drained_this_frame {
+            let start = Instant::now();
+            crate::probe::timed("upload.chunks", || {
+                self.world.drain_uploads(self.last_eye, false)
+            });
+            self.metrics.pack += elapsed(start);
+        }
+        self.drained_this_frame = false;
         let mut patches = Vec::new();
         self.world.geometry.patches(&mut patches);
         self.canvas.patches(&mut patches);
@@ -61,6 +69,16 @@ impl Native {
         if moment.is_none() {
             self.canvas.hand.clear();
         }
+        self.last_eye = frame.eye;
+        let force_drain = shot.is_some() || targets.is_some();
+        if self.world.has_pending_uploads() && (force_drain || !self.drained_this_frame) {
+            let start = Instant::now();
+            crate::probe::timed("upload.chunks", || {
+                self.world.drain_uploads(frame.eye, force_drain)
+            });
+            self.metrics.pack += elapsed(start);
+        }
+        self.drained_this_frame = false;
         let counts = self.draws.prepare(&mut self.world, frame, moment.is_some());
         let view = self.view(frame, moment, counts);
         let capture = shot.map_or(0, |p| {
@@ -93,7 +111,8 @@ impl Native {
             && self.reply.submitted > before
             && self.reply.world == stamp.world
             && self.reply.sequence == stamp.sequence
-            && moment.is_some_and(|m| self.reply.frame == m.frame);
+            && moment.is_some_and(|m| self.reply.frame == m.frame)
+            && !self.world.has_pending_uploads();
         self.times = HostDrawTimes {
             scene,
             hud,
