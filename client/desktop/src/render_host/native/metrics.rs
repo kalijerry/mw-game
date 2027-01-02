@@ -46,7 +46,25 @@ impl Native {
     pub(super) fn sample(&mut self, counts: [f32; 2]) -> Result<(), String> {
         let pack = std::mem::take(&mut self.metrics.pack);
         let r = self.reply;
+        // CPU 时间属于当前提交，GPU 时间由 gpu_serial 标识。计划重装可能包含
+        // 等待，不将分项相加。未成功出图时不沿用上一帧的分项。
+        let us = |ms: f32| {
+            if r.rendered != 0 {
+                (ms * 1000.).round() as u64
+            } else {
+                0
+            }
+        };
         crate::probe::render_samples(&[
+            ("native.rendered", u64::from(r.rendered)),
+            ("native.pack_us", (pack * 1000.).round() as u64),
+            ("native.wait_us", us(r.wait_ms)),
+            ("native.acquire_us", us(r.acquire_ms)),
+            ("native.upload_us", us(r.upload_ms)),
+            ("native.plan_us", us(r.plan_ms)),
+            ("native.graph_us", us(r.graph_ms)),
+            ("native.present_us", us(r.present_ms)),
+            ("native.submit_total_us", us(r.submit_ms)),
             ("native.frame", r.frame),
             ("native.world", r.world),
             ("native.serial", r.submitted),
@@ -117,5 +135,20 @@ impl Native {
             Ok(())
         })();
         result.map_err(|e| e.to_string())
+    }
+}
+
+impl super::world::World {
+    /// 主世界驻留的区块网格数，不含附属空间。
+    pub fn resident(&self) -> usize {
+        // Key 按空间再按坐标排序。主世界的 None 全在前面，附属空间只占末尾。
+        // 没有附属空间时只检查最后一项，无需每帧扫描全部驻留网格。
+        let extra = self
+            .meshes
+            .keys()
+            .rev()
+            .take_while(|k| k.0.is_some())
+            .count();
+        self.meshes.len() - extra
     }
 }
