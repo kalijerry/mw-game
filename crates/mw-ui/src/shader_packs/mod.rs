@@ -15,13 +15,17 @@ mod consent;
 mod defaults;
 mod dialog;
 mod draw;
+mod editor;
 mod events;
+mod fields;
 mod intent;
 mod layout;
+mod sidebar;
 #[cfg(test)]
 mod tests;
 mod view;
 
+pub use editor::{AfterGrant, ConfigAction, EditorUpdate, PackForm, Parameter, ParameterGroup};
 pub use intent::{GrantScope, PackIntent};
 pub use view::{
     Availability, Change, ChangeKind, Effect, FileRole, GrantState, LibraryUse, NativeFile,
@@ -59,6 +63,9 @@ pub(crate) enum Target {
     Locate,
     Recheck,
     /// 打开某份主库的授权框。
+    Group(usize),
+    Config(ConfigAction),
+    Field(String, fields::Part),
     Review(String),
     Revoke(Option<String>),
     RevokeAll,
@@ -75,6 +82,7 @@ pub(crate) struct Dialog {
     pub(crate) focus: usize,
     pub(crate) scroll: usize,
     /// 用鼠标打开时点的位置。原地再点一下不算同意，免得连点直接放行。
+    pub(crate) after: Option<AfterGrant>,
     pub(crate) opened_at: Option<(f32, f32)>,
 }
 
@@ -93,6 +101,7 @@ pub(crate) enum PageOutcome {
 pub struct ShaderPackPage {
     /// 宿主给的内容；`None` 时按设置拼出只有内置包的内容。
     host: Option<ShaderPackView>,
+    editor: editor::Editor,
     /// 详情里看的包；`None` 时看已选择的那个。
     looking: Option<String>,
     tab: Tab,
@@ -127,13 +136,18 @@ impl ShaderPackPage {
     /// 从设置页进来时回到列表，丢掉上次的焦点和提示。
     pub(crate) fn open(&mut self) {
         self.looking = None;
+        self.editor.group = 0;
+        self.editor.pressed = None;
+        self.editor.pointer = None;
         self.tab = Tab::default();
         self.detail = false;
         self.focus = None;
         self.list_scroll = 0;
         self.body_scroll = 0;
         self.dialog = None;
-        self.note.clear();
+        if self.editor.selected.is_none() {
+            self.note.clear();
+        }
     }
 
     /// 取出并清空待播放的音效。
@@ -152,7 +166,7 @@ impl ShaderPackPage {
         view: &'a ShaderPackView,
         s: &Settings,
     ) -> Option<&'a PackRow> {
-        let key = self.looking.as_deref().unwrap_or(&s.shader_pack);
+        let key = self.looking.as_deref().unwrap_or_else(|| self.selected(s));
         view.packs
             .iter()
             .find(|p| p.key == key)

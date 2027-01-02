@@ -1,0 +1,63 @@
+// 大气和地表共用太阳高度、云影及散射颜色。辐射单位在线性色调映射之前。
+float daylight() { return smoothstep(-.13,.27,frame[5].y); }
+float twilight() {
+    float h=frame[5].y;
+    return (1.-smoothstep(.035,.39,abs(h)))*smoothstep(-.22,-.018,h);
+}
+float dawnMist() {
+    float h=frame[5].y;
+    float morning=smoothstep(-.25,.56,frame[5].x);
+    return smoothstep(-.084,.137,h)*(1.-smoothstep(.23,.62,h))*(.37+.63*morning);
+}
+float3 sunlight() {
+    float h=frame[5].y;
+    float3 low=float3(3.58,1.35,.37);
+    float3 high=float3(1.72,1.61,1.48);
+    float3 color=lerp(low,high,smoothstep(.03,.6+.12*dust(),h));
+    color*=lerp(float3(1.),float3(1.06,.65,.51),twilight()*dust());
+    return gradeStyle().z*color*smoothstep(-.035,.115,h)*(1.-.91*frame[6].z)*(1.-.72*storm());
+}
+float3 keyLight() {
+    if (!lunarLight()) return sunlight();
+    return gradeStyle().w*float3(.096,.151,.287)*moonGain()*smoothstep(.041,.23,-frame[5].y)*(1.-frame[6].z);
+}
+float3 skyLight(float3 dir) {
+    float h=saturate(dir.y), mu=dot(dir,frame[5].xyz);
+    float warm=twilight(), day=daylight(), overcast=frame[6].z;
+    float3 zenith=linearize(frame[3].rgb)*float3(.51,.98,1.79)+float3(.001,.002,.006);
+    float3 horizon=linearize(frame[4].rgb)*float3(1.08,1.25,1.53)+float3(.012,.021,.048);
+    float3 rayleigh=lerp(horizon,zenith,1.-exp2(-5.9*pow(h,.72)))*(.85+.15*mu*mu);
+    float falloff=exp2(-h*5.4);
+    float sunSide=pow(saturate(.5+.5*mu),5.);
+    float3 band=float3(1.28,.355,.062)*sunSide+float3(.103,.033,.046);
+    rayleigh=lerp(rayleigh,rayleigh*float3(.49,.63,.74)+band*falloff,warm);
+    rayleigh*=lerp(float3(1.),float3(1.24,.72,.64),warm*dust()*sunSide);
+    float phase=.011 / pow(max(.016,1.79-1.78*mu),1.37);
+    float3 mie=phase*sunlight()*lerp(.12,.3,day);
+    float3 clear=rayleigh+mie;
+    float3 gray=lerp(float3(.004,.006,.014),float3(.48,.55,.68),day)*(.6+.54*falloff);
+    float3 nightGlow=float3(.042,.081,.193)*moonGain()*pow(saturate(-mu),8.)*(1.-day);
+    return lerp(clear+nightGlow,gray*(1.-.52*storm()),overcast*.81);
+}
+float sunMap(Texture2D<float> map,float3 p,float bias) {
+    float3 q=keyPosition(p);
+    float radius=max(abs(q.x),abs(q.y));
+    if (radius>1. || q.z<=0. || q.z>=1.) return 1.;
+    int2 xy=clamp(int2((.5+.5*q.xy)*1536.),0,1535);
+    return q.z-bias>map.Load(int3(xy,0)) ? smoothstep(.86,1.,radius) : 1.;
+}
+
+// 彩虹来自云层前方的水滴。角距以反太阳方向为准，副虹的颜色顺序相反。
+float3 rainBow(float3 c,float3 dir) {
+    float amount=skyStyle().w*frame[6].y*(1.-frame[6].z)*(1.-storm())*gradeStyle().z;
+    float mu=dot(dir,frame[5].xyz);
+    if (amount<=0. || mu>-.52 || mu<-.84 || dir.y<=.0 || frame[5].y<.012) return c;
+    float3 arc=mu+float3(.7408,.7513,.7639);
+    float3 secondary=mu+float3(.6351,.6205,.6077);
+    float3 primary=exp2(-arc*arc*9450.);
+    float3 faint=exp2(-secondary*secondary*4950.);
+    float band=smoothstep(-.749,-.708,mu)*(1.-smoothstep(-.675,-.615,mu));
+    float light=amount*smoothstep(.012,.14,dir.y)*smoothstep(.012,.25,frame[5].y);
+    float strength=.145+.22*saturate(luma(c));
+    return c*(1.-.097*band*light)+light*strength*(primary+.159*faint);
+}

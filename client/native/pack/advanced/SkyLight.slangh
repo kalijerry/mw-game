@@ -1,0 +1,105 @@
+// 天球围绕与日轨相同的轴旋转，星、云、日月分别求值，远处天体没有错误的双眼视差。
+float3 starDirection(float3 d) {
+    float phase=6.2831853*frame[6].w;
+    float3 pole=normalize(float3(-.44,0.,.9));
+    float3 across=cross(float3(0,1,0),pole);
+    float2 local=float2(dot(d,across),d.y);
+    float s=sin(phase), c=cos(phase);
+    return float3(c*local.x+s*local.y,dot(d,pole),c*local.y-s*local.x);
+}
+float3 stars(float3 d) {
+    float3 rotated=starDirection(d);
+    // 各纬圈按周长分配星点，避免天极处挤成沿径向排列的短线。
+    float row=acos(clamp(rotated.y,-1.,1.))*143.23945;
+    float circumference=sin((floor(row)+.5)*.006981317);
+    float sections=max(1.,round(900.*circumference));
+    float2 grid=float2(frac(.5+.15915494*atan2(rotated.x,rotated.z))*sections,row);
+    float2 cell=floor(grid);
+    float seed=hash21(cell), t=hash21(cell+59.26);
+    float2 delta=frac(grid)-.28-.44*float2(t,hash21(cell-.39));
+    delta.x*=clamp(900.*circumference/sections,.81,1.14);
+    float disk=dot(delta,delta);
+    float brightness=smoothstep(.964,.999,seed);
+    float glimmer=.93+.07*sin(frame[6].x*(.7+t)+t*397.);
+    float sharpness=min(168.,6.+frame[8].w*frame[8].w*.00028);
+    float power=(exp2(-disk*sharpness)+.037*exp2(-disk*15.))*brightness*glimmer;
+    float band=dot(rotated,float3(.21,.81,-.55));
+    float2 drift=rotated.xz*float2(4.,7.)+rotated.y*2.61;
+    float mist=noise2(drift)*.61+.26*noise2(drift*3.4)+.13*noise2(drift*11.);
+    float strip=exp2(-band*band*39.);
+    float core=1.-.67*exp2(-pow(abs(band+mist*.14-.071),2.)*1106.);
+    float3 nebula=lerp(float3(.019,.027,.062),float3(.054,.026,.048),mist);
+    float3 color=lerp(float3(.25,.45,1.),float3(1.,.87,.74),t);
+    return color*power*(.83+1.24*strip)*skyStyle().x+
+           nebula*core*strip*mist*mist*1.46*skyStyle().y;
+}
+// 先用平滑的垂直发光剖面形成完整色带。高度与主亮度只随大尺度弯曲变化，
+// 稀薄的高处另加微弱发光，细节不参与下缘、衰减长度或主色的计算。
+float3 polarCurtain(float az,float slope,float t,float second) {
+    float u=az+second*.73;
+    float sweep=2.64*u+.29*t;
+    float kink=sin(4.61*u-.51*t+1.31*sin(sweep-.74));
+    float fold=sin(9.45*u+.35*t+1.96*kink);
+    float billow=sin(2.97*u+.72*kink+.37*t-.6);
+    float radius=2.66-.81*billow+.39*kink+.12*fold+.86*second;
+    float base=.92+.075*sin(5.2*u+.42*t)+.022*sin(15.*u+2.1*fold-.86*t);
+    float h=slope*radius-base;
+    if (h<-.45 || h>2.36) return 0.;
+    float tide=sin(2.78*u+.83*kink+.32*t);
+    float y=max(h,0.)/(1.02+.118*tide);
+    float edge=smoothstep(-.061,.067,h);
+    float crest=exp2(-h*h*118.)*smoothstep(-.083,.036,h);
+    float veil=edge*exp2(-y*5.);
+    float glow=exp2(-h*h*16.);
+    float top=exp2(-(y-.45)*(y-.45)*6.9)*edge;
+    float tint=.5+.5*sin(2.12*u+.47*kink+.38*t);
+    float3 low=lerp(float3(.173,.436,.061),float3(.069,.333,.134),tint);
+    float3 high=lerp(float3(.015,.249,.081),float3(.009,.182,.161),tint);
+    float3 violet=lerp(float3(.057,.022,.065),float3(.028,.036,.106),tint);
+    float3 light=low*(.59*crest+.093*glow)+high*(1.19*veil)+violet*(.59*top);
+    // 薄层中的细丝是额外的弱光，不能遮住本来连续的光幕。
+    float wisps=noise2(float2(az*57.-1.3*t+.51*h,t*.62+second));
+    light+=high*(.062*wisps*wisps*top);
+    float halo=smoothstep(-.44,-.061,h)*(1.-smoothstep(1.26,2.35,h));
+    return light*halo*(.91+.12*tide)*(.94-.32*second);
+}
+float3 northernSky(float3 d) {
+    float amount=skyStyle().z*smoothstep(.16,.86,1.-moonGain())*
+        smoothstep(.045,.18,d.y)*(1.-smoothstep(.82,.962,d.y))*smoothstep(-.39,.22,-d.z);
+    if (frame[48].x<3. || amount<=0.) return 0.;
+    float az=atan2(d.x,-d.z);
+    float slope=d.y/max(.01,length(d.xz));
+    float t=frame[6].x*.094;
+    float3 light=polarCurtain(az,slope,t,0.);
+    if (frame[48].x>=4.) light+=polarCurtain(az,slope,t,1.)*.47;
+    return light*amount;
+}
+float3 lunarDisc(float3 dir,float3 sun,float mu) {
+    if (mu>-.975) return 0.;
+    float3 east=abs(sun.y)>.996 ? float3(1,0,0) : normalize(cross(sun,float3(0,1,0)));
+    float3 up=cross(east,sun);
+    float2 xy=36.8*float2(dot(dir,east),dot(dir,up));
+    float r2=dot(xy,xy), z=sqrt(saturate(1.-r2));
+    float phase=frame[53].w*6.2831853;
+    float terminator=cos(phase)*-z+sin(phase)*xy.x;
+    float lit=smoothstep(-.044,.067,terminator);
+    float craters=noise2(xy*3.15)+.51*noise2(xy*8.61)+.23*noise2(xy*24.);
+    float texture=.47+.41*craters;
+    float albedo=texture*(.06+lit*(1.49+.49*saturate(terminator)));
+    float glow=.087*moonGain()*pow(saturate(-mu),158.);
+    return gradeStyle().w*float3(1.01,1.26,1.68)*(albedo*(1.-smoothstep(.92,1.05,r2))+glow);
+}
+float3 heavens(float3 dir) {
+    float3 sun=frame[5].xyz;
+    float mu=dot(dir,sun), h=dir.y;
+    float3 sky=veil(skyLight(dir),dir,mu);
+    float clear=(1.-frame[6].z)*smoothstep(-.04,.025,h)*(1.-.99*storm());
+    float3 disk=lerp(float3(15.,4.6,.68),float3(24.,19.,14.),smoothstep(.025,.29,sun.y))*
+        smoothstep(.99971,.99978,mu);
+    disk+=float3(1.9,.98,.41)*pow(saturate(mu),780.);
+    if (sun.y<.026 && clear>0.) {
+        float dark=1.-smoothstep(-.173,.02,sun.y);
+        sky+=clear*dark*(stars(dir)+northernSky(dir))*(1.-smoothstep(.9995,.9997,-mu));
+    }
+    return sky+clear*(gradeStyle().z*disk+lunarDisc(dir,sun,mu));
+}

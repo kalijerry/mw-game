@@ -1,12 +1,12 @@
 # 可选本机渲染
 
-对应 #7719 与 #7738，基于 #7661 的场景交付。默认保持原后端。当前目标是 Windows x64 桌面和同设备离屏回放。正常使用为单目，显式开启双目测试时可在普通显示器上并排检查。头显跟踪、畸变校正、运行时合成、玩家导入和热重载另行交付。
+对应 #7719、#7738 与 #7766，基于 #7661 的场景交付。默认保持原后端。当前目标是 Windows x64 桌面和同设备离屏回放。正常使用为单目，显式开启双目测试时可在普通显示器上并排检查。头显跟踪、畸变校正、运行时合成和玩家导入另行交付。
 
-实测结果见[本机渲染走查记录](validation.md)。
+基础图实测见[本机渲染走查记录](validation.md)。可选高级构建另见[开发与走查](advanced.md)及[效果、画质与检查视图](effects.md)。高级构建支持离屏对照、开发模式下的参数调整和着色器热重载。
 
 ## 本机运行
 
-需要可用的 Vulkan 1.4 设备及驱动，双目还需至少两视图的多视图绘制。构建使用 PowerShell 7.3 以上、仓库指定的 Rust 工具链、MSVC x64、CMake、Ninja、Python 3.11 以上、Node、npm 和带 `slangc` 的 Vulkan SDK。常规客户端无需初始化子模块。可选构建默认使用 `client/native/renderer`，只在首次缺失时按游戏仓库中的固定提交初始化。可提前在游戏根目录运行 `git submodule update --init -- client/native/renderer`。以下在 `client` 执行，示例假设使用默认目标目录。
+需要可用的 Vulkan 1.4 设备及驱动，双目还需至少两视图的多视图绘制。构建使用 PowerShell 7.3 以上、仓库指定的 Rust 工具链、MSVC x64、CMake、Ninja、Python 3.11 以上、Node、npm 和带 `slangc` 的 Vulkan SDK。常规客户端无需初始化子模块。可选构建默认使用 `client/native/renderer`，只在首次缺失时按游戏仓库中的固定提交初始化。也可提前在游戏根目录运行 `git submodule update --init -- client/native/renderer`。以下在 `client` 执行，示例假设使用默认目标目录。
 
 ```powershell
 pwsh -NoProfile -File .\native\build.ps1 -Verify

@@ -1,0 +1,54 @@
+// 跨深度边缘时拒绝背景样本。若整组都不匹配，使用短程解析消光。
+float4 integrateEdge(uint3 at,float depth,float distance,float openness) {
+    float4 neutral=float4(0.,0.,0.,1.);
+    if (filterSettings().x<1. || airStyle().z<=0.) return neutral;
+    int2 size=(int2(frame[8].zw)+1)/2;
+    float2 coord=(float2(at.xy)+.5)*.5-.5;
+    int2 corner=int2(floor(coord));
+    float2 sub=frac(coord);
+    float sum=0.;
+    float4 light=0.;
+    float z=depth==0. ? 52. : min(depth,52.);
+    for (int i=0;i<4;i++) {
+        int2 step=int2(i&1,i>>1);
+        int2 p=corner+step;
+        if (any(p<0) || any(p>=size)) continue;
+        int2 base=p*2, q=base;
+        if (frame[13].z>0. && !covered(q,at.z)) {
+            bool ok=false;
+            for (int k=1;k<4;k++) {
+                q=base+int2(k&1,k>>1);
+                if (validPixel(q,at.z)) { ok=true; break; }
+            }
+            if (!ok) continue;
+        }
+        float sampleZ=guide.Load(int4(q,at.z,0)).z;
+        sampleZ=sampleZ<=0. ? 52. : min(sampleZ,52.);
+        float2 weight=lerp(1.-sub,sub,float2(step));
+        float w=weight.x*weight.y*exp2(-abs(sampleZ-z)/(.26+.085*z));
+        light+=w*volume.Load(int4(p,at.z,0));
+        sum+=w;
+    }
+    if (sum>.004) return light/sum;
+    if (submerged()) return neutral;
+    float a=1.-exp(-airStyle().z*min(46.,distance)*(.00133+.0029*frame[6].y));
+    return float4(float3(.37,.52,.71)*daylight()*a*openness,1.-a);
+}
+float3 aerial(uint3 at,float3 c,float3 dir,float depth,float openness) {
+    float distance=depth<=0. ? 300. : depth/max(.001,dot(dir,frame[18+at.z*4].xyz));
+    float4 medium=integrateEdge(at,depth,distance,openness);
+    if (frame[48].w==13.) return medium.rgb*3.;
+    if (frame[11].w>=.99) return lerp(c,float3(.84,.113,.008),1.-exp(-distance*2.6));
+    if (submerged()) return waterPath(c,distance,frame[52].y,frame[52].z)+medium.rgb;
+    if (depth>0.) {
+        float fog=smoothstep(frame[4].w,max(frame[4].w+1.,frame[5].w),distance);
+        float start=filterSettings().x>0. ? 56. : 0.;
+        float mid=stable(eyeOffset(at.z)+dir*((distance+start)*.5)).y;
+        float density=.0015+.002*frame[6].y+.0047*frame[6].z;
+        float mass=airStyle().z*max(0.,distance-start)*density*exp2(clamp((65.-mid)*.024,-3.,1.));
+        float3 haze=skyLight(dir);
+        c=lerp(c,haze*lerp(.09,1.,openness),1.-exp(-mass));
+        c=lerp(c,haze,fog);
+    }
+    return c*medium.a+medium.rgb;
+}

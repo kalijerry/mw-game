@@ -1,0 +1,144 @@
+// 查询同一代顶点池。非不透明候选在提交交点前重新采样镂空图块。
+[[vk::binding(17)]] RaytracingAccelerationStructure scene;
+[[vk::binding(18)]] StructuredBuffer<uint> indices;
+struct Triangle {
+    float3 albedo;
+    float3 normal;
+    float sky, block, glow;
+};
+float2 hitUV(uint v) {
+    uint p = vertices[v+3];
+    return float2((p>>8)&255,(p>>16)&255)*((p & (8u<<26)) != 0 ? .03125 : 1.);
+}
+struct HitAddress {
+    uint corner, layer;
+    uint2 next;
+    float2 uv;
+};
+HitAddress addressHit(ObjectRow o,uint prim,float2 bary) {
+    uint i=o.mesh.y+3*prim;
+    uint a=o.mesh.x+5*indices[i], b=o.mesh.x+5*indices[i+1], c=o.mesh.x+5*indices[i+2];
+    float3 w=float3(1.-bary.x-bary.y,bary);
+    HitAddress hit;
+    hit.corner=a;
+    hit.next=uint2(b,c);
+    hit.layer=address(vertices[a+4]&65535);
+    hit.uv=hitUV(a)*w.x+hitUV(b)*w.y+hitUV(c)*w.z;
+    return hit;
+}
+// 阴影和遍历候选只读镂空值。保留完整的材质解码给最终命中。
+bool opaqueHit(uint id,uint prim,float2 bary) {
+    ObjectRow o=objects[id];
+    if ((o.mesh.w&0x80000000u)!=0) return true;
+    HitAddress hit=addressHit(o,prim,bary);
+    return (tiles[tiles[hit.layer]+offsetAt(hit.uv,tiles[hit.layer+1])]>>24)>=128;
+}
+float2 vertexLight(uint i) {
+    uint light=vertices[i+4];
+    return float2(light>>24,(light>>16)&255)/255.;
+}
+Triangle decodeHit(uint id, uint prim, float2 bary) {
+    ObjectRow o = objects[id];
+    HitAddress hit=addressHit(o,prim,bary);
+    uint a=hit.corner, h=hit.layer;
+    float2 uv=hit.uv;
+    float4 t = unpack(tiles[tiles[h]+offsetAt(uv,tiles[h+1])]);
+    float3 n = normalOf(vertices[a+3]&255);
+    Triangle s;
+    s.normal = normalize(float3(dot(n,o.x.xyz),dot(n,o.y.xyz),dot(n,o.z.xyz)));
+    float2 light=vertexLight(a)*(1.-bary.x-bary.y)+vertexLight(hit.next.x)*bary.x+vertexLight(hit.next.y)*bary.y;
+    s.sky=light.x;
+    s.block=light.y;
+    s.glow = (vertices[a+3]&(4u<<26))!=0 ? 1. : 0.;
+    if (tiles[h+2]!=0) {
+        float e = unpack(tiles[tiles[h+2]+offsetAt(uv,max(1u,tiles[h+4]>>16))]).z;
+        s.glow += e*e*28.;
+    }
+    if ((o.mesh.w&0x80000000u)!=0) {
+        t=float4(unpack(o.mesh.w).bgr,1.);
+        s.glow = (o.mesh.w&(1u<<24))!=0 ? 1. : 0.;
+        s.sky=1.;
+    } else if ((o.mesh.w&0x40000000u)!=0) {
+        s.block = (o.mesh.w&255)/255.;
+        s.sky = ((o.mesh.w>>8)&255)/255.;
+    }
+    s.albedo = linearize(t.rgb);
+    return s;
+}
+RayDesc makeRay(float3 p, float3 d, float distance) {
+    RayDesc r;
+    r.Origin = p-shift(0);
+    r.TMin = .006;
+    r.Direction = d;
+    r.TMax = distance;
+    return r;
+}
+bool blocked(float3 p,float3 d,float distance) {
+    RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH> q;
+    q.TraceRayInline(scene,RAY_FLAG_NONE,255,makeRay(p,d,distance));
+    while(q.Proceed()) {
+        if (q.CandidateType()==CANDIDATE_NON_OPAQUE_TRIANGLE &&
+            opaqueHit(q.CandidateInstanceID(),q.CandidatePrimitiveIndex(),q.CandidateTriangleBarycentrics()))
+            q.CommitNonOpaqueTriangleHit();
+    }
+    return q.CommittedStatus()==COMMITTED_TRIANGLE_HIT;
+}
+// 光从水面进入后弯折。投影到同一张光源深度图时先补偿水中的偏移。
+// 把太阳圆盘扩散到的小范围投影到阴影图，减轻水底锯齿与视点移动时的亮暗跳变。
+float bottomVisibility(float3 p,float3 l,float depth) {
+    if (l.y<=.035 || depth<=.008) return sunMap(shadow,p,.00076);
+    float3 into=-refract(-l,float3(0,1,0),.75019);
+    float3 above=p+into*(depth/into.y);
+    float3 q=keyPosition(above);
+    q.z=keyPosition(p).z;
+    if (any(abs(q.xy)>=1.) || q.z<=0. || q.z>=1.) return 1.;
+    float2 uv=(.5+.5*q.xy)*1536.-.5;
+    float radius=clamp(.51+.89*depth,.62,3.31);
+    float sum=0.,w=0.;
+    // 每个比较结果按亚像素位置加权，避免先插值非连续的深度。
+    int size=frame[48].x>=4. ? 2 : 1;
+    float step=max(1.,radius*1.14/size);
+    for (int i=-size;i<=size;i++) for (int j=-size;j<=size;j++) {
+        int2 coord=int2(round(uv+float2(i,j)*step));
+        float2 delta=(float2(coord)-uv)/radius;
+        float weight=exp2(-1.66*dot(delta,delta));
+        float z=shadow.Load(int3(clamp(coord,0,1535),0));
+        sum+=weight*(q.z-.00078<z ? 1. : 0.);
+        w+=weight;
+    }
+    return lerp(sum/max(w,.0001),1.,smoothstep(.86,1.,max(abs(q.x),abs(q.y))));
+}
+float4 traceHit(float3 p,float3 d,float distance,float openness,bool bottom,out float sun,out Triangle h) {
+    h=(Triangle)0;
+    sun=0.;
+    RayQuery<RAY_FLAG_NONE> q;
+    q.TraceRayInline(scene,RAY_FLAG_NONE,255,makeRay(p,d,distance));
+    while(q.Proceed()) {
+        if (q.CandidateType()==CANDIDATE_NON_OPAQUE_TRIANGLE &&
+            opaqueHit(q.CandidateInstanceID(),q.CandidatePrimitiveIndex(),q.CandidateTriangleBarycentrics()))
+            q.CommitNonOpaqueTriangleHit();
+    }
+    if (q.CommittedStatus()!=COMMITTED_TRIANGLE_HIT) return float4(skyLight(d)*openness,0.);
+    h = decodeHit(q.CommittedInstanceID(),q.CommittedPrimitiveIndex(),q.CommittedTriangleBarycentrics());
+    float t=q.CommittedRayT();
+    float3 hit=p+t*d, l=keyDirection();
+    if (dot(h.normal,d)>0.) h.normal=-h.normal;
+    float nl=saturate(dot(h.normal,l));
+    if (nl>0. && l.y>.035) {
+        float3 sample=hit+h.normal*.041;
+        sun=bottom ? bottomVisibility(sample,l,max(0.,p.y-hit.y)) : sunMap(shadow,sample,.00076);
+        if (sun>0.) sun*=cloudCover(stable(hit));
+    }
+    float3 sky=lerp(float3(.024,.041,.086),float3(.235,.313,.427),daylight());
+    float3 light=h.sky*(lightStyle().x*sky*(.71+.29*h.normal.y)+keyLight()*nl*sun);
+    light+=float3(1.43,.72,.32)*h.block*h.block+h.glow*lightingStyle().z;
+    return float4(min(h.albedo*(.014+light),12.),t);
+}
+float4 traceSurface(float3 p,float3 d,float distance,float openness,bool bottom,out float sun) {
+    Triangle hit;
+    return traceHit(p,d,distance,openness,bottom,sun,hit);
+}
+float4 traceColor(float3 p,float3 d,float distance,float openness) {
+    float sun;
+    return traceSurface(p,d,distance,openness,false,sun);
+}

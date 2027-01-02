@@ -29,9 +29,10 @@ void barrier(VkCommandBuffer cmd, VkPipelineStageFlags2 src, VkAccessFlags2 acce
 }
 
 Flight::~Flight() {
+    if (buildClock) vkDestroyQueryPool(dev.dev,buildClock,nullptr);
     if (pool) vkDestroyCommandPool(dev.dev, pool, nullptr);
 }
-void Flight::reset() {
+void Flight::reset(bool ray) {
     retired.clear();
     if (pool) {
         check(vkResetCommandPool(dev.dev, pool, 0), "Reset transfer commands");
@@ -43,12 +44,14 @@ void Flight::reset() {
     check(vkCreateCommandPool(dev.dev, &ci, nullptr, &pool), "Create transfer pool");
     VkCommandBufferAllocateInfo info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
     info.commandPool = pool;
-    info.commandBufferCount = 2;
+    info.commandBufferCount = ray ? 4 : 2;
     info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    VkCommandBuffer buffers[2]{};
+    VkCommandBuffer buffers[4]{};
     check(vkAllocateCommandBuffers(dev.dev, &info, buffers), "Create transfer commands");
     transfer = buffers[0];
     output = buffers[1];
+    build = buffers[2];
+    parts = buffers[3];
 }
 
 // 单队列里用屏障保护重用范围。增长时留住旧分配直到拷贝完成，已有静态数据只在设备内搬移。
@@ -56,11 +59,11 @@ uint64_t Stream::update(Flight& slot, const MwDelta& delta, const Views* mask) {
     ensure(delta.world > world || (delta.world == world && delta.sequence >= sequence), "Old scene delta");
     const auto changes = items<MwPatch>(delta.patches);
     if (changes.empty() && !mask && memory[0]) {
+        if (query && world!=delta.world) track(delta);
         world = delta.world;
         sequence = delta.sequence;
         return 0;
     }
-    constexpr uint32_t base[] = {8<<20, 4<<20, 1<<20, 8<<20, 1<<16};
     uint64_t sizes[5]{}, total{};
     std::array<std::vector<VkBufferCopy>, 5> regions;
     for (auto& w : changes) {
@@ -96,8 +99,8 @@ uint64_t Stream::update(Flight& slot, const MwDelta& delta, const Views* mask) {
     for (uint32_t i = 0; i < memory.size(); ++i) {
         auto& current = memory[i];
         if (current && current->bytes >= sizes[i]) continue;
-        const auto flags = usage | (i == MW_INDICES ? VK_BUFFER_USAGE_INDEX_BUFFER_BIT : 0u);
-        auto buffer = std::make_shared<Buffer>(dev.buffer(capacity(dev, sizes[i], base[i], i == MW_TILES), flags));
+        const auto flags = usage | (query && i < MW_TILES ? gpu::bufferUsage(gpu::Use::BuildInput) : 0u) | (i == MW_INDICES ? VK_BUFFER_USAGE_INDEX_BUFFER_BIT : 0u);
+        auto buffer = std::make_shared<Buffer>(dev.buffer(capacity(dev, sizes[i], minimum[i], i == MW_TILES), flags));
         if (current && (i < MW_TILES || i == MW_ATLAS)) {
             VkBufferCopy copy{0, 0, current->bytes};
             vkCmdCopyBuffer(cmd, current->handle, buffer->handle, 1, &copy);
@@ -128,6 +131,7 @@ uint64_t Stream::update(Flight& slot, const MwDelta& delta, const Views* mask) {
             ++versions[i];
         }
     }
+    if (query) track(delta);
     world = delta.world;
     sequence = delta.sequence;
     return total;
@@ -135,7 +139,7 @@ uint64_t Stream::update(Flight& slot, const MwDelta& delta, const Views* mask) {
 
 void Stream::local(Flight& slot, const MwFrame& f) {
     const MwSpan spans[] = {{&f.view, sizeof(f.view)}, f.objects, f.hand, f.ui, f.lamps};
-    for (size_t i = 0; i < slot.local.size(); ++i) {
+    for (size_t i = advanced ? 1 : 0; i < slot.local.size(); ++i) {
         auto& buffer = slot.local[i];
         const auto span = spans[i];
         auto size = localSize[i] = capacity(dev, span.bytes, localSize[i]);

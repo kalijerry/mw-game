@@ -1,0 +1,214 @@
+{
+  "morning-woods": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_YAW": "133",
+      "MW_NATIVE_PITCH": "3",
+      "MW_HOURS": "7.3",
+      "MW_NATIVE_EYE": "-42,74.2,2",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "canopy": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_YAW": "115",
+      "MW_NATIVE_PITCH": "2",
+      "MW_HOURS": "7.13",
+      "MW_NATIVE_EYE": "-41,74,5",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "lantern-pond": {
+    "vista": "lantern-pond",
+    "env": {
+      "MW_VIEW": "12,5"
+    }
+  },
+  "underwater": {
+    "vista": "lantern-pond",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_PITCH": "46",
+      "MW_LIFT": "-3.3",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "wet-path": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_PITCH": "-13",
+      "MW_WEATHER": "wet"
+    }
+  },
+  "rain-woods": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_PITCH": "-13",
+      "MW_WEATHER": "rain"
+    }
+  },
+  "rain-valley": {
+    "vista": "rain-valley",
+    "env": {
+      "MW_VIEW": "16,6"
+    }
+  },
+  "thunder": {
+    "vista": "rain-valley",
+    "env": {
+      "MW_VIEW": "16,6",
+      "MW_WEATHER": "thunder"
+    }
+  },
+  "misty-river": {
+    "vista": "misty-river",
+    "env": {
+      "MW_VIEW": "19,6"
+    }
+  },
+  "golden-village": {
+    "vista": "golden-village",
+    "env": {
+      "MW_VIEW": "16,6"
+    }
+  },
+  "red-headland": {
+    "vista": "red-headland",
+    "env": {
+      "MW_VIEW": "18,6"
+    }
+  },
+  "moon-cove": {
+    "vista": "moon-cove",
+    "env": {
+      "MW_VIEW": "16,5"
+    }
+  },
+  "lamp-room": {
+    "vista": "lamp-room",
+    "env": {
+      "MW_VIEW": "12,5"
+    }
+  },
+  "dawn-meadow": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "10,5",
+      "MW_NATIVE_YAW": "-85",
+      "MW_NATIVE_PITCH": "7",
+      "MW_HOURS": "17.2",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "midday": {
+    "vista": "lantern-pond",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_HOURS": "11.5",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "skyline": {
+    "vista": "misty-river",
+    "env": {
+      "MW_VIEW": "19,6",
+      "MW_NATIVE_PITCH": "-16",
+      "MW_LIFT": "31",
+      "MW_HOURS": "8.35",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "after-rain": {
+    "vista": "golden-village",
+    "env": {
+      "MW_VIEW": "15,6",
+      "MW_NATIVE_YAW": "116",
+      "MW_NATIVE_PITCH": "11",
+      "MW_LIFT": "6",
+      "MW_HOURS": "17.25",
+      "MW_WEATHER": "wet"
+    }
+  },
+  "northern-lights": {
+    "vista": "moon-cove",
+    "env": {
+      "MW_VIEW": "15,6",
+      "MW_NATIVE_YAW": "0",
+      "MW_NATIVE_PITCH": "27",
+      "MW_LIFT": "2",
+      "MW_HOURS": "22.8",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "night-lamp": {
+    "vista": "lamp-room",
+    "env": {
+      "MW_VIEW": "12,5",
+      "MW_HOURS": "20.5",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "pool-rain": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_YAW": "-54",
+      "MW_NATIVE_PITCH": "-29",
+      "MW_HOURS": "16.8",
+      "MW_WEATHER": "rain"
+    }
+  },
+  "river-rain": {
+    "vista": "misty-river",
+    "env": {
+      "MW_VIEW": "18,6",
+      "MW_NATIVE_PITCH": "-8",
+      "MW_HOURS": "9.2",
+      "MW_WEATHER": "rain"
+    }
+  },
+  "wind-pond": {
+    "vista": "lantern-pond",
+    "env": {
+      "MW_VIEW": "10,5",
+      "MW_NATIVE_PITCH": "-12",
+      "MW_HOURS": "16.15",
+      "MW_WEATHER": "rain"
+    }
+  },
+  "sunlit-trees": {
+    "vista": "dawn-meadow",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_YAW": "124",
+      "MW_NATIVE_PITCH": "8",
+      "MW_HOURS": "7.15",
+      "MW_NATIVE_EYE": "-42.5,74.15,1",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "day-cycle": {
+    "vista": "misty-river",
+    "env": {
+      "MW_VIEW": "16,6",
+      "MW_NATIVE_PITCH": "-9",
+      "MW_LIFT": "7",
+      "MW_HOURS": "5.4",
+      "MW_WEATHER": "clear"
+    }
+  },
+  "near-lantern": {
+    "vista": "lantern-pond",
+    "env": {
+      "MW_VIEW": "9,5",
+      "MW_NATIVE_PITCH": "-7",
+      "MW_HOURS": "16.8",
+      "MW_WEATHER": "clear"
+    }
+  }
+}

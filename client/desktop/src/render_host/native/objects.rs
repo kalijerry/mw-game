@@ -41,7 +41,7 @@ pub(super) struct Draws {
     nearby: Vec<(Vec3, f32, [f32; 4])>,
     fixed: usize,
     sorted: Vec<(f32, Row)>,
-    moving: Vec<Shape>,
+    moving: Vec<(MeshPart, Shape)>,
     unit: Option<Shape>,
     parts: Vec<Option<Shape>>,
     pub machines: PartFrame,
@@ -186,19 +186,20 @@ impl Draws {
         // 透明物排序结果不能污染下帧复用的静态集合。
         self.sorted.clone_from(&self.glass);
         let pool = &mut world.geometry;
-        for s in self.moving.drain(..) {
-            pool.release(s);
-        }
+        let mut previous = std::mem::take(&mut self.moving).into_iter();
         if scene {
             for m in std::mem::take(&mut self.dynamic) {
-                let s = [
-                    pool.store(&m.opaque, true),
-                    pool.store(&m.translucent, true),
-                ];
-                self.moving.extend(s);
-                self.add(relative(m.key, Placement::REST, self.anchor), s);
+                let shapes = [m.opaque, m.translucent].map(|part| {
+                    let shape = pool.animate(&part, previous.next());
+                    self.moving.push((part, shape));
+                    shape
+                });
+                self.add(relative(m.key, Placement::REST, self.anchor), shapes);
             }
             self.append_parts(self.anchor);
+        }
+        for (_, shape) in previous {
+            pool.release(shape);
         }
         let cubes = frame
             .landscape

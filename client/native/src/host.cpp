@@ -1,20 +1,41 @@
 #include "host.hpp"
+#include "packs/package.hpp"
 #include <algorithm>
 #include <cstring>
+#include <DirectXPackedVector.h>
+#include <cmath>
 
 namespace desktop {
 Host::~Host() {
-    if (dev.dev) dev.drain();
+    if (dev.dev && dev.drain()==VK_SUCCESS) {
+        try { retireAll(true); }
+        catch (const std::exception& e) { std::fprintf(stderr,"Retiring display: %s\n",e.what()); }
+    }
 }
 
-void Host::init(const MwConfig& c, std::filesystem::path folder) {
+void Host::init(const MwConfig& c, std::filesystem::path folder,unsigned disabled,const nlohmann::json* settings) {
     ensure(c.width && c.height && !c.reserved && c.flags < 32, "Invalid host configuration");
     config.hwnd = c.hwnd;
     program.folder = std::move(folder);
     program.dual = c.flags & MW_DUAL;
     program.counters = c.flags & MW_COUNTERS;
     program.extension = c.flags & MW_EXTENSION;
-    display.init(c);
+    if (settings) profile(*settings); else program.advanced.configure(display);
+    if (managed || program.advanced.active) program.extension=false;
+    program.advanced.module(c,display,disabled);
+    attempted=display.upscale || display.proxy;
+    views.upscale=display.upscale;
+    views.scale=display.scale;
+    views.percent=display.percent;
+    display.init(c,program.folder);
+    stream.advanced=program.advanced.active;
+    stream.query=display.requestQuery && dev.raySupport && dev.raySupport->queries;
+    if (program.advanced.active) {
+        stream.reserveLighting();
+        if (dev.props.limits.maxDrawIndirectCount>=4096) program.slots=4096;
+        std::fprintf(stderr,"Lighting quality=%u query=%u requested=%u\n",
+            program.advanced.quality,stream.query,display.requestQuery);
+    }
     channel.start(c);
     report.host = this;
     report.gpu_ms = -1;
@@ -33,57 +54,12 @@ void Host::init(const MwConfig& c, std::filesystem::path folder) {
     program.install(views, stream, empty, display.format);
     if (!program.extension) report.flags &= ~MW_EXTENSION;
     maskDirty = resized = false;
-}
-
-void Host::collect(Flight& slot, bool wait) {
-    if (!slot.last) return;
-    auto status = slot.last.query(dev.dev);
-    if (status == VK_NOT_READY && !wait) return;
-    if (status == VK_NOT_READY) {
-        auto start = Clock::now();
-        status = dev.wait(slot.last, 10000000000ull);
-        report.wait_ms += elapsed(start);
-    }
-    check(status, "Retire frame");
-    if (slot.rendered) {
-        auto r = *slot.rendered;
-        auto& s = *program.session;
-        ensure(s.ready(program.unit, r), "Expired frame receipt");
-        if (slot.serial >= report.gpu_serial) {
-            report.gpu_ms = float(s.gpuMilliseconds(program.unit, r).value_or(-1.));
-            channel.complete(slot, report.gpu_ms, program);
-            report.gpu_frame = slot.frame;
-            report.gpu_world = slot.world;
-            report.gpu_serial = slot.serial;
-            const auto count = s.timedStepCount(program.unit);
-            std::fill_n(report.steps, 8, 0.f);
-            if (count == 8 || (program.extension && count == 9)) {
-                double samples[9]{};
-                // 可选调色程序在可见性之后执行，计入对应的分块着色时间。
-                if (s.stepMilliseconds(program.unit, r, std::span(samples, count))) {
-                    for (uint32_t i = 0; i < count; ++i)
-                        report.steps[i - uint32_t(count == 9 && i > 1)] += float(samples[i]);
-                }
-            }
-            if (program.counters) {
-                auto data = s.read(program.unit, r, s.plan(program.unit).output("stats"));
-                ensure(data && data->size() == 16, "No tile measurements");
-                std::memcpy(report.groups, data->data(), 8);
-                std::memcpy(report.drawn, data->data() + 8, 8);
-            }
-        }
-    }
-    report.completed = std::max(report.completed, slot.serial);
-    slot.rendered.reset();
-    slot.last = {};
-    slot.retired.clear();
-    // 载入整套图块的临时空间很大，不让三个帧槽都常驻峰值。
-    if (slot.staging.bytes > (16u << 20)) slot.staging = Buffer{};
+    program.advanced.openDetail();
 }
 
 void Host::poll() {
     if (program.session) program.session->poll();
-    for (auto& slot : flights) collect(slot, false);
+    retireAll(false);
     report.capture = 0;
     if (!shots.empty() && shots.front().end.query(dev.dev) == VK_SUCCESS)
         report.capture = shots.front().id;
@@ -102,10 +78,29 @@ void Host::resize(const MwConfig& c) {
     ensure(pixels.empty() || (c.width && c.height &&
            pixels.size() == uint64_t(w) * c.height * (program.dual ? 2 : 1)), "Visibility mask size mismatch");
     if (display.chain || display.targets[0].handle) {
-        for (auto& f : flights) collect(f, true);
+        retireAll(true);
         if (display.chain) check(dev.drain(), "Retire display");
     }
+    if (!pixels.empty() && (display.proxy || display.upscale)) {
+        program.values.clear();
+        program.session.reset();
+        program.advanced.upscale=display.upscale=views.upscale=false;
+        program.advanced.generate=display.proxy=false;
+        program.advanced.setFrame=nullptr;
+        std::fprintf(stderr,"Lens mask introduced, retaining native resolution until restart\n");
+    }
+    const auto previous=display.size;
+    const auto oldFormat=display.format;
     display.resize(c);
+    if (program.advanced.generate) {
+        program.advanced.vsync=(c.flags&MW_VSYNC)!=0;
+        if (previous.width!=display.size.width || previous.height!=display.size.height ||
+            oldFormat!=display.format) {
+            program.advanced.setFrame=nullptr;
+            program.values.clear();
+            program.session.reset();
+        }
+    }
     if (&c != &config) {
         visibility.assign(pixels.begin(), pixels.end());
         config = c;
@@ -116,7 +111,7 @@ void Host::resize(const MwConfig& c) {
     report.mode = display.mode;
     report.flags = c.flags & (program.extension ? ~0u : ~MW_EXTENSION);
     if (!report.width || !report.height) return;
-    views.build(display.size, c);
+    views.build(display.output(), c);
     report.tiles[0] = views.active[0];
     report.tiles[1] = views.active[1];
     maskDirty = resized = true;
@@ -128,7 +123,7 @@ Flight& Host::begin() {
     report.rendered = 0;
     auto& slot = flights[next++ % Frames];
     collect(slot, true);
-    slot.reset();
+    slot.reset(stream.query);
     slot.bytes = slot.capture = 0;
     slot.serial = report.submitted + 1;
     return slot;
@@ -151,8 +146,20 @@ void Host::submit(MwFrame f) {
         upload(f.delta);
         return;
     }
+    if (program.advanced.active) program.advanced.environment(f);
+    else if (managed) sky(f);
     views.apply(f);
     auto& slot = begin();
+    slot.builds=slot.updates=slot.refits=slot.topBuilds=slot.pages=slot.shared=0;
+    slot.resident=slot.scratch=0;
+    slot.buildMs=slot.sceneGpu=0;
+    slot.measured=false;
+    slot.reconstruction={};
+    auto& advanced=program.advanced;
+    if (advanced.generate) {
+        slot.reconstruction.window=advanced.hwnd;
+        if (program.session && advanced.setFrame) advanced.setFrame(&slot.reconstruction,LightingStage::Prepare);
+    }
     slot.frame = f.frame;
     slot.world = f.delta.world;
     if (channel.epoch != int64_t(f.delta.world + 1)) {
@@ -169,30 +176,43 @@ void Host::submit(MwFrame f) {
     report.upload_ms = elapsed(uploadStart);
     if (resized || program.changed(stream, f)) {
         auto planStart = Clock::now();
-        for (auto& previous : flights) if (&previous != &slot) collect(previous, true);
+        retireAll(true,&slot);
         program.install(views, stream, f, display.format);
+        if (!advanced.query) for (auto& retired : flights) retired.scene.reset();
         if (!program.extension) report.flags &= ~MW_EXTENSION;
         resized = false;
         report.plan_ms = elapsed(planStart);
     }
     const uint32_t index = uint32_t(&slot - flights.data());
+    reload(slot,f);
+    auto scene=trace(slot,f);
     auto acquireStart = Clock::now();
     if (!display.acquire(index)) {
+        advanced.history=false;
+        advanced.invalid="acquire";
         if (slot.last) report.submitted = slot.serial;
         return;
     }
     report.acquire_ms = elapsed(acquireStart);
+    if (program.advanced.active) {
+        program.advanced.prepare(slot,f,views);
+        report.upload=slot.bytes;
+        // 帧 n+1 仍会采样 n 的历史。复用 n 的输出前，等待其最后一个读者。
+        collect(flights[next % Frames],true);
+        program.session->poll();
+    }
     auto graphStart = Clock::now();
     auto dst = display.destination(index, f.capture != 0);
-    slot.rendered = program.execute(slot, stream, f, dst, slot.serial);
+    slot.rendered = program.execute(slot, stream, f, dst, slot.serial, std::move(scene));
     report.graph_ms = elapsed(graphStart);
     slot.last = slot.rendered->point;
+    if (!program.advanced.inspection.empty()) inspect(slot);
     Capture* shot = nullptr;
     if (f.capture) {
         shot = &shots.emplace_back();
         shot->id = f.capture;
         shot->eyes = views.eyes;
-        shot->size = views.size;
+        shot->size = views.output;
         shot->format = display.format;
     }
     slot.last = display.finish(index, slot.output, shot ? &shot->data : nullptr);
@@ -209,29 +229,43 @@ void Host::submit(MwFrame f) {
     display.present();
     report.present_ms = elapsed(presentStart);
     report.submit_ms = elapsed(started);
-    if ((slot.serial & 15) == 1 || program.counters) {
-        VmaBudget heaps[VK_MAX_MEMORY_HEAPS]{};
-        vmaGetHeapBudgets(dev.allocator, heaps);
-        VkPhysicalDeviceMemoryProperties props{};
-        vkGetPhysicalDeviceMemoryProperties(dev.gpu, &props);
-        report.gpu_bytes = 0;
-        for (uint32_t i = 0; i < props.memoryHeapCount; ++i)
-            if (props.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
-                report.gpu_bytes += heaps[i].statistics.allocationBytes;
+    if ((slot.serial & 15) == 1 || program.counters) report.gpu_bytes=deviceBytes(dev);
+    if (advanced.detail) {
+        slot.timestamp=std::chrono::duration_cast<std::chrono::microseconds>(Clock::now().time_since_epoch()).count();
+        slot.waitMs=report.wait_ms;
+        if (display.chain) {
+            slot.reconstruction.presented=display.stale ? 0 : 1;
+            slot.reconstruction.presentMs=report.present_ms;
+        }
     }
+    slot.cpuMs=report.submit_ms;
+    slot.deviceBytes=report.gpu_bytes;
+    slot.planMs=report.plan_ms;
     channel.publish(f, report);
 }
 
 void Host::pixels(const MwPixels& p) {
     ensure(!shots.empty() && p.capture == report.capture && p.capture, "Screenshot is not ready");
     auto& s = shots.front();
-    ensure(p.dst && p.capacity >= s.data.bytes, "Insufficient screenshot storage");
+    ensure(p.dst && p.capacity >= uint64_t(s.size.width)*s.size.height*s.eyes*4, "Insufficient screenshot storage");
     s.data.invalidate();
     auto src = static_cast<const uint32_t*>(s.data.mapped);
     auto dst = static_cast<uint8_t*>(p.dst);
     for (uint32_t eye = 0; eye < s.eyes; ++eye) {
         for (uint32_t y = 0; y < s.size.height; ++y) {
             auto row = dst + size_t(y * s.eyes + eye) * s.size.width * 4;
+            if (s.format==VK_FORMAT_R16G16B16A16_SFLOAT) {
+                auto half=reinterpret_cast<const uint16_t*>(src);
+                for (uint32_t x=0;x<s.size.width;x++) {
+                    for (uint32_t j=0;j<3;j++) {
+                        float linear=DirectX::PackedVector::XMConvertHalfToFloat(half[x*4+j]);
+                        row[x*4+j]=uint8_t(.5f+255.f*std::pow(std::clamp(linear*.4f,0.f,1.f),1.f/2.2f));
+                    }
+                    row[x*4+3]=255;
+                }
+                src+=2*s.size.width;
+                continue;
+            }
             std::memcpy(row, src, s.size.width * 4);
             src += s.size.width;
             if (s.format == VK_FORMAT_B8G8R8A8_UNORM)
@@ -253,9 +287,11 @@ void Host::run(uint32_t op, const void* data, uint32_t size, MwReply& result) {
     case MW_RESIZE: resize(input.operator()<MwConfig>()); break;
     case MW_PIXELS: pixels(input.operator()<MwPixels>()); break;
     case MW_UPLOAD: upload(input.operator()<MwDelta>()); break;
+    case MW_TUNE: ensure(managed,"Unmanaged session"); tune(packs::parse(input.operator()<MwSpan>())); break;
     case MW_POLL: break;
     default: throw std::runtime_error("Unknown native request");
     }
     result = report;
+    if (managed) clientReport(result);
 }
 }

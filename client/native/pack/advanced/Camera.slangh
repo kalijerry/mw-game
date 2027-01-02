@@ -1,0 +1,87 @@
+// 摄影参数按输出高归一。只在未遮罩单目上启用，所有输入来自本帧，手持物和界面在此后绘制。
+bool cameraEnabled() { return frame[13].x==1. && frame[13].z==0. && frame[48].w==0.; }
+int4 cameraTexel(float2 uv) {
+    return int4(clamp(int2(uv*frame[8].zw),0,int2(frame[8].zw)-1),0,0);
+}
+float subject(float2 uv) {
+    float z=guide.Load(cameraTexel(uv)).z;
+    return z>0. ? z : frame[2].w;
+}
+float3 lensSample(float2 uv) {
+    return source.SampleLevel(linearClamp,float3(uv,0),0.).rgb;
+}
+float2 underwaterWarp(float2 uv) {
+    if (!cameraEnabled() || !submerged() || detailStyle().z<=0.) return uv;
+    float t=frame[6].x;
+    float2 aspect=float2(scaleSize().x/scaleSize().y,1.);
+    float2 p=(uv-.5)*aspect;
+    float2 a=p*float2(2.7,3.8)+t*float2(.19,-.14);
+    float2 wave=float2(noise2(a),noise2(a.yx*1.27+19.))-.5;
+    float fade=saturate(min(.5-abs(uv.x-.5),.5-abs(uv.y-.5))*15.);
+    return uv+fade*detailStyle().z*.015*wave/aspect;
+}
+// 薄透镜的弥散圆。前景不收背景，近焦点的背景像素也不会污染主体轮廓。
+float focusRadius(float z,float focus) {
+    return min(.017,abs(rcp(max(.18,focus))-rcp(max(.18,z)))*cameraStyle().x*.028);
+}
+float3 focusBlur(float3 color,float2 uv,float z,float focus) {
+    float radius=focusRadius(z,focus);
+    if (radius*scaleSize().y<.45) return color;
+    float2 extent=radius*float2(scaleSize().y/scaleSize().x,1.);
+    uint n=frame[48].x>=4. ? 24u : 12u;
+    float weight=1.;
+    for (uint i=0;i<n;i++) {
+        float phi=2.3999632*i;
+        float f=sqrt((float(i)+.5)/n);
+        float2 q=uv+extent*f*float2(cos(phi),sin(phi));
+        float sampleZ=subject(q);
+        float w=sampleZ<z-.043 ? saturate(focusRadius(sampleZ,focus)/radius-f+.26) : 1.;
+        if (z<focus) w*=1.-smoothstep(z+.027,z+max(.13,z*.16),sampleZ);
+        float3 light=lensSample(q);
+        w*=1.+min(1.,luma(light)*.22);
+        color+=light*w;
+        weight+=w;
+    }
+    return color/weight;
+}
+float3 movement(float3 color,float2 uv,float z) {
+    float2 delta=motion.Load(cameraTexel(uv))/frame[8].zw;
+    float dt=frame[14].y;
+    if (dt<=0. || dt>.12 || frame[48].z==0.) return color;
+    delta*=min(.94,cameraStyle().z*(1./120.)/dt);
+    delta*=min(1.,.027/max(1.e-6,length(delta)));
+    if (length(delta*scaleSize())<.91) return color;
+    float weight=1.;
+    for (int i=-4;i<=4;i++) {
+        if (i==0) continue;
+        float2 q=uv+delta*(i*.119);
+        float w=(1.-abs(i)*.113)*exp2(-abs(subject(q)-z)/max(.083,z*.071));
+        color+=lensSample(q)*w;
+        weight+=w;
+    }
+    return color/weight;
+}
+float3 optics(float3 color,float2 uv) {
+    float4 controls=cameraStyle();
+    if (!cameraEnabled() || all(controls.xzw==0.)) return color;
+    float z=subject(uv);
+    float3 raw=color;
+    if (controls.x>0.) {
+        float focus=controls.y>0. ? controls.y*10. : subject(float2(.5));
+        color=focusBlur(color,uv,z,focus);
+    }
+    if (controls.z>0.) color=movement(color,uv,z);
+    if (controls.w>0.) {
+        float2 d=uv-.5;
+        float2 edge=d*dot(d,d)*controls.w*.009;
+        float3 split=float3(lensSample(uv+edge).r,raw.g,lensSample(uv-edge).b);
+        color=max(0.,color+(split-raw)*(controls.x>0. || controls.z>0. ? .21 : .84));
+    }
+    return color;
+}
+float3 grain(float3 c,float2 pixel) {
+    if (!cameraEnabled() || detailStyle().w<=0.) return c;
+    float2 t=frame[48].y*float2(11.7,16.3);
+    float value=hash21(pixel+t)-hash21(pixel.yx-t+7.31);
+    return max(0.,c*(1.+value*detailStyle().w*.049));
+}

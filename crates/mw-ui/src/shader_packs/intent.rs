@@ -14,6 +14,11 @@ pub enum GrantScope {
 pub enum PackIntent {
     /// 添加本地包（选目录由宿主做）。
     Add,
+    /// 修改本地草稿、保存、导入导出或查看作者工具。
+    Configure {
+        pack: String,
+        action: super::ConfigAction,
+    },
     /// 重新读取目录。
     Refresh,
     /// 启用某个包。
@@ -34,9 +39,13 @@ pub enum PackIntent {
         digest: String,
         /// 允许多久。
         scope: GrantScope,
+        /// 完成玩家刚才发起的那一次操作，手动授权时为空。
+        after: Option<super::AfterGrant>,
     },
     /// 玩家拒绝加载某份主库。
     Deny {
+        /// 拒绝可选程序后，继续启用包的基础效果。
+        use_basic: bool,
         /// 包标识。
         pack: String,
         /// 主库的相对路径。

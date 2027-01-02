@@ -28,7 +28,7 @@ class Bridge:
         self.name = self.result[136:].split(b"\0")[0].decode("utf8", errors="replace")
         if code:
             raise RuntimeError(f"native op {op} returned {code} {self.name}")
-        if op == 1:
+        if op in (1, 8):
             self.host = c.c_void_p.from_buffer_copy(self.result)
         self.serial, self.completed = unpack_from("<QQ", self.result, 8)
         self.transferred = unpack_from("<Q", self.result, 48)[0]
@@ -76,14 +76,15 @@ class Bridge:
         self.call(2, delta + labels + b"".join(pack("<4f", *r) for r in camera)
                   + self.span(rows) + self.span(hand) + self.span(ui) + self.span(lamps))
 
-    def pixels(self):
+    def pixels(self, size=None):
         timeout = time.monotonic() + 10
         while not self.capture or self.completed < self.serial:
             if time.monotonic() > timeout:
                 raise TimeoutError("missing frame receipt")
             self.call(3)
             time.sleep(.001)
-        buf = c.create_string_buffer(self.width * self.height * 4)
+        width, height = size or (self.width, self.height)
+        buf = c.create_string_buffer(width * height * 4)
         self.call(5, pack("<QQQ", self.capture, c.addressof(buf), len(buf)))
         return buf.raw
 

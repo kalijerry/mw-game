@@ -1,4 +1,6 @@
+#ifndef MW_ADVANCED
 #include "Common.slangh"
+#endif
 struct ObjectRow {
     float4 x, y, z;
     float4 bounds;
@@ -11,6 +13,10 @@ struct ObjectRow {
 [[vk::binding(5)]] RWStructuredBuffer<uint> sun;
 [[vk::binding(6)]] RWStructuredBuffer<uint4> extra;
 
+#ifdef MW_ADVANCED
+[[vk::binding(35)]] RWStructuredBuffer<uint> roofs;
+[[vk::binding(39)]] RWStructuredBuffer<uint> covers;
+#endif
 [[vk::binding(9)]] RWStructuredBuffer<uint> tableOut;
 [[vk::binding(11)]] StructuredBuffer<uint> lighting;
 [[vk::binding(12)]] StructuredBuffer<float4> lamps;
@@ -43,7 +49,12 @@ void classify(uint3 tid : SV_DispatchThreadID) {
     bool draw = id < first && visible(a.bounds);
     bool blend = other < last && visible(b.bounds);
     float3 p = abs(sunPosition(a.bounds.xyz));
-    bool cast = coverage[1] > 0 && id < first && frame[11].x > 0 && frame[5].y > .035 &&
+#ifdef MW_ADVANCED
+    bool source = keyDirection().y>.035;
+#else
+    bool source = frame[5].y>.035;
+#endif
+    bool cast = coverage[1] > 0 && id < first && frame[11].x > 0 && source &&
                 max(p.x, p.y) < 1 + a.bounds.w / 32.;
     solid[i] = draw ? a.mesh.z : 0;
     solid[i+1] = draw ? 1 : 0;
@@ -55,6 +66,24 @@ void classify(uint3 tid : SV_DispatchThreadID) {
     sun[i+2] = cast ? a.mesh.y : 0;
     sun[i+3] = 0;
     sun[i+4] = cast ? id : 0;
+#ifdef MW_ADVANCED
+    float3 rainClip = abs(rainPosition(a.bounds.xyz));
+    bool roof = coverage[1]>0 && id<first && max(frame[6].y,frame[15].w)>.001 &&
+                max(rainClip.x,rainClip.y)<1.+a.bounds.w*.035;
+    roofs[i] = roof ? a.mesh.z : 0;
+    roofs[i+1] = roof ? 1 : 0;
+    roofs[i+2] = roof ? a.mesh.y : 0;
+    roofs[i+3] = 0;
+    roofs[i+4] = roof ? id : 0;
+    float3 paneClip = abs(rainPosition(b.bounds.xyz));
+    bool cover = coverage[1]>0 && other<last && max(frame[6].y,frame[15].w)>.001 &&
+                 max(paneClip.x,paneClip.y)<1.+b.bounds.w*.035;
+    covers[i] = cover ? b.mesh.z : 0;
+    covers[i+1] = cover ? 1 : 0;
+    covers[i+2] = cover ? b.mesh.y : 0;
+    covers[i+3] = 0;
+    covers[i+4] = cover ? other : 0;
+#endif
     glass[i] = blend ? b.mesh.z : 0;
     glass[i+1] = blend ? 1 : 0;
     glass[i+2] = blend ? b.mesh.y : 0;
@@ -66,6 +95,19 @@ void classify(uint3 tid : SV_DispatchThreadID) {
         extra[1] = uint4(uint(frame[8].y), active > 0 ? 1 : 0, 0, 0);
         extra[2] = uint4((active + rows - 1) / rows, rows, 1, 0);
         extra[3] = uint4(6, coverage[2], 0, 0);
+#ifdef MW_ADVANCED
+        // 关闭降噪时没有时域滤波工作组，保留直接合成与可选抗锯齿。
+        uint steps = abs(frame[51].w)==1. ? (active + rows - 1) / rows : 0;
+        extra[4] = uint4(steps, rows, 1, 0);
+        bool glow = filterSettings().w*lensStyle().x>0.;
+        extra[5] = uint4(glow ? (active + rows - 1) / rows : 0, rows, 1, 0);
+        bool rain = active>0 && frame[15].w>.001 && frame[11].w==0. && frame[48].x>0. && waterStyle().w>0.;
+        uint drops=rain ? rainCount() : 0;
+        if (active>0 && suspended()) drops=suspendedCount();
+        extra[6] = uint4(6,drops,0,0);
+        bool fog = filterSettings().x>=1. && airStyle().z>0.;
+        extra[7] = uint4(fog ? (active+rows-1)/rows : 0,rows,1,0);
+#endif
         // 分块着色只写活跃项。前四个字保留给可选的 GPU 计数回读。
         tableOut[0] = 0; tableOut[1] = 0; tableOut[2] = first; tableOut[3] = last - first;
     }

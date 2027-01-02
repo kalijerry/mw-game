@@ -1,0 +1,83 @@
+// 同一块材质在世界各面上可能旋转或翻转。用插值导数建立与 UV 对齐的切线基。
+struct TexelFrame {
+    float3 u,v;
+    float2 slope;
+    float2 major;
+    float footprint;
+};
+TexelFrame texels(Pixel f,float3 n,uint side) {
+    float2 x=ddx(f.uv), y=ddy(f.uv);
+    float3 px=ddx(f.pos), py=ddy(f.pos);
+    float det=x.x*y.y-x.y*y.x;
+    TexelFrame a;
+    a.u=abs(n.y)>.9 ? float3(1,0,0) : normalize(cross(float3(0,1,0),n));
+    a.v=cross(n,a.u);
+    a.slope=0.;
+    a.major=dot(x,x)>dot(y,y) ? x : y;
+    a.footprint=length(a.major)*side;
+    if (abs(det)<1.e-11) return a;
+    float3 u=(px*y.y-py*x.y)/det, v=(py*x.x-px*y.x)/det;
+    float2 scale=float2(length(u),length(v));
+    if (min(scale.x,scale.y)<.0001) return a;
+    a.u=u/scale.x;
+    a.v=v/scale.y;
+    float3 ray=f.pos-eyeOffset(f.eye);
+    float facing=max(.031,-dot(ray,n));
+    a.slope=clamp(float2(dot(ray,a.u),dot(ray,a.v))/facing,-4.,4.)/scale;
+    return a;
+}
+float4 texel(uint h,float2 uv) { return unpack(tiles[tiles[h]+offsetAt(uv,tiles[h+1])]); }
+float heightHint(uint h,float2 uv) {
+    float c=luma(texel(h,uv).rgb);
+    float cavity=1.;
+    if (tiles[h+3]!=0) {
+        uint side=max(1u,tiles[h+5]>>16);
+        cavity=unpack(tiles[tiles[h+3]+offsetAt(uv,side)]).w;
+    }
+    return saturate(.17+.68*c-.33*(1.-cavity));
+}
+// 仅在近处完整表面沿视线小步搜索。高度是美术估计，不能用来偏移遮挡、深度或运动矢量。
+float2 displaced(uint h,float2 uv,TexelFrame basis,float strength) {
+    float2 path=basis.slope*strength*.019;
+    int steps=frame[48].x>=5. ? 16 : 9;
+    float previous=1.-heightHint(h,uv);
+    for (int i=1;i<=steps;i++) {
+        float t=float(i)/steps;
+        float delta=1.-heightHint(h,uv+path*t)-t;
+        if (delta<=0.) {
+            float a=previous/max(.0001,previous-delta);
+            return uv+path*((float(i)-1.+a)/steps);
+        }
+        previous=delta;
+    }
+    return uv+path;
+}
+// 对斜视纹理沿主方向积分。alpha 始终使用原有镂空判定，远景不会从透明纹素采到黑色。
+float3 minified(uint h,float2 uv,float3 center,TexelFrame basis) {
+    if (materialStyle().w<=0. || frame[48].x<2. || basis.footprint<.78) return center;
+    uint count=frame[48].x>=4. && basis.footprint>2.4 ? 4u : 2u;
+    float3 color=center;
+    float w=1.;
+    float2 step=basis.major*min(1.,4.5/basis.footprint)*materialStyle().w;
+    for (uint i=0;i<count;i++) {
+        float2 p=uv+step*((i+.5)/count-.5);
+        float4 c=texel(h,p);
+        color+=c.rgb*c.a;
+        w+=c.a;
+    }
+    return lerp(center,color/w,smoothstep(.78,1.86,basis.footprint));
+}
+// 没有法线贴图的纹素以亮度差估计浅刻纹。法线在屏幕上小于一像素前逐渐变平。
+float2 engraving(uint h,float2 uv,float footprint) {
+    float blend=materialStyle().x*(1.-smoothstep(.29,.98,footprint));
+    if (frame[48].x<3. || blend<=.001) return 0.;
+    float2 d=float2(1./max(1u,tiles[h+1]),0.);
+    float2 grad=float2(luma(texel(h,uv-d).rgb)-luma(texel(h,uv+d).rgb),
+                       luma(texel(h,uv-d.yx).rgb)-luma(texel(h,uv+d.yx).rgb));
+    return clamp(grad*blend*.62,-.21,.21);
+}
+float3 bumpNormal(float3 n,TexelFrame basis,float2 slope) {
+    float len=dot(slope,slope);
+    slope*=min(1.,rsqrt(max(.001,len))*.98);
+    return normalize(n*sqrt(max(.001,1.-dot(slope,slope)))+basis.u*slope.x+basis.v*slope.y);
+}

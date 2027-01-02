@@ -143,7 +143,11 @@ impl TitleScene {
                             }
                         }
                         // 同游戏内：宿主侧还没接上。
-                        TitleAction::ShaderPack(_) => {}
+                        TitleAction::ShaderPack(action) => {
+                            if let Some(state) = self.shell.gpu.shader_packs(Some(action)) {
+                                self.title.update_shader_packs(state);
+                            }
+                        }
                         TitleAction::Exit => events.exit(),
                         TitleAction::Restart => {
                             self.save_title_settings();

@@ -60,7 +60,8 @@ impl Native {
             targets,
         } = window;
         let hud = Instant::now();
-        self.canvas.build(ctx, full, self.layout, self.size);
+        let output = self.output();
+        self.canvas.build(ctx, full, self.layout, self.size, output);
         let hud = elapsed(hud);
         if self.size.contains(&0) {
             return self.background();
@@ -83,7 +84,7 @@ impl Native {
         let view = self.view(frame, moment, counts);
         let capture = shot.map_or(0, |p| {
             self.shots
-                .request(p, [self.eye_size()[0] * self.eyes, self.size[1]])
+                .request(p, [output[0] / self.eyes * self.eyes, output[1]])
         });
         let mut changes = Vec::new();
         self.world.geometry.patches(&mut changes);

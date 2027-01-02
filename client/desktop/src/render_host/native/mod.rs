@@ -8,12 +8,14 @@ mod draw;
 mod geometry;
 mod host;
 mod layout;
+mod lighting;
 mod materials;
 mod metrics;
 mod objects;
 #[cfg(feature = "factory")]
 pub(crate) mod offline;
 mod pack;
+mod page;
 mod pool;
 #[cfg(feature = "factory")]
 pub(crate) mod replay;
@@ -53,6 +55,8 @@ use world::World;
 
 pub(crate) struct Native {
     device: Device,
+    // 设备先释放，随后才能清理上次运行标记。
+    lighting: Option<lighting::Lighting>,
     window: Option<Arc<Window>>,
     reply: Reply,
     flags: u32,
@@ -69,7 +73,9 @@ pub(crate) struct Native {
     canvas: Canvas,
     shots: Shots,
     day: f32,
+    fixed_sky: Option<mw_scene::voxel::mood::Mood>,
     immersed: f32,
+    water: Option<mw_scene::voxel::submerged::Submerged>,
     fog: [f32; 2],
     times: HostDrawTimes,
     metrics: metrics::Metrics,
@@ -103,12 +109,16 @@ impl Native {
             | ((eyes - 1) * 4)
             | (u32::from(enabled("MW_NATIVE_COUNTERS")) * 8)
             | (u32::from(enabled("MW_NATIVE_SAMPLE")) * 16);
-        let (device, reply) = Device::open(
-            handle(window.as_deref())?,
-            size,
-            flags,
-            &camera::mask(size, eyes),
-        )?;
+        let hwnd = handle(window.as_deref())?;
+        let mask = camera::mask(size, eyes);
+        let (device, reply, lighting) = if window.is_some() {
+            let (device, reply, catalog) =
+                lighting::Lighting::start(hwnd, size, flags & !16, &mask)?;
+            (device, reply, Some(catalog))
+        } else {
+            let (device, reply) = Device::open(hwnd, size, flags, &mask)?;
+            (device, reply, None)
+        };
         let info = GpuInfo {
             name: reply.message(),
             vendor_id: reply.vendor,
@@ -133,9 +143,10 @@ impl Native {
                 std::env::var("MW_NATIVE_MASK").as_deref() == Ok("lens"),
             ),
             device,
+            lighting,
             window,
             reply,
-            flags,
+            flags: if hwnd != 0 { flags & !16 } else { flags },
             eyes,
             ipd: camera::ipd(),
             size: reply.size,
@@ -148,7 +159,9 @@ impl Native {
             canvas: Canvas::default(),
             shots: Shots::default(),
             day: 0.5,
+            fixed_sky: None,
             immersed: 0.,
+            water: None,
             fog: [90., 180.],
             times: HostDrawTimes::default(),
             metrics: metrics::Metrics::new()?,
@@ -173,17 +186,24 @@ impl Native {
         Ok(())
     }
     fn rebuild(&mut self, window: Option<Arc<Window>>, size: [u32; 2]) -> Result<(), String> {
-        let (device, reply) = Device::open(
-            handle(window.as_deref())?,
-            size,
-            self.flags,
-            &camera::mask(size, self.eyes),
-        )?;
-        self.shots.cancel("设备重建前截图未完成");
-        self.device = device;
+        let hwnd = handle(window.as_deref())?;
+        let mask = camera::mask(size, self.eyes);
+        let reply = if let Some(l) = self.lighting.as_mut() {
+            l.resume(&mut self.device, hwnd, size, self.flags, &mask)?
+        } else {
+            let (device, reply) = Device::open(hwnd, size, self.flags, &mask)?;
+            self.device = device;
+            reply
+        };
         self.window = window;
         self.reply = reply;
         self.size = reply.size;
+        self.reset_scene()
+    }
+    fn reset_scene(&mut self) -> Result<(), String> {
+        self.shots.cancel("设备重建前截图未完成");
+        self.delivered = false;
+        self.pending_tiles = vec![8, 1, 0, 0, 0, 0, 0, 0, 0xffffffff];
         self.world = World::from_env();
         self.draws = Draws::default();
         self.canvas.restore();

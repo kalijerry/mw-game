@@ -12,6 +12,7 @@ uint encode(float3 c) {
 }
 
 [[vk::binding(13)]] StructuredBuffer<float4> palette;
+[[vk::binding(14)]] StructuredBuffer<float4> horizon;
 groupshared uint maskBits;
 [shader("compute")]
 [numthreads(32, 1, 1)]
@@ -25,7 +26,9 @@ void lightTiles(uint3 group : SV_GroupID, uint lane : SV_GroupIndex) {
     if (lane == 0) maskBits = 0;
     if (lane < 4) {
         float2 xy = origin + float2(lane & 1, lane >> 1) * 16.;
-        tableOut[offset + 1 + lane] = encode(skyAt(worldRay(xy, eye)) * palette[0].rgb);
+        float3 ray = worldRay(xy, eye);
+        float3 tint = lerp(horizon[0].rgb, float3(1.), smoothstep(0., .45, abs(ray.y)));
+        tableOut[offset + 1 + lane] = encode(skyAt(ray) * palette[0].rgb * tint);
     }
     GroupMemoryBarrierWithGroupSync();
     if (lane < uint(frame[13].w)) {

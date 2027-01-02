@@ -1,0 +1,88 @@
+// 使用与实例原点解耦的世界坐标。小波和雨滴不改变三角形拓扑。
+// 远近网格的海平面可能有细缝。上、下两侧都必须是可见且深度连续的水面，
+// 并且整个缝隙都在水面之后。每侧搜索距离最多三个像素，不能跨过近处实体。
+void sealWater(uint3 at,float depth,inout float4 layer,inout float4 coat) {
+    int4 p=int4(at,0), q=p;
+    float4 a=0., b=0.;
+    for (int i=1;i<=3;i++) {
+        if (a.w<=0.) {
+            p.y--;
+            if (!validPixel(p.xy,at.z)) return;
+            a=film.Load(p);
+            if (a.w>0. && a.z>=0.) return;
+        }
+        if (b.w<=0.) {
+            q.y++;
+            if (!validPixel(q.xy,at.z)) return;
+            b=film.Load(q);
+            if (b.w>0. && b.z>=0.) return;
+        }
+        if (a.z<0. && b.z<0.) break;
+    }
+    if (a.z>=0. || b.z>=0. || max(a.w,b.w)>=depth-.16 ||
+        abs(a.w-b.w)>max(1.,a.w*.1) || dot(decodeN(a.xy),decodeN(b.xy))<.99) return;
+    for (int y=p.y+1;y<q.y;y++)
+        if (illumination.Load(int4(p.x,y,at.z,0)).w<max(a.w,b.w)) return;
+    float blend=float(int(at.y)-p.y)/float(q.y-p.y);
+    layer=lerp(a,b,blend);
+    coat=lerp(tint.Load(p),tint.Load(q),blend);
+}
+float2 rings(float2 uv,float t) {
+    float2 tile=floor(uv),center=frac(uv)-.5;
+    float seed=hash21(tile);
+    float2 d=center-(float2(seed,frac(seed*67.))-.5)*.38;
+    float r=length(d), age=frac(t*1.63+seed);
+    float x=r-.32*age;
+    float rim=exp(-x*x*1600.)*sin(x*134.);
+    return d*rim*(1.-age)*smoothstep(.01,.075,age);
+}
+float3 waves(float3 p,float3 pos,float3 n,float distance) {
+    float t=frame[6].x*fluidStyle().z;
+    float2 a=p.xz;
+    float2 wind=float2(.83,.56);
+    float2 perp=float2(-wind.y,wind.x);
+    float2 st=float2(dot(a,wind),dot(a,perp));
+    float footprint=distance/frame[8].w;
+    float2 large=rippleSlope(st*float2(.41,.21)+t*float2(-.21,.036));
+    float2 medium=rippleSlope(st*float2(1.72,.63)+large*.45-t*float2(.39,.16));
+    float2 detail=rippleSlope(a*4.31+medium*.82+t*float2(.57,-.34));
+    float2 grad=large*float2(.058,.029)+medium*float2(.057,.022)*(1.-smoothstep(.12,.37,footprint));
+    grad+=float2(.021,.009)*sin(1.41*st.x+.42*st.y+large.y*2.-t*1.29);
+    grad=grad.x*wind+grad.y*perp+detail*.026*(1.-smoothstep(.035,.14,footprint));
+    if (frame[15].w>0. && waterStyle().w*fluidStyle().w>0. && distance<32. && rainCeiling(roof,pos)<pos.y+.1) {
+        float2 drops=rings(a*1.72,frame[6].x)*frame[15].w*.82;
+        if (frame[48].x>=3. && distance<15.) drops=lerp(impactSlope(p),drops,smoothstep(10.,15.,distance));
+        grad+=fluidStyle().w*drops*(1.-smoothstep(23.,32.,distance));
+    }
+    return normalize(n+float3(grad.x,0,grad.y)*n.y*waterStyle().x);
+}
+float3 fresnel(float3 f0,float nv) { return lerp(f0,1.,pow(1.-saturate(nv),5.)); }
+float3 specular(float3 n,float3 l,float3 v,float3 f0,float rough) {
+    float3 h=(v+l)*rsqrt(max(.0000001,dot(v+l,v+l)));
+    float nl=saturate(dot(n,l)), nv=saturate(dot(n,v)), nh=saturate(dot(n,h));
+    float k=(rough+1.)*(rough+1.)*.125;
+    float a=max(.0025,rough*rough), b=nh*nh*(a*a-1.)+1.;
+    float d=a*a/max(.000001,3.14159*b*b);
+    float g=1./max(.01,4.*lerp(nv,1.,k)*lerp(nl,1.,k));
+    return min(9.,fresnel(f0,dot(h,v))*d*g*nl);
+}
+// 光栅路径也有近接遮蔽。沿同眼深度取样，排除前景物和画外无效像素。
+float contact(uint3 at,float z,float3 view,float3 n,float seed) {
+    if (frame[48].x<1. || lightStyle().y<=0. || z>36.) return 1.;
+    float stepSize=clamp(frame[8].w*.062/z,1.3,13.);
+    float2 axis=float2(cos(seed*6.283),sin(seed*6.283));
+    float sum=0.;
+    uint samples=frame[48].x>=3. ? 6 : 3;
+    for (uint i=0;i<samples;i++) {
+        int2 q=int2(at.xy)+int2(round(axis*stepSize*(.41+.28*i)));
+        axis=float2(-.737*axis.x-.675*axis.y,.675*axis.x-.737*axis.y);
+        if (!validPixel(q,at.z)) continue;
+        float h=illumination.Load(int4(q,at.z,0)).w;
+        if (h<=0. || abs(h-z)>.81) continue;
+        float3 d=worldRay(float2(q)+.5+jitter(),at.z);
+        float3 delta=d*(h/dot(d,frame[18+at.z*4].xyz))-view;
+        float ds=dot(delta,delta);
+        sum+=saturate(dot(n,delta)*rsqrt(max(ds,.0001))-.13)*exp(-ds*4.4);
+    }
+    return saturate(1.-sum*lightStyle().y*(1.29/samples));
+}

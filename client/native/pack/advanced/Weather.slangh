@@ -1,0 +1,37 @@
+// 湿润先降低反照率，积水只在暴露、平坦、低吸水的表面形成连续反射层。
+// 地形起伏和雨圈都锚定在世界坐标，天晴后按环境给出的湿度退水。
+float puddleFilm(float3 pos,float3 p,float openness,bool foliage,float absorption,
+                 inout float3 base,inout float3 n,inout float rough) {
+    float wet=saturate(frame[6].y);
+    if (wet<=.001 || submerged() || openness<.03) return 0.;
+    float exposure=smoothstep(.2,.88,openness);
+    float border=smoothstep(25.,31.,max(abs(pos.x),abs(pos.z)));
+    if (border<1.) {
+        float top=rainCeiling(roof,pos);
+        float hit=1.-smoothstep(.08,.24,top-pos.y);
+        exposure=lerp(hit,exposure,border);
+    }
+    if (exposure<.01) return 0.;
+    float up=smoothstep(.77,.97,n.y);
+    float saturation=wet*exposure*(foliage ? .31 : .18+.82*up);
+    base*=1.-saturation*(.19+.28*absorption);
+    rough=lerp(rough,max(.31,rough*.73),saturation*.65);
+    if (foliage || up<.01 || wet<.17 || frame[48].x<1.) return 0.;
+    float2 uv=p.xz+float2(.24,-.17)*floor(p.y+.05);
+    float bed=.57*noise2(uv*.47)+.28*noise2(uv*1.39)+.15*noise2(uv*4.26);
+    float level=bed-.525-(1.-wet)*.36-.093*absorption;
+    float pool=saturate(waterStyle().z*smoothstep(-.031,.042,level)*exposure*up*smoothstep(.17,.69,wet));
+    if (pool<.005) return 0.;
+    float2 slope=rippleSlope(uv*1.6)*.006;
+    if (frame[15].w>.001 && waterStyle().w*fluidStyle().w>0.) {
+        float t=frame[6].x;
+        float2 drops=rings(uv*1.37,t)+rings(uv*2.13+1.51,t*.84)*.62;
+        float distance=length(pos);
+        drops*=frame[15].w*.67;
+        if (frame[48].x>=3. && distance<15.) drops=lerp(impactSlope(p),drops,smoothstep(10.,15.,distance));
+        slope+=fluidStyle().w*drops*(1.-smoothstep(24.,38.,distance));
+    }
+    n=normalize(lerp(n,float3(slope.x,1.,slope.y),pool*.988));
+    rough=lerp(rough,.067+.047*frame[15].w,pool);
+    return pool;
+}

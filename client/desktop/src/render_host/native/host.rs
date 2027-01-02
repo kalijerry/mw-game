@@ -5,6 +5,12 @@ impl RenderHost for Native {
     fn backend_name(&self) -> &'static str {
         "native"
     }
+    fn shader_packs(
+        &mut self,
+        intent: Option<mw_ui::shader_packs::PackIntent>,
+    ) -> Option<mw_ui::shader_packs::EditorUpdate> {
+        self.packs(intent)
+    }
     fn backend_override(&self) -> bool {
         self.overridden
     }
@@ -133,6 +139,7 @@ impl RenderHost for Native {
         self.canvas.hand.clear();
         self.canvas.lamp = 0.;
         self.immersed = 0.;
+        self.water = None;
         self.draws.dynamic.clear();
         self.draws.forget_parts(&mut self.world.geometry);
     }
@@ -147,6 +154,7 @@ impl RenderHost for Native {
             .update_hand(hand, game, view, sky.sun_dir.into(), sky.daylight);
     }
     fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
+        self.water = state.water.filter(|_| !state.in_lava);
         self.immersed = if state.in_lava {
             1.
         } else if state.water.is_some() {

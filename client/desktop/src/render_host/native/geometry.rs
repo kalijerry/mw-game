@@ -41,6 +41,20 @@ impl Geometry {
         }
         Shape { vertex, index }
     }
+    /// 同一拓扑仅写变化的顶点，静止姿态连索引和顶点都不再传输。
+    pub fn animate(&mut self, part: &MeshPart, prior: Option<(MeshPart, Shape)>) -> Shape {
+        if let Some((old, shape)) = prior {
+            if old.indices == part.indices && old.vertices.len() == part.vertices.len() {
+                if !part.is_empty() && old.vertices != part.vertices {
+                    self.vertices.replace(shape.vertex, pack_part(part));
+                    self.moving_bytes += u64::from(shape.vertex.len) * 4;
+                }
+                return shape;
+            }
+            self.release(shape);
+        }
+        self.store(part, true)
+    }
     pub fn release(&mut self, s: Shape) {
         self.vertices.release(s.vertex);
         self.indices.release(s.index);

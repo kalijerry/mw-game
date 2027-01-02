@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -30,17 +31,87 @@ def digest(file):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def compile_pack(source, out, sample):
+def check_lighting(graph, entry):
+    """类型相同的当前帧和历史图接反也能通过反射校验，额外核对跨阶段的数据来源。"""
+    resources = graph["resources"]
+    stages = {s["name"]: s["kernel"] for s in graph["steps"] if "kernel" in s}
+    by_name = {r["name"]: r for r in resources}
+    if by_name["frame"]["width"] != 66 * 16 or by_name["extra"]["width"] != 128:
+        raise RuntimeError("高级帧参数或间接参数布局不匹配")
+    words = by_name["quality"]["initial"]
+    limits = [4, 192, 40, 32, 16, 3, 32, .75] * 6 + [2] * 48 + [3] * 6 + [0, 0]
+    for i, (word, limit) in enumerate(zip(words, limits, strict=True)):
+        value, = struct.unpack("<f", struct.pack("<I", word))
+        if not 0 <= value <= limit or ((i >= 96 or (i < 48 and i % 8 != 7)) and not value.is_integer()):
+            raise RuntimeError(f"质量参数 {i} 超出预算")
+    eyes = 2 if "_pair" in entry else 1
+    passes = [f"upscale{i}" for i in range(eyes)] if "_sr" in entry else []
+    if "_fg" in entry:
+        passes.append("frameGenerate")
+    externals = [s for s in graph["steps"] if s["op"] == "external"]
+    if [s["name"] for s in externals] != passes or ("_raster" not in entry) != ("rayQuery" in stages):
+        raise RuntimeError(f"变体 {entry} 的实际步骤与选择不一致")
+    for i, step in enumerate(externals):
+        generate = step["name"] == "frameGenerate"
+        expected = ["sceneColor", "deviceZ", "motion", "withUi"] if generate else [
+            "composite", "deviceZ", "motion", "response", "upscaled"]
+        binding, = step["bindings"]
+        views = [p["view"] for p in binding["ports"]]
+        if [resources[v["index"]]["name"] for v in views] != expected or any(
+                v["first"] != (0 if generate else i) or v["count"] != 1 for v in views):
+            raise RuntimeError(f"重建输入跨眼或来源错误 {step['name']}")
+
+    def check(stage, **ports):
+        connections = {p["name"]: resources[p["view"]["index"]]["name"]
+                       for p in stages[stage]["args"] if "view" in p and "index" in p["view"]}
+        for port, expected in ports.items():
+            if connections.get(port) != expected:
+                raise RuntimeError(f"光照图 {stage}.{port} 需要 {expected}，实际为 {connections.get(port)}")
+
+    check("rayQuery" if "rayQuery" in stages else "raster", directOut="direct", diffuseOut="diffuse",
+          glossyOut="glossy", guides="guide", velocity="motion", skyHistory="prev_diffuseHistory")
+    if "rayQuery" in stages:
+        check("rayQuery", priorMoments="prev_moments")
+    check("inscatter", guide="guide", diffuse="diffuse", shadow="shadow", cloudGrid="cloudGrid")
+    check("temporal", diffuse="diffuse", glossy="glossy", prevGloss="prev_glossHistory",
+          prevDiffuse="prev_diffuseHistory", diffuseHistory="diffuseHistory", glossHistory="glossHistory")
+    check("spatial", diffuse="diffuseHistory", glossy="glossHistory", illumOpen="diffuse",
+          rawGloss="glossy", composite="composite", volume="volume")
+    if "prepareSR" in stages:
+        check("prepareSR", current="composite", response="response")
+        if "antialias" in stages or any(r["name"] == "prev_stable" for r in resources):
+            raise RuntimeError("超分变体包含多余的抗锯齿或颜色历史")
+    else:
+        check("antialias", current="composite", prevStable="prev_stable", resolved="stable")
+
+
+def ensure_controls(pack):
+    import re
+    shader = (pack / "advanced/look.ts").read_text(encoding="utf8")
+    host = (HERE / "src/reload.cpp").read_text(encoding="utf8")
+    names = re.findall(r"look\.(\w+)", shader)
+    table = host.split("controls[]={", 1)[1].split("};", 1)[0]
+    if len(set(names)) != 48 or names != re.findall(r'"(\w+)"', table):
+        raise RuntimeError("光影参数的名称或顺序与宿主不匹配")
+
+
+def compile_pack(source, out, sample, advanced=False, sdk=None):
     pack = HERE / "pack"
     entries = ["default", "stereo", "single", "inspect"]
     if sample:
         entries += ["sample_" + entry for entry in entries]
+    if advanced:
+        ensure_controls(pack)
+        entries += ['aurora', 'aurora_pair', 'aurora_raster', 'aurora_pair_raster']
+    if sdk:
+        entries += [e + suffix for e in entries if e.startswith("aurora")
+                    for suffix in ("_sr", "_fg", "_sr_fg") if "_pair" not in e or suffix == "_sr"]
     command = ["node", "authoring/build.mjs", "--renderer"]
     modules = set()
     for entry in entries:
         plan = out / (entry + ".ir.json")
         run(*command, "--project-root", pack, pack / (entry + ".ts"), "--shaders",
-            pack / "shaders.json", "--out", plan, cwd=source)
+            pack / ("advanced.json" if entry.startswith("aurora") else "shaders.json"), "--out", plan, cwd=source)
         run(*command, "--verify", plan, cwd=source)
 
         def collect(node):
@@ -48,7 +119,9 @@ def compile_pack(source, out, sample):
                 modules.add(node["module"])
             return node
 
-        json.loads(plan.read_text(encoding="utf8"), object_hook=collect)
+        graph = json.loads(plan.read_text(encoding="utf8"), object_hook=collect)
+        if entry.startswith("aurora"):
+            check_lighting(graph, entry)
     if not modules:
         raise RuntimeError("未找到离线着色器")
     for key in modules:
@@ -69,14 +142,19 @@ def compile_host(args, work, out):
         nightly.verify_inputs(src)
     if args.sample:
         run(sys.executable, "-B", HERE / "sample/build.py", src, work / "sample", out)
-    assets = compile_pack(src, out, args.sample)
+    assets = []
+    if args.sdk:
+        from reconstruction.build import build
+        assets = build(src, args.sdk, work / "extension", out / "reconstruction")
+    assets += compile_pack(src, out, args.sample, args.advanced, args.sdk)
     if args.sample:
         assets.extend([out / "sample/pass.json", out / "sample/mw_sky_sample.dll"])
     runtime = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"] if args.nightly_client else []
     run("cmake", "-S", src, *runtime, "-B", work, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
         "-DSTUDIO_RENDERER_ONLY=ON", "-DSTUDIO_RENDERER_CONTROL=ON",
         "-DSTUDIO_WORK=" + os.environ["FRAME_WORK"], "-DSTUDIO_RENDERER_PROJECT=" + str(HERE),
-        "-DMW_OUTPUT=" + str(out), "-DMW_SAMPLE=" + ("ON" if args.sample else "OFF"))
+        "-DMW_SDK=" + (str(args.sdk) if args.sdk else ""),
+        "-DMW_ADVANCED=" + ("ON" if args.advanced else "OFF"), "-DMW_OUTPUT=" + str(out), "-DMW_SAMPLE=" + ("ON" if args.sample else "OFF"))
     run("cmake", "--build", work, "--target", "mw_native", "--parallel", str(args.jobs))
     return [out / "mw_native.dll", *assets]
 
@@ -93,9 +171,12 @@ def build_client(args, folder):
 
 def verify(args, folder):
     dll = folder / "native/mw_native.dll"
+    baseline = dict(os.environ, MW_NATIVE_PACK="base")
     for name in ["verify", "masks", "surface", "sample"]:
         opts = ["--without-sample"] if name == "sample" and not args.sample else []
-        run(sys.executable, "-B", HERE / f"tests/{name}.py", dll, *opts)
+        run(sys.executable, "-B", HERE / f"tests/{name}.py", dll, *opts, env=baseline)
+    if args.advanced:
+        run(sys.executable, "-B", HERE / "tests/advanced.py", dll, *(["--sr"] if args.sdk else []))
     result = run("cargo", "test", "--locked", "-p", "mw-desktop", "--lib", "--no-run",
                  "--message-format=json-render-diagnostics", "-j", str(args.jobs), stdout=subprocess.PIPE)
     tests = [a["executable"] for a in map(json.loads, result.stdout.splitlines())
@@ -106,7 +187,7 @@ def verify(args, folder):
     shutil.copy2(tests[0], exe)
     try:
         with tempfile.TemporaryDirectory() as temp:
-            env = dict(os.environ, RUST_MIN_STACK="33554432", MW_SAVE_DIR=temp, MW_PACK_SIZE="16",
+            env = dict(baseline, RUST_MIN_STACK="33554432", MW_SAVE_DIR=temp, MW_PACK_SIZE="16",
                        MW_NATIVE_VALIDATE="1", MW_NATIVE_COUNTERS="1", MW_NATIVE_SAMPLE="0")
             for key in ["MW_NATIVE_PIPE", "MW_NATIVE_METRICS", "MW_SCENE_CAPTURE"]:
                 env.pop(key, None)
@@ -141,6 +222,11 @@ def receipt(args, folder, assets):
         "sha256": {"mw-game.exe": digest(client),
                    **{f.relative_to(folder).as_posix(): digest(f) for f in assets}},
     }
+    if args.advanced:
+        record["advanced"] = True
+        if args.sdk:
+            from reconstruction.build import PIN
+            record["reconstruction"] = PIN
     return record
 
 
@@ -150,21 +236,28 @@ def main():
     parser.add_argument("--nightly-client", type=Path)
     parser.add_argument("--profile", choices=["release", "debug"], default="release")
     parser.add_argument("--jobs", type=int, default=6)
+    parser.add_argument("--sdk", type=Path)
+    parser.add_argument("--advanced", action="store_true")
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--skip-deps", action="store_true")
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
+    if args.sdk:
+        args.sdk = args.sdk.resolve()
+        args.advanced = True
     args.source = args.source.resolve()
     args.revisions = renderer_source.check(args.source, offline=args.skip_deps)
     if args.skip_deps:
         os.environ["STUDIO_AUTHORING_OFFLINE"] = "1"
         os.environ["CARGO_NET_OFFLINE"] = "true"
     if args.nightly_client:
-        if args.sample or args.verify or args.profile != "release" or os.environ.get("MW_WIN_CROSS") == "1":
+        if args.advanced or args.sample or args.verify or args.profile != "release" or os.environ.get("MW_WIN_CROSS") == "1":
             parser.error("滚动版要求原生 Release 基础包")
         import nightly
         return nightly.produce(args, TARGET, compile_host, receipt)
-    kind = "sample" if args.sample else "base"
+    if args.advanced and args.sample:
+        parser.error("高级包与调色样例使用独立目录")
+    kind = "advanced" if args.sdk else "lighting" if args.advanced else "sample" if args.sample else "base"
     folder = TARGET / "mw-native" / kind / args.profile
     # CMake 缓存记录了绝对源码路径。子模块和独立源码之间切换时不要共用。
     source_id = hashlib.sha256(os.fsencode(os.path.normcase(args.source))).hexdigest()[:12]

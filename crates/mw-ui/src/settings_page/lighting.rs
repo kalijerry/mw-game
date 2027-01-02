@@ -44,10 +44,13 @@ pub(super) fn visible(cell: Cell, s: &Settings) -> bool {
         Cell::Renderer(r) => Renderer::CHOICES.len() > 1 && Renderer::CHOICES.contains(&r),
         Cell::Restart(Pending::Renderer) => s.renderer_pending(),
         Cell::Restart(Pending::Device) => s.device_pending(),
-        Cell::FixedLook => !shown.supports(Field::Shaders),
-        Cell::ShaderPacks | Cell::Pic(Pic::Open(Sub::Quality | Sub::Lens | Sub::Cinema)) => {
-            shown == Renderer::Builtin
+        Cell::FixedLook => {
+            !shown.supports(Field::Shaders) && s.running_renderer() != Some(Renderer::Pipeline)
         }
+        Cell::ShaderPacks => {
+            shown == Renderer::Builtin || s.running_renderer() == Some(Renderer::Pipeline)
+        }
+        Cell::Pic(Pic::Open(Sub::Quality | Sub::Lens | Sub::Cinema)) => shown == Renderer::Builtin,
         Cell::Field(f) => shown.supports(f),
         _ => true,
     }

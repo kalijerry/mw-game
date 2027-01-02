@@ -21,6 +21,7 @@ export function pipeline(layers: 1 | 2, diagnostics = false, sample = false) {
     const lamps = g.externalBuffer('lamps', 1024)
     const lighting = g.buffer('lighting', 1 << 20)
     g.elements('visibility', g.bind(classify, {frame, objects, solid, glass, sun, extra, coverage, tableOut: lighting}, {}), slots)
+    const horizon = g.buffer('horizon', 16, Array(4).fill(0x3f800000))
     const palette = g.buffer('palette', 16, sample ? undefined : Array(4).fill(0x3f800000))
     if (sample) {
         g.external({name: 'skyPalette', extension: {
@@ -28,7 +29,7 @@ export function pipeline(layers: 1 | 2, diagnostics = false, sample = false) {
             views: {mode: 'independent', history: false, maxBatch: 1}
         }, bindings: [{ports: {palette: {view: palette, access: 'write'}}}]})
     }
-    g.dispatch('visibleTiles', g.bind(lightTiles, {frame, coverage, lamps, palette, tableOut: lighting}, {}),
+    g.dispatch('visibleTiles', g.bind(lightTiles, {frame, coverage, lamps, palette, horizon, tableOut: lighting}, {}),
         {indirect: g.slice(extra, 32, 12), limit: [65535, 64, 1]})
 
     const depth = {format: 'depth32-float', semantic: 'depth'} as const
