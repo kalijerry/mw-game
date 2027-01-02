@@ -19,6 +19,15 @@ struct Frame {
     surface: vec4<f32>,
     range: vec4<f32>,
 }
+@group(0) @binding(12) var<uniform> submitted: array<vec4<u32>, 1024>;
+
+// 三维掩码以本帧相机附近的整区块为原点。只查交点，不在空旷处逐格遍历。
+fn meshed(point: vec3<f32>) -> bool {
+    let q = floor((point - u.covered.xyz) / 16.);
+    if (any(q < vec3(0.)) || any(q >= vec3(64.,32.,64.))) { return false; }
+    let i = u32(q.x) + 64u * u32(q.z);
+    return (submitted[i >> 2u][i & 3u] & (1u << u32(q.y))) != 0u;
+}
 @group(0) @binding(4) var beds: texture_2d<f32>;
 @group(0) @binding(5) var waters: texture_2d<f32>;
 @group(0) @binding(0) var<uniform> u: Frame;
@@ -208,7 +217,12 @@ fn trace(at: vec2<f32>, size: vec2<f32>, fill: bool) -> Ground {
             corners = corners_of(here);
             crown = crown_of(here);
             hit = inside(here, corners, crown, o, d, dir.y, t, exit, side, pixel);
-            if (hit.found) { break; }
+            if (hit.found) {
+                let at_hit = u.eye.xyz + dir * hit.t;
+                if (!meshed(at_hit - hit.face * 0.02)) { break; }
+                // 被真实地形接管后继续找后方尚未提交的区块，不能丢弃整条视线。
+                hit.found = false;
+            }
         }
         side = select(1, 0, tx.x < tx.y);
         t = exit + 0.02;

@@ -124,7 +124,7 @@ impl Renderer {
             grid.write_tracing(&s.queue, tracing, method.is_some());
         }
         for (name, effect) in &mut self.effects {
-            effect.prepare(&s.device, &s.queue, encoder, &inputs);
+            begin::submit(effect.as_mut(), voxels, s, encoder, &inputs);
             if let Some(t) = timer {
                 t.mark(encoder, name);
             }

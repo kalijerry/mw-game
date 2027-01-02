@@ -62,16 +62,18 @@ impl VoxelRenderer {
         self.prepare_times
     }
 
-    /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
-    /// 每次现建集合，供基准核对用；在 `draw` 之后、下一次增删区块之前调用。
-    pub fn all_drawn_or_culled(&self, targets: &[[i64; 3]], frustum: &Frustum) -> bool {
+    pub(crate) fn submitted_terrain(&self) -> impl Iterator<Item = [i64; 3]> + '_ {
         let keys = self.chunks.keys();
-        let drawn = self
-            .selection
+        self.selection
             .slots()
             .filter_map(|slot| keys.get(slot as usize).copied())
             .map(|key| self.origin.world_chunk(key))
-            .collect();
+    }
+
+    /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
+    /// 每次现建集合，供基准核对用；在 `draw` 之后、下一次增删区块之前调用。
+    pub fn all_drawn_or_culled(&self, targets: &[[i64; 3]], frustum: &Frustum) -> bool {
+        let drawn = self.submitted_terrain().collect();
         all_drawn_or_culled_in(&drawn, targets, frustum)
     }
 }

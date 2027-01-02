@@ -115,6 +115,9 @@ pub struct MirrorView {
 
 /// 附加通道的实现方。
 pub trait SceneEffect {
+    /// 本帧送入地形绘制的世界区块，已完成网格上传、视锥与批次限额筛选。
+    fn terrain_batch(&mut self, _frame: &FrameInputs, _chunks: &mut dyn Iterator<Item = [i64; 3]>) {
+    }
     /// 要不要读体素网格。没人要读时渲染器不建它。
     fn needs_grid(&self) -> bool {
         false
