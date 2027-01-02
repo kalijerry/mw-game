@@ -85,3 +85,51 @@ pub fn plane() -> Plan {
     p.put([0, 2, 0], CORE);
     p
 }
+
+/// 热气球：下部吊篮装燃烧器与驾驶座，四根木柱承托球形气囊。
+pub fn balloon() -> Plan {
+    let mut p = Plan::default();
+    let inside = |[x, y, z]: Cell| {
+        let q = [x as f32 / 4.2, (y - 9) as f32 / 4.6, z as f32 / 4.2];
+        q.iter().map(|v| v * v).sum::<f32>() < 1.0
+    };
+    let skin = |c: Cell| {
+        let beside = |i: usize, d: i32| {
+            let mut n = c;
+            n[i] += d;
+            n
+        };
+        inside(c) && (0..3).any(|i| !inside(beside(i, 1)) || !inside(beside(i, -1)))
+    };
+    // 吊篮底板与四面围栏。
+    p.fill([-1, 0, -1], [1, 0, 1], PLANK);
+    for x in [-1, 1] {
+        p.put([x, 1, -1], PLANK);
+        p.put([x, 1, 1], PLANK);
+    }
+    p.put([0, 1, -1], PLANK);
+    p.put([0, 1, 1], PLANK);
+    p.put([-1, 1, 0], PLANK);
+    p.put([1, 1, 0], PLANK);
+    p.put([0, 1, 0], CORE);
+    p.put([0, 2, 0], BURNER);
+    // 四根连接吊篮与气囊的立柱。
+    for x in [-1, 1] {
+        for z in [-1, 1] {
+            p.fill([x, 2, z], [x, 5, z], PLANK);
+        }
+    }
+    for x in -5..=5 {
+        for y in 4..=14 {
+            for z in -5..=5 {
+                let c = [x, y, z];
+                if skin(c) {
+                    p.put(c, CLOTH);
+                } else if inside(c) {
+                    p.0.remove(&c);
+                }
+            }
+        }
+    }
+    p
+}

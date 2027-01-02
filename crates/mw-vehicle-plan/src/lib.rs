@@ -21,7 +21,38 @@ use std::collections::BTreeMap;
 pub const CORE: &str = "base:vehicle_core";
 
 /// 全部图纸的编号。
-pub const PLANS: [&str; 6] = ["car", "truck", "digger", "boat", "airship", "plane"];
+pub const PLANS: [&str; 8] = [
+    "car",
+    "truck",
+    "digger",
+    "boat",
+    "submarine",
+    "balloon",
+    "airship",
+    "plane",
+];
+
+/// 载具大类，用于制造目录与 HUD 提示分组。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlanCategory {
+    /// 陆地轮式载具。
+    Land,
+    /// 水面与水下载具。
+    Water,
+    /// 浮空与固定翼航空器。
+    Air,
+}
+
+/// 按图纸编号返回所属大类。
+#[must_use]
+pub fn plan_category(id: &str) -> Option<PlanCategory> {
+    match id {
+        "car" | "truck" | "digger" => Some(PlanCategory::Land),
+        "boat" | "submarine" => Some(PlanCategory::Water),
+        "balloon" | "airship" | "plane" => Some(PlanCategory::Air),
+        _ => None,
+    }
+}
 
 /// “整车”物品键的开头，后面接图纸编号。
 const KIT: &str = "vehicle_kit_";
@@ -41,6 +72,8 @@ pub fn plan(id: &str) -> Option<Plan> {
         "truck" => land::truck(),
         "digger" => land::digger(),
         "boat" => water::boat(),
+        "submarine" => water::submarine(),
+        "balloon" => air::balloon(),
         "airship" => air::airship(),
         "plane" => air::plane(),
         _ => return None,
@@ -125,6 +158,9 @@ mod kit {
     pub const FIN: &str = "base:vehicle_fin";
     pub const BURNER: &str = "base:vehicle_burner";
     pub const GYRO: &str = "base:vehicle_gyro";
+    pub const HATCH: &str = "base:vehicle_hatch";
+    pub const BALLAST: &str = "base:vehicle_ballast";
+    pub const PUMP: &str = "base:vehicle_pump";
     pub use super::CORE;
 }
 

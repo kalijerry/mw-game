@@ -13,9 +13,13 @@ const WING: &str = "base:vehicle_wing";
 const FIN: &str = "base:vehicle_fin";
 const BURNER: &str = "base:vehicle_burner";
 const GYRO: &str = "base:vehicle_gyro";
+const HATCH: &str = "base:vehicle_hatch";
+const BALLAST: &str = "base:vehicle_ballast";
+const PUMP: &str = "base:vehicle_pump";
 
 const KNOWN_BLOCKS: &[&str] = &[
-    CORE, PLANK, IRON, GLASS, ENVELOPE, ENGINE, WHEEL, PROPELLER, WING, FIN, BURNER, GYRO,
+    CORE, PLANK, IRON, GLASS, ENVELOPE, ENGINE, WHEEL, PROPELLER, WING, FIN, BURNER, GYRO, HATCH,
+    BALLAST, PUMP,
 ];
 
 fn cell_map(p: &Plan) -> BTreeMap<Cell, &'static str> {

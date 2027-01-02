@@ -12,8 +12,13 @@ pub use crate::area_tool::is_area_builder;
 pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
+pub use crate::boss_cue::{build_boss_cue, BossCueView, BossMovePattern, BossTelegraphPhase};
 pub use crate::build_qol::{BuildAssist, GhostPreview, RangePreview};
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+pub use crate::collapse_fx::{
+    apply_water_current_drag, map_block_to_drop, CollapseDropEvent, CollapseDropItem,
+    CollapseLootLedger,
+};
 pub use crate::combat_hud::{CombatHudView, CombatVictorySummary, EliteTargetView, TrialHudPhase};
 pub use crate::combat_motion::{
     hurt_intensity, ActorHurtEvent, HURT_FADE_MS, HURT_HOLD_MS, HURT_TINT, HURT_TOTAL_MS,
@@ -24,6 +29,9 @@ pub use crate::debug_probe::{unpack_light, LightLevels};
 pub use crate::dimension_api::main_dimension_slug;
 pub use crate::dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
+};
+pub use crate::discovery_log::{
+    band_at_y, BandAtmosphere, BiomeBand, DiscoveryKind, DiscoveryLog, DiscoveryProgress,
 };
 pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
@@ -66,19 +74,27 @@ pub use crate::registry_setup::{
 };
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
+pub use crate::rope_use::{
+    build_rope_visual, RopeAction, RopeCue, RopeTarget, RopeTool, RopeVisual, ROPE_COOLDOWN_MS,
+    ROPE_ITEM, ROPE_MAX_RANGE, ROPE_MIN_LENGTH,
+};
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceHudView};
 pub use crate::spaces::{
-    vehicle_blueprints, ArmorFxCue, ArmorFxKind, BlueprintKind, BlueprintPartView, BlueprintView,
-    CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
-    FleetEntryView, Gauge, NavalFxCue, NavalFxKind, RemoteDecks, RingPlan, RingSpinMode,
-    SpaceBlockAction, SpaceBlockCue, Stance, VehicleCenterMarks,
+    vehicle_blueprints, vehicle_hud_feedback, ArmorFxCue, ArmorFxKind, BlueprintKind,
+    BlueprintPartView, BlueprintView, CenterKind, CenterPoint, Craft, CraftGuideKind, Dash,
+    DashAttitude, DashHint, DashTelemetry, DeckPose, FleetEntryView, Gauge, NavalFxCue,
+    NavalFxKind, RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
+    VehicleAlert, VehicleCenterMarks, VehicleHudFeedback, VehicleHudInput,
 };
 pub use crate::spectacle_view::JukeboxView;
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
+pub use crate::weather_storm::{
+    sample_lightning_at, LightningSample, LightningStrike, StormConfig,
+};
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_actions::base::recipe_memory;
 pub use mw_actions::chain::ChainRules;
