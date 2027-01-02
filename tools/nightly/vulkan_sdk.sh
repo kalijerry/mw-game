@@ -35,9 +35,13 @@ cp -r utility/include/vulkan/. "$dest/Include/vulkan/"
 cp vma/include/vk_mem_alloc.h "$dest/Include/vma/"
 cp -r reflect/spirv_reflect.c reflect/spirv_reflect.h reflect/include reflect/LICENSE "$dest/Source/SPIRV-Reflect/"
 
-cmake -S tools -B tools-build -A x64 -DSPIRV-Headers_SOURCE_DIR="$root/spirv" -DSPIRV_SKIP_TESTS=ON
+# 渲染库静态链接校验库和 C 运行时，这里须用同一种运行时编。
+cmake -S tools -B tools-build -A x64 -DSPIRV-Headers_SOURCE_DIR="$root/spirv" -DSPIRV_SKIP_TESTS=ON \
+    -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 cmake --build tools-build --config Release --target spirv-val --parallel 4
 cp "$(find tools-build -name spirv-val.exe -print -quit)" "$dest/Bin/"
+cp "$(find tools-build -name SPIRV-Tools.lib -print -quit)" "$dest/Lib/"
+cp -r tools/include/spirv-tools "$dest/Include/"
 
 # 着色器编译器用官方发布的压缩包，核对摘要。
 name=slang-2026.8.1-windows-x86_64.zip
