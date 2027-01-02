@@ -40,6 +40,8 @@ cargo build --release -p mw-mcp
 
 探针开启时，游戏一直在内存里保留最近几秒的时间线：主循环各段、游戏一步的各部分、运行内核的每个系统、每个区块后台任务。某一帧超过 50 毫秒时，把前后几秒存到探针目录（默认是系统临时目录下的 `mw-probe`）的 `trace` 子目录，名为 `hitch-序号.mwtrace`，只留最近 8 份。同一次连续卡顿 10 秒内只存一份。
 
+“上传”（`upload`）下分段记录：`upload.aux`（辅助数据）、`upload.extract`（取本帧变化）、`upload.catalog`（场景清单登记，内含 `upload.apply` 后端接收和 `upload.diag` 区块诊断）。`upload.snapshot` 只在后端拒收增量、整份重发时出现。本机后端的接收另分 `upload.chunks.check`、`upload.chunks.pack`、`upload.chunks.store`。录制里 `upload.batch` 和三个本机分段带本批区块数。
+
 主线程上 `main` 是整帧，长的话说明停在里面还没细分的地方。`outside` 是两帧之间，系统消息、拖动窗口、代理命令和存盘都在这里。`pace` 和 `away` 是主动等待，不算慢。
 
 **窗口提交线程实验（#6793）**　在 Windows 或 Linux 上使用默认图形后端，进入游戏并关闭插帧。默认由窗口线程提交和呈现。启动前设置环境变量 `MW_RENDER_THREAD=1` 可试用独立线程，删除变量或改为 `0` 后重启即可回退。线程创建失败、其他平台、离屏绘制、插帧和截图帧沿用原路径。
