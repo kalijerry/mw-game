@@ -131,9 +131,7 @@ impl Reply {
 type Handle = *mut c_void;
 type Call = unsafe extern "C" fn(u32, u32, Handle, *const c_void, u32, *mut Reply, u32) -> i32;
 
-#[path = "abi/library.rs"]
 mod library;
-#[path = "abi/lighting.rs"]
 mod lighting;
 use library::Library;
 

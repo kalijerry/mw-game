@@ -2,10 +2,12 @@
 #include "plans.hpp"
 #include <shobjidl.h>
 #include <shlobj.h>
-#include <wrl/client.h>
 
 namespace desktop::packs {
 namespace {
+struct Release {
+    void operator()(IUnknown* handle) const noexcept { handle->Release(); }
+};
 std::string owned(PWSTR raw) {
     std::unique_ptr<wchar_t,decltype(&CoTaskMemFree)> guard(raw,&CoTaskMemFree);
     return pathText(raw);
@@ -16,9 +18,10 @@ std::string choose(HWND window,const std::string& title) {
         ~Apartment() { if (SUCCEEDED(status)) CoUninitialize(); }
     } com;
     ensure(SUCCEEDED(com.status) || com.status==RPC_E_CHANGED_MODE,"Desktop picker unavailable");
-    Microsoft::WRL::ComPtr<IFileOpenDialog> dialog;
+    IFileOpenDialog* picker=nullptr;
     ensure(SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,
-            IID_PPV_ARGS(&dialog))),"Folder picker unavailable");
+            IID_PPV_ARGS(&picker))),"Folder picker unavailable");
+    std::unique_ptr<IFileOpenDialog,Release> dialog(picker);
     FILEOPENDIALOGOPTIONS options{};
     ensure(SUCCEEDED(dialog->GetOptions(&options)) &&
         SUCCEEDED(dialog->SetOptions(options|FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|
@@ -26,10 +29,11 @@ std::string choose(HWND window,const std::string& title) {
     dialog->SetTitle(utf8Path(title).c_str());
     auto result=dialog->Show(window);
     if (result==HRESULT_FROM_WIN32(ERROR_CANCELLED)) return {};
-    Microsoft::WRL::ComPtr<IShellItem> item;
+    IShellItem* selected=nullptr;
     PWSTR raw{};
-    ensure(SUCCEEDED(result) && SUCCEEDED(dialog->GetResult(&item)) &&
-        SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH,&raw)),"Cannot select folder");
+    ensure(SUCCEEDED(result) && SUCCEEDED(dialog->GetResult(&selected)), "Folder selection unavailable");
+    std::unique_ptr<IShellItem,Release> item(selected);
+    ensure(SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH,&raw)),"Cannot select folder");
     return owned(raw);
 }
 Json dispatch(const fs::path& root,const Json& q) {

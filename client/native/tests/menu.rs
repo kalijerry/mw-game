@@ -1,9 +1,7 @@
 //! Windows x64 光影菜单与真实渲染宿主走查。独立编译，不向游戏加入代为授权的入口。
 #![allow(dead_code)]
-#[path="../../desktop/src/render_host/native/abi.rs"]
 mod raw;
 mod menu_paint;
-#[path="../../desktop/src/render_host/native/lighting/mod.rs"]
 mod lighting;
 use mw_ui::{Button,DrawCmd,DrawList,Key,Settings,UiAction,UiEvent,menu::Menu,
     i18n::tr,shader_packs::{EditorUpdate,PackIntent,ConfigAction,GrantState}};

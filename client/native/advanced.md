@@ -1,6 +1,6 @@
 # 高级光影开发与走查
 
-对应 #7766。可选本机后端的开发构建，使用项目自有景观。未改默认后端、玩家设置、包授权或滚动版内容。源码中的参数、效果、限制和检查视图见[光影效果表](effects.md)。
+对应 #7766。可选本机后端的开发构建，使用项目自有景观。默认后端和滚动版内容保持原有选择。玩家操作见[光影包制作指南](author.md)。源码中的参数、效果、限制和检查视图见[光影效果表](effects.md)。
 
 ## 构建与启动
 
@@ -14,7 +14,7 @@ pwsh -NoProfile -File client/native/launch.ps1 -Pure -Quality 3 -Telemetry
 - `-Advanced` 编译轻量包和四张高级图，放在 `client/target/mw-native/lighting/release`。`-Pure` 指定这个目录。`-Base` 在所选构建里使用轻量图。原有无选项构建仍输出到 `base/release`。
 - 启用可选重建时，把本地开发包检出到 `client/target/mw-native/sdk`。锁定修订、运行库和许可摘要见 [reconstruction/build.py](reconstruction/build.py)。用下面的命令生成 `advanced/release`。它含前述八张图及八张带外部步骤的变体。启动脚本优先使用此目录。构建后保留 `native` 整个目录及其隐藏子目录，文件清单见 `build.json`。
 - `CARGO_TARGET_DIR` 可替换默认的 `client/target`。依赖就绪后可附加 `-SkipDeps`。`-RendererRoot` 支持锁定的独立原始库。已有子模块工作树保留原状。若本地仍在旧版，保存改动并确认子模块干净后，在游戏仓库根目录运行 `git submodule update --init -- client/native/renderer`。
-- 可选模块在这份开发构建中按命令行显式启用，仅支持构建目录中有固定摘要的内容。玩家导入、授权、撤销和发布审核不在这个入口实现。
+- 窗口模式在「设置 → 光影 → 光影包」管理导入、授权和撤销。启动参数只预选设置，含程序的功能需要玩家点击启用。离屏制作入口使用构建时固定摘要的模块。
 
 ```powershell
 pwsh -NoProfile -File client/native/build.ps1 -ReconstructionSdk client/target/mw-native/sdk
@@ -23,16 +23,16 @@ pwsh -NoProfile -File client/native/launch.ps1 -Quality 4 -SuperResolution -Fram
 
 | 参数 | 条件及结果 |
 | --- | --- |
-| `-Quality 0..5` | 默认 3。2 起申请 RayQuery。`-NoRayQuery` 跳过设备查询请求和加速结构。硬件不满足时使用光栅图。 |
-| `-Scale 50..100` | 内置着色分辨率百分比，保留输出分辨率。默认 100。自定义遮罩按原生分辨率渲染。 |
-| `-SuperResolution` | 无遮罩时以每轴约 2/3 的尺寸渲染，逐眼独立重建。覆盖 `-Scale`，跳过内置 TAA 和二次锐化。 |
+| `-Quality 0..5` | 土豆、低、中、高、超高、影视，默认高。影视最多三次间接散射。各档保留输出尺寸与超分比例。2 起申请 RayQuery。`-NoRayQuery` 跳过设备查询请求和加速结构。硬件不满足时使用光栅图。 |
+| `-Scale 50..100` | 离屏制作时使用的内置着色分辨率百分比，保留输出分辨率。默认 100。自定义遮罩按原生分辨率渲染。 |
+| `-SuperResolution`、`-SuperPercent 34..100` | 无遮罩时按输出尺寸每轴乘输入百分比后四舍五入，默认 67%，逐眼独立重建。覆盖 `-Scale`，跳过内置 TAA 和二次锐化。 |
 | `-FrameGeneration` | 需要单目实体窗口、同一适配器的 D3D12 共享能力和运行库支持，可独立启用。暂停、首帧、切镜头和无场景时只呈现真实帧。 |
 | `-Hdr` | 窗口优先请求线性扩展色域，表面不支持时回到 SDR。离屏可用浮点目标，普通 PNG 是显示用的转换结果。 |
 | `-Stereo`、`-Mask` | 普通屏幕左右并排，`-Size` 表示总尺寸。带孔遮罩停用外部超分和插帧。双目不依赖头显。 |
 | `-NoDenoise`、`-NoTaa` | 分别关光照滤波和内置时域抗锯齿。外部超分需要自己的抖动和历史。 |
 | `-Exposure 0.125..8`、`-Look`、`-ViewMode` | 按次设定曝光、效果强度与检查视图。单参数可写 `-Look shafts=1.1`，多个参数用逗号连接。 |
 
-实际路径从 `--status` 或逐帧明细中的 `query`、`sr`、`fg`、`fg_active`、`hdr` 和尺寸判断。模块缺失、校验失败或能力不足时，初始化按可用组合重试，最终可回到纯图。终端保留失败原因。兼容设备仍可单独用超分。驱动或进程在运行中崩溃时须重启，开发入口不管理玩家授权。
+实际路径从 `--status` 或逐帧明细中的 `query`、`sr`、`fg`、`fg_active`、`hdr` 和尺寸判断。模块缺失、校验失败或能力不足时，初始化按可用组合重试，最终可回到纯图。终端保留失败原因。兼容设备仍可单独用超分。驱动或进程在运行中崩溃时须重启，上次异常退出后窗口启动先回到轻量光影。
 
 ## 开发窗口与热重载
 
@@ -78,7 +78,7 @@ python -B client/native/gallery.py --out client/target/mw-native/album-01 --widt
 
 ## 遥测与调优
 
-`-Telemetry` 会打印本次目录。`host.csv` 记录宿主回执，`detail.jsonl` 按真实帧完成顺序记录高级图。在第二个终端选择对应文件。
+`-Telemetry` 会打印本次目录。`host.csv` 记录宿主回执，`detail.jsonl` 按真实帧完成顺序记录高级图。重建设备后续写到同目录下带序号的新文件。在第二个终端选择对应文件。
 
 ```powershell
 $work = "client/target/mw-native"
