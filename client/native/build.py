@@ -137,7 +137,7 @@ def compile_host(args, work, out):
     src = args.source
     if not args.skip_deps:
         run(sys.executable, "-B", "tools/fetch.py", "--renderer-control", cwd=src)
-    if args.nightly_client:
+    if args.nightly_out:
         import nightly
         nightly.verify_inputs(src)
     if args.sample:
@@ -149,7 +149,7 @@ def compile_host(args, work, out):
     assets += compile_pack(src, out, args.sample, args.advanced, args.sdk)
     if args.sample:
         assets.extend([out / "sample/pass.json", out / "sample/mw_sky_sample.dll"])
-    runtime = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"] if args.nightly_client else []
+    runtime = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"] if args.nightly_out else []
     run("cmake", "-S", src, *runtime, "-B", work, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
         "-DSTUDIO_RENDERER_ONLY=ON", "-DSTUDIO_RENDERER_CONTROL=ON",
         "-DSTUDIO_WORK=" + os.environ["FRAME_WORK"], "-DSTUDIO_RENDERER_PROJECT=" + str(HERE),
@@ -201,10 +201,11 @@ def verify(args, folder):
 
 def receipt(args, folder, assets):
     # 增量构建可能留下旧版本的着色器。只记录本次图实际引用的模块。
-    client = args.nightly_client or (folder / "mw-game.exe")
+    # 滚动版单独编组件，客户端摘要由打包时补记。
+    client = {} if args.nightly_out else {"mw-game.exe": digest(folder / "mw-game.exe")}
     status = ["git", "status", "--porcelain"]
-    if args.nightly_client:
-        status.append("--untracked-files=no")  # 发布任务会另存 bin 和符号目录。
+    if args.nightly_out:
+        status.append("--untracked-files=no")  # 发布任务会另存 bin 目录。
     record = {
         "host_abi": 1, "plan": 2, "sample": args.sample, "profile": args.profile,
         "renderer": output("git", "rev-parse", "HEAD", cwd=args.source),
@@ -213,13 +214,13 @@ def receipt(args, folder, assets):
         "dependencies": digest(args.source / "dependencies.json"),
         "authoring": digest(args.source / "authoring/package-lock.json"),
         "cargo": hashlib.sha256((GAME / "Cargo.lock").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-        if args.nightly_client else digest(GAME / "Cargo.lock"),
+        if args.nightly_out else digest(GAME / "Cargo.lock"),
         "msvc": os.environ["VCToolsVersion"],
         "rustc": output("rustc", "-V"), "node": output("node", "-v"), "python": sys.version.split()[0],
         "cmake": output("cmake", "--version").splitlines()[0], "ninja": output("ninja", "--version"),
         "slang": output("slangc", "-version").splitlines()[0],
         "vulkan_sdk": Path(os.environ["VULKAN_SDK"]).name,
-        "sha256": {"mw-game.exe": digest(client),
+        "sha256": {**client,
                    **{f.relative_to(folder).as_posix(): digest(f) for f in assets}},
     }
     if args.advanced:
@@ -233,7 +234,7 @@ def receipt(args, folder, assets):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
-    parser.add_argument("--nightly-client", type=Path)
+    parser.add_argument("--nightly-out", type=Path)
     parser.add_argument("--profile", choices=["release", "debug"], default="release")
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--sdk", type=Path)
@@ -250,11 +251,11 @@ def main():
     if args.skip_deps:
         os.environ["STUDIO_AUTHORING_OFFLINE"] = "1"
         os.environ["CARGO_NET_OFFLINE"] = "true"
-    if args.nightly_client:
+    if args.nightly_out:
         if args.advanced or args.sample or args.verify or args.profile != "release" or os.environ.get("MW_WIN_CROSS") == "1":
             parser.error("滚动版要求原生 Release 基础包")
         import nightly
-        return nightly.produce(args, TARGET, compile_host, receipt)
+        return nightly.produce(args, compile_host, receipt)
     if args.advanced and args.sample:
         parser.error("高级包与调色样例使用独立目录")
     kind = "advanced" if args.sdk else "lighting" if args.advanced else "sample" if args.sample else "base"

@@ -1,6 +1,6 @@
 name: 滚动测试版
 # 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
-# 各平台的客户端、服务端、调试器分开同时编译，外部依赖的编译结果跨运行缓存，再按平台打包。
+# 各平台的客户端、服务端、调试器和 Windows 渲染库分开同时编译，外部依赖的编译结果跨运行缓存，再按平台打包。
 # 产物先传草稿，Windows、Linux 包和百科都成功才替换公开的 nightly，macOS 包由 nightly-macos.yml 事后补传。
 # 行号符号另存到 symbols 发布页（玩家的包不变大）。
 # 两轮可以同时跑：只有发布一步排队，旧提交不会盖掉新提交。
@@ -18,8 +18,7 @@ on:
         description: Windows 版改在 Linux 上交叉编译（更快，帧数未经真机证明）
         type: boolean
         default: false
-permissions:
-  contents: read
+permissions: { contents: read }
 env:
   STAGING_TAG: nightly-staging-${{ github.run_id }}
 
@@ -32,9 +31,7 @@ jobs:
       publish: ${{ steps.check.outputs.publish }}
       stamp: ${{ steps.check.outputs.stamp }}
       day: ${{ steps.check.outputs.day }}
-    permissions:
-      contents: write
-      actions: read
+    permissions: { contents: write, actions: read }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -139,8 +136,22 @@ jobs:
           cross: ${{ matrix.cross || 'no' }}
           token: ${{ github.token }}
 
+  renderer:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    name: 编译 windows-x64-renderer
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env: { MW_BUILD: "${{ needs.prepare.outputs.stamp }}", MW_RUN_ID: "${{ github.run_id }}" }
+    steps:
+      # 交叉编译不带渲染库，两步都跳过，打包照常。
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: ${{ !inputs.windows_cross }}
+        with: { persist-credentials: false }
+      - { uses: ./tools/nightly/renderer, if: "${{ !inputs.windows_cross }}", with: { token: "${{ github.token }}" } }
+
   package:
-    needs: [prepare, linux-client, build]
+    needs: [prepare, linux-client, build, renderer]
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -150,17 +161,13 @@ jobs:
           - { os: ubuntu-24.04, name: mw-nightly-linux-x64, bins: linux-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    permissions:
-      contents: write
-      actions: read
+    permissions: { contents: write, actions: read }
     env:
       GH_TOKEN: ${{ github.token }}
       MW_BUILD: ${{ needs.prepare.outputs.stamp }}
       MW_RUN_ID: ${{ github.run_id }}
       BINS: bin-${{ matrix.bins }}-*
-    defaults:
-      run:
-        shell: bash
+    defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with: { persist-credentials: false }
@@ -176,7 +183,7 @@ jobs:
             bash tools/verify_server.sh "$SRV"
           fi
           if [ "$RUNNER_OS" = Windows ] && [ "${{ inputs.windows_cross }}" != true ]; then
-            export MW_NATIVE_BUNDLE="$(dirname "$EXE")/mw-native.zip" PYTHONUTF8=1
+            export MW_NATIVE_BUNDLE="$RUNNER_TEMP/parts/bin-windows-x64-renderer/mw-native.zip" PYTHONUTF8=1
           fi
           MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "${{ matrix.name }}" tools/nightly/README-测试版.txt \
             "build $MW_BUILD commit $GITHUB_SHA"
@@ -204,9 +211,7 @@ jobs:
     concurrency:
       group: nightly-publish
       cancel-in-progress: false
-    permissions:
-      contents: write
-      actions: read
+    permissions: { contents: write, actions: read }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -259,9 +264,7 @@ jobs:
     name: 汇总试玩自查
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: write
-      actions: read
+    permissions: { contents: write, actions: read }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with: { persist-credentials: false }

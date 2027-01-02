@@ -80,18 +80,14 @@ def inspect_host(dll):
             "滚动版渲染库仍依赖外置编译器运行库")
 
 
-def produce(args, target, compile_host, receipt):
-    """直接配对本次带录制功能和符号的客户端，不再次调用 Cargo 重编。"""
+def produce(args, compile_host, receipt):
+    """只编渲染组件，可与客户端同时进行。客户端摘要在打包时装入这一步补记。"""
     expected = identity()
-    exe = args.nightly_client.resolve(strict=True)
-    require(exe.name == data.EXE and args.source == (HERE / "renderer").resolve(), "需要本次客户端及固定子模块")
-    archive = exe.with_name(ARCHIVE)
+    require(args.source == (HERE / "renderer").resolve(), "需要固定子模块")
+    out_dir = args.nightly_out.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    archive = out_dir / ARCHIVE
     require(not archive.exists(), "请使用空的中间产物目录")
-    client = exe.read_bytes()
-    data.pe64(client, dll=False)
-    require(expected["stamp"].encode("ascii") in client, "客户端未嵌入本次构建标记")
-    require(data.digest(client) == data.digest((target / "release" / data.EXE).read_bytes()),
-            "传入的客户端与本次编译产物不一致")
     with tempfile.TemporaryDirectory(prefix="mw-native-") as t:
         folder = Path(t) / "dist"
         out = folder / "native"
@@ -107,11 +103,11 @@ def produce(args, target, compile_host, receipt):
         manifest["sha256"].update({k: data.digest(v) for k, v in legal.items()})
         payload[data.BUILD] = (json.dumps(manifest, indent=2) + "\n").encode()
         require(expected == identity(), "编译期间检出发生变化")
-        data.validate(payload, client, expected, legal)
+        data.validate(payload, None, expected, legal)
         with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:
             for name, raw in sorted(payload.items()):
                 z.writestr(name, raw)
-    data.validate(data.read_archive(archive), exe.read_bytes(), expected, legal)
+    data.validate(data.read_archive(archive), None, expected, legal)
     print("滚动版组件", archive, data.digest(archive.read_bytes()))
 
 
@@ -131,7 +127,9 @@ def install(bundle, folder):
         require(not os.path.lexists(folder / name), f"成品内已存在 {name}")
     require(not (folder / "licenses").is_symlink(), "许可目录不能是链接")
     payload = data.read_archive(bundle)
-    check_installed((folder / data.EXE).read_bytes(), (folder / data.INDEX).read_bytes(),
+    client = (folder / data.EXE).read_bytes()
+    data.bind(payload, client, identity(), notices())
+    check_installed(client, (folder / data.INDEX).read_bytes(),
                     (folder / "BUILD.txt").read_bytes(), payload)
     for name, raw in payload.items():
         path = folder / name

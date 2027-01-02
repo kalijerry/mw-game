@@ -78,37 +78,6 @@ runs:
           "$RUSTC_WRAPPER" --show-stats || true
           "$RUSTC_WRAPPER" --stop-server || true
         fi
-    # 可选渲染库（client/native/nightly.md）：只随原生 Windows x64 客户端。任一步失败即停止本次打包。
-    - name: 取回渲染库编译工具
-      if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes'
-      id: vulkan
-      uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-      with:
-        path: .vulkan-sdk
-        key: vulkan-sdk-${{ hashFiles('tools/nightly/vulkan_sdk.sh') }}
-    - name: 备齐渲染库编译工具
-      if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes' && steps.vulkan.outputs.cache-hit != 'true'
-      env:
-        GH_TOKEN: ${{ inputs.token }}
-      shell: bash
-      run: bash tools/nightly/vulkan_sdk.sh .vulkan-sdk/1.4.350.0
-    - name: 存下渲染库编译工具
-      if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes' && steps.vulkan.outputs.cache-hit != 'true'
-      uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-      with:
-        path: .vulkan-sdk
-        key: ${{ steps.vulkan.outputs.cache-primary-key }}
-    - name: 编译可选渲染库
-      if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes'
-      # 运行器控制台默认编码写不出脚本里的中文。
-      env: { PYTHONUTF8: '1' }
-      shell: pwsh
-      run: |
-        $ErrorActionPreference = 'Stop'
-        $PSNativeCommandUseErrorActionPreference = $true
-        $env:VULKAN_SDK = (Resolve-Path ./.vulkan-sdk/1.4.350.0).Path
-        git submodule update --init -- client/native/renderer
-        pwsh -NoProfile -File ./client/native/build.ps1 -NightlyClient ./bin/mw-game.exe -Jobs 4
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
         name: bin-${{ inputs.id }}
