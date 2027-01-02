@@ -68,20 +68,24 @@ class RollingTest(unittest.TestCase):
         (self.dest / "BUILD.txt").write_text("build 20270102-aaaaaaaa commit " + "a" * 64 +
                                             "\nother sdk=1 sha256=" + "b" * 64 + "\n")
 
-    def refresh(self):
+    def refresh(self, client=True):
         table = {key: data.digest(value) for key, value in self.files.items() if key != data.BUILD}
-        table[data.EXE] = data.digest(self.client)
+        if client:
+            table[data.EXE] = data.digest(self.client)
         self.files[data.BUILD] = json.dumps({**self.identity, "sha256": table}).encode()
 
     def validate(self):
         return data.validate(self.files, self.client, self.identity, self.notices)
 
     def test_install_and_verify_real_directory_layout(self):
+        self.refresh(client=False)
         archive(self.component, self.files)
         with patch.object(nightly, "identity", return_value=self.identity):
             nightly.install(self.component, self.dest)
             self.assertEqual((self.dest / self.path).read_bytes(), self.shader)
             self.assertFalse((self.dest / "native/sample").exists())
+            receipt = data.read_json((self.dest / data.BUILD).read_bytes())
+            self.assertEqual(receipt["sha256"][data.EXE], data.digest(self.client))
             with self.assertRaises(ValueError):
                 nightly.install(self.component, self.dest)
             result = self.folder / "client.zip"
@@ -100,6 +104,12 @@ class RollingTest(unittest.TestCase):
                 nightly.check_archive(result)
 
     def test_wrong_run_client_or_license_before_install_writes_nothing(self):
+        archive(self.component, self.files)
+        with patch.object(nightly, "identity", return_value=self.identity):
+            with self.assertRaisesRegex(ValueError, "摘要不符"):
+                nightly.install(self.component, self.dest)
+        self.refresh(client=False)
+        self.component.unlink()
         archive(self.component, self.files)
         with patch.object(nightly, "identity", return_value=self.identity):
             for name in (data.EXE, "BUILD.txt", data.INDEX):

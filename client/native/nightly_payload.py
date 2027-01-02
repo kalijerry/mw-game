@@ -91,20 +91,32 @@ def expected_files(payload):
 
 
 def validate(payload, client, identity, notices):
-    """实际清单必须恰好匹配四份基础图的闭包，不能仅信任归档自报的文件表。"""
+    """实际清单必须恰好匹配四份基础图的闭包，不能仅信任归档自报的文件表。
+
+    client 为 None 时核对尚未配对客户端的中间组件，回执里不能有客户端摘要。
+    """
     require(BUILD in payload, "缺少构建回执")
     receipt = read_json(payload[BUILD])
     for field, value in identity.items():
         require(receipt.get(field) == value, f"构建信息不符 {field}")
-    pe64(client, dll=False)
-    require(identity["stamp"].encode("ascii") in client, "客户端未嵌入本次构建标记")
+    if client is not None:
+        pe64(client, dll=False)
+        require(identity["stamp"].encode("ascii") in client, "客户端未嵌入本次构建标记")
     expected = expected_files(payload)
     require(set(payload) == expected | {BUILD}, "组件含多余文件")
     table = {name: digest(payload[name]) for name in expected}
-    table[EXE] = digest(client)
+    if client is not None:
+        table[EXE] = digest(client)
     require(table == receipt.get("sha256"), "组件或客户端摘要不符")
     require(all(payload.get(path) == data for path, data in notices.items()), "授权或署名不符")
     return receipt
+
+
+def bind(payload, client, identity, notices):
+    """核对中间组件后，把本次客户端的摘要记进回执。"""
+    receipt = validate(payload, None, identity, notices)
+    receipt["sha256"][EXE] = digest(client)
+    payload[BUILD] = (json.dumps(receipt, indent=2) + "\n").encode()
 
 
 def read_archive(path, *, final=False):
