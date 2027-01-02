@@ -14,9 +14,10 @@ mod event;
 const MAX_SEED_CHARS: usize = 64;
 
 impl super::Title {
-    /// 新建页只展示宿主提供的包。每次打开时重新选中全部可用包。
+    /// 新建页只展示宿主提供的包。每次打开时重新选中默认可用包，海战包保持按需启用。
     pub fn with_available_packs(mut self, mut available: PackSelection) -> Self {
         available.vault &= available.factory;
+        available.naval &= available.factory;
         self.create.available = available;
         self.create.reset();
         self
@@ -77,16 +78,14 @@ impl CreatePage {
     pub(super) fn reset(&mut self) {
         self.buf.clear();
         self.profile = WorldProfileKind::Stable;
-        self.creative = false;
-        self.flat = false;
+        (self.creative, self.flat) = (false, false);
         self.edition = EditionChoice::Full;
-        self.gamerules = super::GameruleSelection::default();
+        self.gamerules = Default::default();
         self.rules_modal.reset();
-        self.world_options = super::WorldOptionsSelection::default();
+        self.world_options = Default::default();
         self.options_modal.reset();
-        self.packs = self.available;
-        self.focus = None;
-        self.scroll_px = 0.0;
+        (self.packs, self.focus, self.scroll_px) = (self.available, None, 0.0);
+        self.packs.naval = false;
     }
 
     pub(super) fn panel_rect(&self) -> Rect {

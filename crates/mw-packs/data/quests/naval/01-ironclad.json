@@ -1,0 +1,143 @@
+{
+  "chapters": [
+    {
+      "id": "naval:ironclad",
+      "title": {
+        "zh": "铁甲海战",
+        "en": "Ironclad Naval"
+      },
+      "group": {
+        "zh": "海战",
+        "en": "Naval"
+      },
+      "icon": "gun_ring_heavy",
+      "order": 26
+    }
+  ],
+  "quests": [
+    {
+      "id": "naval:keel",
+      "chapter": "naval:ironclad",
+      "title": {
+        "zh": "铺设铁甲龙骨",
+        "en": "Lay ironclad keel"
+      },
+      "desc": {
+        "zh": "在开阔水面用铆接铁船板围出浮力船体，并装上载具核心准备出海。",
+        "en": "Build a buoyant hull in open water with riveted iron plates and mount a vehicle core."
+      },
+      "pos": [0, 0],
+      "tasks": [
+        {"type": "place", "block": "iron_hull_riveted", "count": 12},
+        {"type": "have", "item": "vehicle_core", "count": 1}
+      ],
+      "rewards": [
+        {"type": "item", "item": "iron_hull_riveted", "count": 12}
+      ]
+    },
+    {
+      "id": "naval:armament",
+      "chapter": "naval:ironclad",
+      "title": {
+        "zh": "安装轻型主炮",
+        "en": "Mount light cannon"
+      },
+      "desc": {
+        "zh": "将轻炮座圈、装填位与炮管连成炮位，准备好首轮出海交战的火力。",
+        "en": "Connect a light gun ring, loader, and barrels to arm your vessel for combat."
+      },
+      "pos": [1, 0],
+      "requires": ["naval:keel"],
+      "tasks": [
+        {"type": "place", "block": "gun_ring_light", "count": 1},
+        {"type": "place", "block": "gun_barrel", "count": 2},
+        {"type": "place", "block": "gun_loader", "count": 1}
+      ],
+      "rewards": [
+        {"type": "item", "item": "shell_light_ap", "count": 16}
+      ]
+    },
+    {
+      "id": "naval:repair_kit",
+      "chapter": "naval:ironclad",
+      "title": {
+        "zh": "备齐堵漏工具",
+        "en": "Prepare repair tools"
+      },
+      "desc": {
+        "zh": "中弹进水时用整形锤敲平凹痕，再用补焊枪封住裂缝保住浮力。",
+        "en": "Carry a hull hammer to flatten dents and a welding torch to seal cracks after hits."
+      },
+      "pos": [1, 1],
+      "requires": ["naval:keel"],
+      "tasks": [
+        {"type": "have", "item": "hull_hammer", "count": 1},
+        {"type": "have", "item": "welding_torch", "count": 1}
+      ],
+      "rewards": [
+        {"type": "item", "item": "iron_hull_welded", "count": 8}
+      ]
+    },
+    {
+      "id": "naval:first_sink",
+      "chapter": "naval:ironclad",
+      "title": {
+        "zh": "击沉并打捞敌舰",
+        "en": "Sink and salvage"
+      },
+      "desc": {
+        "zh": "驶离出生点安全区寻找敌舰，将其击沉并打捞浮出的残骸物资。",
+        "en": "Sail past the safe zone, sink an enemy ship, and recover the salvage cargo."
+      },
+      "pos": [2, 0],
+      "requires": ["naval:armament"],
+      "tasks": [
+        {"type": "signal", "key": "naval:salvage", "count": 1}
+      ],
+      "rewards": [
+        {"type": "item", "item": "shell_light_he", "count": 16}
+      ]
+    },
+    {
+      "id": "naval:steel_refit",
+      "chapter": "naval:ironclad",
+      "title": {
+        "zh": "换装铆接钢板",
+        "en": "Refit steel armor"
+      },
+      "desc": {
+        "zh": "利用残骸回收的钢材与部件制造或打捞铆接钢船板，强化水线防护。",
+        "en": "Use recovered salvage steel to craft or collect riveted steel plates for stronger armor."
+      },
+      "pos": [3, 0],
+      "requires": ["naval:first_sink"],
+      "tasks": [
+        {"type": "have", "item": "steel_hull_riveted", "count": 12}
+      ],
+      "rewards": [
+        {"type": "item", "item": "gun_barrel", "count": 2}
+      ]
+    },
+    {
+      "id": "naval:heavy_gun",
+      "chapter": "naval:ironclad",
+      "title": {
+        "zh": "升级重炮与焊甲",
+        "en": "Heavy gun and steel"
+      },
+      "desc": {
+        "zh": "用打捞到的舰钢和炮闩换装重炮座圈与焊接钢船板，迎接更强的远海敌舰。",
+        "en": "Upgrade to a heavy gun ring and welded steel plates to challenge deeper-water raiders."
+      },
+      "pos": [4, 0],
+      "requires": ["naval:steel_refit"],
+      "tasks": [
+        {"type": "have", "item": "gun_ring_heavy", "count": 1},
+        {"type": "have", "item": "steel_hull_welded", "count": 12}
+      ],
+      "rewards": [
+        {"type": "item", "item": "shell_heavy_ap", "count": 12}
+      ]
+    }
+  ]
+}

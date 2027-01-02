@@ -28,6 +28,8 @@ pub struct PackConfig {
     pub enable_survey: bool,
     /// 是否在清单里带上门网络包（经 `mw-packs::gates` 接入，开关用于与服务端清单一致）。
     pub enable_gates: bool,
+    /// 是否启用铁甲蒸汽海战可选玩法包（默认关闭，建世界时按需打开）。
+    pub enable_naval: bool,
     /// 本局是完整版还是轻量版；联机局取自服务端下发的清单。
     pub edition: mw_packs::Edition,
     /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
@@ -49,6 +51,7 @@ impl Default for PackConfig {
             enable_diet: true,
             enable_survey: true,
             enable_gates: true,
+            enable_naval: false,
             edition: Default::default(),
             packs: Vec::new(),
         }

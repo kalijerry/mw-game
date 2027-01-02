@@ -13,6 +13,8 @@ const DEFAULT_BACKUP_MINUTES: u32 = 30;
 const TEMPLATE: &str = "# 服务器设置。改完关掉窗口重新启动。以 # 开头的行不生效。
 # 第一次建世界时用的版本：full 完整版，light 轻量版。世界建好后改这里不起作用
 edition = full
+# 仅首次建档读取：是否启用铁甲蒸汽海战可选玩法包（on 启用，off 关闭）
+naval = off
 # 仅首次建档读取。留空使用默认地形，山海大陆填 ranges:presets/grand
 landscape =
 # 监听地址和端口
@@ -37,6 +39,7 @@ map_item =
 #[derive(Debug, Default, PartialEq)]
 struct Settings {
     edition: Edition,
+    naval: bool,
     landscape: Option<String>,
     listen: Option<String>,
     invite: Option<String>,
@@ -66,6 +69,8 @@ fn parse(text: &str) -> Result<Settings> {
                     format!("{SETTINGS} 第 {} 行只能填 full 或 light", number + 1)
                 })?;
             }
+            "naval" if matches!(value, "on" | "off") => settings.naval = value == "on",
+            "naval" => bail!("{SETTINGS} 第 {} 行只能填 on 或 off", number + 1),
             "landscape" if value.is_empty() => {}
             "landscape" if value.contains(":presets/") => {
                 settings.landscape = Some(value.into());
@@ -117,10 +122,13 @@ fn prepare(dir: &Path) -> Result<Vec<String>> {
             .fill(&mut seed)
             .map_err(|_| anyhow::anyhow!("取随机种子失败"))?;
         println!("第一次启动，正在建新世界……");
-        let mut spec = NewWorldSpec {
-            edition: settings.edition,
-            ..NewWorldSpec::new(i64::from_le_bytes(seed))
+        let base_seed = i64::from_le_bytes(seed);
+        let mut spec = if settings.naval {
+            NewWorldSpec::naval(base_seed)
+        } else {
+            NewWorldSpec::new(base_seed)
         };
+        spec.edition = settings.edition;
         if let Some(id) = settings.landscape {
             spec.preset = id;
         }
@@ -207,6 +215,9 @@ mod tests {
         assert_eq!(parse(TEMPLATE).unwrap().edition, Edition::Full);
         assert_eq!(parse("edition = light").unwrap().edition, Edition::Light);
         assert!(parse("edition = heavy").is_err());
+        assert!(!parse(TEMPLATE).unwrap().naval);
+        assert!(parse("naval = on").unwrap().naval);
+        assert!(parse("naval = maybe").is_err());
         assert!(parse(TEMPLATE).unwrap().landscape.is_none());
         let choice = parse("landscape = ranges:presets/grand").unwrap();
         assert_eq!(choice.landscape.as_deref(), Some("ranges:presets/grand"));

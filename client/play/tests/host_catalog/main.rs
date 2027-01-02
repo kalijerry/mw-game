@@ -71,9 +71,10 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
     feature = "vault",
     feature = "farm",
     feature = "husbandry",
-    feature = "combat"
+    feature = "combat",
+    feature = "naval"
 ))]
-const ALL: [&str; 20] = [
+const ALL: [&str; 21] = [
     "blocks",
     "claims",
     "combat",
@@ -88,6 +89,7 @@ const ALL: [&str; 20] = [
     "logistics",
     "machine",
     "magic",
+    "naval",
     "power",
     "research",
     "structure",
@@ -101,7 +103,8 @@ const ALL: [&str; 20] = [
     feature = "vault",
     feature = "farm",
     feature = "husbandry",
-    feature = "combat"
+    feature = "combat",
+    feature = "naval"
 ))]
 fn ids(plan: &mw_runtime::PackPlan) -> Vec<&str> {
     let mut all: Vec<_> = plan.ordered.iter().map(|p| p.id).collect();
@@ -116,7 +119,8 @@ fn ids(plan: &mw_runtime::PackPlan) -> Vec<&str> {
     feature = "vault",
     feature = "farm",
     feature = "husbandry",
-    feature = "combat"
+    feature = "combat",
+    feature = "naval"
 ))]
 #[test]
 fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
@@ -143,6 +147,13 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
             mw_play::HUSBANDRY_MANIFEST.domains
         );
     }
+    #[cfg(feature = "naval")]
+    {
+        assert_eq!(
+            plan.get("naval").unwrap().domains,
+            mw_packs::naval::MANIFEST.domains
+        );
+    }
 }
 
 #[cfg(all(
@@ -150,7 +161,8 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     feature = "vault",
     feature = "farm",
     feature = "husbandry",
-    feature = "combat"
+    feature = "combat",
+    feature = "naval"
 ))]
 #[test]
 fn profile_groups_factory_but_requirements_keep_all_manifests() {
@@ -170,6 +182,7 @@ fn profile_groups_factory_but_requirements_keep_all_manifests() {
             "farm",
             "gates",
             "husbandry",
+            "naval",
             "research",
             "survey",
             "vault",

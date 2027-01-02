@@ -112,6 +112,9 @@ WIRING = {
     "mw-mod-magic": ("crates/mw-mod-magic", {
         "mw-gear", "mw-magic", "mw-rites", "mw-runtime",
     }),
+    "mw-mod-naval": ("crates/mw-mod-naval", {
+        "mw-runtime",
+    }),
     "mw-mod-plant": ("crates/mw-mod-plant", {
         "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-plant-parts", "mw-power", "mw-process-window", "mw-runtime", "mw-world", "mw-yield",
     }),

@@ -994,6 +994,7 @@ ui.title.pack_vault = 库网
 ui.title.pack_farm = 农耕
 ui.title.pack_husbandry = 畜牧
 ui.title.pack_combat = 战斗
+ui.title.pack_naval = 铁甲海战
 ui.title.pack_on = 启用
 ui.title.pack_off = 关闭
 

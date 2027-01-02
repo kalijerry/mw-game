@@ -99,6 +99,7 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
                 farm: true,
                 husbandry: true,
                 combat: true,
+                naval: false,
             },
             edition: EditionChoice::Full,
             gamerules: Default::default(),

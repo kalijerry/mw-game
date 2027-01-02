@@ -9,7 +9,7 @@ fn registry(with_blocks: bool) -> Registry {
     let manifests: Vec<_> = reg
         .manifests()
         .into_iter()
-        .filter(|m| with_blocks || m.id != "blocks")
+        .filter(|m| with_blocks || !matches!(m.id, "blocks" | "naval"))
         .collect();
     let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &manifests).unwrap();
     let mut out = Registry::new();

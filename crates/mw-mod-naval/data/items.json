@@ -1,0 +1,10 @@
+{
+  "items": [
+    {"key": "salvage_steel", "name": "打捞舰钢", "category": "material", "max_stack": 64, "color": 7175556},
+    {"key": "salvage_breech", "name": "舰炮炮闩", "category": "material", "max_stack": 16, "color": 8548962}
+  ],
+  "sources": {
+    "salvage_steel": "击沉敌舰残骸打捞",
+    "salvage_breech": "击沉敌舰残骸打捞"
+  }
+}

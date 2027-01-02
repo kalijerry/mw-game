@@ -1,0 +1,39 @@
+{
+  "replace": [
+    {
+      "id": "steel_hull_riveted",
+      "station": "workbench",
+      "shape": ["CSC", "ISI"],
+      "key": {"S": "salvage_steel", "I": "iron_ingot", "C": "coal"},
+      "output": {"item": "steel_hull_riveted", "count": 4}
+    },
+    {
+      "id": "steel_hull_welded",
+      "station": "workbench",
+      "shape": ["SCS", "SRS"],
+      "key": {"S": "salvage_steel", "R": "steel_hull_riveted", "C": "coal"},
+      "output": {"item": "steel_hull_welded", "count": 4}
+    },
+    {
+      "id": "gun_ring_heavy",
+      "station": "workbench",
+      "shape": ["SBS", "SRS", "SSS"],
+      "key": {"S": "salvage_steel", "B": "salvage_breech", "R": "gun_ring_light"},
+      "output": {"item": "gun_ring_heavy", "count": 1}
+    },
+    {
+      "id": "shell_heavy_ap",
+      "station": "workbench",
+      "shape": ["SIS", "ICI", "CCC"],
+      "key": {"S": "salvage_steel", "I": "iron_ingot", "C": "charcoal"},
+      "output": {"item": "shell_heavy_ap", "count": 4}
+    },
+    {
+      "id": "shell_heavy_he",
+      "station": "workbench",
+      "shape": ["SCS", "CCC", "SCS"],
+      "key": {"S": "salvage_steel", "C": "charcoal"},
+      "output": {"item": "shell_heavy_he", "count": 4}
+    }
+  ]
+}

@@ -159,6 +159,12 @@ pub fn builtin() -> PackRegistry {
         manifest: mw_mod_blocks::MANIFEST,
         content: &crate::blocks::Blocks,
     });
+    // 可选海战包追加在末尾且不带默认物品/方块声明，不扰动任何既有编号。
+    #[cfg(feature = "naval")]
+    entries.push(PackEntry {
+        manifest: mw_mod_naval::MANIFEST,
+        content: &NoContent,
+    });
     PackRegistry::new(entries)
 }
 

@@ -4,6 +4,7 @@ mod world_keys;
 pub use world_keys::{DIMENSIONS, MOBS};
 
 const SIGNALS: &[&str] = &[
+    "naval:salvage",
     "vault:order_done",
     "park:high_steam",
     "park:steam",

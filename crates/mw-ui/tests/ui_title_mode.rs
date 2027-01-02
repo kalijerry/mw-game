@@ -150,6 +150,7 @@ fn edition_defaults_to_full_and_light_keeps_the_factory() {
         farm: true,
         husbandry: true,
         combat: true,
+        naval: false,
     };
     let mut title = Title::new((640., 480.), Settings::default(), false).with_available_packs(all);
     title.event(&UiEvent::Key(Key::Enter));
@@ -180,4 +181,28 @@ fn edition_defaults_to_full_and_light_keeps_the_factory() {
         made(press(&mut title, Key::Enter)),
         (EditionChoice::Full, false)
     );
+}
+
+#[test]
+fn naval_pack_starts_off_and_toggles_on_with_factory() {
+    let mut title =
+        Title::new(SIZE, Settings::default(), false).with_available_packs(PackSelection {
+            naval: true,
+            ..PackSelection::default()
+        });
+    title.event(&UiEvent::Key(Key::Enter));
+    assert!(matches!(
+        &click(&mut title, "创建世界")[..],
+        [TitleAction::CreateWorld { packs, .. }] if !packs.naval
+    ));
+    assert!(click(&mut title, "铁甲海战: 关闭").is_empty());
+    assert!(matches!(
+        &click(&mut title, "创建世界")[..],
+        [TitleAction::CreateWorld { packs, .. }] if packs.naval && packs.factory
+    ));
+    assert!(click(&mut title, "工厂: 启用").is_empty());
+    assert!(matches!(
+        &click(&mut title, "创建世界")[..],
+        [TitleAction::CreateWorld { packs, .. }] if !packs.naval && !packs.factory
+    ));
 }

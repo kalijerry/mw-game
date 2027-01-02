@@ -58,6 +58,10 @@ pub(super) const FISHING: u64 = u64::MAX - 24;
 pub(super) const COPPER_GOLEM: u64 = u64::MAX - 25;
 /// 击沉敌舰的打捞物料落地。
 pub(super) const NAVAL_SALVAGE: u64 = u64::MAX - 26;
+/// 海战玩法包自身域（开局箱完成标记与沉舰计数）。
+pub(super) const NAVAL_PACK: u64 = u64::MAX - 27;
+/// 海战玩法包开局船厂补给箱的地形放置。
+pub(super) const NAVAL_STARTER_TERRAIN: u64 = u64::MAX - 28;
 
 #[cfg(test)]
 mod tests {
@@ -91,6 +95,8 @@ mod tests {
             super::ECOLOGY,
             super::COPPER_GOLEM,
             super::NAVAL_SALVAGE,
+            super::NAVAL_PACK,
+            super::NAVAL_STARTER_TERRAIN,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

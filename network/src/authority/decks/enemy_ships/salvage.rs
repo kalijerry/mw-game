@@ -63,10 +63,16 @@ impl Wreck {
     }
 
     fn payload(self, st: &AuthorityState) -> Option<Vec<u8>> {
-        let cargo = CARGO[usize::from(self.tier).min(CARGO.len() - 1)];
+        let naval = crate::authority::pack_wire::naval::active(st);
+        let cargo = if naval {
+            mw_packs::naval::data::salvage_cargo(self.tier)
+        } else {
+            &CARGO[usize::from(self.tier).min(CARGO.len() - 1)]
+        };
         let at = self.at.map(|c| c as f64 + 0.5);
         let lines: Vec<_> = cargo
-            .into_iter()
+            .iter()
+            .copied()
             .map(|(key, count)| {
                 let item = table_index(st, &ResKey::plain(key))?;
                 Some(spawn_line(st, None, (at, [0.0; 3]), (item, count, 0)))
@@ -166,7 +172,12 @@ impl AuthorityState {
         let Some((_, drops)) = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
             return Ok(());
         };
-        let room = DROP_CAP.saturating_sub(drops.drop_count) / CARGO[0].len();
+        let per_wreck = if crate::authority::pack_wire::naval::active(self) {
+            mw_packs::naval::data::salvage_cargo(0).len()
+        } else {
+            CARGO[0].len()
+        };
+        let room = DROP_CAP.saturating_sub(drops.drop_count) / per_wreck;
         let pending: Vec<_> = self
             .decks
             .enemies
@@ -209,6 +220,7 @@ impl AuthorityState {
         }
         self.decks.rev = pre + 1;
         self.decks.enemies.apply_salvage(change);
+        crate::authority::pack_wire::naval::record_wreck_salvage(self, wreck.tier);
         Ok(())
     }
 }

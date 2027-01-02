@@ -6,7 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-default = ["factory", "vault", "farm", "husbandry", "combat"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "naval"]
 factory = [
     "dep:mw-content",
     "dep:mw-factory-host",
@@ -28,6 +28,7 @@ husbandry = ["mw-pack-view/husbandry"]
 # 时间线录制，含运行内核每个系统的耗时。
 trace = ["mw-stream/trace", "mw-runtime/telemetry"]
 combat = ["dep:mw-mod-combat", "mw-pack-view/combat"]
+naval = ["factory", "mw-packs/naval"]
 
 [dependencies]
 mw-pack-view = { path = "../pack-view" }
