@@ -75,10 +75,10 @@ fn base_recipe_book_and_device_tab_are_enabled_without_factory() {
     assert!(ui.recipes.all().iter().any(|r| r.station == "furnace"));
     #[cfg(not(feature = "factory"))]
     assert!(
-        ui.recipes
-            .all()
-            .iter()
-            .all(|r| matches!(r.station.as_str(), "hand" | "workbench" | "furnace")),
+        ui.recipes.all().iter().all(|r| matches!(
+            r.station.as_str(),
+            "hand" | "workbench" | "furnace" | "smoker"
+        )),
         "纯底座不含工厂专属配方站"
     );
 }

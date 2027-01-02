@@ -33,6 +33,12 @@ pub(super) enum SimRequest {
     },
     Tick(mpsc::Sender<Result<()>>),
     Stage(super::stage::Job),
+    SettleVillageRaid {
+        victory_seq: u64,
+        victory_sim_ms: u64,
+        snapshot: mw_combat::VillageRaidSnapshot,
+        reply: mpsc::Sender<Result<bool>>,
+    },
     Command {
         ticket: [u8; 32],
         op: OpId,

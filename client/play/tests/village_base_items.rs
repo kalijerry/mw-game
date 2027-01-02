@@ -32,7 +32,7 @@ fn base_and_wandering_offers_have_zero_dangling_items_in_sandbox_only() {
         assert!(rows.iter().any(|o| o.side == Side::Sell && o.predictable));
         assert!(rows.iter().any(|o| o.side == Side::Buy && o.predictable));
     }
-    // 可选扩展货单按存在性过滤后没有悬空项；底座已有的作物与面包照常可交易。
+    // 可选扩展货单按存在性过滤后没有悬空项；底座已有的作物、蛋、生肉与面包照常可交易。
     let filtered =
         OfferBook::with_present_items(OFFERS_JSON, OPTIONAL_OFFERS_JSON, |k| items.id(k).is_some())
             .unwrap();
@@ -47,6 +47,13 @@ fn base_and_wandering_offers_have_zero_dangling_items_in_sandbox_only() {
         .collect();
     assert_eq!(
         extra,
-        ["produce_wheat", "seed_wheat", "sapling_oak", "bread"]
+        [
+            "produce_wheat",
+            "egg",
+            "raw_meat",
+            "seed_wheat",
+            "sapling_oak",
+            "bread"
+        ]
     );
 }

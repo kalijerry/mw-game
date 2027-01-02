@@ -1,17 +1,17 @@
 //! 敌舰打捞在入队和落地之后中断时，开服重放保持同一批物料。
 
 use super::Sector;
-use crate::authority::state::{AuthorityState, SimRequest};
+use crate::authority::state::AuthorityState;
 use crate::authority::{
     create_world_with, AuthorityConfig, AuthorityGrants, AuthorityService, EnemyShipSpec,
     NewWorldSpec,
 };
-use anyhow::{ensure, Context, Result};
+use anyhow::Result;
 use mw_mod_drops::{DropLocation, DropsSnapshot, DROPS_ID};
 use mw_space_store::SpaceKey;
 use mw_world::ChunkPos;
 use std::path::Path;
-use std::sync::{mpsc, Arc};
+use std::sync::Arc;
 
 const SECTOR: Sector = (0, 0);
 
@@ -24,21 +24,6 @@ fn open(dir: &Path) -> Result<Arc<AuthorityService>> {
         service.recovery_notes()
     );
     Ok(service)
-}
-
-fn on_sim<T: Send + 'static>(
-    service: &AuthorityService,
-    work: impl FnOnce(&mut AuthorityState) -> Result<T> + Send + 'static,
-) -> Result<T> {
-    let (reply, result) = mpsc::channel();
-    let job = Box::new(move |st: &mut AuthorityState| {
-        let _ = reply.send(work(st));
-    });
-    ensure!(
-        service.queue.control(SimRequest::Stage(job)),
-        "模拟线程已关闭"
-    );
-    result.recv().context("模拟线程未返回结果")?
 }
 
 fn wreck_drops(st: &AuthorityState) -> Vec<(u64, String, u32)> {
@@ -79,14 +64,14 @@ fn wreck_salvage_replays_once_across_queue_and_release_interruptions() -> Result
         }
         Ok(())
     })?;
-    let key = on_sim(&service, |st| {
+    let key = service.on_sim(|st| {
         let spec = EnemyShipSpec::new("patrol_sloop", 0, 23);
         let key = super::super::spawn_enemy_ship(st, [0, 68, 0], spec, Some(SECTOR))?;
         Ok(SpaceKey(key))
     })?;
     service.save_at_boundary(dir.path())?;
 
-    on_sim(&service, move |st| {
+    service.on_sim(move |st| {
         let ship = st.decks.enemies.ships.get_mut(&key).unwrap();
         assert!(!ship.abandoned);
         ship.abandoned = true;
@@ -101,7 +86,7 @@ fn wreck_salvage_replays_once_across_queue_and_release_interruptions() -> Result
     service.close();
 
     let service = open(dir.path())?;
-    let released = on_sim(&service, move |st| {
+    let released = service.on_sim(move |st| {
         let enemies = &st.decks.enemies;
         assert!(enemies.seen_sectors.contains(&SECTOR));
         assert!(enemies.pending_salvage.contains_key(&SECTOR));
@@ -131,7 +116,7 @@ fn wreck_salvage_replays_once_across_queue_and_release_interruptions() -> Result
     service.close();
 
     let service = open(dir.path())?;
-    let after_replay = on_sim(&service, |st| {
+    let after_replay = service.on_sim(|st| {
         assert!(st.decks.enemies.pending_salvage.is_empty());
         Ok(wreck_drops(st))
     })?;
@@ -139,7 +124,7 @@ fn wreck_salvage_replays_once_across_queue_and_release_interruptions() -> Result
     for _ in 0..3 {
         service.tick()?;
     }
-    on_sim(&service, move |st| {
+    service.on_sim(move |st| {
         assert!(st.decks.enemies.pending_salvage.is_empty());
         assert_eq!(wreck_drops(st), released);
         Ok(())

@@ -28,11 +28,13 @@ impl AuthorityService {
         snapshot: VillageRaidSnapshot,
     ) -> Result<bool> {
         let (reply, result) = mpsc::channel();
-        let job = Box::new(move |state: &mut AuthorityState| {
-            let _ = reply.send(state.settle_village_raid(victory_seq, victory_sim_ms, &snapshot));
-        });
         ensure!(
-            self.queue.control(SimRequest::Stage(job)),
+            self.queue.control(SimRequest::SettleVillageRaid {
+                victory_seq,
+                victory_sim_ms,
+                snapshot,
+                reply,
+            }),
             "authority stopped"
         );
         result.recv().context("authority stopped")?
@@ -40,7 +42,7 @@ impl AuthorityService {
 }
 
 impl AuthorityState {
-    fn settle_village_raid(
+    pub(in crate::authority) fn settle_village_raid(
         &mut self,
         victory_seq: u64,
         victory_sim_ms: u64,
