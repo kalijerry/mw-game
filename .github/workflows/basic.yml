@@ -1,20 +1,21 @@
 name: PR 检查
 # PR：改到的包和直接依赖它们的包做格式、clippy、单元测试。合并队列：整体编译加秒级内容冒烟，不重跑单元测试。
 # 主干：依赖变了才整体编译一次写缓存。
-# names 是命名与结构，locked 是三个锁文件；只改 PR 标题或说明时不重跑编译。
+# names 是命名与结构，locked 是三个锁文件。
+# 改标题或说明不在这里触发（见 pr-text.yml）：同一提交上再开一轮本工作流，会顶掉原来各项必过检查的结果。
 on:
   # 这是合并队列的必过检查，PR 上不能按路径过滤（没跑的必过检查会一直挂着）；没有要查的包时各步跳过。
   pull_request:
-    types: [opened, reopened, synchronize, edited]
+    types: [opened, reopened, synchronize]
   merge_group:
   push:
     branches: [main]
     paths: ['**/Cargo.lock', '**/rust-toolchain*', 'tools/ci/**', '**/workflows/basic.yml']
 permissions:
   contents: read
+  pull-requests: read
 concurrency:
-  # 改标题或说明的运行单独成组，不取消正在编译的那一轮。
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.action == 'edited' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
@@ -25,7 +26,6 @@ jobs:
   # 分支规则直接认矩阵展开的六个名字，改名或增减时仓库的必过检查要一起改。
   # 不另加汇总任务：有依赖的任务要重新排一次队，并发占满时每个 PR 多等几分钟。
   basic:
-    if: ${{ github.event.action != 'edited' || github.event.changes.base }}
     name: 基本检查
     strategy:
       fail-fast: false
@@ -118,8 +118,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      # PR 的标题和说明现取：改过之后重跑本任务就能查到新内容。
       - name: 并行检查项目命名和本次公开文本
-        run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH" --base HEAD^1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          event="$GITHUB_EVENT_PATH"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            number=$(jq .number "$GITHUB_EVENT_PATH")
+            event="$RUNNER_TEMP/pull.json"
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '{pull_request: .}' > "$event"
+          fi
+          python3 -B tools/check_names.py --jobs "$(nproc)" --event "$event" --base HEAD^1
       - name: 检查工具、语言包、单文件规模、模块边界与文档链接
         run: bash tools/ci/structure.sh
 

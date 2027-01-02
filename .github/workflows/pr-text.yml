@@ -1,0 +1,27 @@
+name: PR 文本
+# 只改 PR 标题、说明或目标分支时跑。单独成一个工作流、任务名也不同，不影响同一提交上“PR 检查”的结果。
+on:
+  pull_request:
+    types: [edited]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  text:
+    name: 正文命名
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 检查标题和说明的命名
+        run: python3 -B tools/check_names.py --event "$GITHUB_EVENT_PATH" --base HEAD
+      - name: 目标分支改了要推一个新提交
+        if: ${{ github.event.changes.base }}
+        run: |
+          echo "::error::目标分支已更换，原检查是对旧目标跑的：合一下新的目标分支并推送" >&2
+          exit 1
