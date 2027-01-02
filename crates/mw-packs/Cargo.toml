@@ -49,6 +49,7 @@ area = ["dep:mw-mod-gear"]
 gear = ["dep:mw-mod-gear"]
 gridstore = ["dep:mw-mod-gridstore"]
 magic = ["dep:mw-mod-magic", "dep:mw-magic", "dep:mw-content"]
+naval = ["dep:mw-mod-naval"]
 reactor = ["dep:mw-mod-reactor"]
 research = ["dep:mw-mod-research", "dep:mw-content"]
 settle = ["dep:mw-mod-settle"]
@@ -112,6 +113,7 @@ all = [
     "factory",
     "farm",
     "husbandry",
+    "naval",
     "vault",
 ]
 
@@ -175,6 +177,7 @@ mw-mod-gear = { workspace = true, optional = true }
 mw-mod-gridstore = { workspace = true, optional = true }
 mw-magic = { workspace = true, optional = true }
 mw-mod-magic = { workspace = true, optional = true }
+mw-mod-naval = { workspace = true, optional = true }
 mw-mod-reactor = { workspace = true, optional = true }
 mw-mod-research = { workspace = true, optional = true }
 mw-mod-settle = { workspace = true, optional = true }

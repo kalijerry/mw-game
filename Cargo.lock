@@ -2035,6 +2035,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-naval"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-plant"
 version = "0.2.0"
 dependencies = [
@@ -2344,6 +2351,7 @@ dependencies = [
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
+ "mw-mod-naval",
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",

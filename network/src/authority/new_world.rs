@@ -71,6 +71,23 @@ impl NewWorldSpec {
         }
     }
 
+    /// 启用铁甲蒸汽海战可选玩法包（在默认游戏包基础上追加 `naval`）。
+    pub fn naval(seed: i64) -> Self {
+        let mut ids: Vec<String> = mw_packs::builtin()
+            .manifests()
+            .into_iter()
+            .filter(|m| !NOT_IN_GAME.contains(&m.id) || m.id == "naval")
+            .map(|m| m.id.to_owned())
+            .collect();
+        if !ids.iter().any(|id| id == "naval") {
+            ids.push("naval".to_owned());
+        }
+        Self {
+            packs: Some(ids),
+            ..Self::new(seed)
+        }
+    }
+
     /// 从规范文本解析并写入建档初始游戏规则。
     pub fn with_gamerules_text(mut self, text: &str) -> Result<Self, String> {
         self.gamerules = Some(Gamerules::decode_text(text)?);
@@ -85,7 +102,7 @@ impl NewWorldSpec {
 }
 
 /// 单机默认不开的玩法包，新世界也不开。
-const NOT_IN_GAME: [&str; 2] = ["culture", "research"];
+const NOT_IN_GAME: [&str; 3] = ["culture", "research", "naval"];
 
 /// 要启用的玩法包按依赖排好。要了没编进来的包时报错。
 pub(super) fn pack_plan(wanted: Option<&[String]>, edition: Edition) -> Result<PackPlan> {

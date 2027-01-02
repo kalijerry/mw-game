@@ -12,6 +12,8 @@ pub enum PackMode {
     Default,
     /// 纯底座沙盒模式（`packs: Some(vec![])`，零可选玩法包）。
     Sandbox,
+    /// 铁甲蒸汽海战可选玩法包（默认包集合加 `naval`）。
+    Naval,
 }
 
 impl PackMode {
@@ -20,6 +22,7 @@ impl PackMode {
         match raw.trim().to_ascii_lowercase().as_str() {
             "default" => Some(Self::Default),
             "sandbox" => Some(Self::Sandbox),
+            "naval" => Some(Self::Naval),
             _ => None,
         }
     }
@@ -29,6 +32,7 @@ impl PackMode {
         match self {
             Self::Default => "default",
             Self::Sandbox => "sandbox",
+            Self::Naval => "naval",
         }
     }
 }
@@ -114,8 +118,9 @@ impl Args {
                 "--flat" => args.flat = true,
                 "--packs" => {
                     let v = take(&mut it, "--packs")?;
-                    args.packs = PackMode::parse(&v)
-                        .ok_or_else(|| format!("--packs 仅支持 default 或 sandbox，收到：{v}"))?;
+                    args.packs = PackMode::parse(&v).ok_or_else(|| {
+                        format!("--packs 仅支持 default、sandbox 或 naval，收到：{v}")
+                    })?;
                 }
                 "--world" => args.world = Some(PathBuf::from(take(&mut it, "--world")?)),
                 "--port" => {

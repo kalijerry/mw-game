@@ -95,6 +95,7 @@ pub(super) fn create_with_options(
     config.enable_farm &= cfg!(feature = "farm");
     config.enable_husbandry &= cfg!(feature = "husbandry");
     config.enable_combat &= cfg!(feature = "combat");
+    config.enable_naval = packs.is_some_and(|p| p.naval) && cfg!(feature = "naval");
     config.edition = edition;
     let ids = mw_play::resolve_pack_plan(&config)?
         .ordered

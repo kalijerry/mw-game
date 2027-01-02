@@ -85,6 +85,10 @@ fn catalog_in_order(
             mw_packs::spawn_eggs::append_for_ids(catalog, &enabled)?;
             cfg.edition.apply(catalog, |p| enabled.contains(&p))?;
             mw_sandbox::concrete::append_items(catalog)?;
+            #[cfg(feature = "naval")]
+            if cfg.enable_naval {
+                mw_packs::naval::apply_catalog(catalog)?;
+            }
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))
         },

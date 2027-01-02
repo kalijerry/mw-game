@@ -8,6 +8,7 @@ pub(super) const AVAILABLE: PackSelection = PackSelection {
     farm: cfg!(feature = "farm"),
     husbandry: cfg!(feature = "husbandry"),
     combat: cfg!(feature = "combat"),
+    naval: cfg!(feature = "naval"),
 };
 
 #[cfg(test)]
@@ -29,5 +30,6 @@ mod tests {
         assert_eq!(packs.farm, cfg!(feature = "farm"));
         assert_eq!(packs.husbandry, cfg!(feature = "husbandry"));
         assert_eq!(packs.combat, cfg!(feature = "combat"));
+        assert!(!packs.naval);
     }
 }

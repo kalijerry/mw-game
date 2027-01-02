@@ -32,6 +32,7 @@ mw-mod-worldext = { path = "crates/mw-mod-worldext" }
 mw-mod-survey = { path = "crates/mw-mod-survey" }
 mw-mod-reactor = { path = "crates/mw-mod-reactor" }
 mw-mod-magic = { path = "crates/mw-mod-magic" }
+mw-mod-naval = { path = "crates/mw-mod-naval" }
 mw-mod-husbandry = { path = "crates/mw-mod-husbandry" }
 mw-mod-gates = { path = "crates/mw-mod-gates" }
 mw-mod-blocks = { path = "crates/mw-mod-blocks" }

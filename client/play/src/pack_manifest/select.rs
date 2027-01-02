@@ -114,6 +114,8 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             "diet" => cfg.enable_diet = true,
             "survey" => cfg.enable_survey = true,
             "gates" => cfg.enable_gates = true,
+            #[cfg(feature = "naval")]
+            "naval" => cfg.enable_naval = true,
             id if mw_packs::Edition::of_packs([id]) != mw_packs::Edition::Full => {
                 cfg.edition = mw_packs::Edition::of_packs([id]);
             }
@@ -182,6 +184,8 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "diet" => cfg.enable_diet = true,
                 "survey" => cfg.enable_survey = true,
                 "gates" => cfg.enable_gates = true,
+                #[cfg(feature = "naval")]
+                "naval" => cfg.enable_naval = true,
                 _ => {}
             }
         }

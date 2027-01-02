@@ -38,6 +38,7 @@ pub(crate) fn prepare_pack_config(
     cfg.enable_farm &= cfg!(feature = "farm");
     cfg.enable_husbandry &= cfg!(feature = "husbandry");
     cfg.enable_combat &= cfg!(feature = "combat");
+    cfg.enable_naval &= cfg!(feature = "naval");
     let plan = resolve_pack_plan(&cfg)?;
     let enabled = cfg.enabled_ids();
     crate::packs::append_builtin_packs(&mut cfg.packs, &enabled);

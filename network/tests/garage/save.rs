@@ -60,7 +60,10 @@ fn add_plain(blocks: &mut Registry) -> Result<()> {
 pub fn blocks_with_machines() -> Result<Registry> {
     let mut blocks = Registry::new();
     // 载具部件在方块状态包里，由 `add_plain` 单独登记。
-    let ordered = packs().into_iter().filter(|m| m.id != "blocks").collect();
+    let ordered = packs()
+        .into_iter()
+        .filter(|m| !matches!(m.id, "blocks" | "naval"))
+        .collect();
     let plan = mw_runtime::PackPlan { ordered };
     for stage in [
         mw_packs::BlockStage::Foundation,

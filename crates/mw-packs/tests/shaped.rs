@@ -35,7 +35,7 @@ fn shaped_blocks_keep_ids_and_only_walk_through_pieces_stop_blocking() {
             mw_runtime::ENGINE_VERSION,
             &reg.manifests()
                 .into_iter()
-                .filter(|m| m.id != "blocks")
+                .filter(|m| !matches!(m.id, "blocks" | "naval"))
                 .collect::<Vec<_>>(),
         )
         .unwrap();

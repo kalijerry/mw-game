@@ -17,6 +17,7 @@ pub(super) fn build_world(
     cfg: &AuthorityConfig,
 ) -> Result<(World, ThreadBudget)> {
     crate::authority::pack_wire::gates::attach(&mut set, plan);
+    crate::authority::pack_wire::naval::attach(&mut set, plan);
     set.with_pack_plan(plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, meta, cfg.thread_mode)?;
     let world = set
@@ -91,6 +92,7 @@ pub(super) fn attach_and_recover(
     state.wildlife.apply_gamerules(&gamerules)?;
     state.set_random_tick_speed(gamerules.random_tick_speed);
     super::bonus_chest::ensure_bonus_chest(state)?;
+    crate::authority::pack_wire::naval::ensure_starter_chest(state)?;
     for dim in state.extra_dims() {
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }

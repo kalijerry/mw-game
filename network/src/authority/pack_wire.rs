@@ -5,6 +5,7 @@ pub(super) mod actor_hooks;
 pub(super) mod content;
 pub(in crate::authority) mod gates;
 pub(super) mod hooks;
+pub(in crate::authority) mod naval;
 mod view;
 
 use super::block_table::BlockTable;
@@ -96,6 +97,9 @@ pub(super) fn build_ordered(
                 mw_packs::spawn_eggs::append_for_ids(catalog, &ids)?;
                 Edition::of_packs(ids).apply(catalog, |pack| plan.contains(pack))?;
                 mw_sandbox::concrete::append_items(catalog)?;
+                if plan.contains("naval") {
+                    mw_packs::naval::apply_catalog(catalog)?;
+                }
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)
             },

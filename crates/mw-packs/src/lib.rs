@@ -59,6 +59,8 @@ mod magic;
 /// 魔法失稳停机、里程碑与主线通关判定系统及只读门面。
 #[cfg(feature = "magic")]
 pub mod magic_progress;
+#[cfg(feature = "naval")]
+pub mod naval;
 mod physics;
 /// 任务书的默认章节与规则类型。
 pub mod quests;

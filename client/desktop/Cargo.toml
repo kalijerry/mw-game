@@ -20,12 +20,12 @@ required-features = ["factory"]
 [features]
 # 只供固定景观离屏验收，不随游戏打包。
 reconstruction = ["dep:mw-lab-reconstruction"]
-default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "naval", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
 trace = ["mw-net/trace", "mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
 # 标题菜单的功能试玩场景。场景用到全部玩法包。
-trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
+trials = ["factory", "vault", "farm", "husbandry", "combat", "naval", "dep:mw-trials"]
 # 实验版：单独的存档根和实验开关。默认不编译。
 lab = ["dep:mw-lab"]
 factory = ["mw-play/factory", "mw-net-glue/headless", "dep:mw-demo-scene", "dep:mw-machine-ui", "dep:mw-program"]
@@ -33,6 +33,7 @@ vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
 husbandry = ["mw-play/husbandry"]
 combat = ["mw-play/combat"]
+naval = ["mw-play/naval", "factory"]
 claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 
 [dependencies]
