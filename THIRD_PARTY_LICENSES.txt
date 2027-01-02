@@ -1,6 +1,6 @@
 mw-game 发布包使用的开源库及其许可证
 
-字体和着色器的许可证见文末。
+字体、着色器和可选渲染组件的许可证见文末。
 
 accesskit 0.24.1  MIT OR Apache-2.0  https://github.com/AccessKit/accesskit  [1]  版权：The AccessKit contributors
 addr2line 0.25.1  Apache-2.0 OR MIT  https://github.com/gimli-rs/addr2line  [1][2]
@@ -16369,3 +16369,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+========================================================================
+Windows x64 滚动版可选渲染组件
+========================================================================
+渲染库的项目单独授权
+
+我是该渲染库中下述授权部分的版权持有人，或已取得相应版权持有人的同意。我授权 mw-game 项目及其使用者使用、复制、修改和分发渲染库提交 `08d8055ef5d1a9e1f1fbfe4d5e383867f9a9d952` 及之后由我提供的版本的源代码和编译产物，包括随游戏公开发布。该授权免费、不可撤销。本授权仅覆盖我有权授权的部分，第三方部分按各自许可执行。
+
+上述原库提交对应 SHA-256 镜像中的 `996d31be3797c737d0dae01edca79fdc88de6403cf052c6f523b105fb2fd9535`，同一版本的源码和编译产物适用同一授权。已逐文件核对。原库和原始历史保留。游戏侧准备通过固定到该提交的标准 Git 子模块取用，可以据此同步 `client/native/renderer.lock` 和决策 0020。
+
+第三方署名与许可
+
+渲染库由 BeyondtheApex 单独授权本项目使用与分发（#7630 回复 8293838430）。以下第三方组件按各自许可使用。授权页随 Windows x64 滚动客户端提供。完整条款见第三方许可证。
+
+- nlohmann/json 3.12.0（55f93686c01528224f448c19128836e7df245f72），MIT。Copyright (c) 2013-2025 Niels Lohmann。单头文件另列 2008–2009 Björn Hoehrmann、2009 Florian Loitsch、2016–2021 Evan Nemerson、2018 The Abseil Authors。
+- rigtorp/SPSCQueue 2.0.1（cd49c7cb430fbb298d981c1793c0d46348c4c9d5），MIT。Copyright (c) 2018 Erik Rigtorp <erik@rigtorp.se>。头文件另列 2020 Erik Rigtorp。
+- SPIRV-Reflect（Vulkan SDK 1.4.350.0），Apache-2.0。Copyright 2017-2022 Google Inc.
+- SPIRV-Reflect 内附的 spirv.h（Vulkan SDK 1.4.350.0），MIT。Copyright 2014-2024 The Khronos Group Inc.
+- Vulkan 头文件（Vulkan SDK 1.4.350.0），Apache-2.0。Copyright 2015-2026 The Khronos Group Inc.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Apache-2.0 全文见本文件前文的 Apache License, Version 2.0。

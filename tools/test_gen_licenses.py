@@ -1,7 +1,9 @@
 import re
+from pathlib import Path
+import tempfile
 import unittest
 
-from gen_licenses import MANIFESTS, ROOT, bundled_licenses, render
+from gen_licenses import MANIFESTS, ROOT, bundled_licenses, license_files, render
 
 LOCKED = re.compile(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"\nsource = ')
 
@@ -24,6 +26,14 @@ class CommittedFileTest(unittest.TestCase):
 
 
 class RenderTest(unittest.TestCase):
+    def test_license_order_is_independent_of_host_case_folding(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("license-B", "LICENSE-Z", "LICENSE-C"):
+                (root / name).touch()
+            self.assertEqual([p.name for p in license_files(root)],
+                             ["LICENSE-C", "LICENSE-Z", "license-B"])
+
     def test_same_text_is_listed_once_and_missing_files_use_standard_text(self):
         text, missing = render([
             ("a", "1.0.0", "MIT", None, [("LICENSE", "same\r\n")], []),
