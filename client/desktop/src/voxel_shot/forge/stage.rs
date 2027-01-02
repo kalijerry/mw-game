@@ -185,6 +185,7 @@ impl Stage {
                 .map(|(i, &(feet, yaw))| Person::standing(i as u64, core + feet, yaw))
                 .collect(),
             unseen: None,
+            outfits: Default::default(),
         };
         let mut cast = crate::moving::Cast::default();
         cast.show(&mut self.gpu, &self.world.game, &standing, 0., Vec::new());

@@ -184,6 +184,7 @@ pub(super) fn quiet_presence(
         why: None,
         dig: None,
         locator: None,
+        wardrobe: None,
     }
 }
 

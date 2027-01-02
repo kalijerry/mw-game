@@ -25,6 +25,8 @@ pub(super) enum SimRequest {
     Read(super::recovery::Query),
     Presence(super::presence::Query),
     SubscribePlayers(super::presence::Subscribe),
+    SetWardrobe(super::presence::SetWardrobe),
+    WardrobeSnapshot(super::presence::SnapWardrobe),
     Wildlife {
         query: super::wildlife::Query,
         reply: oneshot::Sender<Result<Vec<u8>>>,

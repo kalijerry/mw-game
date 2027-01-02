@@ -177,6 +177,7 @@ impl Play {
             .peers
             .sync_dig(&self.game, self.net.as_ref(), cmd, &out);
         let signs = self.tour_signs(at);
+        people.outfits = self.peers.resolved_outfits();
         let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);
         self.moving.people = people;

@@ -176,6 +176,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 off_holding: Default::default(),
                 seen: people(&scene, base.as_vec3(), t - shot.from),
                 unseen: None,
+                outfits: Default::default(),
             };
             cast.show(&mut gpu, game, &walking, 1. / shot.fps, Vec::new());
             let name = if shot.frames == 1 {

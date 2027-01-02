@@ -14,6 +14,7 @@ impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
         self.reset_actors();
         self.connected = false;
+        self.wardrobe.reset();
         self.presence.tell_mover(false);
         self.reset_scenes();
         self.outbox.pause();

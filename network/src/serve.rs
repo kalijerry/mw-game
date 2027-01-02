@@ -27,6 +27,8 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::QUERY_REQUEST
         || tag == crate::authority::PRESENCE_REQUEST
         || tag == crate::authority::PRESENCE_PUSH_REQUEST
+        || tag == crate::authority::WARDROBE_SET_REQUEST
+        || tag == crate::authority::WARDROBE_SNAP_REQUEST
         || tag == crate::authority::WILDLIFE_REQUEST
         || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
@@ -263,6 +265,8 @@ impl Handlers {
             a::CHAT_SEND_REQUEST => live()?.respond_chat_send(reader).await?,
             a::CHAT_POLL_REQUEST => live()?.respond_chat_poll(reader).await?,
             a::SERVER_CMD_REQUEST => live()?.respond_server_cmd(reader).await?,
+            a::WARDROBE_SET_REQUEST => live()?.respond_wardrobe_set(reader).await?,
+            a::WARDROBE_SNAP_REQUEST => live()?.respond_wardrobe_snap(reader).await?,
             _ => return Ok(None),
         };
         Ok(Some(reply))

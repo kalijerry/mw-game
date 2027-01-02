@@ -39,10 +39,17 @@ mod armor;
 mod dig;
 mod held;
 mod locator;
+mod wardrobe;
 pub use armor::{ArmorList, ARMOR_EXT_TAG, ARMOR_SLOT_COUNT};
 pub use dig::{DigList, DigMark, DIG_EXT_TAG, MAX_DIG_STAGE};
 pub use held::HeldList;
 pub use locator::{LocatorState, LOCATOR_EXT_TAG};
+pub use wardrobe::{
+    is_builtin_outfit_id, valid_wardrobe_id, valid_wardrobe_version, OutfitRef, WardrobeChoice,
+    WardrobeEvent, WardrobeSnapshot, BUILTIN_PACK, BUILTIN_VERSION, MAX_WARDROBE_EVENT_BYTES,
+    MAX_WARDROBE_ID_LEN, MAX_WARDROBE_REQ_BYTES, MAX_WARDROBE_VERSION_LEN, WARDROBE_EXT_TAG,
+    WARDROBE_VERSION,
+};
 mod pull;
 pub use pull::{Pull, PullRule};
 pub use receiver::*;

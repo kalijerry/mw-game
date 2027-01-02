@@ -54,7 +54,7 @@ impl Play {
         match press {
             Press::CycleOutfit => self.cycle_outfit(),
             Press::Used(Some(sent)) => {
-                if self.try_build_qol_chat(&sent) {
+                if self.try_build_qol_chat(&sent) || self.try_outfit_chat(&sent) {
                     return;
                 }
                 if self.net.is_some() {
@@ -85,6 +85,10 @@ impl Play {
 
     fn cycle_outfit(&mut self) {
         let (id, name) = self.moving.cycle_outfit(&self.game);
+        if self.peers.share_enabled() {
+            self.peers
+                .set_share_outfit(true, &self.game, &id, self.net.as_ref());
+        }
         let binding = self.vui.ui.ui.settings.keys.key(mw_ui::Action::CameraView);
         let key = mw_ui::keybinds::key_label(binding);
         let message = match crate::storage::save_outfit(&id) {

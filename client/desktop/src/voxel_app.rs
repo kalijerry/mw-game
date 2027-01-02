@@ -22,6 +22,7 @@ mod command;
 mod cursor;
 mod dash;
 mod draw;
+mod outfit_cmd;
 
 #[cfg(test)]
 mod dash_tests;

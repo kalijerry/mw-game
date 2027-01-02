@@ -113,6 +113,7 @@ impl AuthorityState {
                 armor: self.armor_news(id, &players),
                 dig: self.dig_news(id, ticket, &players),
                 locator: self.locator_news(id, &players),
+                wardrobe: self.wardrobe_news(id, &players),
                 why: self.presence.0[&id].walk.why,
                 players,
             },
@@ -168,6 +169,7 @@ impl AuthorityState {
                 told_armor: Default::default(),
                 told_dig: Default::default(),
                 told_locator: Default::default(),
+                told_wardrobe: Default::default(),
                 dig: None,
                 walk: Default::default(),
                 rel_vel,
@@ -176,6 +178,7 @@ impl AuthorityState {
                 mode,
             },
         );
+        self.wardrobe_on_join(id);
         self.presence.1.remove(&id);
         self.presence.3.remove(&id);
         let _ = self.motion.forces.register_target(id.0, 1.0, None);

@@ -43,7 +43,9 @@ impl Play {
                 return;
             }
             Applied::Players { players, received } => {
-                self.peers.apply(&self.game, players, received);
+                for gone in self.peers.apply_and_prune(&self.game, players, received) {
+                    self.moving.clear_remote_outfit_history(gone);
+                }
                 // 这条回来说明服务端认了本机的位置，传送之类的指令此时才办得了。
                 self.send_entry_commands();
                 return;
@@ -80,6 +82,11 @@ impl Play {
             SessionEvent::Armor(list) => self.peers.wear(list),
             SessionEvent::Dig(list) => self.peers.set_digs(list),
             SessionEvent::Locator(state) => self.peers.set_locator(state),
+            SessionEvent::Wardrobe(snap) => {
+                for changed in self.peers.apply_wardrobe(snap) {
+                    self.moving.clear_remote_outfit_history(changed);
+                }
+            }
             SessionEvent::Roster {
                 revision,
                 players,
@@ -167,6 +174,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::Armor(_) => "armor",
         SessionEvent::Dig(_) => "dig",
         SessionEvent::Locator(_) => "locator",
+        SessionEvent::Wardrobe(_) => "wardrobe",
         SessionEvent::DimensionChanged { .. } => "dimension",
         SessionEvent::Roster { .. } => "roster",
         SessionEvent::Inventory { .. } => "inventory",

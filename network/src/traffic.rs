@@ -43,6 +43,8 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::authority::SERVER_CMD_REQUEST, "console"),
     (crate::authority::PRESENCE_REQUEST, "players"),
     (crate::authority::PRESENCE_PUSH_REQUEST, "players_push"),
+    (crate::authority::WARDROBE_SET_REQUEST, "wardrobe"),
+    (crate::authority::WARDROBE_SNAP_REQUEST, "wardrobe_snap"),
     (crate::authority::ROSTER_REQUEST, "roster"),
     (crate::authority::CHAT_SEND_REQUEST, "chat"),
     (crate::authority::CHAT_POLL_REQUEST, "chat"),

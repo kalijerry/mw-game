@@ -24,6 +24,7 @@ fn base_presence() -> Presence {
         why: None,
         dig: None,
         locator: None,
+        wardrobe: None,
     }
 }
 
@@ -162,6 +163,7 @@ fn a_full_view_of_riders_fits_one_reply() {
         why: None,
         dig: None,
         locator: None,
+        wardrobe: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());

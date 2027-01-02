@@ -28,6 +28,7 @@ impl Presence {
         pull::write(&mut out, self.why);
         dig::write_list(&mut out, self.dig.as_ref())?;
         locator::write(&mut out, self.locator.as_ref())?;
+        wardrobe::write(&mut out, self.wardrobe.as_ref())?;
         Ok(out)
     }
 
@@ -60,6 +61,7 @@ impl Presence {
         let why = pull::read_optional(input)?;
         let dig = dig::read_list_optional(input)?;
         let locator = locator::read_optional(input)?;
+        let wardrobe = wardrobe::read_optional(input)?;
         Ok(Self {
             lease,
             sequence,
@@ -71,6 +73,7 @@ impl Presence {
             why,
             dig,
             locator,
+            wardrobe,
         })
     }
 

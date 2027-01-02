@@ -49,6 +49,8 @@ pub struct AuthorityConfig {
     pub spawn_load_radius: u8,
     /// 交接日志自动回收、备份保护水位与分段上限配置。
     pub journal_retention: crate::authority::JournalRetentionConfig,
+    /// 是否启用同服玩家造型分享转发（关闭时服务端不转发且不影响移动与装备）。
+    pub wardrobe_enabled: bool,
 }
 
 impl AuthorityConfig {
@@ -85,6 +87,7 @@ impl AuthorityConfig {
             web: None,
             spawn_load_radius: mw_world::DEFAULT_SPAWN_LOAD_RADIUS,
             journal_retention: Default::default(),
+            wardrobe_enabled: true,
         }
     }
 }

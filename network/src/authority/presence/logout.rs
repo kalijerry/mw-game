@@ -14,6 +14,7 @@ impl AuthorityState {
     pub(in crate::authority) fn leave(&mut self, id: PlayerId) {
         self.close_frequency_windows(id.0);
         self.presence.0.remove(&id);
+        self.wardrobe_on_leave(id);
         self.presence.1.remove(&id);
         self.presence.5.remove(id);
         self.motion.forces.remove_target(id.0);

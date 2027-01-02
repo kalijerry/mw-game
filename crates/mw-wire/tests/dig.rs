@@ -41,6 +41,7 @@ fn dig_list_round_trips_and_combines_with_other_extensions() {
         why: None,
         dig: None,
         locator: None,
+        wardrobe: None,
     };
     let quiet = reply.seal().unwrap();
     let world_dig = DigMark {
@@ -92,6 +93,7 @@ fn dig_list_rejects_bad_order_stage_and_space_tag() {
         armor: None,
         why: None,
         locator: None,
+        wardrobe: None,
         dig: Some(vec![
             (
                 9,

@@ -194,11 +194,16 @@ mod publish;
 mod quest;
 pub use mw_wire::{
     wire_feet, Aboard, ArmorList, DigList, DigMark, FrameStamp, HandUse, HeldList, LiftDir,
-    LocatorState, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, PlayerPose,
-    Presence, Pull, PullRule, VisiblePlayer, MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
+    LocatorState, MotionMode, MotionState, MoveMeta, OutfitRef, PathStep, PlayerMove, PlayerPath,
+    PlayerPose, Presence, Pull, PullRule, VisiblePlayer, WardrobeChoice, WardrobeEvent,
+    WardrobeSnapshot, MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS, MAX_WARDROBE_EVENT_BYTES,
+    MAX_WARDROBE_REQ_BYTES, WARDROBE_VERSION,
 };
-pub use presence::MoveRejectCounts;
-pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, PRESENCE_REQUEST};
+pub use presence::{MoveRejectCounts, WardrobeReply};
+pub(crate) use presence::{
+    PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, PRESENCE_REQUEST, WARDROBE_SET_REQUEST,
+    WARDROBE_SNAP_REQUEST,
+};
 mod load_tickets;
 #[cfg(test)]
 mod load_tickets_tests;
