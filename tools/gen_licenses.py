@@ -58,7 +58,8 @@ def license_files(folder):
         if sub.is_dir() and re.fullmatch(r"licen[sc]es?", sub.name, re.I):
             files += [p for p in sub.iterdir() if p.is_file()]
     files += folder.glob("fonts/*.txt")
-    return sorted(files)
+    # 保持不同平台的许可正文编号一致，避免路径按系统大小写规则排序。
+    return sorted(files, key=lambda path: path.relative_to(folder).as_posix())
 
 
 def standard_number(spdx, texts):
@@ -91,7 +92,7 @@ def render(items, extra=()):
         where = "".join(f"[{r}]" for r in dict.fromkeys(refs)) or "见项目地址"
         index.append(f"{name} {version}  {spdx or '见正文'}  {url or ''}  {where}{holder}")
     out = ["mw-game 发布包使用的开源库及其许可证", "",
-           "字体和着色器的许可证见文末。", "", *index]
+           "字体、着色器和可选渲染组件的许可证见文末。", "", *index]
     for body, number in texts.items():
         out += ["", "=" * 72, f"[{number}]", "=" * 72, body]
     for title, body in extra:
@@ -99,12 +100,27 @@ def render(items, extra=()):
     return "\n".join(out) + "\n", missing
 
 
+def renderer_notices():
+    """滚动客户端的许可附录。生成时无需下载渲染器或安装图形工具。"""
+    title = "Windows x64 滚动版可选渲染组件"
+    credits = (ROOT / "CREDITS.md").read_text(encoding="utf-8")
+    section = credits.split(f"## {title}\n", 1)[1].split("\n## ", 1)[0].strip()
+    grant = (ROOT / "client/native/renderer-license.md").read_text(encoding="utf-8")
+    letter = grant.split("## 书面授权\n", 1)[1].split("\n## ", 1)[0].strip()
+    # 所发版本的实际版权人列在署名段中，保留标准许可正文。
+    standard = (ROOT / "tools/licenses/MIT.txt").read_text(encoding="utf-8").strip()
+    mit = "MIT License\n\n" + standard.split("\n\n", 2)[2]
+    apache = "Apache-2.0 全文见本文件前文的 Apache License, Version 2.0。"
+    return title, "\n\n".join(("渲染库的项目单独授权", letter, "第三方署名与许可", section, mit, apache))
+
+
 def bundled_licenses():
-    """随客户端内置、没有列入依赖锁的字体和着色器。"""
+    """随客户端内置、没有列入依赖锁的字体、着色器和可选渲染组件。"""
     return [
         ("字体 MW Sans SC", (ROOT / "assets/fonts/OFL.txt").read_text(encoding="utf-8")),
         ("神经采样前后处理着色器",
          (ROOT / "client/graphics/src/upscale/nss/LICENSE.txt").read_text(encoding="utf-8")),
+        renderer_notices(),
     ]
 
 
@@ -122,6 +138,8 @@ def main():
         items.append((p["name"], p["version"], p["license"], p["repository"], files,
                       p["authors"]))
     text, missing = render(items, bundled_licenses())
+    if "END OF TERMS AND CONDITIONS" not in text or "Version 2.0, January 2004" not in text:
+        raise ValueError("缺少可选渲染组件所用的 Apache-2.0 全文")
     Path(sys.argv[1]).write_text(text, encoding="utf-8", newline="\n")
     for name in missing:
         # 不让打包失败，只提醒补标准文本。

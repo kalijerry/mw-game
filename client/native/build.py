@@ -1,4 +1,4 @@
-"""桌面本机构建。只生成本地运行目录，不把外部库写入版本库或发行包。"""
+"""桌面本机构建。默认只生成运行目录，显式指定滚动版客户端时制作配套组件。"""
 import argparse
 import hashlib
 import json
@@ -26,7 +26,8 @@ def output(*command, cwd=GAME):
 
 
 def digest(file):
-    return hashlib.sha256(file.read_bytes()).hexdigest()
+    with file.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def compile_pack(source, out, sample):
@@ -63,12 +64,16 @@ def compile_host(args, work, out):
     src = args.source
     if not args.skip_deps:
         run(sys.executable, "-B", "tools/fetch.py", "--renderer-control", cwd=src)
+    if args.nightly_client:
+        import nightly
+        nightly.verify_inputs(src)
     if args.sample:
         run(sys.executable, "-B", HERE / "sample/build.py", src, work / "sample", out)
     assets = compile_pack(src, out, args.sample)
     if args.sample:
         assets.extend([out / "sample/pass.json", out / "sample/mw_sky_sample.dll"])
-    run("cmake", "-S", src, "-B", work, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+    runtime = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"] if args.nightly_client else []
+    run("cmake", "-S", src, *runtime, "-B", work, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
         "-DSTUDIO_RENDERER_ONLY=ON", "-DSTUDIO_RENDERER_CONTROL=ON",
         "-DSTUDIO_WORK=" + os.environ["FRAME_WORK"], "-DSTUDIO_RENDERER_PROJECT=" + str(HERE),
         "-DMW_OUTPUT=" + str(out), "-DMW_SAMPLE=" + ("ON" if args.sample else "OFF"))
@@ -115,27 +120,34 @@ def verify(args, folder):
 
 def receipt(args, folder, assets):
     # 增量构建可能留下旧版本的着色器。只记录本次图实际引用的模块。
-    files = [folder / "mw-game.exe", *assets]
+    client = args.nightly_client or (folder / "mw-game.exe")
+    status = ["git", "status", "--porcelain"]
+    if args.nightly_client:
+        status.append("--untracked-files=no")  # 发布任务会另存 bin 和符号目录。
     record = {
         "host_abi": 1, "plan": 2, "sample": args.sample, "profile": args.profile,
         "renderer": output("git", "rev-parse", "HEAD", cwd=args.source),
         "renderer_revisions": args.revisions,
-        "game": output("git", "rev-parse", "HEAD"), "dirty": bool(output("git", "status", "--porcelain")),
+        "game": output("git", "rev-parse", "HEAD"), "dirty": bool(output(*status)),
         "dependencies": digest(args.source / "dependencies.json"),
         "authoring": digest(args.source / "authoring/package-lock.json"),
-        "cargo": digest(GAME / "Cargo.lock"), "msvc": os.environ["VCToolsVersion"],
+        "cargo": hashlib.sha256((GAME / "Cargo.lock").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if args.nightly_client else digest(GAME / "Cargo.lock"),
+        "msvc": os.environ["VCToolsVersion"],
         "rustc": output("rustc", "-V"), "node": output("node", "-v"), "python": sys.version.split()[0],
         "cmake": output("cmake", "--version").splitlines()[0], "ninja": output("ninja", "--version"),
         "slang": output("slangc", "-version").splitlines()[0],
         "vulkan_sdk": Path(os.environ["VULKAN_SDK"]).name,
-        "sha256": {f.relative_to(folder).as_posix(): digest(f) for f in files},
+        "sha256": {"mw-game.exe": digest(client),
+                   **{f.relative_to(folder).as_posix(): digest(f) for f in assets}},
     }
-    (folder / "build.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf8")
+    return record
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
+    parser.add_argument("--nightly-client", type=Path)
     parser.add_argument("--profile", choices=["release", "debug"], default="release")
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--sample", action="store_true")
@@ -147,6 +159,11 @@ def main():
     if args.skip_deps:
         os.environ["STUDIO_AUTHORING_OFFLINE"] = "1"
         os.environ["CARGO_NET_OFFLINE"] = "true"
+    if args.nightly_client:
+        if args.sample or args.verify or args.profile != "release" or os.environ.get("MW_WIN_CROSS") == "1":
+            parser.error("滚动版要求原生 Release 基础包")
+        import nightly
+        return nightly.produce(args, TARGET, compile_host, receipt)
     kind = "sample" if args.sample else "base"
     folder = TARGET / "mw-native" / kind / args.profile
     # CMake 缓存记录了绝对源码路径。子模块和独立源码之间切换时不要共用。
@@ -158,7 +175,8 @@ def main():
     build_client(args, folder)
     if args.verify:
         verify(args, folder)
-    receipt(args, folder, assets)
+    record = receipt(args, folder, assets)
+    (folder / "build.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf8")
     print("本机客户端", folder / "mw-game.exe")
 
 

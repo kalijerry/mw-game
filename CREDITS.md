@@ -155,6 +155,16 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 - [BiblioCraft](https://www.curseforge.com/minecraft/mc-mods/bibliocraft)（Nuchaz）、[Malisis' Doors](https://github.com/GTNewHorizons/MalisisDoors)（Ordinastie）、[Catwalks 2](https://github.com/GTNewHorizons/Catwalks-2)、[FloodLights](https://github.com/GTNewHorizons/FloodLights)（Keridos）、[Modern Markings](https://github.com/GTNewHorizons/ModernMarkings)（jurrejelle）：陈列家具、动画门、步道、照明与地面标线
 - [Better Leaves: Lite](https://github.com/TeamMidnightDust/BetterLeavesLite)（Motschen）、[BetterGrassify](https://github.com/UltimatChamp/BetterGrassify)（UltimatChamp、JayemCeekay）：蓬松的树叶、草坡侧面连成整片草
 
+## Windows x64 滚动版可选渲染组件
+
+渲染库由 BeyondtheApex 单独授权本项目使用与分发（#7630 回复 8293838430）。以下第三方组件按各自许可使用。授权页随 Windows x64 滚动客户端提供。完整条款见第三方许可证。
+
+- nlohmann/json 3.12.0（55f93686c01528224f448c19128836e7df245f72），MIT。Copyright (c) 2013-2025 Niels Lohmann。单头文件另列 2008–2009 Björn Hoehrmann、2009 Florian Loitsch、2016–2021 Evan Nemerson、2018 The Abseil Authors。
+- rigtorp/SPSCQueue 2.0.1（cd49c7cb430fbb298d981c1793c0d46348c4c9d5），MIT。Copyright (c) 2018 Erik Rigtorp <erik@rigtorp.se>。头文件另列 2020 Erik Rigtorp。
+- SPIRV-Reflect（Vulkan SDK 1.4.350.0），Apache-2.0。Copyright 2017-2022 Google Inc.
+- SPIRV-Reflect 内附的 spirv.h（Vulkan SDK 1.4.350.0），MIT。Copyright 2014-2024 The Khronos Group Inc.
+- Vulkan 头文件（Vulkan SDK 1.4.350.0），Apache-2.0。Copyright 2015-2026 The Khronos Group Inc.
+
 ## 随游戏分发的第三方内容
 
 - 中文字体是 Noto Sans SC 的子集，按 SIL 开放字体许可证 1.1 分发，说明与许可证全文见仓库的 `assets/fonts/`。
