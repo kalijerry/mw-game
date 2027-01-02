@@ -202,7 +202,7 @@ impl ShaderPackPage {
             } else if self.tab == Tab::Diagnostics && self.editor.selected.is_some() {
                 super::editor::guide(&mut contents);
             }
-            if !side.as_ref().is_some_and(|s| s.summary.is_some())
+            if side.as_ref().is_none_or(|s| s.summary.is_none())
                 && (self.tab != Tab::Effects
                     || !pack.effects.is_empty()
                     || !self.editor.forms.contains_key(&pack.key))
