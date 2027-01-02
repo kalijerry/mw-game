@@ -1,6 +1,7 @@
 //! 代文件存档的 I/O 抽象：每个会改变持久状态的操作都是一个可注入故障的步骤。
 
 use crate::error::SaveError;
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -16,6 +17,11 @@ pub trait SaveIo {
     }
     /// 列出目录里的全部文件名。
     fn list(&self) -> Result<Vec<String>, SaveError>;
+    /// 开档专用。若枚举已经给出不可变区域文件的长度，可填入本轮扫描的索引。
+    /// 未提供的项仍逐一查询，其他存储后端无需改变读取方式。
+    fn list_for_scan(&self, _regions: &mut HashMap<String, u64>) -> Result<Vec<String>, SaveError> {
+        self.list()
+    }
     /// 读整个文件。
     fn read(&self, name: &str) -> Result<Vec<u8>, SaveError>;
     /// 文件字节数；不存在返回 `None`。
@@ -42,6 +48,9 @@ impl<T: SaveIo> SaveIo for &mut T {
     }
     fn list(&self) -> Result<Vec<String>, SaveError> {
         (**self).list()
+    }
+    fn list_for_scan(&self, regions: &mut HashMap<String, u64>) -> Result<Vec<String>, SaveError> {
+        (**self).list_for_scan(regions)
     }
     fn read(&self, name: &str) -> Result<Vec<u8>, SaveError> {
         (**self).read(name)
@@ -101,6 +110,24 @@ impl DirIo {
         })
     }
 
+    fn enumerate(
+        &self,
+        mut visit: impl FnMut(&fs::DirEntry, &str),
+    ) -> Result<Vec<String>, SaveError> {
+        let mut out = Vec::new();
+        for e in fs::read_dir(&self.dir)? {
+            let e = e?;
+            if e.file_type()?.is_file() {
+                if let Some(n) = e.file_name().to_str() {
+                    visit(&e, n);
+                    out.push(n.to_string());
+                }
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
+
     fn ensure_writable(&self) -> Result<(), SaveError> {
         if self.readonly {
             return Err(SaveError::Io(std::io::Error::new(
@@ -118,17 +145,19 @@ impl SaveIo for DirIo {
     }
 
     fn list(&self) -> Result<Vec<String>, SaveError> {
-        let mut out = Vec::new();
-        for e in fs::read_dir(&self.dir)? {
-            let e = e?;
-            if e.file_type()?.is_file() {
-                if let Some(n) = e.file_name().to_str() {
-                    out.push(n.to_string());
+        self.enumerate(|_, _| {})
+    }
+
+    // Windows 枚举记录自带文件长度。其他平台的 metadata 可能额外访问磁盘。
+    #[cfg(windows)]
+    fn list_for_scan(&self, regions: &mut HashMap<String, u64>) -> Result<Vec<String>, SaveError> {
+        self.enumerate(|entry, name| {
+            if name.ends_with(".mwr") || name.ends_with(".mwd") {
+                if let Ok(meta) = entry.metadata() {
+                    regions.insert(name.to_owned(), meta.len());
                 }
             }
-        }
-        out.sort();
-        Ok(out)
+        })
     }
 
     fn read(&self, name: &str) -> Result<Vec<u8>, SaveError> {

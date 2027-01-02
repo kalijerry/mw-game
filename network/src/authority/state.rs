@@ -34,6 +34,14 @@ pub(super) struct AuthorityState {
 }
 
 impl AuthorityState {
+    pub(super) fn far_loader(&self) -> Option<Arc<super::service::loader::Loader>> {
+        self.route.loaders.get(&self.route.cur_dim).cloned()
+    }
+
+    pub(super) fn far_sources(&self) -> (Pubs, Arc<mw_world::NameTable>) {
+        (self.publications.clone(), self.catalog.blocks.clone())
+    }
+
     /// 区域模式下让主维度的加载队列共用这份生成器和按列缓存的水色。
     pub(super) fn main_loader(&self) -> Option<Arc<super::service::loader::Loader>> {
         self.route

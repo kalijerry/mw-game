@@ -18,12 +18,16 @@ mod city;
 #[cfg(test)]
 mod continent_flight;
 
-type Request = ([Coord; 2], Weak<()>, Option<cache_disk::Key>);
+use cache::buildings::{Buildings, Snapshot};
+type Request = ([Coord; 2], Weak<()>, Option<cache_disk::Key>, Arc<Snapshot>);
+
+type Ready = Receiver<(Weak<()>, Field)>;
 
 struct Requests {
     send: Sender<Request>,
     current: Arc<()>,
     key: Option<cache_disk::Key>,
+    builds: Arc<Snapshot>,
 }
 
 impl Requests {
@@ -31,7 +35,12 @@ impl Requests {
     fn send(&mut self, center: [Coord; 2]) -> bool {
         self.current = Arc::new(());
         self.send
-            .send((center, Arc::downgrade(&self.current), self.key))
+            .send((
+                center,
+                Arc::downgrade(&self.current),
+                self.key,
+                self.builds.clone(),
+            ))
             .is_ok()
     }
 }
@@ -48,6 +57,7 @@ mod stream;
 mod tiles;
 pub(crate) use drive::prepare;
 use drive::{fog_range, frame, wait};
+pub(crate) use stream::remote::bind_remote;
 
 mod identity;
 use identity::{colors, world_key, WorldKey};
@@ -58,9 +68,11 @@ struct State {
     feed: Feed,
     flight: Option<aerial::Flight>,
     outer: Option<outer::Outer>,
+    motion: drive::Motion,
     extended: bool,
     ask: Requests,
-    ready: Receiver<Field>,
+    ready: Ready,
+    buildings: Option<Buildings>,
     center: [Coord; 2],
     /// 要了一张还没收到。
     waiting: bool,
@@ -91,6 +103,7 @@ pub fn allow_basic(on: bool) {
 
 /// 换世界时丢掉旧世界的远景。
 pub fn reset(gpu: &mut Renderer) {
+    stream::remote::reset();
     gpu.remove_scene_effect(ID);
     STATE.set(None);
     FAILED.set(false);
@@ -106,6 +119,11 @@ pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
         reset(gpu);
     }
     let installed = STATE.with_borrow(Option::is_some);
+    stream::remote::sync(
+        gpu,
+        game,
+        want && game.far_terrain_cache_identity().is_none() && game.city_horizon().is_none(),
+    );
     if want && !installed && !FAILED.get() {
         if let Some(terrain) = game.far_terrain() {
             if let Err(why) = install(gpu, game, terrain) {
@@ -133,6 +151,8 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     ask.key = world.terrain.map(|key| {
         cache_disk::Key::new(key, color_identity ^ world.dimension).with_definition(world.digest)
     });
+    let key = identity::fingerprint((world.terrain, world.digest, world.dimension, color_identity));
+    let buildings = Buildings::start(game, terrain.clone(), colors.clone(), key);
     let feed = Feed::default();
     let own = feed.clone();
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
@@ -152,8 +172,10 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
         flight,
         outer,
         extended: false,
+        motion: drive::Motion::default(),
         ask,
         ready,
+        buildings,
         center,
         waiting: false,
         paused: true,
@@ -163,7 +185,9 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
 
 /// 开着远景时，雾要推到远处；返回 `None` 表示照原来的。
 pub fn fog(radius_chunks: i32) -> Option<[f32; 2]> {
-    STATE.with_borrow(|state| state.as_ref().map(|s| fog_range(radius_chunks, s.extended)))
+    STATE
+        .with_borrow(|state| state.as_ref().map(|s| fog_range(radius_chunks, s.extended)))
+        .or_else(|| stream::remote::fog(radius_chunks))
 }
 
 /// 离屏截图和测速用：按档位装好，并等远景算出来。

@@ -20,6 +20,9 @@ def rebuild(source, bridge, output):
     recipe = read(source/'generation.json')
     if recipe['schema'] != 1:
         raise ValueError('不支持的地图重建清单')
+    if 'format' in recipe:
+        from .columns import rebuild_columns
+        return rebuild_columns(source, bridge, output, spec, recipe)
     extent = validate(spec.get('extent_m', LEGACY))
     with publish(output) as folder, ExitStack() as resources:
         folder.mkdir()

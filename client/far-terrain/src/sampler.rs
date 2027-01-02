@@ -29,6 +29,17 @@ pub struct FarTerrain {
 }
 
 impl FarTerrain {
+    /// 仅供已存区块后台差分使用。按名称映射到存档注册表，不能直接比较内部编号。
+    pub fn baseline(&self, pos: mw_world::ChunkPos, registry: &Registry) -> mw_world::Chunk {
+        let mut chunk = if self.flat {
+            WorldGen::flat(self.gen.seed, self.gen.palette.clone()).chunk(pos)
+        } else {
+            self.gen.chunk(pos)
+        };
+        chunk.remap_blocks(|id| registry.lookup(self.name(id)).unwrap_or(mw_world::AIR));
+        chunk
+    }
+
     /// 海面那一格的高度。
     pub const SEA: i64 = SEA_LEVEL;
 

@@ -5,6 +5,7 @@ use super::manifest::{FileRef, Manifest};
 use super::names;
 use super::store::verify;
 use crate::error::SaveError;
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 type Scheduler = fn(usize, &(dyn Fn(usize) + Sync));
@@ -14,6 +15,15 @@ static SCHEDULER: OnceLock<Scheduler> = OnceLock::new();
 /// 调度器在返回前调用各批次（下标从零开始），漏调的批次由存档层补齐。
 pub fn set_scan_scheduler(schedule: Scheduler) {
     let _ = SCHEDULER.set(schedule);
+}
+
+/// 未登记或漏调的批次由调用方在读取结果时补齐。
+pub(crate) fn schedule_scan(count: usize, scan: &(dyn Fn(usize) + Sync)) {
+    if count > 1 {
+        if let Some(schedule) = SCHEDULER.get() {
+            schedule(count, scan);
+        }
+    }
 }
 
 /// 和提交撞上时最多重扫这么多次。
@@ -31,25 +41,27 @@ pub(super) struct Scan {
 
 /// 扫到没有问题，或清单列表在扫描期间没变过为止。列表没变，问题就是盘上真有的。
 pub(super) fn settled(io: &dyn SaveIo) -> Result<Scan, SaveError> {
-    let mut gens = list(io)?;
+    let mut regions = HashMap::new();
+    let mut gens = list(io, &mut regions)?;
     for _ in 0..RESCANS {
-        let res = scan(io, &gens);
+        let res = scan(io, &gens, &regions);
         if res.as_ref().is_ok_and(|s| s.problems.is_empty()) {
             return res;
         }
-        let now = list(io)?;
+        regions.clear();
+        let now = list(io, &mut regions)?;
         if now == gens {
             return res;
         }
         gens = now;
     }
-    scan(io, &gens)
+    scan(io, &gens, &regions)
 }
 
 /// 盘上的清单代号，新的在前。
-fn list(io: &dyn SaveIo) -> Result<Vec<u64>, SaveError> {
+fn list(io: &dyn SaveIo, regions: &mut HashMap<String, u64>) -> Result<Vec<u64>, SaveError> {
     let mut gens: Vec<u64> = io
-        .list()?
+        .list_for_scan(regions)?
         .iter()
         .filter_map(|n| names::parse_manifest(n))
         .collect();
@@ -57,7 +69,7 @@ fn list(io: &dyn SaveIo) -> Result<Vec<u64>, SaveError> {
     Ok(gens)
 }
 
-fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
+fn scan(io: &dyn SaveIo, gens: &[u64], regions: &HashMap<String, u64>) -> Result<Scan, SaveError> {
     let mut problems = Vec::new();
     let mut found: Vec<Manifest> = Vec::new();
     for g in gens {
@@ -76,7 +88,7 @@ fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
                     )))
                 }
             })
-            .and_then(|m| complete(io, &m, found.first()).map(|()| m));
+            .and_then(|m| complete(io, &m, found.first(), regions).map(|()| m));
         match res {
             // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。
             Err(e @ SaveError::Version(_)) => return Err(e),
@@ -102,7 +114,12 @@ fn scan(io: &dyn SaveIo, gens: &[u64]) -> Result<Scan, SaveError> {
 }
 
 /// 清单自身有效，且元数据、状态域校验通过，区域基础文件与增量补丁存在且字节数相符。
-fn complete(io: &dyn SaveIo, m: &Manifest, checked: Option<&Manifest>) -> Result<(), SaveError> {
+fn complete(
+    io: &dyn SaveIo,
+    m: &Manifest,
+    checked: Option<&Manifest>,
+    regions: &HashMap<String, u64>,
+) -> Result<(), SaveError> {
     verify(io, &m.meta, true)?;
     // 代文件不可覆盖。仅在本轮扫描内复用完整一代中引用完全一致的域，
     // 包括文件名、字节数、校验算法和校验和。重扫或重新开档都从头校验。
@@ -120,7 +137,10 @@ fn complete(io: &dyn SaveIo, m: &Manifest, checked: Option<&Manifest>) -> Result
         .chain(m.region_deltas.values().flatten())
         .chain(m.dim_region_deltas.values().flatten())
     {
-        verify(io, f, false)?;
+        // 仍只对区域做长度预检。缺项或长度不同走原路径复查，实际读取仍核对内容。
+        if regions.get(&f.name) != Some(&f.len) {
+            verify(io, f, false)?;
+        }
     }
     Ok(())
 }
@@ -134,7 +154,8 @@ fn check_batch(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
 
 /// 大存档有上万个小文件。把读取分成有界的连续批次，仍按清单顺序报告第一个错误。
 fn check_domains(io: &dyn SaveIo, files: &[&FileRef]) -> Result<(), SaveError> {
-    const MIN_BATCH: usize = 256;
+    // 单人世界的状态域常有数百份。让中型存档也能使用宿主的有界调度。
+    const MIN_BATCH: usize = 64;
     if files.len() < 2 * MIN_BATCH {
         return check_batch(io, files);
     }

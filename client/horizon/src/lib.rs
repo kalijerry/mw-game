@@ -5,6 +5,7 @@
 //! 所以不改近处画面。只依赖渲染器公开的 [`mw_graphics::effect`]；地形数据由桌面端喂入。
 #![warn(missing_docs)]
 
+mod coverage;
 mod field;
 mod mirror;
 /// 高空地表的可见瓦片与细分优先级。
@@ -105,6 +106,7 @@ enum Target<'a> {
 /// 远景通道。
 pub struct Horizon {
     feed: Feed,
+    coverage: coverage::Coverage,
     textures: Textures,
     atlas: rings::Atlas,
     pages: aerial::Pages,
@@ -123,6 +125,7 @@ impl Horizon {
     pub fn new(device: &Device, feed: Feed) -> Self {
         Self {
             feed,
+            coverage: coverage::Coverage::new(device),
             textures: Textures::new(device),
             atlas: rings::Atlas::new(device),
             pages: aerial::Pages::new(device),
@@ -230,7 +233,7 @@ impl Horizon {
             rings,
             aerial,
             plain,
-            covered: [0.; 4],
+            covered: self.coverage.origin,
             controls: inbox.controls.unwrap_or([0., 0., 1e8, 1.]),
             surface: [0.; 4],
             range: {
@@ -245,6 +248,7 @@ impl Horizon {
             },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
+        self.coverage.upload(queue);
         self.now = uniforms;
         Some(self.group(device, p, &self.uniforms, target))
     }

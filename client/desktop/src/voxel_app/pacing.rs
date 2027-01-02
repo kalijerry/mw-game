@@ -37,6 +37,7 @@ impl Play {
             return;
         };
         let land = session.far_land();
+        crate::far_view::bind_remote(session, land.is_none());
         let far = land.as_ref().map(|l| (l.seed, l.version, l.flat));
         self.game
             .set_remote_far_landscape(far, land.and_then(|l| l.landscape));

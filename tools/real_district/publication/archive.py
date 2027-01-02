@@ -1,9 +1,13 @@
 """公开导出从已批准的只读制作目录开始，不访问玩家存档。"""
 from hashlib import sha256
 from pathlib import Path
+from shutil import copyfile
+import os
+import stat
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from ..build.stage_storage import _IMMUTABLE
 from ..importer.native import check_native
 from ..production.storage import code, digest, file_hash, publish, read, verified
 from ..regions.extent import LEGACY, bounds, field
@@ -34,6 +38,31 @@ def approved(data, evidence):
         raise ValueError('存档中包含额外状态或非法文件名')
     result['expected_bounds'] = bounds(field(spec.get('extent_m', LEGACY)))
     return slug, spec, result, token, key
+
+
+def portable_world(data, files, target):
+    """制作端只允许同一阶段底图和成品共享区域。导入校验仍然只接受普通副本。"""
+    world = data/'world'
+    shared = False
+    for name in files:
+        if not name or name in ('.', '..') or name != Path(name).name or any(c in name for c in '/\\:'):
+            raise ValueError('世界文件名非法')
+        entry = (world/name).lstat()
+        if (not stat.S_ISREG(entry.st_mode)
+                or getattr(entry, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError('只允许普通世界文件')
+        if entry.st_nlink == 1:
+            continue
+        if (entry.st_nlink != 2 or not _IMMUTABLE.fullmatch(name)
+                or not os.path.samestat(entry, (data/'base'/name).lstat())):
+            raise ValueError('区域链接不属于本次底图')
+        shared = True
+    if not shared:
+        return world
+    target.mkdir()
+    for name in files:
+        copyfile(world/name, target/name)
+    return target
 
 
 def instructions(name, folder):
@@ -100,8 +129,9 @@ def export(data, evidence, cache, destination, update):
     manifest = audit(spec, update)
     manifest.update(name=result['name'], base=result['version'], review=token)
     update('核对原生存档', 36)
-    check_native(data/'world', result['files'], result)
     with publish(destination) as stage, TemporaryDirectory(dir=stage.parent) as temp:
+        world = portable_world(data, result['files'], Path(temp)/'world')
+        check_native(world, result['files'], result)
         docs = Path(temp)/'docs'
         rebuild = docs/'rebuild'
         rebuild.mkdir(parents=True)
@@ -117,7 +147,7 @@ def export(data, evidence, cache, destination, update):
         stage.mkdir()
         archive = stage/(folder+'.zip')
         update('压缩独立重建资料', 68)
-        pack(archive, data/'world', result['files'], docs, folder, update)
+        pack(archive, world, result['files'], docs, folder, update)
         (stage/(archive.name+'.sha256')).write_text(file_hash(archive)+'  '+archive.name+'\n', encoding='ascii')
     update('公开包已就绪，尚未上传', 100)
     return destination

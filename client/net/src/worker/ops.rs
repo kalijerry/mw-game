@@ -50,6 +50,7 @@ impl Worker {
     pub(super) fn install_spawn_in(&mut self, feet: [f64; 3], scope: Option<crate::DimScope>) {
         self.cooldowns.clear();
         self.reset_scenes();
+        self.source.bind_far(&self.client, &self.cfg);
         // 让旧场景先按帧撤完。提前切维会在客户端同步再扫一次全部旧区块。
         if let Some(scope) = scope {
             self.emit(SessionEvent::DimensionChanged { scope });

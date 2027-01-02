@@ -8,11 +8,13 @@ pub(super) struct WorldKey {
     pub(super) digest: Option<u64>,
     city: Option<u64>,
     pub(super) dimension: u64,
+    save: u64,
 }
 
 pub(super) fn world_key(game: &VoxelGame) -> WorldKey {
     WorldKey {
         dimension: fingerprint(game.active_dimension().as_str()),
+        save: fingerprint(game.horizon_root()),
         terrain: game.far_terrain_cache_identity(),
         digest: game.far_landscape_digest(),
         city: game.city_horizon().map(|path| {
