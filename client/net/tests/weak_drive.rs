@@ -70,7 +70,7 @@ fn weak_drive() {
         s.run("一段路", input, |all| {
             let at = all[0].car().expect("车还在").0;
             path.borrow_mut().push((all[0].dt, at));
-            if env("WEAK_LOG", 0) == 1 && path.borrow().len() % 10 == 0 {
+            if env("WEAK_LOG", 0) == 1 && path.borrow().len().is_multiple_of(10) {
                 let there = all[1].car().map(|c| c.0);
                 println!(
                     "{} 自己 {at:.1} 别人看 {there:.1?} 在开 {:?} {}",

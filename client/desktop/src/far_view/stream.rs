@@ -1,5 +1,7 @@
 //! 全高度取样的工作线程和有序增量。新机位可中断旧计划，但已入队的上传不可跳过。
 
+pub(super) mod remote;
+
 use super::tiles;
 use glam::Vec3;
 use mw_horizon::{

@@ -3,6 +3,17 @@
 use super::*;
 
 impl AuthorityGrants {
+    /// 只读远景沿用区域与显式撤权，不要求实体区块进入近景加载窗口。
+    pub(in crate::authority) fn far_visible(&self, player: PlayerId, chunks: &[ChunkPos]) -> bool {
+        self.subscriptions.read().is_ok_and(|guard| {
+            chunks.iter().all(|&pos| {
+                self.ruled(player, pos, false)
+                    && (guard.epoch(player, pos).is_none()
+                        || matches!(guard.authorize(player, pos, 0), PartAccess::Granted(_)))
+            })
+        })
+    }
+
     /// 校验明文票据、动态访问策略及指定区块访问权限。
     pub fn authorize(&self, ticket: &TicketDigest, pos: ChunkPos) -> Option<(PlayerId, u64)> {
         let (player, generation) = self.resolve_ticket(ticket)?;

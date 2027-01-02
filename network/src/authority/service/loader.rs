@@ -39,6 +39,7 @@ pub(in crate::authority) struct Loader {
     registry: Arc<Registry>,
     /// 固定位置的宿主没有可用的生成器：存档里没有的区块就是空区块。
     generator: Option<WorldGen>,
+    flat: bool,
     remap: Vec<BlockId>,
     /// 额外维度的存档命名空间；主维度为空。
     slug: Option<String>,
@@ -88,6 +89,7 @@ impl Loader {
                 dir,
                 registry,
                 generator: None,
+                flat: false,
                 remap: Vec::new(),
                 slug: def.map(|d| d.id.file_slug()),
                 seed,
@@ -201,12 +203,28 @@ impl Loader {
             dir,
             registry,
             generator: Some(generator),
+            flat: pin.preset == mw_worldgen::FLAT_PRESET,
             remap,
             slug: def.map(|d| d.id.file_slug()),
             seed,
             tones: tones::ToneColumns::default(),
         })
     }
+    /// 远景只读实际区块生成所用的地表包络，不挂载区块。
+    pub(in crate::authority) fn far_surface(
+        &self,
+        x: mw_coord::Coord,
+        z: mw_coord::Coord,
+    ) -> Option<(mw_coord::Coord, &str)> {
+        let gen = self.generator.as_ref()?;
+        if self.flat {
+            return Some((mw_worldgen::FLAT_SURFACE, "base:grass"));
+        }
+        let (y, id) = mw_worldgen::envelope::column_envelope(&gen.ctx(), x, z).base_top;
+        let saved = *self.remap.get(id.0 as usize)?;
+        Some((y, self.registry.def(saved)?.name.as_str()))
+    }
+
     /// 这一块的水色与降水标记。一列要算 256 次气候，算过的列记着：
     /// 工作线程载入时先算好，模拟线程发布时直接取。
     pub(in crate::authority) fn tones(&self, p: ChunkPos) -> Option<WaterTones> {

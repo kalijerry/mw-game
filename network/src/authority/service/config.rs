@@ -17,6 +17,8 @@ pub struct AuthorityConfig {
     pub initial_revision: u64,
     /// `World` 固定步长，单位毫秒。
     pub tick_ms: u32,
+    /// 无种子联机远景的每玩家限额。
+    pub far_limits: crate::far_stream::StreamLimits,
     /// 一致快照读盘选项（含停用模块列表）。
     pub publish: PublishOptions,
     /// 可选线程预算模式；为 `None` 时保持单线程（适合确定性测试）。
@@ -67,6 +69,7 @@ impl AuthorityConfig {
             grants,
             initial_revision: 1,
             tick_ms: 50,
+            far_limits: Default::default(),
             publish: PublishOptions::default(),
             thread_mode: None,
             receipts: mw_session::LedgerConfig::default(),

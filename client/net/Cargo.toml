@@ -2,7 +2,8 @@
 name = "mw-net"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# 与必需的 mw-network 一致，磁盘缓存也使用标准库文件锁。
+rust-version = "1.92"
 publish.workspace = true
 
 [features]

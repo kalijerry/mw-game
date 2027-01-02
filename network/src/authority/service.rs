@@ -61,6 +61,7 @@ pub struct AuthorityService {
     pub(super) web: Option<Arc<crate::web::Shared>>,
     /// 进服回复里带给客户端的远景种子。
     pub(super) land: Option<super::land::FarLand>,
+    pub(super) far: super::far_stream::ServerCache,
     /// 开服时为了能打开而放弃了什么，要告诉房主。
     recovery_notes: Vec<String>,
 }
@@ -99,6 +100,7 @@ impl AuthorityService {
             .then(|| super::land::read(&dir))
             .flatten();
         let rate_limits = cfg.rate_limits;
+        let far = super::far_stream::ServerCache::new(cfg.far_limits);
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
         let dims = Arc::new(DimGate::default());
@@ -176,6 +178,7 @@ impl AuthorityService {
             journal_metrics,
             web,
             land,
+            far,
             recovery_notes,
         }))
     }

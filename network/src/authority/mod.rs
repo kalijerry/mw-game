@@ -129,6 +129,7 @@ mod factory;
 mod factory_look;
 mod factory_query;
 mod factory_step;
+pub mod far_stream;
 mod farm;
 mod fishing;
 mod forces;
