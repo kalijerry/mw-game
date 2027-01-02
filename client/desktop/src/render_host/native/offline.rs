@@ -109,7 +109,7 @@ fn world(
         feed.upload(host, &mut w.game, &mut out, |_, _, _| {})?;
         let s = w.game.stats();
         let calm = s.generating + s.meshing + s.lighting == 0 && w.game.player().body.on_ground;
-        if calm && host.world.resident() > 0 {
+        if calm && host.world.resident() > 0 && !host.world.has_pending_uploads() {
             stable += 1;
         } else {
             stable = 0;

@@ -1,5 +1,6 @@
 //! 可选本机渲染宿主。窗口和输入仍归桌面端，设备、图像、传输与回收归本机库。
 mod abi;
+mod budget;
 mod camera;
 mod canvas;
 mod cracks;
@@ -12,6 +13,7 @@ mod metrics;
 mod objects;
 #[cfg(feature = "factory")]
 pub(crate) mod offline;
+mod pack;
 mod pool;
 #[cfg(feature = "factory")]
 pub(crate) mod replay;
@@ -19,6 +21,10 @@ mod scene;
 mod shots;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_pack;
+#[cfg(test)]
+mod tests_pack_bench;
 #[cfg(all(test, feature = "factory"))]
 mod walk;
 mod world;
@@ -69,6 +75,8 @@ pub(crate) struct Native {
     metrics: metrics::Metrics,
     problem: Option<String>,
     delivered: bool,
+    last_eye: glam::DVec3,
+    drained_this_frame: bool,
 }
 
 fn handle(window: Option<&Window>) -> Result<u64, String> {
@@ -135,7 +143,7 @@ impl Native {
             info,
             tiles: None,
             pending_tiles: vec![8, 1, 0, 0, 0, 0, 0, 0, 0xffffffff],
-            world: World::default(),
+            world: World::from_env(),
             draws: Draws::default(),
             canvas: Canvas::default(),
             shots: Shots::default(),
@@ -146,6 +154,8 @@ impl Native {
             metrics: metrics::Metrics::new()?,
             problem: None,
             delivered: false,
+            last_eye: glam::DVec3::ZERO,
+            drained_this_frame: false,
         })
     }
 
@@ -174,13 +184,14 @@ impl Native {
         self.window = window;
         self.reply = reply;
         self.size = reply.size;
-        self.world = World::default();
+        self.world = World::from_env();
         self.draws = Draws::default();
         self.canvas.restore();
         if let Some((_, set)) = &self.tiles {
             self.pending_tiles = materials::build(set, &cracks::textures(set.layers.len()))?;
         }
         self.problem = None;
+        self.drained_this_frame = false;
         Ok(())
     }
 }
