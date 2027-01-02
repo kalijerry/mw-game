@@ -994,7 +994,6 @@ ui.title.pack_vault = Vault
 ui.title.pack_farm = Farm
 ui.title.pack_husbandry = Husbandry
 ui.title.pack_combat = Combat
-ui.title.pack_naval = Ironclad Naval
 ui.title.pack_on = ON
 ui.title.pack_off = OFF
 
