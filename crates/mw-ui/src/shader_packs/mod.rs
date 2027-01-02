@@ -16,8 +16,6 @@ mod defaults;
 mod dialog;
 mod draw;
 mod events;
-#[cfg(test)]
-mod fixtures;
 mod layout;
 #[cfg(test)]
 mod tests;

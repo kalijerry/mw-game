@@ -1,10 +1,12 @@
 //! 用鼠标点画出来的文字、用键盘走焦点，核对页面和授权框回传的意图。
 
-use super::fixtures::{host, pass, Screen, SMALL};
+mod fixtures;
+
 use super::*;
 use crate::draw::DrawCmd;
 use crate::input::Key;
 use crate::settings::picture::BUILTIN_PACK;
+use fixtures::{host, pass, Screen, SMALL};
 
 /// 点列表里的示例包、切到二进制页签、打开授权框。
 fn review(view: ShaderPackView) -> Screen {

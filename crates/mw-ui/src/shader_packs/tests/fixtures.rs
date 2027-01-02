@@ -1,9 +1,9 @@
 //! 测试用的替身宿主数据，和像玩家一样点画出来的文字的小台架。
 
-use super::*;
 use crate::draw::{Align, DrawCmd, DrawList};
 use crate::input::{Button, Key, UiEvent};
 use crate::settings::picture::BUILTIN_PACK;
+use crate::shader_packs::*;
 
 pub(super) const SIZE: (f32, f32) = (750.0, 474.0);
 pub(super) const SMALL: (f32, f32) = (420.0, 320.0);
