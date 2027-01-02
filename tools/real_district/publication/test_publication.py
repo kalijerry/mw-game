@@ -10,12 +10,34 @@ from zipfile import ZipFile
 from tools.real_district.production.storage import file_hash
 from tools.real_district.regions.acquire import RELIEF
 from tools.real_district.studio.workflow import export_map
-from tools.real_district.publication.archive import pack
+from tools.real_district.publication.archive import pack, portable_world
 from tools.real_district.publication.release import inspect, release
 from tools.real_district.publication.rights import RELIEF as TERMS, VECTOR, audit, identify, notices
 
 
 class PublicationTest(TestCase):
+    def test_only_share_regions_with_this_base(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = 'r.0.0.0.2.mwr'
+            (root/'world').mkdir()
+            (root/'base').mkdir()
+            base = root/'base'/name
+            base.write_bytes(b'base')
+            (root/'world'/name).hardlink_to(base)
+            dest = portable_world(root, [name], root/'copy')
+            self.assertEqual((dest/name).read_bytes(), b'base')
+            self.assertFalse((dest/name).samefile(base))
+            (root/'other').hardlink_to(base)
+            with self.assertRaises(ValueError):
+                portable_world(root, [name], root/'extra')
+            base.unlink()
+            base.write_bytes(b'unrelated')
+            with self.assertRaises(ValueError):
+                portable_world(root, [name], root/'unrelated')
+            with self.assertRaises(ValueError):
+                portable_world(root, ['../other'], root/'unsafe')
+
     def test_requires_three_images(self):
         with self.assertRaises(ValueError):
             export_map(None, (True, False, True), lambda *_: None)
@@ -24,6 +46,7 @@ class PublicationTest(TestCase):
         url = RELIEF.format(z=13, x=1, y=2)
         row = dict(file='13-1-2.png', url=url, size=3, sha256=sha256(b'abc').hexdigest())
         for data, header, ok in ((b'abc', 'eudem/one.tif, uk_lidar/two.tif', True),
+                                 (b'abc', 'ned13/one.tif, gmted/two.tif', True),
                                  (b'abc', 'other/unknown.tif', False),
                                  (b'abc', '', False), (b'xyz', 'eudem/test.tif', False)):
             response = BytesIO(data)

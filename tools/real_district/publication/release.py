@@ -19,17 +19,37 @@ WORLD = re.compile(r'world(?:\.\d+)?\.txt|SOURCE\.txt|cheats\.txt|save\.\d+\.man
                    r'city\.-?\d+\.-?\d+\.mwc|r\.-?\d+\.-?\d+\.-?\d+\.\d+\.mw[rd]')
 
 
+def required(archive, manifest):
+    if 'format' not in manifest:
+        if not manifest['terrain_sources'] or not {'features', 'schema'} < manifest['layers'].keys():
+            raise ValueError('地物或高程许可缺失')
+        return DOCS
+    from .columns import FORMAT, validate
+    from ..source import RELEASE
+    recipe = json.loads(archive.read('rebuild/generation.json'))
+    if (manifest['format'] != FORMAT or manifest['source'] != RELEASE
+            or manifest['base'] != recipe['base'] or RELEASE['license'] != 'CC-BY-4.0'):
+        raise ValueError('未登记的城市模型来源')
+    validate(json.loads(archive.read('rebuild/inputs.json')), recipe)
+    notice = archive.read('SOURCE.txt').decode()
+    if any(RELEASE[key] not in notice for key in ('attribution', 'license_url', 'catalog', 'sha256')):
+        raise ValueError('城市模型署名或许可声明不完整')
+    return DOCS - {'rebuild/features.json', 'rebuild/terrain.npy'} | {'rebuild/columns.zip'}
+
+
 def inspect(path):
     with ZipFile(path) as archive:
         files = set(archive.namelist())
-        if len(files) != len(archive.filelist) or not DOCS | {'SHA256SUMS'} <= files:
-            raise ValueError('地图包中有重复文件或缺少重建资料')
+        if 'LICENSES.json' not in files:
+            raise ValueError('缺少许可登记')
         manifest = json.loads(archive.read('LICENSES.json'))
+        docs = required(archive, manifest)
+        if len(files) != len(archive.filelist) or not docs | {'SHA256SUMS'} <= files:
+            raise ValueError('地图包中有重复文件或缺少重建资料')
         token = manifest['review']
-        if (not re.fullmatch('[0-9a-f]{64}', token) or not manifest['terrain_sources']
-                or not {'features', 'schema'} < manifest['layers'].keys()):
+        if not re.fullmatch('[0-9a-f]{64}', token):
             raise ValueError('许可或复核凭据不完整')
-        folders = {name.split('/')[0] for name in files - DOCS - {'SHA256SUMS'}}
+        folders = {name.split('/')[0] for name in files - docs - {'SHA256SUMS'}}
         if len(folders) != 1:
             raise ValueError('只能发布一个独立的世界')
         folder, = folders
@@ -37,7 +57,7 @@ def inspect(path):
             raise ValueError('世界目录与复核凭据不符')
         prefix = folder+'/'
         if prefix+'world.txt' not in files or any(
-                not WORLD.fullmatch(key.removeprefix(prefix)) for key in files - DOCS - {'SHA256SUMS'}):
+                not WORLD.fullmatch(key.removeprefix(prefix)) for key in files - docs - {'SHA256SUMS'}):
             raise ValueError('含非公开文件或缺少存档')
         source = archive.read('SOURCE.txt')
         if not source.strip() or any(archive.read(k+'SOURCE.txt') != source for k in ('rebuild/', prefix)):

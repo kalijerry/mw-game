@@ -24,6 +24,8 @@ RELIEF = {
                       'Open Government Licence v3.0', 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/'),
     'eudem': layer('Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.',
                    'Copernicus · modified EU-DEM', 'https://land.copernicus.eu/en/data-policy'),
+    'ned13': layer('U.S. National Elevation Dataset (1/3 arc-second) courtesy of the U.S. Geological Survey.',
+                   'USGS public domain', 'https://www.usgs.gov/3d-elevation-program/about-3dep-products-services'),
     'srtm': layer('SRTM terrain data courtesy of the U.S. Geological Survey.',
                   'USGS public domain', 'https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits'),
     'gmted': layer('GMTED2010 terrain data courtesy of the U.S. Geological Survey.',
