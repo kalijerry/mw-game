@@ -1,15 +1,23 @@
-//! 高空取样的工作线程和有序增量。新机位可中断旧计划，但已入队的上传不可跳过。
+//! 全高度取样的工作线程和有序增量。新机位可中断旧计划，但已入队的上传不可跳过。
 
 use super::tiles;
 use glam::Vec3;
-use mw_horizon::{orbit::View, Aerial};
-use mw_play::FarTerrain;
+use mw_horizon::{
+    orbit::{Coverage, View},
+    Aerial,
+};
+use mw_play::FarSource;
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender, TryRecvError};
 use std::sync::Arc;
 use std::time::Instant;
 
+use super::Snapshot;
+type Request = (u64, View, Coverage, Arc<Snapshot>);
+
 pub(super) struct Stream {
-    send: Sender<(u64, View)>,
+    send: Sender<Request>,
+    builds: Arc<Snapshot>,
+    coverage: Coverage,
     ready: Receiver<Update>,
     pub(super) wanted: Option<View>,
     revision: u64,
@@ -23,36 +31,58 @@ struct Update {
 }
 
 fn moved(a: View, b: View) -> bool {
-    let margin = (a.height * 0.025) as u64;
+    // 低空走动和跳跃不逐格重建计划。视锥变窄时，转向门槛也相应缩小。
+    let margin = (a.height * 0.025).max(32.) as u64;
+    let turn = 0.0005 * a.fov_y.clamp(0.2, 1.).powi(2);
     a.size != b.size
         || (a.fov_y - b.fov_y).abs() > 0.01
-        || (a.height - b.height).abs() > a.height * 0.025
+        || (a.height - b.height).abs() > (a.height * 0.025).max(8.)
         || (0..2).any(|i| a.center[i].abs_diff(b.center[i]) > margin)
-        || Vec3::from(a.forward).dot(Vec3::from(b.forward)) < 0.9995
+        || Vec3::from(a.forward).dot(Vec3::from(b.forward)) < 1. - turn
 }
 
 impl Stream {
-    pub fn start(terrain: Arc<FarTerrain>) -> Option<Stream> {
+    pub fn start(terrain: Arc<dyn FarSource>) -> Option<Stream> {
         let (send, requests) = channel();
         let (reply, ready) = sync_channel(1);
         std::thread::Builder::new()
             .name("aerial-terrain".into())
-            .spawn(move || run(&terrain, requests, reply))
+            .spawn(move || run(terrain.as_ref(), requests, reply))
             .ok()?;
         Some(Stream {
             send,
+            builds: Arc::default(),
             ready,
             wanted: None,
+            coverage: Coverage::default(),
             revision: 0,
             complete: 0,
         })
+    }
+
+    pub fn buildings(&mut self, snapshot: &Arc<Snapshot>) {
+        if !Arc::ptr_eq(&self.builds, snapshot) {
+            self.wanted = None;
+            self.builds = snapshot.clone();
+        }
+    }
+
+    pub fn coverage(&mut self, coverage: Coverage) {
+        if self.coverage != coverage {
+            self.coverage = coverage;
+            self.wanted = None;
+        }
     }
 
     pub fn update(&mut self, view: View, pending: &mut Option<Aerial>, wait: bool) -> bool {
         if self.wanted.is_none_or(|last| moved(last, view)) {
             self.revision += 1;
             self.wanted = Some(view);
-            if self.send.send((self.revision, view)).is_err() {
+            if self
+                .send
+                .send((self.revision, view, self.coverage, self.builds.clone()))
+                .is_err()
+            {
                 return false;
             }
         }
@@ -85,7 +115,7 @@ impl Stream {
 }
 
 // 将当前批次分给固定数量的线程。每个线程只读世界取样器，回复按槽位归并。
-fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<Update>) {
+fn run(terrain: &dyn FarSource, requests: Receiver<Request>, reply: SyncSender<Update>) {
     let max_workers = if terrain.definition_digest().is_some() {
         4
     } else {
@@ -111,9 +141,15 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
         }
         let mut cache = tiles::Cache::default();
         let mut recent = tiles::Recent::default();
+        let mut last = Arc::default();
         let mut request = requests.recv().ok();
-        while let Some((revision, view)) = request {
-            let (revision, view) = requests.try_iter().last().unwrap_or((revision, view));
+        while let Some(next) = request {
+            let (revision, view, coverage, builds) = requests.try_iter().last().unwrap_or(next);
+            if !Arc::ptr_eq(&last, &builds) {
+                cache = tiles::Cache::default();
+                last = builds.clone();
+            }
+            cache.coverage = coverage;
             let start = Instant::now();
             let mut pages = cache.select(view);
             let mut total = 0;
@@ -124,7 +160,9 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
                 let mut tiles = Vec::with_capacity(batch.len());
                 for &(_, slot, n) in batch {
                     if let Some(data) = recent.get(&n) {
-                        tiles.push((slot, data.to_vec()));
+                        let mut pixels = data.to_vec();
+                        builds.paint(n, &mut pixels);
+                        tiles.push((slot, pixels));
                     } else {
                         if pool[missing % count].0.send((slot, n)).is_err() {
                             return;
@@ -133,16 +171,17 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
                     }
                 }
                 for i in 0..missing {
-                    let Ok((slot, n, pixels)) = pool[i % count].1.recv() else {
+                    let Ok((slot, n, mut pixels)) = pool[i % count].1.recv() else {
                         return;
                     };
                     recent.remember(&n, &pixels);
+                    builds.paint(n, &mut pixels);
                     tiles.push((slot, pixels));
                 }
                 sampled += missing;
                 if stats && total == 0 {
                     eprintln!(
-                        "高空首批 {} 张，取样耗时 {:?}",
+                        "远景首批 {} 张，取样耗时 {:?}",
                         tiles.len(),
                         start.elapsed()
                     );
@@ -167,7 +206,7 @@ fn run(terrain: &FarTerrain, requests: Receiver<(u64, View)>, reply: SyncSender<
                 if done {
                     if stats {
                         eprintln!(
-                            "高空地表共 {} 张，待上传 {total} 张，新取 {sampled} 张，交付耗时 {:?}",
+                            "远景地表共 {} 张，待上传 {total} 张，新取 {sampled} 张，交付耗时 {:?}",
                             pages.links.len(),
                             start.elapsed()
                         );

@@ -82,7 +82,8 @@ fn band_stride(d: f32) -> f32 {
 
 struct Entry { d: f32, found: bool }
 
-fn coarse_entry(axis: vec2<f32>, slope_y: f32, start: f32, coarse: f32) -> Entry {
+fn coarse_entry(axis: vec2<f32>, slope_y: f32, start: f32, coarse: f32,
+                pixel: f32, last: ptr<function, HighLayers>) -> Entry {
     // 显式粗档只核对撞在接缝入口的射线，用最近的一格辨认悬空的侧壁。
     let p = (u.eye.xz - u.field.xy + axis * max(start - 0.02, 0.)) / u.field.z;
     if (any(p < vec2(0.)) || any(p >= vec2(SIZE))) { return Entry(start, true); }
@@ -93,7 +94,7 @@ fn coarse_entry(axis: vec2<f32>, slope_y: f32, start: f32, coarse: f32) -> Entry
 
     // 用端点连成坡，直接算交点。飞过整个坡仍未碰上时，接着追踪粗地表。
     let end = start + clamp((coarse - fine) * 2., 32., JOIN_WIDTH);
-    let close = band_at(u.eye.xz + axis * end, end).a - (u.eye.y + slope_y * end);
+    let close = terrain_band(u.eye.xz + axis * end, end, pixel, last).a - (u.eye.y + slope_y * end);
     if (close < 0.) { return Entry(end, false); }
     return Entry(mix(start, end, gap / (gap + close)), true);
 }
@@ -103,19 +104,26 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
     if (flat < 1e-4) { return missed(); }
     let axis = dir.xz / flat;
     let slope_y = dir.y / flat;
-    let start = join_distance(axis, reach);
+    let ready = u.field.w >= -100000.;
+    let start = select(reach, join_distance(axis, reach), ready);
     var d = start;
     if (u.eye.y < u.main_light.w) {
         // 倒影的地形应在水面以上，和细场使用同样的裁切高度。
         if (dir.y <= 1e-5) { return missed(); }
         d = max(d, (u.main_light.w + 0.3 - u.eye.y) / slope_y);
     }
-    if (d > 65536.) { return missed(); }
+    let limit = min(65536., u.range.y);
+    if (d > limit) { return missed(); }
+    let up = vec3(u.eye_proj[0][1], u.eye_proj[1][1], u.eye_proj[2][1]);
+    let pixel = 2.7 / (length(up) * u.sky_side.w * flat);
+    var last: HighLayers;
     let base = u.eye.y + slope_y * d;
     let full_join = top_pass || u.detail.y <= 0.;
-    let high = select(u.rings.z, max(u.rings.z, u.field.w), full_join);
+    // 反向曲率的最高点在末端。细页可能补上粗外圈恰好没采到的峰顶。
+    let margin = select(0., max(64., (u.rings.z - u.aerial.z) * 0.2), u.aerial.w > 0.);
+    let high = select(u.rings.z, max(u.rings.z, u.field.w), full_join) + margin - min(0., bend(limit));
     if (slope_y >= 0. && base > high) { return missed(); }
-    if (slope_y < 0. && u.eye.y + 65536. * slope_y > high) { return missed(); }
+    if (slope_y < 0. && u.eye.y + limit * slope_y > high) { return missed(); }
     // 先解析跳至整张图的上界，再依距离同步放宽步幅。
     if (base > high) {
         // 跳过必空区后向下对齐到固定步点，窗口换图时别处的山高不能改变本射线的步点。
@@ -124,23 +132,24 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
         d = max(d, floor(entry / stride) * stride);
     }
     var anchor: Join;
-    if (full_join) { anchor = join_at(axis, start, d); }
+    anchor.start = start - JOIN_WIDTH;
+    if (ready && full_join) { anchor = join_at(axis, start, d); }
     var back = d;
     // 最坏从零开始取样，三圈各至多 64、48、48 步，加上起终点。
     for (var i = 0; i < 162; i++) {
         let p = u.eye.xz + axis * d;
-        let ground = band_at(p, d);
+        let ground = terrain_band(p, d, pixel, &last);
         let y = u.eye.y + slope_y * d;
         var height = ground.a;
         if (full_join) { height = joined_height(anchor, d, height); }
         if (y <= height) {
-            if (!full_join && d == start) {
-                let seam = coarse_entry(axis, slope_y, d, ground.a);
+            if (ready && !full_join && d == start) {
+                let seam = coarse_entry(axis, slope_y, d, ground.a, pixel, &last);
                 d = seam.d;
                 back = d;
                 if (!seam.found) {
                     let stride = band_stride(d);
-                    d = min((floor(d / stride) + 1.) * stride, 65536.);
+                    d = min((floor(d / stride) + 1.) * stride, limit);
                     continue;
                 }
             }
@@ -148,13 +157,13 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
             if (back < d) {
                 for (var k = 0; k < 4; k++) {
                     let mid = (back + d) * 0.5;
-                    var h = band_at(u.eye.xz + axis * mid, mid).a;
+                    var h = terrain_band(u.eye.xz + axis * mid, mid, pixel, &last).a;
                     if (full_join) { h = joined_height(anchor, mid, h); }
                     if (u.eye.y + slope_y * mid > h) { back = mid; } else { d = mid; }
                 }
             }
             let at = u.eye.xz + axis * d;
-            let v = band_at(at, d);
+            let v = terrain_band(at, d, pixel, &last);
             let t = band_depth(d / flat);
             if (top_pass) {
                 // 只有还贴着细场或粗场水位的部分才画水面，接缝里的斜坡照常画实地。
@@ -168,10 +177,12 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
                     return water;
                 }
             }
-            let w = max(32., d / 64.);
-            let hx = band_at(at + vec2(w, 0.), d).a;
-            let hz = band_at(at + vec2(0., w), d).a;
-            var lean = vec3(v.a - hx, w, v.a - hz) / w;
+            let coarse_step = max(32., d / 64.);
+            let w = select(coarse_step, min(coarse_step, last.fine.stride), last.fine.slot != 0u);
+            let hx = terrain_band(at + vec2(w, 0.), d, pixel, &last).a;
+            let hz = terrain_band(at + vec2(0., w), d, pixel, &last).a;
+            let tilt = u.controls.x * axis * d;
+            var lean = vec3((v.a - hx) / w + tilt.x, 1., (v.a - hz) / w + tilt.y);
             // 粗层表达的是一片地表的平均色。缓和单格裸岩、沙滩和雪地的色差，
             // 随距离增加让坡面光照和空气透视承担主要轮廓。
             let rgb = pow(vec3(max(v.r, 0.125), v.gb), vec3(2.2));
@@ -202,10 +213,10 @@ fn beyond(dir: vec3<f32>, reach: f32, top_pass: bool) -> Ground {
             }
             return Ground(true, vec2(0), normalize(lean), d, t, u.eye.xyz + dir * t, albedo, false, 1.);
         }
-        if (d >= 65536.) { break; }
+        if (d >= limit) { break; }
         back = d;
         let stride = band_stride(d);
-        d = min((floor(d / stride) + 1.) * stride, 65536.);
+        d = min((floor(d / stride) + 1.) * stride, limit);
     }
     return missed();
 }

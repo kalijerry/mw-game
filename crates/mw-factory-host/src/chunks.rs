@@ -33,20 +33,27 @@ impl FactoryState {
         chunk: &mw_world::Chunk,
         is_container: &dyn Fn(BlockId) -> bool,
     ) -> bool {
+        chunk
+            .palette()
+            .iter()
+            .copied()
+            .any(|id| self.is_factory_block(id, is_container))
+    }
+
+    /// 镜像和首次开档重建区块索引共用同一套方块分类。
+    pub fn is_factory_block(&self, id: BlockId, is_container: &dyn Fn(BlockId) -> bool) -> bool {
         let factory = &self.industry.shop.factory;
-        chunk.palette().iter().copied().any(|id| {
-            factory.machines.is_machine(id)
-                || factory.cables.is_cable(id)
-                || factory.cables.is_drive_part(id)
-                || self.industry.conveyor.is_block(id)
-                || factory.power.is_terminal(id)
-                || factory.power.is_controller(id)
-                || self.industry.controllers.owns(id)
-                || self.conduits.blocks().get(id).is_some()
-                || self.frequencies.is_chest(id)
-                || self.vault_towers.is_part(id)
-                || self.process.is_controller(id)
-                || is_container(id)
-        })
+        factory.machines.is_machine(id)
+            || factory.cables.is_cable(id)
+            || factory.cables.is_drive_part(id)
+            || self.industry.conveyor.is_block(id)
+            || factory.power.is_terminal(id)
+            || factory.power.is_controller(id)
+            || self.industry.controllers.owns(id)
+            || self.conduits.blocks().get(id).is_some()
+            || self.frequencies.is_chest(id)
+            || self.vault_towers.is_part(id)
+            || self.process.is_controller(id)
+            || is_container(id)
     }
 }

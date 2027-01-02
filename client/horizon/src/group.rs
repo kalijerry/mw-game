@@ -3,6 +3,10 @@
 use super::*;
 
 impl SceneEffect for Horizon {
+    fn terrain_batch(&mut self, frame: &FrameInputs, chunks: &mut dyn Iterator<Item = [i64; 3]>) {
+        self.coverage.reset(frame, chunks);
+    }
+
     fn light(
         &mut self,
         device: &Device,
@@ -23,6 +27,9 @@ impl SceneEffect for Horizon {
 
     fn far_sea(&self) -> Option<FarSea> {
         let inbox = self.feed.borrow();
+        if inbox.hidden {
+            return None;
+        }
         // 刚送来、这一帧才上传的也算。
         let area = inbox.field.as_ref().map_or(self.textures.wet, |f| f.wet);
         let height = inbox.sea;
@@ -108,6 +115,7 @@ impl Horizon {
             entry(9, BindingResource::Sampler(&self.atlas.linear)),
             entry(10, BindingResource::TextureView(&self.pages.view)),
             entry(11, self.pages.links.as_entire_binding()),
+            entry(12, self.coverage.buffer.as_entire_binding()),
         ];
         match target {
             Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),

@@ -1,4 +1,4 @@
-//! 以屏幕上地表列的大小为目标，从粗到细分配高空地表瓦片。
+//! 以屏幕上地表列的大小为目标，从粗到细分配全高度地表瓦片。
 //!
 //! 对齐世界原点。每张瓦片每边固定 32 列，细分时保留父层，后台可以先交付
 //! 计划的前缀。每次只拆一张瓦片，先满足投影面积较大的可见区域。
@@ -46,6 +46,29 @@ pub struct Node {
 /// 前 16 张是 4×4 的根层，x 变化最快，中心取最接近相机的根层格点。
 /// 不足 16 张返回空表。只消费前缀时，不在前缀内的子节点用其父节点代替。
 pub fn plan(view: View, limit: usize) -> Vec<Node> {
+    plan_with(view, limit, Coverage::default())
+}
+
+/// 对快速移动的额外限制。视野外的余量只改变取样范围，不改变屏幕像素大小。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Coverage {
+    /// 视锥半宽和半高的倍率，1 表示只保留画面内的精细层。
+    pub overscan: f32,
+    /// 飞行时停在两格步长，不能向后台提交逐格取样。
+    pub fast: bool,
+}
+
+impl Default for Coverage {
+    fn default() -> Self {
+        Self {
+            overscan: 1.04,
+            fast: false,
+        }
+    }
+}
+
+/// 按当前视锥和飞行状态规划。节点按后台取样优先级排列，允许中断和续传。
+pub fn plan_with(view: View, limit: usize, coverage: Coverage) -> Vec<Node> {
     if limit < ROOTS {
         return Vec::new();
     }
@@ -65,7 +88,7 @@ pub fn plan(view: View, limit: usize) -> Vec<Node> {
             first_child: 0,
         });
     }
-    let Some(camera) = Camera::new(view) else {
+    let Some(camera) = Camera::new(view, coverage) else {
         return nodes;
     };
     // 正浮点数的位序与数值序一致。同分时优先拆分先到的父节点。
@@ -104,10 +127,14 @@ struct Camera {
     height: f64,
     focal: f64,
     planes: [DVec3; 4],
+    focus: [DVec3; 4],
+    zoom: f64,
+    ground: f64,
+    fast: bool,
 }
 
 impl Camera {
-    fn new(view: View) -> Option<Self> {
+    fn new(view: View, coverage: Coverage) -> Option<Self> {
         let [w, h] = view.size.map(f64::from);
         let y = (f64::from(view.fov_y) * 0.5).tan();
         if w == 0. || h == 0. || !view.height.is_finite() || !y.is_finite() || y <= 0. {
@@ -116,24 +143,33 @@ impl Camera {
         let forward = DVec3::from_array(view.forward.map(f64::from)).try_normalize()?;
         let right = forward.cross(DVec3::Y).try_normalize().unwrap_or(DVec3::X);
         let up = right.cross(forward);
-        // 视野外稍留余量，转身时新露出的边缘已有一定细节。
-        let vertical = forward * (y * 1.04);
-        let horizontal = vertical * (w / h);
-        Some(Self {
-            center: view.center,
-            height: f64::from(view.height).max(1.),
-            focal: h / (2. * y * f64::from(view.pixels).max(0.5)),
-            planes: [
+        let frustum = |scale: f64| {
+            let vertical = forward * (y * scale);
+            let horizontal = vertical * (w / h);
+            [
                 horizontal - right,
                 horizontal + right,
                 vertical - up,
                 vertical + up,
-            ],
+            ]
+        };
+        let height = f64::from(view.height).max(1.);
+        // 常规视野半角正切最小约 0.54。缩窄后在像素投影之外，额外优先细化画面中央。
+        let zoom = (0.54 / y).clamp(1., 3.);
+        Some(Self {
+            center: view.center,
+            height,
+            focal: h / (2. * y * f64::from(view.pixels).max(0.5)),
+            planes: frustum(f64::from(coverage.overscan.max(1.))),
+            focus: frustum(0.38),
+            zoom,
+            ground: (1. - height / 4096.).max(0.),
+            fast: coverage.fast,
         })
     }
 
     fn score(&self, node: Node) -> Option<f64> {
-        if node.level == 0 {
+        if node.level <= u32::from(self.fast) {
             return None;
         }
         let step = f64::from(1_u32 << node.level);
@@ -143,17 +179,34 @@ impl Camera {
             -self.height,
             (node.origin[1] - self.center[1]) as f64 + half,
         );
-        // 视野以外也按八倍列宽准备回头时的粗图，共享同一份瓦片预算。
-        let visible = self
-            .planes
-            .iter()
-            .all(|p| p.dot(delta) + half * (p.x.abs() + p.z.abs()) >= 0.);
+        // 贴地时中心已有细场。不要在不可见的脚下耗尽预算，也给越过海平面的山脊留余地。
         let x = (delta.x.abs() - half).max(0.);
         let z = (delta.z.abs() - half).max(0.);
-        let distance = (x * x + z * z + self.height * self.height).sqrt();
-        let width = step * self.focal / distance * if visible { 1. } else { 0.125 };
-        // 近端一列的投影宽度决定是否继续拆分。估算屏幕面积时乘以视线俯角的
-        // 正弦，避免地平线的一条细带先耗完预算，画面中下部却还没细化。
-        (width > 1.).then_some(width * width * self.height / distance)
+        let near = self.ground * 1024.;
+        if delta.x.abs().max(delta.z.abs()) + half < near {
+            return None;
+        }
+        let distance = (x * x + z * z + self.height * self.height).sqrt().max(near);
+        // 低空外圈到 65536 格为止，高度接近俯瞰交接线时逐渐放开远端。
+        if distance * self.ground > 65536. {
+            return None;
+        }
+        let visible = |planes: &[DVec3; 4]| {
+            planes.iter().all(|p| {
+                p.dot(delta) + half * (p.x.abs() + p.z.abs()) + self.ground * 192. * p.y.abs() >= 0.
+            })
+        };
+        let weight = if !visible(&self.planes) {
+            // 使用常规焦距的八分之一准备转身，望远时不加密背面。
+            0.125 / self.zoom
+        } else if self.zoom > 1. && visible(&self.focus) {
+            self.zoom
+        } else {
+            1.
+        };
+        let width = step * self.focal / distance * weight;
+        // 俯瞰用投影面积排队。贴地看山体仍有侧面的投影，不能因俯角趋零而饥饿。
+        let aspect = (self.height / distance).max(self.ground * 0.35);
+        (width > 1.).then_some(width * width * aspect)
     }
 }

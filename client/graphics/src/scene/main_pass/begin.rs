@@ -73,3 +73,16 @@ pub(super) fn prepare_effects(v: &mut VoxelRenderer, device: &Device, output: Ou
     v.prepare_breach(device, output);
     v.prepare_armor_overlay(device, output);
 }
+
+/// 使用本帧已经做过预算截断的选择集，不分配副本，也不等待显卡回读。
+pub(super) fn submit(
+    effect: &mut dyn crate::effect::SceneEffect,
+    voxels: Option<&VoxelRenderer>,
+    gpu: &crate::Screen,
+    encoder: &mut CommandEncoder,
+    frame: &crate::effect::FrameInputs,
+) {
+    let mut chunks = voxels.into_iter().flat_map(|v| v.submitted_terrain());
+    effect.terrain_batch(frame, &mut chunks);
+    effect.prepare(&gpu.device, &gpu.queue, encoder, frame);
+}
