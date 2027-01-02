@@ -18,7 +18,7 @@ pub(super) fn worker(
     terrain: Arc<FarTerrain>,
     colors: Arc<BlockColors>,
     skyline: Option<std::path::PathBuf>,
-) -> Result<(Requests, Receiver<Field>), String> {
+) -> Result<(Requests, Ready), String> {
     let (ask, asked) = channel::<Request>();
     let (done, ready) = sync_channel(1);
     std::thread::Builder::new()
@@ -36,7 +36,7 @@ pub(super) fn worker(
                 while let Ok(newer) = asked.try_recv() {
                     request = newer;
                 }
-                let (center, token, key) = request;
+                let (center, token, key, builds) = request;
                 let expired = || token.strong_count() == 0;
                 if expired() {
                     continue;
@@ -99,7 +99,7 @@ pub(super) fn worker(
                         tree,
                     }
                 };
-                let Some(field) = sampler.recenter_until(origin, expired, |x, z| {
+                let Some(mut field) = sampler.recenter_until(origin, expired, |x, z| {
                     let build = || sample(x, z);
                     match cache.as_ref() {
                         Some(cache) => cache.sample(x, z, build),
@@ -108,7 +108,8 @@ pub(super) fn worker(
                 }) else {
                     continue;
                 };
-                if !expired() && done.send(field).is_err() {
+                builds.field(&mut field);
+                if !expired() && done.send((token, field)).is_err() {
                     break;
                 }
                 if let Some(cache) = cache {
@@ -122,6 +123,7 @@ pub(super) fn worker(
             send: ask,
             current: Arc::new(()),
             key: None,
+            builds: Arc::default(),
         },
         ready,
     ))

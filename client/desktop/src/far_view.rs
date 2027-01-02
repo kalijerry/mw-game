@@ -18,12 +18,16 @@ mod city;
 #[cfg(test)]
 mod continent_flight;
 
-type Request = ([Coord; 2], Weak<()>, Option<cache_disk::Key>);
+use cache::buildings::{Buildings, Snapshot};
+type Request = ([Coord; 2], Weak<()>, Option<cache_disk::Key>, Arc<Snapshot>);
+
+type Ready = Receiver<(Weak<()>, Field)>;
 
 struct Requests {
     send: Sender<Request>,
     current: Arc<()>,
     key: Option<cache_disk::Key>,
+    builds: Arc<Snapshot>,
 }
 
 impl Requests {
@@ -31,7 +35,12 @@ impl Requests {
     fn send(&mut self, center: [Coord; 2]) -> bool {
         self.current = Arc::new(());
         self.send
-            .send((center, Arc::downgrade(&self.current), self.key))
+            .send((
+                center,
+                Arc::downgrade(&self.current),
+                self.key,
+                self.builds.clone(),
+            ))
             .is_ok()
     }
 }
@@ -60,7 +69,8 @@ struct State {
     outer: Option<outer::Outer>,
     extended: bool,
     ask: Requests,
-    ready: Receiver<Field>,
+    ready: Ready,
+    buildings: Option<Buildings>,
     center: [Coord; 2],
     /// 要了一张还没收到。
     waiting: bool,
@@ -133,6 +143,8 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
     ask.key = world.terrain.map(|key| {
         cache_disk::Key::new(key, color_identity ^ world.dimension).with_definition(world.digest)
     });
+    let key = identity::fingerprint((world.terrain, world.digest, world.dimension, color_identity));
+    let buildings = Buildings::start(game, terrain.clone(), colors.clone(), key);
     let feed = Feed::default();
     let own = feed.clone();
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
@@ -154,6 +166,7 @@ fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<
         extended: false,
         ask,
         ready,
+        buildings,
         center,
         waiting: false,
         paused: true,

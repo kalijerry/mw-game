@@ -8,6 +8,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::OnceLock;
 
+pub(super) mod buildings;
+
 pub(super) const SIDE: usize = 128;
 const STEP: Coord = CELL as Coord;
 const SPAN: Coord = SIDE as Coord * STEP;

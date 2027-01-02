@@ -65,7 +65,7 @@ pub struct Field {
     pub trees: Vec<u32>,
     /// 每格最高的东西有多高，逐级每 2×2 取最大值，用来跳过空处。
     pub bounds: Vec<Vec<u16>>,
-    /// 每格顶面的颜色（显示编码）。a 为 255 是陆地，0 是水面。
+    /// 每格顶面的颜色（显示编码）。a 为 255 是陆地，254 是建筑，0 是水面。
     pub colors: Vec<[u8; 4]>,
     /// 水底的颜色，a 是深度。陆地为 0。
     pub beds: Vec<[u8; 4]>,
@@ -76,6 +76,36 @@ pub struct Field {
 }
 
 impl Field {
+    /// 在组装完的副本上覆盖建筑顶面，只抬升受影响四格及其祖先的剔除上界。
+    pub fn raise(&mut self, x: usize, z: usize, top: f32, rgb: [u8; 3]) {
+        if x >= SIZE || z >= SIZE {
+            return;
+        }
+        let i = x + SIZE * z;
+        let y = level_of(top);
+        if self.ground[i].into_iter().max().unwrap_or_default() > y {
+            return;
+        }
+        self.ground[i] = [y, 0];
+        self.colors[i] = [rgb[0], rgb[1], rgb[2], 254];
+        self.trees[i] = 0;
+        self.beds[i] = [0; 4];
+        self.waters[i] = [0; 4];
+        for row in z.saturating_sub(1)..=z {
+            for col in x.saturating_sub(1)..=x {
+                let rise = ((self.trees[col + SIZE * row] >> 16) & 63) as u16;
+                let bound = y.saturating_add(16 + rise * 32);
+                for (level, data) in self.bounds.iter_mut().enumerate() {
+                    let index = (col >> level) + (SIZE >> level) * (row >> level);
+                    if data[index] >= bound {
+                        break;
+                    }
+                    data[index] = bound;
+                }
+            }
+        }
+    }
+
     /// 以 `center` 附近为中心、对齐到格子的原点。
     pub fn origin_around(center: [i64; 2]) -> [i64; 2] {
         let cell = i64::from(CELL);

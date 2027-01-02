@@ -11,10 +11,12 @@ use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender, TryRe
 use std::sync::Arc;
 use std::time::Instant;
 
-type Request = (u64, View, Coverage);
+use super::Snapshot;
+type Request = (u64, View, Coverage, Arc<Snapshot>);
 
 pub(super) struct Stream {
     send: Sender<Request>,
+    builds: Arc<Snapshot>,
     coverage: Coverage,
     ready: Receiver<Update>,
     pub(super) wanted: Option<View>,
@@ -49,12 +51,20 @@ impl Stream {
             .ok()?;
         Some(Stream {
             send,
+            builds: Arc::default(),
             ready,
             wanted: None,
             coverage: Coverage::default(),
             revision: 0,
             complete: 0,
         })
+    }
+
+    pub fn buildings(&mut self, snapshot: &Arc<Snapshot>) {
+        if !Arc::ptr_eq(&self.builds, snapshot) {
+            self.wanted = None;
+            self.builds = snapshot.clone();
+        }
     }
 
     pub fn coverage(&mut self, coverage: Coverage) {
@@ -70,7 +80,7 @@ impl Stream {
             self.wanted = Some(view);
             if self
                 .send
-                .send((self.revision, view, self.coverage))
+                .send((self.revision, view, self.coverage, self.builds.clone()))
                 .is_err()
             {
                 return false;
@@ -131,9 +141,14 @@ fn run(terrain: &dyn FarSource, requests: Receiver<Request>, reply: SyncSender<U
         }
         let mut cache = tiles::Cache::default();
         let mut recent = tiles::Recent::default();
+        let mut last = Arc::default();
         let mut request = requests.recv().ok();
         while let Some(next) = request {
-            let (revision, view, coverage) = requests.try_iter().last().unwrap_or(next);
+            let (revision, view, coverage, builds) = requests.try_iter().last().unwrap_or(next);
+            if !Arc::ptr_eq(&last, &builds) {
+                cache = tiles::Cache::default();
+                last = builds.clone();
+            }
             cache.coverage = coverage;
             let start = Instant::now();
             let mut pages = cache.select(view);
@@ -145,7 +160,8 @@ fn run(terrain: &dyn FarSource, requests: Receiver<Request>, reply: SyncSender<U
                 let mut tiles = Vec::with_capacity(batch.len());
                 for &(_, slot, n) in batch {
                     if let Some(data) = recent.get(&n) {
-                        let pixels = data.to_vec();
+                        let mut pixels = data.to_vec();
+                        builds.paint(n, &mut pixels);
                         tiles.push((slot, pixels));
                     } else {
                         if pool[missing % count].0.send((slot, n)).is_err() {
@@ -155,10 +171,11 @@ fn run(terrain: &dyn FarSource, requests: Receiver<Request>, reply: SyncSender<U
                     }
                 }
                 for i in 0..missing {
-                    let Ok((slot, n, pixels)) = pool[i % count].1.recv() else {
+                    let Ok((slot, n, mut pixels)) = pool[i % count].1.recv() else {
                         return;
                     };
                     recent.remember(&n, &pixels);
+                    builds.paint(n, &mut pixels);
                     tiles.push((slot, pixels));
                 }
                 sampled += missing;

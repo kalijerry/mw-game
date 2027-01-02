@@ -60,6 +60,12 @@ fn note(ended: &mut Vec<(NonZeroU64, bool)>, key: NonZeroU64, rolled_back: bool)
 }
 
 impl Edits {
+    pub(super) fn confirmed_edit(&self, pos: ChunkPos) -> bool {
+        self.pending
+            .iter()
+            .any(|e| e.awaiting_snapshot && e.pos.chunk() == pos)
+    }
+
     pub(super) fn confirmed_placements(
         &self,
         pos: ChunkPos,

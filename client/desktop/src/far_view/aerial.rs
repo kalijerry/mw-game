@@ -66,6 +66,7 @@ pub(crate) fn prepare(frame: &Frame<'_>, size: [u32; 2], wait: bool, overscan: f
             state.flight = None;
             return;
         };
+        stream.buildings(&state.ask.builds);
         stream.coverage(Coverage { overscan, fast });
         let height = if flight.true_scale {
             h
