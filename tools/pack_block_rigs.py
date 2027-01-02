@@ -37,7 +37,14 @@ def _shapes():
 
 def rig_block_tiles(size=16):
     """The tiles the shipped rigs use; hand-painted sheets come already at `size`."""
-    solids = [s for shapes in _shapes().values() for rig in shapes.values() for g in rig["groups"] for s in g["solids"]]
+    solids = [
+        s
+        for shapes in _shapes().values()
+        for rig in shapes.values()
+        for group_list in (rig["groups"], rig.get("lod_mid", ()), rig.get("lod_far", ()))
+        for g in group_list
+        for s in g["solids"]
+    ]
     used = {t for s in solids for t in [*s["tex"].values(), *(f["t"] for f in s.get("skin", ()))]}
     out = {name: image for name, image in tiles(size).items() if name in used}
     drawn = rig_art.tiles()

@@ -42,14 +42,16 @@ class RigTest(unittest.TestCase):
     def setUpClass(cls):
         cls.rigs = rigs()
 
-    def solids(self):
+    def solids(self, include_lod=False):
         for name, rig in self.rigs.items():
-            for group in rig["groups"]:
-                for solid in group["solids"]:
-                    yield name, rig, group, solid
+            lists = (rig["groups"], rig.get("lod_mid", ()), rig.get("lod_far", ())) if include_lod else (rig["groups"],)
+            for groups in lists:
+                for group in groups:
+                    for solid in group["solids"]:
+                        yield name, rig, group, solid
 
     def test_every_tile_exists(self):
-        used = {t for *_, s in self.solids() for t in s["tex"].values()}
+        used = {t for *_, s in self.solids(include_lod=True) for t in s["tex"].values()}
         block_textures = COMMITTED / "textures" / "block"
         packaged = {path.stem for path in block_textures.glob("*.png") if path.is_file()}
         ship_tiles = rig_art.tiles(rig_art.ART / "ships")
@@ -78,7 +80,7 @@ class RigTest(unittest.TestCase):
                         self.assertTrue(looks_same_after(group["solids"], swing["axis"], swing["pivot"], off), f"{name}: {off}")
 
     def test_boxes_have_volume(self):
-        for name, _, _, solid in self.solids():
+        for name, _, _, solid in self.solids(include_lod=True):
             if "box" in solid:
                 b = solid["box"]
                 self.assertTrue(all(b[k] < b[k + 3] for k in range(3)), f"{name}: {b}")
