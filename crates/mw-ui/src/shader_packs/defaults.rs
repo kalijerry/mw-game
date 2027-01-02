@@ -19,7 +19,7 @@ pub(super) fn view(s: &Settings) -> ShaderPackView {
         },
         builtin: true,
         effects: Vec::new(),
-        passes: Vec::new(),
+        libraries: Vec::new(),
         diagnostics: Vec::new(),
     }];
     if missing {
@@ -31,7 +31,7 @@ pub(super) fn view(s: &Settings) -> ShaderPackView {
             status: PackStatus::Missing,
             builtin: false,
             effects: Vec::new(),
-            passes: Vec::new(),
+            libraries: Vec::new(),
             diagnostics: Vec::new(),
         });
     }

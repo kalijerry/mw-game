@@ -1,11 +1,11 @@
-//! 设置里的「光影包」页和随包原生扩展的逐项授权框（决策 0021，Issue #7757）。
+//! 设置里的「光影包」页和随包原生扩展的按文件授权框（决策 0021，Issue #7757）。
 //!
 //! 这里只有界面。宿主用 [`ShaderPackView`] 给出要显示的内容，界面只回传 [`PackIntent`]：
 //! 目录读取、文件预检、加载模块和授权记录都归宿主，界面不碰磁盘，也不自己记录同意。
 //! 宿主还没给内容时，页面按设置显示随游戏附带的包，导入相关按钮不可用并说明原因。
 //!
 //! 对宿主的约定：
-//! - 授权框显示的就是 [`NativePass`] 里的内容，[`PackIntent::Grant`] 原样带回其中的
+//! - 授权框显示的就是 [`NativeLibrary`] 里的内容，[`PackIntent::Grant`] 原样带回其中的
 //!   `digest`。加载前宿主要核对摘要仍对应将要加载的文件，对不上就不加载。
 //! - 视图更新后摘要变了，开着的授权框会关掉，玩家要重新查看。
 //! - 只有 [`PackIntent::Grant`] 表示同意。关闭授权框和按 Esc 不回传任何东西。
@@ -16,14 +16,16 @@ mod defaults;
 mod dialog;
 mod draw;
 mod events;
+mod intent;
 mod layout;
 #[cfg(test)]
 mod tests;
 mod view;
 
+pub use intent::{GrantScope, PackIntent};
 pub use view::{
-    Availability, Change, ChangeKind, Effect, FileRole, GrantScope, GrantState, NativeFile,
-    NativePass, PackIntent, PackRow, PackStatus, Publisher, ShaderPackView,
+    Availability, Change, ChangeKind, Effect, FileRole, GrantState, LibraryUse, NativeFile,
+    NativeLibrary, PackRow, PackStatus, Publisher, ShaderPackView,
 };
 
 use crate::settings::Settings;
@@ -56,7 +58,7 @@ pub(crate) enum Target {
     Unregister,
     Locate,
     Recheck,
-    /// 打开某个 Pass 的授权框。
+    /// 打开某份主库的授权框。
     Review(String),
     Revoke(Option<String>),
     RevokeAll,
@@ -66,7 +68,7 @@ pub(crate) enum Target {
 #[derive(Debug)]
 pub(crate) struct Dialog {
     pub(crate) pack: String,
-    pub(crate) pass: String,
+    pub(crate) library: String,
     /// 打开时看到的摘要。视图里的摘要变了就关掉授权框。
     pub(crate) digest: String,
     /// 聚焦的按钮，默认第一个，也就是不允许。
@@ -110,8 +112,11 @@ impl ShaderPackPage {
     pub fn set_view(&mut self, view: ShaderPackView) {
         self.host = Some(view);
         let stale = self.dialog.as_ref().is_some_and(|d| {
-            let pass = self.host.as_ref().and_then(|v| v.pass(&d.pack, &d.pass));
-            pass.is_none_or(|p| p.digest != d.digest)
+            let library = self
+                .host
+                .as_ref()
+                .and_then(|v| v.library(&d.pack, &d.library));
+            library.is_none_or(|l| l.digest != d.digest)
         });
         if stale {
             self.dialog = None;

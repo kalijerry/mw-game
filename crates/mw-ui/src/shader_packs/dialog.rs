@@ -41,7 +41,7 @@ impl ShaderPackPage {
     ) -> Option<DialogLayout> {
         let d = self.dialog.as_ref()?;
         let pack = view.packs.iter().find(|p| p.key == d.pack)?;
-        let pass = view.pass(&d.pack, &d.pass)?;
+        let library = view.library(&d.pack, &d.library)?;
         let w = WIDTH.min((size.0 - 12.0).max(240.0));
         let h = HEIGHT.min((size.1 - 12.0).max(200.0));
         let panel = Rect::new(
@@ -50,8 +50,8 @@ impl ShaderPackPage {
             w,
             h,
         );
-        let choices: Vec<(Choice, &'static str)> = if pass.allowable() {
-            let deny = if pass.required {
+        let choices: Vec<(Choice, &'static str)> = if library.allowable() {
+            let deny = if library.required() {
                 "shaderpack.choice.deny"
             } else {
                 "shaderpack.choice.deny_basic"
@@ -90,12 +90,15 @@ impl ShaderPackPage {
             inner.w,
             (foot.y - panel.y - 40.0).max(0.0),
         );
-        let lines = body::wrap(consent::body(pack, pass), body_r.w);
+        let lines = body::wrap(consent::body(pack, library), body_r.w);
         let first = d.scroll.min(max_scroll(&lines, body_r));
         let placed = place(&lines, body_r, first);
         Some(DialogLayout {
             panel,
-            title: crate::i18n::tr_args("shaderpack.consent.title", &[("pack", &pack.name)]),
+            title: crate::i18n::tr_args(
+                "shaderpack.consent.title",
+                &[("pack", &pack.name), ("file", library.id())],
+            ),
             body: body_r,
             lines,
             placed,
@@ -177,7 +180,7 @@ impl ShaderPackPage {
                 self.sounds.push(UiSound::Click);
                 return PageOutcome::Intent(PackIntent::Deny {
                     pack: d.pack,
-                    pass: d.pass,
+                    library: d.library,
                 });
             }
             Choice::Session => GrantScope::Session,
@@ -186,7 +189,7 @@ impl ShaderPackPage {
         self.sounds.push(UiSound::Click);
         PageOutcome::Intent(PackIntent::Grant {
             pack: d.pack,
-            pass: d.pass,
+            library: d.library,
             digest: d.digest,
             scope,
         })

@@ -1,7 +1,8 @@
-//! 授权框里写什么。文案按决策 0021 和 Issue #7750：风险如实写，清单列全。
+//! 授权框里写什么。文案按决策 0021 和 Issue #7750：一份主库问一次，加载它带进来的
+//! 文件一起列明，风险如实写。
 
 use super::body::{Block, Tone};
-use super::{ChangeKind, FileRole, NativePass, PackRow, Publisher};
+use super::{ChangeKind, FileRole, NativeLibrary, PackRow, Publisher};
 use crate::i18n::{tr, tr_args};
 
 fn pair(name_key: &str, value: &str) -> Block {
@@ -24,32 +25,30 @@ fn publisher(p: &Publisher) -> String {
 }
 
 /// 授权框正文，从摘要到逐个文件。
-pub(super) fn body(pack: &PackRow, pass: &NativePass) -> Vec<Block> {
+pub(super) fn body(pack: &PackRow, library: &NativeLibrary) -> Vec<Block> {
     let mut out = Vec::new();
-    if let Some(why) = &pass.blocked {
+    if let Some(why) = &library.blocked {
         out.push(Block::Text(why.clone(), Tone::Warn));
     }
-    if pass.publisher == Publisher::Invalid {
+    if library.publisher == Publisher::Invalid {
         out.push(Block::Text(tr("shaderpack.publisher.invalid"), Tone::Warn));
     }
-    if let Some(main) = pass.main_file() {
-        let deps = (pass.files.len() - 1).to_string();
-        let mut summary = tr_args(
-            "shaderpack.consent.summary",
-            &[("pass", &pass.name), ("main", &main.path), ("count", &deps)],
-        );
-        summary.push(' ');
-        summary.push_str(&tr(if pass.required {
-            "shaderpack.consent.required"
-        } else {
-            "shaderpack.consent.optional"
-        }));
-        out.push(Block::Text(summary, Tone::Normal));
-    }
+    let deps = library.files.len().saturating_sub(1).to_string();
+    let mut summary = tr_args(
+        "shaderpack.consent.summary",
+        &[("uses", &super::body::uses(library)), ("count", &deps)],
+    );
+    summary.push(' ');
+    summary.push_str(&tr(if library.required() {
+        "shaderpack.consent.required"
+    } else {
+        "shaderpack.consent.optional"
+    }));
+    out.push(Block::Text(summary, Tone::Normal));
     out.push(Block::Text(tr("shaderpack.consent.risk"), Tone::Warn));
-    if !pass.changes.is_empty() {
+    if !library.changes.is_empty() {
         out.push(Block::Text(tr("shaderpack.consent.changes"), Tone::Heading));
-        for c in &pass.changes {
+        for c in &library.changes {
             let key = match c.kind {
                 ChangeKind::Added => "shaderpack.change.added",
                 ChangeKind::Removed => "shaderpack.change.removed",
@@ -63,17 +62,17 @@ pub(super) fn body(pack: &PackRow, pass: &NativePass) -> Vec<Block> {
     out.push(pair("shaderpack.field.source", &pack.source));
     out.push(pair(
         "shaderpack.field.publisher",
-        &publisher(&pass.publisher),
+        &publisher(&library.publisher),
     ));
     out.push(pair("shaderpack.field.pack_version", &pack.version));
     out.push(pair(
         "shaderpack.field.module_version",
-        &pass.module_version,
+        &library.module_version,
     ));
-    out.push(pair("shaderpack.field.platform", &pass.platform));
-    out.push(pair("shaderpack.field.interface", &pass.interface));
+    out.push(pair("shaderpack.field.platform", &library.platform));
+    out.push(pair("shaderpack.field.interface", &library.interface));
     out.push(Block::Text(tr("shaderpack.consent.files"), Tone::Heading));
-    for f in &pass.files {
+    for f in &library.files {
         let role = tr(match f.role {
             FileRole::Main => "shaderpack.role.main",
             FileRole::Dependency => "shaderpack.role.dependency",
@@ -83,6 +82,13 @@ pub(super) fn body(pack: &PackRow, pass: &NativePass) -> Vec<Block> {
             Tone::Heading,
         ));
         out.push(Block::Text(f.purpose.clone(), Tone::Normal));
+        if !f.shared_with.is_empty() {
+            let others = f.shared_with.join(&tr("shaderpack.list_sep"));
+            out.push(pair("shaderpack.field.shared_with", &others));
+        }
+        if f.allowed {
+            out.push(Block::Text(tr("shaderpack.file.allowed"), Tone::Muted));
+        }
         out.push(pair("shaderpack.field.full_path", &f.full_path));
         let size = tr_args("shaderpack.bytes", &[("count", &f.size.to_string())]);
         out.push(pair("shaderpack.field.size", &size));

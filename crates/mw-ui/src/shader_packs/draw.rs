@@ -2,7 +2,7 @@
 
 use super::body::{Block, Line, Tone};
 use super::layout::{split, Layout};
-use super::{PackRow, ShaderPackPage, ShaderPackView, Tab, Target};
+use super::{FileRole, PackRow, ShaderPackPage, ShaderPackView, Tab, Target};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::settings::Settings;
@@ -263,12 +263,19 @@ fn draw_row(out: &mut DrawList, r: Rect, pack: &PackRow) {
     text(out, inner, pack.name.clone(), FONT_BODY, Tone::Heading);
     let mut state = tr(pack.status.key());
     // 原生代码用文字标出，不只靠颜色。
-    if !pack.passes.is_empty() {
-        let n = pack.passes.len().to_string();
-        state = format!(
-            "{state} · {}",
-            tr_args("shaderpack.row.native", &[("count", &n)])
-        );
+    if !pack.libraries.is_empty() {
+        let mains = pack.libraries.len().to_string();
+        let deps: std::collections::BTreeSet<&str> = pack
+            .libraries
+            .iter()
+            .flat_map(|l| l.files.iter())
+            .filter(|f| f.role == FileRole::Dependency)
+            .map(|f| f.path.as_str())
+            .collect();
+        let deps = deps.len().to_string();
+        let counts = [("main", mains.as_str()), ("deps", deps.as_str())];
+        let native = tr_args("shaderpack.row.native", &counts);
+        state = format!("{state} · {native}");
     }
     let below = Rect::new(inner.x, r.y + 19.0, inner.w, 14.0);
     text(out, below, state, FONT_CAPTION, Tone::Muted);

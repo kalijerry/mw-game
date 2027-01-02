@@ -6,7 +6,7 @@ use super::*;
 use crate::draw::DrawCmd;
 use crate::input::Key;
 use crate::settings::picture::BUILTIN_PACK;
-use fixtures::{host, pass, Screen, SMALL};
+use fixtures::{host, library, Screen, SMALL};
 
 /// 点列表里的示例包、切到二进制页签、打开授权框。
 fn review(view: ShaderPackView) -> Screen {
@@ -45,7 +45,7 @@ fn a_missing_saved_pack_can_switch_back_to_builtin() {
 
 #[test]
 fn add_and_refresh_go_to_the_host() {
-    let mut sc = Screen::new(Some(host(pass())));
+    let mut sc = Screen::new(Some(host(library())));
     assert_eq!(
         sc.click("shaderpack.button.add"),
         PageOutcome::Intent(PackIntent::Add)
@@ -58,7 +58,7 @@ fn add_and_refresh_go_to_the_host() {
 
 #[test]
 fn the_dialog_lists_every_file_and_the_risk() {
-    let mut sc = review(host(pass()));
+    let mut sc = review(host(library()));
     let mut seen = String::new();
     for _ in 0..60 {
         for c in &sc.drawn().cmds {
@@ -81,15 +81,15 @@ fn the_dialog_lists_every_file_and_the_risk() {
 
 #[test]
 fn enter_on_a_fresh_dialog_denies_and_escape_says_nothing() {
-    let mut sc = review(host(pass()));
+    let mut sc = review(host(library()));
     assert_eq!(
         sc.key(Key::Enter),
         PageOutcome::Intent(PackIntent::Deny {
             pack: "local:sample".into(),
-            pass: "sky".into()
+            library: "bin/sample_sky.dll".into()
         })
     );
-    let mut sc = review(host(pass()));
+    let mut sc = review(host(library()));
     assert_eq!(sc.key(Key::Escape), PageOutcome::None);
     assert!(sc.page.dialog.is_none());
 }
@@ -100,19 +100,19 @@ fn grants_carry_the_digest_and_scope() {
         ("shaderpack.choice.session", GrantScope::Session),
         ("shaderpack.choice.remember", GrantScope::Remember),
     ] {
-        let mut sc = review(host(pass()));
+        let mut sc = review(host(library()));
         assert_eq!(
             sc.click(label),
             PageOutcome::Intent(PackIntent::Grant {
                 pack: "local:sample".into(),
-                pass: "sky".into(),
+                library: "bin/sample_sky.dll".into(),
                 digest: "d1".into(),
                 scope,
             })
         );
     }
     // 键盘走到第二个按钮再确认。
-    let mut sc = review(host(pass()));
+    let mut sc = review(host(library()));
     sc.key(Key::Right);
     assert!(matches!(
         sc.key(Key::Enter),
@@ -125,7 +125,7 @@ fn grants_carry_the_digest_and_scope() {
 
 #[test]
 fn a_second_click_on_the_same_spot_never_allows() {
-    let mut sc = review(host(pass()));
+    let mut sc = review(host(library()));
     let at = sc
         .find(&crate::i18n::tr("shaderpack.choice.remember"))
         .expect("按钮");
@@ -138,9 +138,9 @@ fn a_second_click_on_the_same_spot_never_allows() {
 
 #[test]
 fn invalid_or_blocked_passes_cannot_be_allowed() {
-    let mut invalid = pass();
+    let mut invalid = library();
     invalid.publisher = Publisher::Invalid;
-    let mut blocked = pass();
+    let mut blocked = library();
     blocked.blocked = Some("摘要不符".into());
     for p in [invalid, blocked] {
         let mut sc = review(host(p));
@@ -157,8 +157,8 @@ fn invalid_or_blocked_passes_cannot_be_allowed() {
 
 #[test]
 fn changed_files_close_the_open_dialog() {
-    let mut sc = review(host(pass()));
-    let mut newer = pass();
+    let mut sc = review(host(library()));
+    let mut newer = library();
     newer.digest = "d2".into();
     sc.page.set_view(host(newer));
     assert!(sc.page.dialog.is_none());
@@ -167,7 +167,7 @@ fn changed_files_close_the_open_dialog() {
 
 #[test]
 fn remembered_grants_can_be_revoked() {
-    let mut p = pass();
+    let mut p = library();
     p.grant = GrantState::Remembered;
     let mut sc = Screen::new(Some(host(p)));
     sc.click("shaderpack.tab.native");
@@ -175,14 +175,14 @@ fn remembered_grants_can_be_revoked() {
         sc.click("shaderpack.button.revoke"),
         PageOutcome::Intent(PackIntent::Revoke {
             pack: "local:sample".into(),
-            pass: Some("sky".into())
+            file: Some("bin/sample_sky.dll".into())
         })
     );
 }
 
 #[test]
 fn narrow_windows_go_from_list_to_detail_and_back() {
-    let mut sc = Screen::new(Some(host(pass())));
+    let mut sc = Screen::new(Some(host(library())));
     sc.size = SMALL;
     assert!(sc.find(&crate::i18n::tr("shaderpack.tab.native")).is_none());
     let at = sc.find("示例光影").expect("列表");
@@ -195,7 +195,7 @@ fn narrow_windows_go_from_list_to_detail_and_back() {
 
 #[test]
 fn the_keyboard_reaches_the_review_button() {
-    let mut sc = Screen::new(Some(host(pass())));
+    let mut sc = Screen::new(Some(host(library())));
     sc.size = SMALL;
     let at = sc.find("示例光影").expect("列表");
     sc.click_at(at);
@@ -208,4 +208,22 @@ fn the_keyboard_reaches_the_review_button() {
     }
     sc.key(Key::Enter);
     assert!(sc.page.dialog.is_some());
+}
+
+#[test]
+fn a_shared_dependency_is_marked_and_can_be_revoked_alone() {
+    let mut l = library();
+    l.files[1].allowed = true;
+    l.files[1].shared_with = vec!["bin/other.dll".into()];
+    let mut sc = Screen::new(Some(host(l)));
+    sc.click("shaderpack.tab.native");
+    let label = crate::i18n::tr_args("shaderpack.button.revoke_file", &[("file", "bin/dep.dll")]);
+    let at = sc.find(&label).expect("撤销依赖");
+    assert_eq!(
+        sc.click_at(at),
+        PageOutcome::Intent(PackIntent::Revoke {
+            pack: "local:sample".into(),
+            file: Some("bin/dep.dll".into())
+        })
+    );
 }

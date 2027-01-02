@@ -1,4 +1,4 @@
-//! 宿主和光影包页之间传的数据：要显示什么，玩家点了什么。
+//! 宿主给光影包页的内容。
 
 /// 页面要显示的全部内容，由宿主给出。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -16,10 +16,10 @@ pub struct ShaderPackView {
 }
 
 impl ShaderPackView {
-    /// 按标识找某个包里的某个 Pass。
-    pub(crate) fn pass(&self, pack: &str, pass: &str) -> Option<&NativePass> {
+    /// 按主库路径找某个包里的某份库。
+    pub(crate) fn library(&self, pack: &str, id: &str) -> Option<&NativeLibrary> {
         let row = self.packs.iter().find(|p| p.key == pack)?;
-        row.passes.iter().find(|p| p.id == pass)
+        row.libraries.iter().find(|l| l.id() == id)
     }
 }
 
@@ -49,8 +49,8 @@ pub struct PackRow {
     pub builtin: bool,
     /// 各项效果和它们实际的状态。
     pub effects: Vec<Effect>,
-    /// 随包的原生 Pass；纯数据包为空。
-    pub passes: Vec<NativePass>,
+    /// 随包的原生主库；纯数据包为空。
+    pub libraries: Vec<NativeLibrary>,
     /// 诊断页逐行显示的内容。
     pub diagnostics: Vec<String>,
 }
@@ -64,7 +64,7 @@ pub enum PackStatus {
     Ready,
     /// 只有基础效果生效。
     BasicOnly,
-    /// 有必需的原生 Pass 还没授权。
+    /// 有必需的原生文件还没授权。
     NeedsConsent,
     /// 版本或文件变了，要重新确认。
     UpdatePending,
@@ -109,21 +109,18 @@ pub struct Effect {
     pub state: String,
 }
 
-/// 一个需要单独授权的原生 Pass，授权框显示的就是这些内容。
+/// 一份主库：授权和加载的单位。授权框列出加载它会带进来的全部文件。
+///
+/// 授权按文件记（决策 0021）：同意一次，记下主库和它带的依赖；别的主库也用到的依赖
+/// 不用再确认。和用途（Pass）、效果开关、实例、单双目都无关。
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativePass {
-    /// Pass 的稳定标识。
-    pub id: String,
-    /// 显示名。
-    pub name: String,
-    /// 必需的 Pass 被拒绝时整个包不能启用。
-    pub required: bool,
-    /// 这个 Pass 做什么。
-    pub purpose: String,
-    /// 现在的授权状态。
-    pub grant: GrantState,
-    /// 主库和全部随包依赖。
+pub struct NativeLibrary {
+    /// 主库和它带进来的依赖，主库只有一个。
     pub files: Vec<NativeFile>,
+    /// 这份主库提供哪些功能，只作说明，不单独授权。
+    pub uses: Vec<LibraryUse>,
+    /// 现在的授权状态，整组文件都允许了才算允许。
+    pub grant: GrantState,
     /// 平台与架构。
     pub platform: String,
     /// 接口版本。
@@ -140,16 +137,35 @@ pub struct NativePass {
     pub blocked: Option<String>,
 }
 
-impl NativePass {
+impl NativeLibrary {
     /// 能不能让玩家选“允许”。
     pub(crate) fn allowable(&self) -> bool {
-        self.blocked.is_none() && self.publisher != Publisher::Invalid && !self.files.is_empty()
+        self.blocked.is_none() && self.publisher != Publisher::Invalid && self.main_file().is_some()
     }
 
     /// 主库。
     pub(crate) fn main_file(&self) -> Option<&NativeFile> {
         self.files.iter().find(|f| f.role == FileRole::Main)
     }
+
+    /// 主库的相对路径，在一个包里认这份库。
+    pub(crate) fn id(&self) -> &str {
+        self.main_file().map_or("", |f| f.path.as_str())
+    }
+
+    /// 有没有哪个功能是这个包缺了就跑不了的。
+    pub(crate) fn required(&self) -> bool {
+        self.uses.iter().any(|u| u.required)
+    }
+}
+
+/// 主库提供的一项功能。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryUse {
+    /// 显示名。
+    pub name: String,
+    /// 包缺了它能不能启用。
+    pub required: bool,
 }
 
 /// 授权状态。
@@ -196,6 +212,10 @@ pub struct NativeFile {
     pub sha256: String,
     /// 用途。
     pub purpose: String,
+    /// 同一个包里还有哪些主库也带着它。
+    pub shared_with: Vec<String>,
+    /// 这个依赖已经因为别的主库允许过，这次不用再确认。
+    pub allowed: bool,
 }
 
 /// 文件的角色。
@@ -240,57 +260,4 @@ pub enum ChangeKind {
     Replaced,
     /// 来源变了。
     Source,
-}
-
-/// 允许多久。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GrantScope {
-    /// 仅本次运行。
-    Session,
-    /// 记住此版本。
-    Remember,
-}
-
-/// 玩家在页面上做的事，交给宿主处理。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum PackIntent {
-    /// 添加本地包（选目录由宿主做）。
-    Add,
-    /// 重新读取目录。
-    Refresh,
-    /// 启用某个包。
-    Use(String),
-    /// 取消登记，不删除玩家文件。
-    Unregister(String),
-    /// 在文件管理器里定位包目录。
-    Locate(String),
-    /// 重新校验某个包。
-    Recheck(String),
-    /// 玩家允许加载某个 Pass 的这一组文件。
-    Grant {
-        /// 包标识。
-        pack: String,
-        /// Pass 标识。
-        pass: String,
-        /// 授权框里显示的那组内容的摘要。
-        digest: String,
-        /// 允许多久。
-        scope: GrantScope,
-    },
-    /// 玩家拒绝加载某个 Pass。
-    Deny {
-        /// 包标识。
-        pack: String,
-        /// Pass 标识。
-        pass: String,
-    },
-    /// 撤销某个包的授权；`pass` 为 `None` 时撤销整个包。
-    Revoke {
-        /// 包标识。
-        pack: String,
-        /// Pass 标识。
-        pass: Option<String>,
-    },
-    /// 清除本机全部授权。
-    RevokeAll,
 }

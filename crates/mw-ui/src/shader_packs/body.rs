@@ -1,6 +1,6 @@
 //! 详情区和授权框正文：先排成一行行文字与按钮，点击、聚焦和绘制都用同一份。
 
-use super::{PackRow, ShaderPackView, Tab, Target};
+use super::{NativeLibrary, PackRow, ShaderPackView, Tab, Target};
 use crate::i18n::{tr, tr_args};
 
 /// 一行的高度。
@@ -108,50 +108,59 @@ pub(super) fn detail(view: &ShaderPackView, pack: &PackRow, tab: Tab) -> Vec<Blo
     out
 }
 
+/// 一项功能和它是不是必需。
+pub(super) fn uses(library: &NativeLibrary) -> String {
+    library
+        .uses
+        .iter()
+        .map(|u| {
+            let need = tr(if u.required {
+                "shaderpack.native.required"
+            } else {
+                "shaderpack.native.optional"
+            });
+            tr_args("shaderpack.use", &[("name", &u.name), ("need", &need)])
+        })
+        .collect::<Vec<_>>()
+        .join(&tr("shaderpack.list_sep"))
+}
+
 fn native(pack: &PackRow, out: &mut Vec<Block>) {
-    if pack.passes.is_empty() {
+    if pack.libraries.is_empty() {
         out.push(text("shaderpack.native.none", Tone::Muted));
     }
-    for pass in &pack.passes {
-        let need = tr(if pass.required {
-            "shaderpack.native.required"
-        } else {
-            "shaderpack.native.optional"
-        });
+    for library in &pack.libraries {
+        let id = library.id().to_owned();
+        out.push(Block::Text(id.clone(), Tone::Heading));
         out.push(Block::Text(
-            tr_args("shaderpack.pair", &[("name", &pass.name), ("value", &need)]),
-            Tone::Heading,
+            tr_args("shaderpack.native.uses", &[("uses", &uses(library))]),
+            Tone::Normal,
         ));
-        out.push(Block::Text(pass.purpose.clone(), Tone::Normal));
-        if let Some(main) = pass.main_file() {
-            let deps = (pass.files.len() - 1).to_string();
-            out.push(Block::Text(
-                tr_args(
-                    "shaderpack.native.files",
-                    &[("main", &main.path), ("count", &deps)],
-                ),
-                Tone::Normal,
-            ));
-        }
-        out.push(text(pass.grant.key(), Tone::Muted));
-        if let Some(why) = &pass.blocked {
+        let deps = library.files.len().saturating_sub(1).to_string();
+        out.push(Block::Text(
+            tr_args("shaderpack.native.deps", &[("count", &deps)]),
+            Tone::Normal,
+        ));
+        out.push(text(library.grant.key(), Tone::Muted));
+        if let Some(why) = &library.blocked {
             out.push(Block::Text(why.clone(), Tone::Warn));
         }
         let mut row = vec![button(
-            Target::Review(pass.id.clone()),
+            Target::Review(id.clone()),
             "shaderpack.button.review",
             true,
         )];
-        if pass.grant.revocable() {
+        if library.grant.revocable() {
             row.push(button(
-                Target::Revoke(Some(pass.id.clone())),
+                Target::Revoke(Some(id)),
                 "shaderpack.button.revoke",
                 true,
             ));
         }
         out.push(Block::Buttons(row));
+        shared(library, out);
     }
-    let any = pack.passes.iter().any(|p| p.grant.revocable());
+    let any = pack.libraries.iter().any(|l| l.grant.revocable());
     let mut row = Vec::new();
     if any {
         row.push(button(
@@ -160,7 +169,7 @@ fn native(pack: &PackRow, out: &mut Vec<Block>) {
             true,
         ));
     }
-    if !pack.passes.is_empty() {
+    if !pack.libraries.is_empty() {
         row.push(button(
             Target::RevokeAll,
             "shaderpack.button.revoke_all",
@@ -169,5 +178,18 @@ fn native(pack: &PackRow, out: &mut Vec<Block>) {
     }
     if !row.is_empty() {
         out.push(Block::Buttons(row));
+    }
+}
+
+/// 已经允许过的共用依赖可以单独撤销，撤了带着它的主库都停。
+fn shared(library: &NativeLibrary, out: &mut Vec<Block>) {
+    for f in &library.files {
+        if f.allowed && !f.shared_with.is_empty() {
+            out.push(Block::Buttons(vec![Button {
+                target: Target::Revoke(Some(f.path.clone())),
+                label: tr_args("shaderpack.button.revoke_file", &[("file", &f.path)]),
+                enabled: true,
+            }]));
+        }
     }
 }

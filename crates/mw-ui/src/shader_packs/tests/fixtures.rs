@@ -22,20 +22,22 @@ pub(super) fn file(role: FileRole, path: &str) -> NativeFile {
         size: 4096,
         sha256: "ab".repeat(32),
         purpose: "sky".into(),
+        shared_with: Vec::new(),
+        allowed: false,
     }
 }
 
-pub(super) fn pass() -> NativePass {
-    NativePass {
-        id: "sky".into(),
-        name: "天空调色".into(),
-        required: false,
-        purpose: "sky grading".into(),
-        grant: GrantState::NotAsked,
+pub(super) fn library() -> NativeLibrary {
+    NativeLibrary {
         files: vec![
             file(FileRole::Main, "bin/sample_sky.dll"),
             file(FileRole::Dependency, "bin/dep.dll"),
         ],
+        uses: vec![LibraryUse {
+            name: "天空调色".into(),
+            required: false,
+        }],
+        grant: GrantState::NotAsked,
         platform: "Windows x64".into(),
         interface: "1".into(),
         module_version: "0.1".into(),
@@ -46,7 +48,7 @@ pub(super) fn pass() -> NativePass {
     }
 }
 
-pub(super) fn host(pass: NativePass) -> ShaderPackView {
+pub(super) fn host(library: NativeLibrary) -> ShaderPackView {
     let row = PackRow {
         key: "local:sample".into(),
         name: "示例光影".into(),
@@ -55,7 +57,7 @@ pub(super) fn host(pass: NativePass) -> ShaderPackView {
         status: PackStatus::Ready,
         builtin: false,
         effects: Vec::new(),
-        passes: vec![pass],
+        libraries: vec![library],
         diagnostics: Vec::new(),
     };
     ShaderPackView {

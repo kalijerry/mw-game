@@ -165,15 +165,15 @@ impl ShaderPackPage {
             Target::Unregister => PackIntent::Unregister(pack),
             Target::Locate => PackIntent::Locate(pack),
             Target::Recheck => PackIntent::Recheck(pack),
-            Target::Revoke(pass) => PackIntent::Revoke { pack, pass },
+            Target::Revoke(file) => PackIntent::Revoke { pack, file },
             Target::RevokeAll => PackIntent::RevokeAll,
-            Target::Review(pass) => {
-                if let Some(p) = view.pass(&pack, &pass) {
+            Target::Review(library) => {
+                if let Some(l) = view.library(&pack, &library) {
                     self.tab = Tab::Native;
                     self.dialog = Some(Dialog {
-                        digest: p.digest.clone(),
+                        digest: l.digest.clone(),
                         pack,
-                        pass,
+                        library,
                         focus: 0,
                         scroll: 0,
                         opened_at: None,
