@@ -22,6 +22,7 @@ mod diag;
 mod dual_bench;
 mod extensions;
 mod factory_cubes;
+mod far_options;
 mod far_view;
 mod fast_raster;
 mod fishing_cubes;

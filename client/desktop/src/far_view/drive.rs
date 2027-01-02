@@ -9,7 +9,9 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
             return false;
         };
         let at = here(game);
+        let options = crate::far_options::current();
         let mut inbox = state.feed.borrow_mut();
+        let switched = inbox.hidden == options.enabled;
         configure(&mut inbox);
         if let Some(snapshot) = state.buildings.as_mut().and_then(|b| b.poll(game)) {
             if let Some(outer) = &mut state.outer {
@@ -17,6 +19,9 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
             }
             state.ask.builds = snapshot;
             state.paused = true;
+        }
+        if inbox.hidden {
+            return switched;
         }
         // 回落时留两千格提前量。自由视角接近地面时仍给相机准备近景。
         let high = game.player().body.pos.y > state.sea as f64 + 8192.
@@ -65,7 +70,7 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
             inbox.field = Some(field);
             state.waiting = false;
         }
-        was != state.extended || previous != inbox.fog
+        switched || was != state.extended || previous != inbox.fog
     });
     if changed {
         crate::voxel_view::fit_fog(gpu, game.view_distance());
@@ -74,7 +79,11 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
 
 pub(super) fn fog_range(radius_chunks: i32, extended: bool) -> [f32; 2] {
     let end = if extended { 3350. } else { REACH * 0.95 };
-    [radius_chunks as f32 * 16. * 0.8, end]
+    let start = radius_chunks as f32 * 16. * 0.8;
+    [
+        start,
+        end.min(crate::far_options::current().reach().max(start + 16.)),
+    ]
 }
 
 /// 等到要的那张远景算好。
@@ -96,15 +105,17 @@ pub(super) fn wait(gpu: &mut Renderer, game: &VoxelGame) {
 }
 
 pub(super) fn configure(inbox: &mut mw_horizon::Inbox) {
-    thread_local! {
-        static BEND:f32 = match std::env::var("MW_CURVATURE").as_deref() {
-            Ok("positive") => 1./6_400_000.,
-            Ok("negative") => -1./6_400_000.,
-            _=>0.,
-        };
-    }
-    inbox.controls = Some([BEND.with(|v| *v), 1., 1536., 1.]);
+    let p = crate::far_options::current();
+    inbox.hidden = !p.enabled;
+    inbox.controls = Some([
+        f32::from(p.bend) / 6_400_000.,
+        u8::from(p.texture) as f32,
+        p.trees as f32,
+        u8::from(p.shadow) as f32,
+    ]);
+    inbox.range = Some([p.fine as f32, p.reach(), u8::from(p.caves) as f32]);
 }
+
 #[derive(Default)]
 pub(super) struct Motion {
     last: Option<(glam::DVec3, f32)>,
@@ -129,30 +140,22 @@ impl Motion {
 }
 
 pub(crate) fn prepare(frame: &mw_scene::scene::Frame<'_>, size: [u32; 2], wait: bool) {
-    thread_local! {
-        static SPEED: f32 = setting("MW_FAR_SPEED",50.,10.,300.);
-        static MARGIN: f32 = setting("MW_FAR_MARGIN",15.,0.,60.);
-    }
-    fn setting(k: &str, default: f32, lo: f32, hi: f32) -> f32 {
-        std::env::var(k)
-            .ok()
-            .and_then(|v| v.parse::<f32>().ok())
-            .filter(|v| v.is_finite())
-            .unwrap_or(default)
-            .clamp(lo, hi)
+    let p = crate::far_options::current();
+    if !p.enabled {
+        return;
     }
     let fast = STATE.with_borrow_mut(|s| {
         s.as_mut().is_some_and(|state| {
             state
                 .motion
-                .observe(frame.eye, frame.seconds, SPEED.with(|v| *v))
+                .observe(frame.eye, frame.seconds, p.speed as f32)
         })
     });
     super::aerial::prepare(
         frame,
         size,
         wait,
-        1. + MARGIN.with(|v| *v) / 100.,
+        1. + p.overscan as f32 / 100.,
         fast && !wait,
     );
 }

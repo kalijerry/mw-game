@@ -78,7 +78,7 @@ impl Play {
             Ok(ready) => ready,
             Err(e) => return Err((shell, e)),
         };
-        shell.gpu.fit_fog(radius_h);
+        shell.start_world_view(radius_h);
         let (window, gui, gpu, pacer, _shell_sfx) = shell.into_parts_with_sfx();
         overlay.sfx.apply_settings(&settings);
         let focused = window.has_focus();
