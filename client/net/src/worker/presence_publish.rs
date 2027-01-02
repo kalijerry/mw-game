@@ -17,6 +17,7 @@ pub(super) fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [
     if let Some(locator) = reply.locator {
         let _ = events.send(SessionEvent::Locator(locator));
     }
+    let wardrobe = reply.wardrobe;
     let _ = events.send(SessionEvent::Presence {
         settled: (reply.sequence, reply.turn),
         own: reply.pose,
@@ -25,5 +26,8 @@ pub(super) fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [
         players: reply.players,
         received: Instant::now(),
     });
+    if let Some(wardrobe) = wardrobe {
+        let _ = events.send(SessionEvent::Wardrobe(wardrobe));
+    }
     reply.pose.feet
 }

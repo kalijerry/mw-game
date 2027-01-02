@@ -169,6 +169,7 @@ pub(crate) fn run(
                 }
                 w.flush_window_queries().await;
                 w.flush_inspect_query().await;
+                w.flush_wardrobe().await;
                 if w.connected {
                     w.fetch_urgent().await;
                     w.sync_chunks().await;

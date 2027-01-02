@@ -78,6 +78,7 @@ impl Worker {
             spawn_vel: Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]),
             scene_op: Default::default(),
             presence: presence::Updates::default(),
+            wardrobe: Default::default(),
             connected: false,
             attempt: 0,
             backoff_ms: INITIAL_BACKOFF_MS,

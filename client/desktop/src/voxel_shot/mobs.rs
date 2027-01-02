@@ -214,6 +214,7 @@ pub(super) fn show(
         unseen: Some(game.own_person(false)),
         holding: Default::default(),
         off_holding: Default::default(),
+        outfits: Default::default(),
     };
     crate::moving::Cast::preview().show(gpu, game, &people, 0., meshes);
     Ok(())

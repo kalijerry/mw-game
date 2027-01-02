@@ -35,6 +35,8 @@ pub(crate) struct Peers {
     digs: BTreeMap<u64, mw_net::DigMark>,
     /// 服务端下发的方位指示条开关与隐匿玩家编号。
     locator: mw_net::LocatorState,
+    /// 远端玩家造型同步、接收开关与本机屏蔽名单。
+    wardrobe: wardrobe::RemoteWardrobe,
 }
 
 struct Track {
@@ -57,13 +59,74 @@ impl Peers {
         }
     }
 
-    fn forget(&mut self) {
+    fn clear_visible_state(&mut self) {
         self.visible.clear();
         self.held.clear();
         self.off.clear();
         self.armor.clear();
         self.digs.clear();
         self.locator = mw_net::LocatorState::default();
+    }
+
+    fn forget(&mut self) {
+        self.clear_visible_state();
+        self.wardrobe.reset_session();
+    }
+
+    /// 应用服务端发来的造型快照；返回外观或加入代号变化、需清空关节历史的玩家编号。
+    pub(super) fn apply_wardrobe(&mut self, snap: mw_net::WardrobeSnapshot) -> Vec<u64> {
+        self.wardrobe.apply(snap, &self.visible)
+    }
+
+    /// 当前允许渲染的远端造型映射（未启用或被屏蔽的玩家不在其中）。
+    pub(super) fn resolved_outfits(&self) -> BTreeMap<u64, mw_net::OutfitRef> {
+        self.wardrobe.resolved()
+    }
+
+    pub(super) fn share_enabled(&self) -> bool {
+        self.wardrobe.share_enabled()
+    }
+
+    pub(super) fn set_share_outfit(
+        &mut self,
+        on: bool,
+        game: &VoxelGame,
+        local_id: &str,
+        session: Option<&NetSession>,
+    ) {
+        self.wardrobe.set_share_enabled(on);
+        let payload = self.wardrobe.share_payload(game.figure_book(), local_id);
+        if let Some(session) = session {
+            session.set_wardrobe(payload);
+        }
+    }
+
+    pub(super) fn set_receive_outfits(
+        &mut self,
+        on: bool,
+        session: Option<&NetSession>,
+    ) -> Vec<u64> {
+        let cleared = self.wardrobe.set_receive_enabled(on);
+        if on {
+            if let Some(session) = session {
+                session.request_wardrobe_snapshot();
+            }
+        }
+        cleared
+    }
+
+    pub(super) fn block_outfit_player(&mut self, id: u64) -> bool {
+        self.wardrobe.block_player(id)
+    }
+
+    pub(super) fn unblock_outfit_player(&mut self, id: u64, session: Option<&NetSession>) -> bool {
+        let removed = self.wardrobe.unblock_player(id);
+        if removed && self.wardrobe.receive_enabled() {
+            if let Some(session) = session {
+                session.request_wardrobe_snapshot();
+            }
+        }
+        removed
     }
 
     /// 服务端发来的方位指示条规则与隐匿名单，整份替换。
@@ -121,7 +184,8 @@ impl Peers {
 
     /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。
     pub(super) fn dimension_changed(&mut self) {
-        self.forget();
+        self.clear_visible_state();
+        self.wardrobe.clear_peers();
     }
 
     /// 本机这一帧在挖或打。
@@ -146,15 +210,27 @@ impl Peers {
         session.set_pose(Some(report::pose(game, self.swinging())));
     }
 
+    #[cfg(test)]
     pub(super) fn apply(
         &mut self,
         game: &VoxelGame,
         players: Vec<VisiblePlayer>,
         received: Instant,
     ) {
+        let _ = self.apply_and_prune(game, players, received);
+    }
+
+    pub(super) fn apply_and_prune(
+        &mut self,
+        game: &VoxelGame,
+        players: Vec<VisiblePlayer>,
+        received: Instant,
+    ) -> Vec<u64> {
         if self.connected && received.elapsed() < LEASE {
             self.replace(game, players, received);
+            return self.wardrobe.retain_visible(&self.visible);
         }
+        Vec::new()
     }
 
     fn replace(&mut self, game: &VoxelGame, players: Vec<VisiblePlayer>, received: Instant) {
@@ -204,3 +280,6 @@ pub(crate) use dig::draw_cracks;
 mod marks;
 #[cfg(test)]
 mod tests;
+mod wardrobe;
+#[cfg(test)]
+mod wardrobe_live;

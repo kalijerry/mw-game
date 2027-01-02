@@ -127,6 +127,7 @@ impl Play {
             unseen: None,
             holding: self.peers.holding().clone(),
             off_holding: self.peers.off_holding().clone(),
+            outfits: Default::default(),
         };
         if let Some(key) = self.game.holding() {
             people.holding.insert(0, key.to_owned());

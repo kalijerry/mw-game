@@ -27,6 +27,11 @@ impl Dresser {
         self.states.retain(|player, _| *player == id);
     }
 
+    /// 清除指定人物的衣物关节运动历史（用于屏蔽、改选或离场）。
+    pub fn clear_player(&mut self, id: u64) {
+        self.states.remove(&id);
+    }
+
     /// `figures` 的前 `visible` 人进入画面，其余只进影子和倒影。离场后立即释放。
     pub fn meshes(
         &mut self,

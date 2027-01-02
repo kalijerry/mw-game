@@ -17,27 +17,6 @@ pub enum CommandFailure {
     Unknown,
 }
 
-/// 由后台联机工作线程发回主线程的钓鱼浮漂快照。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SceneBobber {
-    /// 服务端实体编号。
-    pub id: u64,
-    /// 抛竿玩家编号。
-    pub owner: u64,
-    /// 浮漂 64 位毫米坐标。
-    pub pos_mm: [Coord; 3],
-    /// 速度（毫米每秒）。
-    pub vel_mm_s: [i32; 3],
-    /// 当前阶段（0 飞行，1 漂浮，2 水花轨迹，3 咬钩）。
-    pub state: u8,
-    /// 咬钩时刻（游戏毫秒）。
-    pub bite_at_ms: u64,
-    /// 水花轨迹来向种子。
-    pub trail_seed: u64,
-    /// 是否位于 5×4×5 露天开放水域。
-    pub open_water: bool,
-}
-
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
@@ -182,6 +161,8 @@ pub enum SessionEvent {
     Dig(mw_network::authority::DigList),
     /// 方位指示条游戏规则开关与服务端隐匿名单，变化时才有。
     Locator(mw_network::authority::LocatorState),
+    /// 可见玩家的造型分享快照（`full = true` 替换可见集合）。
+    Wardrobe(mw_network::authority::WardrobeSnapshot),
     /// 权威端换维或推进 `dim_epoch`；工作线程已清空旧缓存，主线程据此重置加载与渲染。
     DimensionChanged {
         /// 新的维度与代次。

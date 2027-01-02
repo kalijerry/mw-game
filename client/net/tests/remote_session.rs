@@ -15,8 +15,11 @@ use mw_play::{PackConfig, VoxelGame};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
-use std::time::{Duration, Instant};
-use std::{path::Path, sync::Arc};
+use std::{
+    path::Path,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 const TICKET: [u8; 32] = [42; 32];
 const ORIGIN_CHUNK: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -67,6 +70,7 @@ fn start_server(
 }
 
 fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&SessionEvent) -> bool) {
+    use SessionEvent as E;
     let deadline = Instant::now() + timeout;
     let mut seen: Vec<String> = Vec::new();
     while Instant::now() < deadline {
@@ -82,10 +86,9 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
                 SessionEvent::Bobbers { pos, .. } => format!("Bobbers({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
-                SessionEvent::Held(_)
-                | SessionEvent::Armor(_)
-                | SessionEvent::Dig(_)
-                | SessionEvent::Locator(_) => "Peer".into(),
+                E::Held(_) | E::Armor(_) | E::Dig(_) | E::Locator(_) | E::Wardrobe(_) => {
+                    "Peer".into()
+                }
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
                 SessionEvent::Waypoints(_) | SessionEvent::Mainline { .. } => "World".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
@@ -102,18 +105,9 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),
                 SessionEvent::Died { seq, .. } => format!("Died({seq})"),
                 SessionEvent::Vitals { .. } => "Vitals".to_owned(),
-                SessionEvent::ChestContents { pos, revision, .. } => {
-                    format!("ChestContents({pos:?}, {revision})")
-                }
-                SessionEvent::ChestQueryFailed { pos, .. } => format!("ChestQueryFailed({pos:?})"),
-                SessionEvent::MachineContents { pos, revision, .. } => {
-                    format!("MachineContents({pos:?}, {revision})")
-                }
-                SessionEvent::MachineQueryFailed { pos, .. } => {
-                    format!("MachineQueryFailed({pos:?})")
-                }
-                SessionEvent::VaultContents { pos, .. } => format!("VaultContents({pos:?})"),
-                SessionEvent::VaultQueryFailed { pos, .. } => format!("VaultQueryFailed({pos:?})"),
+                E::ChestContents { .. } | E::ChestQueryFailed { .. } => "Chest".into(),
+                E::MachineContents { .. } | E::MachineQueryFailed { .. } => "Machine".into(),
+                E::VaultContents { .. } | E::VaultQueryFailed { .. } => "Vault".into(),
                 SessionEvent::Quests(_) | SessionEvent::QuestFailed(_) => "Quest".into(),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {

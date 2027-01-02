@@ -12,6 +12,7 @@ impl Worker {
             WorkerMsg::Disconnect | WorkerMsg::Finish => {
                 self.actors = None;
                 self.connected = false;
+                self.wardrobe.reset();
                 self.outbox.pause();
                 self.srv_outbox.pause();
                 self.reset_scenes();
@@ -24,6 +25,7 @@ impl Worker {
                 self.reset_scenes();
                 self.reset_actors();
                 self.connected = false;
+                self.wardrobe.reset();
                 self.outbox.pause();
                 self.srv_outbox.pause();
                 self.attempt = 0;
@@ -56,6 +58,8 @@ impl Worker {
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
             WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),
             WorkerMsg::Quest(have, command) => self.quests.push(have, command),
+            WorkerMsg::SetWardrobe(look) => self.wardrobe.set(look),
+            WorkerMsg::FetchWardrobeSnapshot => self.wardrobe.request_snapshot(),
             WorkerMsg::QueryInspect(target) => self.queued_inspect = Some(target),
             WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
                 self.actors = None;

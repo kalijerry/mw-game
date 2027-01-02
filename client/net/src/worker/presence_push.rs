@@ -200,6 +200,7 @@ impl PushListener {
         if let Some(locator) = pushed.locator {
             let _ = self.events.send(SessionEvent::Locator(locator));
         }
+        let wardrobe = pushed.wardrobe;
         let _ = self.events.send(SessionEvent::Presence {
             settled: ack.settled,
             own: ack.own,
@@ -208,5 +209,8 @@ impl PushListener {
             players: pushed.players,
             received: Instant::now(),
         });
+        if let Some(wardrobe) = wardrobe {
+            let _ = self.events.send(SessionEvent::Wardrobe(wardrobe));
+        }
     }
 }

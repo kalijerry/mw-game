@@ -51,6 +51,7 @@ mod run;
 mod trace;
 mod vault;
 mod vehicles;
+mod wardrobe;
 mod wild_rota;
 mod wildlife;
 mod writes;
@@ -75,6 +76,10 @@ pub(crate) enum WorkerMsg {
     SendCmd(PredictionId, SessionCmd, u64),
     /// 取任务书状态，可顺带执行一个操作。
     Quest(u64, Option<crate::QuestCommand>),
+    /// 设定或撤销本人对外分享的造型。
+    SetWardrobe(Option<crate::OutfitRef>),
+    /// 主动请求当前可见玩家的完整造型快照。
+    FetchWardrobeSnapshot,
     SendChat {
         serial: u64,
         kind: ChatKind,
@@ -177,6 +182,7 @@ struct Worker {
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
     scene_op: Arc<AtomicU64>,
     presence: presence::Updates,
+    wardrobe: wardrobe::WardrobeOutbox,
     connected: bool,
     attempt: u32,
     backoff_ms: u64,

@@ -33,6 +33,7 @@ struct PushSub {
     last_players: Vec<VisiblePlayer>,
     last_dig: mw_wire::DigList,
     last_locator: mw_wire::LocatorState,
+    last_wardrobe: Vec<mw_wire::WardrobeEvent>,
 }
 
 /// 在线订阅者表；每位玩家同时只保留最新一条推送流。
@@ -74,6 +75,7 @@ fn seal_push(
     players: Vec<VisiblePlayer>,
     dig: Option<mw_wire::DigList>,
     locator: Option<mw_wire::LocatorState>,
+    wardrobe: Option<mw_wire::WardrobeSnapshot>,
 ) -> Option<Arc<[u8]>> {
     let frame = Presence {
         lease: lease.max(1),
@@ -86,6 +88,7 @@ fn seal_push(
         why: None,
         dig,
         locator,
+        wardrobe,
     }
     .seal()
     .ok()?;
@@ -107,22 +110,31 @@ impl AuthorityState {
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let dim = scope.dim.clone();
-        let (lease, own, players, dig, locator) = self.in_dim(&dim, |st| {
+        let (lease, own, players, dig, locator, wardrobe) = self.in_dim(&dim, |st| {
             let lease = st.presence.0.get(&player).map_or(1, |e| e.lease.max(1));
             let own = st.player_pose(player).unwrap_or_default();
             let players = st.visible(player, &ticket);
             let dig = st.dig_list(&ticket, &players);
             let locator = st.locator_state(&players);
-            (lease, own, players, dig, locator)
+            let wardrobe = st.wardrobe_entries(&players);
+            (lease, own, players, dig, locator, wardrobe)
         })?;
         let loc_changed = locator != mw_wire::LocatorState::default();
-        let (initial, seq) = if players.is_empty() && dig.is_empty() && !loc_changed {
-            (None, 0)
-        } else {
-            let dig_opt = (!dig.is_empty()).then(|| dig.clone());
-            let loc_opt = loc_changed.then(|| locator.clone());
-            (seal_push(lease, own, players.clone(), dig_opt, loc_opt), 1)
-        };
+        let (initial, seq) =
+            if players.is_empty() && dig.is_empty() && !loc_changed && wardrobe.is_empty() {
+                (None, 0)
+            } else {
+                let dig_opt = (!dig.is_empty()).then(|| dig.clone());
+                let loc_opt = loc_changed.then(|| locator.clone());
+                let ward_opt = (!wardrobe.is_empty()).then(|| mw_wire::WardrobeSnapshot {
+                    full: true,
+                    entries: wardrobe.clone(),
+                });
+                (
+                    seal_push(lease, own, players.clone(), dig_opt, loc_opt, ward_opt),
+                    1,
+                )
+            };
         let (tx, rx) = watch::channel((seq, initial));
         self.presence.5.insert(
             player,
@@ -134,12 +146,13 @@ impl AuthorityState {
                 last_players: players,
                 last_dig: dig,
                 last_locator: locator,
+                last_wardrobe: wardrobe,
             },
         );
         Ok(rx)
     }
 
-    /// 可见玩家集合可能变化（移动、传送、首次入场、离场）时通知所有受影响的订阅者。
+    /// 可见玩家集合可能变化（移动、传送、首次入场、离场、造型变更）时通知所有受影响的订阅者。
     /// 若某订阅者看到的列表与上次完全一致，不发送任何字节。
     pub(in crate::authority) fn notify_players_changed(&mut self) {
         if self.presence.5.is_empty() {
@@ -165,13 +178,14 @@ impl AuthorityState {
                 stale.push(id);
                 continue;
             }
-            let Ok((lease, own, players, dig, locator)) = self.in_dim(&scope.dim, |st| {
+            let Ok((lease, own, players, dig, locator, wardrobe)) = self.in_dim(&scope.dim, |st| {
                 let lease = st.presence.0.get(&id).map_or(1, |e| e.lease.max(1));
                 let own = st.player_pose(id).unwrap_or_default();
                 let players = st.visible(id, &ticket);
                 let dig = st.dig_list(&ticket, &players);
                 let locator = st.locator_state(&players);
-                (lease, own, players, dig, locator)
+                let wardrobe = st.wardrobe_entries(&players);
+                (lease, own, players, dig, locator, wardrobe)
             }) else {
                 stale.push(id);
                 continue;
@@ -181,15 +195,22 @@ impl AuthorityState {
             };
             let dig_changed = sub.last_dig != dig;
             let loc_changed = sub.last_locator != locator;
-            if sub.last_players == players && !dig_changed && !loc_changed {
+            let ward_changed = sub.last_wardrobe != wardrobe;
+            if sub.last_players == players && !dig_changed && !loc_changed && !ward_changed {
                 continue;
             }
             let dig_opt = dig_changed.then(|| dig.clone());
             let loc_opt = loc_changed.then(|| locator.clone());
-            if let Some(frame) = seal_push(lease, own, players.clone(), dig_opt, loc_opt) {
+            let ward_opt = ward_changed.then(|| mw_wire::WardrobeSnapshot {
+                full: true,
+                entries: wardrobe.clone(),
+            });
+            if let Some(frame) = seal_push(lease, own, players.clone(), dig_opt, loc_opt, ward_opt)
+            {
                 sub.last_players = players;
                 sub.last_dig = dig;
                 sub.last_locator = locator;
+                sub.last_wardrobe = wardrobe;
                 sub.seq = sub.seq.wrapping_add(1);
                 let _ = sub.tx.send((sub.seq, Some(frame)));
             }

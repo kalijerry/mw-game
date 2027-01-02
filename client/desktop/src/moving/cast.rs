@@ -62,10 +62,17 @@ impl Cast {
             .zip(poses)
             .take(count)
             .map(|(&person, pose)| {
-                let (style, outfit) = self.choice.worn(book, person.id);
+                let remote = people.outfits.get(&person.id).map(|look| {
+                    mw_scene::voxel::figure::wardrobe::OutfitIdentity {
+                        pack: &look.pack,
+                        id: &look.id,
+                        version: &look.version,
+                    }
+                });
+                let (style, outfit, tile_id) = self.choice.worn(book, person.id, remote);
                 let mut draw = game.figure_draw(person, pose, style);
                 draw.outfit = outfit;
-                self.choice.apply_pack_tiles(game, &mut draw);
+                outfit::Choice::apply_pack_tiles(tile_id.as_deref(), game, &mut draw);
                 draw
             })
             .collect();

@@ -1,6 +1,7 @@
 //! 客户端联机会话门面：在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口。
 
 mod actors;
+mod bobber;
 mod chunk_diag;
 mod config;
 pub mod far;
@@ -12,14 +13,16 @@ mod state;
 mod trail;
 mod worker;
 
+pub use bobber::SceneBobber;
 pub use chunk_diag::ChunkDiag;
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use flow::ChunkStats;
 pub use inspect_feed::{InspectFeed, InspectView};
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
-    HandUse, HeldList, LiftDir, LocatorState, MotionMode, MotionState, MoveMeta, PlayerPose,
-    VisiblePlayer,
+    HandUse, HeldList, LiftDir, LocatorState, MotionMode, MotionState, MoveMeta, OutfitRef,
+    PlayerPose, VisiblePlayer, WardrobeChoice, WardrobeEvent, WardrobeReply, WardrobeSnapshot,
+    WARDROBE_VERSION,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -86,7 +89,8 @@ mod session_open;
 mod session_quest;
 mod session_trace;
 mod session_vehicle;
-pub use event::{CommandFailure, PredictionId, SceneBobber, SessionEvent};
+mod session_wardrobe;
+pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) use worker::WorkerMsg;
 

@@ -109,6 +109,7 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
             unseen: Some(game.own_person(false)),
             holding: [(7, "base:tool_pickaxe".into())].into(),
             off_holding: Default::default(),
+            outfits: Default::default(),
         };
         if step == STEPS {
             walking.show(gpu, game, &people, STEP, Vec::new());

@@ -262,6 +262,7 @@ pub(in crate::authority) fn build_state(
             quest: hosts.quest,
         },
     };
+    state.presence.6.set_enabled(cfg.wardrobe_enabled);
     let handles = build_post::attach_and_recover(
         &mut state,
         &save.dimensions,

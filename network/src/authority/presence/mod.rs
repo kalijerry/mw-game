@@ -31,6 +31,8 @@ pub(super) mod stats;
 mod stuck;
 mod teleport;
 mod transport;
+mod wardrobe;
+mod wardrobe_net;
 mod way;
 pub(in crate::authority) use arrive::{arrive, arrive_exact, body_chunks};
 use mw_wire::MotionMode;
@@ -45,6 +47,10 @@ use query::Report;
 pub(in crate::authority) use ride::ride_after;
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
+pub use wardrobe::WardrobeReply;
+pub(crate) use wardrobe_net::{
+    SetWardrobe, SnapWardrobe, WARDROBE_SET_REQUEST, WARDROBE_SNAP_REQUEST,
+};
 
 use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
@@ -75,6 +81,8 @@ pub(super) struct Players(
     Option<u64>,
     /// 订阅远端玩家位姿主动推送的客户端通道。
     push::PushHost,
+    /// 同服玩家造型分享的内存状态（不落盘）。
+    pub(in crate::authority) wardrobe::WardrobeHost,
 );
 
 struct Entry {
@@ -90,6 +98,7 @@ struct Entry {
     told_armor: armor::Told,
     told_dig: dig::Told,
     told_locator: locator::Told,
+    told_wardrobe: wardrobe::Told,
     dig: Option<dig::DigState>,
     walk: path::Walk,
     rel_vel: [f32; 3],

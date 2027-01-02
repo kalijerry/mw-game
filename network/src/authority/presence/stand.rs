@@ -27,6 +27,7 @@ impl AuthorityState {
             told_armor: Default::default(),
             told_dig: Default::default(),
             told_locator: Default::default(),
+            told_wardrobe: Default::default(),
             dig: None,
             walk: Default::default(),
             rel_vel: [0.0; 3],
@@ -35,6 +36,7 @@ impl AuthorityState {
             mode: mw_wire::MotionMode::Passive,
         };
         self.presence.0.insert(id, entry);
+        self.wardrobe_on_join(id);
     }
 
     /// 测试用：把已在线玩家设为站在指定附着空间上。

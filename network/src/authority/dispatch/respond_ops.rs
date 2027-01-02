@@ -9,6 +9,8 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Read(query) => query.reply(st),
         SimRequest::Presence(query) => query.respond(st),
         SimRequest::SubscribePlayers(sub) => sub.respond(st),
+        SimRequest::SetWardrobe(req) => req.respond(st),
+        SimRequest::WardrobeSnapshot(req) => req.respond(st),
         SimRequest::Wildlife { query, reply } => {
             let _ = reply.send(super::super::wildlife::reply_for(st, query));
         }

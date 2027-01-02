@@ -14,4 +14,6 @@ pub struct People {
     pub holding: BTreeMap<u64, String>,
     /// 同上，左手那件。
     pub off_holding: BTreeMap<u64, String>,
+    /// 经观察端允许展示的远端玩家造型标识（缺项/错包/错版本/屏蔽时不含该人）。
+    pub outfits: BTreeMap<u64, mw_net::OutfitRef>,
 }
