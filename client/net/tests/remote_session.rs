@@ -85,7 +85,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::Held(_)
                 | SessionEvent::Armor(_)
                 | SessionEvent::Dig(_)
-                | SessionEvent::Locator(_) => "Peer".into(),
+                | SessionEvent::Locator(_) | SessionEvent::Wardrobe(_) => "Peer".into(),
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
                 SessionEvent::Waypoints(_) | SessionEvent::Mainline { .. } => "World".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),

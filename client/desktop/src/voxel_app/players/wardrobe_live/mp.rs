@@ -206,7 +206,7 @@ fn two_clients_headless_server_share_block_unblock_and_reconnect() {
     });
     assert!(!a.peers.share_enabled());
     srv.abort();
-    let _ = auth.close();
+    auth.close();
 }
 
 #[test]
@@ -228,5 +228,5 @@ fn two_clients_server_disabled_falls_back_cleanly() {
         "smith"
     );
     srv.abort();
-    let _ = auth.close();
+    auth.close();
 }
