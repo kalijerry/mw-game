@@ -148,7 +148,11 @@ impl World {
     }
 
     pub fn apply_at(&mut self, eye: DVec3, b: &Batch) -> bool {
-        if !self.accepts(b) {
+        let accepted = {
+            mw_telemetry::trace::zone!("upload.chunks.check", b.versions.len());
+            self.accepts(b)
+        };
+        if !accepted {
             return false;
         }
         if b.full {
@@ -221,7 +225,11 @@ impl World {
                 (m, !Geometry::can_replace_in_place(old, m, v.geometry))
             })
             .collect();
-        let packed = self.packer.pack_borrowed(&flags);
+        let packed = {
+            mw_telemetry::trace::zone!("upload.chunks.pack", flags.len());
+            self.packer.pack_borrowed(&flags)
+        };
+        mw_telemetry::trace::zone!("upload.chunks.store", entries.len());
         for (((k, m, version), (_, need_idx)), data) in entries.into_iter().zip(flags).zip(packed) {
             let old = self.meshes.remove(&k).map(|r| r.parts);
             let parts = self.geometry.update_packed(old, data, !need_idx);
@@ -252,8 +260,12 @@ impl World {
             meta.push((q.key, q.version, in_place));
             work.push((q.mesh, !in_place));
         }
-        let packed = self.packer.pack_owned(work);
+        let packed = {
+            mw_telemetry::trace::zone!("upload.chunks.pack", work.len());
+            self.packer.pack_owned(work)
+        };
         let count = packed.len();
+        mw_telemetry::trace::zone!("upload.chunks.store", count);
         for ((key, version, in_place), (mesh, data)) in meta.into_iter().zip(packed) {
             let old = self.meshes.remove(&key).map(|r| r.parts);
             let parts = self.geometry.update_packed(old, data, in_place);

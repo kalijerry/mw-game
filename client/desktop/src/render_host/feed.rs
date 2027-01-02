@@ -65,8 +65,10 @@ impl Feed {
         done: impl FnOnce(&mut VoxelGame, &mut dyn RenderHost, &[ChunkMesh]),
     ) -> Result<(), String> {
         let eye = out.camera.eye;
-        host.prepare_aux(game, out);
-        let changes = crate::voxel_view::extract(game, out, host.sight());
+        crate::probe::timed("upload.aux", || host.prepare_aux(game, out));
+        let changes = crate::probe::timed("upload.extract", || {
+            crate::voxel_view::extract(game, out, host.sight())
+        });
         self.deliver(host, game, eye, changes, done)
     }
 
@@ -90,24 +92,33 @@ impl Feed {
         }
         let ack = self.accepted;
         let mut done = Some(done);
-        let ok = self.catalog.publish(self.world, changes, |batch| {
-            Self::record(&mut self.recorder, |w| w.resources(batch));
-            let follows = batch.full
-                || (ack.world == batch.stamp.world && ack.sequence + 1 == batch.stamp.sequence);
-            let accepted = follows && host.apply_resources(eye, batch);
-            if accepted {
-                done.take().unwrap()(game, host, &batch.changes.meshes);
-            }
-            accepted
+        mw_telemetry::trace::zone!("upload.batch", changes.meshes.len());
+        // `upload.catalog` 含下面两段，减掉它们才是清单自己的开销。
+        let ok = crate::probe::timed("upload.catalog", || {
+            self.catalog.publish(self.world, changes, |batch| {
+                Self::record(&mut self.recorder, |w| w.resources(batch));
+                let follows = batch.full
+                    || (ack.world == batch.stamp.world && ack.sequence + 1 == batch.stamp.sequence);
+                let accepted = follows
+                    && crate::probe::timed("upload.apply", || host.apply_resources(eye, batch));
+                if accepted {
+                    let done = done.take().unwrap();
+                    crate::probe::timed("upload.diag", || done(game, host, &batch.changes.meshes));
+                }
+                accepted
+            })
         });
         if !ok {
             self.history.invalidate();
             // 正常路径不生成全量副本。失败后重放最新清单，不重复模拟。
-            let snapshot = self.catalog.snapshot();
-            if !host.apply_resources(eye, &snapshot) {
-                return Err("渲染宿主未能接收场景快照".into());
-            }
-            done.unwrap()(game, host, &snapshot.changes.meshes);
+            crate::probe::timed("upload.snapshot", || {
+                let snapshot = self.catalog.snapshot();
+                if !host.apply_resources(eye, &snapshot) {
+                    return Err("渲染宿主未能接收场景快照".to_owned());
+                }
+                done.unwrap()(game, host, &snapshot.changes.meshes);
+                Ok(())
+            })?;
         }
         self.accepted = self.catalog.stamp();
         Ok(())
