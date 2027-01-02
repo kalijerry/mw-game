@@ -116,6 +116,12 @@ impl Horizon {
             entry(10, BindingResource::TextureView(&self.pages.view)),
             entry(11, self.pages.links.as_entire_binding()),
             entry(12, self.coverage.buffer.as_entire_binding()),
+            entry(13, BindingResource::TextureView(&self.textures.tiles_view)),
+            entry(14, BindingResource::Sampler(&self.textures.trilinear)),
+            entry(
+                15,
+                BindingResource::TextureView(&self.textures.surface_view),
+            ),
         ];
         match target {
             Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),

@@ -11,8 +11,8 @@ use mw_stream::{ChunkStreamer, SlotMap};
 use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// 巨构、小村和前沿地标之后的一段编号。区块被淘汰后可以复用。
-const FIRST_ID: u32 = (3 << 30) + (3 << 28);
+/// 跳过中景石桥的首个编号。区块被淘汰后可以复用。
+const FIRST_ID: u32 = (3 << 30) + (3 << 28) + 1;
 const MAX_CHUNKS: usize = 256;
 const MAX_CELLS: usize = 16_384;
 const HALF: f64 = CHUNK_SIZE as f64 / 2.;

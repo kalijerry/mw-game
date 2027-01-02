@@ -19,7 +19,7 @@ pub(super) fn encode(cell: Option<&Cell>, bytes: &mut [u8]) {
     if let Some(tree) = cell.tree {
         bytes[7] |= 4;
         bytes[13] = tree.rise | (u8::from(tree.pointed) << 6);
-        bytes[14] = tree.thick | (u8::from(tree.nudge[0]) << 4) | (u8::from(tree.nudge[1]) << 5);
+        bytes[14] = tree.thick | (tree.nudge[0] << 4) | (tree.nudge[1] << 6);
         bytes[15..18].copy_from_slice(&tree.color);
     }
 }
@@ -43,7 +43,7 @@ pub(super) fn decode(bytes: &[u8]) -> Option<Option<Cell>> {
         rise: bytes[13] & 63,
         thick: bytes[14] & 15,
         pointed: bytes[13] & 64 != 0,
-        nudge: [bytes[14] & 16 != 0, bytes[14] & 32 != 0],
+        nudge: [(bytes[14] >> 4) & 3, bytes[14] >> 6],
         color: [bytes[15], bytes[16], bytes[17]],
     });
     if water.is_some_and(|bed| bed.tone > 3)

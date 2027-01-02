@@ -17,7 +17,7 @@ const HEADER: usize = 61;
 const CHECKSUM: usize = 8;
 const FILE_BYTES: usize = HEADER + PAYLOAD + CHECKSUM;
 // 修改原始地表取样语义或编码时递增，包括自然小村、树和颜色的变动。
-const FORMAT: &[u8; 8] = b"MWHZN\x02\0\0";
+const FORMAT: &[u8; 8] = b"MWHZN\x03\0\0";
 
 #[derive(Clone, Copy)]
 pub(super) struct Key {

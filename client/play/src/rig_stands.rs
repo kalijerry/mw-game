@@ -281,6 +281,9 @@ impl VoxelGame {
         let kinds = self.take_kinds();
         let world = self.dim.streamer.world();
         self.dim.rigs.note(world, &kinds, events);
+        self.dim
+            .spaces
+            .note_markers(&self.dim.streamer, &self.registry, events);
         self.dim.rigs.kinds = Some(kinds);
         let now = self.picture_ms();
         let r = &mut self.dim.rigs;

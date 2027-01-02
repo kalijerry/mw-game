@@ -21,6 +21,7 @@ pub use aerial::Aerial;
 pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
 pub use rings::{ring_center, RingSampler, Rings};
+pub use textures::{SurfaceAtlas, SurfacePatch};
 pub use tree::Tree;
 
 use bytemuck::Zeroable;
@@ -70,6 +71,10 @@ pub struct Inbox {
     pub hidden: bool,
     /// 曲率、贴图、树木距离和日影；缺省沿用原画面。
     pub controls: Option<[f32; 4]>,
+    /// 当前世界的方块图集。
+    pub materials: Option<std::sync::Arc<SurfaceAtlas>>,
+    /// 近中环本次交付的精细样本。
+    pub surface: Option<SurfacePatch>,
     /// 全细节环半径与可见上限。
     pub range: Option<[f32; 3]>,
     /// 待上传的远景。
@@ -156,6 +161,8 @@ impl Horizon {
         if inbox.hidden {
             return None;
         }
+        self.textures
+            .update_surface(queue, inbox.materials.take(), inbox.surface.take());
         if let Some(field) = inbox.field.take() {
             self.textures.set(queue, &field);
         }
@@ -214,6 +221,15 @@ impl Horizon {
             ]
         });
         let [toward, main, up, side] = light;
+        // 保留已上传的窗口供恢复使用，停采时高度上界和片元都只读普通高度场。
+        let (top, surface) = if inbox.surface_enabled() {
+            (
+                top.max(self.textures.surface_top()),
+                self.textures.surface_uniform(frame.origin),
+            )
+        } else {
+            (top, [0.; 4])
+        };
         let uniforms = Uniforms {
             inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
             eye: frame.eye.extend(inbox.near).to_array(),
@@ -235,7 +251,7 @@ impl Horizon {
             plain,
             covered: self.coverage.origin,
             controls: inbox.controls.unwrap_or([0., 0., 1e8, 1.]),
-            surface: [0.; 4],
+            surface,
             range: {
                 let [fine, max, caves] = inbox.range.unwrap_or([1e8, 1e8, 0.]);
                 [fine, max, caves, 0.]

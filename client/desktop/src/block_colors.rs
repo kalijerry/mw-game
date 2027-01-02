@@ -10,15 +10,19 @@ use std::sync::Arc;
 
 /// 方块名到颜色。
 #[derive(Default)]
-pub struct BlockColors(HashMap<String, [u8; 3]>);
+pub struct BlockColors {
+    colors: HashMap<String, [u8; 3]>,
+    /// 仅安装远景时构建，普通地图无需生成缩小层。
+    pub atlas: Arc<mw_horizon::SurfaceAtlas>,
+}
 
 impl BlockColors {
     /// 从装好的纹理数组算。`blocks` 是方块名和六个面的贴图层号；
     /// 0 号层是缺失贴图，整层透明的也算不出颜色，这两种不记。
     pub fn from_tiles(blocks: &[(String, [u16; 6])], tiles: &TileSet) -> Self {
         const UP: usize = 2;
-        Self(
-            blocks
+        Self {
+            colors: blocks
                 .iter()
                 .filter(|(_, faces)| faces[UP] != 0)
                 .filter_map(|(name, faces)| {
@@ -26,7 +30,20 @@ impl BlockColors {
                     Some((name.clone(), average(layer)?))
                 })
                 .collect(),
-        )
+            atlas: Arc::default(),
+        }
+    }
+
+    /// 与地表色表使用同一份材质包和六面编号。
+    pub fn for_horizon(blocks: &[(String, [u16; 6])], tiles: &TileSet) -> Self {
+        Self {
+            atlas: Arc::new(mw_horizon::SurfaceAtlas::new(
+                blocks,
+                tiles.size,
+                &tiles.layers,
+            )),
+            ..Self::from_tiles(blocks, tiles)
+        }
     }
 
     /// 方块 `name` 在地图上的颜色。
@@ -36,7 +53,7 @@ impl BlockColors {
 
     /// 材质包给出的颜色，没有时为 `None`。
     pub fn get(&self, name: &str) -> Option<[u8; 3]> {
-        self.0.get(name).copied()
+        self.colors.get(name).copied()
     }
 }
 

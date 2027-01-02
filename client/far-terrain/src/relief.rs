@@ -9,6 +9,8 @@ use mw_world::{BlockRegistry, ChunkPos, Coord, Face, Registry};
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
 use std::sync::Arc;
 
+mod surface;
+
 /// 避开巨型建筑、前沿地标和自然小村的编号段。
 const ID: SpaceId = SpaceId((3 << 30) + (3 << 28));
 /// 水平取样随相机分段更新，留一段余量防止边缘随视点移动。

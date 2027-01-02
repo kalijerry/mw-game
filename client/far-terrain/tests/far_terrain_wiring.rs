@@ -217,6 +217,9 @@ fn frontier_and_hamlet_paint_lifecycle_and_id_ranges() {
     assert!(f_ids.is_disjoint(&h_ids));
     assert_eq!(hamlet.reach(eye, 512.0), 0.0);
     assert_eq!(hamlet.withdraw(), h_gone);
+    let off = hamlet.paint(None, eye, 512., Some(&reg), Some(&slots), |_| false);
+    assert_eq!(off.gone, h_gone);
+    assert!(hamlet.withdraw().is_empty());
 }
 
 #[test]

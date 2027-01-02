@@ -11,6 +11,7 @@ use mw_scene::voxel::{ChunkMesh, ChunkVertex, MeshPart};
 
 const SIZE: [u32; 2] = [200, 200];
 mod altitude;
+mod surface;
 const GROUND: f32 = 64.;
 /// 一座小山：离正下方多远、顶多高。
 const HILL: (f32, f32) = (60., 120.);
