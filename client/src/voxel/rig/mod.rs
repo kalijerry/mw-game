@@ -10,6 +10,7 @@ pub mod craft;
 pub mod crowd;
 pub mod motion;
 mod occlude;
+pub mod simplify;
 mod skin;
 mod solid;
 pub mod stage;
@@ -39,6 +40,19 @@ pub enum Look {
     Fault,
 }
 
+/// 实体的用途提示，供中远档简化参考。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SolidUse {
+    /// 装饰件（细管、仪表、铆接件等；大块仍会保留）。
+    Trim,
+    /// 可攀爬件（如梯子、踏步）。
+    Climb,
+    /// 其他未知用途，解析时不报错。
+    #[serde(other)]
+    Other,
+}
+
 /// 一个实体。
 #[derive(Clone, Debug, Deserialize)]
 pub struct Solid {
@@ -56,6 +70,9 @@ pub struct Solid {
     /// 自发光。
     #[serde(default)]
     pub glow: bool,
+    /// 用途提示；为空表示普通结构件。
+    #[serde(default, rename = "use")]
+    pub usage: Option<SolidUse>,
 }
 
 /// 实体的形状。
