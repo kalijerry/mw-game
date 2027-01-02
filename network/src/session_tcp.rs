@@ -50,10 +50,16 @@ const SPARE_EDITS: [usize; 2] = [7, 8];
 /// 生物同步：一轮几个请求，排在区块大回复后面会让画面里的生物晚好几秒。
 const ACTORS: usize = 9;
 const SPARE_ACTORS: [usize; 1] = [10];
-const LANES: usize = 11;
+// 远景瓦片不可挡住碰撞区块、驾驶或玩家在场查询。
+const FAR: usize = 11;
+const LANES: usize = 12;
 
 /// 请求走哪条通道。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
+    if query.starts_with(crate::far_stream::REQUEST) || query.starts_with(crate::far_stream::WATCH)
+    {
+        return FAR;
+    }
     if query.starts_with(crate::authority::PRESENCE_REQUEST) {
         return MOVES;
     }

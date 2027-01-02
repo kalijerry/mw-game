@@ -110,6 +110,8 @@ pub(super) enum SimRequest {
     CargoQuery(super::cargo_query::Query),
     DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
+    Far(super::far_stream::Query),
+    FarWatch(super::far_stream::Watch),
     Steer(super::vehicle_query::helm::Steer),
     GunQuery(super::gun_query::Query),
     MotionQuery(super::motion_query::Query),

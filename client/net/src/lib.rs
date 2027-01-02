@@ -3,6 +3,7 @@
 mod actors;
 mod chunk_diag;
 mod config;
+pub mod far;
 mod flow;
 mod inspect_feed;
 mod signin;

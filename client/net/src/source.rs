@@ -11,6 +11,7 @@ use tokio::sync::mpsc;
 ///
 /// 区块流只使用异步接口。权威快照经主线程按序安装，不让旧缓存或占位块参与碰撞。
 pub struct RemoteChunkSource {
+    pub(crate) far: RwLock<Option<Arc<crate::far::Link>>>,
     cache: RwLock<HashMap<ChunkPos, Chunk>>,
     tones: RwLock<HashMap<ChunkPos, WaterTones>>,
     req_tx: mpsc::UnboundedSender<ChunkPos>,
@@ -28,6 +29,7 @@ impl RemoteChunkSource {
         let (req_tx, req_rx) = mpsc::unbounded_channel();
         (
             Arc::new(Self {
+                far: RwLock::default(),
                 cache: RwLock::new(HashMap::new()),
                 tones: RwLock::new(HashMap::new()),
                 req_tx,
@@ -106,6 +108,9 @@ impl RemoteChunkSource {
 
     /// 清空已缓存的区块数据。
     pub(crate) fn clear_cache(&self) {
+        if let Ok(mut link) = self.far.write() {
+            *link = None;
+        }
         if let Ok(mut guard) = self.cache.write() {
             guard.clear();
         }
