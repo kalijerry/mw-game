@@ -1,7 +1,7 @@
 #Requires -Version 7.3
 # 在独立进程运行，开发环境只对本次编译生效。
 param(
-    [Parameter(Mandatory)][string]$RendererRoot,
+    [string]$RendererRoot,
     [ValidateSet('debug','release')][string]$Profile = 'release',
     [switch]$WithSample,
     [switch]$SkipDeps,
@@ -11,11 +11,18 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw '只支持 Windows x64' }
-$engine = (Resolve-Path -LiteralPath $RendererRoot).Path
-$pin = (Get-Content -LiteralPath "$PSScriptRoot/renderer.lock" -Raw).Trim()
-if ((git -C $engine rev-parse HEAD) -ne $pin -or (git -C $engine status --porcelain)) {
-    throw "请使用渲染库的独立干净工作树，版本 $pin"
+$target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $PSScriptRoot '../target' }
+if (-not $RendererRoot) {
+    $RendererRoot = Join-Path $PSScriptRoot 'renderer'
+    if (-not $env:FRAME_WORK) {
+        $env:FRAME_WORK = [IO.Path]::GetFullPath((Join-Path $target 'mw-native/work'))
+    }
 }
+$check = @($RendererRoot)
+if ($SkipDeps) { $check += '--offline' }
+# 加载渲染库自己的开发环境前先检查来源及修订。
+python -B "$PSScriptRoot/renderer_source.py" @check
+$engine = (Resolve-Path -LiteralPath $RendererRoot).Path
 . "$engine/tools/env.ps1"
 $env:FRAME_WORK = $workspace
 $opts = @($engine, '--profile', $Profile, '--jobs', $Jobs)

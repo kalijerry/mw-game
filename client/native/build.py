@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+import renderer_source
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 TARGET = Path(os.environ.get("CARGO_TARGET_DIR", GAME / "target")).resolve()
@@ -117,6 +119,7 @@ def receipt(args, folder, assets):
     record = {
         "host_abi": 1, "plan": 2, "sample": args.sample, "profile": args.profile,
         "renderer": output("git", "rev-parse", "HEAD", cwd=args.source),
+        "renderer_revisions": args.revisions,
         "game": output("git", "rev-parse", "HEAD"), "dirty": bool(output("git", "status", "--porcelain")),
         "dependencies": digest(args.source / "dependencies.json"),
         "authoring": digest(args.source / "authoring/package-lock.json"),
@@ -139,9 +142,16 @@ def main():
     parser.add_argument("--skip-deps", action="store_true")
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
+    args.source = args.source.resolve()
+    args.revisions = renderer_source.check(args.source, offline=args.skip_deps)
+    if args.skip_deps:
+        os.environ["STUDIO_AUTHORING_OFFLINE"] = "1"
+        os.environ["CARGO_NET_OFFLINE"] = "true"
     kind = "sample" if args.sample else "base"
     folder = TARGET / "mw-native" / kind / args.profile
-    work = folder.parent / (args.profile + "-build")
+    # CMake 缓存记录了绝对源码路径。子模块和独立源码之间切换时不要共用。
+    source_id = hashlib.sha256(os.fsencode(os.path.normcase(args.source))).hexdigest()[:12]
+    work = folder.parent / f"{args.profile}-build-{source_id}"
     out = folder / "native"
     out.mkdir(parents=True, exist_ok=True)
     assets = compile_host(args, work, out)
