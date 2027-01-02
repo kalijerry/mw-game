@@ -22,6 +22,12 @@ impl CombatHost {
         g: &dyn Ground,
     ) -> AiOutput {
         let mut out = AiOutput::default();
+        if mobs.is_empty() {
+            for t in targets {
+                self.ensure_joined(now_ms, t.key);
+            }
+            return out;
+        }
         // 新手保护期内的玩家不是目标，敌怪不会盯上他。
         let targets: Vec<Target> = targets
             .iter()

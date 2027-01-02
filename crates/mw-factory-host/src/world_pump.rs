@@ -144,6 +144,9 @@ impl SiteHost {
     /// 只读世界：改动先记在覆盖层里（后续读得到），由调用方按各自的落地方式写入
     /// （单机直接写，服务端先写交接日志）。
     pub fn run_world(&mut self, world: &World) -> Vec<(BlockPos, BlockId)> {
+        if self.is_idle() {
+            return Vec::new();
+        }
         let mut access = Overlay {
             world,
             names: std::mem::take(&mut self.world.blocks),

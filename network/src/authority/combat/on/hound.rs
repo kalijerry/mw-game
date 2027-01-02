@@ -72,6 +72,10 @@ fn direction(c: Compass) -> &'static str {
 
 /// 同步在世工作犬的倒地集合到生物台账（恢复或消失的自动清除）。
 pub(super) fn sync_down(host: &CombatHost, wildlife: &mut Wildlife, now: u64) {
+    if host.view().later.hounds.is_empty() {
+        wildlife.sync_down(Default::default());
+        return;
+    }
     let live = wildlife.live_ids();
     let downed = host
         .view()
@@ -94,10 +98,13 @@ pub(super) fn advance(
     (now, dt): (u64, u64),
     sim: Option<&mw_world::sim_range::SimRange>,
 ) -> Vec<(PlayerId, String)> {
+    let hounds: Vec<_> = wildlife.active_of(HOUND_KIND);
+    if hounds.is_empty() && owners.is_empty() && host.view().later.hounds.is_empty() {
+        return Vec::new();
+    }
     let live = wildlife.live_ids();
     owners.retain(|id, _| live.contains(id));
-    let hounds: Vec<_> = wildlife
-        .active_of(HOUND_KIND)
+    let hounds: Vec<_> = hounds
         .into_iter()
         .filter(|(_, pose)| {
             sim.is_none_or(|range| {

@@ -155,10 +155,24 @@ fn is_ground(
     false
 }
 
+/// 隔着一条棱的 12 个邻格。
+const EDGES: [[i32; 3]; 12] = [
+    [1, 1, 0],
+    [1, -1, 0],
+    [-1, 1, 0],
+    [-1, -1, 0],
+    [1, 0, 1],
+    [1, 0, -1],
+    [-1, 0, 1],
+    [-1, 0, -1],
+    [0, 1, 1],
+    [0, 1, -1],
+    [0, -1, 1],
+    [0, -1, -1],
+];
+
 /// 要看的邻格：六个面；气囊布再加十二条棱。
 fn near(cloth: bool) -> impl Iterator<Item = [i32; 3]> {
-    let edges = (0..27)
-        .map(|i| [i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1])
-        .filter(move |d| cloth && d.iter().filter(|v| **v != 0).count() == 2);
-    DIRS.into_iter().chain(edges)
+    let edges: &[[i32; 3]] = if cloth { &EDGES } else { &[] };
+    DIRS.into_iter().chain(edges.iter().copied())
 }

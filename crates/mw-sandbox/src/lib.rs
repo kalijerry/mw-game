@@ -52,6 +52,7 @@ pub mod loom_banner;
 mod loom_banner_patterns;
 pub mod mainline_blocks;
 pub mod mapping;
+mod mapping_loose;
 pub mod mapping_ores;
 mod mapping_trees;
 pub mod mobility;

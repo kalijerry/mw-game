@@ -60,7 +60,7 @@ where
 
 impl BlastHost {
     /// 没有点着的炸药或正在传播的波时返回真，用于快速跳过引信查询。
-    pub(super) fn is_empty(&self) -> bool {
+    pub(in crate::authority::wildlife) fn is_empty(&self) -> bool {
         self.groups.is_empty()
     }
 

@@ -197,8 +197,12 @@ impl Bindings {
                 b.drops.insert(block, item);
             }
         }
-        for name in mw_sandbox::mapping::NO_DROP_BLOCKS {
-            if let Some(block) = blocks.lookup(name) {
+        for raw in 1..blocks.len() as u32 {
+            let block = BlockId(raw);
+            if blocks
+                .def(block)
+                .is_some_and(|d| mw_sandbox::mapping::is_no_drop(&d.name))
+            {
                 b.no_drop.insert(block);
             }
         }

@@ -95,6 +95,9 @@ impl SiteHost {
 
     /// 把各站点现有的产物搬进出货盘。物品表里没有的东西留在站点里。
     pub(crate) fn collect(&mut self, items: &ItemRegistry) {
+        if self.is_idle() {
+            return;
+        }
         self.remember_ids(items);
         for w in self.stocks.clone() {
             for (pos, list) in (w.stock)(self) {

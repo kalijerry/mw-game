@@ -130,12 +130,22 @@ impl AuthorityState {
         (now, ms): (u64, u64),
     ) -> Result<(Presence, Option<MoveMeta>)> {
         ensure!(!self.presence.0.contains_key(&id), "player already joined");
-        super::super::spawn::prepare_landing(self, ticket);
-        let restored = self
+        let restored_aboard = self
             .decks
             .saved_players
             .get(&id)
+            .filter(|s| s.aboard.is_some())
             .and_then(|s| persist::resolve_restore(self, ticket, id, s, ms));
+        let restored = match restored_aboard {
+            Some(ok) => Some(ok),
+            None => {
+                super::super::spawn::prepare_landing(self, ticket);
+                self.decks
+                    .saved_players
+                    .get(&id)
+                    .and_then(|s| persist::resolve_restore(self, ticket, id, s, ms))
+            }
+        };
         let (pose, rel_vel, mode, version) = match restored {
             Some(ok) => ok,
             None => match self.restore_legacy_ring(id, ms) {

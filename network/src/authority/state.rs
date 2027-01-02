@@ -68,6 +68,7 @@ mod shared;
 mod sim_range;
 pub(super) mod warp_pearl;
 pub(super) use build::build_state;
+pub(in crate::authority) use dim_slot::DimensionState;
 pub(super) use mount::Mount;
 mod bonus_chest;
 

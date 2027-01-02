@@ -195,18 +195,25 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         st.grants.authorize(ticket, p.chunk())?;
         Some(terrain.chunks.get(&p.chunk())?.get(p.local()))
     };
+    let is_ground = |id: mw_world::BlockId| {
+        let name = st.catalog.block_names.get(id.0 as usize);
+        match name.and_then(|n| ground.lookup(n)) {
+            Some(known) => ground.is_solid(known) && !ground.is_liquid(known),
+            // 内容包的方块（厂房地板、外壳）不在地形表里：按服务端的整格碰撞认。
+            None => st.catalog.block_table.collision_boxes(id) == [Aabb::FULL],
+        }
+    };
+    let skip = |c: &mw_world::Chunk| c.uniform().is_some_and(|id| id == AIR || !is_ground(id));
     let safe = |floor: BlockPos| {
-        allowed(floor).is_some_and(|id| {
-            let name = st.catalog.block_names.get(id.0 as usize);
-            match name.and_then(|n| ground.lookup(n)) {
-                Some(known) => ground.is_solid(known) && !ground.is_liquid(known),
-                // 内容包的方块（厂房地板、外壳）不在地形表里：按服务端的整格碰撞认。
-                None => st.catalog.block_table.collision_boxes(id) == [Aabb::FULL],
-            }
-        })
+        allowed(floor).is_some_and(is_ground)
             // 脚泡在一格深的静水里也站得住，头要露在外面。
             && allowed(floor.offset([0, 1, 0])).is_some_and(|id| {
-                id == AIR || st.catalog.block_names.get(id.0 as usize).is_some_and(|n| n == "base:water")
+                id == AIR
+                    || st
+                        .catalog
+                        .block_names
+                        .get(id.0 as usize)
+                        .is_some_and(|n| n == "base:water")
             })
             && allowed(floor.offset([0, 2, 0])) == Some(AIR)
     };
@@ -224,6 +231,7 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
                 || pos.z != spawn_col.z
                 || st.grants.authorize(ticket, pos).is_none()
                 || !searchable(pos)
+                || skip(chunk)
             {
                 continue;
             }
@@ -259,6 +267,9 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         let Some(chunk) = terrain.chunks.get(&pos) else {
             continue;
         };
+        if skip(chunk) {
+            continue;
+        }
         for (local, id) in chunk.iter() {
             if id == AIR {
                 continue;

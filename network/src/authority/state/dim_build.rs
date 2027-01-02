@@ -20,7 +20,6 @@ pub(super) struct Host<'a> {
     pub seed: i64,
     pub wildlife: crate::authority::WildlifeLimits,
     pub policy: mw_runtime::MissingPackPolicy,
-    pub spawn_load_radius: u8,
     /// 这次开服建好的物品与配方表，和主维度用同一份。
     pub tables: &'a Arc<crate::authority::pack_wire::Tables>,
 }
@@ -203,7 +202,8 @@ fn build_slot(
         crate::authority::decks::Decks::open_in(s, &reg, def.id.as_str())
     })?;
     let load_tickets = store.in_dimension(&slug, |s| {
-        crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
+        // 仅主维度常驻出生区；额外维度保留已存盘的 `/forceload` 与内部票，区块按需或由传送门/加载器挂载。
+        crate::authority::load_tickets::TicketHost::open(s, None, 0, [])
     })?;
     // 容器在该维度的命名空间里读写。
     let chests = store

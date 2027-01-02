@@ -26,14 +26,13 @@ impl Fleet {
         holds: &dyn Fn(BlockPos, BlockId) -> bool,
     ) -> Result<(SpaceKey, Vec<Moved>), Stop> {
         let cells = gather(&*world, catalog, core, holds)?;
-        let mut grid = Grid::new();
-        for p in &cells {
+        let grid = Grid::from_cells(cells.iter().filter_map(|p| {
             let block = world.block_or_air(*p);
-            if let Some(c) = catalog.cell(block) {
+            catalog.cell(block).map(|c| {
                 let at = [p.x - core.x, p.y - core.y, p.z - core.z];
-                grid.set(heading.turn(delta3(at, [0; 3])), c);
-            }
-        }
+                (heading.turn(delta3(at, [0; 3])), c)
+            })
+        }));
         let pose = Pose {
             at: [core.x as f64, core.y as f64, core.z as f64],
             ..rest(Quat::IDENTITY)
@@ -90,11 +89,10 @@ pub(crate) fn bounds(space: &Space) -> (Cell3, Cell3) {
 
 /// 空间里的方块换成物理格子。
 pub(crate) fn grid_of(space: &Space, catalog: &Catalog, heading: Heading) -> Grid {
-    let mut grid = Grid::new();
-    for (p, block) in space.cells() {
-        if let Some(c) = catalog.cell(block) {
-            grid.set(heading.turn(cell(p)), c);
-        }
-    }
-    grid
+    Grid::from_cells(
+        space
+            .cells()
+            .into_iter()
+            .filter_map(|(p, block)| catalog.cell(block).map(|c| (heading.turn(cell(p)), c))),
+    )
 }

@@ -2,7 +2,7 @@
 use super::ghost::Ghost;
 use super::{Fix, Lead, Scene};
 use crate::fleet::RATE;
-use crate::ground::loaded;
+use crate::ground::{loaded, WorldRef};
 use crate::region::{Region, REACH};
 use mw_motion::Pose;
 use mw_world::BlockAccess;
@@ -24,7 +24,7 @@ impl Lead {
             let (Some(b), Some(space)) = (berth, scene.spaces.get(self.key)) else {
                 return;
             };
-            if !loaded(scene.world, truth, b.bounds) {
+            if !loaded(&WorldRef(scene.world), truth, b.bounds) {
                 return;
             }
             if self.region.away(truth.at) >= REACH / 2.0 {

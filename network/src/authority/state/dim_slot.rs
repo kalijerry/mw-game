@@ -21,7 +21,7 @@ pub(crate) type Pubs = Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>;
 /// 单个维度独有的全部模拟状态（主维度平时驻留于 `AuthorityState::dim`，额外维度停放于 `parked`）。
 pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) world: World,
-    pub(super) resident: BTreeSet<ChunkPos>,
+    pub(in crate::authority) resident: BTreeSet<ChunkPos>,
     pub(super) evictable: super::evict::Evictable,
     pub(super) residency: super::residency::ResidencyCache,
     pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
@@ -31,10 +31,10 @@ pub(in crate::authority) struct DimensionState {
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
     pub(in crate::authority) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(in crate::authority) published_sleeping: BTreeMap<ChunkPos, BTreeMap<u64, bool>>,
-    pub(super) published_beams: super::beams::Beams,
+    pub(in crate::authority) published_beams: super::beams::Beams,
     pub(in crate::authority) chunk_revs: BTreeMap<[Coord; 3], u64>,
-    pub(super) last_terrain_rev: u64,
-    pub(super) last_drops_rev: u64,
+    pub(in crate::authority) last_terrain_rev: u64,
+    pub(in crate::authority) last_drops_rev: u64,
     pub(super) encoded_chunks: u64,
     pub(super) publications: Pubs,
     /// 该维度的容器状态：箱子按坐标属于所在维度，维度之间互不串用。

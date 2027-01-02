@@ -134,10 +134,7 @@ pub enum DropRule {
     },
 }
 
-/// 判断方块是否明确配置为破坏无掉落。
-pub fn is_no_drop(block: &str) -> bool {
-    NO_DROP_BLOCKS.contains(&block) || crate::camping::is_cake(block)
-}
+pub use crate::mapping_loose::is_no_drop;
 
 pub use crate::mapping_trees::{
     floor_sapling, graft_native, graft_sapling, leaf_bonus, LEAF_FRUIT, LEAF_SAPLINGS,

@@ -39,11 +39,11 @@ impl SiteHost {
 impl FactoryState {
     /// 把当前的加速区域交给工场，返回这一步最多能走多久而区域不变。
     pub(crate) fn apply_haste(&mut self) -> u64 {
-        let found: Vec<_> = self
-            .sites
-            .iter()
-            .flat_map(|sites| sites.hastes.iter().flat_map(|watch| watch(sites)))
-            .collect();
+        let Some(sites) = self.sites.as_ref().filter(|s| !s.is_idle()) else {
+            self.industry.shop.set_haste(&[]);
+            return u64::MAX;
+        };
+        let found: Vec<_> = sites.hastes.iter().flat_map(|watch| watch(sites)).collect();
         let zones: Vec<_> = found.iter().map(|&(zone, _)| zone).collect();
         self.industry.shop.set_haste(&zones);
         found

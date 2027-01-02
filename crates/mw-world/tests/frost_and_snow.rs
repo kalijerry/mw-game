@@ -182,3 +182,29 @@ fn frost_step_skips_env_query_for_non_water_and_non_ice_cells() {
         .iter()
         .all(|&p| p == BlockPos::new(3, 1, 3) || p == BlockPos::new(5, 1, 5)));
 }
+
+#[test]
+fn open_ocean_interior_does_not_freeze_without_non_water_edge() {
+    let reg = build_reg();
+    let chunk = ChunkPos::new(0, 0, 0);
+    let mut w = World::new();
+    w.insert_chunk(chunk, Chunk::default());
+    let water = reg.lookup(WATER_BLOCK).unwrap();
+    let ice = reg.lookup(ICE_BLOCK).unwrap();
+    for x in 4..=6 {
+        for z in 4..=6 {
+            w.set_block(BlockPos::new(x, 2, z), water);
+        }
+    }
+    let cold_open = FrostEnv {
+        cold: true,
+        sky_exposed: true,
+        block_light: 0,
+    };
+    let center = BlockPos::new(5, 2, 5);
+    let edge = BlockPos::new(4, 2, 5);
+    assert!(!can_freeze_water(&w, &reg, center, cold_open));
+    assert!(can_freeze_water(&w, &reg, edge, cold_open));
+    w.set_block(edge, ice);
+    assert!(can_freeze_water(&w, &reg, center, cold_open));
+}

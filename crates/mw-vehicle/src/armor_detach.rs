@@ -116,15 +116,15 @@ pub(crate) fn apply_detached_fragments(
     let mut detached_set = BTreeSet::new();
     let mut frag_grids = Vec::with_capacity(fragments.len());
     for cells in fragments {
-        let mut fg = Grid::new();
+        let mut entries = Vec::with_capacity(cells.len());
         for c in cells {
             detached_set.insert(c);
             if let Some(cell) = craft.grid.remove(c) {
-                fg.set(c, cell);
+                entries.push((c, cell));
             }
         }
-        if !fg.is_empty() {
-            frag_grids.push(fg);
+        if !entries.is_empty() {
+            frag_grids.push(Grid::from_cells(entries));
         }
     }
     prune_craft_armor(craft, &detached_set);

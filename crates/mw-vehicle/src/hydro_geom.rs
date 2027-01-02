@@ -108,13 +108,21 @@ pub(crate) fn water_footprint<'a>(
         }
     }
     let mut max_level: Option<f32> = None;
-    let mut cache = HashMap::new();
+    let mut cache: HashMap<(i32, i32), (i32, i32, Option<f32>)> = HashMap::new();
     for p in samples {
         if !p.is_finite() {
             continue;
         }
         let cell = [p.x, p.y, p.z].map(|v| v.floor() as i32);
-        let level = *cache.entry(cell).or_insert_with(|| ground.water(cell, ask));
+        let col = (cell[0], cell[2]);
+        let level = match cache.get(&col) {
+            Some(&(lo, hi, level)) if (lo..=hi).contains(&cell[1]) => level,
+            _ => {
+                let span = ground.water_span(cell, ask);
+                cache.insert(col, span);
+                span.2
+            }
+        };
         if let Some(l) = level {
             max_level = Some(max_level.map_or(l, |cur| cur.max(l)));
         }

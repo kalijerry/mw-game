@@ -95,6 +95,16 @@ fn is_water_source(reg: &dyn BlockRegistry, id: BlockId) -> bool {
     reg.fluid_class(id) == Some(FluidClass::Water) && reg.fluid(id).is_none_or(|f| f.level == 8)
 }
 
+fn has_non_water_edge(world: &dyn BlockAccess, reg: &dyn BlockRegistry, pos: BlockPos) -> bool {
+    [Face::PosX, Face::NegX, Face::PosZ, Face::NegZ]
+        .iter()
+        .any(|&f| {
+            world
+                .block(pos.neighbor(f))
+                .is_some_and(|b| !is_water_source(reg, b))
+        })
+}
+
 /// 判断 `pos` 处的水源在当前环境下是否应当结冰。
 pub fn can_freeze_water(
     world: &dyn BlockAccess,
@@ -108,7 +118,9 @@ pub fn can_freeze_water(
     let Some(id) = world.block(pos) else {
         return false;
     };
-    is_water_source(reg, id) && world.block(pos.neighbor(Face::PosY)) == Some(AIR)
+    is_water_source(reg, id)
+        && world.block(pos.neighbor(Face::PosY)) == Some(AIR)
+        && has_non_water_edge(world, reg, pos)
 }
 
 /// 判断 `id` 处的冰块在 `block_light` 下是否应当融化为水。
@@ -162,7 +174,8 @@ pub fn frost_step(
             };
             let maybe_freeze = ice.is_some()
                 && is_water_source(reg, id)
-                && world.block(pos.neighbor(Face::PosY)) == Some(AIR);
+                && world.block(pos.neighbor(Face::PosY)) == Some(AIR)
+                && has_non_water_edge(world, reg, pos);
             let maybe_melt = water.is_some() && reg.def(id).is_some_and(|d| d.name == ICE_BLOCK);
             if !maybe_freeze && !maybe_melt {
                 continue;

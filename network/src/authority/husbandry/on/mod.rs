@@ -161,4 +161,12 @@ impl HusbandryServer {
         store.write_state(HUSBANDRY_DOMAIN, &self.host.save())?;
         Ok(())
     }
+
+    pub(in crate::authority) fn is_dormant(&self) -> bool {
+        self.seen.is_empty() && self.scares.is_empty()
+    }
+
+    pub(in crate::authority) fn skip_dormant_to(&mut self, now_ms: u64) {
+        self.last_ms = self.last_ms.max(now_ms);
+    }
 }

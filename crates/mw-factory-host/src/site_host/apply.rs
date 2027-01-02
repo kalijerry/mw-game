@@ -52,7 +52,9 @@ impl SiteHost {
                 _ => {}
             }
         }
-        self.pump_watched(world);
+        if !self.is_idle() {
+            self.pump_watched(world);
+        }
     }
 
     /// 取走自上次以来被拆除的站点回执，按发生顺序。

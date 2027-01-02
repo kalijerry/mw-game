@@ -229,3 +229,41 @@ fn dimension_state_swap_isolates_per_dim_fields() {
     })
     .unwrap();
 }
+
+#[test]
+fn dormant_extra_dim_advances_clock_and_wakes_on_activity() {
+    let mut st = build_host();
+    let names = NameTable::from_names(vec!["base:air".into(), "base:stone".into()]);
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(names, Default::default()));
+    let empty_world = modules.build(WorldConfig::default()).unwrap();
+    let tick_ms = u64::from(empty_world.tick_ms());
+    let dormant = DimensionId::parse("base:dormant").unwrap();
+    st.add_extra_dim_for_test(dormant.clone(), empty_world, Default::default());
+
+    let t0 = st.in_dim(&dormant, |s| s.dim.world.now_ms()).unwrap();
+    tick(&mut st).unwrap();
+    let t1 = st.in_dim(&dormant, |s| s.dim.world.now_ms()).unwrap();
+    assert_eq!(t1, t0 + tick_ms, "休眠额外维度仍应推进世界时钟");
+
+    let far = ChunkPos::new(9, 0, 9);
+    st.in_dim(&dormant, |s| {
+        s.dim
+            .load_tickets
+            .add(TicketSource::Internal, 7, far, 0, 0, Some(t1 + tick_ms), t1)
+            .unwrap();
+    })
+    .unwrap();
+    tick(&mut st).unwrap();
+    assert!(
+        st.in_dim(&dormant, |s| s.dim.load_tickets.is_protected(far))
+            .unwrap(),
+        "未到期票据应唤醒维度并保持有效"
+    );
+    tick(&mut st).unwrap();
+    assert!(
+        !st.in_dim(&dormant, |s| s.dim.load_tickets.is_protected(far))
+            .unwrap(),
+        "到期票据应在唤醒后的额外维度按期清理"
+    );
+}

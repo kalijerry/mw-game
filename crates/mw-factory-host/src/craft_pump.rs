@@ -149,7 +149,7 @@ impl FactoryState {
     /// 办掉当前所有办得了的请求，返回办成的单数。箱子还没建句柄时本次只建立，下次再办，
     /// 保证服务端先刷新过内容；上锁不让设备碰的箱子跳过。
     pub fn craft_sites(&mut self, world: &World, chests: &mut impl ChestAccess) -> usize {
-        let Some(sites) = &mut self.sites else {
+        let Some(sites) = self.sites.as_mut().filter(|s| !s.is_idle()) else {
             return 0;
         };
         let mut done = feed(sites, self.industry.items(), world, chests);

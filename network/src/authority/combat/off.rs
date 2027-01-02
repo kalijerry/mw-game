@@ -24,6 +24,14 @@ impl CombatServer {
     ) {
         match self.0 {}
     }
+
+    pub(in crate::authority) fn is_dormant(&self) -> bool {
+        match self.0 {}
+    }
+
+    pub(in crate::authority) fn skip_dormant_to(&mut self, _: u64) {
+        match self.0 {}
+    }
 }
 
 pub(in crate::authority) mod attack {

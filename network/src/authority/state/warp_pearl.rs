@@ -53,6 +53,12 @@ pub(in crate::authority) struct WarpPearlHost {
     pearls: BTreeMap<u64, ActivePearl>,
 }
 
+impl WarpPearlHost {
+    pub(in crate::authority) fn is_empty(&self) -> bool {
+        self.pearls.is_empty()
+    }
+}
+
 impl AuthorityState {
     /// 权威端投掷一颗跃迁珍珠：校验冷却、扣除库存（创造模式豁免）并签发临时加载票。
     pub(in crate::authority) fn throw_warp_pearl(

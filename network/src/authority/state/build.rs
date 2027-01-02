@@ -240,6 +240,7 @@ pub(in crate::authority) fn build_state(
             combat_hulls,
             physics_blocks: None,
             deck_blocks: None,
+            ecology_flags: None,
         },
         motion: super::shared::Motion {
             physics,
@@ -274,7 +275,6 @@ pub(in crate::authority) fn build_state(
             seed: save.meta.seed,
             wildlife: cfg.wildlife,
             policy: packs.runtime_policy,
-            spawn_load_radius: cfg.spawn_load_radius,
             tables: &tables,
         },
         (applied_upto, replay_before),

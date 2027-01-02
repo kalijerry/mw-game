@@ -11,7 +11,7 @@ mod replay;
 
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, RATE};
-use crate::ground::loaded;
+use crate::ground::{loaded, WorldRef};
 use crate::helm::coarse;
 use crate::region::{Region, REACH};
 use crate::regions::RegionEnv;
@@ -201,7 +201,7 @@ impl Lead {
             .energize(own.id, self.share * motors as f32);
         self.region.physics.control(own.id, c);
         self.region.physics.set_time_ms(step * 1000 / RATE);
-        self.region.step(scene.world, scene.catalog);
+        self.region.step(&WorldRef(scene.world), scene.catalog);
         own.note(&self.region, step);
         for ghost in self.mates.values_mut() {
             ghost.note(&self.region, step);
@@ -220,7 +220,7 @@ impl Lead {
         };
         let around = own.pose(&self.region).zip(scene.fleet.bounds(self.key));
         let off = |pose: &Pose| self.region.away(pose.at) >= REACH;
-        let bad = |(pose, b)| off(&pose) || !loaded(scene.world, &pose, b);
+        let bad = |(pose, b)| off(&pose) || !loaded(&WorldRef(scene.world), &pose, b);
         if !ready || around.is_none_or(bad) {
             self.drop_own();
         }

@@ -129,7 +129,7 @@ impl World {
         }
         self.crafts = crafts;
         let (terrain, mut parts) = self.parts();
-        terrain.tidy(&mut parts, ground, now);
+        changed |= terrain.tidy(&mut parts, ground, now);
         changed
     }
 

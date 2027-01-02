@@ -25,11 +25,17 @@ pub(super) struct Trail {
 impl Trail {
     /// 记下此刻的位置，丢掉过期的和已经不在的。
     pub(super) fn record(&mut self, now: u64, wildlife: &Wildlife) {
-        let kinds = [&MOB_KINDS[..], &[HOUND_KIND]].concat();
+        let mut kinds = [""; MOB_KINDS.len() + 1];
+        kinds[..MOB_KINDS.len()].copy_from_slice(&MOB_KINDS);
+        kinds[MOB_KINDS.len()] = HOUND_KIND;
         for (id, pose) in wildlife.active_of_any(&kinds) {
             self.push(now, id, pose.pos_mm);
         }
-        self.expire(now);
+        if self.seen.is_empty() {
+            self.now = now;
+        } else {
+            self.expire(now);
+        }
     }
 
     fn expire(&mut self, now: u64) {

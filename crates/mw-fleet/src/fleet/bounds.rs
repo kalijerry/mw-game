@@ -79,6 +79,23 @@ impl Fleet {
         }
     }
 
+    /// 整块地形装入或卸载了。
+    pub fn ground_chunk_changed(&mut self, pos: mw_world::ChunkPos) {
+        self.physics.ground_chunk_changed(pos);
+    }
+
+    /// 地形事件流水溢出后重装所有已装入的块。
+    pub fn ground_reset(&mut self) {
+        self.physics.ground_reset();
+    }
+
+    /// 液体等非实心变化只叫醒附近的载具，不重装地形碰撞体。
+    pub fn wake_ground(&mut self, at: BlockPos) {
+        if !self.berths.is_empty() {
+            self.physics.wake_ground(at);
+        }
+    }
+
     /// 立即移除载具及其物理体、操控队列、待结算炮弹与装甲侧车，不把方块放回世界。
     pub fn discard(&mut self, spaces: &mut mw_space_store::Spaces, key: SpaceKey) -> bool {
         let Some(berth) = self.berths.remove(&key) else {

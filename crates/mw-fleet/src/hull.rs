@@ -15,14 +15,16 @@ pub use map::DryMap;
 /// 碰得到船外的格子不算。用时和包围盒的体积成正比；方块常变的地方用 [`DryMap`]。
 #[must_use]
 pub fn dry_cells(space: &Space, catalog: &Catalog) -> Vec<[i32; 3]> {
-    let mut grid = Grid::new();
+    let mut entries = Vec::new();
     let mut solid = BTreeSet::new();
     for (p, block) in space.cells() {
         if let Some(c) = catalog.cell(block) {
-            grid.set(cell(p), c);
-            solid.insert(cell(p));
+            let at = cell(p);
+            entries.push((at, c));
+            solid.insert(at);
         }
     }
+    let grid = Grid::from_cells(entries);
     let mut dry: BTreeSet<_> = rooms(&grid).into_iter().flat_map(|r| r.cells).collect();
     let around = |c: [i32; 3]| DIRS.map(|d| [c[0] + d[0], c[1] + d[1], c[2] + d[2]]);
     let enclosed = |c: &&[i32; 3]| {

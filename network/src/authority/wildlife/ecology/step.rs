@@ -20,6 +20,15 @@ use mw_world::sim_range::SimRange;
 const MAX_AI_STEP_MS: u64 = 250;
 
 impl AuthorityState {
+    fn ecology_flags(&mut self) -> std::sync::Arc<[super::CellFlags]> {
+        if let Some(flags) = &self.catalog.ecology_flags {
+            return std::sync::Arc::clone(flags);
+        }
+        let built: std::sync::Arc<[super::CellFlags]> =
+            std::sync::Arc::from(build_cell_flags(&self.catalog.block_names));
+        std::sync::Arc::clone(self.catalog.ecology_flags.insert(built))
+    }
+
     /// 取走主维度及所有停放额外维度中纯底座敌怪产生且尚未消费的命中记录。
     pub(in crate::authority) fn take_base_ecology_hits(&mut self) -> Vec<MobHit> {
         self.wildlifes_mut()
@@ -91,12 +100,17 @@ impl AuthorityState {
         }
 
         let sim = self.sim_range();
+        let has_snap = self
+            .dim
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .is_some();
+        let flags = has_snap.then(|| self.ecology_flags());
         let snap = self
             .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .map(|(_, s)| s);
-        let flags = snap.map(|_| build_cell_flags(&self.catalog.block_names));
 
         if let (Some(terrain), Some(flags)) = (snap, flags.as_deref()) {
             let next_spawn = self.dim.wildlife.ecology().next_spawn_ms;

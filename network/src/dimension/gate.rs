@@ -124,6 +124,18 @@ impl DimGate {
         inner.hosted.contains(dim) && inner.mounted.contains(dim)
     }
 
+    /// 当前有在线玩家所在的额外维度集合（全员在主维度时不分配堆内存）。
+    pub fn occupied_extra_dims(&self) -> BTreeSet<DimensionId> {
+        let inner = self.lock();
+        let mut out = BTreeSet::new();
+        for scope in inner.players.values() {
+            if !scope.dim.is_main() {
+                out.insert(scope.dim.clone());
+            }
+        }
+        out
+    }
+
     /// 玩家登录时按存档里的所在维度恢复作用域：只在该玩家还没有记录、且维度已挂载时生效，
     /// 代次从 1 起，客户端随后经 `MWJ1` 读到它。返回是否已恢复。
     pub fn restore(&self, player: PlayerId, dim: DimensionId) -> bool {

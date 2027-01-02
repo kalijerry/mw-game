@@ -8,7 +8,9 @@ use crate::authority::presence::TerrainView;
 use crate::authority::terrain::TerrainSnapshot;
 use anyhow::Result;
 use mw_mod_combat::host::{Cell, Ground};
-use mw_world::{shift, BlockId, BlockPos, BlockRegistry, Coord, AIR};
+use mw_world::{
+    coord, shift, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, LocalPos, AIR, CHUNK_SIZE,
+};
 
 /// 向上找遮挡的最大格数。
 const SKY_SCAN: i32 = 64;
@@ -81,16 +83,60 @@ impl ServerGround<'_> {
         true
     }
 
-    fn glow(&self, p: [Coord; 3]) -> u8 {
-        let mut best = 0u8;
-        for dx in -GLOW_RADIUS..=GLOW_RADIUS {
-            for dy in -GLOW_RADIUS..=GLOW_RADIUS {
-                for dz in -GLOW_RADIUS..=GLOW_RADIUS {
-                    let d = (dx.abs() + dy.abs() + dz.abs()) as u8;
-                    let Some(f) = self.flags_at(shift(p, [dx, dy, dz])) else {
+    fn glow(&self, p: [Coord; 3], floor: u8) -> u8 {
+        let mut best = floor;
+        let side = coord(CHUNK_SIZE);
+        let lo = shift(p, [-GLOW_RADIUS, -GLOW_RADIUS, -GLOW_RADIUS]);
+        let hi = shift(p, [GLOW_RADIUS, GLOW_RADIUS, GLOW_RADIUS]);
+        let c_lo = BlockPos::new(lo[0], lo[1], lo[2]).chunk();
+        let c_hi = BlockPos::new(hi[0], hi[1], hi[2]).chunk();
+        for cx in c_lo.x..=c_hi.x {
+            let ox = cx * side;
+            let lx0 = (lo[0].max(ox) - ox) as u8;
+            let lx1 = (hi[0].min(ox + side - 1) - ox) as u8;
+            for cy in c_lo.y..=c_hi.y {
+                let oy = cy * side;
+                let ly0 = (lo[1].max(oy) - oy) as u8;
+                let ly1 = (hi[1].min(oy + side - 1) - oy) as u8;
+                for cz in c_lo.z..=c_hi.z {
+                    let cpos = ChunkPos::new(cx, cy, cz);
+                    let Some(chunk) = self.terrain.chunks.get(&cpos) else {
                         continue;
                     };
-                    best = best.max(f.emission.saturating_sub(d));
+                    let max_emit = chunk
+                        .present()
+                        .filter_map(|id| self.flags.get(id.0 as usize))
+                        .map(|f| f.emission)
+                        .max()
+                        .unwrap_or(0);
+                    if max_emit <= best {
+                        continue;
+                    }
+                    let oz = cz * side;
+                    let lz0 = (lo[2].max(oz) - oz) as u8;
+                    let lz1 = (hi[2].min(oz + side - 1) - oz) as u8;
+                    let limit = max_emit.saturating_sub(best);
+                    for lx in lx0..=lx1 {
+                        let dx = (ox + Coord::from(lx) - p[0]).unsigned_abs() as u8;
+                        if dx >= limit {
+                            continue;
+                        }
+                        for ly in ly0..=ly1 {
+                            let dxy = dx + (oy + Coord::from(ly) - p[1]).unsigned_abs() as u8;
+                            if dxy >= limit {
+                                continue;
+                            }
+                            for lz in lz0..=lz1 {
+                                let d = dxy + (oz + Coord::from(lz) - p[2]).unsigned_abs() as u8;
+                                if d >= max_emit.saturating_sub(best) {
+                                    continue;
+                                }
+                                let id = chunk.get(LocalPos::new(lx, ly, lz));
+                                let emit = self.flags.get(id.0 as usize).map_or(0, |f| f.emission);
+                                best = best.max(emit.saturating_sub(d));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -128,11 +174,74 @@ impl Ground for ServerGround<'_> {
         } else {
             0
         };
-        sky.max(self.glow(p))
+        if sky >= 15 {
+            return sky;
+        }
+        self.glow(p, sky)
     }
 
     fn suffocates(&self, p: [Coord; 3]) -> bool {
         self.flags_at(p)
             .is_some_and(|f| f.solid && f.opaque && !f.liquid)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::Chunk;
+
+    #[test]
+    fn light_short_circuits_open_sky_and_matches_glow_across_chunk_boundary() {
+        let flags = [
+            Flags::default(),
+            Flags {
+                solid: true,
+                opaque: true,
+                ..Flags::default()
+            },
+            Flags {
+                emission: 14,
+                ..Flags::default()
+            },
+        ];
+        let hulls = WalkDefs::with_capacity(3);
+        let mut terrain = TerrainSnapshot::default();
+        let mut c0 = Chunk::default();
+        let mut c1 = Chunk::default();
+        let side = coord(CHUNK_SIZE);
+        // 遮挡 (15, 1, 2) 上方天空，不放光源。
+        c0.set(LocalPos::new(15, 4, 2), BlockId(1));
+        terrain.chunks.insert(ChunkPos::new(0, 0, 0), c0);
+        terrain.chunks.insert(ChunkPos::new(1, 0, 0), c1.clone());
+
+        let day = ServerGround {
+            terrain: &terrain,
+            flags: &flags,
+            hulls: &hulls,
+            penalty: 0,
+        };
+        assert_eq!(day.light([14, 1, 2]), 15);
+        assert_eq!(day.light([side - 1, 1, 2]), 0);
+
+        // 跨区块边界在 (18, 2, 3) 放置发光方块（曼哈顿距离 = 3 + 1 + 1 = 5，预期亮度 9）。
+        c1.set(LocalPos::new(2, 2, 3), BlockId(2));
+        terrain.chunks.insert(ChunkPos::new(1, 0, 0), c1);
+        let covered = ServerGround {
+            terrain: &terrain,
+            flags: &flags,
+            hulls: &hulls,
+            penalty: 0,
+        };
+        assert_eq!(covered.light([side - 1, 1, 2]), 9);
+        // 天空光受天气扣减为 11 时取二者较大值。
+        let storm = ServerGround {
+            terrain: &terrain,
+            flags: &flags,
+            hulls: &hulls,
+            penalty: 4,
+        };
+        assert_eq!(storm.light([14, 1, 2]), 11);
+        assert_eq!(storm.light([side - 1, 1, 2]), 9);
     }
 }

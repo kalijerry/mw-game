@@ -27,18 +27,70 @@ impl Wildlife {
 
     /// 若干种类合在一起的活跃个体与位姿，按编号升序。
     pub(in crate::authority) fn active_of_any(&self, kinds: &[&str]) -> Vec<(u64, ActorPose)> {
-        let mut out: Vec<_> = kinds.iter().flat_map(|k| self.active_of(k)).collect();
-        out.sort_by_key(|&(id, _)| id);
+        if kinds.is_empty() || self.actors.book().active().next().is_none() {
+            return Vec::new();
+        }
+        let handles: Vec<_> = kinds
+            .iter()
+            .filter_map(|k| self.actors.names().handle(k))
+            .collect();
+        if handles.is_empty() {
+            return Vec::new();
+        }
+        let mut out: Vec<_> = self
+            .actors
+            .book()
+            .active()
+            .filter(|r| handles.contains(&r.kind))
+            .map(|r| (r.id, r.pose))
+            .collect();
+        if out.len() > 1 {
+            out.sort_by_key(|&(id, _)| id);
+        }
+        out
+    }
+
+    /// 单遍扫描返回指定种类的 `(编号, 种类名, 位姿)`，按编号升序。
+    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
+    pub(in crate::authority) fn active_with_kind(
+        &self,
+        kinds: &[&'static str],
+    ) -> Vec<(u64, &'static str, ActorPose)> {
+        if kinds.is_empty() || self.actors.book().active().next().is_none() {
+            return Vec::new();
+        }
+        let pairs: Vec<_> = kinds
+            .iter()
+            .filter_map(|&k| self.actors.names().handle(k).map(|h| (h, k)))
+            .collect();
+        if pairs.is_empty() {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for r in self.actors.book().active() {
+            if let Some(&(_, kind)) = pairs.iter().find(|&&(h, _)| h == r.kind) {
+                out.push((r.id, kind, r.pose));
+            }
+        }
+        if out.len() > 1 {
+            out.sort_by_key(|&(id, _, _)| id);
+        }
         out
     }
 
     /// 若干种类合在一起的活跃个体完整记录（含留存策略），按编号升序。
     #[cfg_attr(not(feature = "combat"), allow(dead_code))]
     pub(in crate::authority) fn active_records_of_any(&self, kinds: &[&str]) -> Vec<ActorRecord> {
-        let handles: BTreeSet<_> = kinds
+        if kinds.is_empty() || self.actors.book().active().next().is_none() {
+            return Vec::new();
+        }
+        let handles: Vec<_> = kinds
             .iter()
             .filter_map(|k| self.actors.names().handle(k))
             .collect();
+        if handles.is_empty() {
+            return Vec::new();
+        }
         let mut out: Vec<_> = self
             .actors
             .book()
@@ -46,12 +98,17 @@ impl Wildlife {
             .filter(|r| handles.contains(&r.kind))
             .copied()
             .collect();
-        out.sort_by_key(|r| r.id);
+        if out.len() > 1 {
+            out.sort_by_key(|r| r.id);
+        }
         out
     }
 
     /// 指定种类的活跃个体与位姿，按编号升序。
     pub(in crate::authority) fn active_of(&self, kind: &str) -> Vec<(u64, ActorPose)> {
+        if self.actors.book().active().next().is_none() {
+            return Vec::new();
+        }
         let Some(handle) = self.actors.names().handle(kind) else {
             return Vec::new();
         };
@@ -62,7 +119,9 @@ impl Wildlife {
             .filter(|r| r.kind == handle)
             .map(|r| (r.id, r.pose))
             .collect();
-        out.sort_by_key(|&(id, _)| id);
+        if out.len() > 1 {
+            out.sort_by_key(|&(id, _)| id);
+        }
         out
     }
 
