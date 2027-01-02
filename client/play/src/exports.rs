@@ -35,7 +35,7 @@ pub use crate::expedition_hud::{
     ExpeditionPowerSnapshot, ExpeditionReportSnapshot, ExpeditionServiceSnapshot,
     ExpeditionSnapshotInput, ExpeditionStopReason, ExpeditionVictorySummary,
 };
-pub use crate::far_terrain::{FarTerrain, HamletClearings};
+pub use crate::far_terrain::{FarKey, FarSource, FarSources, FarTerrain, HamletClearings};
 pub use crate::fishing_view::BobberView;
 pub use crate::furnaces::{
     fuel_burn_ms, is_fuel_only, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces,

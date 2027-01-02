@@ -23,6 +23,9 @@ impl SceneEffect for Horizon {
 
     fn far_sea(&self) -> Option<FarSea> {
         let inbox = self.feed.borrow();
+        if inbox.hidden {
+            return None;
+        }
         // 刚送来、这一帧才上传的也算。
         let area = inbox.field.as_ref().map_or(self.textures.wet, |f| f.wet);
         let height = inbox.sea;

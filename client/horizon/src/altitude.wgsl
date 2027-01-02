@@ -1,4 +1,4 @@
-// 高空俯瞰。每个 32×32 的地表页在图集中各带一圈边缘样本。
+// 贴地外圈和高空俯瞰共用地表页。每个 32×32 的地表页在图集中各带一圈边缘样本。
 @group(0) @binding(10) var high_tiles: texture_2d<f32>;
 @group(0) @binding(11) var<uniform> high_pages: array<vec4<u32>, 896>;
 
@@ -8,7 +8,7 @@ struct HighPage {
     stride: f32,
 }
 
-struct HighLayers { fine: HighPage, coarse: HighPage, mix_in: f32 }
+struct HighLayers { fine: HighPage, coarse: HighPage, mix_in: f32, entry: u32 }
 
 // 对侧比当前页粗时，在至多五列内接回共同的父层。四角同样处理，
 // 否则一条粗细交界线的端点会在侧边留下小裂口。
@@ -38,6 +38,7 @@ fn high_page(p: vec2<f32>, footprint: f32) -> HighLayers {
         let slot = entry & 4095u;
         if (slot == 0u) { break; }
         let stride = side / 32.;
+        layers.entry = entry;
         layers.coarse = layers.fine;
         layers.fine = HighPage(slot, base, stride);
         if (i > 0 && (entry & 0xf000f000u) != 0u) {
@@ -84,7 +85,7 @@ fn high_sample(page: HighPage, p: vec2<f32>, dir: vec3<f32>, pixel: f32) -> High
     let c = high_read(page, col + 0.5 * right);
     let d = high_read(page, col - 0.5 * right);
     let width = pixel / page.stride;
-    let s = 0.44 * smoothstep(0.25, 1.2, width / -dir.y);
+    let s = 0.44 * smoothstep(0.25, 1.2, width / max(abs(dir.y), 0.001));
     let t = 0.36 * smoothstep(0.25, 1.2, width);
     let avg = sample.rgb * (1. - s - t) + 0.5 * (s * (a.rgb + b.rgb) + t * (c.rgb + d.rgb));
     let slope = axis * (a.a - b.a) + right * (c.a - d.a);
@@ -94,13 +95,14 @@ fn high_sample(page: HighPage, p: vec2<f32>, dir: vec3<f32>, pixel: f32) -> High
 fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
     let dir = view_ray(at, size);
     let h = u.aerial.w;
-    if (dir.y >= -0.00001) { return missed(); }
-    let t = h / -dir.y;
+    let t = projected_surface(h, dir);
+    if (t <= 0. || t * length(dir.xz) > u.range.y) { return missed(); }
     let p = u.eye.xz + dir.xz * t;
     // 用屏幕像素投到地面的面积选层，在相邻两层之间连续过滤。
     let up = vec3(u.eye_proj[0][1], u.eye_proj[1][1], u.eye_proj[2][1]);
     let pixel = 2. * t / (length(up) * size.y);
-    let layers = high_page(p, 1.35 * pixel * inverseSqrt(-dir.y));
+    let incidence = abs(dir.y + u.controls.x * t * dot(dir.xz, dir.xz));
+    let layers = high_page(p, 1.35 * pixel * inverseSqrt(max(incidence, 0.001)));
     if (layers.fine.slot == 0u) { return missed(); }
     var sample = high_sample(layers.fine, p, dir, pixel);
     if (layers.mix_in > 0.) {
@@ -108,8 +110,9 @@ fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
         sample.rgb = mix(sample.rgb, coarse.rgb, layers.mix_in);
         sample.slope = mix(sample.slope, coarse.slope, layers.mix_in);
     }
-    let normal = normalize(vec3(-sample.slope.x, 1., -sample.slope.y));
-    let haze = 1. - smoothstep(0., 0.24, -dir.y);
+    let slope = sample.slope - u.controls.x * dir.xz * t;
+    let normal = normalize(vec3(-slope.x, 1., -slope.y));
+    let haze = 1. - smoothstep(0., 0.24, incidence);
     let tint = mix(sample.rgb, vec3(0.61, 0.72, 0.84), haze * haze * 0.75);
     // 独立压缩输出深度，让地表进入近景裁剪范围。
     let d = max(u.eye.w + 1., min(1550., u.fog.y * 0.62) * (0.5 + 0.5 * haze));
@@ -120,9 +123,13 @@ fn high_ground(at: vec2<f32>, size: vec2<f32>) -> Ground {
 // 水底只在细场内重建。外圈压缩过深度，不能从最后的落点反推是否出界。
 struct HorizonHit { hit: Ground, outside: bool }
 
-// 原有近地视图，穿出高度场之后接三层外圈。
+// 穿出近地高度场后接三层外圈，已到达的四叉树瓦片细化外圈。
 fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
-    if (u.field.w < -100000.) { return HorizonHit(missed(), true); }
+    // 首帧或传送时细场可能还在生成。只走有效外圈，留出相机附近的真实区块。
+    if (u.field.w < -100000.) {
+        if (u.rings.w <= 0.) { return HorizonHit(missed(), true); }
+        return HorizonHit(beyond(view_ray(at, size), max(64., u.eye.w), !fill), true);
+    }
     var hit = trace(at, size, fill);
     let reach = u.detail.x * u.field.z;
     if (hit.found && hit.flat_distance <= reach) {
@@ -133,7 +140,10 @@ fn normal_ground(at: vec2<f32>, size: vec2<f32>, fill: bool) -> HorizonHit {
             let edge = join_distance(normalize(dir.xz), reach);
             let k = smoothstep(max(512., edge - 540.), max(513., edge), hit.flat_distance);
             if (k > 0.) {
-                let band_color = band(hit.at.xz, 0);
+                var last: HighLayers;
+                let up = vec3(u.eye_proj[0][1], u.eye_proj[1][1], u.eye_proj[2][1]);
+                let pixel = 2.7 / (length(up) * size.y * max(length(dir.xz), 0.0001));
+                let band_color = terrain_band(hit.at.xz, hit.flat_distance, pixel, &last);
                 let rgb = vec3(max(band_color.r, 0.125), band_color.gb);
                 if (hit.wet) {
                     hit.albedo = pow(textureLoad(colors, hit.cell, 0).rgb, vec3(2.2));

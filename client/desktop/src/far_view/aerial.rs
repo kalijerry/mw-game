@@ -1,13 +1,14 @@
-//! 只为高空机位启动的地表采样。交互时不等后台，离屏验收可等到整个视野完成。
+//! 沿相机实际视锥调度全高度地表取样。交互时不等后台，离屏验收可等到整个视野完成。
 
-use super::{stream::Stream, tiles, FarTerrain, STATE};
-use mw_horizon::{orbit::View, Aerial};
+use super::{stream::Stream, tiles, STATE};
+use mw_horizon::{
+    orbit::{Coverage, View},
+    Aerial,
+};
+use mw_play::FarSource;
 use mw_scene::scene::Frame;
 use mw_world::Coord;
 use std::sync::Arc;
-
-/// 低于这条线不开工。比第一层高空地表提前约一千格准备。
-const PREPARE: f32 = 3072.;
 
 fn clear(center: [Coord; 2]) -> Aerial {
     Aerial {
@@ -18,14 +19,14 @@ fn clear(center: [Coord; 2]) -> Aerial {
 }
 
 pub(super) struct Flight {
-    terrain: Arc<FarTerrain>,
+    terrain: Arc<dyn FarSource>,
     stream: Option<Stream>,
     true_scale: bool,
     pub(super) high: Option<bool>,
 }
 
 impl Flight {
-    pub fn new(terrain: Arc<FarTerrain>) -> Self {
+    pub fn new(terrain: Arc<dyn FarSource>) -> Self {
         Self {
             terrain,
             stream: None,
@@ -36,7 +37,7 @@ impl Flight {
 }
 
 /// 按实际绘制相机取景，包括望远、自由视角和离屏截图。图形设备只在主线程消费。
-pub(crate) fn prepare(frame: &Frame<'_>, size: [u32; 2], wait: bool) {
+pub(crate) fn prepare(frame: &Frame<'_>, size: [u32; 2], wait: bool, overscan: f32, fast: bool) {
     STATE.with_borrow_mut(|state| {
         let Some(state) = state else { return };
         let Some(flight) = &mut state.flight else {
@@ -51,26 +52,27 @@ pub(crate) fn prepare(frame: &Frame<'_>, size: [u32; 2], wait: bool) {
             .as_ref()
             .and_then(|s| s.wanted)
             .is_some_and(|prev| (0..2).any(|i| center[i].abs_diff(prev.center[i]) > 1 << 20));
-        if (h < PREPARE || jumped) && flight.stream.take().is_some() {
+        if jumped && flight.stream.take().is_some() {
             feed.aerial = Some(clear(center));
             feed.aerial_height = None;
         }
-        if h < PREPARE || size.contains(&0) {
+        if size.contains(&0) {
             return;
         }
         if flight.stream.is_none() {
-            flight.stream = Stream::start(Arc::clone(&flight.terrain));
+            flight.stream = Stream::start(flight.terrain.clone());
         }
         let Some(stream) = &mut flight.stream else {
             state.flight = None;
             return;
         };
+        stream.coverage(Coverage { overscan, fast });
         let height = if flight.true_scale {
             h
         } else {
             tiles::projected_height(h)
         };
-        feed.aerial_height = Some(height);
+        feed.aerial_height = Some(height.max(1.));
         let view = View {
             center,
             height,

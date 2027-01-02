@@ -12,7 +12,9 @@ use mw_worldgen::{Palette, WorldGen, FLAT_SURFACE};
 
 mod aerial;
 mod continent;
+mod source;
 pub use continent::LandSample;
+pub use source::{FarKey, FarSource, FarSources};
 
 /// 高于这里不长树。
 const TREE_LINE: i64 = 150;
