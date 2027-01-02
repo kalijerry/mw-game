@@ -7,6 +7,28 @@ use mw_ui::settings::{
 };
 use mw_ui::{Button, DrawCmd, DrawList, Key, Settings, UiEvent};
 
+fn click(menu: &mut Menu, key: &str, x: f32, dy: f32) {
+    let mut list = DrawList::default();
+    menu.draw(&mut list);
+    let name = tr(&format!("picture.name.{key}"));
+    let y = list
+        .cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Text { y, text, .. } if text.starts_with(&name) => Some(*y),
+            _ => None,
+        })
+        .expect("可见的控件");
+    menu.event(&UiEvent::Move { x, y: y + dy });
+    menu.event(&UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    });
+    menu.event(&UiEvent::Release {
+        button: Button::Left,
+    });
+}
+
 #[test]
 fn range_follows_presets_and_accepts_keyboard_and_pointer_overrides() {
     let mut settings = Settings::default();
@@ -23,39 +45,15 @@ fn range_follows_presets_and_accepts_keyboard_and_pointer_overrides() {
     }
     let mut menu = Menu::new((480., 720.), settings);
     menu.page = Page::Settings;
-    let mut press = |key, n| {
-        for _ in 0..n {
-            menu.event(&UiEvent::Key(key));
-        }
-    };
-    press(Key::Down, 8);
-    press(Key::Enter, 1);
-    press(Key::Down, 12);
-    press(Key::Right, 1);
+    menu.event(&UiEvent::Key(Key::Tab));
+    click(&mut menu, "open_quality", 200., 4.);
+    for _ in 0..12 {
+        menu.event(&UiEvent::Key(Key::Down));
+    }
+    menu.event(&UiEvent::Key(Key::Right));
     assert_eq!(menu.settings.quality_level(item), QualityLevel::Low);
 
-    let mut list = DrawList::default();
-    menu.draw(&mut list);
-    let name = tr("picture.name.voxel_range");
-    let y = list
-        .cmds
-        .iter()
-        .find_map(|c| match c {
-            DrawCmd::Text { y, text, .. } if text.starts_with(&name) => Some(*y),
-            _ => None,
-        })
-        .expect("可见的范围控件");
-    menu.event(&UiEvent::Move {
-        x: 405.,
-        y: y + 24.,
-    });
-    menu.event(&UiEvent::Press {
-        button: Button::Left,
-        shift: false,
-    });
-    menu.event(&UiEvent::Release {
-        button: Button::Left,
-    });
+    click(&mut menu, "voxel_range", 405., 24.);
     let mut saved = Settings::from_json(&menu.settings.to_json()).unwrap();
     assert_eq!(saved.shaders, ShaderTier::High);
     assert_eq!(saved.custom_items(), [item]);

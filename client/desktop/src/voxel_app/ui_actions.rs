@@ -82,6 +82,12 @@ impl Play {
                 self.save_on_exit();
                 events.exit();
             }
+            UiAction::Restart => {
+                self.save_settings_now();
+                self.save_on_exit();
+                crate::restart::request();
+                events.exit();
+            }
             #[cfg(feature = "factory")]
             UiAction::ApplyTag(c) => {
                 let note = self.vui.apply_tag(&mut self.game, c);

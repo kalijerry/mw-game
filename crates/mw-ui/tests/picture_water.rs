@@ -48,8 +48,8 @@ fn cinematic_water_has_three_independent_profiles() {
     settings.select_preset(ShaderTier::Top);
     let mut menu = Menu::new((480., 720.), settings);
     menu.page = Page::Settings;
-    press(&mut menu, Key::Down, 10);
-    press(&mut menu, Key::Enter, 1);
+    press(&mut menu, Key::Tab, 1);
+    click(&mut menu, "open_cinema", 200.);
     click(&mut menu, "open_water", 340.);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 1);

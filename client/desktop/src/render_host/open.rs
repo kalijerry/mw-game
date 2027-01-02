@@ -2,8 +2,8 @@
 
 use super::{HostUpscaleMethod, RenderHost, WgpuHost};
 use mw_graphics::{BackendPreference, Renderer, UpscaleMethod, WindowRenderer};
-use mw_ui::settings::{GraphicsBackend, Settings, UpscaleMethod as Choice};
-use std::sync::Arc;
+use mw_ui::settings::{GraphicsBackend, Settings, StartupDevice, UpscaleMethod as Choice};
+use std::sync::{Arc, Mutex, PoisonError};
 use winit::window::Window;
 
 pub(crate) fn preference(choice: GraphicsBackend) -> BackendPreference {
@@ -28,9 +28,13 @@ fn name(host: &dyn RenderHost) -> String {
     }
 }
 
+/// 最近一次创建窗口时的设备选择，设置页据此判断要不要重启。
+static STARTUP: Mutex<Option<StartupDevice>> = Mutex::new(None);
+
 pub(crate) fn fill_backend(settings: &mut Settings, host: &dyn RenderHost) {
     settings.active_backend = Some(name(host));
     settings.backend_override = host.backend_override();
+    settings.startup = *STARTUP.lock().unwrap_or_else(PoisonError::into_inner);
     settings.upscale.startup_method = Some(host.startup_upscale().choice());
     settings.upscale.active_method = host.upscale_method().map(HostUpscaleMethod::choice);
 }
@@ -86,6 +90,10 @@ pub(crate) fn open_backend(
     command: Option<GraphicsBackend>,
     compat: bool,
 ) -> Result<(Box<dyn RenderHost>, Option<String>), String> {
+    *STARTUP.lock().unwrap_or_else(PoisonError::into_inner) = Some(StartupDevice {
+        backend: settings.graphics_backend.for_platform(),
+        lamp_ray_query: settings.lamp_ray_query,
+    });
     let fast = crate::fast_raster::enabled();
     let force_dx = cfg!(windows) && compat;
     let overridden = command.is_some() || force_dx || (fast && cfg!(target_os = "macos"));

@@ -20,10 +20,11 @@ impl SettingsPage {
         for (row, &off) in rows.iter().zip(offsets.iter()) {
             if let FormRow::Items(items) = row {
                 if items.contains(&target) {
+                    let h = row_height(entries, items);
                     if off < self.scroll_px {
                         self.scroll_px = off;
-                    } else if off + ROW_H > self.scroll_px + g.viewport.h {
-                        self.scroll_px = (off + ROW_H - g.viewport.h).max(0.0);
+                    } else if off + h > self.scroll_px + g.viewport.h {
+                        self.scroll_px = (off + h - g.viewport.h).max(0.0);
                     }
                     self.scroll_px = self.scroll_px.clamp(0.0, self.max_scroll_px(g, entries));
                     break;

@@ -21,10 +21,12 @@ pub enum UiSound {
 }
 
 fn action_sound(actions: &[UiAction]) -> Option<UiSound> {
-    if actions
-        .iter()
-        .any(|a| matches!(a, UiAction::QuitToTitle | UiAction::ExitGame))
-    {
+    if actions.iter().any(|a| {
+        matches!(
+            a,
+            UiAction::QuitToTitle | UiAction::ExitGame | UiAction::Restart
+        )
+    }) {
         return Some(UiSound::Back);
     }
     if actions.iter().any(|a| {

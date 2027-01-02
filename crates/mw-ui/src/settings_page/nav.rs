@@ -1,6 +1,7 @@
 //! 设置页的点击处理、分段/滑块步进与网格焦点导航。
 
 use super::layout::Geometry;
+use super::lighting;
 use super::sections::{control_kind, lock_reason, ControlKind};
 use super::segmented::{apply_segmented, segmented_options};
 use super::{Cell, Entry, Outcome, SettingsPage, TABS};
@@ -63,26 +64,13 @@ impl SettingsPage {
         };
         let cell_r = self.cell_rect_in(g, &entries, idx).unwrap();
         match &entries[idx] {
-            Entry::Cell(Cell::Keys) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenKeys
+            Entry::Cell(Cell::Renderer(r)) => self.pick_renderer(*r, s),
+            Entry::Cell(Cell::Restart(_))
+                if !lighting::restart_button(cell_r).contains(at.0, at.1) =>
+            {
+                Outcome::None
             }
-            Entry::Cell(Cell::PadBinds) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenPadBinds
-            }
-            Entry::Cell(Cell::SoundMute) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenSoundMute
-            }
-            Entry::Cell(Cell::PerfTest) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenPerf
-            }
-            Entry::Cell(Cell::ShaderPacks) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenShaderPacks
-            }
+            Entry::Cell(Cell::FixedLook) => Outcome::None,
             Entry::Cell(Cell::Pic(pic)) => self.press_pic(*pic, cell_r, at, s),
             Entry::Cell(Cell::Field(f)) if lock_reason(*f, s).is_some() => {
                 self.sounds.push(UiSound::Denied);
@@ -133,12 +121,27 @@ impl SettingsPage {
                     Outcome::Changed
                 }
             },
+            Entry::Cell(cell) => self.open_page(*cell),
             Entry::Device(dev) => {
                 s.output_device = dev.clone();
                 self.audio_notice = None;
                 self.sounds.push(UiSound::Click);
                 Outcome::Changed
             }
+        }
+    }
+
+    /// 按钮类控件：打开子页，或请求重启。
+    fn open_page(&mut self, cell: Cell) -> Outcome {
+        self.sounds.push(UiSound::Click);
+        match cell {
+            Cell::Keys => Outcome::OpenKeys,
+            Cell::PadBinds => Outcome::OpenPadBinds,
+            Cell::SoundMute => Outcome::OpenSoundMute,
+            Cell::PerfTest => Outcome::OpenPerf,
+            Cell::ShaderPacks => Outcome::OpenShaderPacks,
+            Cell::Restart(_) => Outcome::Restart,
+            Cell::Field(_) | Cell::Pic(_) | Cell::Renderer(_) | Cell::FixedLook => Outcome::None,
         }
     }
 
@@ -232,26 +235,8 @@ impl SettingsPage {
         };
         let entries = self.entries(s);
         match entries.get(f.index) {
-            Some(Entry::Cell(Cell::Keys)) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenKeys
-            }
-            Some(Entry::Cell(Cell::PadBinds)) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenPadBinds
-            }
-            Some(Entry::Cell(Cell::SoundMute)) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenSoundMute
-            }
-            Some(Entry::Cell(Cell::PerfTest)) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenPerf
-            }
-            Some(Entry::Cell(Cell::ShaderPacks)) => {
-                self.sounds.push(UiSound::Click);
-                Outcome::OpenShaderPacks
-            }
+            Some(Entry::Cell(Cell::Renderer(r))) => self.pick_renderer(*r, s),
+            Some(Entry::Cell(Cell::FixedLook)) => Outcome::None,
             Some(Entry::Cell(Cell::Pic(pic))) => self.activate_pic(*pic, s),
             Some(Entry::Cell(Cell::Field(field))) if lock_reason(*field, s).is_some() => {
                 self.sounds.push(UiSound::Denied);
@@ -275,6 +260,7 @@ impl SettingsPage {
                 }
                 ControlKind::Slider => Outcome::None,
             },
+            Some(Entry::Cell(cell)) => self.open_page(*cell),
             Some(Entry::Device(dev)) => {
                 s.output_device = dev.clone();
                 self.audio_notice = None;

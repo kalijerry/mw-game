@@ -1,4 +1,0 @@
-settings.val.backend_native_pipeline = 本机
-settings.backend.native_pipeline = 本机管线 · 基础光影
-settings.desc.native_pipeline = 本机管线使用基础光影，缺少组件时回到自动选择。
-settings.desc.native_preserved = 本机管线使用基础光影。此选项保留给其他后端。

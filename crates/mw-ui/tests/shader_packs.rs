@@ -37,6 +37,7 @@ fn the_picture_tab_opens_the_pack_page_and_escape_returns() {
     for size in [(750., 474.), (1280., 720.)] {
         let mut menu = Menu::new(size, Settings::default());
         menu.page = Page::Settings;
+        click(&mut menu, "settings.tab.lighting");
         click(&mut menu, "shaderpack.open");
         assert_eq!(menu.page, Page::ShaderPacks);
         assert!(find(&menu, &tr("shaderpack.title")).is_some());

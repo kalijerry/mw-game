@@ -56,6 +56,7 @@ pub use text_width_ops::nav_grid;
 pub use text_width_ops::text_width;
 pub use text_width_ops::text_width_at;
 pub use text_width_ops::tooltip_lines;
+pub(crate) use text_width_ops::{wrap, wrap_at};
 
 /// 绘制标准面板底板（使用默认 `"panel"` 皮肤槽位）。
 pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {

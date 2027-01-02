@@ -30,7 +30,7 @@ impl Settings {
                 let max = crate::settings::audio::MAX_MUSIC_GAP_SECS;
                 self.audio.music_gap_secs = ((t * max as f32 / 5.0).round() as u32 * 5).min(max);
             }
-            Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
+            Field::GraphicsBackend if GraphicsBackend::APIS.len() > 1 => {
                 self.graphics_backend = GraphicsBackend::at(t);
             }
             Field::Shaders => self.select_preset(ShaderTier::at(t)),

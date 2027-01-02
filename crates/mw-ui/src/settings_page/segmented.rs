@@ -48,11 +48,8 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 .unwrap_or(0);
             Some((labels, idx))
         }
-        Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
-            let labels = GraphicsBackend::CHOICES
-                .iter()
-                .map(|b| tr(b.label_key()))
-                .collect();
+        Field::GraphicsBackend if GraphicsBackend::APIS.len() > 1 => {
+            let labels = GraphicsBackend::APIS.iter().map(|b| b.label()).collect();
             Some((labels, s.graphics_backend.index()))
         }
         Field::UpscaleMethod if UpscaleMethod::CHOICES.len() > 1 => {
@@ -132,8 +129,8 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
             let t = idx.min(ShaderTier::ALL.len() - 1) as f32 / (ShaderTier::ALL.len() - 1) as f32;
             s.set_fraction(Field::Shaders, t);
         }
-        Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
-            if let Some(&backend) = GraphicsBackend::CHOICES.get(idx) {
+        Field::GraphicsBackend if GraphicsBackend::APIS.len() > 1 => {
+            if let Some(&backend) = GraphicsBackend::APIS.get(idx) {
                 s.graphics_backend = backend;
             }
         }

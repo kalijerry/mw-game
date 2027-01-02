@@ -42,8 +42,8 @@ fn material_controls_use_the_same_preview_and_snapshot() {
     let before = settings.picture_snapshot();
     let mut menu = Menu::new((480., 720.), settings);
     menu.page = Page::Settings;
-    press(&mut menu, Key::Down, 10);
-    press(&mut menu, Key::Enter, 1);
+    press(&mut menu, Key::Tab, 1);
+    click(&mut menu, "open_cinema", 200.);
     click(&mut menu, "open_materials", 340.);
     press(&mut menu, Key::Down, 4);
     press(&mut menu, Key::Right, 2);

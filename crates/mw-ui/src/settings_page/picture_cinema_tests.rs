@@ -39,7 +39,7 @@ fn click(page: &mut SettingsPage, s: &mut Settings, cell: Cell, x: f32) -> Outco
 
 #[test]
 fn cinema_subpage_switches_tier_applies_undoes_and_keeps_axes_separate() {
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     s.select_preset(ShaderTier::High);
     s.set_lens_style(LensStyle::Cinematic);
     let before = s.clone();
@@ -87,7 +87,7 @@ fn cinema_subpage_switches_tier_applies_undoes_and_keeps_axes_separate() {
 #[test]
 fn keyboard_reaches_cinema_entry_and_toggles_sixth_tier() {
     let narrow = (480.0, 720.0);
-    let (mut page, mut s) = (SettingsPage::default(), Settings::default());
+    let (mut page, mut s) = (super::tests::lighting_page(), Settings::default());
     s.select_preset(ShaderTier::Top);
     let entries = page.entries(&s);
     let target = entries
