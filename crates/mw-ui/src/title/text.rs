@@ -5,7 +5,7 @@ use crate::measure::TextMeasure;
 use crate::tokens::FONT_BODY;
 
 /// 经 [`TextMeasure`] 真实测宽折行；英文尽量在空格处断开。
-pub(super) fn wrap_measured(text: &str, width: f32, measure: &dyn TextMeasure) -> Vec<String> {
+pub(crate) fn wrap_measured(text: &str, width: f32, measure: &dyn TextMeasure) -> Vec<String> {
     let mut lines = Vec::new();
     let (mut line, mut used) = (String::new(), 0.0);
     let mut buf = [0u8; 4];

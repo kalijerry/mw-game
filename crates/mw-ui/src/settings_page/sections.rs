@@ -215,6 +215,7 @@ pub(super) fn describe_entry(
         }
         // 子页控件的说明由 `picture_ui` 给出。
         Entry::Cell(Cell::Pic(_)) => (String::new(), None, false),
+        Entry::Cell(Cell::ShaderPacks) => (crate::i18n::tr("shaderpack.desc"), None, false),
         Entry::Cell(Cell::PerfTest) => (crate::i18n::tr("settings.desc.fps"), None, false),
         Entry::Cell(Cell::Keys | Cell::PadBinds) => {
             (crate::i18n::tr("settings.desc.controls"), None, false)

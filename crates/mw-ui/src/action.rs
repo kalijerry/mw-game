@@ -20,6 +20,8 @@ pub enum UiAction {
     /// 有界面打开，客户端应释放鼠标。
     Opened,
     SettingsChanged(Box<Settings>),
+    /// 光影包页上的操作，含原生扩展的授权决定，交给宿主处理。
+    ShaderPack(crate::shader_packs::PackIntent),
     /// 单独静音页请求试听一条声音（忽略单独静音与冷却，仍受总音量与分类音量控制）。
     PreviewSound {
         id: String,

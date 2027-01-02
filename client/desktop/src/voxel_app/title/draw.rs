@@ -142,6 +142,8 @@ impl TitleScene {
                                 self.push_toast(msg, NoticeLevel::Warning);
                             }
                         }
+                        // 同游戏内：宿主侧还没接上。
+                        TitleAction::ShaderPack(_) => {}
                         TitleAction::Exit => events.exit(),
                         other => self.manage_world(other),
                     }

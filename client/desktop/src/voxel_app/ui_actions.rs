@@ -70,6 +70,8 @@ impl Play {
                 self.save_on_exit();
                 self.leave = true;
             }
+            // 宿主侧的导入与授权还没接上，页面上这些按钮目前不可用（决策 0021）。
+            UiAction::ShaderPack(_) => {}
             UiAction::OpenPerfTest => {
                 self.save_settings_now();
                 self.save_on_exit();

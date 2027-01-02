@@ -22,6 +22,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Pic(Pic::Open(Sub::Quality)),
             Cell::Pic(Pic::Open(Sub::Lens)),
             Cell::Pic(Pic::Open(Sub::Cinema)),
+            Cell::ShaderPacks,
             #[cfg(any(target_os = "windows", target_os = "macos"))]
             Cell::Field(Field::GraphicsBackend),
             #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -112,6 +113,8 @@ pub enum Cell {
     SoundMute,
     /// 打开性能测试页。
     PerfTest,
+    /// 打开光影包页。
+    ShaderPacks,
     /// 画质与镜头子页里的控件和入口。
     Pic(Pic),
 }

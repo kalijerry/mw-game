@@ -39,6 +39,7 @@ mod pad;
 #[cfg(test)]
 mod polish_tests;
 mod text;
+pub(crate) use text::wrap_measured;
 mod trials;
 mod trials_draw;
 mod world_options;
@@ -195,12 +196,7 @@ impl Title {
             }
             self.sounds.extend(menu_sounds);
             for a in &actions {
-                if let crate::UiAction::PreviewSound { id, channel } = a {
-                    out.push(TitleAction::PreviewSound {
-                        id: id.clone(),
-                        channel: *channel,
-                    });
-                }
+                out.extend(TitleAction::forwarded(a));
             }
             if actions
                 .iter()
