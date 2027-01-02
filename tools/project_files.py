@@ -8,14 +8,29 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKSPACES = (Path("."), Path("network"), Path("client"))
 
 
+def submodule_paths(root):
+    """只以 Git 索引里的 gitlink 为准，不能凭目录名或嵌套的 .git 跳过源码。"""
+    if not (root / ".gitmodules").is_file() or not (root / ".git").exists():
+        return set()
+    try:
+        data = subprocess.run(["git", "ls-files", "--stage", "-z"], cwd=root,
+                              capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    return {root / os.fsdecode(row.split(b"\t", 1)[1])
+            for row in data.split(b"\0") if row.startswith(b"160000 ")}
+
+
 def entries(root):
+    modules = submodule_paths(root)
     for folder, dirs, files in os.walk(root):
         base = Path(folder)
         excluded = {".git", "__pycache__"}
         if base.relative_to(root) in WORKSPACES:
             excluded.add("target")
         # 仅跳过工作区自己的构建目录，源码中同名子目录照常检查。
-        dirs[:] = sorted(set(dirs) - excluded)
+        dirs[:] = sorted(d for d in set(dirs) - excluded
+                         if not modules or base / d not in modules or (base / d).is_symlink())
         for name in dirs:
             if (base / name).is_symlink():
                 yield base / name
