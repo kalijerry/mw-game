@@ -25,8 +25,11 @@ if [[ "$RUNNER_OS" == Windows ]]; then
     if [[ -n "${INSPECTOR:-}" ]]; then cp "$INSPECTOR" "$d/mw-inspector.exe"; fi
     if [[ -n "${AGENT:-}" ]]; then cp "$AGENT" "$d/mw-agent.exe"; fi
     bash tools/release/windows_upscale.sh "$d"
+    # 可选渲染库只由原生 Windows 滚动版传入；装入或复核不过就停止打包。
+    if [[ -n "${MW_NATIVE_BUNDLE:-}" ]]; then python -B client/native/nightly.py install "$MW_NATIVE_BUNDLE" "$d"; fi
     # 固定中文文件名编码，确保跨系统解压也能找到说明和许可索引。
     7z a -tzip -mcu=on "$d.zip" "./$d" > /dev/null
+    if [[ -n "${MW_NATIVE_BUNDLE:-}" ]]; then python -B client/native/nightly.py verify "$d.zip"; fi
     echo "asset=$d.zip" >> "$MW_OUTPUT"
 else
     cp "$MCP" "$d/mw-mcp"
