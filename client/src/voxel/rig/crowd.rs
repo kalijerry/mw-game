@@ -6,9 +6,15 @@ use crate::voxel::{Frustum, MeshPart};
 use glam::{DVec3, Mat3, Mat4, Quat, Vec3};
 use std::collections::BTreeMap;
 mod fill;
+mod lod;
 use fill::still_groups;
+use lod::TierHistory;
+pub use lod::{
+    lod_solids, occupied_distance, select_tier, size_scale, Tier, LOD_COUNT, MID_DIST, NEAR_DIST,
+    SHADOW_MID_SCALE, SIZE_SCALE_DIVISOR, TIER_HYSTERESIS,
+};
 
-/// 部件半径与距离之比大于它时用细形状，并且投影子。一格大的部件约 20 格内。
+/// 部件半径与距离之比大于它时允许投影子。一格大的部件约 20 格内。
 const FINE: f32 = 1. / 40.;
 /// 小于它时在画面上只剩两三个像素，不画。
 const GONE: f32 = 1. / 400.;
@@ -38,7 +44,7 @@ pub struct Viewpoint {
 
 struct Part {
     group: Group,
-    /// 细形状的编号；粗形状紧跟其后。
+    /// 近档形状的编号；中档、远档紧跟其后（共 [`LOD_COUNT`] 个）。
     shape: u32,
     /// 静止时包围盒的半对角线，造型单位。
     radius: f32,
@@ -57,6 +63,8 @@ pub struct Crowd {
     shapes: Vec<MeshPart>,
     /// 每份活各自的装箱，留着下一帧接着用。
     shares: Vec<Share>,
+    /// 每台机器上一帧的档位，用于边界回差。
+    tiers: TierHistory,
 }
 
 /// 一份活算出的部件。
@@ -64,6 +72,8 @@ pub struct Crowd {
 struct Share {
     /// 每个形状这一帧的实例，分只投影、又投影又可见、只可见三类。
     bins: Vec<[Vec<PartInstance>; 3]>,
+    /// 本份机器本帧选出的档位，并行结束后统一写入 [`Crowd::tiers`]。
+    seen_tiers: Vec<(u64, Tier)>,
     order: Print,
 }
 
@@ -101,19 +111,19 @@ impl Crowd {
 
     fn part(&mut self, group: &Group, slots: &Slots) -> Part {
         let shape = self.shapes.len() as u32;
-        for coarse in [false, true] {
+        let around = group
+            .ops
+            .is_empty()
+            .then(|| occlude::Around::of(std::iter::once(group)));
+        for tier in Tier::ALL {
             let mut mesh = MeshPart::default();
-            let around = group
-                .ops
-                .is_empty()
-                .then(|| occlude::Around::of(std::iter::once(group)));
-            for s in &group.solids {
-                let style = solid::Style {
-                    slots,
-                    light: [0; 2],
-                    near: around.as_ref(),
-                    coarse,
-                };
+            let style = solid::Style {
+                slots,
+                light: [0; 2],
+                near: around.as_ref(),
+                coarse: tier.coarse_mesh(),
+            };
+            for s in lod_solids(group, tier).iter() {
                 solid::push(s, Mat4::IDENTITY, &style, &mut mesh);
             }
             self.shapes.push(mesh);
@@ -151,7 +161,7 @@ impl Crowd {
         out.clear();
         let shares = stands.len().div_ceil(SHARE).clamp(1, MAX_SHARES);
         self.shares.resize_with(shares, Share::default);
-        let (kinds, shapes) = (&self.kinds, self.shapes.len());
+        let (kinds, shapes, history) = (&self.kinds, self.shapes.len(), &self.tiers);
         let each = stands.len().div_ceil(shares).max(1);
         let mut work = self.shares.iter_mut().zip(
             stands
@@ -161,15 +171,20 @@ impl Crowd {
         let first = work.next();
         std::thread::scope(|scope| {
             for (share, stands) in work {
-                scope.spawn(move || share.fill(kinds, shapes, stands, view));
+                scope.spawn(move || share.fill(kinds, shapes, stands, view, history));
             }
             if let Some((share, stands)) = first {
-                share.fill(kinds, shapes, stands, view);
+                share.fill(kinds, shapes, stands, view, history);
             }
         });
         let mut order = Print::default();
         self.shares.iter().for_each(|s| order.add(s.order.0));
         out.order = order.0;
+        self.tiers.commit(
+            self.shares
+                .iter()
+                .flat_map(|s| s.seen_tiers.iter().copied()),
+        );
         for shape in 0..shapes {
             let first = out.instances.len() as u32;
             let [hidden, both, plain] = [0, 1, 2].map(|bin| {
