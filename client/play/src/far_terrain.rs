@@ -6,6 +6,10 @@ pub use mw_far_terrain::{FarKey, FarSource, FarSources, FarTerrain, HamletCleari
 impl VoxelGame {
     /// 仅在本机存档装配时绑定，不从网络接受文件名。
     pub fn bind_city_horizon(&mut self, dir: &std::path::Path) {
+        self.horizon_changes = Some(Changes {
+            root: dir.to_owned(),
+            ..Default::default()
+        });
         let path = dir.join("city.horizon");
         self.city_horizon = path.is_file().then_some(path);
     }
@@ -68,5 +72,88 @@ impl VoxelGame {
             return FarTerrain::mountains(seed, version, definition).ok();
         }
         FarTerrain::new(seed, flat, version)
+    }
+}
+
+use mw_world::{Chunk, ChunkPos};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// 只保留已确认的本地编辑及其后续权威快照，绕过客户端预测层。
+#[derive(Default)]
+pub(crate) struct Changes {
+    root: std::path::PathBuf,
+    dimension: String,
+    marked: BTreeSet<ChunkPos>,
+    updates: std::sync::Mutex<BTreeMap<ChunkPos, (Chunk, bool)>>,
+}
+
+impl Changes {
+    pub(crate) fn observe(&mut self, dimension: &str, pos: ChunkPos, chunk: &Chunk, edited: bool) {
+        let Ok(updates) = self.updates.get_mut() else {
+            return;
+        };
+        if self.dimension != dimension {
+            self.dimension = dimension.to_owned();
+            self.marked.clear();
+            updates.clear();
+        }
+        if edited {
+            if self.marked.len() >= 4096 {
+                self.marked.pop_first();
+            }
+            self.marked.insert(pos);
+        }
+        if !edited && !self.marked.contains(&pos) {
+            return;
+        }
+        if updates.len() >= 256 && !updates.contains_key(&pos) {
+            updates.pop_first();
+        }
+        updates.insert(pos, (chunk.clone(), true));
+    }
+}
+
+impl VoxelGame {
+    /// 只由本地存档装配提供的世界目录；联机端无路径。
+    pub fn horizon_root(&self) -> Option<&std::path::Path> {
+        self.horizon_changes.as_ref().map(|c| c.root.as_path())
+    }
+
+    /// 交给远景后台的已确认编辑和邻区块，保留卸载前的最后一份快照。
+    pub fn take_horizon_changes(&self) -> BTreeMap<ChunkPos, (Chunk, bool)> {
+        let Some(changes) = self
+            .horizon_changes
+            .as_ref()
+            .filter(|c| c.dimension == self.dims.active().as_str())
+        else {
+            return BTreeMap::new();
+        };
+        let Ok(mut pending) = changes.updates.lock() else {
+            return BTreeMap::new();
+        };
+        let mut batch = std::mem::take(&mut *pending);
+        drop(pending);
+        for pos in batch.keys().copied().collect::<Vec<_>>() {
+            for dx in -1..=1 {
+                for dz in -1..=1 {
+                    let p = ChunkPos {
+                        x: pos.x + dx,
+                        y: pos.y,
+                        z: pos.z + dz,
+                    };
+                    if let std::collections::btree_map::Entry::Vacant(e) = batch.entry(p) {
+                        if let Some(c) = self.dim.streamer.world().chunk(p) {
+                            e.insert((c.clone(), false));
+                        }
+                    }
+                }
+            }
+        }
+        batch
+    }
+
+    /// 用于远景编辑防抖，已离开的区块应立即交付。
+    pub fn horizon_loaded(&self, p: ChunkPos) -> bool {
+        self.dim.streamer.world().is_loaded(p)
     }
 }

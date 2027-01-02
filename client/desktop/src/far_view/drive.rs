@@ -11,6 +11,13 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
         let at = here(game);
         let mut inbox = state.feed.borrow_mut();
         configure(&mut inbox);
+        if let Some(snapshot) = state.buildings.as_mut().and_then(|b| b.poll(game)) {
+            if let Some(outer) = &mut state.outer {
+                outer.refresh(snapshot.clone());
+            }
+            state.ask.builds = snapshot;
+            state.paused = true;
+        }
         // 回落时留两千格提前量。自由视角接近地面时仍给相机准备近景。
         let high = game.player().body.pos.y > state.sea as f64 + 8192.
             && state
@@ -49,7 +56,11 @@ pub(super) fn frame(gpu: &mut Renderer, game: &VoxelGame, wait: bool) {
         inbox.sea = (state.sea + 1) as f32 - 0.225;
         // 计算期间可能又跨过了阈值，只接收仍在请求的那张图。
         let origin = Field::origin_around(state.center);
-        if let Some(field) = state.ready.try_iter().find(|f| f.origin == origin) {
+        if let Some((_, field)) = state
+            .ready
+            .try_iter()
+            .find(|(id, f)| id.strong_count() > 0 && f.origin == origin)
+        {
             inbox.field = Some(field);
             state.waiting = false;
         }
@@ -70,7 +81,11 @@ pub(super) fn wait(gpu: &mut Renderer, game: &VoxelGame) {
     STATE.with_borrow_mut(|state| {
         if let Some(state) = state.as_mut().filter(|s| s.waiting) {
             let origin = Field::origin_around(state.center);
-            if let Some(field) = state.ready.iter().find(|f| f.origin == origin) {
+            if let Some((_, field)) = state
+                .ready
+                .iter()
+                .find(|(id, f)| id.strong_count() > 0 && f.origin == origin)
+            {
                 state.feed.borrow_mut().field = Some(field);
                 state.waiting = false;
             }

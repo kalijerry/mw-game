@@ -141,6 +141,7 @@ impl VoxelGame {
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
             city_horizon: None,
+            horizon_changes: None,
             remote_edits: Some(edits),
             vehicles: Default::default(),
             utility: Default::default(),
@@ -210,6 +211,14 @@ impl VoxelGame {
     /// 应用远端权威区块快照：替换本地区块并触发重光照与网格重建，不标记为本地已修改。
     pub fn apply_remote_chunk(&mut self, pos: ChunkPos, mut chunk: Chunk) {
         if let Some(edits) = self.remote_edits.as_mut() {
+            if let Some(changes) = &mut self.horizon_changes {
+                changes.observe(
+                    self.dims.active().as_str(),
+                    pos,
+                    &chunk,
+                    edits.confirmed_edit(pos),
+                );
+            }
             self.dim.spaces.build_silhouettes.reconcile(
                 pos,
                 &chunk,

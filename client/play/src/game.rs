@@ -18,6 +18,7 @@ use std::sync::Arc;
 
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
+    pub(crate) horizon_changes: Option<crate::far_terrain::Changes>,
     pub(crate) city_horizon: Option<std::path::PathBuf>,
     pub(crate) remote_edits: Option<crate::remote::Edits>,
     pub(crate) vehicles: crate::vehicles::Vehicles,
