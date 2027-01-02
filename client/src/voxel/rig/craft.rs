@@ -53,6 +53,7 @@ fn solid(form: Form, all: &str, cap: &str) -> Solid {
         tex: named.map(|(k, v)| (k.to_string(), v.to_string())).into(),
         turn: None,
         glow: false,
+        usage: None,
     }
 }
 

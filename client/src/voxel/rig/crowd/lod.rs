@@ -59,11 +59,9 @@ pub fn size_scale(size: [u32; 3]) -> f32 {
     (longest / SIZE_SCALE_DIVISOR).max(1.)
 }
 
-/// 给出某一档位要构建的实体清单。
-///
-/// 本单先原样返回 `group.solids`（画面等同原有细/粗形状），留给自动简化与手做低模子单替换。
-pub fn lod_solids(group: &Group, _tier: Tier) -> Cow<'_, [Solid]> {
-    Cow::Borrowed(&group.solids)
+/// 给出某一档位要构建的实体清单（近档零拷贝，中远档按自动简化规则裁剪）。
+pub fn lod_solids(group: &Group, tier: Tier) -> Cow<'_, [Solid]> {
+    crate::voxel::rig::simplify::simplify_group(group, tier)
 }
 
 /// 眼睛到机器**占用外框**最近点的距离（格）。

@@ -199,22 +199,28 @@ fn hysteresis_stops_boundary_flicker() {
 }
 
 #[test]
-fn lod_solids_returns_unmodified_solids_and_reports_shape_memory() {
+fn lod_solids_simplifies_drum_sides_and_reduces_far_indices() {
+    use mw_scene::voxel::rig::Form;
     let rigs = parse(SMALL_RIG).unwrap();
     let group = &rigs["rotor"].groups[0];
-    for tier in Tier::ALL {
-        assert_eq!(lod_solids(group, tier).len(), group.solids.len());
-    }
+    let near = lod_solids(group, Tier::Near);
+    let mid = lod_solids(group, Tier::Mid);
+    let far = lod_solids(group, Tier::Far);
+    assert_eq!(near.len(), group.solids.len());
+    assert_eq!(mid.len(), group.solids.len());
+    assert_eq!(far.len(), group.solids.len());
+
+    let drum_sides = |solids: &[mw_scene::voxel::rig::Solid]| match solids[1].form {
+        Form::Drum(d) => d.sides,
+        Form::Box(_) => panic!("expected drum"),
+    };
+    assert_eq!(drum_sides(&near), 16);
+    assert_eq!(drum_sides(&mid), 8);
+    assert!(drum_sides(&far) <= 4);
+
     let crowd = Crowd::new(&rigs, &slots());
     let shapes = crowd.shapes();
-    let old_v: usize = shapes[..2].iter().map(|m| m.vertices.len()).sum();
-    let old_i: usize = shapes[..2].iter().map(|m| m.indices.len()).sum();
-    let new_v: usize = shapes.iter().map(|m| m.vertices.len()).sum();
-    let new_i: usize = shapes.iter().map(|m| m.indices.len()).sum();
-    assert!(new_v > old_v && new_i > old_i);
-    eprintln!(
-        "lod_shapes: 2->3, vertices: {old_v}->{new_v} (+{:.1}%), indices: {old_i}->{new_i} (+{:.1}%)",
-        (new_v - old_v) as f64 * 100. / old_v as f64,
-        (new_i - old_i) as f64 * 100. / old_i as f64,
-    );
+    let [near_i, mid_i, far_i] = [0, 1, 2].map(|k| shapes[k].indices.len());
+    assert!(mid_i < near_i && far_i < mid_i);
+    eprintln!("lod_shapes: near={near_i} mid={mid_i} far={far_i} indices");
 }
