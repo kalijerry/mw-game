@@ -29,10 +29,20 @@ def looks_same_after(solids, axis, pivot, deg):
     rings, across = {}, [k for k in range(3) if k != "xyz".index(axis)]
     for solid in solids:
         turn = solid.get("turn")
-        if turn and turn["axis"] == axis and [turn["pivot"][k] for k in across] == [pivot[k] for k in across]:
+        if (
+            turn is None
+            and "drum" in solid
+            and solid["drum"]["axis"] == axis
+            and [solid["drum"]["at"][k] for k in across] == [pivot[k] for k in across]
+        ):
+            continue
+        if turn is None:
+            shape = json.dumps({**solid, "turn": None}, sort_keys=True)
+            rings.setdefault(shape, set()).add(0.0)
+        elif turn["axis"] == axis and [turn["pivot"][k] for k in across] == [pivot[k] for k in across]:
             shape = json.dumps({**solid, "turn": None}, sort_keys=True)
             rings.setdefault(shape, set()).add(round(turn["deg"] % 360, 3))
-        elif "drum" not in solid or solid["drum"]["axis"] != axis or [solid["drum"]["at"][k] for k in across] != [pivot[k] for k in across]:
+        else:
             return False
     return all({round((d + deg) % 360, 3) for d in ring} == ring for ring in rings.values())
 

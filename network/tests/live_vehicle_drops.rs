@@ -33,8 +33,20 @@ async fn a_drop_on_the_deck_falls_through_a_new_hole_to_the_ground() -> Result<(
     );
     let engine = aboard[0].id;
 
-    // 再挖掉脚下那块木板：掉落物从洞里漏出去，落在真实地面上。
-    me.edit(car.key, beside([0, -1, -2]), 0, None).await?;
+    // 再挖掉掉落物水平足迹覆盖的甲板木板（弹出带初速可能压在接缝上）：掉落物从洞里漏出去，落在真实地面上。
+    let [lx, _, lz] = aboard[0].local_pos_mm;
+    let mut holes = std::collections::BTreeSet::new();
+    for x in [(lx - 150).div_euclid(1_000), (lx + 150).div_euclid(1_000)] {
+        for z in [(lz - 150).div_euclid(1_000), (lz + 150).div_euclid(1_000)] {
+            holes.insert([x, coord(-1), z]);
+        }
+    }
+    if holes.is_empty() {
+        holes.insert([coord(0), coord(-1), coord(-2)]);
+    }
+    for cell in holes {
+        me.edit(car.key, beside(cell), 0, None).await?;
+    }
     me.ticks(90)?;
     let fell = loose(&mut me, &blocks).await?;
     let d = fell.iter().find(|d| d.id == engine).context("掉落物没了")?;
