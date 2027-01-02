@@ -10,8 +10,8 @@ use mw_autoplay::goals_factory::{
     FACTORY_VAULT_ORDER_GOAL,
 };
 use mw_autoplay::vault_order::{FACTORY_ORDER_QUEST, FACTORY_ORDER_SIGNAL};
+use mw_packs::quests::{default_layers, Layer, Quest, Task};
 use mw_packs::Edition;
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 const fn goal(name: &'static str, items: &'static [(&'static str, u32)], minutes: u32) -> Goal {
@@ -132,43 +132,41 @@ const INFO_AGE_MILESTONES: &[(Goal, &[&str])] = &[
     ),
 ];
 
-fn load_full_quests() -> (BTreeMap<String, Value>, BTreeSet<String>) {
+fn load_full_quests() -> (BTreeMap<String, Quest>, BTreeSet<String>) {
     let mut quests = BTreeMap::new();
     let mut info_chapters = BTreeSet::new();
+    let mut layers = default_layers(|_| true).expect("默认任务层应能读取");
     for text in Edition::Full.quest_layers() {
-        let layer: Value = serde_json::from_str(text).expect("完整版任务层应能解析");
-        for chapter in layer["chapters"].as_array().into_iter().flatten() {
-            if chapter["group"]["zh"] == "信息时代" {
-                if let Some(id) = chapter["id"].as_str() {
-                    info_chapters.insert(id.to_owned());
-                }
+        layers.push(Layer::from_json(text).expect("完整版任务层应能解析"));
+    }
+    for layer in layers {
+        for chapter in layer.chapters {
+            if chapter.group.get("zh") == "信息时代" {
+                info_chapters.insert(chapter.id);
             }
         }
-        for quest in layer["quests"].as_array().into_iter().flatten() {
-            let id = quest["id"].as_str().expect("任务应有 id").to_owned();
-            quests.insert(id, quest.clone());
+        for quest in layer.quests {
+            quests.insert(quest.id.clone(), quest);
         }
     }
     (quests, info_chapters)
 }
 
-fn task_item_count(quest: &Value, item: &str) -> Option<u64> {
-    quest["tasks"]
-        .as_array()?
+fn task_item_count(quest: &Quest, item: &str) -> Option<u32> {
+    quest
+        .tasks
         .iter()
-        .filter_map(|task| {
-            let kind = task["type"].as_str()?;
-            let key = match kind {
-                "have" | "submit" => task["item"].as_str()?,
-                "place" => task["block"].as_str()?,
-                _ => return None,
-            };
-            (key == item).then(|| task["count"].as_u64().unwrap_or(1))
+        .filter_map(|task| match task {
+            Task::Have { item: keys, count } | Task::Submit { item: keys, count } => {
+                keys.accepts(item).then_some(*count)
+            }
+            Task::Place { block: keys, count } => keys.accepts(item).then_some(*count),
+            _ => None,
         })
         .max()
 }
 
-fn collect_required_closure(quests: &BTreeMap<String, Value>, root: &str) -> BTreeSet<String> {
+fn collect_required_closure(quests: &BTreeMap<String, Quest>, root: &str) -> BTreeSet<String> {
     let mut stack = vec![root.to_owned()];
     let mut visited = BTreeSet::new();
     while let Some(id) = stack.pop() {
@@ -176,13 +174,12 @@ fn collect_required_closure(quests: &BTreeMap<String, Value>, root: &str) -> BTr
             continue;
         }
         let quest = quests.get(&id).unwrap_or_else(|| panic!("缺少任务 {id}"));
-        for req in quest["requires"].as_array().into_iter().flatten() {
-            let req_id = req.as_str().expect("requires 应为字符串");
+        for req_id in &quest.requires {
             assert!(
                 quests.contains_key(req_id),
                 "{id} 引用了不存在的前置 {req_id}"
             );
-            stack.push(req_id.to_owned());
+            stack.push(req_id.clone());
         }
     }
     visited
@@ -226,7 +223,7 @@ fn info_age_milestones_match_full_edition_info_chapters() {
 
         for &qid in *quest_ids {
             let quest = quests.get(qid).unwrap_or_else(|| panic!("缺少任务 {qid}"));
-            let chapter = quest["chapter"].as_str().expect("任务应有 chapter");
+            let chapter = quest.chapter.as_str();
             assert!(
                 info_chapters.contains(chapter),
                 "{qid} 所在章节 {chapter} 不属于信息时代"
@@ -235,9 +232,9 @@ fn info_age_milestones_match_full_edition_info_chapters() {
 
         for &(item, count) in milestone.items {
             assert!(count > 0, "{} 的 {item} 数量应大于 0", milestone.name);
-            let covered = quest_ids.iter().any(|qid| {
-                task_item_count(&quests[*qid], item).is_some_and(|need| u64::from(count) >= need)
-            });
+            let covered = quest_ids
+                .iter()
+                .any(|qid| task_item_count(&quests[*qid], item).is_some_and(|need| count >= need));
             assert!(
                 covered,
                 "里程碑「{}」的 {item}×{count} 未覆盖对应任务要求",
@@ -255,11 +252,10 @@ fn vault_first_order_prereq_closure_is_deterministic_and_covered() {
     assert_eq!(first, second, "前置闭包计算应保持确定性");
 
     let order_quest = &quests[FACTORY_ORDER_QUEST];
-    let has_signal = order_quest["tasks"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .any(|t| t["type"] == "signal" && t["key"] == FACTORY_ORDER_SIGNAL);
+    let has_signal = order_quest
+        .tasks
+        .iter()
+        .any(|t| matches!(t, Task::Signal { key, .. } if key == FACTORY_ORDER_SIGNAL));
     assert!(
         has_signal,
         "{FACTORY_ORDER_QUEST} 应等待信号 {FACTORY_ORDER_SIGNAL}"
@@ -271,20 +267,20 @@ fn vault_first_order_prereq_closure_is_deterministic_and_covered() {
         if qid == FACTORY_ORDER_QUEST {
             continue;
         }
-        for task in quests[qid]["tasks"].as_array().into_iter().flatten() {
-            let key = match task["type"].as_str() {
-                Some("have" | "submit") => task["item"].as_str(),
-                Some("place") => task["block"].as_str(),
-                _ => None,
+        for task in &quests[qid].tasks {
+            let (keys, want) = match task {
+                Task::Have { item, count } | Task::Submit { item, count } => (item, *count),
+                Task::Place { block, count } => (block, *count),
+                _ => continue,
             };
-            let Some(key) = key else {
-                continue;
-            };
-            let want = task["count"].as_u64().unwrap_or(1);
-            let got = prereq_items.get(key).copied().unwrap_or(0);
+            let covered = keys
+                .all()
+                .iter()
+                .any(|key| prereq_items.get(key.as_str()).copied().unwrap_or(0) >= want);
             assert!(
-                u64::from(got) >= want,
-                "库网下单前置 {qid} 需要 {key}×{want}，但前置里程碑仅有 {got}"
+                covered,
+                "库网下单前置 {qid} 需要 {:?}×{want}，但前置里程碑未覆盖",
+                keys.all()
             );
         }
     }

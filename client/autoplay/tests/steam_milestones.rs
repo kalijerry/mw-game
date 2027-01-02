@@ -110,37 +110,41 @@ fn check_dependency_edges(label: &str, goals: &[Goal], edges: &[(&str, &str)]) {
 }
 
 fn quest_referenced_keys() -> BTreeSet<String> {
+    use mw_packs::quests::{default_layers, Layer, Reward, Task};
     let mut keys = BTreeSet::new();
+    let mut layers = default_layers(|_| true).expect("默认任务层可读");
     for text in mw_packs::Edition::Full.quest_layers() {
-        let layer: serde_json::Value = serde_json::from_str(text).expect("完整版任务层 JSON 可读");
-        for quest in layer["quests"].as_array().into_iter().flatten() {
-            for task in quest["tasks"].as_array().into_iter().flatten() {
-                for field in ["item", "block"] {
-                    collect_key_field(&task[field], &mut keys);
+        layers.push(Layer::from_json(text).expect("完整版任务层 JSON 可读"));
+    }
+    for layer in layers {
+        for quest in layer.quests {
+            for task in quest.tasks {
+                match task {
+                    Task::Have { item, .. }
+                    | Task::Submit { item, .. }
+                    | Task::Craft { item, .. } => {
+                        keys.extend(item.all().iter().cloned());
+                    }
+                    Task::Place { block, .. } | Task::Break { block, .. } => {
+                        keys.extend(block.all().iter().cloned());
+                    }
+                    _ => {}
                 }
             }
-            for reward in quest["rewards"].as_array().into_iter().flatten() {
-                collect_key_field(&reward["item"], &mut keys);
+            for reward in quest.rewards {
+                match reward {
+                    Reward::Item { item, .. } => {
+                        keys.insert(item);
+                    }
+                    Reward::Choice { options } => {
+                        keys.extend(options.into_iter().map(|s| s.item));
+                    }
+                    _ => {}
+                }
             }
         }
     }
     keys
-}
-
-fn collect_key_field(value: &serde_json::Value, out: &mut BTreeSet<String>) {
-    match value {
-        serde_json::Value::String(s) => {
-            out.insert(s.clone());
-        }
-        serde_json::Value::Array(items) => {
-            for entry in items {
-                if let Some(s) = entry.as_str() {
-                    out.insert(s.to_owned());
-                }
-            }
-        }
-        _ => {}
-    }
 }
 
 #[test]

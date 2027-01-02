@@ -263,8 +263,15 @@ fn gameplay_pack_error_propagation_and_builtin_append_determinism() {
 
     let mut empty: Vec<Box<dyn GameplayPack>> = Vec::new();
     append_builtin_packs(&mut empty, &[]);
-    append_builtin_packs(&mut empty, &["farm", "husbandry", "combat", "unknown"]);
+    append_builtin_packs(&mut empty, &["unknown"]);
     assert!(empty.is_empty());
+
+    let mut mixed: Vec<Box<dyn GameplayPack>> = Vec::new();
+    append_builtin_packs(&mut mixed, &["farm", "husbandry", "combat", "unknown"]);
+    let expected = usize::from(cfg!(feature = "farm"))
+        + usize::from(cfg!(feature = "husbandry"))
+        + usize::from(cfg!(feature = "combat"));
+    assert_eq!(mixed.len(), expected);
 
     let seed = || -> Vec<Box<dyn GameplayPack>> {
         vec![
@@ -273,9 +280,10 @@ fn gameplay_pack_error_propagation_and_builtin_append_determinism() {
         ]
     };
     let (mut a, mut b) = (seed(), seed());
-    append_builtin_packs(&mut a, &["combat", "farm", "farm"]);
+    append_builtin_packs(&mut a, &["combat", "husbandry", "farm", "farm"]);
     append_builtin_packs(&mut b, &["farm", "combat", "husbandry"]);
     let ids = |v: &[Box<dyn GameplayPack>]| v.iter().map(|p| p.id()).collect::<Vec<_>>();
     assert_eq!(ids(&a), ids(&b));
+    assert_eq!(ids(&a).len(), 2 + expected);
     assert!(ids(&a).starts_with(&["alpha", "beta"]));
 }

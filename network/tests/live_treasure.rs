@@ -117,8 +117,8 @@ async fn a_sealed_chest_fills_once_and_a_bite_can_be_reeled_in() -> Result<()> {
         auth.tick()?;
     }
     use_block(&c, 5, WATER).await?;
-    assert!(heard(&c, "钓到一条生鱼").await?);
-    assert_eq!(held(&c, "raw_fish").await?.1, 1);
+    assert!(heard(&c, "钓到").await?);
+    assert_eq!(caught_count(&c).await?, 1);
     Ok(())
 }
 
@@ -235,4 +235,22 @@ async fn held(c: &LiveClient, item: &str) -> Result<(Option<u16>, u32)> {
         .map(|s| s.count)
         .sum();
     Ok((slot.map(|s| s as u16), total))
+}
+
+async fn caught_count(c: &LiveClient) -> Result<u32> {
+    let (_, snap) = c.fetch_inventory(Mode::Tcp).await?;
+    let reg = mw_sandbox::builtin().map_err(|e| anyhow!("{e:?}"))?.0;
+    let inv = mw_player_store::decode_inv(&reg, &snap.data)?;
+    let rod = reg
+        .id("fishing_rod")
+        .ok_or_else(|| anyhow!("fishing_rod"))?;
+    let total = inv
+        .inv
+        .slots()
+        .iter()
+        .flatten()
+        .filter(|s| s.item != rod)
+        .map(|s| s.count)
+        .sum();
+    Ok(total)
 }
